@@ -56,26 +56,115 @@ const PLAYER_SCOPED_TABLES = [
 ];
 
 const _warmPlayerCache = new Map();
-const WARM_PLAYER_TTL_MS = 15000;
+const WARM_PLAYER_TTL_MS = 60000;
+const MAX_WARM_CACHE_KEYS = 24;
 
-function getWarmPlayerBytes(sid) {
-  if (!sid) return null;
-  const entry = _warmPlayerCache.get(sid);
-  if (!entry) return null;
-  if (Date.now() - entry.syncedAt > WARM_PLAYER_TTL_MS) {
-    _warmPlayerCache.delete(sid);
-    return null;
+let _warmCombatantsCache = null;
+const WARM_COMBATANTS_TTL_MS = 30000;
+
+function getWarmPlayerBytes(...keys) {
+  const now = Date.now();
+  for (const key of keys) {
+    if (!key) continue;
+    const entry = _warmPlayerCache.get(key);
+    if (!entry) continue;
+    if (now - entry.syncedAt > WARM_PLAYER_TTL_MS) {
+      for (const k of entry.keys) _warmPlayerCache.delete(k);
+      continue;
+    }
+    return entry.bytes;
   }
-  return entry.bytes;
+  return null;
 }
 
-function setWarmPlayerBytes(sid, bytes) {
-  if (!sid || !bytes) return;
-  if (_warmPlayerCache.size >= 5) {
+function setWarmPlayerBytes(keys, bytes) {
+  const uniqueKeys = Array.from(new Set((keys || []).map((k) => String(k || "").trim()).filter(Boolean)));
+  if (uniqueKeys.length === 0 || !bytes) return;
+  while (_warmPlayerCache.size + uniqueKeys.length > MAX_WARM_CACHE_KEYS) {
     const oldestKey = _warmPlayerCache.keys().next().value;
-    if (oldestKey !== undefined) _warmPlayerCache.delete(oldestKey);
+    if (oldestKey === undefined) break;
+    const oldEntry = _warmPlayerCache.get(oldestKey);
+    if (oldEntry?.keys) {
+      for (const k of oldEntry.keys) _warmPlayerCache.delete(k);
+    } else {
+      _warmPlayerCache.delete(oldestKey);
+    }
   }
-  _warmPlayerCache.set(sid, { bytes, syncedAt: Date.now() });
+  const entry = { bytes, syncedAt: Date.now(), keys: new Set(uniqueKeys) };
+  for (const k of uniqueKeys) {
+    _warmPlayerCache.set(k, entry);
+  }
+}
+
+function invalidateWarmCache(keys) {
+  for (const key of keys || []) {
+    if (!key) continue;
+    const entry = _warmPlayerCache.get(key);
+    if (entry?.keys) {
+      for (const k of entry.keys) _warmPlayerCache.delete(k);
+    }
+    _warmPlayerCache.delete(key);
+  }
+}
+
+function parseRpcRoutingMeta(rpcMeta) {
+  const rpcSid = String(rpcMeta?.Session || rpcMeta?.SessionId || "").trim();
+  const rpcPlayerId = String(rpcMeta?.PlayerId || "").trim();
+  const rpcProto =
+    rpcMeta?.ModuleName && rpcMeta?.MethodName
+      ? `${rpcMeta.ModuleName}.${rpcMeta.MethodName}`
+      : String(rpcMeta?.Protocol || "").trim();
+  const protoLower = rpcProto.toLowerCase();
+  const isPlayerLogin = [
+    "player.login",
+    "player.login_fortest",
+    "player.login_for_test",
+    "login.login",
+  ].includes(protoLower);
+  const needsAllCombatants = /^(arena|pvp|rob|treasure)\./i.test(protoLower);
+
+  const loginCands = [];
+  if (isPlayerLogin) {
+    const data = rpcMeta?.Data;
+    const addCand = (val) => {
+      const clean = String(val || "").trim();
+      if (clean && !loginCands.includes(clean)) loginCands.push(clean);
+    };
+    if (Array.isArray(data)) {
+      const loginInfo = data.length > 4 ? String(data[4] ?? "") : "";
+      const userIdIn = data.length > 5 ? String(data[5] ?? "") : "";
+      let token = userIdIn;
+      if (loginInfo) {
+        try {
+          const lj = JSON.parse(loginInfo);
+          token = lj && typeof lj === "object" && lj.sessionId ? String(lj.sessionId) : loginInfo;
+        } catch {
+          token = loginInfo;
+        }
+      }
+      if (data.length === 1 && !loginInfo && !userIdIn) {
+        token = String(data[0] ?? "");
+      }
+      addCand(token);
+      addCand(userIdIn);
+      addCand(loginInfo);
+    } else if (data && typeof data === "object") {
+      addCand(data.Token);
+      addCand(data.UserID);
+      addCand(data.Session);
+      addCand(data.account);
+    }
+  }
+
+  return {
+    rpcSid,
+    rpcPlayerId,
+    rpcProto,
+    protoLower,
+    isPlayerLogin,
+    needsAllCombatants,
+    loginCands,
+  };
 }
 
 function insertTableRows(conn, table, tableData) {
@@ -94,15 +183,17 @@ function corsHeaders() {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+    "Access-Control-Expose-Headers": "X-Inu-Cache",
   };
 }
 
-function jsonResponse(data, statusCode = 200) {
+function jsonResponse(data, statusCode = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status: statusCode,
     headers: {
       ...corsHeaders(),
       "Content-Type": "application/json; charset=utf-8",
+      ...extraHeaders,
     },
   });
 }
@@ -308,7 +399,7 @@ export class InuYashaGameDO {
   }
 }
 
-async function handleApiWithTursoStateless(request, env, pathLower, url) {
+async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
   let memDb = null;
   try {
     const turso = new TursoHttpClient(env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN);
@@ -318,7 +409,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r33",
+        version: "r34",
       });
     }
 
@@ -368,60 +459,78 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     } catch {
       rpcMeta = null;
     }
-    const rpcSid = rpcMeta?.SessionId ? String(rpcMeta.SessionId) : "";
-    const rpcProto = rpcMeta?.Protocol ? String(rpcMeta.Protocol) : "";
-    const needsAllCombatants = /^(Arena|Pvp|Rob|Treasure)\./i.test(rpcProto);
-    const loginCand =
-      rpcProto === "Login.Login"
-        ? String(rpcMeta?.Data?.Token || rpcMeta?.Data?.UserID || "").trim()
-        : "";
+    const {
+      rpcSid,
+      rpcPlayerId,
+      isPlayerLogin,
+      needsAllCombatants,
+      loginCands,
+    } = parseRpcRoutingMeta(rpcMeta);
 
     const SQL = await getSqlJs();
-    const warmBytes = rpcSid && !needsAllCombatants ? getWarmPlayerBytes(rpcSid) : null;
+    const warmBytes =
+      !isPlayerLogin && !needsAllCombatants ? getWarmPlayerBytes(rpcPlayerId, rpcSid) : null;
 
     let baseConn;
+    let cacheStatus = "MISS";
     if (warmBytes) {
+      cacheStatus = "HIT";
       memDb = new SQL.Database(warmBytes);
       baseConn = new SqlJsConnection(memDb);
     } else {
-      // Scope Turso queries so Login/RPCs only fetch needed rows (<1ms insert CPU).
+      const now = Date.now();
+      const hasFreshCombatants =
+        needsAllCombatants &&
+        _warmCombatantsCache &&
+        now - _warmCombatantsCache.syncedAt <= WARM_COMBATANTS_TTL_MS;
+
       const queries = [];
-      if (loginCand) {
+      const playerWhereSql = rpcPlayerId
+        ? "player_id = ?"
+        : "player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)";
+      const playerWhereParams = rpcPlayerId ? [rpcPlayerId] : [rpcSid];
+
+      if (isPlayerLogin && loginCands.length > 0) {
+        const ph = loginCands.map(() => "?").join(", ");
+        const accWhere = `handoff_token IN (${ph}) OR account_id IN (${ph}) OR account_key IN (${ph})`;
+        const accParams = [...loginCands, ...loginCands, ...loginCands];
         queries.push(
-          {
-            table: "accounts",
-            sql: 'SELECT * FROM "accounts" WHERE handoff_token = ? OR account_id = ? OR account_key = ?',
-            params: [loginCand, loginCand, loginCand],
-          },
+          { table: "accounts", sql: `SELECT * FROM "accounts" WHERE ${accWhere}`, params: accParams },
           { table: "players", sql: 'SELECT * FROM "players"', params: [] }
         );
         for (const table of PLAYER_SCOPED_TABLES) {
           queries.push({
             table,
-            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM players WHERE account_id IN (SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?))`,
-            params: [loginCand, loginCand, loginCand],
+            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM players WHERE account_id IN (SELECT account_id FROM accounts WHERE ${accWhere}))`,
+            params: accParams,
           });
         }
-      } else if (rpcSid) {
-        queries.push(
-          { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE session_id = ?', params: [rpcSid] },
-          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-        );
+      } else if (rpcPlayerId || rpcSid) {
+        if (rpcSid) {
+          queries.push({
+            table: "sessions",
+            sql: 'SELECT * FROM "sessions" WHERE session_id = ?',
+            params: [rpcSid],
+          });
+        }
+        if (!hasFreshCombatants) {
+          queries.push({ table: "players", sql: 'SELECT * FROM "players"', params: [] });
+        }
         for (const table of PRIVATE_PLAYER_TABLES) {
           queries.push({
             table,
-            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
-            params: [rpcSid],
+            sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
+            params: playerWhereParams,
           });
         }
         for (const table of COMBAT_SHARED_TABLES) {
           queries.push(
-            needsAllCombatants
+            needsAllCombatants && !hasFreshCombatants
               ? { table, sql: `SELECT * FROM "${table}"`, params: [] }
               : {
                   table,
-                  sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
-                  params: [rpcSid],
+                  sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
+                  params: playerWhereParams,
                 }
           );
         }
@@ -441,17 +550,39 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
       memDb = new SQL.Database(getBaseSchemaBytes());
       baseConn = new SqlJsConnection(memDb);
 
+      if (hasFreshCombatants) {
+        cacheStatus = "HIT-COMBAT";
+        insertTableRows(baseConn, "players", _warmCombatantsCache.playersData);
+        for (const table of COMBAT_SHARED_TABLES) {
+          insertTableRows(baseConn, table, _warmCombatantsCache.shared[table]);
+        }
+      }
+
       let hasAccounts = false;
+      let freshPlayersData = null;
+      const freshShared = {};
       for (let i = 0; i < queries.length; i++) {
         const table = queries[i].table;
         const tableData = resList[i] || { cols: [], rows: [] };
         if (table === "accounts" && tableData.rows.length > 0) {
           hasAccounts = true;
         }
+        if (needsAllCombatants && !hasFreshCombatants) {
+          if (table === "players") freshPlayersData = tableData;
+          if (COMBAT_SHARED_TABLES.includes(table)) freshShared[table] = tableData;
+        }
         insertTableRows(baseConn, table, tableData);
       }
 
-      if (!rpcSid && !loginCand && !hasAccounts) {
+      if (needsAllCombatants && !hasFreshCombatants && freshPlayersData) {
+        _warmCombatantsCache = {
+          playersData: freshPlayersData,
+          shared: freshShared,
+          syncedAt: Date.now(),
+        };
+      }
+
+      if (!rpcSid && !rpcPlayerId && !(isPlayerLogin && loginCands.length > 0) && !hasAccounts) {
         const initRec = new TursoWriteRecorderConn(baseConn);
         initDbSchema(initRec);
         const initWrites = initRec.drainWrites();
@@ -477,28 +608,52 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     const result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
 
     const writes = recConn.drainWrites();
-    if (writes.length > 0) {
-      await turso.executeBatch(writes);
-    }
-    const cacheSid =
-      rpcSid ||
-      String(
-        result?.data?.Value?.Session ||
-          result?.data?.ReturnValue?.Session ||
-          result?.data?.Data?.Session ||
-          result?.data?.Session ||
-          ""
-      ).trim();
-    if (cacheSid && !needsAllCombatants) {
-      setWarmPlayerBytes(cacheSid, memDb.export());
-    } else if (cacheSid && needsAllCombatants && writes.length > 0) {
-      _warmPlayerCache.delete(cacheSid);
+    if (
+      writes.length > 0 &&
+      writes.some((w) => /\b(players|player_heroes|player_slots|player_equips|player_treasures)\b/i.test(w.sql))
+    ) {
+      _warmCombatantsCache = null;
     }
 
-    return jsonResponse(result.data, result.statusCode);
+    const resSid = String(
+      result?.data?.Value?.Session ||
+        result?.data?.ReturnValue?.Session ||
+        result?.data?.Data?.Session ||
+        result?.data?.Session ||
+        ""
+    ).trim();
+    const resPlayerId = String(
+      result?.data?.Value?.PlayerId ||
+        result?.data?.ReturnValue?.PlayerId ||
+        result?.data?.Data?.PlayerId ||
+        ""
+    ).trim();
+    const cacheKeys = [rpcSid, rpcPlayerId, resSid, resPlayerId].filter(Boolean);
+
+    if (cacheKeys.length > 0 && !needsAllCombatants) {
+      setWarmPlayerBytes(cacheKeys, memDb.export());
+    } else if (cacheKeys.length > 0 && needsAllCombatants && writes.length > 0) {
+      invalidateWarmCache(cacheKeys);
+    }
+
+    if (writes.length > 0) {
+      if (!isPlayerLogin && ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(
+          turso.executeBatch(writes).catch((err) => {
+            console.error("[worker.js] Async Turso write failed:", err);
+            invalidateWarmCache(cacheKeys);
+          })
+        );
+      } else {
+        await turso.executeBatch(writes);
+      }
+    }
+
+    return jsonResponse(result.data, result.statusCode, { "X-Inu-Cache": cacheStatus });
   } catch (err) {
     _sqlJsPromise = null;
     _warmPlayerCache.clear();
+    _warmCombatantsCache = null;
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(
       { Status: -1, Msg: String(err?.stack || err?.message || err), Message: String(err?.message || err) },
@@ -537,7 +692,7 @@ export default {
 
     if (isApi) {
       if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
-        return handleApiWithTursoStateless(request, env, pathLower, url);
+        return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
       }
       if (env && env.GAME_DO) {
         const id = env.GAME_DO.idFromName("inuyasha-primary");

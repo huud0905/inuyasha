@@ -1590,19 +1590,20 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
   let history = [];
 
   if (cands.length > 0) {
-    const accRes = await turso.executeBatch(
+    const resList = await turso.executeBatch(
       cands.map((cand) => ({
-        sql: "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+        sql: `SELECT a.account_id, p.player_id
+              FROM accounts a
+              LEFT JOIN players p ON p.account_id = a.account_id AND p.server_id = 1
+              WHERE a.handoff_token = ? OR a.account_id = ? OR a.account_key = ?
+              LIMIT 1`,
         params: [cand, cand, cand],
       }))
     );
-    const accRow = accRes.find((r) => r?.rows?.length)?.rows?.[0];
-    if (accRow) {
-      accountId = accRow.account_id;
-      const [pRes] = await turso.executeBatch([
-        { sql: "SELECT player_id FROM players WHERE account_id = ? AND server_id = 1", params: [accountId] },
-      ]);
-      if (pRes?.rows?.length) {
+    const matched = resList.find((r) => r?.rows?.length)?.rows?.[0];
+    if (matched) {
+      accountId = matched.account_id;
+      if (matched.player_id) {
         history = [1];
       }
     }
