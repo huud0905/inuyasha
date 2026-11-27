@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100d17">
   <title>InuYasha — Khuyển Dạ Xoa</title>
+  <link rel="manifest" href="manifest.json">
   <script>
     window.__INU_BACKEND__ = true;
     (function () {
@@ -122,6 +123,24 @@
     }
 
     #error-message[hidden] { display: none; }
+
+    #offline-cache-badge {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 99999;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(16, 13, 23, 0.86);
+      border: 1px solid rgba(248, 234, 214, 0.25);
+      color: #f8ead6;
+      font-size: 12px;
+      line-height: 1.3;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+      transition: opacity 0.35s ease;
+    }
+    #offline-cache-badge[hidden] { display: none; }
   </style>
 
   <script src="public/libs/fengari-web.js"></script>
@@ -134,7 +153,108 @@
 
     <p id="error-message" role="alert" hidden></p>
   </main>
+  <div id="offline-cache-badge" hidden></div>
 
+  <script>
+    (function () {
+      if (!("serviceWorker" in navigator)) return;
+      var badge = document.getElementById("offline-cache-badge");
+      var apiBase = window.__INU_API_BASE__ || "";
+      var assetBase = apiBase || location.origin;
+      var started = false;
+
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+
+      function showBadge(text) {
+        if (!badge) return;
+        badge.textContent = text;
+        badge.style.opacity = "1";
+        badge.hidden = false;
+      }
+
+      navigator.serviceWorker.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (!d || d.type !== "PRECACHE_PROGRESS") return;
+        var pct = d.total > 0 ? Math.floor((d.done * 100) / d.total) : 100;
+        if (d.finished) {
+          if (d.done > 0 && d.done === d.total && pct === 100) {
+            if (localStorage.getItem("inu_offline_ready") !== "1") {
+              localStorage.setItem("inu_offline_ready", "1");
+              showBadge("Đã tải xong tài nguyên về máy (100%)");
+              setTimeout(function () {
+                if (badge) {
+                  badge.style.opacity = "0";
+                  setTimeout(function () { badge.hidden = true; }, 400);
+                }
+              }, 3500);
+            }
+          }
+        } else {
+          localStorage.removeItem("inu_offline_ready");
+          showBadge("Đang lưu tài nguyên về máy: " + pct + "% (" + d.done + "/" + d.total + ")");
+        }
+      });
+
+      async function collectAndPrecache(reg) {
+        if (started) return;
+        started = true;
+        var sw = reg.active || navigator.serviceWorker.controller;
+        if (!sw) return;
+
+        var urls = [
+          location.origin + "/public/libs/fengari-web.js",
+          location.origin + "/public/libs/pixi.min.js",
+          location.origin + "/public/libs/spine21.js",
+          location.origin + "/public/libs/lua_polyfills.lua",
+          location.origin + "/public/src/lua_boot_bundle.json",
+          location.origin + "/public/src/chunks/chunks_manifest.json",
+          assetBase + "/public/res/UTMCAFETA.ttf",
+          assetBase + "/public/res/ui/icon.png",
+          assetBase + "/public/res/res_index.json"
+        ];
+        for (var i = 0; i <= 15; i++) {
+          var num = i < 10 ? "0" + i : String(i);
+          urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json");
+        }
+
+        try {
+          var res = await fetch(assetBase + "/public/res/res_index.json");
+          if (res.ok) {
+            var idxJson = await res.json();
+            var list = Array.isArray(idxJson)
+              ? idxJson
+              : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
+                ? Object.values(idxJson.byName)
+                : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
+            for (var j = 0; j < list.length; j++) {
+              var rel = String(list[j] || "").replace(/^\/+/, "");
+              if (!rel) continue;
+              if (rel.startsWith("public/res/")) {
+                urls.push(assetBase + "/" + rel);
+              } else {
+                urls.push(assetBase + "/public/res/" + rel);
+              }
+            }
+          }
+        } catch (e) {}
+
+        sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
+      }
+
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+        navigator.serviceWorker.ready
+          .then(function (readyReg) {
+            setTimeout(function () {
+              collectAndPrecache(readyReg);
+            }, 3500);
+          })
+          .catch(function () {});
+      });
+    })();
+  </script>
   <script type="module" src="src/main.js?v=20261127a"></script>
 </body>
 </html>

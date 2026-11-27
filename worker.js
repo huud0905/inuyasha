@@ -293,6 +293,15 @@ export default {
       for (const [k, v] of Object.entries(corsHeaders())) {
         headers.set(k, v);
       }
+      if (
+        pathLower.startsWith("/public/res/") ||
+        pathLower.startsWith("/public/libs/") ||
+        pathLower.startsWith("/public/src/")
+      ) {
+        headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (pathLower === "/sw.js") {
+        headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      }
       return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
