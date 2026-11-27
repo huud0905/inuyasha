@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+/**
+ * Local SQLite <-> Turso bidirectional sync utility for InuYasha Web.
+ * Usage:
+ *   node sync_turso.mjs pull [--db path/to/inuyasha.db]
+ *   node sync_turso.mjs push [--db path/to/inuyasha.db]
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { NodeSqliteDB, TursoHttpClient } from "./js_backend/db_adapter.js";
+import { createSchemaTables } from "./js_backend/server_init_helpers.js";
+
+export const DEFAULT_TURSO_URL = "libsql://inuyasha-huud0905.aws-ap-northeast-1.turso.io";
+
+export const TURSO_TABLES = [
+  "accounts",
+  "sessions",
+  "players",
+  "player_heroes",
+  "player_slots",
+  "player_equips",
+  "player_treasures",
+  "player_goods",
+  "player_guides",
+  "player_battle_nodes",
+  "player_chapters",
+  "player_feature_state",
+  "player_lv_relation",
+];
+
+function parseEnvFile(filePath) {
+  const vars = {};
+  if (!fs.existsSync(filePath)) return vars;
+  const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eqIdx = line.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const key = line.slice(0, eqIdx).trim();
+    let val = line.slice(eqIdx + 1).trim();
+    if (
+      val.length >= 2 &&
+      ((val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'")))
+    ) {
+      val = val.slice(1, -1);
+    }
+    vars[key] = val;
+  }
+  return vars;
+}
+
+export function loadLocalTursoConfig(webRoot) {
+  const envUrl = String(process.env.TURSO_DATABASE_URL || "").trim();
+  const envToken = String(process.env.TURSO_AUTH_TOKEN || "").trim();
+
+  let fileVars = {};
+  for (const fname of [".env.turso", ".dev.vars", ".env"]) {
+    const parsed = parseEnvFile(path.join(webRoot, fname));
+    fileVars = { ...parsed, ...fileVars };
+  }
+
+  const url = envUrl || String(fileVars.TURSO_DATABASE_URL || "").trim() || DEFAULT_TURSO_URL;
+  const token = envToken || String(fileVars.TURSO_AUTH_TOKEN || "").trim();
+  return { url, token };
+}
+
+export async function pullTursoToSqlite(db, turso, opts = {}) {
+  const { backupPath = null } = opts;
+  const resList = await turso.executeBatch(
+    TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
+  );
+
+  if (backupPath && fs.existsSync(backupPath)) {
+    fs.copyFileSync(backupPath, `${backupPath}.bak`);
+  }
+
+  const counts = {};
+  const conn = db.getConnection();
+  try {
+    createSchemaTables(conn);
+    conn.exec("BEGIN");
+    for (let i = 0; i < TURSO_TABLES.length; i++) {
+      const table = TURSO_TABLES[i];
+      const tableData = resList[i] || { cols: [], rows: [] };
+      conn.execute(`DELETE FROM "${table}"`);
+      if (tableData.cols?.length && tableData.rows?.length) {
+        const colList = tableData.cols.map((c) => `"${c}"`).join(", ");
+        const placeholders = tableData.cols.map(() => "?").join(", ");
+        const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+        conn.executemany(
+          insertSql,
+          tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
+        );
+      }
+      counts[table] = tableData.rows?.length || 0;
+    }
+    conn.exec("COMMIT");
+  } catch (err) {
+    try {
+      conn.exec("ROLLBACK");
+    } catch {
+      // ignore rollback failure
+    }
+    throw err;
+  } finally {
+    conn.close();
+  }
+
+  return counts;
+}
+
+export async function pushSqliteToTurso(db, turso, opts = {}) {
+  const chunkSize = Math.max(20, Math.trunc(opts.chunkSize || 200));
+  const counts = {};
+  const statements = [];
+
+  const conn = db.getConnection();
+  try {
+    for (const table of TURSO_TABLES) {
+      const infoRows = conn.execute(`PRAGMA table_info("${table}")`).fetchall();
+      const cols = infoRows.map((r) => String(r.name ?? r[1]));
+      statements.push({ sql: `DELETE FROM "${table}"`, params: [] });
+      if (cols.length === 0) {
+        counts[table] = 0;
+        continue;
+      }
+      const rows = conn.execute(`SELECT * FROM "${table}"`).fetchall();
+      const colList = cols.map((c) => `"${c}"`).join(", ");
+      const placeholders = cols.map(() => "?").join(", ");
+      const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+      for (const row of rows) {
+        statements.push({
+          sql: insertSql,
+          params: cols.map((c) => row[c]),
+        });
+      }
+      counts[table] = rows.length;
+    }
+  } finally {
+    conn.close();
+  }
+
+  for (let i = 0; i < statements.length; i += chunkSize) {
+    const chunk = statements.slice(i, i + chunkSize);
+    await turso.executeBatch(chunk);
+  }
+
+  return counts;
+}
+
+function parseSyncCliArgs(argv, webRoot) {
+  let command = "pull";
+  let dbPath = path.join(webRoot, "data", "inuyasha.db");
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if ((arg === "pull" || arg === "push") && i === 0) {
+      command = arg;
+    } else if (arg === "--db" && i + 1 < argv.length) {
+      dbPath = path.resolve(argv[++i]);
+    } else if (arg.startsWith("--db=")) {
+      dbPath = path.resolve(arg.slice(5));
+    }
+  }
+  return { command, dbPath };
+}
+
+async function runCli() {
+  const webRoot = path.dirname(fileURLToPath(import.meta.url));
+  const { command, dbPath } = parseSyncCliArgs(process.argv.slice(2), webRoot);
+  const { url, token } = loadLocalTursoConfig(webRoot);
+
+  if (!token) {
+    console.error(
+      [
+        "[sync_turso] Thiếu TURSO_AUTH_TOKEN nên chưa thể kết nối Turso.",
+        `Hãy tạo file "${path.join(webRoot, ".env.turso")}" (đã được .gitignore bỏ qua) với nội dung:`,
+        "  TURSO_AUTH_TOKEN=<token_turso_cua_ban>",
+        `Hoặc đặt biến môi trường PowerShell: $env:TURSO_AUTH_TOKEN="<token_turso_cua_ban>"`,
+        `File local "${dbPath}" chưa bị thay đổi.`,
+      ].join("\n")
+    );
+    process.exit(1);
+  }
+
+  const turso = new TursoHttpClient(url, token);
+  const db = new NodeSqliteDB(dbPath);
+  if (command === "pull") {
+    const counts = await pullTursoToSqlite(db, turso, { backupPath: dbPath });
+    console.log(`[sync_turso] Đã kéo dữ liệu từ Turso về "${dbPath}":`, counts);
+  } else {
+    const counts = await pushSqliteToTurso(db, turso);
+    console.log(`[sync_turso] Đã đẩy dữ liệu từ "${dbPath}" lên Turso:`, counts);
+  }
+}
+
+const isDirectMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectMain) {
+  runCli().catch((err) => {
+    console.error("[sync_turso] Lỗi đồng bộ:", err);
+    process.exit(1);
+  });
+}

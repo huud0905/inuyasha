@@ -19,3 +19,7 @@ package-lock.json
 .assetsignore
 boot_screenshot.png
 test_spine_and_plist.html
+.env
+.env.*
+.dev.vars
+sync_turso.mjs

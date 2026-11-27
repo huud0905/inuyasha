@@ -11,7 +11,11 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { NodeSqliteDB } from "./js_backend/db_adapter.js";
+import {
+  NodeSqliteDB,
+  TursoHttpClient,
+  TursoWriteRecorderConn,
+} from "./js_backend/db_adapter.js";
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
@@ -19,6 +23,7 @@ import {
   handleServerlistRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
+import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -109,6 +114,7 @@ function parseCliArgs(argv) {
     port: 8089,
     db: path.join(WEB_ROOT, "data", "inuyasha.db"),
     initOnly: false,
+    noTurso: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -122,6 +128,8 @@ function parseCliArgs(argv) {
       opts.db = path.resolve(argv[++i]);
     } else if (arg === "--init-only") {
       opts.initOnly = true;
+    } else if (arg === "--no-turso") {
+      opts.noTurso = true;
     }
   }
   return opts;
@@ -265,7 +273,7 @@ function handleStatic(req, res, urlPath) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-function main() {
+async function main() {
   const opts = parseCliArgs(process.argv.slice(2));
   setRuntimeEnv(process.env);
 
@@ -276,6 +284,53 @@ function main() {
     initConn.commit();
   } finally {
     initConn.close();
+  }
+
+  let turso = null;
+  if (!opts.noTurso) {
+    const tursoCfg = loadLocalTursoConfig(WEB_ROOT);
+    if (tursoCfg.url && tursoCfg.token) {
+      turso = new TursoHttpClient(tursoCfg.url, tursoCfg.token);
+      try {
+        const synced = await pullTursoToSqlite(db, turso);
+        const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
+        console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso into ${opts.db}`);
+      } catch (err) {
+        console.warn("[InuYasha Web JS] Startup Turso pull failed, using local SQLite:", err?.message || err);
+      }
+    }
+  }
+
+  function makeRequestDb(baseConn) {
+    if (!turso) {
+      return {
+        conn: baseConn,
+        dbManager: db,
+        flushWrites: async () => {},
+        cleanup: () => baseConn.close(),
+      };
+    }
+    const recConn = new TursoWriteRecorderConn(baseConn);
+    const nonClosingConn = {
+      execute: (sql, params) => recConn.execute(sql, params),
+      executemany: (sql, seq) => recConn.executemany(sql, seq),
+      exec: (sql) => recConn.exec(sql),
+      cursor: () => recConn.cursor(),
+      commit: () => recConn.commit(),
+      rollback: () => recConn.rollback(),
+      close: () => {},
+    };
+    return {
+      conn: nonClosingConn,
+      dbManager: { getConnection: () => nonClosingConn },
+      flushWrites: async () => {
+        const writes = recConn.drainWrites();
+        if (writes.length > 0) {
+          await turso.executeBatch(writes);
+        }
+      },
+      cleanup: () => baseConn.close(),
+    };
   }
 
   if (opts.initOnly) {
@@ -320,25 +375,32 @@ function main() {
           pathLower === "/client.aspx" ||
           pathLower.endsWith("/client.aspx")
         ) {
-          const conn = db.getConnection();
+          const reqDb = makeRequestDb(db.getConnection());
           try {
-            const { statusCode, data } = handleRpcRequest(conn, bodyStr);
+            const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
+            await reqDb.flushWrites();
             return sendJson(res, data, statusCode);
           } finally {
-            conn.close();
+            reqDb.cleanup();
           }
         }
 
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          const { statusCode, data } = await handleSdkRequest(
-            db,
-            action,
-            queryToDict(parsedUrl.searchParams),
-            bodyStr
-          );
-          return sendJson(res, data, statusCode);
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const { statusCode, data } = await handleSdkRequest(
+              reqDb.dbManager,
+              action,
+              queryToDict(parsedUrl.searchParams),
+              bodyStr
+            );
+            await reqDb.flushWrites();
+            return sendJson(res, data, statusCode);
+          } finally {
+            reqDb.cleanup();
+          }
         }
 
         if (
@@ -360,7 +422,11 @@ function main() {
 
       if (req.method === "GET") {
         if (pathLower === "/api/health") {
-          return sendJson(res, { ok: true, db: "sqlite", version: "r28" });
+          return sendJson(res, {
+            ok: true,
+            db: turso ? "sqlite+turso-sync" : "sqlite",
+            version: "r28",
+          });
         }
 
         if (
@@ -382,13 +448,19 @@ function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          const { statusCode, data } = await handleSdkRequest(
-            db,
-            action,
-            queryToDict(parsedUrl.searchParams),
-            ""
-          );
-          return sendJson(res, data, statusCode);
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const { statusCode, data } = await handleSdkRequest(
+              reqDb.dbManager,
+              action,
+              queryToDict(parsedUrl.searchParams),
+              ""
+            );
+            await reqDb.flushWrites();
+            return sendJson(res, data, statusCode);
+          } finally {
+            reqDb.cleanup();
+          }
         }
 
         return handleStatic(req, res, urlPath);
@@ -423,4 +495,7 @@ function main() {
   });
 }
 
-main();
+main().catch((err) => {
+  console.error("[server.js] Fatal startup error:", err);
+  process.exit(1);
+});

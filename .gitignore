@@ -11,3 +11,6 @@ __pycache__/
 public/res/
 boot_screenshot.png
 test_spine_and_plist.html
+.env
+.env.*
+.dev.vars
