@@ -332,7 +332,7 @@ function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          const { statusCode, data } = handleSdkRequest(
+          const { statusCode, data } = await handleSdkRequest(
             db,
             action,
             queryToDict(parsedUrl.searchParams),
@@ -382,7 +382,7 @@ function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          const { statusCode, data } = handleSdkRequest(
+          const { statusCode, data } = await handleSdkRequest(
             db,
             action,
             queryToDict(parsedUrl.searchParams),

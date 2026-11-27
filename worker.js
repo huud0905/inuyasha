@@ -250,7 +250,7 @@ export class InuYashaGameDO {
       if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
         const parts = pathLower.split("/").filter(Boolean);
         const action = parts[parts.length - 1] || "";
-        const { statusCode, data } = handleSdkRequest(
+        const { statusCode, data } = await handleSdkRequest(
           nonClosingDb,
           action,
           queryToDict(url.searchParams),
@@ -309,7 +309,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r29",
+        version: "r30",
       });
     }
 
@@ -346,20 +346,22 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
 
     // Scope Turso queries so SDK/Serverlist/normal RPCs only fetch needed rows (<2ms CPU in Workers Free).
     const queries = [{ table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] }];
-    if (isSdk || isServerlist) {
+    if (isSdk) {
+      // handleSdkRequest only reads/writes `accounts`
+    } else if (isServerlist) {
       queries.push(
         { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
         { table: "players", sql: 'SELECT * FROM "players"', params: [] }
       );
     } else if (rpcSid && !needsAllPlayers) {
       queries.push(
-        { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE sid = ?', params: [rpcSid] },
+        { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE session_id = ?', params: [rpcSid] },
         { table: "players", sql: 'SELECT * FROM "players"', params: [] }
       );
       for (const table of PLAYER_SCOPED_TABLES) {
         queries.push({
           table,
-          sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE sid = ?)`,
+          sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
           params: [rpcSid],
         });
       }
@@ -420,7 +422,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     } else if (isSdk) {
       const parts = pathLower.split("/").filter(Boolean);
       const action = parts[parts.length - 1] || "";
-      result = handleSdkRequest(nonClosingDb, action, queryToDict(url.searchParams), bodyStr);
+      result = await handleSdkRequest(nonClosingDb, action, queryToDict(url.searchParams), bodyStr);
     } else {
       result = handleServerlistRequest(
         nonClosingDb,

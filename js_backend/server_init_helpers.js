@@ -7,7 +7,9 @@ import {
   HERO_MODELS,
   EQUIP_MODELS,
   hashPw,
+  hashPwAsync,
   verifyPw,
+  verifyPwAsync,
   loadItems,
   nowTs,
   uuid4,
@@ -1262,7 +1264,7 @@ function parseFormOrQueryParams(queryObj = {}, bodyStr = "") {
   return params;
 }
 
-export function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
+export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
   const params = parseFormOrQueryParams(queryObj, bodyStr);
 
   const udidVal = params.udid || "";
@@ -1299,7 +1301,7 @@ export function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "")
         };
       }
       const accId = uuid4();
-      const [salt, pwhash] = hashPw(pwd);
+      const [salt, pwhash] = await hashPwAsync(pwd);
       const token = uuid4();
       const now = nowTs();
       cursor.execute(
@@ -1328,7 +1330,7 @@ export function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "")
           data: { State: -1110001, Message: "Account does not exist" },
         };
       }
-      if (!verifyPw(pwd, row.pw_salt, row.pw_hash)) {
+      if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
         return {
           statusCode: 200,
           data: { State: -1110005, Message: "Password incorrect" },
@@ -1382,7 +1384,7 @@ export function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "")
         );
       } else {
         const accId = uuid4();
-        const [salt, pwhash] = hashPw("guest");
+        const [salt, pwhash] = await hashPwAsync("guest");
         cursor.execute(
           `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
            VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,

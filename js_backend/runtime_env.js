@@ -254,6 +254,48 @@ function pbkdf2Sha256Sync(passwordBytes, saltBytes, iterations = 100000, keyLen 
   return dk;
 }
 
+export async function hashPwAsync(password, saltHex = null) {
+  let saltBytes;
+  let actualSaltHex = saltHex;
+  if (actualSaltHex === null || actualSaltHex === undefined) {
+    saltBytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(saltBytes);
+    actualSaltHex = bytesToHex(saltBytes);
+  } else {
+    saltBytes = hexToBytes(actualSaltHex);
+  }
+  const passBytes = utf8Bytes(password);
+  if (globalThis.crypto?.subtle) {
+    const key = await globalThis.crypto.subtle.importKey(
+      "raw",
+      passBytes,
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+    const bits = await globalThis.crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: 100000 },
+      key,
+      256
+    );
+    return [actualSaltHex, bytesToHex(new Uint8Array(bits))];
+  }
+  if (_nodeCrypto?.pbkdf2Sync) {
+    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), 100000, 32, "sha256");
+    return [actualSaltHex, buf.toString("hex")];
+  }
+  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, 100000, 32);
+  return [actualSaltHex, bytesToHex(dk)];
+}
+
+export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
+  const [, calc] = await hashPwAsync(inputPwd, saltHex);
+  if (calc === storedHash) return true;
+  const md5Input = md5Hex(inputPwd);
+  const [, md5Calc] = await hashPwAsync(md5Input, saltHex);
+  return md5Calc === storedHash;
+}
+
 export function hashPw(password, saltHex = null) {
   let saltBytes;
   let actualSaltHex = saltHex;
@@ -264,7 +306,12 @@ export function hashPw(password, saltHex = null) {
   } else {
     saltBytes = hexToBytes(actualSaltHex);
   }
-  const dk = pbkdf2Sha256Sync(utf8Bytes(password), saltBytes, 100000, 32);
+  const passBytes = utf8Bytes(password);
+  if (_nodeCrypto?.pbkdf2Sync) {
+    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), 100000, 32, "sha256");
+    return [actualSaltHex, buf.toString("hex")];
+  }
+  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, 100000, 32);
   return [actualSaltHex, bytesToHex(dk)];
 }
 
