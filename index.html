@@ -65,9 +65,53 @@
     window.__INU_BACKEND__ = true;
     (function () {
       var h = location.hostname;
-      window.__INU_API_BASE__ = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev"))
+      var base = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev"))
         ? ""
         : "https://inuyasha-web.huud09052009.workers.dev";
+      window.__INU_API_BASE__ = base;
+      if (!base) return;
+
+      function rewriteResUrl(u) {
+        if (typeof u !== "string") return u;
+        if (u.startsWith("public/res/")) return base + "/" + u;
+        if (u.startsWith("./public/res/")) return base + u.slice(1);
+        if (u.startsWith("/public/res/")) return base + u;
+        var originPrefix = location.origin + "/public/res/";
+        if (u.startsWith(originPrefix)) return base + "/public/res/" + u.slice(originPrefix.length);
+        return u;
+      }
+
+      var origFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (typeof input === "string") {
+          input = rewriteResUrl(input);
+        } else if (input && typeof input.url === "string") {
+          var rw = rewriteResUrl(input.url);
+          if (rw !== input.url) input = new Request(rw, input);
+        }
+        return origFetch.call(this, input, init);
+      };
+
+      var origXhrOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var args = Array.prototype.slice.call(arguments);
+        args[1] = rewriteResUrl(url);
+        return origXhrOpen.apply(this, args);
+      };
+
+      function patchSrcDesc(proto) {
+        var desc = Object.getOwnPropertyDescriptor(proto, "src");
+        if (desc && desc.set && desc.get) {
+          Object.defineProperty(proto, "src", {
+            get: function () { return desc.get.call(this); },
+            set: function (v) { return desc.set.call(this, rewriteResUrl(v)); },
+            configurable: true,
+          });
+        }
+      }
+      if (typeof HTMLImageElement !== "undefined") patchSrcDesc(HTMLImageElement.prototype);
+      if (typeof HTMLAudioElement !== "undefined") patchSrcDesc(HTMLAudioElement.prototype);
+      if (typeof HTMLMediaElement !== "undefined") patchSrcDesc(HTMLMediaElement.prototype);
     })();
   </script>
   <script src="public/libs/fengari-web.js"></script>
