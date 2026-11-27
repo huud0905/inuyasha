@@ -436,18 +436,35 @@ export class TursoHttpClient {
       },
     }));
     requests.push({ type: "close" });
+    const payload = JSON.stringify({ requests });
 
-    const res = await fetch(this.pipelineUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.authToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ requests }),
-    });
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      throw new Error(`Turso HTTP ${res.status}: ${txt.slice(0, 200)}`);
+    let res = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        res = await fetch(this.pipelineUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.authToken}`,
+            "Content-Type": "application/json",
+          },
+          body: payload,
+        });
+        if (res.ok) break;
+        if (![429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(res.status) || attempt === 2) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Turso HTTP ${res.status}: ${txt.slice(0, 200)}`);
+        }
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 2 || String(err?.message || "").startsWith("Turso HTTP ")) {
+          throw err;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 120 * (attempt + 1)));
+    }
+    if (!res || !res.ok) {
+      throw lastErr || new Error("Turso request failed");
     }
     const json = await res.json();
     const results = json?.results || [];

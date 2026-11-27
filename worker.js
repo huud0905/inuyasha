@@ -21,6 +21,7 @@ import {
 import { handleRpcRequest } from "./js_backend/server_core.js";
 
 let _sqlJsPromise = null;
+let _baseTemplateBytesPromise = null;
 function getSqlJs() {
   if (!_sqlJsPromise) {
     _sqlJsPromise = initSqlJs({
@@ -33,7 +34,51 @@ function getSqlJs() {
   return _sqlJsPromise;
 }
 
-let _cachedPlayerLvRelation = null;
+const PLAYER_SCOPED_TABLES = [
+  "player_heroes",
+  "player_slots",
+  "player_equips",
+  "player_treasures",
+  "player_goods",
+  "player_guides",
+  "player_battle_nodes",
+  "player_chapters",
+  "player_feature_state",
+];
+
+function insertTableRows(conn, table, tableData) {
+  if (!tableData?.cols?.length || !tableData?.rows?.length) return;
+  const colList = tableData.cols.map((c) => `"${c}"`).join(", ");
+  const placeholders = tableData.cols.map(() => "?").join(", ");
+  const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+  conn.executemany(
+    insertSql,
+    tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
+  );
+}
+
+async function getBaseTemplateBytes(SQL, turso) {
+  if (!_baseTemplateBytesPromise) {
+    _baseTemplateBytesPromise = (async () => {
+      const tplDb = new SQL.Database();
+      try {
+        const tplConn = new SqlJsConnection(tplDb);
+        createSchemaTables(tplConn);
+        const [lvRes] = await turso.executeBatch([
+          { sql: 'SELECT * FROM "player_lv_relation"', params: [] },
+        ]);
+        insertTableRows(tplConn, "player_lv_relation", lvRes);
+        return tplDb.export();
+      } finally {
+        tplDb.close();
+      }
+    })().catch((err) => {
+      _baseTemplateBytesPromise = null;
+      throw err;
+    });
+  }
+  return _baseTemplateBytesPromise;
+}
 
 function corsHeaders() {
   return {
@@ -264,53 +309,87 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r28",
+        version: "r29",
       });
     }
 
+    const bodyStr = request.method === "POST" ? await request.text() : "";
+    const isRpc =
+      request.method === "POST" &&
+      (pathLower === "/api/rpc" ||
+        pathLower === "/client.aspx" ||
+        pathLower.endsWith("/client.aspx"));
+    const isSdk = pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/");
+    const isServerlist =
+      pathLower === "/api/serverlist" ||
+      pathLower === "/api/serverlist_client.ashx" ||
+      pathLower.endsWith("serverlist_client.ashx") ||
+      pathLower.startsWith("/quicksdkserverlist");
+
+    if (!isRpc && !isSdk && !isServerlist) {
+      return new Response("Not Found", { status: 404, headers: corsHeaders() });
+    }
+
+    let rpcMeta = null;
+    if (isRpc) {
+      try {
+        rpcMeta = JSON.parse(bodyStr);
+      } catch {
+        rpcMeta = null;
+      }
+    }
+    const rpcSid = rpcMeta?.SessionId ? String(rpcMeta.SessionId) : "";
+    const rpcProto = rpcMeta?.Protocol ? String(rpcMeta.Protocol) : "";
+    const needsAllPlayers =
+      !rpcSid ||
+      /^(Arena|Rank|Friend|Guild|Mail|Chat|Rob|Treasure|Pvp|Escort|Worship|WorldBoss)\./i.test(rpcProto);
+
+    // Scope Turso queries so SDK/Serverlist/normal RPCs only fetch needed rows (<2ms CPU in Workers Free).
+    const queries = [{ table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] }];
+    if (isSdk || isServerlist) {
+      queries.push(
+        { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+      );
+    } else if (rpcSid && !needsAllPlayers) {
+      queries.push(
+        { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE sid = ?', params: [rpcSid] },
+        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+      );
+      for (const table of PLAYER_SCOPED_TABLES) {
+        queries.push({
+          table,
+          sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE sid = ?)`,
+          params: [rpcSid],
+        });
+      }
+    } else {
+      queries.push(
+        { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+      );
+      for (const table of PLAYER_SCOPED_TABLES) {
+        queries.push({ table, sql: `SELECT * FROM "${table}"`, params: [] });
+      }
+    }
+
     const SQL = await getSqlJs();
-    memDb = new SQL.Database();
+    const [tplBytes, resList] = await Promise.all([
+      getBaseTemplateBytes(SQL, turso),
+      turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params }))),
+    ]);
+
+    memDb = new SQL.Database(tplBytes);
     const baseConn = new SqlJsConnection(memDb);
-    createSchemaTables(baseConn);
-
-    const tablesToFetch = _cachedPlayerLvRelation
-      ? TURSO_TABLES.filter((t) => t !== "player_lv_relation")
-      : TURSO_TABLES;
-
-    const resList = await turso.executeBatch(
-      tablesToFetch.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-    );
 
     let hasAccounts = false;
-    for (let i = 0; i < tablesToFetch.length; i++) {
-      const table = tablesToFetch[i];
+    for (let i = 0; i < queries.length; i++) {
+      const table = queries[i].table;
       const tableData = resList[i] || { cols: [], rows: [] };
-      if (table === "player_lv_relation" && tableData.rows.length > 0) {
-        _cachedPlayerLvRelation = tableData;
-      }
       if (table === "accounts" && tableData.rows.length > 0) {
         hasAccounts = true;
       }
-      if (!tableData.cols || tableData.cols.length === 0 || tableData.rows.length === 0) continue;
-      const colList = tableData.cols.map((c) => `"${c}"`).join(", ");
-      const placeholders = tableData.cols.map(() => "?").join(", ");
-      const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-      baseConn.executemany(
-        insertSql,
-        tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
-      );
-    }
-
-    if (_cachedPlayerLvRelation && tablesToFetch.length !== TURSO_TABLES.length) {
-      const { cols, rows } = _cachedPlayerLvRelation;
-      if (cols.length > 0 && rows.length > 0) {
-        const colList = cols.map((c) => `"${c}"`).join(", ");
-        const placeholders = cols.map(() => "?").join(", ");
-        baseConn.executemany(
-          `INSERT OR REPLACE INTO "player_lv_relation" (${colList}) VALUES (${placeholders})`,
-          rows.map((r) => cols.map((c) => r[c]))
-        );
-      }
+      insertTableRows(baseConn, table, tableData);
     }
 
     if (!hasAccounts) {
@@ -335,34 +414,20 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
       }),
     };
 
-    const bodyStr = request.method === "POST" ? await request.text() : "";
     let result;
-
-    if (
-      request.method === "POST" &&
-      (pathLower === "/api/rpc" ||
-        pathLower === "/client.aspx" ||
-        pathLower.endsWith("/client.aspx"))
-    ) {
+    if (isRpc) {
       result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
-    } else if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
+    } else if (isSdk) {
       const parts = pathLower.split("/").filter(Boolean);
       const action = parts[parts.length - 1] || "";
       result = handleSdkRequest(nonClosingDb, action, queryToDict(url.searchParams), bodyStr);
-    } else if (
-      pathLower === "/api/serverlist" ||
-      pathLower === "/api/serverlist_client.ashx" ||
-      pathLower.endsWith("serverlist_client.ashx") ||
-      pathLower.startsWith("/quicksdkserverlist")
-    ) {
+    } else {
       result = handleServerlistRequest(
         nonClosingDb,
         bodyStr,
         resolveOrigin(request),
         queryToDict(url.searchParams)
       );
-    } else {
-      return new Response("Not Found", { status: 404, headers: corsHeaders() });
     }
 
     const writes = recConn.drainWrites();
@@ -373,6 +438,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     return jsonResponse(result.data, result.statusCode);
   } catch (err) {
     _sqlJsPromise = null;
+    _baseTemplateBytesPromise = null;
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(
       { Status: -1, Msg: String(err?.stack || err?.message || err), Message: String(err?.message || err) },
