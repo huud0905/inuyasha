@@ -1,0 +1,918 @@
+import { _load_items, parse_resource_str, merge_reward_dict } from "./apk_config_engine.js";
+
+const _CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const _CN_ENEMY_NAME_MAP = {
+    "限时Boss1": "Boss Hạn Giờ 1",
+    "限时Boss2": "Boss Hạn Giờ 2",
+    "限时Boss3": "Boss Hạn Giờ 3",
+    "限时Boss4": "Boss Hạn Giờ 4",
+    "限时Boss5": "Boss Hạn Giờ 5",
+    "限时Boss6": "Boss Hạn Giờ 6",
+    "姬玄变身": "Yêu Vương Biến Thân",
+    "万妖之王*A": "Vạn Yêu Chi Vương A",
+    "万妖之王*B": "Vạn Yêu Chi Vương B",
+    "万妖之王*C": "Vạn Yêu Chi Vương C",
+    "妖·龙骨精": "Yêu · Long Cốt Tinh",
+    "妖·桔梗": "Yêu · Kikyo",
+    "妖·杀生丸": "Yêu · Sesshomaru",
+};
+
+const PROTAGONIST_MODELS = new Set([12010001, 12010002, 12010003, 12010004, 12010005, 12010006]);
+const _FALLBACK_ENEMY_IDS = [12012005, 12012020, 12012029, 12011022, 12012043, 12013051];
+const _EXCLUDED_ENEMY_MODELS = new Set([...Array.from({length: 17}, (_, i) => 12010001 + i), 12015019, 12015020, 12015021]);
+
+const _INDEX_CACHE = new Map();
+
+function _int(value, defaultVal = 0) {
+    if (value === null || value === undefined) return defaultVal;
+    if (typeof value === "boolean") return value ? 1 : 0;
+    const n = Number(value);
+    if (Number.isFinite(n)) return Math.trunc(n);
+    try {
+        return Math.trunc(Number(String(value).trim()));
+    } catch {
+        return defaultVal;
+    }
+}
+
+function _items(filename) {
+    if (!_INDEX_CACHE.has(filename)) {
+        try {
+            _INDEX_CACHE.set(filename, _load_items(filename));
+        } catch {
+            _INDEX_CACHE.set(filename, []);
+        }
+    }
+    return _INDEX_CACHE.get(filename);
+}
+
+function _dict_rows(filename) {
+    const rows = _items(filename);
+    return (rows && typeof rows === "object" && !Array.isArray(rows)) ? rows : {};
+}
+
+function _list_rows(filename) {
+    const rows = _items(filename);
+    let arr = [];
+    if (Array.isArray(rows)) arr = rows;
+    else if (rows && typeof rows === "object") arr = Object.values(rows);
+    return arr.filter(r => r && typeof r === "object");
+}
+
+function _indexed_rows(filename, id_keys = ["ID", "id", "Id"]) {
+    const cache_key = `indexed::${filename}::${id_keys.join(",")}`;
+    if (_INDEX_CACHE.has(cache_key)) return _INDEX_CACHE.get(cache_key);
+    const rows = _items(filename);
+    const result = {};
+    if (rows && typeof rows === "object") {
+        if (Array.isArray(rows)) {
+            for (const row of rows) {
+                if (!row || typeof row !== "object") continue;
+                let key = null;
+                for (const name of id_keys) {
+                    if (row[name] !== undefined && row[name] !== null) {
+                        key = row[name];
+                        break;
+                    }
+                }
+                if (key !== null) result[String(key)] = row;
+            }
+        } else {
+            for (const [key, row] of Object.entries(rows)) {
+                if (row && typeof row === "object") result[String(key)] = row;
+            }
+        }
+    }
+    _INDEX_CACHE.set(cache_key, result);
+    return result;
+}
+
+function _field(row, ...names) {
+    if (!row || typeof row !== "object") return undefined;
+    for (const name of names) {
+        if (Object.prototype.hasOwnProperty.call(row, name)) return row[name];
+    }
+    return undefined;
+}
+
+function _parse_res_full(res_str) {
+    const result = {
+        PlayerAttr: [],
+        Hero: [],
+        Equip: [],
+        Treasure: [],
+        Goods: [],
+    };
+    if (!res_str) return result;
+    const parts = String(res_str).replace(/\|\|/g, "|").split("|");
+    for (const part of parts) {
+        const fields = part.split(",").map(f => f.trim());
+        if (fields.length < 3) continue;
+        let rtype = _int(fields[0], -1);
+        const model_id = _int(fields[1]);
+        const amount = _int(fields[2]);
+        if (rtype === 1102) rtype = 1113;
+        else if (rtype === 1103) rtype = 1114;
+        if (1101 <= rtype && rtype <= 1199) {
+            result.PlayerAttr.push({ ResourceTypeSub: rtype, Num: amount });
+        } else if (rtype === 1201) {
+            result.Hero.push({
+                ResourceTypeSub: rtype,
+                HeroModelId: model_id,
+                ModelId: model_id,
+                Num: amount,
+                Count: amount,
+            });
+        } else if (1301 <= rtype && rtype <= 1304) {
+            result.Equip.push({
+                ResourceTypeSub: rtype,
+                EquipModelId: model_id,
+                ModelId: model_id,
+                Num: amount,
+                Count: amount,
+            });
+        } else if (rtype === 1401 || rtype === 1402) {
+            result.Treasure.push({
+                ResourceTypeSub: rtype,
+                TreasureModelId: model_id,
+                ModelId: model_id,
+                Num: amount,
+                Count: amount,
+            });
+        } else if (1500 <= rtype && rtype <= 1699) {
+            result.Goods.push({
+                ResourceTypeSub: rtype,
+                GoodsModelId: model_id,
+                ModelId: model_id,
+                Num: amount,
+                Count: amount,
+            });
+        }
+    }
+    return result;
+}
+
+function _flat_list_from_parsed(parsed) {
+    const result = [];
+    if (!parsed || typeof parsed !== "object") return result;
+    for (const entry of parsed.PlayerAttr || []) {
+        if (entry && typeof entry === "object") {
+            result.push({ ResourceTypeSub: entry.ResourceTypeSub, Num: entry.Num ?? 0 });
+        }
+    }
+    for (const entry of parsed.Goods || []) {
+        if (entry && typeof entry === "object") {
+            const num = entry.Num ?? 0;
+            result.push({
+                ResourceTypeSub: entry.ResourceTypeSub ?? 1605,
+                GoodsModelId: entry.GoodsModelId ?? entry.ModelId ?? 0,
+                ModelId: entry.ModelId ?? entry.GoodsModelId ?? 0,
+                Num: num,
+                Count: num,
+            });
+        }
+    }
+    for (const [kind, model_key] of [["Equip", "EquipModelId"], ["Treasure", "TreasureModelId"], ["Hero", "HeroModelId"]]) {
+        for (const entry of parsed[kind] || []) {
+            if (entry && typeof entry === "object") {
+                const item = {};
+                if (model_key in entry) item[model_key] = entry[model_key];
+                if ("ModelId" in entry) item.ModelId = entry.ModelId;
+                if ("Num" in entry) item.Num = entry.Num;
+                result.push(item);
+            }
+        }
+    }
+    return result;
+}
+
+function _resource_group_to_flat(parsed_dict) {
+    return _flat_list_from_parsed(parsed_dict);
+}
+
+function _resource_or_empty(value) {
+    return value ? _parse_res_full(value) : {};
+}
+
+function _resource_from_row(row, key) {
+    return _resource_or_empty(_field(row, key, key[0].toUpperCase() + key.slice(1), ""));
+}
+
+function _hero_models(hero_models = null) {
+    if (hero_models && typeof hero_models === "object" && Object.keys(hero_models).length > 0) return hero_models;
+    return _indexed_rows("HeroModel.json");
+}
+
+function _model_for(models, model_id) {
+    if (!models || typeof models !== "object") return {};
+    return models[model_id] ?? models[String(model_id)] ?? {};
+}
+
+function _non_protagonist_pool(hero_models) {
+    const models = hero_models;
+    if (models && typeof models === "object" && Object.keys(models).length > 0) {
+        const result = [];
+        for (const [key, value] of Object.entries(models)) {
+            const mid = _int(key, -1);
+            if (mid < 0 || PROTAGONIST_MODELS.has(mid) || _EXCLUDED_ENEMY_MODELS.has(mid) || !value || typeof value !== "object") continue;
+            if (_int(value.specialType, 0) === 255) continue;
+            const raw_name = String(value.name ?? "");
+            if (_CJK_RE.test(raw_name) || raw_name.includes("限时") || raw_name.includes("主角")) continue;
+            result.push(mid);
+        }
+        if (result.length > 0) return [...new Set(result)].sort((a, b) => a - b);
+    }
+    return [..._FALLBACK_ENEMY_IDS];
+}
+
+function _pool_by_quality(hero_models, minimum_quality = 5) {
+    const models = hero_models;
+    const pool = _non_protagonist_pool(models);
+    return pool.filter(mid => _int(_model_for(models, mid).quality, 0) >= minimum_quality);
+}
+
+function _deterministic_pick(pool, stage_id, fallback = null) {
+    const values = [...new Set(pool.map(v => _int(v, -1)).filter(v => v >= 0))].sort((a, b) => a - b);
+    const use = values.length > 0 ? values : (fallback && fallback.length > 0 ? fallback : _FALLBACK_ENEMY_IDS);
+    if (use.length === 0) return 12012005;
+    return use[Math.abs(_int(stage_id)) % use.length];
+}
+
+function _node_row(filename, stage_id) {
+    const rows = _indexed_rows(filename);
+    const direct = rows[String(_int(stage_id))];
+    if (direct && typeof direct === "object") return direct;
+    const keys = Object.keys(rows).sort((a, b) => _int(a, 0) - _int(b, 0) || a.localeCompare(b));
+    const sid = _int(stage_id);
+    if (sid >= 1 && sid <= keys.length) return rows[keys[sid - 1]] ?? {};
+    return {};
+}
+
+function _valid_enemy_pic(pic, hero_models) {
+    const mid = _int(pic, -1);
+    if (mid < 0 || PROTAGONIST_MODELS.has(mid)) return 0;
+    return _model_for(hero_models, mid) ? mid : 0;
+}
+
+export function sanitize_npc_name(name, model_id = 0) {
+    const raw = String(name ?? "").trim();
+    if (!raw) return "";
+    if (_CN_ENEMY_NAME_MAP[raw]) return _CN_ENEMY_NAME_MAP[raw];
+    if (raw.includes("主角")) return "Nhân Vật Chính";
+    const m_boss = raw.match(/^限时\s*Boss\s*(\d+)$/i);
+    if (m_boss) return `Boss Hạn Giờ ${m_boss[1]}`;
+    if (_CJK_RE.test(raw)) {
+        const cleaned = raw.replace(_CJK_RE, "").trim().replace(/^[\s·\-*_]+|[\s·\-*_]+$/g, "");
+        return cleaned || (model_id ? `Yêu Quái ${model_id}` : "Yêu Quái");
+    }
+    return raw;
+}
+
+export function flat_list_to_grant_groups(flat) {
+    const grouped = {};
+    for (const entry of flat || []) {
+        if (!entry || typeof entry !== "object") continue;
+        let kind = null;
+        if ("ResourceTypeSub" in entry && !("GoodsModelId" in entry) && !("EquipModelId" in entry) && !("TreasureModelId" in entry) && !("HeroModelId" in entry)) {
+            kind = "PlayerAttr";
+        } else if ("GoodsModelId" in entry) {
+            kind = "Goods";
+        } else if ("EquipModelId" in entry) {
+            kind = "Equip";
+        } else if ("TreasureModelId" in entry) {
+            kind = "Treasure";
+        } else if ("HeroModelId" in entry) {
+            kind = "Hero";
+        } else continue;
+        if (!grouped[kind]) grouped[kind] = [];
+        grouped[kind].push({ ...entry });
+    }
+    return Object.keys(grouped).length > 0 ? [grouped] : [];
+}
+
+export function compute_hero_bond_multipliers(
+    hero_model_id,
+    active_hero_models = new Set(),
+    slot_equip_models = new Set(),
+    slot_treasure_models = new Set(),
+    hero_step = 0,
+    hero_reborn = 0
+) {
+    const relation_map = _dict_rows("HeroPrRelation.json");
+    const relation = relation_map[String(_int(hero_model_id))] ?? [];
+    const pr_models = _indexed_rows("PrModel.json");
+    const active_heroes = new Set([...(active_hero_models || [])].map(v => _int(v, -1)));
+    const equips = new Set([...(slot_equip_models || [])].map(v => _int(v, -1)));
+    const treasures = new Set([...(slot_treasure_models || [])].map(v => _int(v, -1)));
+
+    let apr = 0, hpr = 0, defr = 0;
+    const active_bonds = [];
+    for (const entry of Array.isArray(relation) ? relation : Object.values(relation)) {
+        if (!entry || typeof entry !== "object") continue;
+        const bond_id = _int(entry.PRModelId, -1);
+        const model = pr_models[String(bond_id)] ?? {};
+        if (!model || Object.keys(model).length === 0) continue;
+        const tokens = [];
+        for (const token of String(model.member ?? "").replace(/,/g, "|").split("|")) {
+            const t = token.trim();
+            if (/^\d+$/.test(t)) tokens.push(parseInt(t, 10));
+        }
+        const type_id = _int(model.typeID);
+        let is_active = false;
+        if (type_id === 1201) {
+            is_active = tokens.length > 0 && tokens.every(t => active_heroes.has(t));
+        } else if (1301 <= type_id && type_id <= 1304) {
+            is_active = tokens.some(t => equips.has(t));
+        } else if (type_id === 1401 || type_id === 1402) {
+            is_active = tokens.some(t => treasures.has(t));
+        }
+        if (is_active) {
+            active_bonds.push(bond_id);
+            apr += _int(model.APR);
+            hpr += _int(model.HPR);
+            defr += _int(model.DEFR);
+        }
+    }
+
+    let flat_ap = 0, flat_hp = 0, flat_def = 0;
+    for (const [filename, level] of [["HeroStepCheer.json", _int(hero_step)], ["HeroRebornCheer.json", _int(hero_reborn)]]) {
+        if (level <= 0) continue;
+        const row = (_indexed_rows(filename))[String(level)] ?? {};
+        flat_ap += _int(row.APADD);
+        flat_hp += _int(row.HPADD);
+        flat_def += _int(row.DEFADD);
+    }
+
+    return { apr, hpr, defr, flat_ap, flat_hp, flat_def, active_bonds };
+}
+
+export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
+    const mode_lower = String(mode ?? "").toLowerCase();
+    const models = _hero_models(hero_models);
+    const pool = _non_protagonist_pool(models);
+    const boss_pool = _pool_by_quality(models, 10);
+    const normal_pool = _pool_by_quality(models, 5).length > 0 ? _pool_by_quality(models, 5) : pool;
+    const sid = _int(stage_id);
+
+    if (mode_lower === "bdd") {
+        const row = _node_row("BddNodeModel.json", sid);
+        const pic = _valid_enemy_pic(row.pic, models);
+        return pic || _deterministic_pick(normal_pool, sid, pool);
+    }
+    if (mode_lower === "nightmare") {
+        const row = _node_row("NightmareNodeModel.json", sid);
+        const pic = _valid_enemy_pic(row.pic, models);
+        if (pic) return pic;
+        const chapter = _node_row("NightmareChapterModel.json", sid);
+        const pic2 = _valid_enemy_pic(chapter.namePic, models);
+        return pic2 || _deterministic_pick(normal_pool, sid, pool);
+    }
+    if (mode_lower === "elite") {
+        const row = _node_row("ElitebattleNodeModel.json", sid);
+        const pic = _valid_enemy_pic(row.pic, models);
+        return pic || _deterministic_pick(boss_pool.length > 0 ? boss_pool : normal_pool, sid, pool);
+    }
+    if (mode_lower === "teambattle") {
+        const rows = _list_rows("TeambattleHeroNpc.json");
+        const ids = rows.map(r => _int(r.heroModelId, -1)).filter(v => v >= 0);
+        const allowed = ids.filter(mid => !PROTAGONIST_MODELS.has(mid));
+        return _deterministic_pick(allowed.length > 0 ? allowed : ids, sid, pool);
+    }
+    return _deterministic_pick(boss_pool.length > 0 ? boss_pool : normal_pool, Math.abs(sid), pool);
+}
+
+export function build_mode_enemy_wave(
+    mode,
+    stage_id,
+    hero_models = null,
+    base_lv = 30,
+    enemy_count = 4,
+    is_boss = false,
+    propose_fap = 0,
+    enemy_hp_override = 0
+) {
+    const models = _hero_models(hero_models);
+    const pool = _non_protagonist_pool(models);
+    const use_pool = pool.length > 0 ? pool : [..._FALLBACK_ENEMY_IDS];
+    const mode_lower = String(mode ?? "").toLowerCase();
+    const count = Math.min(6, Math.max(1, _int(enemy_count, 4)));
+    const lead = pick_authentic_enemy_model(mode_lower, stage_id, models);
+    const distinct = [lead];
+
+    let candidates;
+    if (mode_lower === "teambattle") {
+        const rows = _list_rows("TeambattleHeroNpc.json");
+        candidates = rows.map(r => _int(r.heroModelId, -1)).filter(v => v >= 0);
+        const filtered = candidates.filter(mid => !PROTAGONIST_MODELS.has(mid));
+        candidates = filtered.length > 0 ? filtered : candidates;
+        const start = Math.abs(_int(stage_id)) % Math.max(1, candidates.length);
+        candidates = [...candidates.slice(start), ...candidates.slice(0, start)];
+    } else {
+        candidates = [...new Set(use_pool)].sort((a, b) => a - b);
+        if (candidates.includes(lead)) {
+            const offset = candidates.indexOf(lead);
+            candidates = [...candidates.slice(offset), ...candidates.slice(0, offset)];
+        }
+    }
+
+    for (const mid of candidates) {
+        if (!distinct.includes(mid) && distinct.length < count && !PROTAGONIST_MODELS.has(mid)) {
+            distinct.push(mid);
+        }
+    }
+    const fallback = [...new Set(use_pool)].filter(mid => !PROTAGONIST_MODELS.has(mid)).sort((a, b) => a - b);
+    for (const mid of fallback) {
+        if (distinct.length >= count) break;
+        if (!distinct.includes(mid)) distinct.push(mid);
+    }
+    while (distinct.length < count) {
+        distinct.push(distinct[distinct.length - 1] ?? _FALLBACK_ENEMY_IDS[0]);
+    }
+
+    const lv = Math.max(1, _int(base_lv, 30));
+    const wave = [];
+    for (let idx = 0; idx < Math.min(count, distinct.length); idx++) {
+        const mid = distinct[idx];
+        const model = _model_for(models, mid);
+        const init_hp = _int(model.initHP, 700);
+        const init_ap = _int(model.initAP, 100);
+        const init_def = _int(model.initDEF, 33);
+        const init_fsp = _int(model.initFSP, 200);
+        const level_scale = Math.max(0, lv - 1);
+        let hp = Math.max(1, init_hp + level_scale * Math.max(1, Math.floor(init_hp / 12)));
+        let ap = Math.max(1, init_ap + level_scale * Math.max(1, Math.floor(init_ap / 12)));
+        const defense = Math.max(0, init_def + level_scale * Math.max(0, Math.floor(init_def / 12)));
+        const fsp = Math.max(0, init_fsp);
+        if (_int(propose_fap) > 0) {
+            ap = Math.max(ap, Math.floor(_int(propose_fap) / Math.max(1, count * 10)));
+            hp = Math.max(hp, ap * 12);
+        }
+        if (idx === 0 && _int(enemy_hp_override) > 0) {
+            hp = Math.max(1, _int(enemy_hp_override));
+        }
+        wave.push({
+            HIT: 10000,
+            DOD: 0,
+            TEN: 0,
+            BLO: 0,
+            BOG: 0,
+            CRId: 15000,
+            TEND: 0,
+            DAM: 0,
+            CP: 0,
+            BCP: 0,
+            CPR: 0,
+            BCPR: 0,
+            DAMADD: 0,
+            DAMCUT: 0,
+            DAMADDR: 0,
+            DAMCUTR: 0,
+            RADAMADDR: 0,
+            RADAMCUTR: 0,
+            RBDAMADDR: 0,
+            RBDAMCUTR: 0,
+            RCDAMADDR: 0,
+            RCDAMCUTR: 0,
+            HeroModelId: mid,
+            NpcName: sanitize_npc_name(model.name, mid),
+            NAId: _int(model.NAID, 1001129),
+            RAId: _int(model.RAID, 1002129),
+            LargePic: model.largePic || "hero_beikongzhidecunminnan",
+            Quality: _int(model.quality, 10),
+            RaceId: _int(model.raceID, 1),
+            Lv: lv,
+            HP: hp,
+            MaxHP: hp,
+            TotalHp: hp,
+            AP: ap,
+            DEF: defense,
+            FSP: fsp,
+            SlotId: 7 + idx,
+            RP: 50,
+            CRI: 500,
+            BuffList: [],
+            Step: 0,
+            RebornStep: 0,
+            IsBoss: Boolean(is_boss && idx === 0),
+            BodyTypeR: (is_boss && idx === 0) ? 14000 : 10000,
+        });
+    }
+    return wave;
+}
+
+export function get_elite_node_list() {
+    const rows = _dict_rows("ElitebattleNodeModel.json");
+    const keys = Object.keys(rows).sort((a, b) => _int(a, 0) - _int(b, 0) || a.localeCompare(b));
+    return keys.map((key, idx) => {
+        const row = rows[key];
+        return {
+            NodeModelId: _int(row.ID, _int(key)),
+            Flag: idx === 0 ? 1 : 0,
+            CanDraw: "False",
+        };
+    }).filter(r => r.NodeModelId > 0);
+}
+
+function _weighted_drop_rows(filename, node_id) {
+    const rows = _list_rows(filename);
+    const target = _int(node_id);
+    return rows.filter(row => _int(_field(row, "nodeModelID", "nodeModelId", -1)) === target);
+}
+
+function _resolve_weighted_fight_reward(filename, node_id, node_filename) {
+    const node = (_indexed_rows(node_filename))[String(_int(node_id))] ?? {};
+    const reward = {};
+    for (const [resource_type, amount] of [[1112, _int(node.dropGold)], [1117, _int(node.dropHeroExp)]]) {
+        if (amount) {
+            if (!reward.PlayerAttr) reward.PlayerAttr = [];
+            reward.PlayerAttr.push({ ResourceTypeSub: resource_type, Num: amount });
+        }
+    }
+    for (const row of _weighted_drop_rows(filename, node_id)) {
+        const odds = _int(row.dropOdds);
+        if (odds <= 0) continue;
+        if (odds < 10000 && Math.floor(Math.random() * 10000) + 1 > odds) continue;
+        const reward_text = `${_int(row.typeID)},${_int(row.modelID)},${_int(row.num)}`;
+        const parsed = _parse_res_full(reward_text);
+        for (const [kind, entries] of Object.entries(parsed)) {
+            if (!reward[kind]) reward[kind] = [];
+            reward[kind].push(...entries);
+        }
+    }
+    return _flat_list_from_parsed(reward);
+}
+
+export function resolve_elite_first_reward(node_id) {
+    const row = (_indexed_rows("ElitebattleNodeModel.json"))[String(_int(node_id))] ?? {};
+    let parsed = _parse_res_full(row.firstReward ?? "");
+    if (!parsed || Object.keys(parsed).length === 0 || (parsed.PlayerAttr?.length === 0 && parsed.Hero?.length === 0 && parsed.Equip?.length === 0 && parsed.Treasure?.length === 0 && parsed.Goods?.length === 0)) {
+        parsed = _parse_res_full("1112,0,5000||1605,16050001,5");
+    }
+    return _resource_group_to_flat(parsed);
+}
+
+export function resolve_elite_fight_reward(node_id) {
+    return _resolve_weighted_fight_reward("ElitebattleNodeDropRelation.json", node_id, "ElitebattleNodeModel.json");
+}
+
+export function resolve_nightmare_fight_reward(node_id) {
+    return _resolve_weighted_fight_reward("NightmareNodeDropModel.json", node_id, "NightmareNodeModel.json");
+}
+
+export function resolve_nightmare_box_reward(box_id) {
+    const row = (_indexed_rows("NightmareChapterBoxRelation.json"))[String(_int(box_id))] ?? {};
+    return _resource_group_to_flat(_parse_res_full(row.outputResource ?? ""));
+}
+
+function _bdd_node_model_for_id(node_id) {
+    const rows = _indexed_rows("BddNodeModel.json");
+    const key = String(_int(node_id));
+    if (rows[key]) return rows[key];
+    const keys = Object.keys(rows).sort((a, b) => _int(a, 0) - _int(b, 0) || a.localeCompare(b));
+    const sid = _int(node_id);
+    if (sid >= 1 && sid <= keys.length) return rows[keys[sid - 1]] ?? {};
+    return {};
+}
+
+function _bdd_point_rows() {
+    return _list_rows("BddPointModel.json");
+}
+
+function _scale_bdd_drop(parsed, scale) {
+    if (scale <= 0) return parsed;
+    const scaled = {};
+    for (const [kind, entries] of Object.entries(parsed)) {
+        scaled[kind] = entries.map(entry => {
+            const copy = { ...entry };
+            if ("Num" in copy) {
+                copy.Num = _int(copy.Num) * scale;
+                if ("Count" in copy) copy.Count = copy.Num;
+            }
+            return copy;
+        });
+    }
+    return scaled;
+}
+
+export function resolve_bdd_point_reward(node_id, difficulty = 1, is_first_pass = false) {
+    const node = _bdd_node_model_for_id(node_id);
+    const mapped_id = _int(node.ID, _int(node_id));
+    const points = (_bdd_point_rows()).filter(row => _int(row.nodeModelID, -1) === mapped_id);
+    const selected = points.find(row => _int(row.type, -1) === _int(difficulty)) ?? (points[0] ?? {});
+    let parsed = _parse_res_full(selected.nationalDrop ?? "");
+    if (is_first_pass) {
+        parsed = merge_reward_dict(parsed, _parse_res_full(selected.firstPassDrop ?? ""));
+    }
+    const scale = Math.max(1, _int(selected.drop, 1));
+    return _flat_list_from_parsed(_scale_bdd_drop(parsed, scale));
+}
+
+export function resolve_bdd_star_box_reward(floor_id, stars = 3) {
+    const rows = _list_rows("BddRewardStarsRelation.json");
+    const matches = rows.filter(row => _int(row.floorModelID, -1) === _int(floor_id));
+    if (matches.length > 0) {
+        const selected = matches.reduce((best, row) => {
+            const diff = Math.abs(_int(row.stars) - _int(stars));
+            const bestDiff = Math.abs(_int(best.stars) - _int(stars));
+            return (diff < bestDiff || (diff === bestDiff && _int(row.stars) < _int(best.stars))) ? row : best;
+        });
+        return _flat_list_from_parsed(_parse_res_full(selected.reward ?? ""));
+    }
+    return _flat_list_from_parsed(_parse_res_full("1124,0,1||1111,0,10||1112,0,1000"));
+}
+
+export function get_bdd_buff_choices(stars = 0) {
+    let rows = _list_rows("BddBuffShopRelation.json");
+    if (rows.length === 0) rows = Object.values(_dict_rows("BddBuffShopRelation.json"));
+    rows.sort((a, b) => _int(a.needStars) - _int(b.needStars) || _int(a.ID) - _int(b.ID));
+    if (rows.length === 0) return [];
+    const eligible = rows.filter(row => _int(row.needStars) <= _int(stars));
+    const start = (Math.abs(_int(stars)) * 3) % Math.max(1, (eligible.length || rows.length));
+    const candidates = eligible.length > 0 ? eligible : rows;
+    const chosen = [...candidates.slice(start), ...candidates.slice(0, start)].slice(0, 3);
+    const result = [];
+    for (const row of chosen) {
+        result.push({
+            Id: _int(row.ID),
+            ID: _int(row.ID),
+            BuffId: _int(_field(row, "BuffId", "buffID", row.ID)),
+            BuffModelId: _int(_field(row, "BuffModelId", "buffModelID", row.ID)),
+            NeedStars: _int(row.needStars),
+            Star: _int(row.needStars),
+            CostStar: _int(row.needStars),
+            AttrType: _int(row.fightattrID),
+            AttrValue: _int(row.addValue),
+            IsSelect: 0,
+            Description: row.description ?? "",
+            Pic: row.PIC ?? "",
+        });
+    }
+    return chosen_buff_rows_to_choices(result);
+}
+
+export function chosen_buff_rows_to_choices(rows) {
+    return rows;
+}
+
+function _bdd_shop_catalog(filename) {
+    const result = [];
+    let rows = _list_rows(filename);
+    if (rows.length === 0) rows = Object.values(_dict_rows(filename));
+    for (const row of rows) {
+        const parsed = _parse_res_full(row.outResource ?? "");
+        const output = _flat_list_from_parsed(parsed);
+        const first = output[0] ?? {};
+        const model_id = _int(_field(first, "GoodsModelId", "ModelId", "EquipModelId", "TreasureModelId", _field(row, "goodsModelID", "goodsModelId", "modelID", 0)));
+        let resource_type = _int(_field(first, "ResourceTypeSub", _field(row, "typeID", "resourceTypeSub")));
+        if (!resource_type) {
+            if (13010000 <= model_id && model_id < 14000000) resource_type = 1301;
+            else if (16050000 <= model_id && model_id < 17000000) resource_type = 1605;
+            else resource_type = 1605;
+        }
+        result.push({
+            Id: _int(_field(row, "ID", "id", 0)),
+            GoodsId: _int(_field(row, "goodsID", "goodsId", 0)),
+            GoodsModelId: model_id,
+            ResourceTypeSub: resource_type,
+            SellNum: _int(_field(first, "Num", _field(row, "sellNum", "num", 1))),
+            NeedFeats: _int(_field(row, "needNum", "needFeats", "price", 0)),
+            Price: _int(_field(row, "needNum", "needFeats", "price", 0)),
+            BuyCount: 0,
+            Num: 0,
+            MaxBuyCount: _int(_field(row, "totalMaxNum", "perMaxNum", "maxBuyCount", 99)) || 99,
+            IsBuy: 0,
+            NeedStar: _int(_field(row, "needStarNum", "needStar", "needStars", 0)),
+        });
+    }
+    return result;
+}
+
+export function get_bdd_wraith_shop_catalog() {
+    return _bdd_shop_catalog("BddWraithShopRelation.json");
+}
+
+export function get_bdd_equip_shop_catalog() {
+    return _bdd_shop_catalog("BddEquipShopRelation.json");
+}
+
+export function get_shop_goods_catalog() {
+    const rows = _list_rows("ShopGoodsModel.json");
+    return rows.map(row => ({
+        GoodsModelId: _int(row.goodsModelID),
+        SellTypeId: _int(row.sellTypeID, 1111),
+        CurrPrice: _int(row.currPrice, 20),
+        InitPrice: _int(row.initPrice, 20),
+        MaxNum: 99,
+        Num: 0,
+        NeedLv: _int(row.needLV, 1),
+        IfDynamicPrice: Boolean(row.ifDynamicPrice),
+    }));
+}
+
+export function get_shop_goods_dynamic_price(goods_model_id, next_buy_num, fallback_price = 20) {
+    const relations_map = _dict_rows("ShopGoodsPriceRelation.json");
+    const relations = relations_map[String(_int(goods_model_id))] ?? [];
+    const rel_list = Array.isArray(relations) ? relations : Object.values(relations);
+    const candidates = rel_list.filter(row => row && typeof row === "object" && _int(row.buyNum, -1) <= _int(next_buy_num));
+    if (candidates.length === 0) return _int(fallback_price, 20);
+    const exact = candidates.find(row => _int(row.buyNum, -1) === _int(next_buy_num));
+    const selected = exact || candidates.reduce((best, row) => _int(row.buyNum, -1) > _int(best.buyNum, -1) ? row : best);
+    return _int(selected.newPrice, _int(fallback_price, 20));
+}
+
+export function get_shop_vip_gifts_catalog() {
+    const rows_map = _dict_rows("ShopVipGiftModel.json");
+    const ordered = Object.values(rows_map).sort((a, b) => _int(a.ID) - _int(b.ID));
+    return ordered.filter(row => row && typeof row === "object").map(row => ({
+        Id: _int(row.ID),
+        GoodsModelId: _int(row.goodsModelID),
+        SellTypeId: _int(row.sellTypeID, 1111),
+        InitPrice: _int(row.initPrice),
+        CurrPrice: _int(row.currPrice),
+        MaxNum: 1,
+        Num: 0,
+    }));
+}
+
+export function get_pvp_shop_catalog() {
+    const rows = _list_rows("PvpShopModel.json");
+    return rows.map(row => {
+        const model_id = _int(row.modelID);
+        const num = _int(row.num);
+        return {
+            Id: _int(row.ID),
+            ShopId: _int(row.shopID),
+            ResourceTypeSub: _int(row.typeID),
+            ModelId: model_id,
+            GoodsModelId: model_id,
+            Num: num,
+            Count: num,
+            Price: _int(row.needPVPCoin),
+            BuyNum: 0,
+            BuyTotalNum: 0,
+            PerMaxNum: _int(row.perMaxNum),
+            TotalMaxNum: _int(row.totalMaxNum),
+            NeedRank: _int(row.needRank),
+            NeedStep: _int(row.needStep),
+        };
+    });
+}
+
+export function roll_reborn_shop_list(count = 8) {
+    let rows = _list_rows("RebornShopOddsRelation.json");
+    if (rows.length === 0) rows = Object.values(_dict_rows("RebornShopOddsRelation.json"));
+    const available = [...rows];
+    const result = [];
+    const wanted = Math.max(0, _int(count, 8));
+    while (available.length > 0 && result.length < wanted) {
+        const weights = available.map(row => Math.max(1, _int(row.oddsMax, 1) - _int(row.oddsMin) + 1));
+        const total = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * total;
+        let idx = 0;
+        while (idx < weights.length - 1 && r > weights[idx]) {
+            r -= weights[idx];
+            idx++;
+        }
+        const row = available.splice(idx, 1)[0];
+        const output = _parse_res_full(row.outStr ?? "");
+        const use = _parse_res_full(row.useStr ?? "");
+        const flat_output = _flat_list_from_parsed(output);
+        const flat_use = _flat_list_from_parsed(use);
+        const first_out = flat_output[0] ?? {};
+        const model_id = _int(_field(first_out, "GoodsModelId", "ModelId", "EquipModelId", "TreasureModelId", "HeroModelId", 0));
+        const goods = { ...first_out, GoodsModelId: model_id };
+        goods.ResourceTypeSub = _int(first_out.ResourceTypeSub, (13010000 <= model_id && model_id < 14000000) ? 1301 : 1605);
+        let price = 0;
+        for (const item of flat_use) {
+            if (_int(item.ResourceTypeSub) === 1128) { price = _int(item.Num); break; }
+        }
+        if (!price) {
+            for (const item of flat_use) {
+                if ("Num" in item) { price = _int(item.Num); break; }
+            }
+        }
+        result.push({
+            Id: _int(row.ID),
+            GoodsModelId: _int(goods.GoodsModelId, 0),
+            ResourceTypeSub: _int(goods.ResourceTypeSub, 1605),
+            SellNum: _int(goods.Num, 1),
+            Num: 0,
+            Price: _int(price),
+            MaxNum: Math.max(1, _int(row.num, 1)),
+        });
+    }
+    return result;
+}
+
+export function resolve_explore_milestone_reward(milestone_id) {
+    const row = (_indexed_rows("ExploreRewardNumsRelation.json"))[String(_int(milestone_id))] ?? {};
+    return _flat_list_from_parsed(_parse_res_full(row.rewards ?? ""));
+}
+
+export function get_explore_buy_cost(reset_num) {
+    const rows = _indexed_rows("ExploreResetUseRelation.json");
+    if (Object.keys(rows).length === 0) return [0, 0];
+    const max_id = Math.max(...Object.keys(rows).map(k => _int(k)), 1);
+    const tier = Math.min(max_id, Math.max(1, _int(reset_num) + 1));
+    const row = rows[String(tier)] ?? {};
+    return [_int(row.useDiamond), _int(row.buyNum)];
+}
+
+function _target_reward_rows() {
+    const relation = _dict_rows("SuccessTargetRewardRelation.json");
+    const flattened = [];
+    function visit(value, parent_key = null) {
+        if (Array.isArray(value)) {
+            for (const item of value) visit(item, parent_key);
+        } else if (value && typeof value === "object") {
+            if ("resourceList" in value || "ResourceList" in value || "targetID" in value) {
+                flattened.push([parent_key, value]);
+            } else {
+                for (const [key, item] of Object.entries(value)) visit(item, key);
+            }
+        }
+    }
+    visit(relation);
+    return flattened;
+}
+
+export function resolve_success_target_reward(target_id, sequence = 1) {
+    target_id = _int(target_id);
+    sequence = _int(sequence, 1);
+    for (const [key, row] of _target_reward_rows()) {
+        const row_target = _int(_field(row, "targetID", "targetId", "ID", key), -1);
+        const row_sequence = _int(_field(row, "sequence", "Sequence", "num", 1), 1);
+        if (row_target === target_id && row_sequence === sequence) {
+            const resource = _field(row, "resourceList", "ResourceList", "");
+            return _flat_list_from_parsed(_parse_res_full(resource));
+        }
+    }
+    return [];
+}
+
+export function get_success_target_tasks() {
+    const model_rows = _list_rows("SuccessTargetModel.json");
+    const reward_rows = _target_reward_rows();
+    const result = [];
+    for (const row of model_rows) {
+        const task_id = _int(_field(row, "targetID", "targetId", "ID", "id"));
+        const target_id = _int(_field(row, "targetID", "targetId", task_id));
+        const sequence = _int(_field(row, "sequence", "Sequence", 1), 1);
+        const needed = _int(_field(row, "needNum", "NeedNum", "targetNum", 1), 1);
+        const starter = (task_id === 1) || (target_id === 3 && sequence === 1);
+        let reward = [];
+        for (const [key, reward_row] of reward_rows) {
+            const reward_target = _int(_field(reward_row, "targetID", "targetId", "ID", key), -1);
+            const reward_sequence = _int(_field(reward_row, "sequence", "Sequence", "num", 1), 1);
+            if (reward_target === target_id && reward_sequence === sequence) {
+                reward = _flat_list_from_parsed(_parse_res_full(_field(reward_row, "resourceList", "ResourceList", "")));
+                break;
+            }
+        }
+        result.push({
+            Id: task_id,
+            ModelId: target_id,
+            Name: String(_field(row, "name", "Name", "")),
+            NeedNum: needed,
+            Num: starter ? needed : 0,
+            Status: starter ? 1 : 0,
+            ResourceList: reward,
+        });
+    }
+    return result;
+}
+
+export function resolve_timed_recruit_credit_reward(activity_id = 81, reward_id = 1) {
+    const rows = _list_rows("TimedRecruitCreditrewardRelation.json");
+    const selected = rows.find(row => _int(row.ID, -1) === _int(reward_id) || _int(row.activityEnumID, -1) === _int(activity_id)) ?? {};
+    return _flat_list_from_parsed(_parse_res_full(selected.creditReward ?? ""));
+}
+
+export function resolve_charge_box_reward(player_lv = 1) {
+    const level = Math.max(1, _int(player_lv, 1));
+    return _flat_list_from_parsed(_parse_res_full(
+        `1111,0,${100 + level * 10}||` +
+        `1112,0,${10000 + level * 2000}||` +
+        `1605,16050001,${20 + level * 2}||` +
+        `1606,16060005,2`
+    ));
+}
+
+export function build_shop_item_grant_groups(item, count = 1) {
+    const rsub = _int(item.ResourceTypeSub, 1605);
+    const gmid = _int(item.GoodsModelId ?? item.ModelId ?? 0);
+    const num = Math.max(1, _int(item.SellNum ?? item.Num ?? 1, 1)) * Math.max(1, _int(count, 1));
+    let entry;
+    if (1101 <= rsub && rsub <= 1199) {
+        entry = { ResourceTypeSub: rsub, Num: num };
+    } else if (1301 <= rsub && rsub <= 1304) {
+        entry = { EquipModelId: gmid, ModelId: gmid, Num: num };
+    } else if (rsub === 1401 || rsub === 1402) {
+        entry = { TreasureModelId: gmid, ModelId: gmid, Num: num };
+    } else if (rsub === 1201) {
+        entry = { HeroModelId: gmid, ModelId: gmid, Num: num };
+    } else {
+        entry = { ResourceTypeSub: rsub, GoodsModelId: gmid, ModelId: gmid, Num: num, Count: num };
+    }
+    return flat_list_to_grant_groups([entry]);
+}

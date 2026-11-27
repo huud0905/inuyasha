@@ -1,0 +1,2952 @@
+// Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
+// round25 font renderer and scrolling
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261127a';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261127a';
+import './cocos_shim/CocosCoreShim.js';
+import './cocos_shim/CocosUISpineAudioShim.js';
+import { NetworkHook } from './cocos_shim/NetworkHook.js';
+import {
+  getOrCreateSpineNode,
+  preloadSpine,
+  setResIndex as setSpineResIndex,
+  syncActiveSpines,
+} from './cocos_shim/SpineRenderer.js';
+
+const WIDTH = 1136;
+const HEIGHT = 640;
+
+const PLISTS = [
+  'resManual/ui_renwuqianghua.plist',
+  'resManual/ui_login_renwuxuanzhe.plist',
+  'resManual/tupo_start.plist',
+  'resManual/skill_particle_snow2.plist',
+  'resManual/skill_particle_snow.plist',
+  'resManual/skill_particle_flower.plist',
+  'resManual/skill_background.plist',
+  'resManual/effect_ui_zhangjie_smoke.plist',
+  'resManual/effect_ui_zhangjie_lizi.plist',
+  'resManual/effect_ui_skill_display.plist',
+  'resManual/effect_ui_particle_rain.plist',
+  'resManual/effect_particle_yinghua1.plist',
+  'resManual/duobao.plist',
+  'ui/home_main_btn_night.plist',
+  'ui/home_main_btn_newyear.plist',
+  'ui/home_main_btn_day.plist',
+  'ui/home_main_btn_christmas.plist',
+  'ui/homeNaviBtn.plist',
+  'ui/home_plist_day.plist',
+  'ui/home_plist_christmas.plist',
+  'ui/home_plist_newyear.plist',
+  'ui/home_plist_night.plist',
+];
+
+const errorBox = document.getElementById('error-message');
+let gameBooted = false;
+
+let resIndex = { byName: {}, sizes: {} };
+
+function countNodes(node) {
+  if (!node || typeof node !== 'object') return 0;
+  let count = 1;
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      count += countNodes(child);
+    }
+  }
+  return count;
+}
+
+function collectVisualItems(node, items = []) {
+  if (!node || typeof node !== 'object') return items;
+  if (node.texture || node.text || node.titleText || node.skelPath) {
+    items.push({
+      class: node.className || node.baseClass,
+      tex: node.texture,
+      text: node.text || node.titleText,
+      skel: node.skelPath,
+      x: node.x,
+      y: node.y,
+    });
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      collectVisualItems(child, items);
+    }
+  }
+  return items;
+}
+
+function showError(error) {
+  console.error('[Khởi động]', error);
+  if (!gameBooted) {
+    errorBox.hidden = false;
+    errorBox.textContent =
+      'Không thể khởi động trò chơi. Vui lòng kiểm tra tài nguyên và mở bảng console để xem chi tiết.';
+  }
+}
+
+function plistValue(element) {
+  if (!element) return null;
+
+  if (element.tagName === 'dict') {
+    const result = {};
+    const children = Array.from(element.children);
+    for (let i = 0; i < children.length; i += 2) {
+      if (children[i]?.tagName === 'key' && children[i + 1]) {
+        result[children[i].textContent] = plistValue(children[i + 1]);
+      }
+    }
+    return result;
+  }
+
+  if (element.tagName === 'array') {
+    return Array.from(element.children, plistValue);
+  }
+
+  if (element.tagName === 'true') return true;
+  if (element.tagName === 'false') return false;
+  if (element.tagName === 'integer' || element.tagName === 'real') {
+    return Number(element.textContent);
+  }
+  return element.textContent;
+}
+
+function numbers(value) {
+  return String(value || '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];
+}
+
+async function loadPlist(relativePath) {
+  try {
+    const plistUrl = new URL(`public/res/${relativePath}`, document.baseURI);
+    const response = await fetch(plistUrl);
+    if (!response.ok) throw new Error(`${plistUrl}: HTTP ${response.status}`);
+
+    const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+    if (xml.querySelector('parsererror')) throw new Error(`Plist không hợp lệ: ${plistUrl}`);
+
+    const data = plistValue(xml.documentElement.firstElementChild);
+    if (!data) return;
+
+    if (!data.frames && !data.metadata) {
+      return;
+    }
+
+    const plistKey = String(relativePath).trim().replace(/\\/g, '/')
+      .replace(/^\/+/, '').replace(/^public\/res\//i, '').replace(/^res\//i, '');
+    const plistBase = plistKey.split('/').pop();
+    const frameNames = Object.keys(data.frames || {});
+    window.__plistFramesMap = window.__plistFramesMap || {};
+    window.__plistFramesMap[plistKey] = frameNames;
+    window.__plistFramesMap[plistBase] = frameNames;
+    window.__plistFrameSizes = window.__plistFrameSizes || {};
+
+    const metadata = data.metadata || {};
+    const textureName =
+      metadata.realTextureFileName ||
+      metadata.textureFileName ||
+      relativePath.split('/').pop().replace(/\.plist$/i, '.png');
+    const textureKey = String(textureName).trim().replace(/\\/g, '/')
+      .replace(/^\/+/, '').replace(/^public\/res\//i, '').replace(/^res\//i, '');
+    const textureBase = textureKey.split('/').pop();
+    const localKey = new URL(textureKey, new URL(plistKey, 'https://res.invalid/'))
+      .pathname.replace(/^\/+/, '');
+    const indexedTexture = resIndex?.sizes?.[localKey] ? localKey :
+      (resIndex?.byName?.[textureKey] || resIndex?.byName?.[textureBase] ||
+       resIndex?.byName?.[textureKey.toLowerCase()] ||
+       resIndex?.byName?.[textureBase.toLowerCase()]);
+    const textureUrl = indexedTexture
+      ? new URL(`public/res/${indexedTexture}`, document.baseURI).href
+      : new URL(textureName, plistUrl).href;
+
+    let baseTexture;
+    let isFallback = false;
+    try {
+      baseTexture = PIXI.utils?.BaseTextureCache?.[textureUrl] || PIXI.BaseTexture.from(textureUrl);
+      if (!baseTexture.valid) {
+        await new Promise((resolve) => {
+          baseTexture.once('loaded', resolve);
+          baseTexture.once('error', () => {
+            console.warn(`[LoadPlist] Không thể tải texture: ${textureUrl}, sử dụng fallback WHITE.`);
+            baseTexture = PIXI.Texture.WHITE.baseTexture;
+            isFallback = true;
+            resolve();
+          });
+        });
+      }
+    } catch (err) {
+      console.warn(`[LoadPlist] Lỗi khởi tạo baseTexture cho ${textureUrl}:`, err);
+      baseTexture = PIXI.Texture.WHITE.baseTexture;
+      isFallback = true;
+    }
+
+    const cache = window.cc.SpriteFrameCache.getInstance();
+    for (const [name, info] of Object.entries(data.frames || {})) {
+      const rect = numbers(info.frame || info.textureRect);
+      if (rect.length < 4) continue;
+
+      const rotated = Boolean(info.rotated || info.textureRotated);
+      const source = numbers(info.sourceSize || info.spriteSourceSize);
+      const offset = numbers(info.offset || info.spriteOffset);
+      const width = rect[2];
+      const height = rect[3];
+      const sourceWidth = source[0] || width;
+      const sourceHeight = source[1] || height;
+      const cleanName = String(name).trim().replace(/\\/g, '/')
+        .replace(/^#/, '').replace(/^\/+/, '').replace(/^public\/res\//i, '')
+        .replace(/^res\//i, '');
+      const baseName = cleanName.split('/').pop();
+      for (const key of [name, cleanName, baseName]) {
+        if (key) {
+          window.__plistFrameSizes[key] = [sourceWidth, sourceHeight];
+          window.__plistFrameSizes[key.toLowerCase()] = [sourceWidth, sourceHeight];
+        }
+      }
+      const xOffset = offset[0] || 0;
+      const yOffset = offset[1] || 0;
+
+      const frameW = rotated ? height : width;
+      const frameH = rotated ? width : height;
+
+      if (
+        isFallback === true ||
+        rect[0] + frameW > baseTexture.width ||
+        rect[1] + frameH > baseTexture.height
+      ) {
+        cache._frames[name] = PIXI.Texture.EMPTY;
+        if (PIXI.utils?.TextureCache) PIXI.utils.TextureCache[name] = PIXI.Texture.EMPTY;
+        continue;
+      }
+
+      const frame = new PIXI.Rectangle(rect[0], rect[1], frameW, frameH);
+      const orig = new PIXI.Rectangle(0, 0, sourceWidth, sourceHeight);
+      const trim = new PIXI.Rectangle(
+        (sourceWidth - width) / 2 + xOffset,
+        (sourceHeight - height) / 2 - yOffset,
+        width,
+        height
+      );
+
+      const texture = new PIXI.Texture(baseTexture, frame, orig, trim, rotated ? 2 : 0);
+
+      cache._frames[name] = texture;
+      if (PIXI.utils?.TextureCache) PIXI.utils.TextureCache[name] = texture;
+    }
+  } catch (err) {
+    console.warn(`[LoadPlist] Bỏ qua file plist lỗi ${relativePath}:`, err);
+  }
+}
+
+function getOrCreateTextureFromUrl(assetUrl) {
+  const texCache = PIXI.utils?.TextureCache || {};
+  if (texCache[assetUrl]) return texCache[assetUrl];
+  const btCache = PIXI.utils?.BaseTextureCache || {};
+  const absUrl = typeof document !== 'undefined' ? new URL(assetUrl, document.baseURI).href : assetUrl;
+  const cachedBt = btCache[assetUrl] || btCache[absUrl];
+  if (cachedBt) {
+    const tex = new PIXI.Texture(cachedBt);
+    texCache[assetUrl] = tex;
+    return tex;
+  }
+  try {
+    return PIXI.Texture.from(assetUrl);
+  } catch {
+    return null;
+  }
+}
+
+function resolveCocosTexture(rawName) {
+  if (!rawName || typeof rawName !== 'string') return null;
+
+  const trimmed = rawName.trim();
+  if (!trimmed) return null;
+
+  const noHash = trimmed.replace(/^#/, '');
+  const clean = noHash.replace(/^\/+/, '').replace(/^public\/res\//i, '').replace(/^res\//i, '');
+  const base = clean.split('/').pop();
+
+  // Bước 1: Kiểm tra SpriteFrameCache._frames (các frame từ atlas .plist)
+  const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames || {};
+  const frameCandidates = [trimmed, noHash, clean, base, `#${clean}`, `#${base}`];
+  for (const key of frameCandidates) {
+    if (key && frames[key]) return frames[key];
+  }
+
+  // Bước 2: Tra đường dẫn thật qua resIndex
+  let resolvedPath = null;
+  if (clean.includes('/') && resIndex?.sizes?.[clean]) {
+    resolvedPath = clean;
+  } else if (resIndex?.byName?.[clean]) {
+    resolvedPath = resIndex.byName[clean];
+  } else if (resIndex?.byName?.[base]) {
+    resolvedPath = resIndex.byName[base];
+  } else if (resIndex?.byName?.[clean.toLowerCase()]) {
+    resolvedPath = resIndex.byName[clean.toLowerCase()];
+  } else if (resIndex?.byName?.[base.toLowerCase()]) {
+    resolvedPath = resIndex.byName[base.toLowerCase()];
+  }
+
+  // Bước 3: Chỉ sau khi đã ghép assetUrl mới kiểm tra texCache/BaseTextureCache và PIXI.Texture.from
+  if (resolvedPath) {
+    return getOrCreateTextureFromUrl(`public/res/${resolvedPath}`);
+  }
+
+  const hasIndexData =
+    resIndex &&
+    ((resIndex.byName && Object.keys(resIndex.byName).length > 0) ||
+      (resIndex.sizes && Object.keys(resIndex.sizes).length > 0));
+
+  if (hasIndexData) {
+    return null;
+  }
+
+  return getOrCreateTextureFromUrl(`public/res/${clean}`);
+}
+
+function parseNodeColor(color, fallback = 0xffffff) {
+  if (typeof color === 'number' && Number.isFinite(color)) return color;
+  if (color && typeof color === 'object') {
+    const r = Math.max(0, Math.min(255, Math.round(Number(color.r ?? 255))));
+    const g = Math.max(0, Math.min(255, Math.round(Number(color.g ?? 255))));
+    const b = Math.max(0, Math.min(255, Math.round(Number(color.b ?? 255))));
+    return (r << 16) | (g << 8) | b;
+  }
+  return fallback;
+}
+
+function destroyOldDisplayTree(node) {
+  if (!node) return;
+  cleanupRtMask(node);
+  if (node._cocosNodeId && displayById.get(node._cocosNodeId) === node) {
+    displayById.delete(node._cocosNodeId);
+  }
+  if (node.parent) {
+    if (node.parent.mask === node) node.parent.mask = null;
+    node.parent.removeChild(node);
+  }
+  // The Spine renderer owns this cache entry and its mesh children.
+  if (node._isSpineContainer) return;
+  if (node.mask) node.mask = null;
+  if (Array.isArray(node.children)) {
+    for (const child of [...node.children]) {
+      destroyOldDisplayTree(child);
+    }
+  }
+  const isTextOrGraphic =
+    (PIXI.Text && node instanceof PIXI.Text) ||
+    (PIXI.Graphics && node instanceof PIXI.Graphics);
+  try {
+    node.destroy({
+      children: false,
+      texture: isTextOrGraphic,
+      baseTexture: isTextOrGraphic,
+    });
+  } catch {
+    // Bỏ qua nếu đối tượng đã được giải phóng
+  }
+}
+
+function getOrCreateEditBoxOverlayContainer() {
+  const container = document.getElementById('game-container');
+  if (!container) return null;
+  let overlay = document.getElementById('editbox-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'editbox-overlay';
+    overlay.style.position = 'absolute';
+    overlay.style.inset = '0';
+    overlay.style.pointerEvents = 'none';
+    overlay.style.zIndex = '10';
+    container.appendChild(overlay);
+  }
+  return overlay;
+}
+
+function resolveAlign(hAlign) {
+  return hAlign === 1 ? 'center' : hAlign === 2 ? 'right' : 'left';
+}
+
+function resolveTextLayout(node) {
+  const width = Number(node.dimW);
+  if (width > 0) {
+    return {
+      wordWrap: true,
+      wordWrapWidth: Math.max(1, Math.floor(width)),
+      breakWords: true,
+      align: resolveAlign(node.hAlign),
+    };
+  }
+  return node.hAlign === undefined ? {} : { align: resolveAlign(node.hAlign) };
+}
+
+function textStyleColor(color) {
+  const rgb = parseNodeColor(color, 0);
+  const alpha = Math.max(0, Math.min(1, Number(color?.a ?? 255) / 255));
+  return alpha === 1 ? rgb :
+    `rgba(${(rgb >> 16) & 255},${(rgb >> 8) & 255},${rgb & 255},${alpha})`;
+}
+
+function gameTextStyle(node, title) {
+  const native = /(?:^|[/\\])UTMCAFETA(?:\.ttf)?$/i.test(node.fontName || '');
+  const family = native || !node.fontName || /\.(?:ttf|otf|fnt)$/i.test(node.fontName)
+    ? "'UTMCAFETA', Arial, sans-serif"
+    : [node.fontName, 'UTMCAFETA', 'Arial', 'sans-serif'];
+  const thickness = Number(node.outlineSize);
+  const style = {
+    fontFamily: family,
+    fontSize: Number(node.fontSize) || 20,
+    fill: parseNodeColor((title ? node.titleColor : null) ?? node.color, 0xffffff),
+    stroke: textStyleColor(node.outlineColor),
+    strokeThickness: thickness > 0 ? thickness || 1 : 0,
+    ...resolveTextLayout(node),
+  };
+  if (node.shadowColor) {
+    const dx = Number(node.shadowOffset?.x ?? 2);
+    const dy = Number(node.shadowOffset?.y ?? -2);
+    Object.assign(style, {
+      dropShadow: true,
+      dropShadowColor: parseNodeColor(node.shadowColor, 0),
+      dropShadowAlpha: Math.max(0, Math.min(1, Number(node.shadowColor.a ?? 255) / 255)),
+      dropShadowBlur: Number(node.shadowBlur) || 0,
+      dropShadowAngle: Math.atan2(-dy, dx),
+      dropShadowDistance: Math.hypot(dx, dy),
+    });
+  }
+  return style;
+}
+
+function textureName(path) {
+  return String(path || '').split(/[/\\#]/).pop().toLowerCase();
+}
+
+const disassembleCaptions = new Map(
+  ['Chuyển Hóa', 'Đặt Ngay', 'Sắp xếp'].map((text) => [text.replace(/\s+/gu, ''), text])
+);
+
+function fitSingleLine(text, style, available) {
+  style.wordWrap = false;
+  style.breakWords = false;
+  const measured = new PIXI.TextStyle(style);
+  while (measured.fontSize > 10 && PIXI.TextMetrics.measureText(text, measured).width > available) {
+    measured.fontSize -= 0.5;
+  }
+  style.fontSize = measured.fontSize;
+}
+
+function fittedButtonCaption(text, button, scene) {
+  if (!button || !scene) return null;
+  const texture = textureName(button.texture);
+  const compact = text.replace(/\s+/gu, '');
+  if (scene === 'BattleDropLayer' && (texture === 'c_186.png' || texture === 'c_189.png')) {
+    const challenge = compact.match(/^KhiêuChiến(.+)$/u);
+    if (challenge) return { text: `Khiêu Chiến ${challenge[1]}`, width: Number(button.w) - 18 };
+  }
+  if (scene === 'DisassembleNewScene' && texture === 'c_7.png') {
+    const caption = disassembleCaptions.get(compact);
+    if (caption) return { text: caption, width: Number(button.w) - 18 };
+  }
+  return null;
+}
+
+function applyRound27ChildLayout(display, node, parentMeta) {
+  const texture = textureName(node.texture);
+  // Locked rim-2 stages add a gray copy of the base in the button's title
+  // extension. That opaque copy otherwise paints over the portrait and rim.
+  if (node.gray && texture === 'guanqia_30.png' &&
+      textureName(parentMeta?.parent?.node.texture) === texture) {
+    display.visible = false;
+  }
+
+  const banner = parentMeta?.node;
+  const x = Number(node.x);
+  if (Math.abs(Number(node.y) - 25) <= 4 &&
+      ((node.className === 'ImageLabel' && Math.abs(x - 120) <= 4) ||
+       ((node.baseClass === 'ccui.Button' || node.className === 'ccui.Button') &&
+        x >= 146 && textureName(node.texture) === 'null.png')) &&
+      textureName(banner?.texture) === 'sy_42.png') {
+    for (let ancestor = parentMeta.parent; ancestor; ancestor = ancestor.parent) {
+      if (ancestor.node.className === 'HomeScene') {
+        display.x += 18;
+        break;
+      }
+    }
+  }
+
+  const card = parentMeta?.node;
+  if ((texture !== 'sy_57.png' && texture !== 'sy_58.png') || card?.className !== 'CardNode') return;
+  for (let ancestor = parentMeta.parent; ancestor; ancestor = ancestor.parent) {
+    if (ancestor.node.className !== 'BattleDropLayer') continue;
+    const width = Math.abs(Number(node.w) * (Number(node.scaleX) || 1));
+    const height = Math.abs(Number(node.h) * (Number(node.scaleY) || 1));
+    const ax = Number(node.anchorX ?? 0.5);
+    const ay = Number(node.anchorY ?? 0.5);
+    const parentAX = parentMeta.ignoreAnchor ? 0 : parentMeta.ax;
+    const parentAY = parentMeta.ignoreAnchor ? 0 : parentMeta.ay;
+    display.position.set(
+      4 + width * ax - parentMeta.w * parentAX,
+      -parentMeta.h * (1 - parentAY) + 4 + height * (1 - ay)
+    );
+    break;
+  }
+}
+
+const registrationTexture = /(?:^|[/\\#])c_7\.png$/i;
+const captionButtonClass = /button/i;
+
+function isRegistrationButton(node) {
+  return Boolean(node && registrationTexture.test(node.texture || '') &&
+    Number(node.w) === 140 && Number(node.h) === 60);
+}
+
+const cjkRenderCharRe = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const renderCnExactMap = new Map([
+  ['我的', 'Của Tôi'],
+  ['已经登录', 'Đã đăng nhập'],
+  ['已到最高', 'Đã đạt tối đa'],
+  ['生命', 'HP'],
+  ['攻擊', 'Công'],
+  ['攻击', 'Công'],
+  ['防禦', 'Thủ'],
+  ['防御', 'Thủ'],
+  ['公会副本', 'Phó Bản Bang'],
+  ['点击任意位置关闭...', 'Nhấn bất kỳ để đóng...'],
+  ['请点击输入...', 'Nhấn để nhập...'],
+  ['发奖中...', 'Đang phát thưởng...'],
+  ['刷新冷却中...', 'Đang hồi làm mới...'],
+  ['奖励发放中...', 'Đang phát thưởng...'],
+]);
+
+function sanitizeRenderText(raw) {
+  let s = String(raw);
+  if (!cjkRenderCharRe.test(s)) return s;
+  if (renderCnExactMap.has(s)) return renderCnExactMap.get(s);
+  s = s
+    .replace(/限时\s*Boss\s*(\d+)/gi, 'Boss Hạn Giờ $1')
+    .replace(/百战域\s*boss\s*(\d+)/gi, 'Boss Bách Chiến $1')
+    .replace(/万妖之王\*?([ABC])?/g, (_, tier) => tier ? `Vạn Yêu Chi Vương ${tier}` : 'Vạn Yêu Chi Vương')
+    .replace(/角色等级达到(\d+)级解锁/g, 'Nhân vật đạt Lv.$1 mở khóa')
+    .replace(/请完成(\d+)星单次挑战/g, 'Hãy hoàn thành khiêu chiến đơn $1 sao')
+    .replace(/耐力上限\+(\d+|%d)/g, 'Hoạt Lực Tối Đa +$1')
+    .replace(/战力[：:]\s*/g, 'Lực chiến: ')
+    .replace(/耐力[：:]\s*/g, 'Hoạt lực: ')
+    .replace(/寻宝消耗[：:]\s*/g, 'Tiêu hao tầm bảo: ')
+    .replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return s || 'Vật Phẩm';
+}
+
+function updateGameText(label, node, rawText, title, parent) {
+  let text = sanitizeRenderText(rawText);
+  const checkRegistration = text === 'Đăng\nKý';
+  let registration = checkRegistration && title && isRegistrationButton(node);
+  let fitScene;
+  let fitButton = title ? node : null;
+  for (let ancestor = parent; ancestor; ancestor = ancestor.parent || ancestor._buildParent) {
+    const graph = ancestor._sceneNode;
+    if (!graph) continue;
+    if (checkRegistration && !registration) registration = isRegistrationButton(graph);
+    if (!fitScene) {
+      if (!fitButton && captionButtonClass.test(graph.baseClass || '')) fitButton = graph;
+      if (graph.className === 'BattleDropLayer' || graph.className === 'DisassembleNewScene') {
+        fitScene = graph.className;
+      }
+    }
+    if (fitScene && (!checkRegistration || registration)) break;
+  }
+  if (!fitScene) fitButton = null;
+
+  const sig = label._textSig;
+  if (sig &&
+      Object.is(sig.rawText, rawText) &&
+      Object.is(sig.title, title) &&
+      Object.is(sig.fontName, node.fontName) &&
+      Object.is(sig.fontSize, node.fontSize) &&
+      Object.is(sig.dimW, node.dimW) &&
+      Object.is(sig.hAlign, node.hAlign) &&
+      Object.is(sig.outlineSize, node.outlineSize) &&
+      Object.is(sig.shadowX, node.shadowOffset?.x) &&
+      Object.is(sig.shadowY, node.shadowOffset?.y) &&
+      Object.is(sig.shadowBlur, node.shadowBlur) &&
+      Object.is(sig.fitScene, fitScene) &&
+      Object.is(sig.fitTexture, fitButton?.texture) &&
+      Object.is(sig.fitWidth, fitButton?.w) &&
+      Object.is(sig.registration, registration) &&
+      Object.is(sig.color, typeof node.color === 'object' ? null : node.color) &&
+      Object.is(sig.color_r, node.color?.r) &&
+      Object.is(sig.color_g, node.color?.g) &&
+      Object.is(sig.color_b, node.color?.b) &&
+      Object.is(sig.color_a, node.color?.a) &&
+      Object.is(sig.titleColor, typeof node.titleColor === 'object' ? null : node.titleColor) &&
+      Object.is(sig.titleColor_r, node.titleColor?.r) &&
+      Object.is(sig.titleColor_g, node.titleColor?.g) &&
+      Object.is(sig.titleColor_b, node.titleColor?.b) &&
+      Object.is(sig.titleColor_a, node.titleColor?.a) &&
+      Object.is(sig.outlineColor, typeof node.outlineColor === 'object' ? null : node.outlineColor) &&
+      Object.is(sig.outlineColor_r, node.outlineColor?.r) &&
+      Object.is(sig.outlineColor_g, node.outlineColor?.g) &&
+      Object.is(sig.outlineColor_b, node.outlineColor?.b) &&
+      Object.is(sig.outlineColor_a, node.outlineColor?.a) &&
+      Object.is(sig.shadowColor, typeof node.shadowColor === 'object' ? null : node.shadowColor) &&
+      Object.is(sig.shadowColor_r, node.shadowColor?.r) &&
+      Object.is(sig.shadowColor_g, node.shadowColor?.g) &&
+      Object.is(sig.shadowColor_b, node.shadowColor?.b) &&
+      Object.is(sig.shadowColor_a, node.shadowColor?.a)) return;
+  const nextSig = {
+    rawText: rawText,
+    title: title,
+    fontName: node.fontName,
+    fontSize: node.fontSize,
+    dimW: node.dimW,
+    hAlign: node.hAlign,
+    outlineSize: node.outlineSize,
+    shadowX: node.shadowOffset?.x,
+    shadowY: node.shadowOffset?.y,
+    shadowBlur: node.shadowBlur,
+    fitScene: fitScene,
+    fitTexture: fitButton?.texture,
+    fitWidth: fitButton?.w,
+    registration: registration,
+    color: typeof node.color === 'object' ? null : node.color,
+    color_r: node.color?.r,
+    color_g: node.color?.g,
+    color_b: node.color?.b,
+    color_a: node.color?.a,
+    titleColor: typeof node.titleColor === 'object' ? null : node.titleColor,
+    titleColor_r: node.titleColor?.r,
+    titleColor_g: node.titleColor?.g,
+    titleColor_b: node.titleColor?.b,
+    titleColor_a: node.titleColor?.a,
+    outlineColor: typeof node.outlineColor === 'object' ? null : node.outlineColor,
+    outlineColor_r: node.outlineColor?.r,
+    outlineColor_g: node.outlineColor?.g,
+    outlineColor_b: node.outlineColor?.b,
+    outlineColor_a: node.outlineColor?.a,
+    shadowColor: typeof node.shadowColor === 'object' ? null : node.shadowColor,
+    shadowColor_r: node.shadowColor?.r,
+    shadowColor_g: node.shadowColor?.g,
+    shadowColor_b: node.shadowColor?.b,
+    shadowColor_a: node.shadowColor?.a,
+  };
+  const style = gameTextStyle(node, title);
+  const locked = Number(node.dimW) === 90 && text.endsWith('\nMở') &&
+    text.split('\n').length === 2;
+  if (registration || locked) {
+    if (registration) {
+      text = 'Đăng Ký';
+      style.fontSize = 23;
+    } else {
+      style.fontSize = Math.min(18, style.fontSize);
+    }
+    const line = text.split('\n')[0];
+    const available = registration ? 124 : 90;
+    style.wordWrap = false;
+    const measured = new PIXI.TextStyle(style);
+    while (measured.fontSize > 10 && PIXI.TextMetrics.measureText(line, measured).width > available) {
+      measured.fontSize -= 0.5;
+    }
+    style.fontSize = measured.fontSize;
+  }
+  const fitted = fittedButtonCaption(text, fitButton, fitScene);
+  if (fitted && fitted.width > 0) {
+    text = fitted.text;
+    fitSingleLine(text, style, fitted.width);
+  }
+  const key = JSON.stringify(style);
+  if (label._round25Style !== key) {
+    label.style = new PIXI.TextStyle(style);
+    label._round25Style = key;
+  }
+  if (label.text !== text) label.text = text;
+  label._textSig = nextSig;
+}
+
+function createGameText(node, text, title, parent) {
+  const label = new PIXI.Text('');
+  updateGameText(label, node, text, title, parent);
+  return label;
+}
+
+function syncLoginAccountClearance(sceneGraph, editBox, bounds) {
+  if (Number(editBox.w) !== 350 || Number(editBox.h) !== 55) return;
+  const visit = (node) => {
+    if (node.text === 'Tài khoản:') {
+      const label = displayById.get(node.nodeId);
+      if (!label?.worldVisible || !label.parent) return;
+      label.x -= label._round25AccountShift || 0;
+      label._round25AccountShift = 0;
+      const box = label.getBounds();
+      if (Math.abs(box.y + box.height / 2 - bounds.y - bounds.height / 2) > bounds.height / 3) return;
+      const overlap = box.x + box.width + 10 - bounds.x;
+      if (overlap > 0) {
+        const a = label.parent.toLocal(new PIXI.Point(bounds.x, bounds.y));
+        const b = label.parent.toLocal(new PIXI.Point(bounds.x - overlap, bounds.y));
+        label._round25AccountShift = b.x - a.x;
+        label.x += label._round25AccountShift;
+      }
+      return;
+    }
+    for (const child of node.children || []) visit(child);
+  };
+  visit(sceneGraph);
+}
+
+const charMapGlyphCache = new Map();
+
+function canTintSceneTexture(node) {
+  const nodeType = `${node.className || ''} ${node.baseClass || ''} ${node.type || ''}`;
+  const rawText = node.text ?? node.titleText;
+  return !node.isEditBox &&
+    !(/button|menuitem/i.test(nodeType) && rawText != null && String(rawText) !== '');
+}
+
+function renderCharMapLabel(display, node) {
+  const holder = display._charMapHolder;
+  if (!holder) return;
+  const text = String(node.text ?? node.titleText ?? '');
+  const cw = Number(node.charMapW) || 30;
+  const ch = Number(node.charMapH) || 30;
+  const start = Number(node.charMapStart ?? 48);
+  const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const ignoreAnchor = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+  const sheetTex = resolveCocosTexture(node.charMapFile);
+
+  if (!sheetTex || sheetTex === PIXI.Texture.EMPTY) {
+    holder.removeChildren();
+    display._charMapRenderedKey = null;
+    return;
+  }
+  if (!sheetTex.valid) {
+    const bt = sheetTex.baseTexture;
+    if (bt && display._charMapLoadBound !== bt) {
+      display._charMapLoadBound = bt;
+      bt.once('loaded', () => {
+        if (display.destroyed || display._charMapLoadBound !== bt) return;
+        display._charMapLoadBound = null;
+        renderCharMapLabel(display, display._sceneNode || node);
+      });
+    }
+    return;
+  }
+
+  const tint = parseNodeColor(node.color, 0xffffff);
+  const bt = sheetTex.baseTexture;
+  const baseW = bt.realWidth || bt.width || 0;
+  const baseH = bt.realHeight || bt.height || 0;
+  const renderedKey = `${node.charMapFile}|${text}|${cw}|${ch}|${start}|${ax}|${ay}|${tint}|${ignoreAnchor}|${bt.uid}|${baseW}|${baseH}`;
+  if (display._charMapRenderedKey === renderedKey) return;
+
+  holder.removeChildren();
+  const cols = Math.max(1, Math.floor(baseW / cw));
+  const glyphs = [];
+  if (cw > 0 && ch > 0 && Number.isFinite(start)) {
+    for (let i = 0; i < text.length; i++) {
+      const idx = text.charCodeAt(i) - start;
+      if (idx < 0) continue;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      if ((col + 1) * cw > baseW || (row + 1) * ch > baseH) continue;
+      const key = `${bt.uid}:${col}:${row}:${cw}:${ch}`;
+      let glyph = charMapGlyphCache.get(key);
+      if (!glyph) {
+        glyph = new PIXI.Texture(bt, new PIXI.Rectangle(col * cw, row * ch, cw, ch));
+        charMapGlyphCache.set(key, glyph);
+      }
+      glyphs.push(glyph);
+    }
+  }
+
+  const totalW = glyphs.length * cw;
+  const originX = ignoreAnchor ? 0 : -totalW * ax;
+  const originY = ignoreAnchor ? -ch : -ch * (1 - ay);
+  for (let i = 0; i < glyphs.length; i++) {
+    const sprite = new PIXI.Sprite(glyphs[i]);
+    sprite.anchor.set(0, 0);
+    sprite.position.set(originX + i * cw, originY);
+    sprite.tint = tint;
+    holder.addChild(sprite);
+  }
+  display._charMapRenderedKey = renderedKey;
+}
+
+function resolveTextBoxAnchorAndOffset(node) {
+  const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const width = Number(node.dimW);
+  if (!(width > 0)) return { textAnchorX: ax, boxOffsetX: 0, boxOffsetY: 0 };
+  const alignFrac = node.hAlign === 1 ? 0.5 : node.hAlign === 2 ? 1 : 0;
+  const rawSx = node.scaleX !== undefined ? Number(node.scaleX) : Number(node.scale ?? 1);
+  const sx = Number.isFinite(rawSx) ? rawSx : 1;
+  const localDx = width * (alignFrac - ax) * sx;
+  const rot = Number(node.rotation) || 0;
+  if (rot === 0) return { textAnchorX: alignFrac, boxOffsetX: localDx, boxOffsetY: 0 };
+  const rad = (rot * Math.PI) / 180;
+  return {
+    textAnchorX: alignFrac,
+    boxOffsetX: localDx * Math.cos(rad),
+    boxOffsetY: localDx * Math.sin(rad),
+  };
+}
+
+const activeEditBoxInputs = new Map();
+
+function collectEditBoxNodes(node, editBoxes = []) {
+  if (!node || typeof node !== 'object' || node.visible === false ||
+      node.subtreeOmitted === true) return editBoxes;
+  if (node.isEditBox === true && node.nodeId) {
+    editBoxes.push(node);
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      collectEditBoxNodes(child, editBoxes);
+    }
+  }
+  return editBoxes;
+}
+
+function syncEditBoxOverlay(sceneGraph, vmHost) {
+  const overlay = getOrCreateEditBoxOverlayContainer();
+  if (!overlay) return;
+
+  const currentEditBoxes = collectEditBoxNodes(sceneGraph);
+  if (currentEditBoxes.length === 0 && activeEditBoxInputs.size === 0) return;
+  if (currentEditBoxes.length > 0) calculateWorldPos(sceneGraph);
+  const currentIds = new Set(currentEditBoxes.map((n) => n.nodeId));
+
+  for (const [nodeId, input] of activeEditBoxInputs.entries()) {
+    if (!currentIds.has(nodeId)) {
+      input.remove();
+      activeEditBoxInputs.delete(nodeId);
+    }
+  }
+
+  for (const node of currentEditBoxes) {
+    const nodeId = node.nodeId;
+    if (node.visible === false) {
+      if (activeEditBoxInputs.has(nodeId)) {
+        activeEditBoxInputs.get(nodeId).style.display = 'none';
+      }
+      continue;
+    }
+
+    let input = activeEditBoxInputs.get(nodeId);
+    if (!input) {
+      input = document.createElement('input');
+      input.style.position = 'absolute';
+      input.style.pointerEvents = 'auto';
+      input.style.background = 'transparent';
+      input.style.border = 'none';
+      input.style.outline = 'none';
+      input.style.boxSizing = 'border-box';
+      input.style.padding = '0 8px';
+      input.style.fontFamily = "'UTMCAFETA', Arial, sans-serif";
+
+      input.addEventListener('input', (e) => {
+        if (vmHost && typeof vmHost.setEditBoxText === 'function') {
+          vmHost.setEditBoxText(nodeId, e.target.value);
+        }
+      });
+      overlay.appendChild(input);
+      activeEditBoxInputs.set(nodeId, input);
+    }
+
+    input.style.display = 'block';
+    input.type = node.inputFlag === 0 ? 'password' : 'text';
+    input.placeholder = node.placeholder || '';
+
+    const fontColor = node.fontColor;
+    const hasFontColor = fontColor && typeof fontColor === 'object';
+    const inputColor = hasFontColor
+      ? `rgb(${fontColor.r},${fontColor.g},${fontColor.b})`
+      : '#1e293b';
+    input.style.color = inputColor;
+    const isDark = !hasFontColor
+      || 0.2126 * fontColor.r + 0.7152 * fontColor.g + 0.0722 * fontColor.b < 128;
+    input.classList.toggle('editbox-dark', isDark);
+
+    const w = Number(node.w || node.width || 350);
+    const h = Number(node.h || node.height || 55);
+    const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+    const ay = Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+
+    const worldX = Number(node._worldX ?? node.x ?? 0);
+    const worldY = Number(node._worldY ?? node.y ?? 0);
+
+    const editDisplay = displayById.get(nodeId);
+    const candidate = editDisplay?.worldVisible ? editDisplay.getBounds() : null;
+    const bounds = candidate && candidate.width > 0 && candidate.height > 0 ? candidate : null;
+    const leftPx = bounds?.x ?? worldX - ax * w;
+    const topPx = bounds?.y ?? (HEIGHT - worldY) - (1 - ay) * h;
+    if (bounds && input.type !== 'password') syncLoginAccountClearance(sceneGraph, node, bounds);
+
+    input.style.left = `${(leftPx / WIDTH) * 100}%`;
+    input.style.top = `${(topPx / HEIGHT) * 100}%`;
+    input.style.width = `${((bounds?.width ?? w) / WIDTH) * 100}%`;
+    input.style.height = `${((bounds?.height ?? h) / HEIGHT) * 100}%`;
+    input.style.fontSize = `${Math.max(12, Math.round((bounds?.height ?? h) * 0.45))}px`;
+
+    if (document.activeElement !== input) {
+      input.value = node.text || '';
+    }
+  }
+}
+
+function calculateWorldPos(node, parentWorld = { x: 0, y: 0, w: WIDTH, h: HEIGHT, ax: 0, ay: 0, ignoreAnchor: true }) {
+  const rawX = Number(node.x) || 0;
+  const rawY = Number(node.y) || 0;
+  const nodeW = Number(node.w ?? node.width ?? 0);
+  const nodeH = Number(node.h ?? node.height ?? 0);
+  const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const ignoreAnchor = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+
+  let worldX = rawX;
+  let worldY = rawY;
+
+  if (parentWorld) {
+    if (!parentWorld.ignoreAnchor && parentWorld.w > 0 && parentWorld.h > 0) {
+      worldX = parentWorld.x + (rawX - parentWorld.ax * parentWorld.w);
+      worldY = parentWorld.y + (rawY - parentWorld.ay * parentWorld.h);
+    } else {
+      worldX = parentWorld.x + rawX;
+      worldY = parentWorld.y + rawY;
+    }
+  }
+
+  node._worldX = worldX;
+  node._worldY = worldY;
+
+  const currentWorld = {
+    x: worldX,
+    y: worldY,
+    w: nodeW,
+    h: nodeH,
+    ax,
+    ay,
+    ignoreAnchor,
+  };
+
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      calculateWorldPos(child, currentWorld);
+    }
+  }
+}
+
+// Objects are indexed only for the currently installed display tree.
+const displayById = new Map();
+
+const scrollPresses = new Map();
+const wheelRelease = new Map();
+const passThroughMap = new Map();
+const activePointers = new Map();
+
+function isDisplayEffectivelyVisible(display, stage) {
+  for (let ancestor = display; ancestor; ancestor = ancestor.parent) {
+    if (ancestor.destroyed || ancestor.visible === false || ancestor.alpha <= 0 ||
+        ancestor._isOmittedSubtree || ancestor._sceneNode?.visible === false ||
+        ancestor._sceneNode?.subtreeOmitted === true) return false;
+    if (ancestor === stage) return true;
+  }
+  return false;
+}
+
+function findInteractiveDisplayUnder(stage, globalPos, excludeDisplay) {
+  if (!stage) return [];
+  const results = [];
+  function isDescendantOf(d, ancestorTarget) {
+    for (let cur = d; cur; cur = cur.parent) {
+      if (cur === ancestorTarget) return true;
+    }
+    return false;
+  }
+  function walk(d) {
+    if (!d || d.destroyed || !d.visible || d.renderable === false || d === excludeDisplay) return;
+    if (isDescendantOf(d, excludeDisplay)) return;
+    if (!isDisplayEffectivelyVisible(d, stage)) return;
+
+    const children = d.children || [];
+    for (let i = children.length - 1; i >= 0; i--) {
+      const child = children[i];
+      if (child === d._cocosStencil) continue;
+      walk(child);
+    }
+
+    if (d.eventMode === 'static' && d._sceneNode && d._sceneNode.nodeId) {
+      const local = d.toLocal(globalPos);
+      let hit = false;
+      if (d.hitArea && typeof d.hitArea.contains === 'function') {
+        hit = d.hitArea.contains(local.x, local.y);
+      } else {
+        const n = d._sceneNode;
+        const w = Number(n.w ?? n.width ?? d.width ?? 0);
+        const h = Number(n.h ?? n.height ?? d.height ?? 0);
+        const ax = Number(n.anchorX ?? n.anchorPoint?.x ?? 0.5);
+        const ay = Number(n.anchorY ?? n.anchorPoint?.y ?? 0.5);
+        const ignoreAnchor = Boolean(n.ignoreAnchor || n.isIgnoreAnchorPointForPosition);
+        const minX = ignoreAnchor ? 0 : -w * ax;
+        const minY = ignoreAnchor ? -h : -h * (1 - ay);
+        hit = local.x >= minX && local.x <= minX + w && local.y >= minY && local.y <= minY + h;
+      }
+      if (hit) {
+        results.push(d);
+      }
+    }
+  }
+  const stageChildren = stage.children || [];
+  for (let i = stageChildren.length - 1; i >= 0; i--) {
+    walk(stageChildren[i]);
+  }
+  return results;
+}
+
+function updateInvertedCutout(display, stencilNode) {
+  if (!stencilNode) return;
+  const stencilDisp = display._cocosStencil;
+  const hw = Math.abs(Number(stencilNode.w ?? stencilNode.width ?? 0) * Number(stencilNode.scaleX ?? 1));
+  const hh = Math.abs(Number(stencilNode.h ?? stencilNode.height ?? 0) * Number(stencilNode.scaleY ?? 1));
+  const sax = Number(stencilNode.anchorX ?? stencilNode.anchorPoint?.x ?? 0.5);
+  const say = Number(stencilNode.anchorY ?? stencilNode.anchorPoint?.y ?? 0.5);
+  const signore = Boolean(stencilNode.ignoreAnchor || stencilNode.isIgnoreAnchorPointForPosition);
+  const hx = (stencilDisp?.x ?? 0) - (signore ? 0 : hw * sax);
+  const hy = (stencilDisp?.y ?? 0) - (signore ? hh : hh * (1 - say));
+
+  let dimAlpha = 0.58;
+  if (Array.isArray(display.children)) {
+    for (const child of display.children) {
+      const sn = child._sceneNode;
+      if (sn && /(?:^|\.)LayerColor$/i.test(sn.baseClass || sn.className || '')) {
+        const colorA = sn.color?.a !== undefined ? Number(sn.color.a) : 255;
+        const opA = sn.opacity !== undefined ? Number(sn.opacity) : 255;
+        dimAlpha = ((colorA / 255) * (opA / 255));
+        child.renderable = false;
+      }
+    }
+  }
+
+  const boxKey = `${hx},${hy},${hw},${hh},${dimAlpha}`;
+  if (display._invertedCutout && display._cutoutBoxKey === boxKey && !display._invertedCutout.destroyed) {
+    if (display._cocosStencil) display._cocosStencil.renderable = false;
+    return;
+  }
+
+  if (!display._invertedCutout || display._invertedCutout.destroyed) {
+    display._invertedCutout = new PIXI.Graphics();
+    const stencilIndex = display._cocosStencil ? display.getChildIndex(display._cocosStencil) : -1;
+    if (stencilIndex >= 0) {
+      display.addChildAt(display._invertedCutout, stencilIndex + 1);
+    } else {
+      display.addChild(display._invertedCutout);
+    }
+  }
+
+  const cutout = display._invertedCutout;
+  cutout.clear();
+  cutout.beginFill(0x000000, dimAlpha);
+  cutout.drawRect(-200, -200, 1536, 1040);
+  cutout.beginHole();
+  cutout.drawRoundedRect(hx, hy, hw, hh, 10);
+  cutout.endHole();
+  cutout.endFill();
+  display._cutoutBoxKey = boxKey;
+  if (display._cocosStencil) display._cocosStencil.renderable = false;
+}
+
+function clearWheelReleaseFor(id) {
+  const timer = wheelRelease.get(id);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    wheelRelease.delete(id);
+  }
+}
+
+function cancelScrollPress(vm, press, point) {
+  if (press.finished) return;
+  if (press.owner != null) clearWheelReleaseFor(press.owner);
+  press.owner = null;
+  press.suppressed = true;
+  press.finished = true;
+  if (press.pointerId != null) {
+    const ap = activePointers.get(press.pointerId);
+    if (ap && !ap.canceledByScroll) {
+      ap.canceledByScroll = true;
+      if (typeof vm.dispatchPointer === 'function') {
+        vm.dispatchPointer(press.pointerId, 'canceled', point.x, HEIGHT - point.y);
+      }
+    }
+  }
+  for (const id of press.recipients) {
+    vm.dispatchTouch(id, 'canceled', point.x, HEIGHT - point.y);
+  }
+  press.recipients.clear();
+}
+
+function cancelHiddenScrollPresses(vm, stage) {
+  for (const id of wheelRelease.keys()) {
+    if (!isDisplayEffectivelyVisible(displayById.get(id), stage)) clearWheelReleaseFor(id);
+  }
+  for (const press of scrollPresses.values()) {
+    if (press.finished) continue;
+    if (press.owner != null && !isDisplayEffectivelyVisible(displayById.get(press.owner), stage)) {
+      cancelScrollPress(vm, press, press.last);
+      continue;
+    }
+    for (const id of press.recipients) {
+      if (!isDisplayEffectivelyVisible(displayById.get(id), stage)) {
+        cancelScrollPress(vm, press, press.last);
+        break;
+      }
+    }
+  }
+}
+
+function viewportRectangle(node, w, h) {
+  const ignore = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+  const ax = ignore ? 0 : Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = ignore ? 0 : Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const rect = node.clipRect;
+  const explicit = Number(rect?.width) > 0 && Number(rect?.height) > 0;
+  const width = explicit ? Number(rect.width) : w;
+  const height = explicit ? Number(rect.height) : h;
+  const x = explicit ? Number(rect.x) || 0 : 0;
+  const y = explicit ? Number(rect.y) || 0 : 0;
+  // Keep the exact viewport edges, including the Arena list's content-size clip.
+  return new PIXI.Rectangle(x - w * ax, h * ay - y - height, width, height);
+}
+
+function localViewport(display) {
+  const node = display._sceneNode;
+  return display._round25Clip ||
+    viewportRectangle(node, Number(node.w) || 0, Number(node.h) || 0);
+}
+
+function scrollAxes(display) {
+  const node = display._sceneNode;
+  const content = displayById.get(node.scrollContainerId)?._sceneNode;
+  if (!node.clipping || !content) return 0;
+  const mask = node.scrollAxisMask || 0;
+  if (node.scrollKind === 'slider' || node.scrollKind === 'pageview') return node.scrollOverflow ? mask : 0;
+  return ((content.h > node.h ? 1 : 0) | (content.w > node.w ? 2 : 0)) & mask;
+}
+
+function scrollPath(stage, point) {
+  if (!isDisplayEffectivelyVisible(stage, stage) || !stage.renderable) return [];
+  function walk(display, chain) {
+    const node = display._sceneNode;
+    if (!node || display.destroyed || !display.visible || !display.renderable ||
+        display.alpha <= 0 || display._isOmittedSubtree || node.visible === false ||
+        node.subtreeOmitted === true) {
+      return null;
+    }
+    const local = display.toLocal(point);
+    const viewport = localViewport(display);
+    const inside = viewport.contains(local.x, local.y);
+    if (node.clipping && !inside) return null;
+    if (display._cocosStencil && !display._sceneNode?.inverted) {
+      const stencil = display._cocosStencil;
+      const p = stencil.toLocal(point);
+      if (!localViewport(stencil).contains(p.x, p.y)) return null;
+    }
+    const candidates = inside && scrollAxes(display) ? [display, ...chain] : chain;
+    const children = display.children;
+    for (let i = children.length - 1; i >= 0; i--) {
+      if (children[i] === display._cocosStencil || !children[i]._sceneNode) continue;
+      const hit = walk(children[i], candidates);
+      if (hit) return hit;
+    }
+    const modal = /modalcolorlayer|layercolor|layergradient/i.test(
+      `${node.className || ''} ${node.baseClass || ''}`);
+    const interactive = display.eventMode === 'static' &&
+      (node.hasButtonCallback || node.swallowsTouches) &&
+      (inside || display.hitArea?.contains(local.x, local.y));
+    if (interactive || (modal && (inside || !viewport.width || !viewport.height)) ||
+        (inside && node.scrollKind)) return candidates;
+    return null;
+  }
+  for (let i = (stage?.children.length || 0) - 1; i >= 0; i--) {
+    const hit = walk(stage.children[i], []);
+    if (hit) return hit;
+  }
+  return [];
+}
+
+function scrollOwner(path, point, endpoint, forcedAxis = 0) {
+  for (const display of path) {
+    const axes = scrollAxes(display);
+    if (!axes) continue;
+    const a = display.toLocal(point);
+    const b = display.toLocal(endpoint);
+    const axis = forcedAxis || (Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? 2 : 1);
+    if (axes & axis) return display;
+  }
+  return null;
+}
+
+function syncScrollPosition(result) {
+  const display = result && displayById.get(result.id);
+  const parent = display?.parent?._sceneNode;
+  if (!parent || display.destroyed) return;
+  const anchored = !parent.ignoreAnchor && parent.w > 0 && parent.h > 0;
+  const ax = anchored ? Number(parent.anchorX ?? 0.5) * parent.w : 0;
+  const ay = anchored ? Number(parent.anchorY ?? 0.5) * parent.h : 0;
+  display.position.set(result.x - ax, ay - result.y);
+}
+
+function installScrollInput(canvas, director, getVm) {
+  const resolveVm = () => (typeof getVm === 'function' ? getVm() : getVm);
+  canvas.style.touchAction = 'none';
+  const stage = () => director._app?.stage;
+  const root = () => stage()?.children.find(child => child._sceneNode)?._cocosNodeId;
+  const pointAt = (x, y) => {
+    const rect = canvas.getBoundingClientRect();
+    return new PIXI.Point((x - rect.left) * WIDTH / (rect.width || 1),
+      (y - rect.top) * HEIGHT / (rect.height || 1));
+  };
+
+  function move(display, a, b, wheel, remap = false, pages = false) {
+    const vm = resolveVm();
+    if (!vm) return;
+    const first = display.toLocal(a);
+    const last = display.toLocal(b);
+    let dx = last.x - first.x;
+    let dy = last.y - first.y;
+    if (remap) [dx, dy] = [Math.hypot(dx, dy) * Math.sign(b.y - a.y), 0];
+    if (pages) {
+      const viewport = localViewport(display);
+      dx = Math.sign(dx) * viewport.width;
+      dy = Math.sign(dy) * viewport.height;
+    }
+    syncScrollPosition(vm.scrollBy(display._cocosNodeId, wheel ? -dx : dx, wheel ? dy : -dy));
+  }
+
+  const lastPageWheelAt = new Map();
+  canvas.addEventListener('wheel', (event) => {
+    const vm = resolveVm();
+    if (!vm) return;
+    if (!event.deltaX && !event.deltaY) return;
+    const point = pointAt(event.clientX, event.clientY);
+    const path = scrollPath(stage(), point);
+    const unit = event.deltaMode === 1 ? 16 : 1;
+    const end = pointAt(event.clientX + event.deltaX * unit, event.clientY + event.deltaY * unit);
+    let owner = scrollOwner(path, point, end);
+    let remap = false;
+    if (!owner && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      owner = scrollOwner(path, point, end, 2);
+      remap = Boolean(owner);
+    }
+    if (!owner) return;
+    event.preventDefault();
+    if (owner._sceneNode.scrollKind === 'pageview') {
+      const id = owner._cocosNodeId;
+      const now = Date.now();
+      if (now - (lastPageWheelAt.get(id) || 0) >= 160) {
+        lastPageWheelAt.set(id, now);
+        const axisDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        const step = axisDelta > 0 ? 1 : -1;
+        vm.pageviewStep(id, step);
+      }
+      return;
+    }
+    move(owner, point, end, true, remap, event.deltaMode === 2);
+    if (owner._sceneNode.scrollKind === 'slider') {
+      const id = owner._cocosNodeId;
+      clearWheelReleaseFor(id);
+      wheelRelease.set(id, setTimeout(() => {
+        wheelRelease.delete(id);
+        if (displayById.get(id) === owner && isDisplayEffectivelyVisible(owner, stage())) {
+          syncScrollPosition(vm.sliderRelease(id));
+        }
+      }, 100));
+    }
+  }, { passive: false });
+
+  window.addEventListener('pointerdown', (event) => {
+    if (event.target !== canvas) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const vm = resolveVm();
+    if (!vm) return;
+    if (document.activeElement && document.activeElement !== canvas &&
+        typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    if (event.cancelable) event.preventDefault();
+    const point = pointAt(event.clientX, event.clientY);
+    const path = scrollPath(stage(), point);
+    scrollPresses.delete(event.pointerId);
+    if (path.length) {
+      scrollPresses.set(event.pointerId, {
+        pointerId: event.pointerId,
+        root: root(), path: path.map(display => display._cocosNodeId),
+        x: event.clientX, y: event.clientY, last: point,
+        recipients: new Set(), owner: null, suppressed: false,
+      });
+    }
+    activePointers.set(event.pointerId, {
+      x: event.clientX, y: event.clientY, last: point, canceledByScroll: false,
+    });
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(event.pointerId); } catch {}
+    }
+    if (typeof vm.dispatchPointer === 'function') {
+      vm.dispatchPointer(event.pointerId, 'began', point.x, HEIGHT - point.y);
+    }
+  }, true);
+
+  function cancelRecipients(press, point) {
+    const vm = resolveVm();
+    if (!vm) return;
+    if (press.pointerId != null) {
+      const ap = activePointers.get(press.pointerId);
+      if (ap && !ap.canceledByScroll) {
+        ap.canceledByScroll = true;
+        if (typeof vm.dispatchPointer === 'function') {
+          vm.dispatchPointer(press.pointerId, 'canceled', point.x, HEIGHT - point.y);
+        }
+      }
+    }
+    for (const id of press.recipients) vm.dispatchTouch(id, 'canceled', point.x, HEIGHT - point.y);
+    press.recipients.clear();
+  }
+
+  function advance(event, press, capture) {
+    const vm = resolveVm();
+    if (!vm) return;
+    const currentStage = stage();
+    cancelHiddenScrollPresses(vm, currentStage);
+    if (press.finished) return;
+    const point = pointAt(event.clientX, event.clientY);
+    if (press.root !== root()) {
+      cancelScrollPress(vm, press, point);
+      return;
+    }
+    if (!press.suppressed && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 6) {
+      const path = press.path.map(id => displayById.get(id))
+        .filter(display => isDisplayEffectivelyVisible(display, currentStage));
+      const owner = scrollOwner(path, press.last, point);
+      if (owner) {
+        press.owner = owner._cocosNodeId;
+        press.suppressed = true;
+        cancelRecipients(press, point);
+        if (capture && canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(event.pointerId); } catch {}
+        }
+      }
+    }
+    const owner = displayById.get(press.owner);
+    if (owner && (press.last.x !== point.x || press.last.y !== point.y)) {
+      move(owner, press.last, point, false);
+    }
+    press.last = point;
+  }
+
+  function finish(event, canceled) {
+    const vm = resolveVm();
+    if (!vm) return;
+    const press = scrollPresses.get(event.pointerId);
+    if (press) {
+      cancelHiddenScrollPresses(vm, stage());
+      if (!press.finished) {
+        if (!canceled && typeof event.clientX === 'number' && typeof event.clientY === 'number') {
+          advance(event, press, false);
+        } else if (canceled) {
+          press.suppressed = true;
+          cancelRecipients(press, press.last);
+        }
+        const owner = displayById.get(press.owner);
+        if ((owner?._sceneNode?.scrollKind === 'slider' || owner?._sceneNode?.scrollKind === 'pageview') &&
+            isDisplayEffectivelyVisible(owner, stage())) {
+          clearWheelReleaseFor(press.owner);
+          syncScrollPosition(vm.sliderRelease(press.owner));
+        }
+        press.finished = true;
+      }
+      setTimeout(() => {
+        if (scrollPresses.get(event.pointerId) === press) scrollPresses.delete(event.pointerId);
+      }, 0);
+    }
+    const ap = activePointers.get(event.pointerId);
+    if (ap) {
+      activePointers.delete(event.pointerId);
+      if (!ap.canceledByScroll && typeof vm.dispatchPointer === 'function') {
+        const point = (typeof event.clientX === 'number' && typeof event.clientY === 'number')
+          ? pointAt(event.clientX, event.clientY)
+          : ap.last;
+        vm.dispatchPointer(event.pointerId, canceled ? 'canceled' : 'ended', point.x, HEIGHT - point.y);
+      }
+    }
+  }
+
+  window.addEventListener('pointermove', (event) => {
+    const press = scrollPresses.get(event.pointerId);
+    if (press && !press.finished) advance(event, press, true);
+    const ap = activePointers.get(event.pointerId);
+    if (ap && !ap.canceledByScroll) {
+      const vm = resolveVm();
+      if (vm && typeof vm.dispatchPointer === 'function') {
+        const point = pointAt(event.clientX, event.clientY);
+        ap.last = point;
+        vm.dispatchPointer(event.pointerId, 'moved', point.x, HEIGHT - point.y);
+      }
+    }
+  }, true);
+  window.addEventListener('pointerup', (event) => finish(event, false), true);
+  window.addEventListener('pointercancel', (event) => finish(event, true), true);
+  canvas.addEventListener('lostpointercapture', (event) => finish(event, true), true);
+  window.addEventListener('blur', () => {
+    const vm = resolveVm();
+    if (!vm) return;
+    const ids = new Set([...scrollPresses.keys(), ...activePointers.keys()]);
+    for (const pointerId of ids) finish({ pointerId }, true);
+  });
+}
+
+
+
+function applyProgressMask(display, node, texture) {
+  const sprite = display._progressSprite;
+  const mask = display._progressMask;
+  if (!sprite || !mask || sprite.destroyed || mask.destroyed) return;
+  const w = Math.abs(sprite.width) || Number(node.w) || texture.width || 0;
+  const h = Math.abs(sprite.height) || Number(node.h) || texture.height || 0;
+  const ignore = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+  const ax = ignore ? 0 : Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = ignore ? 0 : Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const initialPercent = /progresstimer/i.test(`${node.className || ''} ${node.baseClass || ''}`) ? 0 : 100;
+  const percent = Number(node.percent ?? initialPercent);
+  const fraction = Math.max(0, Math.min(1, (Number.isFinite(percent) ? percent : initialPercent) / 100));
+  const reverse = Boolean(node.reverseDirection);
+  const left = -w * ax;
+  const top = -h * (1 - ay);
+  mask.clear();
+  mask.beginFill(0xffffff);
+  if (/loadingbar/i.test(`${node.className || ''} ${node.baseClass || ''}`)) {
+    const fill = w * fraction;
+    mask.drawRect(reverse ? left + w - fill : left, top, fill, h);
+  } else {
+    const unit = (value) => Math.max(0, Math.min(1, value));
+    const interval = (mid, rate) => {
+      const length = 1 - unit(rate) * (1 - fraction);
+      const start = Math.min(1 - length, Math.max(0, unit(mid) - length / 2));
+      return [start, start + length];
+    };
+    const [x0, x1] = interval(Number(node.midpointX ?? 0.5), Number(node.barChangeRateX ?? 1));
+    const [y0, y1] = interval(Number(node.midpointY ?? 0.5), Number(node.barChangeRateY ?? 0));
+    const x = left + x0 * w;
+    const y = top + (1 - y1) * h;
+    const fillW = (x1 - x0) * w;
+    const fillH = (y1 - y0) * h;
+    if (reverse) {
+      mask.drawRect(left, top, x - left, h);
+      mask.drawRect(x + fillW, top, left + w - x - fillW, h);
+      mask.drawRect(x, top, fillW, y - top);
+      mask.drawRect(x, y + fillH, fillW, top + h - y - fillH);
+    } else {
+      mask.drawRect(x, y, fillW, fillH);
+    }
+  }
+  mask.endFill();
+  sprite.visible = reverse ? fraction < 1 : fraction > 0;
+}
+
+function sizeSpriteVisual(sprite, node, width, height) {
+  // Resizing the texture must not affect the Cocos node's child coordinates.
+  const canSize = width > 0 && height > 0 && sprite.texture !== PIXI.Texture.WHITE;
+  const hasRendererScale = node.rendererScaleX !== undefined || node.rendererScaleY !== undefined;
+  if (!canSize && !hasRendererScale && !node.flipX && !node.flipY) return;
+  const scaleX = node.rendererScaleX ?? 1;
+  const scaleY = node.rendererScaleY ?? 1;
+  if (canSize) {
+    sprite.width = width * Math.abs(scaleX);
+    sprite.height = height * Math.abs(scaleY);
+  } else if (hasRendererScale) {
+    sprite.scale.set(Math.abs(scaleX), Math.abs(scaleY));
+  }
+  const flipX = Boolean(node.flipX) !== (scaleX < 0);
+  const flipY = Boolean(node.flipY) !== (scaleY < 0);
+  sprite.scale.set(
+    (flipX ? -1 : 1) * Math.abs(sprite.scale.x),
+    (flipY ? -1 : 1) * Math.abs(sprite.scale.y)
+  );
+}
+
+function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
+  if (!node || typeof node !== 'object') return null;
+
+  if (node.subtreeOmitted === true) {
+    const placeholder = new PIXI.Container();
+    placeholder._cocosNodeId = node.nodeId;
+    placeholder._sceneNode = node;
+    placeholder._omittedStub = node;
+    placeholder._omittedPlaceholder = true;
+    placeholder._isOmittedSubtree = true;
+    placeholder.visible = false;
+    if (node.nodeId) displayById.set(node.nodeId, placeholder);
+    return placeholder;
+  }
+
+  const className = String(node.className || '');
+  const baseClass = String(node.baseClass || '');
+  const nodeType = `${className} ${baseClass} ${node.type || ''}`.toLowerCase();
+
+  const formationSidebar = /(?:^|[/\\#])c_26\.png$/i.test(node.texture || '') &&
+    Number(node.w) === 68 && Number(node.h) === 69 &&
+    Number(node.x) === 71.5 && Number(node.y) === 290.5;
+  const nodeW = formationSidebar ? 133 : Number(node.w ?? node.width ?? 0);
+  const nodeH = formationSidebar ? 571 : Number(node.h ?? node.height ?? 0);
+  const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const ignoreAnchor = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+
+  const currentMeta = {
+    node,
+    parent: parentMeta,
+    w: nodeW,
+    h: nodeH,
+    ax,
+    ay,
+    ignoreAnchor,
+  };
+
+  let display;
+
+  const rawTex = node.texture;
+  const rawText = node.text ?? node.titleText;
+  const rawSkel = node.skelPath;
+
+  const isLayer = /layercolor|layergradient|modalcolorlayer/i.test(nodeType);
+  const liveTexture = isLiveSpriteTexture(node, nodeType);
+
+  if (isLayer) {
+    const layerContainer = new PIXI.Container();
+    const graphics = new PIXI.Graphics();
+    const lw = nodeW > 0 ? nodeW : WIDTH;
+    const lh = nodeH > 0 ? nodeH : HEIGHT;
+    const color = parseNodeColor(node.color, 0x000000);
+    const op = node.opacity !== undefined ? Number(node.opacity) : 255;
+    const alpha = Math.max(0, Math.min(1, (op > 0 && op < 1) ? op : op / 255));
+    const bgAlpha = node.color?.a !== undefined
+      ? Math.max(0, Math.min(1, Number(node.color.a) / 255))
+      : 1;
+    layerContainer._opacityFill = graphics;
+    graphics.alpha = alpha;
+
+    graphics.beginFill(color, bgAlpha);
+    if (ignoreAnchor) {
+      graphics.drawRect(0, -lh, lw, lh);
+    } else {
+      graphics.drawRect(-lw * ax, -lh * (1 - ay), lw, lh);
+    }
+    graphics.endFill();
+    layerContainer.addChild(graphics);
+    display = layerContainer;
+  } else if (rawTex && /(?:^|[\\/])null\.png$/i.test(String(rawTex))) {
+    // The game uses null.png for invisible touch targets, including the
+    // button next to FAP. Keep its children and hit area without a placeholder.
+    display = new PIXI.Container();
+  } else if (textureName(rawTex) === 'zh_2.png' && nodeW > 0 && nodeH > 0) {
+    const text = 'CHUYỂN HÓA';
+    const style = gameTextStyle({ fontSize: 32, outlineSize: 2 }, false);
+    fitSingleLine(text, style, nodeW - 8);
+    const title = new PIXI.Text(text, style);
+    title.anchor.set(0.5);
+    title.position.set(nodeW * (0.5 - (ignoreAnchor ? 0 : ax)),
+      nodeH * ((ignoreAnchor ? 0 : ay) - 0.5));
+    display = new PIXI.Container();
+    display.addChild(title);
+    display._nativeTextLabel = title;
+  } else if (rawTex) {
+    const texture = resolveCocosTexture(rawTex);
+    if (texture && texture !== PIXI.Texture.EMPTY) {
+      const isProgress = /loadingbar|progresstimer/i.test(nodeType);
+      const isScale9 = (/scale9/i.test(nodeType) || Boolean(node.isEditBox)) && nodeW > 0 && nodeH > 0;
+      const canSlice = isScale9 && !isProgress && texture.valid && !texture.rotate &&
+        texture.width >= 12 && texture.height >= 12;
+      if (canSlice) {
+        const inset = Math.min(12, Math.max(2, Math.floor(Math.min(texture.width, texture.height) / 3)));
+        const plane = new PIXI.NineSlicePlane(texture, inset, inset, inset, inset);
+        plane.x = ignoreAnchor ? 0 : -nodeW * ax;
+        plane.y = ignoreAnchor ? -nodeH : -nodeH * (1 - ay);
+        plane.width = nodeW;
+        plane.height = nodeH;
+        if (node.color != null && canTintSceneTexture(node)) {
+          plane.tint = parseNodeColor(node.color, 0xffffff);
+        }
+        display = new PIXI.Container();
+        display.addChild(plane);
+        display._tintTarget = plane;
+      } else {
+        const sprite = new PIXI.Sprite(texture);
+        const rendererFlipX = Boolean(node.flipX) !== ((node.rendererScaleX ?? 1) < 0);
+        const rendererFlipY = Boolean(node.flipY) !== ((node.rendererScaleY ?? 1) < 0);
+        sprite.anchor.set(
+          ignoreAnchor ? 0 : rendererFlipX ? 1 - ax : ax,
+          ignoreAnchor ? 1 : rendererFlipY ? ay : 1 - ay
+        );
+        sprite.alpha = Math.max(0, Math.min(1, (node.rendererOpacity ?? 255) / 255));
+        if (node.color != null && canTintSceneTexture(node)) {
+          sprite.tint = parseNodeColor(node.color, 0xffffff);
+        }
+        const applyDimensions = () => {
+          if (sprite.destroyed) return;
+          sizeSpriteVisual(sprite, node, nodeW, nodeH);
+          if (isProgress && display && !display.destroyed) {
+            applyProgressMask(display, display._progressNode || node, texture);
+          }
+        };
+
+        const needsContainer = isProgress || node.flipX || node.flipY ||
+          node.rendererScaleX !== undefined || node.rendererScaleY !== undefined ||
+          node.rendererOpacity !== undefined || (nodeW > 0 && nodeH > 0) ||
+          (!node.isEditBox && rawText !== undefined && rawText !== null && String(rawText) !== '');
+        if (needsContainer) {
+          const container = new PIXI.Container();
+          container.addChild(sprite);
+          if (isProgress) {
+            const progressMask = new PIXI.Graphics();
+            container.addChild(progressMask);
+            sprite.mask = progressMask;
+            container._progressSprite = sprite;
+            container._progressMask = progressMask;
+            container._progressNode = node;
+          }
+          if (!node.isEditBox && rawText !== undefined && rawText !== null && String(rawText) !== '') {
+            const textObj = createGameText(node, rawText, true, parentMeta?.display);
+            textObj.anchor.set(0.5, 0.5);
+            container.addChild(textObj);
+            container._nativeTextLabel = textObj;
+          }
+          display = container;
+        } else {
+          display = sprite;
+        }
+        display._tintTarget = sprite;
+        if (!isProgress) {
+          display._simpleSprite = sprite;
+          display._rawTexture = String(rawTex);
+          if (nodeW > 0 && nodeH > 0) {
+            display._targetW = nodeW;
+            display._targetH = nodeH;
+          }
+        }
+        if (texture.valid) applyDimensions();
+        else {
+          if (isProgress) applyProgressMask(display, node, texture);
+          if (texture.baseTexture) texture.baseTexture.once('loaded', applyDimensions);
+        }
+      }
+    } else {
+      const container = new PIXI.Container();
+      const w = nodeW > 0 ? nodeW : 60;
+      const h = nodeH > 0 ? nodeH : 60;
+      const bg = new PIXI.Graphics();
+      bg.beginFill(0x334455, 0.4);
+      bg.lineStyle(1, 0x667788, 0.6);
+      if (ignoreAnchor) {
+        bg.drawRect(0, -h, w, h);
+      } else {
+        bg.drawRect(-w * ax, -h * (1 - ay), w, h);
+      }
+      bg.endFill();
+      container.addChild(bg);
+
+      if (!node.isEditBox && rawText !== undefined && rawText !== null && String(rawText) !== '') {
+        const textObj = createGameText(node, rawText, true, parentMeta?.display);
+        textObj.anchor.set(0.5, 0.5);
+        container.addChild(textObj);
+        container._nativeTextLabel = textObj;
+      }
+      display = container;
+      if (liveTexture) display._missingRawTexture = String(rawTex);
+    }
+  } else if (node.bgImage && /layout|scrollview/i.test(nodeType)) {
+    const container = new PIXI.Container();
+    const texture = resolveCocosTexture(node.bgImage);
+    if (texture && texture !== PIXI.Texture.EMPTY) {
+      const sprite = new PIXI.Sprite(texture);
+      sprite.anchor.set(ignoreAnchor ? 0 : ax, ignoreAnchor ? 1 : 1 - ay);
+      const applyDimensions = () => {
+        if (!sprite.destroyed && nodeW > 0 && nodeH > 0) {
+          sprite.width = nodeW;
+          sprite.height = nodeH;
+        }
+      };
+      if (texture.valid) applyDimensions();
+      else if (texture.baseTexture) texture.baseTexture.once('loaded', applyDimensions);
+      container.addChild(sprite);
+    }
+    display = container;
+  } else if (node.charMapFile && Number(node.charMapW) > 0 && Number(node.charMapH) > 0) {
+    display = new PIXI.Container();
+    const holder = new PIXI.Container();
+    display.addChild(holder);
+    display._isCharMapLabel = true;
+    display._charMapHolder = holder;
+    renderCharMapLabel(display, node);
+  } else if (!node.isEditBox && rawText !== undefined && rawText !== null && String(rawText) !== '') {
+    const textObj = createGameText(node, rawText, false, parentMeta?.display);
+    display = textObj;
+    display._isPureText = !rawTex && !rawSkel;
+    display._nativeTextLabel = textObj;
+    const textAnchorX = display._isPureText
+      ? resolveTextBoxAnchorAndOffset(node).textAnchorX
+      : ax;
+    textObj.anchor.set(textAnchorX, 1 - ay);
+  } else if (rawSkel) {
+    display = new PIXI.Container();
+    display._sceneSpine = getOrCreateSpineNode(node);
+    display._sceneSpine.scale.set(node.flipX ? -1 : 1, node.flipY ? -1 : 1);
+    display.addChild(display._sceneSpine);
+  } else if (/button|menuitem/i.test(nodeType)) {
+    const container = new PIXI.Container();
+    const w = nodeW > 0 ? nodeW : 120;
+    const h = nodeH > 0 ? nodeH : 44;
+    const bg = new PIXI.Graphics();
+    bg.beginFill(0x2a3b55, 0.85);
+    bg.lineStyle(1, 0x89b4fa, 0.9);
+    if (ignoreAnchor) {
+      bg.drawRoundedRect(0, -h, w, h, 6);
+    } else {
+      bg.drawRoundedRect(-w * ax, -h * (1 - ay), w, h, 6);
+    }
+    bg.endFill();
+    container.addChild(bg);
+    display = container;
+  } else {
+    display = new PIXI.Container();
+  }
+
+  currentMeta.display = display;
+  display._cocosNodeId = node.nodeId;
+  display._sceneNode = node;
+  display._liveTextSize = liveTextSize(node);
+  if (node.nodeId) displayById.set(node.nodeId, display);
+
+  if (depth === 0) {
+    const hasBgChild = display.children && display.children.some((c) => c instanceof PIXI.Sprite);
+    if (!hasBgChild && !(display instanceof PIXI.Sprite)) {
+      const bg = new PIXI.Graphics();
+      bg.beginFill(0x0f172a);
+      bg.drawRect(0, -HEIGHT, WIDTH, HEIGHT);
+      bg.endFill();
+      display.addChildAt(bg, 0);
+    }
+  }
+
+  const rawX = Number(node.x) || 0;
+  const rawY = Number(node.y) || 0;
+
+  if (depth === 0) {
+    display.x = rawX;
+    display.y = HEIGHT - rawY;
+  } else {
+    if (parentMeta && !parentMeta.ignoreAnchor && parentMeta.w > 0 && parentMeta.h > 0) {
+      const dx = rawX - parentMeta.ax * parentMeta.w;
+      const dy = rawY - parentMeta.ay * parentMeta.h;
+      display.x = dx;
+      display.y = -dy;
+    } else {
+      display.x = rawX;
+      display.y = -rawY;
+    }
+  }
+
+  if (display._isPureText) {
+    const tb = resolveTextBoxAnchorAndOffset(node);
+    display.x += tb.boxOffsetX;
+    display.y += tb.boxOffsetY;
+  }
+
+  const useIgnoreAnchorPivot = ignoreAnchor && !display._isPureText &&
+    !(display instanceof PIXI.Sprite) && nodeW > 0 && nodeH > 0 &&
+    (ax !== 0 || ay !== 0);
+  const pivotX = useIgnoreAnchorPivot ? nodeW * ax : 0;
+  const pivotY = useIgnoreAnchorPivot ? -nodeH * ay : 0;
+  display.pivot.set(pivotX, pivotY);
+  display.x += pivotX;
+  display.y += pivotY;
+
+  const scaleX = node.scaleX !== undefined ? Number(node.scaleX) : Number(node.scale ?? 1);
+  const scaleY = node.scaleY !== undefined ? Number(node.scaleY) : Number(node.scale ?? 1);
+  if (Number.isFinite(scaleX) && Number.isFinite(scaleY)) {
+    display.scale.set(scaleX, scaleY);
+  }
+
+  // Progress fill is represented by the sprite mask created above.
+
+  if (node.rotation !== undefined && Number.isFinite(Number(node.rotation))) {
+    display.angle = Number(node.rotation);
+  }
+
+  if (node.opacity !== undefined && Number.isFinite(Number(node.opacity))) {
+    const op = Number(node.opacity);
+    const alpha = Math.max(0, Math.min(1, (op > 0 && op < 1) ? op : op / 255));
+    if (display._opacityFill && !node.cascadeOpacity) {
+      display.alpha = 1;
+      display._opacityFill.alpha = alpha;
+    } else {
+      display.alpha = alpha;
+      if (display._opacityFill) display._opacityFill.alpha = 1;
+    }
+  }
+
+  if (node.visible === false) {
+    display.visible = false;
+  }
+
+  const isInteractive = node.interactive || /button|menuitem/i.test(nodeType);
+  if (isInteractive) {
+    display.eventMode = 'static';
+    display.cursor = 'pointer';
+    display.interactive = true;
+    display.buttonMode = true;
+
+    const textBoxWidth = display._isPureText ? Number(node.dimW) : 0;
+    const hw = textBoxWidth > 0 ? textBoxWidth : nodeW > 0 ? nodeW : display.width || 60;
+    const hh = nodeH > 0 ? nodeH : display.height || 60;
+    if (display._isPureText) {
+      const { textAnchorX } = resolveTextBoxAnchorAndOffset(node);
+      display.hitArea = new PIXI.Rectangle(-hw * textAnchorX, -hh * (1 - ay), hw, hh);
+    } else if (ignoreAnchor) {
+      display.hitArea = new PIXI.Rectangle(0, -hh, hw, hh);
+    } else {
+      display.hitArea = new PIXI.Rectangle(-hw * ax, -hh * (1 - ay), hw, hh);
+    }
+  }
+
+  applyRound27ChildLayout(display, node, parentMeta);
+  display._buildParent = parentMeta?.display ?? null;
+  display._cocosChildStart = display.children.length;
+  display._cocosChildren = null;
+  if (Array.isArray(node.children) && node.children.length > 0) {
+    display._cocosChildren = new Map();
+    for (const child of [...node.children].sort(compareSceneZ)) {
+      const childDisplay = buildPixiNode(child, depth + 1, currentMeta, vmHost);
+      if (childDisplay) {
+        display.addChild(childDisplay);
+        display._cocosChildren.set(child.nodeId, childDisplay);
+      }
+    }
+  }
+
+  if (usesSceneStencil(node)) {
+    const stencil = buildPixiNode(node.stencil, depth + 1, currentMeta, vmHost);
+    if (stencil) {
+      display._cocosStencil = stencil;
+      display.addChild(stencil);
+      if (node.inverted === true) {
+        cleanupRtMask(display);
+        display.mask = null;
+        stencil.renderable = false;
+        updateInvertedCutout(display, node.stencil);
+      } else {
+        applyNonInvertedStencilMask(display, stencil, node);
+      }
+    }
+  }
+
+  if (node.clipping && !node.stencil) {
+    const rect = viewportRectangle(node, nodeW, nodeH);
+    if (rect.width > 0 && rect.height > 0) {
+      display._round25Clip = rect;
+      const clipMask = new PIXI.Graphics();
+      clipMask.beginFill(0xffffff);
+      clipMask.drawRect(rect.x, rect.y, rect.width, rect.height);
+      clipMask.endFill();
+      display.addChild(clipMask);
+      display.mask = clipMask;
+    }
+  }
+
+  display._buildParent = null;
+  return display;
+}
+
+window.cc = window.cc || {};
+window.cc.renderSceneGraph = function renderSceneGraph(sceneTree, stage, vmHost) {
+  if (!stage || !sceneTree) return;
+
+  displayById.clear();
+  const previous = stage.removeChildren();
+  for (const oldChild of previous) {
+    destroyOldDisplayTree(oldChild);
+  }
+
+  const roots = Array.isArray(sceneTree) ? sceneTree : [sceneTree];
+  for (const rootNode of roots) {
+    const pixiRoot = buildPixiNode(rootNode, 0, null, vmHost);
+    if (pixiRoot) {
+      stage.addChild(pixiRoot);
+    }
+  }
+};
+
+function isLiveSpriteTexture(node, nodeType) {
+  return typeof node.texture === 'string' && node.texture !== '' &&
+    !node.isEditBox && !/(?:^|[\\/])null\.png$/i.test(node.texture) &&
+    !/scale9|loadingbar|progresstimer|layercolor|layergradient|modalcolorlayer/i.test(nodeType);
+}
+
+// Round 23c: reconcile Cocos children independently of Pixi visuals.
+const ownSceneFields = [
+  'nodeId', 'className', 'baseClass', 'type', 'skelPath', 'atlasPath',
+  'bgImage', 'anchorX', 'anchorY', 'ignoreAnchor',
+  'isIgnoreAnchorPointForPosition', 'flipX', 'flipY', 'clipping',
+  'dimW', 'dimH', 'hAlign', 'fontSize', 'interactive', 'isEditBox',
+  'placeholder', 'inputFlag', 'alphaThreshold',
+  'rendererScaleX', 'rendererScaleY', 'rendererOpacity',
+  'rotationSkewY', 'inverted', 'swallowsTouches',
+  'hasTouchListener', 'hasButtonCallback',
+  'charMapFile', 'charMapW', 'charMapH', 'charMapStart', 'cascadeOpacity',
+];
+
+function sameGraphRecord(a, b, fields) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  for (const field of fields) {
+    if (a[field] !== b[field]) return false;
+  }
+  return true;
+}
+
+const colorFields = ['r', 'g', 'b', 'a'];
+const rectFields = ['x', 'y', 'width', 'height'];
+const positionFields = ['x', 'y'];
+
+function hasSceneText(node) {
+  const text = node.text ?? node.titleText;
+  return text != null && String(text) !== '';
+}
+
+function liveTextSize(node) {
+  const type = `${node.className || ''} ${node.baseClass || ''} ${node.type || ''}`;
+  return !node.texture && !node.bgImage && !node.skelPath &&
+    !node.clipping && !node.isEditBox && hasSceneText(node) &&
+    !/layer|scrollview|button|menuitem|editbox|loadingbar|progresstimer/i.test(type);
+}
+
+function sameDisplayStructure(display, node) {
+  if (display._omittedPlaceholder) return false;
+  const previous = display._sceneNode;
+  if (!previous) return false;
+  for (const field of ownSceneFields) {
+    if (previous[field] !== node[field]) return false;
+  }
+  if ((!node.charMapFile && hasSceneText(previous) !== hasSceneText(node)) ||
+      Boolean(previous.stencil) !== Boolean(node.stencil)) return false;
+  if (!display._liveTextSize && !display._isCharMapLabel &&
+      (previous.w !== node.w || previous.h !== node.h ||
+       previous.width !== node.width || previous.height !== node.height)) return false;
+  return (display._isCharMapLabel ||
+    (display._tintTarget && canTintSceneTexture(node)) ||
+    sameGraphRecord(previous.color, node.color, colorFields)) &&
+    sameGraphRecord(previous.fontColor, node.fontColor, colorFields) &&
+    sameGraphRecord(previous.titleColor, node.titleColor, colorFields) &&
+    sameGraphRecord(previous.clipRect, node.clipRect, rectFields) &&
+    sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields);
+}
+
+const noSceneChildren = [];
+const sceneZOrder = (node) => Number(node.zOrder ?? node.localZOrder ?? 0) || 0;
+function renderSceneZ(node) {
+  // The drop overlay must cover markers from sibling map nodes. In the
+  // unlock strip, draw the two effects behind the caption.
+  if (node.className === 'BattleDropLayer') return Number.MAX_SAFE_INTEGER;
+  if (/(?:^|[/\\])effect_ui_dengjikaifang\.skel$/i.test(node.skelPath || '')) return -1;
+  return sceneZOrder(node);
+}
+const compareSceneZ = (a, b) =>
+  (renderSceneZ(a) - renderSceneZ(b)) ||
+  ((Number(a.orderOfArrival) || 0) - (Number(b.orderOfArrival) || 0));
+const usesSceneStencil = (node) => Boolean(node.stencil) &&
+  /clippingnode/i.test(`${node.className || ''} ${node.baseClass || ''} ${node.type || ''}`);
+const isStencilReady = (stencilDisplay) =>
+  !(stencilDisplay?._sceneSpine && !stencilDisplay._sceneSpine._spineData);
+
+const alphaMaskTextureCache = new Map();
+const activeRtMasks = new Set();
+const RT_MASK_SCREEN_RECT = new PIXI.Rectangle(0, 0, WIDTH, HEIGHT);
+let alphaThresholdMaskFilter = null;
+
+function getAlphaThresholdMaskFilter(cutoff) {
+  if (!alphaThresholdMaskFilter) {
+    alphaThresholdMaskFilter = new PIXI.Filter(
+      undefined,
+      `
+        varying vec2 vTextureCoord;
+        uniform sampler2D uSampler;
+        uniform float uCutoff;
+        void main(void) {
+          vec4 c = texture2D(uSampler, vTextureCoord);
+          float m = step(uCutoff, c.a);
+          gl_FragColor = vec4(m, m, m, m);
+        }
+      `,
+      { uCutoff: 0.1 }
+    );
+  }
+  alphaThresholdMaskFilter.uniforms.uCutoff = cutoff;
+  return alphaThresholdMaskFilter;
+}
+
+function cleanupRtMask(display) {
+  if (!display) return;
+  activeRtMasks.delete(display);
+  const maskSprite = display._rtMaskSprite;
+  if (maskSprite) {
+    if (display.mask === maskSprite) display.mask = null;
+    if (maskSprite.parent) maskSprite.parent.removeChild(maskSprite);
+    if (!maskSprite.destroyed) {
+      try {
+        maskSprite.destroy({ children: false, texture: false, baseTexture: false });
+      } catch {
+        // Bỏ qua nếu đã hủy
+      }
+    }
+    display._rtMaskSprite = null;
+  }
+  if (display._rtMask) {
+    try {
+      display._rtMask.destroy(true);
+    } catch {
+      // Bỏ qua nếu đã hủy
+    }
+    display._rtMask = null;
+  }
+}
+
+function updateActiveRtMasks(renderer, stage) {
+  if (!renderer || !stage || activeRtMasks.size === 0) return;
+  for (const display of activeRtMasks) {
+    const maskSprite = display._rtMaskSprite;
+    if (maskSprite && !maskSprite.destroyed) {
+      if (maskSprite.parent !== stage) stage.addChild(maskSprite);
+      maskSprite.position.set(-stage.x, -stage.y);
+    }
+  }
+  const tmpParent = stage.enableTempParent();
+  try {
+    stage.updateTransform();
+  } finally {
+    stage.disableTempParent(tmpParent);
+  }
+  for (const display of [...activeRtMasks]) {
+    const stencil = display._cocosStencil;
+    const rt = display._rtMask;
+    const maskSprite = display._rtMaskSprite;
+    if (display.destroyed || !display.parent || !stencil || stencil.destroyed || !rt || !maskSprite || maskSprite.destroyed) {
+      cleanupRtMask(display);
+      continue;
+    }
+    if (!display.worldVisible || !isStencilReady(stencil)) continue;
+    const filter = getAlphaThresholdMaskFilter(display._rtMaskThreshold ?? 0.1);
+    const prevRenderable = stencil.renderable;
+    const prevFilters = stencil.filters;
+    const prevFilterArea = stencil.filterArea;
+    try {
+      stencil.renderable = true;
+      stencil.filters = [filter];
+      stencil.filterArea = RT_MASK_SCREEN_RECT;
+      renderer.render(stencil, {
+        renderTexture: rt,
+        clear: true,
+        skipUpdateTransform: true,
+      });
+    } finally {
+      stencil.filters = prevFilters;
+      stencil.filterArea = prevFilterArea;
+      stencil.renderable = prevRenderable;
+    }
+  }
+}
+
+function getThresholdAlphaMaskTexture(sourceTexture, alphaThreshold) {
+  if (!sourceTexture?.valid) return null;
+  const src = sourceTexture.baseTexture?.resource?.source;
+  if (!src) return null;
+  const w = src.naturalWidth || src.width;
+  const h = src.naturalHeight || src.height;
+  if (!(w > 0 && h > 0)) return null;
+  const cutoff = Math.max(1, Math.min(255, Math.round(alphaThreshold * 255)));
+  const cacheKey = `${sourceTexture.baseTexture.cacheId || sourceTexture.textureCacheIds?.[0] || sourceTexture.baseTexture.uid}@${cutoff}`;
+  if (alphaMaskTextureCache.has(cacheKey)) return alphaMaskTextureCache.get(cacheKey);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.drawImage(src, 0, 0, w, h);
+  const imageData = context.getImageData(0, 0, w, h);
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] >= cutoff) {
+      data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 255;
+    } else {
+      data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
+    }
+  }
+  context.putImageData(imageData, 0, 0);
+  const tex = PIXI.Texture.from(canvas);
+  alphaMaskTextureCache.set(cacheKey, tex);
+  return tex;
+}
+
+function applyNonInvertedStencilMask(display, stencil, node) {
+  if (!stencil || !isStencilReady(stencil)) {
+    cleanupRtMask(display);
+    if (display.mask !== null) display.mask = null;
+    return;
+  }
+  const threshold = Number(node?.alphaThreshold);
+  const useCutoff = Number.isFinite(threshold) && threshold > 0 && threshold < 1;
+  const srcSprite = stencil._simpleSprite || (stencil instanceof PIXI.Sprite ? stencil : null);
+  if (useCutoff && srcSprite && srcSprite.texture && srcSprite.texture !== PIXI.Texture.EMPTY) {
+    cleanupRtMask(display);
+    if (srcSprite.texture.valid) {
+      const maskTex = getThresholdAlphaMaskTexture(srcSprite.texture, threshold);
+      if (maskTex) {
+        let maskSprite;
+        if (stencil !== srcSprite) {
+          maskSprite = stencil._alphaMaskSprite;
+          if (!maskSprite || maskSprite.destroyed) {
+            maskSprite = new PIXI.Sprite(maskTex);
+            maskSprite.anchor.copyFrom(srcSprite.anchor);
+            maskSprite.position.copyFrom(srcSprite.position);
+            maskSprite.scale.copyFrom(srcSprite.scale);
+            maskSprite.rotation = srcSprite.rotation;
+            stencil._alphaMaskSprite = maskSprite;
+            stencil.addChild(maskSprite);
+          }
+        } else {
+          maskSprite = display._alphaMaskSprite;
+          if (!maskSprite || maskSprite.destroyed) {
+            maskSprite = new PIXI.Sprite(maskTex);
+            maskSprite.anchor.copyFrom(stencil.anchor);
+            maskSprite.position.copyFrom(stencil.position);
+            maskSprite.scale.copyFrom(stencil.scale);
+            maskSprite.rotation = stencil.rotation;
+            display._alphaMaskSprite = maskSprite;
+            display.addChild(maskSprite);
+          }
+        }
+        if (maskSprite.texture !== maskTex) maskSprite.texture = maskTex;
+        srcSprite.renderable = false;
+        maskSprite.visible = true;
+        maskSprite.renderable = false;
+        if (display.mask !== maskSprite) display.mask = maskSprite;
+        return;
+      }
+    } else {
+      if (display.mask !== null) display.mask = null;
+      if (!stencil._alphaMaskListening && srcSprite.texture.baseTexture) {
+        stencil._alphaMaskListening = true;
+        const cb = () => {
+          stencil._alphaMaskListening = false;
+          if (!display.destroyed && !stencil.destroyed) {
+            applyNonInvertedStencilMask(display, stencil, node);
+          }
+        };
+        srcSprite.texture.baseTexture.once('loaded', cb);
+        srcSprite.texture.baseTexture.once('update', cb);
+      }
+      return;
+    }
+  } else if (useCutoff && (stencil._sceneSpine || (Array.isArray(stencil.children) && stencil.children.length > 0))) {
+    const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
+    if (stage) {
+      if (!display._rtMask || display._rtMask.destroyed) {
+        display._rtMask = PIXI.RenderTexture.create({ width: WIDTH, height: HEIGHT, resolution: 1 });
+      }
+      if (!display._rtMaskSprite || display._rtMaskSprite.destroyed) {
+        display._rtMaskSprite = new PIXI.Sprite(display._rtMask);
+        display._rtMaskSprite.visible = true;
+        display._rtMaskSprite.renderable = false;
+        display._rtMaskSprite.interactive = false;
+        display._rtMaskSprite.eventMode = 'none';
+      }
+      if (display._rtMaskSprite.parent !== stage) {
+        stage.addChild(display._rtMaskSprite);
+      }
+      display._rtMaskThreshold = threshold;
+      stencil.renderable = false;
+      if (display.mask !== display._rtMaskSprite) display.mask = display._rtMaskSprite;
+      activeRtMasks.add(display);
+      return;
+    }
+  }
+  cleanupRtMask(display);
+  if (display.mask !== stencil) display.mask = stencil;
+}
+
+function sameChildOrder(previous, next, current) {
+  if (previous.length !== next.length) return false;
+  for (let i = 0; i < next.length; i++) {
+    const child = next[i];
+    const installed = current?.get(child.nodeId);
+    const prevNode = installed?._omittedStub ?? previous[i];
+    if (previous[i].nodeId !== child.nodeId ||
+        renderSceneZ(prevNode) !== renderSceneZ(child) ||
+        (Number(prevNode.orderOfArrival) || 0) !== (Number(child.orderOfArrival) || 0)) return false;
+  }
+  return true;
+}
+
+function reconcileSceneChildren(display, previousNode, node, depth, meta, state) {
+  const previous = previousNode.children || noSceneChildren;
+  const next = node.children || noSceneChildren;
+  const current = display._cocosChildren;
+
+  if (sameChildOrder(previous, next, current)) {
+    for (const child of next) {
+      const existing = current?.get(child.nodeId);
+      current.set(child.nodeId, updatePixiTree(child, depth, meta, display, existing, state));
+    }
+    return;
+  }
+
+  const nextIds = new Set();
+  for (const child of next) {
+    if (!child.nodeId || nextIds.has(child.nodeId)) {
+      throw new Error('Missing or duplicate Cocos child ID');
+    }
+    nextIds.add(child.nodeId);
+  }
+  if (current) {
+    for (const [id, existing] of current) {
+      if (!nextIds.has(id)) {
+        destroyOldDisplayTree(existing);
+        state.spinesDirty = true;
+      }
+    }
+  }
+
+  if (next.length === 0) {
+    display._cocosChildren = null;
+    return;
+  }
+
+  const children = new Map();
+  let index = display._cocosChildStart;
+  for (const child of [...next].sort(compareSceneZ)) {
+    let existing = current?.get(child.nodeId);
+    if (existing) {
+      existing = updatePixiTree(child, depth, meta, display, existing, state);
+      if (display.children[index] !== existing) display.setChildIndex(existing, index);
+    } else {
+      existing = buildPixiNode(child, depth, meta, state.vm);
+      display.addChildAt(existing, index);
+      state.spinesDirty = true;
+    }
+    children.set(child.nodeId, existing);
+    index++;
+  }
+  display._cocosChildren = children;
+}
+
+function syncSceneTexture(display, node) {
+  if (display._sceneNode.texture === node.texture) return true;
+  const type = `${node.className || ''} ${node.baseClass || ''} ${node.type || ''}`;
+  if (!display._simpleSprite || !isLiveSpriteTexture(node, type)) return false;
+  const nextTex = resolveCocosTexture(node.texture);
+  if (!nextTex || nextTex === PIXI.Texture.EMPTY) return false;
+  const rawTexture = String(node.texture);
+  const sprite = display._simpleSprite;
+  sprite.texture = nextTex;
+  display._rawTexture = rawTexture;
+  if (display._targetW > 0 && display._targetH > 0) {
+    const applySize = () => {
+      if (sprite.destroyed || sprite.texture !== nextTex) return;
+      sizeSpriteVisual(sprite, node, display._targetW, display._targetH);
+    };
+    if (nextTex.valid) applySize();
+    else nextTex.baseTexture?.once('loaded', applySize);
+  }
+  return true;
+}
+
+function collectInstalledSpineKeys(display, keys = []) {
+  if (display.destroyed) return keys;
+  const spine = display._sceneSpine;
+  if (spine && !spine.destroyed && spine.parent === display) keys.push(spine._spineKey);
+  for (const child of display.children || noSceneChildren) {
+    collectInstalledSpineKeys(child, keys);
+  }
+  return keys;
+}
+
+function invalidateRetainedSpineMeshes(display) {
+  const spine = display._sceneSpine;
+  if (spine && !spine.destroyed) {
+    spine._meshAccum = 0;
+    spine._needsMeshSync = true;
+  }
+  for (const child of display.children || noSceneChildren) {
+    if (!child._isSpineContainer) invalidateRetainedSpineMeshes(child);
+  }
+}
+
+function updatePixiTree(node, depth, parentMeta, parent, display, state) {
+  if (!display || display.destroyed || display.parent !== parent) {
+    throw new Error('Pixi display tree is out of sync');
+  }
+  if (node.subtreeOmitted === true) {
+    if (!display._isOmittedSubtree) invalidateRetainedSpineMeshes(display);
+    display.visible = false;
+    display._isOmittedSubtree = true;
+    display._omittedStub = node;
+    return display;
+  }
+  if (!sameDisplayStructure(display, node) || !syncSceneTexture(display, node)) {
+    if (depth === 0 && !display._omittedPlaceholder) {
+      throw new Error('Root display structure changed');
+    }
+    const index = parent.getChildIndex(display);
+    destroyOldDisplayTree(display);
+    const replacement = buildPixiNode(node, depth, parentMeta, state.vm);
+    parent.addChildAt(replacement, index);
+    state.spinesDirty = true;
+    return replacement;
+  }
+
+  display._isOmittedSubtree = false;
+  display._omittedStub = null;
+  const previous = display._sceneNode;
+  if (display._sceneSpine &&
+      (node.anim !== previous.anim || node.loop !== previous.loop ||
+       node.skin !== previous.skin || node.spineRevision !== previous.spineRevision ||
+       node.visible !== previous.visible || node.timeScale !== previous.timeScale ||
+       node.attachmentTextures !== previous.attachmentTextures ||
+       node.mixes !== previous.mixes)) {
+    getOrCreateSpineNode(node);
+  }
+  if (display._sceneSpine) {
+    display._sceneSpine.scale.set(node.flipX ? -1 : 1, node.flipY ? -1 : 1);
+  }
+
+  const nodeW = Number(node.w ?? node.width ?? 0);
+  const nodeH = Number(node.h ?? node.height ?? 0);
+  const ax = Number(node.anchorX ?? node.anchorPoint?.x ?? 0.5);
+  const ay = Number(node.anchorY ?? node.anchorPoint?.y ?? 0.5);
+  const ignoreAnchor = Boolean(node.ignoreAnchor || node.isIgnoreAnchorPointForPosition);
+
+  const textBox = display._isPureText ? resolveTextBoxAnchorAndOffset(node) : null;
+  const rawX = Number(node.x) || 0;
+  const rawY = Number(node.y) || 0;
+  if (depth === 0) {
+    display.position.set(rawX, HEIGHT - rawY);
+  } else if (parentMeta && !parentMeta.ignoreAnchor && parentMeta.w > 0 && parentMeta.h > 0) {
+    display.position.set(
+      rawX - parentMeta.ax * parentMeta.w,
+      -(rawY - parentMeta.ay * parentMeta.h)
+    );
+  } else {
+    display.position.set(rawX, -rawY);
+  }
+  if (textBox) {
+    display.x += textBox.boxOffsetX;
+    display.y += textBox.boxOffsetY;
+  }
+
+  const useIgnoreAnchorPivot = ignoreAnchor && !display._isPureText &&
+    !(display instanceof PIXI.Sprite) && nodeW > 0 && nodeH > 0 &&
+    (ax !== 0 || ay !== 0);
+  const pivotX = useIgnoreAnchorPivot ? nodeW * ax : 0;
+  const pivotY = useIgnoreAnchorPivot ? -nodeH * ay : 0;
+  display.pivot.set(pivotX, pivotY);
+  display.x += pivotX;
+  display.y += pivotY;
+
+  const sx = node.scaleX !== undefined ? Number(node.scaleX) : Number(node.scale ?? 1);
+  const sy = node.scaleY !== undefined ? Number(node.scaleY) : Number(node.scale ?? 1);
+  if (Number.isFinite(sx) && Number.isFinite(sy)) display.scale.set(sx, sy);
+
+  if (display._progressSprite && display._progressMask) {
+    display._progressNode = node;
+    if (node.percent !== previous.percent ||
+        node.reverseDirection !== previous.reverseDirection ||
+        node.barChangeRateX !== previous.barChangeRateX ||
+        node.barChangeRateY !== previous.barChangeRateY ||
+        node.midpointX !== previous.midpointX || node.midpointY !== previous.midpointY) {
+      applyProgressMask(display, node, display._progressSprite.texture);
+    }
+  }
+
+  display.angle = Number.isFinite(Number(node.rotation)) ? Number(node.rotation) : 0;
+  const opacity = node.opacity === undefined ? 255 : Number(node.opacity);
+  const alpha = Number.isFinite(opacity)
+    ? Math.max(0, Math.min(1, (opacity > 0 && opacity < 1) ? opacity : opacity / 255))
+    : 1;
+  if (display._opacityFill && !node.cascadeOpacity) {
+    display.alpha = 1;
+    display._opacityFill.alpha = alpha;
+  } else {
+    display.alpha = alpha;
+    if (display._opacityFill) display._opacityFill.alpha = 1;
+  }
+  display.visible = node.visible !== false;
+  if (display._tintTarget) {
+    display._tintTarget.tint = node.color != null && canTintSceneTexture(node)
+      ? parseNodeColor(node.color, 0xffffff)
+      : 0xffffff;
+  }
+  if (display._isCharMapLabel) {
+    renderCharMapLabel(display, node);
+  }
+
+  const rawText = node.text ?? node.titleText;
+  if (!node.isEditBox && rawText != null && String(rawText) !== '') {
+    const label = display._nativeTextLabel;
+    if (label) updateGameText(label, node, rawText, label !== display, parent);
+/* The Lua ImageLabel caption is reconciled below as an ordinary child.
+   A native title overlay is only created when the graph has no Lua title. */
+    if (display._round25AccountShift) display._round25AccountShift = 0;
+  }
+
+  const meta = {
+    node,
+    parent: parentMeta,
+    display,
+    w: nodeW,
+    h: nodeH,
+    ax,
+    ay,
+    ignoreAnchor,
+  };
+  if (textBox) {
+    display.anchor.set(textBox.textAnchorX, 1 - meta.ay);
+    if (display.hitArea) {
+      const boxWidth = Number(node.dimW);
+      const width = boxWidth > 0 ? boxWidth : meta.w > 0 ? meta.w : display.width || 60;
+      const height = meta.h > 0 ? meta.h : display.height || 60;
+      display.hitArea.x = -width * textBox.textAnchorX;
+      display.hitArea.y = -height * (1 - meta.ay);
+      display.hitArea.width = width;
+      display.hitArea.height = height;
+    }
+  }
+  applyRound27ChildLayout(display, node, parentMeta);
+  display._sceneNode = node;
+  reconcileSceneChildren(display, previous, node, depth + 1, meta, state);
+  if (usesSceneStencil(node)) {
+    const oldStencil = display._cocosStencil;
+    if (!oldStencil || oldStencil._cocosNodeId !== node.stencil.nodeId) {
+      const index = oldStencil ? display.getChildIndex(oldStencil) : display.children.length;
+      destroyOldDisplayTree(oldStencil);
+      display._cocosStencil = buildPixiNode(node.stencil, depth + 1, meta, state.vm);
+      display.addChildAt(display._cocosStencil, index);
+      state.spinesDirty = true;
+    } else {
+      display._cocosStencil = updatePixiTree(
+        node.stencil, depth + 1, meta, display, oldStencil, state
+      );
+    }
+    if (node.inverted === true) {
+      display.mask = null;
+      if (display._cocosStencil) display._cocosStencil.renderable = false;
+      updateInvertedCutout(display, node.stencil);
+    } else {
+      if (display._invertedCutout) {
+        display._invertedCutout.destroy();
+        display._invertedCutout = null;
+        display._cutoutBoxKey = null;
+      }
+      applyNonInvertedStencilMask(display, display._cocosStencil, node);
+    }
+  }
+  return display;
+}
+
+async function loadResIndex() {
+  try {
+    const res = await fetch('public/res/res_index.json');
+    if (res.ok) {
+      resIndex = await res.json();
+      console.log(
+        '[Boot] res_index.json loaded with',
+        resIndex.totalFiles || Object.keys(resIndex.byName || {}).length,
+        'entries.'
+      );
+    } else {
+      console.warn('[Boot] Failed to fetch res_index.json, using fallback.');
+      resIndex = { byName: {}, sizes: {} };
+    }
+  } catch (err) {
+    console.warn('[Boot] Error loading res_index.json:', err);
+    resIndex = { byName: {}, sizes: {} };
+  }
+}
+
+function findChildText(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (node.text !== undefined && node.text !== null && String(node.text).trim() !== '') {
+    return String(node.text).trim();
+  }
+  if (node.titleText !== undefined && node.titleText !== null && String(node.titleText).trim() !== '') {
+    return String(node.titleText).trim();
+  }
+  if (node.string !== undefined && node.string !== null && String(node.string).trim() !== '') {
+    return String(node.string).trim();
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      const t = findChildText(child);
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+function collectInteractiveNodes(node, canvas, list = []) {
+  if (!node || typeof node !== 'object' || node.visible === false ||
+      node.subtreeOmitted === true) return list;
+
+  const isInteractive = node.interactive || /button|menuitem/i.test(`${node.className || ''} ${node.baseClass || ''}`);
+  if ((isInteractive || node.isEditBox) && node.nodeId) {
+    const worldX = Number(node._worldX ?? node.x ?? 0);
+    const worldY = Number(node._worldY ?? node.y ?? 0);
+    const w = Number(node.w || node.width || 0);
+    const h = Number(node.h || node.height || 0);
+
+    let clientX = 0;
+    let clientY = 0;
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = rect.width / WIDTH;
+      const scaleY = rect.height / HEIGHT;
+      clientX = rect.left + worldX * scaleX;
+      clientY = rect.top + (HEIGHT - worldY) * scaleY;
+    }
+
+    const nodeText = node.text || node.titleText || findChildText(node) || null;
+
+    list.push({
+      nodeId: node.nodeId,
+      className: node.className || node.baseClass || '',
+      texture: node.texture || null,
+      text: nodeText,
+      titleText: node.titleText || null,
+      isEditBox: Boolean(node.isEditBox),
+      placeholder: node.placeholder || null,
+      inputFlag: node.inputFlag ?? null,
+      worldX,
+      worldY,
+      w,
+      h,
+      clientX,
+      clientY,
+    });
+  }
+
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      collectInteractiveNodes(child, canvas, list);
+    }
+  }
+
+  return list;
+}
+
+function findNodeById(node, nodeId, requireVisible = false) {
+  if (!node || typeof node !== 'object') return null;
+  if (requireVisible && (node.visible === false || node.subtreeOmitted === true)) return null;
+  if (node.nodeId === nodeId) return node;
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      const found = findNodeById(child, nodeId, requireVisible);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+async function start() {
+  if (!window.PIXI) throw new Error('Thiếu public/libs/pixi.min.js');
+  if (!window.fengari) throw new Error('Thiếu public/libs/fengari-web.js');
+
+  const canvas = document.getElementById('game-canvas');
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+
+  const director = window.cc.Director.getInstance();
+  let vm = null;
+  installScrollInput(canvas, director, () => vm);
+  director.initGLView('game-canvas');
+  const originalInit = director.initGLView;
+  director.initGLView = function () {
+    if (this._app) return;
+    return originalInit.apply(this, arguments);
+  };
+
+  function fitCanvas() {
+    canvas.style.position = 'absolute';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+  }
+  director._setupResolutionPolicy = fitCanvas;
+  fitCanvas();
+
+  try {
+    const faces = await Promise.race([
+      document.fonts.load('30px "UTMCAFETA"', 'Tài khoản: Đăng Ký'),
+      new Promise((resolve) => setTimeout(() => resolve([]), 1500)),
+    ]);
+    if (!faces || faces.length === 0) {
+      console.warn('[Font] UTMCAFETA font face did not report loaded faces');
+    }
+  } catch (fontErr) {
+    console.warn('[Font] Could not preload UTMCAFETA:', fontErr);
+  }
+
+  vm = new LuaVMHost();
+  installHostExtensions(vm);
+
+  const loginPlists = PLISTS.filter(path =>
+    path === 'resManual/ui_login_renwuxuanzhe.plist' ||
+    path === 'resManual/effect_ui_skill_display.plist'
+  );
+  const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
+  const resIndexPromise = loadResIndex();
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json');
+  await Promise.all([resIndexPromise, bundlePromise]);
+  setSpineResIndex(resIndex);
+  window.__preloadSpine = preloadSpine;
+  vm.setResIndex(resIndex);
+
+  const essentialPngs = [
+    'ui/c_71.png', 'ui/c_84.png', 'ui/dl_18.png', 'ui/dl_19.png',
+    'ui/sy_44.png', 'ui/sy_29.png', 'ui/sy_50.png', 'ui/sy_51.png',
+  ];
+  const essentialPngLoads = essentialPngs.map((p) => new Promise((resolve, reject) => {
+    const tex = getOrCreateTextureFromUrl('public/res/' + p);
+    const base = tex ? tex.baseTexture : PIXI.BaseTexture.from('public/res/' + p);
+    if (base.valid) {
+      resolve();
+      return;
+    }
+    const cleanup = () => {
+      base.off('loaded', onLoaded);
+      base.off('error', onError);
+    };
+    const onLoaded = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error(`Could not preload ${p}`));
+    };
+    base.once('loaded', onLoaded);
+    base.once('error', onError);
+  }));
+  const loginPlistsPromise = Promise.allSettled([...loginPlists.map(loadPlist), ...essentialPngLoads]);
+  const remainingPlistsPromise = Promise.allSettled(remainingPlists.map(loadPlist));
+  await loginPlistsPromise;
+
+  window.__startLuaChunks = () =>
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json');
+  window.__ensureAllLuaLoaded = async () => {
+    await window.__startLuaChunks();
+    await remainingPlistsPromise;
+  };
+
+  const network = new NetworkHook({ onError: (err) => console.error('[NetworkHook]', err) });
+  network.install(vm);
+
+  window.inuRuntime = {
+    vm,
+    network,
+    director,
+    app: director._app,
+    getCurrentScene: () => vm.getSceneGraph(),
+    getInteractiveNodes: () => {
+      const sceneGraph = vm.getSceneGraph();
+      if (sceneGraph) calculateWorldPos(sceneGraph);
+      return collectInteractiveNodes(sceneGraph, canvas);
+    },
+    clickNode: (nodeId) => {
+      const sceneGraph = vm.getSceneGraph();
+      if (!sceneGraph) return false;
+      calculateWorldPos(sceneGraph);
+      const target = findNodeById(sceneGraph, nodeId, true);
+      if (!target) return false;
+      const cx = Number(target._worldX ?? target.x ?? 0);
+      const cy = Number(target._worldY ?? target.y ?? 0);
+      vm.dispatchTouch(nodeId, 'began', cx, cy);
+      vm.dispatchTouch(nodeId, 'ended', cx, cy);
+      return true;
+    },
+    setEditBoxText: (nodeId, text) => {
+      vm.setEditBoxText(nodeId, text);
+      const input = activeEditBoxInputs.get(nodeId);
+      if (input) {
+        input.value = text;
+      }
+    },
+    getVisualReadiness: () => {
+      let pendingSprites = 0;
+      let pendingSpines = 0;
+      let hasWaitingLayer = false;
+      const walkPixi = (d) => {
+        if (!d || d.destroyed || !d.visible) return;
+        if (d._isSpineContainer) {
+          if (!d._spineData && !d._spineFailed) pendingSpines++;
+          return;
+        }
+        if (d instanceof PIXI.Sprite && d.texture && d.texture !== PIXI.Texture.EMPTY && !d.texture.valid) {
+          pendingSprites++;
+        }
+        if (Array.isArray(d.children)) {
+          for (const c of d.children) walkPixi(c);
+        }
+      };
+      const walkGraph = (n) => {
+        if (!n || n.visible === false) return;
+        if (n.className === 'WaitingLayer' ||
+            String(n.texture || '').toLowerCase().endsWith('c_141.png') ||
+            String(n.skelPath || '').toLowerCase().includes('effect_ui_loading')) {
+          hasWaitingLayer = true;
+          return;
+        }
+        if (Array.isArray(n.children)) {
+          for (const c of n.children) walkGraph(c);
+        }
+      };
+      if (director._app?.stage) walkPixi(director._app.stage);
+      const sg = typeof vm.getSceneGraph === 'function' ? vm.getSceneGraph() : null;
+      if (sg) walkGraph(sg);
+      return { hasWaitingLayer, pendingSprites, pendingSpines };
+    },
+  };
+
+  vm.execute('require("main")', 'browser-entry');
+  gameBooted = true;
+
+  if (director._app && typeof vm.getSceneGraph === 'function') {
+    let loggedRenderError = false;
+    let lastGraphSync = -Infinity;
+    // [Round 38] Background Web Worker tick driver
+    let lastTickPerfMs = performance.now();
+    let lastRafPerfMs = lastTickPerfMs;
+    let isTicking = false;
+    const MAX_STEP_DT = 0.05;
+    const MAX_BG_CATCHUP_SEC = 1.0;
+    const RAF_STALL_MS = 120;
+    const bgStats = (window.__INU_BG_TICK__ = {
+      bgTicks: 0,
+      fgTicks: 0,
+      bgLuaTime: 0,
+      fgLuaTime: 0,
+      workerActive: false,
+      fallbackTimerActive: false,
+      lastBgTickMs: 0,
+      lastFgTickMs: 0,
+    });
+    // Keep Lua and Spine ticking while capping scene snapshots at 30 Hz.
+    const graphSyncIntervalMs = 1000 / 30;
+    const graphSyncTickBudgetMs = 2;
+    let deferredGraphSync = false;
+    const syncState = { vm, spinesDirty: false };
+    const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
+    ticker.maxFPS = 0;
+    if (director._app.ticker) director._app.ticker.maxFPS = 0;
+
+    function stepLuaSimulation(totalDtSec, isBackground) {
+      if (isTicking || typeof vm.tick !== 'function' ||
+          !Number.isFinite(totalDtSec) || totalDtSec <= 0) return;
+      isTicking = true;
+      try {
+        let remaining = totalDtSec;
+        while (remaining > 0) {
+          const step = Math.min(MAX_STEP_DT, remaining);
+          vm.tick(step);
+          remaining -= step;
+        }
+        if (isBackground) {
+          bgStats.bgTicks++;
+          bgStats.bgLuaTime += totalDtSec;
+          bgStats.lastBgTickMs = performance.now();
+        } else {
+          bgStats.fgTicks++;
+          bgStats.fgLuaTime += totalDtSec;
+          bgStats.lastFgTickMs = performance.now();
+        }
+      } catch (e) {
+        if (!loggedRenderError) {
+          loggedRenderError = true;
+          console.warn('[RenderSceneGraph]', e);
+        }
+      } finally {
+        isTicking = false;
+      }
+    }
+
+    function runBackgroundTick() {
+      const now = performance.now();
+      if (!document.hidden && (now - lastRafPerfMs < RAF_STALL_MS)) return;
+      const elapsedSec = Math.min(
+        MAX_BG_CATCHUP_SEC,
+        Math.max(0, (now - lastTickPerfMs) / 1000)
+      );
+      if (elapsedSec <= 0.001) return;
+      lastTickPerfMs = now;
+      stepLuaSimulation(elapsedSec, true);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        lastGraphSync = -Infinity;
+      }
+    });
+    window.addEventListener('focus', () => {
+      lastGraphSync = -Infinity;
+    });
+
+    let bgWorker = null;
+    let bgWorkerUrl = null;
+    let fallbackTimer = null;
+
+    function startFallbackTimer() {
+      if (fallbackTimer !== null) return;
+      bgStats.fallbackTimerActive = true;
+      fallbackTimer = window.setInterval(runBackgroundTick, 50);
+    }
+
+    try {
+      bgWorkerUrl = URL.createObjectURL(new Blob(
+        ['setInterval(function(){ postMessage(0); }, 33);'],
+        { type: 'application/javascript' }
+      ));
+      bgWorker = new Worker(bgWorkerUrl);
+      bgWorker.onmessage = () => {
+        runBackgroundTick();
+      };
+      bgWorker.onerror = () => {
+        if (bgWorker) {
+          bgWorker.terminate();
+          bgWorker = null;
+        }
+        bgStats.workerActive = false;
+        startFallbackTimer();
+      };
+      bgStats.workerActive = true;
+    } catch (e) {
+      if (bgWorker) {
+        bgWorker.terminate();
+        bgWorker = null;
+      }
+      if (bgWorkerUrl) {
+        URL.revokeObjectURL(bgWorkerUrl);
+        bgWorkerUrl = null;
+      }
+      bgStats.workerActive = false;
+      startFallbackTimer();
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (bgWorker) {
+        bgWorker.terminate();
+        bgWorker = null;
+      }
+      if (bgWorkerUrl) {
+        URL.revokeObjectURL(bgWorkerUrl);
+        bgWorkerUrl = null;
+      }
+      if (fallbackTimer !== null) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+      bgStats.workerActive = false;
+      bgStats.fallbackTimerActive = false;
+    });
+
+    ticker.add(() => {
+      try {
+        const frameStart = performance.now();
+        lastRafPerfMs = frameStart;
+        const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
+        if (rawDt > 0.0001) {
+          lastTickPerfMs = frameStart;
+          stepLuaSimulation(Math.min(MAX_STEP_DT, rawDt), false);
+        }
+
+        const shakeStage = director._app.stage;
+        const camOff = typeof vm.getCameraOffset === 'function' ? vm.getCameraOffset() : null;
+        if (camOff && (camOff.x !== 0 || camOff.y !== 0)) {
+          shakeStage.position.set(
+            Math.max(-80, Math.min(80, -camOff.x)),
+            Math.max(-80, Math.min(80, camOff.y))
+          );
+        } else if (shakeStage.x !== 0 || shakeStage.y !== 0) {
+          shakeStage.position.set(0, 0);
+        }
+
+        const now = performance.now();
+        if (now - lastGraphSync < graphSyncIntervalMs) {
+          updateActiveRtMasks(director._app.renderer, director._app.stage);
+          return;
+        }
+        // Defer a costly combination once, then allow the pending sync through.
+        if (now - frameStart >= graphSyncTickBudgetMs && !deferredGraphSync) {
+          deferredGraphSync = true;
+          updateActiveRtMasks(director._app.renderer, director._app.stage);
+          return;
+        }
+        deferredGraphSync = false;
+        lastGraphSync = now;
+
+        const sceneGraph = vm.getSceneGraph();
+        if (sceneGraph && sceneGraph.nodeId) {
+          const stage = director._app.stage;
+          const root = displayById.get(sceneGraph.nodeId);
+          syncState.spinesDirty = false;
+          if (!root || root.destroyed || root.parent !== stage ||
+              (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
+               !sameDisplayStructure(root, sceneGraph))) {
+            window.cc.renderSceneGraph(sceneGraph, stage, vm);
+            syncState.spinesDirty = true;
+          } else {
+            try {
+              updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
+            } catch (error) {
+              window.cc.renderSceneGraph(sceneGraph, stage, vm);
+              syncState.spinesDirty = true;
+              if (!loggedRenderError) {
+                loggedRenderError = true;
+                console.warn('[RenderSceneGraph] Recovered display tree:', error);
+              }
+            }
+          }
+          if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
+          cancelHiddenScrollPresses(vm, stage);
+          syncEditBoxOverlay(sceneGraph, vm);
+          updateActiveRtMasks(director._app.renderer, stage);
+        }
+      } catch (e) {
+        if (!loggedRenderError) {
+          loggedRenderError = true;
+          console.warn('[RenderSceneGraph]', e);
+        }
+      }
+    });
+  }
+
+}
+
+window.addEventListener('error', (event) => {
+  if (!gameBooted) {
+    showError(event.error);
+  } else {
+    console.error('[RuntimeError]', event.error);
+  }
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  event.preventDefault();
+  if (!gameBooted) {
+    showError(event.reason);
+  } else {
+    console.error('[RuntimeError]', event.reason);
+  }
+});
+
+start().catch(showError);

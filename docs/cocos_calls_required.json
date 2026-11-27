@@ -1,0 +1,1030 @@
+{
+  "namespaces": {
+    "cc": {
+      "Animate": [
+        "create",
+        "reverse"
+      ],
+      "Animation": [
+        "addSpriteFrameWithFile",
+        "create",
+        "createWithSpriteFrames",
+        "setDelayPerUnit"
+      ],
+      "Application": [
+        "getCurrentLanguage",
+        "getInstance",
+        "getTargetPlatform"
+      ],
+      "AssetsManagerEx": [
+        "create"
+      ],
+      "BezierTo": [
+        "create"
+      ],
+      "Blink": [
+        "create"
+      ],
+      "CallFunc": [
+        "create"
+      ],
+      "Camera": [
+        "getDefaultCamera",
+        "project"
+      ],
+      "ClippingNode": [
+        "addChild",
+        "create",
+        "removeAllChildren",
+        "setAlphaThreshold",
+        "setPosition",
+        "setRotation",
+        "setScale",
+        "setStencil"
+      ],
+      "Control": [
+        "addChild",
+        "convertToNodeSpace",
+        "create",
+        "getEventDispatcher",
+        "ignoreAnchorPointForPosition",
+        "scheduleUpdateWithPriorityLua",
+        "setAnchorPoint",
+        "setContentSize",
+        "setScale"
+      ],
+      "ControlSlider": [
+        "create"
+      ],
+      "DelayTime": [
+        "create"
+      ],
+      "Director": [
+        "destroyTextureCache",
+        "endToLua",
+        "getContentScaleFactor",
+        "getEventDispatcher",
+        "getFrameSize",
+        "getInstance",
+        "getNotificationNode",
+        "getOpenGLView",
+        "getRunningScene",
+        "getSceneStackCount",
+        "getScheduler",
+        "getTextureCache",
+        "getWinSize",
+        "getWinSizeInPixels",
+        "pause",
+        "popScene",
+        "popToRootScene",
+        "purgeCachedData",
+        "pushScene",
+        "replaceScene",
+        "resume",
+        "runWithScene",
+        "setAnimationInterval",
+        "setDesignResolutionSize",
+        "setDisplayStats",
+        "setNotificationNode"
+      ],
+      "DrawNode": [
+        "create",
+        "drawTriangle"
+      ],
+      "DrawPrimitives": [
+        "drawCardinalSpline",
+        "drawCatmullRom",
+        "drawCircle",
+        "drawColor4B",
+        "drawColor4F",
+        "drawCubicBezier",
+        "drawLine",
+        "drawPoint",
+        "drawQuadBezier",
+        "drawRect",
+        "drawSolidCircle",
+        "drawSolidRect",
+        "setPointSize"
+      ],
+      "EaseBackIn": [
+        "create"
+      ],
+      "EaseBackOut": [
+        "create"
+      ],
+      "EaseBounceOut": [
+        "create"
+      ],
+      "EaseElasticOut": [
+        "create"
+      ],
+      "EaseExponentialIn": [
+        "create"
+      ],
+      "EaseExponentialOut": [
+        "create"
+      ],
+      "EaseIn": [
+        "create"
+      ],
+      "EaseInOut": [
+        "create"
+      ],
+      "EaseOut": [
+        "create"
+      ],
+      "EaseQuadraticActionOut": [
+        "create"
+      ],
+      "EaseSineInOut": [
+        "create"
+      ],
+      "EaseSineOut": [
+        "create"
+      ],
+      "EventDispatcher": [
+        "addEventListenerWithFixedPriority",
+        "addEventListenerWithSceneGraphPriority"
+      ],
+      "EventListenerAssetsManagerEx": [
+        "create"
+      ],
+      "EventListenerTouchOneByOne": [
+        "create",
+        "registerScriptHandler",
+        "setSwallowTouches"
+      ],
+      "FadeIn": [
+        "create"
+      ],
+      "FadeOut": [
+        "create"
+      ],
+      "FadeTo": [
+        "create"
+      ],
+      "FileUtils": [
+        "createDirectory",
+        "destroyInstance",
+        "fullPathForFilename",
+        "getFileSize",
+        "getInstance",
+        "getStringFromFile",
+        "getValueMapFromFile",
+        "getWritablePath",
+        "isDirectoryExist",
+        "isFileExist",
+        "removeDirectory",
+        "removeFile"
+      ],
+      "GLNode": [
+        "create"
+      ],
+      "GLProgram": [
+        "bindAttribLocation",
+        "createWithByteArrays",
+        "createWithFilenames",
+        "link",
+        "updateUniforms"
+      ],
+      "GLProgramCache": [
+        "addGLProgram",
+        "getGLProgram",
+        "getInstance"
+      ],
+      "Hide": [
+        "create"
+      ],
+      "JumpBy": [
+        "create"
+      ],
+      "JumpTo": [
+        "create"
+      ],
+      "Label": [
+        "createWithBMFont",
+        "createWithCharMap",
+        "createWithSystemFont",
+        "createWithTTF",
+        "enableOutline",
+        "enableShadow",
+        "runAction",
+        "setAlignment",
+        "setAnchorPoint",
+        "setColor",
+        "setDimensions",
+        "setPosition",
+        "setScale",
+        "setString",
+        "setSystemFontSize",
+        "setVerticalAlignment",
+        "stopAllActions"
+      ],
+      "LabelAtlas": [
+        "_create",
+        "create",
+        "enableOutline",
+        "enableShadow",
+        "setColor",
+        "setPosition"
+      ],
+      "Layer": [
+        "addChild",
+        "convertToNodeSpace",
+        "create",
+        "getBackgroundSprite",
+        "getEventDispatcher",
+        "ignoreAnchorPointForPosition",
+        "onClose",
+        "onEnter",
+        "onEnterTransitionFinish",
+        "onExit",
+        "popupPanel",
+        "registerScriptHandler",
+        "registerScriptTouchHandler",
+        "removeFromParent",
+        "runAction",
+        "setAnchorPoint",
+        "setContentSize",
+        "setPosition",
+        "setScale",
+        "setTouchEnabled"
+      ],
+      "LayerColor": [
+        "addChild",
+        "create",
+        "getEventDispatcher",
+        "ignoreAnchorPointForPosition",
+        "isVisible",
+        "onCleanup",
+        "onEnter",
+        "onEnterTransitionFinish",
+        "onExit",
+        "registerScriptHandler",
+        "registerScriptTouchHandler",
+        "removeFromParent",
+        "runAction",
+        "setAnchorPoint",
+        "setContentSize",
+        "setLocalZOrder",
+        "setOpacity",
+        "setPosition",
+        "setPositionX",
+        "setPositionY",
+        "setRotation",
+        "setScaleX",
+        "setTouchEnabled",
+        "stopActionByTag"
+      ],
+      "LayerGradient": [
+        "create"
+      ],
+      "MotionStreak": [
+        "create",
+        "reset",
+        "setLocalZOrder",
+        "setPosition",
+        "setVisible"
+      ],
+      "MoveBy": [
+        "create"
+      ],
+      "MoveTo": [
+        "create"
+      ],
+      "Native": [
+        "addAlertButton",
+        "cancelAlert",
+        "createAlert",
+        "getInputText",
+        "getOpenUDID",
+        "hideActivityIndicator",
+        "openURL",
+        "showActivityIndicator",
+        "showAlert"
+      ],
+      "Node": [
+        "addChild",
+        "align",
+        "blinkCursor",
+        "blinkTheseCursors",
+        "create",
+        "do_processToCusor",
+        "getChildByTag",
+        "getContentSize",
+        "getExtendNode",
+        "getExtendNode2",
+        "getPositionY",
+        "getScale",
+        "pushBackCustomItem",
+        "refreshInfo",
+        "registerScriptHandler",
+        "removeAllChildren",
+        "removeChild",
+        "removeChildByTag",
+        "removeFromParent",
+        "runAction",
+        "scheduleUpdateWithPriorityLua",
+        "setAnchorPoint",
+        "setBoxStatus",
+        "setCardData",
+        "setCascadeOpacityEnabled",
+        "setColor",
+        "setContentSize",
+        "setCursor",
+        "setFightCount",
+        "setIndex",
+        "setLocalZOrder",
+        "setPosition",
+        "setPosition3D",
+        "setPositionX",
+        "setPositionY",
+        "setRewards",
+        "setRotation",
+        "setRotationSkewY",
+        "setScale",
+        "setScaleX",
+        "setScaleY",
+        "setSkewY",
+        "setTag",
+        "setTexture",
+        "setTextureRect",
+        "setVisible",
+        "setZOrder",
+        "showEmotion",
+        "shutdown",
+        "start",
+        "stopAllActions",
+        "stop_at",
+        "switchCallBack",
+        "switchHero",
+        "unscheduleUpdate",
+        "updateFunc"
+      ],
+      "OrbitCamera": [
+        "create"
+      ],
+      "ParallaxNode": [
+        "create"
+      ],
+      "ParticleFire": [
+        "create",
+        "setEmissionRate",
+        "setLife",
+        "setLifeVar",
+        "setPosVar",
+        "setPosition",
+        "setStartSize",
+        "setStartSizeVar",
+        "setTexture"
+      ],
+      "ParticleSystemQuad": [
+        "create",
+        "removeFromParent",
+        "resetSystem",
+        "runAction",
+        "setAngle",
+        "setAngleVar",
+        "setEmissionRate",
+        "setEndSize",
+        "setEndSizeVar",
+        "setEndSpin",
+        "setEndSpinVar",
+        "setGravity",
+        "setPosVar",
+        "setPosition",
+        "setRadialAccel",
+        "setRadialAccelVar",
+        "setRotation",
+        "setSourcePosition",
+        "setSpeed",
+        "setSpeedVar",
+        "setStartSize",
+        "setStartSizeVar",
+        "setStartSpin",
+        "setStartSpinVar",
+        "setTotalParticles",
+        "setVisible"
+      ],
+      "ProgressFromTo": [
+        "create"
+      ],
+      "ProgressTimer": [
+        "addChild",
+        "create",
+        "doProgress",
+        "getProgressStr",
+        "runAction",
+        "setBarChangeRate",
+        "setColor",
+        "setMidpoint",
+        "setPercentage",
+        "setPosition",
+        "setScale",
+        "setType"
+      ],
+      "RemoveSelf": [
+        "create"
+      ],
+      "Repeat": [
+        "create"
+      ],
+      "RepeatForever": [
+        "clone",
+        "create"
+      ],
+      "RotateBy": [
+        "create"
+      ],
+      "RotateTo": [
+        "clone",
+        "create"
+      ],
+      "Scale9Sprite": [
+        "addChild",
+        "create",
+        "getContentSize",
+        "setAnchorPoint",
+        "setContentSize",
+        "setPosition",
+        "setPreferredSize",
+        "setScale"
+      ],
+      "ScaleBy": [
+        "create"
+      ],
+      "ScaleTo": [
+        "clone",
+        "create"
+      ],
+      "Scene": [
+        "addChild",
+        "create",
+        "createWithPhysics",
+        "getChildren",
+        "getContentSize",
+        "getScaleX",
+        "getScaleY",
+        "initEquipData",
+        "loadEquipView",
+        "onClose",
+        "onEnter",
+        "onEnterTransitionFinish",
+        "onExit",
+        "onExitTransitionStart",
+        "registerScriptHandler",
+        "removeAllChildren",
+        "removeFromParent",
+        "runAction",
+        "setAnchorPoint",
+        "setPosition"
+      ],
+      "Scheduler": [
+        "scheduleScriptFunc",
+        "unscheduleScriptEntry"
+      ],
+      "ScrollView": [
+        "addChild",
+        "create",
+        "setContentOffset",
+        "setContentSize",
+        "setDirection",
+        "setPosition"
+      ],
+      "Sequence": [
+        "clone",
+        "create",
+        "reverse",
+        "setTag"
+      ],
+      "ShaderCache": [
+        "getInstance",
+        "getProgram",
+        "setUniformLocationWith1f",
+        "setUniformLocationWith4fv",
+        "setUniformsForBuiltins",
+        "use"
+      ],
+      "Show": [
+        "create"
+      ],
+      "SimpleAudioEngine": [
+        "destroyInstance",
+        "getEffectsVolume",
+        "getInstance",
+        "getMusicVolume",
+        "isMusicPlaying",
+        "pauseAllEffects",
+        "pauseEffect",
+        "pauseMusic",
+        "playEffect",
+        "playMusic",
+        "preloadEffect",
+        "preloadMusic",
+        "resumeAllEffects",
+        "resumeEffect",
+        "resumeMusic",
+        "rewindMusic",
+        "setEffectsVolume",
+        "setMusicVolume",
+        "stopAllEffects",
+        "stopEffect",
+        "stopMusic",
+        "unloadEffect",
+        "willPlayMusic"
+      ],
+      "SkewTo": [
+        "create"
+      ],
+      "Spawn": [
+        "create"
+      ],
+      "Sprite": [
+        "__defalut_create",
+        "addChild",
+        "align",
+        "create",
+        "createWithSpriteFrameName",
+        "createWithTexture",
+        "getContentSize",
+        "getPosition",
+        "getPositionY",
+        "getScale",
+        "getTexture",
+        "getTextureRect",
+        "removeAllChildren",
+        "removeFromParent",
+        "runAction",
+        "scheduleUpdateWithPriorityLua",
+        "setAnchorPoint",
+        "setBlendFunc",
+        "setCascadeOpacityEnabled",
+        "setColor",
+        "setContentSize",
+        "setFlippedX",
+        "setGray",
+        "setLocalZOrder",
+        "setOpacity",
+        "setPosition",
+        "setPosition3D",
+        "setPositionX",
+        "setPositionY",
+        "setPreferredSize",
+        "setRotation",
+        "setRotationSkewX",
+        "setRotationSkewY",
+        "setScale",
+        "setScaleX",
+        "setScaleY",
+        "setString",
+        "setTag",
+        "setTexture",
+        "setVisible",
+        "stopAllActions",
+        "unscheduleUpdate"
+      ],
+      "SpriteBatchNode": [
+        "addChild",
+        "create",
+        "getTexture"
+      ],
+      "SpriteFrameCache": [
+        "addSpriteFrames",
+        "getInstance",
+        "getOriginalSizeInPixels",
+        "getSpriteFrame"
+      ],
+      "Texture2D": [
+        "setDefaultAlphaPixelFormat"
+      ],
+      "TextureCache": [
+        "__defalut_addImage",
+        "addImage",
+        "destroyInstance",
+        "getInstance",
+        "getTextureForKey",
+        "reloadTexture",
+        "retain"
+      ],
+      "XMLHttpRequest": [
+        "new",
+        "open",
+        "registerScriptHandler",
+        "send",
+        "setUnzip"
+      ],
+      "utils": [
+        "captureScreen"
+      ]
+    },
+    "ccui": {
+      "Button": [
+        "addTouchEventListener",
+        "create",
+        "getContentSize",
+        "getExtendNode",
+        "getExtendNode2",
+        "mClickAction",
+        "setAnchorPoint",
+        "setClickAction",
+        "setContentSize",
+        "setPosition",
+        "setPressedActionEnabled",
+        "setScale",
+        "setScale9Enabled"
+      ],
+      "CheckBox": [
+        "addEventListener",
+        "create",
+        "loadTextureBackGround",
+        "loadTextureBackGroundSelected",
+        "loadTextureFrontCross",
+        "loadTextures",
+        "setPosition",
+        "setScale",
+        "setSelected",
+        "setTag"
+      ],
+      "EditBox": [
+        "create",
+        "registerScriptEditBoxHandler",
+        "setFont",
+        "setFontColor",
+        "setInputFlag",
+        "setPlaceholderFont",
+        "setPosition"
+      ],
+      "ImageView": [
+        "addChild",
+        "addTouchEventListener",
+        "create",
+        "getContentSize",
+        "getVirtualRenderer",
+        "getWorldPosition",
+        "loadTexture",
+        "removeAllChildren",
+        "runAction",
+        "setAnchorPoint",
+        "setContentSize",
+        "setFlippedY",
+        "setName",
+        "setPosition",
+        "setPositionX",
+        "setScale",
+        "setScale9Enabled",
+        "setTag",
+        "setTouchEnabled",
+        "setVisible"
+      ],
+      "Layout": [
+        "addChild",
+        "addTouchEventListener",
+        "create",
+        "createFunc",
+        "getContentSize",
+        "getPosition",
+        "removeAllChildren",
+        "removeFromParent",
+        "runAction",
+        "setAnchorPoint",
+        "setBackGroundColor",
+        "setBackGroundColorOpacity",
+        "setBackGroundColorType",
+        "setBackGroundImage",
+        "setBackGroundImageCapInsets",
+        "setBackGroundImageScale9Enabled",
+        "setCascadeOpacityEnabled",
+        "setClippingEnabled",
+        "setContentSize",
+        "setOpacity",
+        "setPosition",
+        "setScale",
+        "setTag",
+        "setTouchEnabled",
+        "setVisible",
+        "setZOrder"
+      ],
+      "ListView": [
+        "addChild",
+        "addEventListener",
+        "addScrollViewEventListener",
+        "create",
+        "forceDoLayout",
+        "getContentSize",
+        "getIndex",
+        "getInnerContainer",
+        "getItems",
+        "getPositionY",
+        "insertCustomItem",
+        "jumpToBottom",
+        "pushBackCustomItem",
+        "removeAllChildren",
+        "removeAllItems",
+        "removeItem",
+        "runAction",
+        "scrollToBottom",
+        "setAnchorPoint",
+        "setBounceEnabled",
+        "setContentSize",
+        "setDirection",
+        "setItemModel",
+        "setItemsMargin",
+        "setLocalZOrder",
+        "setPosition",
+        "setPositionY",
+        "setPropagateTouchEvents",
+        "setScale",
+        "setTouchEnabled",
+        "setVisible"
+      ],
+      "LoadingBar": [
+        "create",
+        "setDirection"
+      ],
+      "PageView": [
+        "addEventListener",
+        "addPage",
+        "create",
+        "removePageAtIndex",
+        "scrollToPage",
+        "setContentSize",
+        "setCustomScrollThreshold",
+        "setPosition"
+      ],
+      "RichElementImage": [
+        "create"
+      ],
+      "RichElementText": [
+        "create",
+        "setLabelOutline"
+      ],
+      "RichText": [
+        "create",
+        "enableShadow",
+        "ignoreContentAdaptWithSize",
+        "pushBackElement",
+        "setAlignment",
+        "setContentSize",
+        "setLabelOutline",
+        "setTextArrange"
+      ],
+      "Scale9Sprite": [
+        "addChild",
+        "create",
+        "setAnchorPoint",
+        "setContentSize",
+        "setOpacity",
+        "setPosition",
+        "setPreferredSize",
+        "setScale"
+      ],
+      "ScrollView": [
+        "addChild",
+        "addEventListener",
+        "addPage",
+        "create",
+        "getContentSize",
+        "jumpToTop",
+        "setAnchorPoint",
+        "setBackGroundColor",
+        "setBackGroundImage",
+        "setBackGroundImageScale9Enabled",
+        "setBounceEnabled",
+        "setContentSize",
+        "setDirection",
+        "setInnerContainerSize",
+        "setLayoutType",
+        "setPosition",
+        "setPositionX",
+        "setTouchEnabled"
+      ],
+      "Slider": [
+        "create",
+        "loadBarTexture",
+        "loadProgressBarTexture",
+        "setPosition",
+        "setScaleX",
+        "setScaleY"
+      ],
+      "Text": [
+        "create",
+        "runAction",
+        "setPosition",
+        "setString",
+        "setVisible",
+        "stopAllActions"
+      ],
+      "Widget": [
+        "addChild",
+        "addTouchEventListener",
+        "create",
+        "getContentSize",
+        "getItemPos",
+        "getOpacity",
+        "getPosition",
+        "getScale",
+        "removeFromParent",
+        "runAction",
+        "setAnchorPoint",
+        "setCascadeOpacityEnabled",
+        "setContentSize",
+        "setOpacity",
+        "setPosition",
+        "setPositionY",
+        "setScale",
+        "setTouchEnabled",
+        "showEmotion",
+        "stopAllActions"
+      ]
+    },
+    "sp": {
+      "SkeletonAnimation": [
+        "create",
+        "setCompleteListener",
+        "setEndListener",
+        "setEventListener",
+        "setPosition",
+        "setPosition3D",
+        "setScale",
+        "setStartListener"
+      ]
+    },
+    "ccs": {
+      "ActionManagerEx": [
+        "destroyInstance"
+      ],
+      "ArmatureDataManager": [
+        "destoryInstance",
+        "getInstance"
+      ],
+      "GUIReader": [
+        "destroyInstance",
+        "getInstance"
+      ],
+      "ObjectFactory": [
+        "createObject",
+        "getEvents",
+        "getInstance",
+        "init",
+        "new",
+        "registerType",
+        "removeAll",
+        "serialize"
+      ],
+      "SceneReader": [
+        "getInstance"
+      ],
+      "TInfo": [
+        "new"
+      ],
+      "TriggerMng": [
+        "get",
+        "getInstance",
+        "new",
+        "parse"
+      ],
+      "TriggerObj": [
+        "getEvents",
+        "getId",
+        "new",
+        "serialize"
+      ]
+    },
+    "ccexp": {
+      "VideoPlayer": [
+        "addEventListener",
+        "create",
+        "play",
+        "removeFromParent",
+        "setAnchorPoint",
+        "setContentSize",
+        "setFileName",
+        "setFullScreenEnabled",
+        "setKeepAspectRatioEnabled",
+        "setPosition"
+      ]
+    }
+  },
+  "custom_classes": {
+    "CommunicationDataEncodeClass": [
+      "DecryptDataWithBase64",
+      "EncryptDataAndBase64",
+      "SetKey",
+      "new",
+      "new_local"
+    ],
+    "IPlatform": [
+      "advertise",
+      "closeWebView",
+      "cpInfo",
+      "dump",
+      "getConfigItem",
+      "getDeviceIMEI",
+      "getDeviceMAC",
+      "getDeviceUUID",
+      "getInstance",
+      "getOSType",
+      "getOSVersion",
+      "isRechargeSupported",
+      "len",
+      "login",
+      "logout",
+      "onEnter",
+      "onExit",
+      "openUrl",
+      "openWebView",
+      "recharge",
+      "rechargeBegin",
+      "rechargeEnd",
+      "sdkModuleOpt",
+      "setConfigItems",
+      "share",
+      "stepInfo"
+    ],
+    "MD5": [
+      "sumhexa"
+    ],
+    "MQHandlerHelper": [
+      "addEventHandler",
+      "getInstance"
+    ],
+    "ScrollSprite": [
+      "create",
+      "getTexture",
+      "runAction",
+      "setAnchorPoint",
+      "setOpacity",
+      "setPosition",
+      "setRotation",
+      "setScale",
+      "setScaleX"
+    ]
+  },
+  "global_functions": [
+    "CCLog",
+    "cc.AnimationFrameData",
+    "cc.PointSprite",
+    "cc.Quad2",
+    "cc.Quad3",
+    "cc.RPerp",
+    "cc.Sprite",
+    "cc.T2F_Quad",
+    "cc.V2F_C4B_T2F",
+    "cc.V2F_C4B_T2F_Quad",
+    "cc.V2F_C4F_T2F",
+    "cc.V2F_C4F_T2F_Quad",
+    "cc.V3F_C4B_T2F",
+    "cc.V3F_C4B_T2F_Quad",
+    "cc.Vertex3F",
+    "cc.c3b",
+    "cc.c4b",
+    "cc.c4f",
+    "cc.clampf",
+    "cc.convertColor",
+    "cc.p",
+    "cc.pAdd",
+    "cc.pCross",
+    "cc.pDistanceSQ",
+    "cc.pDot",
+    "cc.pForAngle",
+    "cc.pFromSize",
+    "cc.pFuzzyEqual",
+    "cc.pGetAngle",
+    "cc.pGetClampPoint",
+    "cc.pGetDistance",
+    "cc.pGetIntersectPoint",
+    "cc.pGetLength",
+    "cc.pIsLineIntersect",
+    "cc.pIsSegmentIntersect",
+    "cc.pLengthSQ",
+    "cc.pLerp",
+    "cc.pMidpoint",
+    "cc.pMul",
+    "cc.pNormalize",
+    "cc.pPerp",
+    "cc.pProject",
+    "cc.pRotate",
+    "cc.pRotateByAngle",
+    "cc.pSub",
+    "cc.pToAngleSelf",
+    "cc.pUnrotate",
+    "cc.rect",
+    "cc.rectContainsPoint",
+    "cc.rectGetMidX",
+    "cc.rectGetMidY",
+    "cc.rectIntersection",
+    "cc.rectIntersectsRect",
+    "cc.size",
+    "cc.tex2F",
+    "cc.tex2f",
+    "cc.vec3",
+    "cc.vertex2F",
+    "cc.vertex3F",
+    "release_print",
+    "sp.addChild",
+    "sp.getContentSize",
+    "sp.setPosition",
+    "sp.setScale"
+  ],
+  "total_unique_apis": 789
+}

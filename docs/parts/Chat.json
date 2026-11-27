@@ -1,0 +1,664 @@
+{
+  "folder": "Chat",
+  "nodes": [
+    {
+      "id": "Chat/ChatLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "layer": "Chat",
+      "module": "Chat.ChatLayer"
+    },
+    {
+      "id": "Chat/ChatMng.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "layer": "Chat",
+      "module": "Chat.ChatMng"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 44
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer.getMaxChatLen",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer.getChatCD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 52
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createSendView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 63,
+      "reference": "lt_8.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 81,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 181,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 200,
+      "reference": "lt_6.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createPrivateChatUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 220
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 221,
+      "reference": "lt_3.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 227,
+      "reference": "lt_8.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createBigChatUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 248
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 249
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 250,
+      "reference": "lt_4.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 258,
+      "reference": "lt_9.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 311
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 312,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 313,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createMiniChatUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 378
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 379,
+      "reference": "lt_8.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 389,
+      "reference": "lt_5.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createGuildChatListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 445
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:transformAni",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 494
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 504,
+      "reference": "lt_4.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 505,
+      "reference": "lt_8.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 513,
+      "reference": "lt_4.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 563
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_231.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 726,
+      "reference": "c_231.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_234.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 734,
+      "reference": "c_234.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 773
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 774,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_231.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 788,
+      "reference": "c_231.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_234.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 806,
+      "reference": "c_234.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:richTextEditBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 824
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:faceStrUnpack",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 893
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 951
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:autoScroll",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 967
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createRedBagUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 987
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 989
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 990,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 991,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/bb_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1035,
+      "reference": "bb_4.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/bb_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1059,
+      "reference": "bb_4.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1105,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1106,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1166,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1170
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1178,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:showFaceContainer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1321
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/lt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1339,
+      "reference": "lt_7.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1348
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:updateEditBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1370
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:createPlayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1377
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1381
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1383,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1384,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1390
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1400,
+      "reference": "c_63.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1400,
+      "reference": "c_63.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1491
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "Friend/FriendMsgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1513
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1552,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:isEnemy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1565
+    },
+    {
+      "from": "Chat/ChatLayer.lua",
+      "to": "global:ChatLayer:requestBlacklist",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatLayer.lua",
+      "line": 1583
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 8
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:new",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 61
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:destroy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 102
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:sendHeartbeat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 114
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:startScheduleHeartbeat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 118
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:stopScheduleHeartbeat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 130
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:login",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 139
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:logout",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 171
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:getTypeChatData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 188
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:getLastRecData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 200
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:isConnected",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 204
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:onRecvMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 209
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:addWorldChat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 302
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:addGuildChat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 313
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:addPrivateChat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 324
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:addAllChat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 335
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:handleDecode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 343
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "Network/ServerMessage.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 366
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:sendMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 431
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:getPlayerList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 460
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:updatePlayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 471
+    },
+    {
+      "from": "Chat/ChatMng.lua",
+      "to": "global:ChatMng:autoEncodeSendExt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Chat/ChatMng.lua",
+      "line": 492
+    }
+  ]
+}

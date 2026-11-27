@@ -1,0 +1,129 @@
+{
+  "folder": "Network",
+  "nodes": [
+    {
+      "id": "Network/HttpClient.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "layer": "Network",
+      "module": "Network.HttpClient"
+    },
+    {
+      "id": "Network/ServerMessage.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/ServerMessage.lua",
+      "layer": "Network",
+      "module": "Network.ServerMessage"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Data/NetworkResData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 9
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Common/CommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 10
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "global:RequestQueue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 13
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Network/ServerMessage.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 17
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "global:AddCommitGuideData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 28
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 73
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 74,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 75,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Login/GameLoginScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 86
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Chat/ChatMng.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 106
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "global:HttpRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 119
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 277
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 278,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Network/HttpClient.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/HttpClient.lua",
+      "line": 304
+    },
+    {
+      "from": "Network/ServerMessage.lua",
+      "to": "Language.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Network/ServerMessage.lua",
+      "line": 9
+    }
+  ]
+}

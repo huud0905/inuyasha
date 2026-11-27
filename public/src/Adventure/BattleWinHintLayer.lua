@@ -1,0 +1,960 @@
+--[[
+文件名：BattleWinHintLayer.lua
+描述：战斗胜利结算页面
+创建人：shuaixitao
+创建时间：2014.07.08
+-- ]]
+local CardNode = require("Common.CardNode")
+
+local function CalcUpdataLvExp()
+require("Config.PlayerLvRelation")
+local surplusExp = 0
+local player = NetworkResData:getPlayerInfo()
+local item1 = PlayerLvRelation.items[player.Lv]
+if not  item1  then return 0,100 end
+    local exp = item1.EXPTotal
+
+    local item2 =  PlayerLvRelation.items[player.Lv + 1]
+    if not  item2  then return 0,100 end
+        local nextLvExp = item2.EXPTotal
+        -- 当前等级下剩余的经验
+        ---TODO:暂时特殊处理下，表数据配置有错，1级时对应的经验应该是0
+        if player.Lv == 1 then
+            surplusExp = player.EXP
+        else
+        surplusExp = player.EXP - exp
+    end
+    return surplusExp, nextLvExp - exp
+end
+
+local function getStarCountName(starCount)
+if starCount == 1 then
+    return "yixing"
+elseif starCount == 2 then
+return "erxing"
+elseif starCount == 3 then
+return "sanxing"
+end
+end
+
+local BattleWinHintLayer = class("BattleWinHintLayer", function()
+local layer = require("Common.ModalColorLayer").new({
+bgImage = "zdjs_5.png",
+closeBtnImage = "",
+})
+local function onNodeEvent(event)
+if "enter" == event then
+    if layer.onEnter then
+        layer:onEnter()
+    end
+elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
+layer:onEnterTransitionFinish()
+elseif "exit" == event then
+if layer.onExit then
+    layer:onExit()
+end
+end
+end
+layer:registerScriptHandler(onNodeEvent)
+return layer
+end)
+
+--@ isShowFirstBox:是否显示开宝箱方式显示掉落
+--@ starCount :当为神秘宝藏的时候：该字段表示造成的伤害
+function BattleWinHintLayer:ctor(rewards, starCount, onCloseCallback, battleType, isShowFirstBox, newChapter)
+
+    self.mGoodsList = {}
+    self.mParentLayer = self
+    self.mNewChapter = newChapter
+    self.mOnCloseCallback = onCloseCallback
+    self.mBattleType= battleType
+    self:initRewardList(rewards)
+    self.mBossInfo = rewards.BossInfo
+    self.mShowFirstBox = isShowFirstBox
+
+    local closeBtnPosX = 1136 / 2
+    local effect = ui.newEffect({
+    parent = self.mParentLayer,
+    effectName = "effect_ui_zhandoushengli",
+    animation = "xunzhuan",
+    position = cc.p(display.cx, Adapter.AutoPosY(440)),
+    loop = true,
+    endRelease = false
+    })
+    effect:setScale(Adapter.MinScale)
+
+
+    if self.mBattleType == BattleType.eBoss or self.mBattleType == BattleType.eXSBZ then
+        local textSprite = cc.Sprite:create("zdjs_1.png")
+        textSprite:setPosition(cc.p(0, 0))
+        effect:addChild(textSprite)
+
+        local lblHint = ui.newLabel({
+        text = self.mBattleType == BattleType.eBoss and TR("本次挑战对妖王造成的伤害:") or TR("本次挑战对BOSS造成的伤害:"),
+        x = Adapter.AutoPosX(1136/2),
+        y = self.mBattleType == BattleType.eBoss and Adapter.AutoPosY(433) or Adapter.AutoPosY(410),
+        size = self.mBattleType == BattleType.eBoss and 26 or 30,
+        font = _FONT_TITLE,
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        needOutLine = true,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_ALIGN_CENTER,
+        })
+        lblHint:setScale(Adapter.MinScale)
+        self.mParentLayer:addChild(lblHint)
+
+        local lblDamage = ui.newLabel({
+        text = self.mBattleType == BattleType.eBoss and tostring(rewards.Value.HurtValue) or starCount,
+        x = Adapter.AutoPosX(1136/2),
+        y = self.mBattleType == BattleType.eBoss and Adapter.AutoPosY(393) or Adapter.AutoPosY(350),
+        size = 28,
+        font = _FONT_TITLE,
+        color = ColorList.ccGreen,
+        outlineColor = ColorList.ccOutline,
+        needOutLine = true,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_ALIGN_CENTER,
+        })
+        lblDamage:setScale(Adapter.MinScale)
+        self.mParentLayer:addChild(lblDamage)
+
+        if self.mBattleType == BattleType.eBoss then
+            local lblJiFen = ui.newLabel({
+            text = string.format(TR("获得积分:{06FF00}%d"), rewards.Value.SingleJiFen) ,
+            x = Adapter.AutoPosX(1136/2),
+            y = Adapter.AutoPosY(360),
+            size = 23,
+            font = _FONT_TITLE,
+            color = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            needOutLine = true,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_ALIGN_CENTER,
+            })
+            lblJiFen:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(lblJiFen)
+
+
+            local playerInfo = NetworkResData:getPlayerInfo()
+            if playerInfo.PlayerId == self.mBossInfo.playerId and rewards.Value.BossExist then
+                self.mBtnInviteFriend = ui.newButton({
+                normalImage = "c_7.png",
+                text = TR("全服邀战"),
+                fontSize = 23,
+                position = Adapter.AutoPos(460, 75),
+                textColor = ColorList.ccWhite,
+                outlineColor = ColorList.ccOutline,
+                clickAction = function()
+                self:requestFriendHelp()
+            end
+            })
+            self.mBtnInviteFriend:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(self.mBtnInviteFriend)
+            closeBtnPosX = 680
+        end
+        --- 添加当前等级，和经验值进度显示
+        self:addCurExpProg()
+    end
+
+    effect:setPositionY(Adapter.AutoPosY(490))
+
+elseif self.mBattleType == BattleType.eGuildBoss then
+local textSprite = cc.Sprite:create("zdjs_1.png")
+textSprite:setPosition(cc.p(0, 0))
+effect:addChild(textSprite)
+
+local lblHint = ui.newLabel({
+text = TR("本次挑战对BOSS造成的伤害:"),
+x = Adapter.AutoPosX(1136/2),
+y = Adapter.AutoPosY(410),
+size = 30,
+font = _FONT_TITLE,
+color = ColorList.ccWhite,
+outlineColor = ColorList.ccOutline,
+needOutLine = true,
+align = ui.TEXT_ALIGN_CENTER,
+valign = ui.TEXT_ALIGN_CENTER,
+})
+lblHint:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(lblHint)
+
+local lblDamage = ui.newLabel({
+text = starCount,
+x = Adapter.AutoPosX(1136/2),
+y = Adapter.AutoPosY(350),
+size = 28,
+font = _FONT_TITLE,
+color = ColorList.ccGreen,
+outlineColor = ColorList.ccOutline,
+needOutLine = true,
+align = ui.TEXT_ALIGN_CENTER,
+valign = ui.TEXT_ALIGN_CENTER,
+})
+lblDamage:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(lblDamage)
+
+effect:setPositionY(Adapter.AutoPosY(490))
+else
+local effect2 = ui.newEffect({
+parent = self.mParentLayer,
+effectName = "effect_ui_zhandoushengli",
+animation = "zhandoushengli",
+position = cc.p(display.cx, Adapter.AutoPosY(440)),
+loop = false,
+endRelease = false,
+completeListener = function()
+if starCount > 0 then
+    if  self.mBattleType == BattleType.eNightmare then
+        for i = 1, starCount do
+            self:runAction(cc.Sequence:create({cc.DelayTime:create(0.3 * (i -1)), cc.CallFunc:create(function()
+            local effect3 = ui.newEffect({
+            parent = self.mParentLayer,
+            effectName = "effect_ui_zhandoushengli",
+            speed = 1.0,
+            animation = "yixing",
+            position = cc.p(Adapter.AutoPosX(400 + i * 50), Adapter.AutoPosY(490)),
+            loop = false,
+            endRelease = false,
+            startListener =  function()
+            playEffect("sound_xingxing.mp3")
+        end
+        })
+        effect3:setScale(Adapter.MinScale)
+    end)
+    }))
+end
+else
+local effect3 = ui.newEffect({
+parent = self.mParentLayer,
+effectName = "effect_ui_zhandoushengli",
+speed = 1.0,
+animation = getStarCountName(starCount),
+position = cc.p(display.cx, Adapter.AutoPosY(490)),
+loop = false,
+endRelease = false,
+startListener =  function()
+playEffect("sound_xingxing.mp3")
+end
+})
+effect3:setScale(Adapter.MinScale)
+end
+end
+end
+})
+effect2:setScale(Adapter.MinScale)
+if self.mBattleType == BattleType.eXZYY then
+    self.mXzyyData =  isShowFirstBox
+    self.mShowFirstBox = false
+    self:createXzyyInfor()
+else
+--- 添加数值奖励信息，包含经验，钱币，将魂
+self:addReceiptInfo({coin = self.mGood, exp = self.mExp, heroExp = self.mHeroExp})
+--- 添加当前等级，和经验值进度显示
+self:addCurExpProg()
+end
+end
+
+local btTip = TR("关闭")
+local haveGuide =  GuideMng:haveGuide()
+if self.mBattleType == BattleType.eNormal
+    and require("Adventure.AutoAdventure"):isAutoAdventure()
+    and not haveGuide then
+    closeBtnPosX = 475
+    btTip = TR("结束挂机")
+end
+self.mCloseBtn = ui.newButton({
+normalImage = "c_7.png",
+text =  btTip,
+fontSize = 26,
+position = Adapter.AutoPos(closeBtnPosX, 75),
+textColor = ColorList.ccWhite,
+outlineColor = ColorList.ccOutline,
+clickAction = handler(self, self.onBtnCloseClicked)
+})
+self.mCloseBtn:setVisible(false)
+self.mCloseBtn:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(self.mCloseBtn)
+
+self.btnAutoFight = ui.newButton({
+normalImage = "c_7.png",
+text =  TR("继续挂机"),
+fontSize = 26,
+position = Adapter.AutoPos(655, 75),
+textColor = ColorList.ccWhite,
+outlineColor = ColorList.ccOutline,
+clickAction = function()
+require("Adventure.AutoAdventure"):setNightmare(self.mBattleType == BattleType.eNightmare)
+require("Adventure.AutoAdventure"):runAutoFight()
+end
+})
+self.btnAutoFight:setVisible(false)
+self.btnAutoFight:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(self.btnAutoFight)
+
+--if not self.mShowFirstBox then
+-- 添加获取的战利品(道具)显示
+self:addPropsListView()
+--[[
+else
+self.mTipLabel = ui.newLabel{
+text    = TR("点击宝箱获得首通奖励"),
+x       = Adapter.AutoPosX(568),
+y       = Adapter.AutoPosY(290),
+color   = ColorList.ccBlack,
+}
+self.mTipLabel:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(self.mTipLabel)
+
+-- 宝箱
+self.mBtnBox = ui.newButton({
+normalImage = "zdjd_28.png",
+position    = Adapter.AutoPos(568, 200),
+clickAction = function()
+self.mBtnBox:stopAllActions()
+self.mBtnBox:setVisible(false)
+
+playEffect("sound_kaibaoxiang.mp3")
+
+local effect = nil
+local effect2
+
+effect = ui.newEffect({
+parent      = self.mParentLayer,
+effectName  = "effect_ui_kaibaoxiang",
+animation = "animation2",
+position    = Adapter.AutoPos(568, 200),
+loop        = false,
+endRelease  = true,
+speed = 0.8,
+eventListener = function(p)
+if (p.event.name == "event") then
+    if (p.event.stringValue == "open") then
+        effect2 = ui.newEffect({
+        parent      = self.mParentLayer,
+        effectName  = "effect_ui_kaibaoxiang",
+        animation = "guangxiao",
+        position    = Adapter.AutoPos(568, 200),
+        loop        = false,
+        endRelease  = true,
+        speed = 0.8
+        })
+        effect2:setScale(Adapter.MinScale)
+
+    elseif (p.event.stringValue == "close") then
+    effect2:removeFromParent(true)
+end
+end
+end,
+endListener = function()
+if self.mTipLabel then
+    self.mTipLabel:removeFromParent()
+    self.mTipLabel = nil
+end
+if self.mBtnBox then
+    self.mBtnBox:removeFromParent()
+    self.mBtnBox = nil
+end
+self:addPropsListView()
+self.mCloseBtn:setVisible(true)
+end,
+})
+effect:setScale(Adapter.MinScale)
+end
+})
+self.mBtnBox:setScale(Adapter.MinScale)
+self.mParentLayer:addChild(self.mBtnBox)
+
+-- 宝箱动画
+local digress = 5
+local rotateLeft = cc.RotateTo:create(0.1, -digress)
+local rotateRight= cc.RotateTo:create(0.1, digress)
+
+local act = cc.Sequence:create(
+rotateLeft,
+rotateRight,
+rotateLeft,
+rotateRight,
+rotateLeft,
+cc.RotateTo:create(0.05, 0),
+cc.DelayTime:create(0.8))
+
+self.mBtnBox:runAction(cc.RepeatForever:create(act))
+end
+--]]
+-- 执行该页面当前的新手引导
+self:executeGuide()
+pauseGameBackgroundMusic()
+self.mSoundId = playEffect("music_battle_win.mp3")
+print("mSoundId =", self.mSoundId)
+end
+
+function BattleWinHintLayer:onBtnCloseClicked()
+    --- 新手引导逻辑
+    local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if ((not eventId) or eventId == 0) and otherGuideId then
+        eventId = GuideMng:getGuideEventID(otherGuideId)
+    end
+    if eventId == 114  -- 箭头指向结算界面的确定按钮
+        or eventId == 117  -- 箭头指向结算界面的确定按钮
+        or eventId == 7600
+        or eventId == 7609
+        or eventId == 7611
+        or eventId == 7614
+        or eventId == 7616
+        or eventId == 10213
+        or eventId == 11866
+        or eventId == 11868
+        or eventId == 16261
+        or eventId == 16263
+        or eventId == 16265
+        or eventId == 16267
+        then -- 箭头指向结算界面的确定按钮
+        self:nextStep(eventId)
+        if eventId == 10213 then
+            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
+            return
+        end
+    end
+    --- 新手引导逻辑结束
+    if self.mOnCloseCallback then
+        self.mOnCloseCallback()
+    end
+end
+
+function BattleWinHintLayer:onEnterTransitionFinish()
+    if self.mNewChapter then
+        dump("有新章节开放")
+        local ret, notList = BattleDataCache:readBattleNodes(self.mNewChapter.ChapterModelId)
+        if ret and nodeList then
+            dump("从缓存中能读取到对应章节下的节点列表了")
+            return
+        end
+        LoadingWait:begin(self)
+        HttpRequest("Battle","GetNodeList", {self.mNewChapter.ChapterModelId}, handler(self, self.responseNodeList))
+    end
+end
+
+function BattleWinHintLayer:responseNodeList(response)
+    LoadingWait:ends()
+    if response.Status == 0 then
+        BattleDataCache:writeBattleNodes(self.mNewChapter.ChapterModelId, response.Value)
+    end
+end
+
+function BattleWinHintLayer:onExit()
+    if self.mSoundId then
+        stopEffect(self.mSoundId)
+    end
+    resumeGameBackgroundMusic()
+end
+
+function BattleWinHintLayer:getCloseButton()
+    return self.mCloseBtn
+end
+
+function BattleWinHintLayer:initRewardList(rewards)
+    if not rewards then return end
+        self.mRawRewards = rewards.Value.BaseGetGameResourceList
+        for k, list in pairs(rewards.Value.BaseGetGameResourceList[1] or {}) do
+            if k == "PlayerAttr" then
+                for _, v in pairs(list) do
+                    if v.ResourceTypeSub == ResourcetypeSub.eEXP then
+                        self.mExp = v.Num
+                    elseif v.ResourceTypeSub == ResourcetypeSub.eGold  then
+                    if  self.mBattleType == BattleType.eXSBZ then
+                        v.type = "PlayerAttr"
+                        v.quality = 13
+                        table.insert(self.mGoodsList, v)
+                    else
+                    self.mGood = v.Num
+                end
+
+            elseif v.ResourceTypeSub == ResourcetypeSub.eHeroExp then
+            self.mHeroExp = v.Num
+            v.Num = v.Num
+            v.quality = 17
+            v.propsModelId = 0
+            v.ResourceTypeSub = ResourcetypeSub.eHeroExp
+            table.insert(self.mGoodsList, v)
+        elseif v.ResourceTypeSub == ResourcetypeSub.eDiamond then
+        v.type = "PlayerAttr"
+        v.quality = 18
+        table.insert(self.mGoodsList, v)
+    elseif v.ResourceTypeSub ==  ResourcetypeSub.eMerit then
+    v.type = "PlayerAttr"
+    v.quality = 18
+    table.insert(self.mGoodsList, v)
+elseif v.ResourceTypeSub ==  ResourcetypeSub.eHeroCoin and self.mBattleType == BattleType.eXSBZ then
+v.type = "PlayerAttr"
+v.quality = 18
+table.insert(self.mGoodsList, v)
+elseif v.ResourceTypeSub == ResourcetypeSub.ePetEXP then
+v.type = "PlayerAttr"
+v.quality = 13
+table.insert(self.mGoodsList, v)
+elseif v.ResourceTypeSub == ResourcetypeSub.ePetCoin then
+v.type = "PlayerAttr"
+v.quality = 13
+table.insert(self.mGoodsList, v)
+end
+end
+else
+for _, v in pairs(list) do
+    if k == "Hero" then
+        v.propsModelId = v.HeroModelId
+        v.quality = GetResourceQuality(ResourcetypeSub.eHero, v.HeroModelId) or 1
+    elseif k == "Goods" then
+    v.propsModelId = v.GoodsModelId
+    v.quality = GetResourceQuality(v.ResourceTypeSub, v.GoodsModelId) or 1
+elseif k == "Equip" then
+v.propsModelId = v.EquipModelId
+v.quality = GetResourceQuality(Resourcetype.eEquipment, v.EquipModelId) or 1
+elseif k == "TreasureDebris" then
+v.propsModelId = v.TreasureDebrisModelId
+v.quality = GetResourceQuality(ResourcetypeSub.eBookDebris, v.TreasureDebrisModelId) or 1
+elseif k == "Treasure" then
+v.propsModelId = v.TreasureModelId
+v.quality = GetResourceQuality(Resourcetype.eTreasure, v.TreasureModelId) or 1
+elseif k == "NewWraith" then
+v.propsModelId = v.NewWraithModelId
+v.quality = GetResourceQuality(Resourcetype.eTreasure, v.NewWraithModelId) or 1
+elseif k == "Pet" then
+v.propsModelId = v.ModelId
+v.quality = GetResourceQuality(Resourcetype.ePet, v.ModelId) or 1
+elseif k == "RebornGoods" then
+v.propsModelId = v.ModelId
+v.quality = GetResourceQuality(Resourcetype.eRebornGoods, v.ModelId) or 1
+end
+v.type = k
+table.insert(self.mGoodsList, v)
+end
+end
+end
+table.sort(self.mGoodsList, function(v1,v2)
+return v1.quality > v2.quality
+end)
+
+
+--如果是精英战役需要按照预览顺序排列掉落物品
+if self.mBattleType == BattleType.eElite then
+    local heroList = {}
+    local equipList = {}
+    local goodsList = {}
+    for i =  1,  table.maxn(self.mGoodsList) do
+        local v = self.mGoodsList[i]
+        if v.ResourceTypeSub == ResourcetypeSub.eHero or v.ResourceTypeSub == ResourcetypeSub.eHeroDebris then
+            table.insert(heroList, v)
+        elseif ResourceSubIsEquip(v.ResourceTypeSub) or v.ResourceTypeSub == ResourcetypeSub.eEquipmentDebris
+        or v.type == "Equip"
+        then
+        table.insert(equipList, v)
+    else
+    table.insert(goodsList, v)
+end
+end
+table.sort(heroList,  function(item1, item2) return item1.quality > item2.quality end)
+table.sort(equipList, function(item1, item2) return item1.quality > item2.quality end)
+table.sort(goodsList, function(item1, item2) return item1.quality > item2.quality end)
+self.mGoodsList = {}
+for i = 1, table.maxn(equipList) do
+    table.insert(self.mGoodsList,equipList[i])
+end
+for i = 1, table.maxn(heroList) do
+    table.insert(self.mGoodsList,heroList[i])
+end
+for i = 1, table.maxn(goodsList) do
+    table.insert(self.mGoodsList,goodsList[i])
+end
+end
+end
+
+function BattleWinHintLayer:addReceiptInfo(receipt)
+
+    --- 将金币，经验和将魂数据重新组织，方便实现
+    local imgGold = GetPlayerAttrImage(ResourcetypeSub.eGold)
+    local heroExpIcon = GetPlayerAttrImage(ResourcetypeSub.eHeroExp)
+    local imgExt = GetPlayerAttrImage(ResourcetypeSub.eEXP) or "c_46.png"
+    local rewardData = {
+    {icon = imgGold, posX = 420, posY = 375, count = receipt.coin},
+    {icon = imgExt, posX = 680, posY = 375, count = receipt.exp},
+    --{icon = heroExpIcon, posX = 720, posY = 375, count = receipt.heroExp},
+    }
+    for i = 1, 2 do
+        if rewardData[i].count then
+            local icon = cc.Sprite:create(rewardData[i].icon)
+            icon:setPosition(Adapter.AutoPos(rewardData[i].posX, rewardData[i].posY))
+            icon:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(icon)
+
+            local labelCount = ui.newLabel({
+            text = "+"..tostring(rewardData[i].count),
+            x = Adapter.AutoPosX(rewardData[i].posX + 110),
+            y = Adapter.AutoPosY(rewardData[i].posY),
+            size = 24,
+            color = ColorList.ccBlack,
+            --outlineColor = ccc3(0,0,0),
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_ALIGN_CENTER,
+            dimensions = cc.size(125, 31)
+            })
+            labelCount:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(labelCount)
+        end
+    end
+end
+
+--- 添加当前等级，和经验值进度显示
+function BattleWinHintLayer:addCurExpProg()
+    --- 显示当前等级
+    local level = NetworkResData:getPlayerInfo().Lv
+    local labelCount = ui.newLabel({
+    text = "Lv."..tostring(level),
+    x = Adapter.AutoPosX(300),
+    y = Adapter.AutoPosY(320),
+    size = 23,
+    font = _FONT_TITLE,
+    color = ColorList.ccWhite,
+    needShadow = true,
+    align = ui.TEXT_ALIGN_LEFT,
+    valign = ui.TEXT_ALIGN_CENTER,
+    })
+    labelCount:setScale(Adapter.MinScale)
+    self.mParentLayer:addChild(labelCount)
+
+    ---计算当前等级下的剩余经验，以及升级到下一级需要的经验
+    local exp, maxExp = CalcUpdataLvExp()
+    self.mExp = self.mExp and self.mExp or 0
+    local curExp = exp - self.mExp > 0 and exp - self.mExp or 0
+    --如果有升级经验也需要从0开始
+    curExp = NetworkResData:lvIsUpdate() and 0 or curExp
+    self.mProgressBar = require("Common.ProgressBar").new({
+    bgImage = "zdjs_12.png",
+    barImage = "zdjs_13.png",
+    currValue = curExp,
+    maxValue= maxExp,
+    barType = ProgressBarType.eHorizontal,
+    needLabel = true,
+    color = ColorList.ccWhite,
+    outlineColor = ColorList.ccBlack
+    })
+    self.mProgressBar:setScale(Adapter.MinScale)
+    self.mProgressBar:setPosition(cc.p(display.cx + Adapter.AutoPosX(25), Adapter.AutoPosY(320)))
+    self.mParentLayer:addChild(self.mProgressBar)
+
+    --经验条需要动态
+    local totalTime = 0
+    local time = NetworkResData:lvIsUpdate() and exp or self.mExp
+    time = time > 50 and 2 or 1
+    self.mProgressBar:scheduleUpdateWithPriorityLua(function(dt)
+    if totalTime == 0 then
+        self.mProgressBar:doProgress(exp,time)
+    end
+    totalTime = totalTime + dt
+    local curValue = curExp + totalTime / time * (NetworkResData:lvIsUpdate() and exp or self.mExp)
+    curValue = math.floor(curValue)
+    curValue = curValue > exp and exp or curValue
+    self.mProgressBar.mProgressLabel:setString(curValue .. " / " .. maxExp)
+    if curValue >= exp then
+        self.mProgressBar.mProgressLabel:setString(exp .. " / " .. maxExp)
+        self.mProgressBar:unscheduleUpdate()
+    end
+end,0)
+
+end
+
+--- 添加获取的战利品(道具)显示
+function BattleWinHintLayer:addPropsListView()
+    local textStr = TR("恭喜殿下,获得战利品:")
+    local txtSize = 26
+    local txtPosY = 270
+    if table.maxn(self.mGoodsList) == 0 then
+        self.mCloseBtn:setVisible(true)
+        textStr =  TR("没有战利品掉落!")
+        txtSize = 30
+        txtPosY = 200
+    end
+    local titleLabel = ui.newLabel({
+    text = textStr,
+    x = display.cx,
+    y = Adapter.AutoPosY(txtPosY),
+    size = txtSize,
+    color = ColorList.ccBlack, --cc.c3b(0xf6, 0xf2, 0x86),
+    align = ui.TEXT_ALIGN_LEFT,
+    valign = ui.TEXT_ALIGN_CENTER,
+    })
+    titleLabel:setScale(Adapter.MinScale)
+    self.mParentLayer:addChild(titleLabel)
+
+    self.mListView = ccui.ListView:create()
+    -- set list view ex direction
+    self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
+    self.mListView:setBounceEnabled(true)
+    self.mListView:setContentSize(Adapter.AutoSize(480, 128))
+    self.mListView:setPosition(Adapter.AutoPos(330, 125))
+    self.mParentLayer:addChild(self.mListView)
+
+    local firstStartX = self:getFirstPositionX()
+    local index = 1
+
+    local function createDropCrad()
+    local data = self.mGoodsList[index]
+    local lvItem = ccui.Layout:create()
+    lvItem:setContentSize(Adapter.AutoSize(120, 120))
+    local v = {
+    resourceTypeSub = data.ResourceTypeSub,
+    modelId = data.propsModelId,
+    num = data.Num,
+    cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder},
+    isTouch = true, --是否可点击
+    target = self
+    }
+    local tempCard = createCardNode(v)
+    tempCard:setScale(Adapter.MinScale)
+    tempCard:setPosition(Adapter.AutoPos(firstStartX, 70))
+    lvItem:addChild(tempCard)
+    tempCard:setScale(1.5 * Adapter.MinScale)
+    local scaleAction = cc.Sequence:create(cc.ScaleTo:create(1/30 * 7, 0.8 * Adapter.MinScale), cc.ScaleTo:create(1/30 * 2, 1.0 * Adapter.MinScale),
+    cc.CallFunc:create(function()
+    index = index + 1
+    if index > table.maxn(self.mGoodsList) then
+        self.mCloseBtn:setVisible(true)
+        return
+    end
+    if index > 4 and not self.mLeftArrows then
+        self.mLeftArrows = cc.Sprite:create("c_59.png")
+        self.mLeftArrows:setPosition(Adapter.AutoPos(310, 195))
+        self.mParentLayer:addChild(self.mLeftArrows)
+    end
+    self.mListView:getInnerContainer():setPosition(cc.p(-120 * math.max(index - 4, 0), 0))
+    createDropCrad()
+end))
+tempCard:runAction(scaleAction)
+print("add index = ", index)
+self.mListView:pushBackCustomItem(lvItem)
+end
+if table.maxn(self.mGoodsList) > 0 then
+    createDropCrad()
+end
+end
+
+function BattleWinHintLayer:createXzyyInfor()
+    require("Config.BddClearanceModel")
+    require("Config.BddNodeModel")
+
+    --标题
+    local title = ui.newLabel({
+    text = TR("通关评价"),
+    x = Adapter.AutoPosX(1136/2),
+    y = Adapter.AutoPosY(360),
+    font = _FONT_TITLE,
+    size = 30,
+    color = ColorList.ccGold,
+    needShadow = true,
+    align = ui.TEXT_ALIGN_LEFT,
+    valign = ui.TEXT_ALIGN_CENTER,
+    })
+    title:setScale(Adapter.MinScale)
+    self.mParentLayer:addChild(title)
+
+
+    local text = BddClearanceModel.items[BddNodeModel.items[self.mXzyyData].clearanceID].description
+    local labelCount = ui.newLabel({
+    text = TR("恭喜达成通关条件:") .. text,
+    x = Adapter.AutoPosX(1136/2),
+    y = Adapter.AutoPosY(320),
+    font = _FONT_TITLE,
+    size = 24,
+    color = ColorList.ccWhite,
+    needShadow = true,
+    align = ui.TEXT_ALIGN_LEFT,
+    valign = ui.TEXT_ALIGN_CENTER,
+    })
+    labelCount:setScale(Adapter.MinScale)
+    self.mParentLayer:addChild(labelCount)
+
+end
+
+function BattleWinHintLayer:getFirstPositionX()
+    local x = 60
+    local dropsCount = table.maxn(self.mGoodsList)
+    if dropsCount < 4 then
+        x = 60 * (5 - dropsCount)
+    end
+    return x
+end
+
+function BattleWinHintLayer:setAutoFight(isAuto)
+    if isAuto then
+        self.mCloseBtn:setTitleText(TR("结束挂机"))
+        self.mCloseBtn:setPositionX(Adapter.AutoPosX(475))
+        self.btnAutoFight:setVisible(true)
+    else
+    self.mCloseBtn:setTitleText(TR("关闭"))
+    self.mCloseBtn:setPositionX(Adapter.AutoPosX(568))
+    self.btnAutoFight:setVisible(false)
+end
+end
+
+function BattleWinHintLayer:requestFriendHelp()
+    LoadingWait:begin(self)
+    self.mBtnInviteFriend:setTouchEnabled(false)
+    HttpRequest("BossBattle", "FriendHelp", {self.mBossInfo.Id}, handler(self, self.responseFriendHelp))
+end
+
+function BattleWinHintLayer:responseFriendHelp(response)
+    LoadingWait:ends()
+    if response.Status == 0 then
+        ui.showFlashView({parent = self, image = nil, text = TR("全服邀战消息发送成功"), callback = self.mOnCloseCallback})
+    else
+    self.mBtnInviteFriend:setTouchEnabled(true)
+end
+end
+
+-- =============================== 新手引导相关逻辑 ============================
+--- 执行该页面当前的引导步骤
+function BattleWinHintLayer:executeGuide()
+    -- 获取强制引导的当前步骤的eventId
+    local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+    if (not eventId) or eventId == 0 then
+        local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+        if otherGuideId then
+            eventId = GuideMng:getGuideEventID(otherGuideId)
+        end
+    end
+    print("eventId:", eventId)
+    if eventId == 1132 -- 无箭头，小精灵展示
+        or eventId == 1161 -- 无箭头，小精灵展示
+        or eventId == 114  -- 箭头指向结算界面的确定按钮
+        or eventId == 117  -- 箭头指向结算界面的确定按钮
+        or eventId == 7600
+        or eventId == 7609
+        or eventId == 7611
+        or eventId == 7614
+        or eventId == 7616
+        or eventId == 10213
+        or eventId == 11866
+        or eventId == 11868
+        or eventId == 16261
+        or eventId == 16263
+        or eventId == 16265
+        or eventId == 16267
+        then -- 箭头指向结算界面的确定按钮
+
+        if self.mGuideLayer then
+            self.mGuideLayer:setGuideInfo({
+            eventID = eventId,
+            getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+            getClickRectCb = handler(self, self.getClickRect),
+            nextStepCb = handler(self, self.nextStep),
+            })
+        else
+        self.mGuideLayer = require("Guide.GuideLayer").new({
+        eventID = eventId,
+        getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+        getClickRectCb = handler(self, self.getClickRect),
+        nextStepCb = handler(self, self.nextStep),
+        })
+        self.mGuideLayer:setPosition(cc.p(0, 0))
+        self:addChild(self.mGuideLayer)
+    end
+
+    return
+end
+
+if GuideMng:haveNewModuleOpen() then
+    if require("Adventure.AutoAdventure"):isAutoAdventure() then
+        self:onBtnCloseClicked()
+    end
+    return
+end
+
+-- 如果当前步骤没有在该页面内，则不需要引导页面对象了
+if self.mGuideLayer then
+    self.mGuideLayer:removeFromParent()
+    self.mGuideLayer = nil
+end
+end
+
+--- 获取引导的透明区域
+--[[
+-- 参数：
+eventId：事件ID
+]]
+function BattleWinHintLayer:getGuideCrystalRect(eventId)
+    if eventId == 1132 -- 无箭头，小精灵展示
+        or eventId == 1161 then -- 无箭头，小精灵展示
+        return cc.rect(0, 0, 0, 0)
+    elseif eventId == 114  -- 箭头指向结算界面的确定按钮
+    or eventId == 117  -- 箭头指向结算界面的确定按钮
+    or eventId == 7600
+    or eventId == 7609
+    or eventId == 7611
+    or eventId == 7614
+    or eventId == 7616
+    or eventId == 10213
+    or eventId == 11866
+    or eventId == 11868
+    or eventId == 16261
+    or eventId == 16263
+    or eventId == 16265
+    or eventId == 16267
+    then -- 箭头指向结算界面的确定按钮
+    return cc.rect(0, 0, display.width, display.height)
+end
+
+return cc.rect(0, 0, 0, 0)
+end
+
+--- 获取引导的点击区域
+--[[
+-- 参数：
+eventId：事件ID
+]]
+function BattleWinHintLayer:getClickRect(eventId)
+    if eventId == 1132 -- 无箭头，小精灵展示
+        or eventId == 1161 then -- 无箭头，小精灵展示
+        return cc.rect(0, 0, 0, 0)
+    elseif eventId == 114  -- 箭头指向结算界面的确定按钮
+    or eventId == 117  -- 箭头指向结算界面的确定按钮
+    or eventId == 7600 -- 箭头指向结算界面的确定按钮
+    or eventId == 7609
+    or eventId == 7611
+    or eventId == 7614
+    or eventId == 7616
+    or eventId == 10213
+    or eventId == 11866
+    or eventId == 11868
+    or eventId == 16261
+    or eventId == 16263
+    or eventId == 16265
+    or eventId == 16267
+    then
+    return getControlWorldSpaceRect(self.mCloseBtn)
+end
+
+return cc.rect(0, 0, 0, 0)
+end
+
+--- 执行下一步引导
+--[[
+-- 参数：
+eventId：事件ID
+]]
+function BattleWinHintLayer:nextStep(eventId)
+    local eid = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if eid == eventId then
+        GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
+    elseif ((not eid) or eid == 0) and otherGuideId then
+    eid = GuideMng:getGuideEventID(otherGuideId)
+    if eid == eventId then
+        GuideMng:addGuideOrdinal(otherGuideId)
+    end
+end
+
+self:executeGuide()
+end
+
+return BattleWinHintLayer

@@ -1,0 +1,1740 @@
+{
+  "folder": "Grab",
+  "nodes": [
+    {
+      "id": "Grab/EnemyListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.EnemyListLayer"
+    },
+    {
+      "id": "Grab/FightBalanceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.FightBalanceLayer"
+    },
+    {
+      "id": "Grab/GrabForOneKeyLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.GrabForOneKeyLayer"
+    },
+    {
+      "id": "Grab/GrabListScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "layer": "Grab",
+      "module": "Grab.GrabListScene"
+    },
+    {
+      "id": "Grab/GrabTenLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.GrabTenLayer"
+    },
+    {
+      "id": "Grab/GrabTreasureScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "layer": "Grab",
+      "module": "Grab.GrabTreasureScene"
+    },
+    {
+      "id": "Grab/ShowEffectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.ShowEffectLayer"
+    },
+    {
+      "id": "Grab/TreasureDebrisLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "layer": "Grab",
+      "module": "Grab.TreasureDebrisLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "global:EnemyListLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:db_009.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 18,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:wj_010.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 32,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:db_015.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 34,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "global:EnemyListLayer:createTableview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 44
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:db_009.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 45,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:c_007.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 95,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:db_008.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 129,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:db_008.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 136,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:c_002.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 143,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/EnemyListLayer.lua",
+      "to": "UNRESOLVED:c_002.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/EnemyListLayer.lua",
+      "line": 150,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 12,
+      "reference": "zdjs_5.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 12,
+      "reference": "zdjs_6.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 38
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 174
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:winFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 181
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/music/music_battle_win.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 185,
+      "reference": "music_battle_win.mp3"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 212,
+      "reference": "zdjs_2.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 221,
+      "reference": "zdjs_9.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 228,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 242,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 256,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 269,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_45.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 363,
+      "reference": "c_45.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_143.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 380,
+      "reference": "c_143.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_143.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 380,
+      "reference": "c_143.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_145.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 390,
+      "reference": "c_145.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 397,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 397,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 399,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 399,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_143.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 411,
+      "reference": "c_143.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_143.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 411,
+      "reference": "c_143.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Grab/ShowEffectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 428
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/kfpw_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 479,
+      "reference": "kfpw_38.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 509,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 540,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 540,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:loseFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 598
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/music/music_battle_lost.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 602,
+      "reference": "music_battle_lost.mp3"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 634,
+      "reference": "zdjs_9.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 641,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 655,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 669,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 683,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 712,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 730
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 745,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 755
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Grab/FightBalanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 764
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 771,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_119.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 803,
+      "reference": "c_119.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Hero/HeroListScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 805
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_113.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 809,
+      "reference": "c_113.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 811
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_127.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 817,
+      "reference": "c_127.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 824
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_117.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 828,
+      "reference": "c_117.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Practice/LightenStarScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 836
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_123.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 840,
+      "reference": "c_123.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "asset:res/ui/c_128.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 846,
+      "reference": "c_128.png"
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 877
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 883
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 915
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 932
+    },
+    {
+      "from": "Grab/FightBalanceLayer.lua",
+      "to": "global:FightBalanceLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/FightBalanceLayer.lua",
+      "line": 949
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 13,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 68,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 72,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 128,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 149
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 157,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "asset:res/ui/zy_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 161,
+      "reference": "zy_4.png"
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "Grab/ShowEffectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 275
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 292
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:onCloseLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 296
+    },
+    {
+      "from": "Grab/GrabForOneKeyLayer.lua",
+      "to": "global:GrabForOneKeyLayer:closeScheduler",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabForOneKeyLayer.lua",
+      "line": 304
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Config/StaConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 32
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 60
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/db_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 61,
+      "reference": "db_1.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 62,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:responseCapture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 81
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 84
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 88
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:createStaticBg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 96
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/db_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 99,
+      "reference": "db_7.jpg"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 113,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:createList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 162
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:createCellNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 185
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 191
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 198,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 223
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 224,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 226,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 249,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 327,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 356,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 408,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:requestTargetList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 418
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:responseTargetList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 423
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:requestCapture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 442
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:responseCapture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 450
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 501
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Grab/FightBalanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 521
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:requestTenCapture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 545
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:responseTenCapture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 554
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Grab/GrabTenLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 557
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 572
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 578
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 615
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 636
+    },
+    {
+      "from": "Grab/GrabListScene.lua",
+      "to": "global:GrabListScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabListScene.lua",
+      "line": 657
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 13,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 41,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 45,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 67
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 102,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 132
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 140,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "asset:res/ui/zy_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 144,
+      "reference": "zy_4.png"
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "Grab/ShowEffectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 214
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 231
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:onCloseLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 235
+    },
+    {
+      "from": "Grab/GrabTenLayer.lua",
+      "to": "global:GrabTenLayer:closeScheduler",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTenLayer.lua",
+      "line": 243
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Config/TreasureDebrisModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 32
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 51
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 53,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/db_2.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 54,
+      "reference": "db_2.jpg"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 72
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 83
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 96
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Grab/TreasureDebrisLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 134
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Grab/TreasureDebrisLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 138
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 147
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/db_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 148,
+      "reference": "db_9.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/db_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 149,
+      "reference": "db_8.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:initData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 169
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:manageData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 185
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:createStaticBg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 274
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/db_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 288,
+      "reference": "db_4.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 292
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 293,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 294,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Config/TreasureLootConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 303
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 310,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 335,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:protectTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 452
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:requestLootProtect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 471
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:requestProtectTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 479
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:responseProtectTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 484
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:refreshUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 503
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:getTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 516
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 522
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 532
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 565
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 580
+    },
+    {
+      "from": "Grab/GrabTreasureScene.lua",
+      "to": "global:GrabTreasureScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/GrabTreasureScene.lua",
+      "line": 595
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 8,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "asset:res/ui/rw_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 8,
+      "reference": "rw_9.png"
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "global:ShowEffectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "asset:res/resManual/tupo_start.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 35,
+      "reference": "tupo_start.plist"
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "Config/TreasureDebrisModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 49
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "asset:res/ui/c_159.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 65,
+      "reference": "c_159.png"
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "global:ShowEffectLayer:getTreasurePro",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 92
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "Config/HeroPrRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 93
+    },
+    {
+      "from": "Grab/ShowEffectLayer.lua",
+      "to": "Config/PrModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/ShowEffectLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/TreasureDebrisModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/TreasureLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/PrModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/HeroPrRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:createFragmentNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 54
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 140
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 145
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 146,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 147,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 152
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Grab/GrabTreasureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 217
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Grab/GrabListScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 220
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:getTreasurePro",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 266
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/HeroPrRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 268
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/PrModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 269
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:createProductNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 346
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 414
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 418
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/db_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 430,
+      "reference": "db_5.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/db_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 434,
+      "reference": "db_5.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 510,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/db_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 525,
+      "reference": "db_10.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Config/StaConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 531
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:createSliderView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 557
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 573
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 586
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 603,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/ui/c_159.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 618,
+      "reference": "c_159.png"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:requestCompose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 688
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:responseCompose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 733
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 762
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/resManual/duobao.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 785,
+      "reference": "duobao.plist"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "asset:res/music/sound_bw_hecheng.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 824,
+      "reference": "sound_bw_hecheng.mp3"
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 829
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:refreshScroview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 843
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:requestForOneKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 874
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:responseForKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 879
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Grab/GrabForOneKeyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 882
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:correctGuideEventId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 902
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 941
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 947
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 991
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 1010
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "global:TreasureDebrisLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 1029
+    },
+    {
+      "from": "Grab/TreasureDebrisLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Grab/TreasureDebrisLayer.lua",
+      "line": 1041
+    }
+  ]
+}

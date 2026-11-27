@@ -1,0 +1,3244 @@
+{
+  "folder": "CSCommon",
+  "nodes": [
+    {
+      "id": "CSCommon/AttackModelOperator.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/AttackModelOperator.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.AttackModelOperator"
+    },
+    {
+      "id": "CSCommon/BattleCalc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.BattleCalc"
+    },
+    {
+      "id": "CSCommon/BattleCheck.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCheck.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.BattleCheck"
+    },
+    {
+      "id": "CSCommon/BattleMatrix.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.BattleMatrix"
+    },
+    {
+      "id": "CSCommon/CacheManager.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.CacheManager"
+    },
+    {
+      "id": "CSCommon/ContinuousAttack.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ContinuousAttack.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.ContinuousAttack"
+    },
+    {
+      "id": "CSCommon/Fight.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.Fight"
+    },
+    {
+      "id": "CSCommon/FightAttack.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightAttack"
+    },
+    {
+      "id": "CSCommon/FightBuffModel.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightBuffModel"
+    },
+    {
+      "id": "CSCommon/FightEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightEnum"
+    },
+    {
+      "id": "CSCommon/FightExpression.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightExpression.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightExpression"
+    },
+    {
+      "id": "CSCommon/FightRetData.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightRetData"
+    },
+    {
+      "id": "CSCommon/FightTalModel.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightTalModel.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.FightTalModel"
+    },
+    {
+      "id": "CSCommon/Hero.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.Hero"
+    },
+    {
+      "id": "CSCommon/LMMath/AryConversion.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/AryConversion.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.AryConversion"
+    },
+    {
+      "id": "CSCommon/LMMath/Bit.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.Bit"
+    },
+    {
+      "id": "CSCommon/LMMath/Bit32.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.Bit32"
+    },
+    {
+      "id": "CSCommon/LMMath/CreateRandom.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.CreateRandom"
+    },
+    {
+      "id": "CSCommon/LMMath/FloatCalc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/FloatCalc.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.FloatCalc"
+    },
+    {
+      "id": "CSCommon/LMMath/Random.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Random.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.Random"
+    },
+    {
+      "id": "CSCommon/LMMath/Range.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMMath.Range"
+    },
+    {
+      "id": "CSCommon/LMOperation/PrintCtrl.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/PrintCtrl.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMOperation.PrintCtrl"
+    },
+    {
+      "id": "CSCommon/LMOperation/Table.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMOperation.Table"
+    },
+    {
+      "id": "CSCommon/LMType/TypeConvert.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeConvert.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMType.TypeConvert"
+    },
+    {
+      "id": "CSCommon/LMType/TypeDetect.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeDetect.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.LMType.TypeDetect"
+    },
+    {
+      "id": "CSCommon/NewObject.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/NewObject.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.NewObject"
+    },
+    {
+      "id": "CSCommon/Pets.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.Pets"
+    },
+    {
+      "id": "CSCommon/ServerInterface.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.ServerInterface"
+    },
+    {
+      "id": "CSCommon/ServerRandomInterface.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerRandomInterface.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.ServerRandomInterface"
+    },
+    {
+      "id": "CSCommon/ShadowHeros.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.ShadowHeros"
+    },
+    {
+      "id": "CSCommon/Target.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.Target"
+    },
+    {
+      "id": "CSCommon/TargetFunction.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetFunction.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.TargetFunction"
+    },
+    {
+      "id": "CSCommon/TargetMode.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetMode.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.TargetMode"
+    },
+    {
+      "id": "CSCommon/TargetModeFunction.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetModeFunction.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.TargetModeFunction"
+    },
+    {
+      "id": "CSCommon/TargetModeType.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetModeType.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.TargetModeType"
+    },
+    {
+      "id": "CSCommon/jsonlua.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/jsonlua.lua",
+      "layer": "CSCommon",
+      "module": "CSCommon.jsonlua"
+    }
+  ],
+  "edges": [
+    {
+      "from": "CSCommon/AttackModelOperator.lua",
+      "to": "CSCommon/LMOperation/PrintCtrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/AttackModelOperator.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/AttackModelOperator.lua",
+      "to": "Config/AttackModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/AttackModelOperator.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/AttackModelOperator.lua",
+      "to": "global:AttackModelOperator:skillNeedRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/AttackModelOperator.lua",
+      "line": 20
+    },
+    {
+      "from": "CSCommon/AttackModelOperator.lua",
+      "to": "global:AttackModelOperator:getSkillInfoFromSkillID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/AttackModelOperator.lua",
+      "line": 34
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 52
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "Config/SystemVersionNumber.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 53
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 54
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/BattleMatrix.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 55
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/FightRetData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 56
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/Fight.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 57
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/FightBuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 58
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/LMMath/CreateRandom.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 59
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/BattleCheck.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 60
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/Pets.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 61
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "CSCommon/ShadowHeros.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 62
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "global:BattleCalc:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 137
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "global:BattleCalc:fightATimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 292
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "global:BattleCalc:getVersion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 372
+    },
+    {
+      "from": "CSCommon/BattleCalc.lua",
+      "to": "global:BattleCalc:getConfigVersion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCalc.lua",
+      "line": 378
+    },
+    {
+      "from": "CSCommon/BattleCheck.lua",
+      "to": "global:BattleCheck:getData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCheck.lua",
+      "line": 14
+    },
+    {
+      "from": "CSCommon/BattleCheck.lua",
+      "to": "global:BattleCheck:stepFightATimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCheck.lua",
+      "line": 46
+    },
+    {
+      "from": "CSCommon/BattleCheck.lua",
+      "to": "global:BattleCheck:calcChecksum",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleCheck.lua",
+      "line": 74
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 41
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "CSCommon/CacheManager.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 42
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "CSCommon/LMMath/FloatCalc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 43
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:create",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 49
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:slotIDToHeroBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 94
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:heroBitmapIndexToSlotID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 117
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:bitmapIndexToCoordinate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 206
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:coordinateToBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 230
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:isXValid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 257
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:isYValid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 268
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:checkCoordinateValid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 278
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getRowBitmap",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 293
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getRow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 317
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getColumnBitmap",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 343
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getColumn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 367
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getFirstRow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 393
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getLastRow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 423
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getHeroCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 453
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getAliveHeroCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 483
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getAllHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 505
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getAllAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 534
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getRandAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 585
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getHeroByHeroModelID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 617
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getHPMaxAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 642
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getHPMinAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 682
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:herosExcludeBySlotID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 722
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getRPMaxAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 739
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getRPMinAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 782
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getHPLossMaxAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 824
+    },
+    {
+      "from": "CSCommon/BattleMatrix.lua",
+      "to": "global:BattleMatrix:getFightingForceMaxAliveHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/BattleMatrix.lua",
+      "line": 864
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 14
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 15
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "global:CacheManager:clean",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 19
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "global:CacheManager:setIsEnable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 27
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "global:CacheManager:detectCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 35
+    },
+    {
+      "from": "CSCommon/CacheManager.lua",
+      "to": "global:CacheManager:insertCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/CacheManager.lua",
+      "line": 73
+    },
+    {
+      "from": "CSCommon/ContinuousAttack.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ContinuousAttack.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/ContinuousAttack.lua",
+      "to": "global:ContinuousAttack:getFirstAttackInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ContinuousAttack.lua",
+      "line": 31
+    },
+    {
+      "from": "CSCommon/ContinuousAttack.lua",
+      "to": "global:ContinuousAttack:newAttackInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ContinuousAttack.lua",
+      "line": 46
+    },
+    {
+      "from": "CSCommon/ContinuousAttack.lua",
+      "to": "global:ContinuousAttack:insertAttackInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ContinuousAttack.lua",
+      "line": 53
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/LMOperation/PrintCtrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/FightAttack.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/FightBuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 14
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/FightTalModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 15
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "CSCommon/ContinuousAttack.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 16
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:resetAllHerosRPChangedValueAndCurTotalDamValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 38
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:isJustNowDead",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 49
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:detectDeadHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 68
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:checkManSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 104
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:getAttackHeroSlotID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 131
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:removeFightRetDataFunctionInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 202
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:fightATimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 217
+    },
+    {
+      "from": "CSCommon/Fight.lua",
+      "to": "global:Fight:initExtra",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Fight.lua",
+      "line": 426
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/FightEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/LMOperation/PrintCtrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/TargetModeType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 14
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/Target.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 15
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/FightBuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 16
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/AttackModelOperator.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 17
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "CSCommon/FightExpression.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:calcAllHerosBuffLevel5",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 29
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkBanactStat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 78
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkBanraStat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 85
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkBannaStat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 92
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkBanrpStat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 99
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkBanhpStat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 106
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkSkillAttack",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 115
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:checkNormalAttack",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 174
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:resetRPWhenUseSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 217
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:attackTarget",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 225
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:createAttackedHerosTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 268
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:getNormalAttackedTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 276
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:incNormalAttackedTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 284
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:getSkillAttackedTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 295
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:incSkillAttackedTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 303
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:cleanARoundAttackedTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 313
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:SputteringAttack",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 339
+    },
+    {
+      "from": "CSCommon/FightAttack.lua",
+      "to": "global:FightAttack:heroAttackATimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightAttack.lua",
+      "line": 394
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "Config/AttackModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 15
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "Config/BuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 16
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/FightEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 17
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/TargetModeType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/Target.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 19
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/FightRetData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 20
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/LMType/TypeConvert.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 21
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 22
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/FightExpression.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 23
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/AttackModelOperator.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 24
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "CSCommon/ContinuousAttack.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 25
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel_BuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 86
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:getBuffTargetBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 118
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:calcRefValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 153
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:checkRefCondition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 190
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffTargetEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 230
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleLossAddition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 483
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleSacrificeAddition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 518
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleInstantaneousChange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 567
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleStateTrigger",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 591
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleComparisonAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 640
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleSpecial",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 686
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleAdditional",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1003
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleTransformation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1082
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleSteal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1109
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRuleSelfStateTrigger",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1168
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffRule",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1228
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffCalc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1290
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:getBuffIDCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1414
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:resetAHeroChangeValueAndBuffTargetInBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1433
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:resetAllHerosChangeValueAndBuffTargetInBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1461
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeDeadHerosAllBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1473
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:shieldExplode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1495
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeABuffIDAndSpecialHandling",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1559
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeAHeroInvalidBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1604
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeAHeroBuffByAddAttrEnum",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1619
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeAHeroBuffByAddAttrEnumAndAddValueIsNegative",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1637
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeABuffID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1655
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:checkBuffOverlayNumber",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1672
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeAHeroMaxNumOrMaxTimeArrivedFromBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1692
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:calcChangePropertyValues",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1732
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:detectAppropriateConditions",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1815
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:isTriggerBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1893
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:getBuffTableByAppropriateConditions",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1915
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:addBuffToBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 1944
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:useShield",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2353
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:getBuffListFromAttackID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2403
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:rewriteWhoAddBuffInBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2417
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:buffFightRoundManage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2448
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:initAHeroAttackBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2497
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:initAttackBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2522
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:makeAllAddValueTypeTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2555
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:detectBuffNodeByAllAddValueTypeTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2616
+    },
+    {
+      "from": "CSCommon/FightBuffModel.lua",
+      "to": "global:FightBuffModel:removeCantBeUsedBuffNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightBuffModel.lua",
+      "line": 2644
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "Config/Enums.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 10
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_TargetCamp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 16
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_Target",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 24
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_BuffType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 44
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_TriggerCondition1",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 58
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_TriggerCondition2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 71
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_AddType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 81
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_RefCondition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 93
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_FightAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 103
+    },
+    {
+      "from": "CSCommon/FightEnum.lua",
+      "to": "global:FightEnum_reverseFightAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightEnum.lua",
+      "line": 114
+    },
+    {
+      "from": "CSCommon/FightExpression.lua",
+      "to": "CSCommon/FightRetData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightExpression.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/FightExpression.lua",
+      "to": "CSCommon/AttackModelOperator.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightExpression.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/FightExpression.lua",
+      "to": "global:FightExpression:calc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightExpression.lua",
+      "line": 81
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_StructType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 20
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_BuffState",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 28
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_BuffFlag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 36
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_ResultType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 54
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_EffectType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 62
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData_InvokeErrorStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 74
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectList:newFightRecord",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 325
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectList:newAffectBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 334
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectList:insertData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 345
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectBuffInfo:newFightRecord",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 375
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectBuffInfo:insertData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 385
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:AffectBuffInfo:setAttrPromoteOrReduce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 396
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRecord:getAffectListCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 410
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRecord:newAffectList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 420
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRecord:newAffectBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 429
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRecord:insertData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 440
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:getFightRecordCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 493
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:newDeadHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 503
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:insertDeadHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 512
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:isDeadHeroInDeadHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 522
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:newFightRecord",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 528
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:newAffectBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 537
+    },
+    {
+      "from": "CSCommon/FightRetData.lua",
+      "to": "global:FightRetData:insertData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightRetData.lua",
+      "line": 548
+    },
+    {
+      "from": "CSCommon/FightTalModel.lua",
+      "to": "CSCommon/FightBuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightTalModel.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/FightTalModel.lua",
+      "to": "CSCommon/LMType/TypeConvert.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightTalModel.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/FightTalModel.lua",
+      "to": "global:FightTalModel:initAHeroTal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightTalModel.lua",
+      "line": 19
+    },
+    {
+      "from": "CSCommon/FightTalModel.lua",
+      "to": "global:FightTalModel:initTal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/FightTalModel.lua",
+      "line": 30
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "CSCommon/FightEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 10
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "CSCommon/LMMath/Range.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "CSCommon/LMMath/FloatCalc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero_MAX_RP_VALUE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero_Country",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 22
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:isAlive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 219
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getCurrentFightAttributesByKeyNameString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 232
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setCurrentFightAttributesByKeyNameString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 240
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getOriginalFightAttributesByKeyNameString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 256
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setOriginalFightAttributesByKeyNameString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 264
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 271
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 283
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHPTotal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 295
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHPTotal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 302
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:incHP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 309
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSPD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 349
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSPD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 361
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:incSPD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 373
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getAP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 412
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setAP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 423
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getDEF",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 430
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setDEF",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 441
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 448
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 459
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:incRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 475
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHIT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 514
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHIT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 525
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getDOD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 532
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setDOD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 543
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getCRI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 550
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setCRI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 561
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getTEN",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 568
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setTEN",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 579
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBLO",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 586
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setBLO",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 597
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBOG",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 604
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setBOG",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 615
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getCRID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 622
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setCRID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 633
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getTEND",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 640
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setTEND",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 651
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroModelID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 657
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroModelID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 664
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getNAID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 670
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setNAID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 677
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getRAID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 683
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setRAID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 690
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getFightingForce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 696
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setFightingForce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 703
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getTalBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 709
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setTalBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 716
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsBoss",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 722
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsBoss",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 729
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsShadowHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 735
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsShadowHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 742
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsSecondFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 748
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsSecondFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 755
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroCountry",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 761
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroCountry",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 768
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroCountryRxdamaddr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 775
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroCountryRxdamaddr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 783
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroCountryRxdamcutr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 790
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroCountryRxdamcutr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 798
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSlotID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 804
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSlotID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 811
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 817
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 823
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 829
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 836
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getAttackType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 842
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setAttackType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 849
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsUseSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 855
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsUseSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 862
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getRPChangedValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 868
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:resetRPChangedValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 874
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsFriendsHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 880
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsFriendsHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 887
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getIsManSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 893
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setIsManSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 900
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getHeroMaxRpValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 906
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setHeroMaxRpValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 913
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBuffRoundFastDetectInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 921
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:incBuffRoundFastDetectInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 935
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:decBuffRoundFastDetectInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 949
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:autoSetOriginalFightAttributes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 965
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getCurTotalDamValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 978
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setCurTotalDamValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 985
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:resetCurTotalDamValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 991
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 997
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:insertBuffInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1004
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBuffFightRoundManageBeforeCalcDontInvoke",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1015
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setBuffFightRoundManageBeforeCalcDontInvoke",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1022
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBuffFightRoundManageAfterCalcDontInvoke",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1028
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setBuffFightRoundManageAfterCalcDontInvoke",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1035
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffImmuneRA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1041
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffImmuneRA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1048
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffImmuneRAProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1054
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffImmuneRAProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1061
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffImmuneDieAndProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1067
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffImmuneDieAndProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1075
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getShieldCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1082
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:incShieldCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1088
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:decShieldCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1094
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffImmuneAct",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1102
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffImmuneAct",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1109
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffImmuneActProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1115
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffImmuneActProbability",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1122
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffDontDecRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1128
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffDontDecRP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1135
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffAgainstAttacker",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1141
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffAgainstAttacker",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1149
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffSkillAttackDontAgainst",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1156
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffSkillAttackDontAgainst",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1163
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffSputteringAttackFactor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1169
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffSputteringAttackFactor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1176
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getSpecialBuffReduceProbabilityOfBanactAndBanra",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1182
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setSpecialBuffReduceProbabilityOfBanactAndBanra",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1189
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:getBattleCalc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1195
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:setBattleCalc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1202
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:isInRangeOfTargetBitmapIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1210
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:checkHeroAttrAccess",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1223
+    },
+    {
+      "from": "CSCommon/Hero.lua",
+      "to": "global:Hero:_setMeta",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Hero.lua",
+      "line": 1299
+    },
+    {
+      "from": "CSCommon/LMMath/AryConversion.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/AryConversion.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/LMMath/AryConversion.lua",
+      "to": "global:AryConversion:toDecimal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/AryConversion.lua",
+      "line": 20
+    },
+    {
+      "from": "CSCommon/LMMath/AryConversion.lua",
+      "to": "global:AryConversion:DecimalToHex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/AryConversion.lua",
+      "line": 36
+    },
+    {
+      "from": "CSCommon/LMMath/AryConversion.lua",
+      "to": "global:AryConversion:DecimalToOctal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/AryConversion.lua",
+      "line": 58
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitStringToTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 27
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitTableToString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 51
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitValid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 74
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitLengthAdjust",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 93
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:integerToBit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 116
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitToInteger",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 169
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitAnd",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 196
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitOr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 221
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:bitXor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 246
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:lrotate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 271
+    },
+    {
+      "from": "CSCommon/LMMath/Bit.lua",
+      "to": "global:Bit:rrotate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit.lua",
+      "line": 297
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "CSCommon/LMMath/Bit.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "global:Bit32:_number2Bit32",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "global:Bit32:_xor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 26
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "global:Bit32.bxor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 44
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "global:Bit32.lrotate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 79
+    },
+    {
+      "from": "CSCommon/LMMath/Bit32.lua",
+      "to": "global:Bit32.rrotate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Bit32.lua",
+      "line": 101
+    },
+    {
+      "from": "CSCommon/LMMath/CreateRandom.lua",
+      "to": "CSCommon/LMMath/Bit32.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "line": 49
+    },
+    {
+      "from": "CSCommon/LMMath/CreateRandom.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "line": 53
+    },
+    {
+      "from": "CSCommon/LMMath/CreateRandom.lua",
+      "to": "CSCommon/LMMath/AryConversion.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "line": 54
+    },
+    {
+      "from": "CSCommon/LMMath/CreateRandom.lua",
+      "to": "global:CreateRandom:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "line": 64
+    },
+    {
+      "from": "CSCommon/LMMath/CreateRandom.lua",
+      "to": "global:CreateRandom:getRandom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/CreateRandom.lua",
+      "line": 80
+    },
+    {
+      "from": "CSCommon/LMMath/FloatCalc.lua",
+      "to": "global:FloatCalc:isZero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/FloatCalc.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/LMMath/FloatCalc.lua",
+      "to": "global:FloatCalc:equal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/FloatCalc.lua",
+      "line": 30
+    },
+    {
+      "from": "CSCommon/LMMath/Random.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Random.lua",
+      "line": 19
+    },
+    {
+      "from": "CSCommon/LMMath/Random.lua",
+      "to": "global:Random:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Random.lua",
+      "line": 29
+    },
+    {
+      "from": "CSCommon/LMMath/Random.lua",
+      "to": "global:Random:getRandom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Random.lua",
+      "line": 44
+    },
+    {
+      "from": "CSCommon/LMMath/Random.lua",
+      "to": "global:Random:getRandomArray",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Random.lua",
+      "line": 75
+    },
+    {
+      "from": "CSCommon/LMMath/Range.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/LMMath/Range.lua",
+      "to": "global:Range:isRange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "line": 26
+    },
+    {
+      "from": "CSCommon/LMMath/Range.lua",
+      "to": "global:Range:addRange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "line": 58
+    },
+    {
+      "from": "CSCommon/LMMath/Range.lua",
+      "to": "global:Range:subRange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "line": 83
+    },
+    {
+      "from": "CSCommon/LMMath/Range.lua",
+      "to": "global:Range:isIntegerRange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMMath/Range.lua",
+      "line": 111
+    },
+    {
+      "from": "CSCommon/LMOperation/PrintCtrl.lua",
+      "to": "global:PrintCtrl_OutputCtrlLevel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/PrintCtrl.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/LMOperation/PrintCtrl.lua",
+      "to": "global:PrintCtrl_setOutputCtrlLevel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/PrintCtrl.lua",
+      "line": 33
+    },
+    {
+      "from": "CSCommon/LMOperation/PrintCtrl.lua",
+      "to": "global:PrintCtrl_PrintData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/PrintCtrl.lua",
+      "line": 41
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:createReverseTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 17
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:removeElementsByIndexTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 35
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:sortNumberTableDesc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 49
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:mergeNoKeyTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 59
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:tableNumberOfElement",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 67
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:loopDetect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 82
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:removeTableContentByType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 114
+    },
+    {
+      "from": "CSCommon/LMOperation/Table.lua",
+      "to": "global:Table:isEmptyTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMOperation/Table.lua",
+      "line": 126
+    },
+    {
+      "from": "CSCommon/LMType/TypeConvert.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeConvert.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/LMType/TypeConvert.lua",
+      "to": "global:TypeConvert:stringWithCommaToNumberTable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeConvert.lua",
+      "line": 20
+    },
+    {
+      "from": "CSCommon/LMType/TypeDetect.lua",
+      "to": "global:TypeDetect:isType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeDetect.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/LMType/TypeDetect.lua",
+      "to": "global:TypeDetect:isInteger",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeDetect.lua",
+      "line": 48
+    },
+    {
+      "from": "CSCommon/LMType/TypeDetect.lua",
+      "to": "global:TypeDetect:isAbsInteger",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/LMType/TypeDetect.lua",
+      "line": 88
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "Config/BuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 10
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "CSCommon/jsonlua.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "CSCommon/FightBuffModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 12
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "CSCommon/LMType/TypeConvert.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 13
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:formatBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 28
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 70
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:getAllPetsBuffIDs",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 174
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:buffExec",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 188
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:fullFightList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 210
+    },
+    {
+      "from": "CSCommon/Pets.lua",
+      "to": "global:Pets:fight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Pets.lua",
+      "line": 242
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 16
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "CSCommon/NewObject.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 17
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "CSCommon/Hero.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 18
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "CSCommon/BattleCalc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 19
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:InitABattle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 27
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:FightATimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 40
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:CreateHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 47
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:ConvertDataToBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 57
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:ClientBattleCallOnce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 186
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:ClientBattleTest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 218
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:FuncCheckHP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 237
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "CSCommon/jsonlua.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 241
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "global:CheckBattleResult",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 273
+    },
+    {
+      "from": "CSCommon/ServerInterface.lua",
+      "to": "CSCommon/jsonlua.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerInterface.lua",
+      "line": 274
+    },
+    {
+      "from": "CSCommon/ServerRandomInterface.lua",
+      "to": "CSCommon/LMMath/CreateRandom.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerRandomInterface.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/ServerRandomInterface.lua",
+      "to": "global:InitRandom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerRandomInterface.lua",
+      "line": 15
+    },
+    {
+      "from": "CSCommon/ServerRandomInterface.lua",
+      "to": "global:GetRandom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ServerRandomInterface.lua",
+      "line": 26
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:adjustHerosOrder",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 22
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:init",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 38
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:insteadSdwHeros",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 61
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:getSdwHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 89
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:setSdwHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 97
+    },
+    {
+      "from": "CSCommon/ShadowHeros.lua",
+      "to": "global:ShadowHeros:existHerosWithShadow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/ShadowHeros.lua",
+      "line": 104
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "CSCommon/FightEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "CSCommon/TargetModeType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 10
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "CSCommon/TargetFunction.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 11
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "global:Target:targetSelect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 72
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "global:Target:targetEnumToTargetModeType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 105
+    },
+    {
+      "from": "CSCommon/Target.lua",
+      "to": "global:Target:targetSelectByTargetEnum",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/Target.lua",
+      "line": 118
+    },
+    {
+      "from": "CSCommon/TargetFunction.lua",
+      "to": "CSCommon/TargetModeType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetFunction.lua",
+      "line": 33
+    },
+    {
+      "from": "CSCommon/TargetFunction.lua",
+      "to": "CSCommon/TargetMode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetFunction.lua",
+      "line": 34
+    },
+    {
+      "from": "CSCommon/TargetFunction.lua",
+      "to": "CSCommon/LMOperation/Table.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetFunction.lua",
+      "line": 35
+    },
+    {
+      "from": "CSCommon/TargetMode.lua",
+      "to": "CSCommon/TargetModeType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetMode.lua",
+      "line": 9
+    },
+    {
+      "from": "CSCommon/TargetMode.lua",
+      "to": "CSCommon/TargetModeFunction.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetMode.lua",
+      "line": 10
+    },
+    {
+      "from": "CSCommon/TargetModeFunction.lua",
+      "to": "CSCommon/LMType/TypeDetect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/TargetModeFunction.lua",
+      "line": 35
+    },
+    {
+      "from": "CSCommon/jsonlua.lua",
+      "to": "UNRESOLVED:math",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/jsonlua.lua",
+      "line": 32,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "CSCommon/jsonlua.lua",
+      "to": "UNRESOLVED:string",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/jsonlua.lua",
+      "line": 33,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "CSCommon/jsonlua.lua",
+      "to": "UNRESOLVED:table",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CSCommon/jsonlua.lua",
+      "line": 34,
+      "status": "UNRESOLVED"
+    }
+  ]
+}

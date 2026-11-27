@@ -1,0 +1,1504 @@
+/**
+ * Database schema initialization, starter seeding, slot/hero/chapter/goods helpers,
+ * and SDK / ServerList handlers (Node.js + Cloudflare Workers compatible).
+ */
+
+import {
+  HERO_MODELS,
+  EQUIP_MODELS,
+  hashPw,
+  verifyPw,
+  loadItems,
+  nowTs,
+  uuid4,
+} from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as bot_players_engine from "./bot_players_engine.js";
+
+export const PLAYER_LV_RELATION_DATA = [
+  [1, 0, 6, 10, 0, 10, 5, 0, 0, "", 0, 1],
+  [2, 5, 6, 11, 0, 10, 5, 0, 0, "", 0, 2],
+  [3, 25, 6, 12, 0, 10, 5, 0, 0, "", 0, 3],
+  [4, 55, 6, 13, 0, 10, 5, 0, 0, "", 0, 4],
+  [5, 95, 6, 14, 0, 10, 5, 0, 0, "", 0, 5],
+  [6, 150, 6, 15, 0, 10, 6, 0, 0, "", 0, 6],
+  [7, 270, 6, 16, 0, 10, 7, 0, 0, "", 0, 6],
+  [8, 410, 6, 17, 0, 10, 8, 0, 0, "", 0, 6],
+  [9, 570, 6, 18, 0, 10, 9, 0, 0, "", 0, 6],
+  [10, 1175, 6, 19, 0, 10, 10, 0, 0, "", 0, 6],
+  [11, 1710, 6, 20, 0, 10, 11, 0, 0, "", 0, 6],
+  [12, 2370, 6, 21, 0, 10, 12, 0, 15, "", 0, 6],
+  [13, 2865, 6, 22, 0, 10, 13, 0, 15, "", 0, 6],
+  [14, 3580, 6, 23, 0, 10, 14, 0, 15, "", 0, 6],
+  [15, 4545, 6, 24, 0, 10, 15, 0, 15, "", 0, 6],
+  [16, 5575, 6, 25, 0, 10, 16, 0, 15, "", 0, 6],
+  [17, 7115, 6, 26, 0, 10, 17, 0, 15, "", 0, 6],
+  [18, 8755, 6, 27, 0, 10, 18, 0, 15, "", 0, 6],
+  [19, 10985, 6, 28, 0, 10, 19, 0, 15, "", 0, 6],
+  [20, 13340, 6, 29, 0, 10, 20, 0, 15, "", 0, 6],
+  [21, 16645, 6, 30, 0, 10, 21, 0, 15, "", 0, 6],
+  [22, 20585, 6, 31, 0, 10, 22, 0, 15, "", 0, 6],
+  [23, 25665, 6, 32, 0, 10, 23, 0, 15, "", 0, 6],
+  [24, 31100, 6, 33, 0, 10, 24, 0, 15, "", 0, 6],
+  [25, 37800, 6, 34, 0, 10, 25, 0, 15, "", 0, 6],
+  [26, 45430, 6, 35, 0, 10, 26, 0, 15, "", 0, 6],
+  [27, 54070, 6, 36, 0, 10, 27, 0, 15, "", 0, 6],
+  [28, 63815, 6, 37, 0, 10, 28, 0, 15, "", 0, 6],
+  [29, 74760, 6, 38, 0, 10, 29, 0, 15, "", 0, 6],
+  [30, 88245, 6, 39, 0, 10, 30, 0, 15, "", 0, 6],
+  [31, 103885, 6, 40, 0, 10, 31, 0, 15, "", 0, 6],
+  [32, 123280, 6, 41, 0, 10, 32, 0, 15, "", 0, 6],
+  [33, 146660, 6, 42, 0, 10, 33, 0, 15, "", 0, 6],
+  [34, 176170, 6, 43, 0, 10, 34, 0, 15, "", 0, 6],
+  [35, 209760, 6, 44, 1, 10, 35, 0, 15, "", 0, 6],
+  [36, 247920, 6, 45, 1, 10, 36, 0, 15, "", 0, 6],
+  [37, 291200, 6, 46, 1, 10, 37, 0, 15, "", 3, 6],
+  [38, 340200, 6, 47, 1, 10, 38, 0, 15, "", 3, 6],
+  [39, 395595, 6, 48, 1, 10, 39, 0, 15, "", 3, 6],
+  [40, 458125, 6, 49, 2, 10, 40, 0, 15, "", 4, 6],
+];
+
+export const EMPTY_ENTITY_ID = "00000000-0000-0000-0000-000000000000";
+
+function safeParseJson(txt, fallback) {
+  if (!txt) return fallback;
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return fallback;
+  }
+}
+
+export function initDbSchema(conn) {
+  const cursor = conn.cursor();
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS accounts (
+      account_id TEXT PRIMARY KEY,
+      account_key TEXT UNIQUE NOT NULL,
+      pw_salt TEXT NOT NULL,
+      pw_hash TEXT NOT NULL,
+      phone TEXT DEFAULT '',
+      handoff_token TEXT DEFAULT '',
+      udid TEXT DEFAULT '',
+      created_at INTEGER NOT NULL,
+      last_login_at INTEGER NOT NULL
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      session_id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      server_id INTEGER NOT NULL,
+      player_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS players (
+      player_id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      server_id INTEGER NOT NULL,
+      player_name TEXT NOT NULL DEFAULT '',
+      gender INTEGER NOT NULL DEFAULT 1,
+      is_new_player INTEGER NOT NULL DEFAULT 1,
+      lv INTEGER NOT NULL DEFAULT 1,
+      exp INTEGER NOT NULL DEFAULT 0,
+      vip INTEGER NOT NULL DEFAULT 0,
+      gold INTEGER NOT NULL DEFAULT 100000,
+      diamond INTEGER NOT NULL DEFAULT 0,
+      vit INTEGER NOT NULL DEFAULT 200,
+      vit_max INTEGER NOT NULL DEFAULT 200,
+      sta INTEGER NOT NULL DEFAULT 20,
+      sta_max INTEGER NOT NULL DEFAULT 20,
+      fap INTEGER NOT NULL DEFAULT 0,
+      hero_exp INTEGER NOT NULL DEFAULT 5000,
+      hero_coin INTEGER NOT NULL DEFAULT 0,
+      pvp_coin INTEGER NOT NULL DEFAULT 0,
+      credit INTEGER NOT NULL DEFAULT 0,
+      star_id INTEGER NOT NULL DEFAULT 0,
+      star_count INTEGER NOT NULL DEFAULT 0,
+      head_image_id INTEGER NOT NULL DEFAULT 12011004,
+      fashion_model_id INTEGER NOT NULL DEFAULT 0,
+      xy_cur_count INTEGER NOT NULL DEFAULT 0,
+      tower_count INTEGER NOT NULL DEFAULT 0,
+      last_login_time INTEGER NOT NULL,
+      UNIQUE(account_id, server_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_heroes (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      hero_model_id INTEGER NOT NULL,
+      lv INTEGER NOT NULL DEFAULT 1,
+      step INTEGER NOT NULL DEFAULT 0,
+      lianti_lv INTEGER NOT NULL DEFAULT 0,
+      warfare_color_lv INTEGER NOT NULL DEFAULT 0,
+      hp INTEGER NOT NULL,
+      ap INTEGER NOT NULL,
+      def INTEGER NOT NULL,
+      skills_json TEXT NOT NULL
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_slots (
+      player_id TEXT NOT NULL,
+      slot_id INTEGER NOT NULL,
+      hero_id TEXT DEFAULT '',
+      hero_model_id INTEGER NOT NULL DEFAULT 0,
+      fap INTEGER NOT NULL DEFAULT 0,
+      fsp INTEGER NOT NULL DEFAULT 0,
+      ap INTEGER NOT NULL DEFAULT 0,
+      def INTEGER NOT NULL DEFAULT 0,
+      hp INTEGER NOT NULL DEFAULT 0,
+      weapon_id TEXT DEFAULT '',
+      helmet_id TEXT DEFAULT '',
+      clothes_id TEXT DEFAULT '',
+      necklace_id TEXT DEFAULT '',
+      book_id TEXT DEFAULT '',
+      horse_id TEXT DEFAULT '',
+      PRIMARY KEY(player_id, slot_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_equips (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      equip_model_id INTEGER NOT NULL,
+      lv INTEGER NOT NULL DEFAULT 1,
+      step INTEGER NOT NULL DEFAULT 0,
+      gold INTEGER NOT NULL DEFAULT 0,
+      ap_extra INTEGER NOT NULL DEFAULT 50,
+      hp_extra INTEGER NOT NULL DEFAULT 100,
+      def_extra INTEGER NOT NULL DEFAULT 20
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_treasures (
+      id TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      treasure_model_id INTEGER NOT NULL,
+      lv INTEGER NOT NULL DEFAULT 1,
+      step INTEGER NOT NULL DEFAULT 0,
+      exp INTEGER NOT NULL DEFAULT 0
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_goods (
+      player_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'props',
+      goods_model_id INTEGER NOT NULL,
+      num INTEGER NOT NULL,
+      PRIMARY KEY(player_id, category, goods_model_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_guides (
+      player_id TEXT NOT NULL,
+      guide_id INTEGER NOT NULL,
+      ordinal INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY(player_id, guide_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_battle_nodes (
+      player_id TEXT NOT NULL,
+      mode TEXT NOT NULL DEFAULT 'battle',
+      chapter_id INTEGER NOT NULL,
+      node_id INTEGER NOT NULL,
+      flag INTEGER NOT NULL,
+      fight_count INTEGER NOT NULL DEFAULT 0,
+      star_count INTEGER NOT NULL DEFAULT 0,
+      reset_fight_count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(player_id, mode, chapter_id, node_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_chapters (
+      player_id TEXT NOT NULL,
+      chapter_id INTEGER NOT NULL,
+      star_count INTEGER NOT NULL DEFAULT 0,
+      if_pass INTEGER NOT NULL DEFAULT 0,
+      if_draw_box_a INTEGER NOT NULL DEFAULT 0,
+      if_draw_box_b INTEGER NOT NULL DEFAULT 0,
+      if_draw_box_c INTEGER NOT NULL DEFAULT 0,
+      can_draw_road_box_a INTEGER NOT NULL DEFAULT 0,
+      can_draw_road_box_b INTEGER NOT NULL DEFAULT 0,
+      can_draw_road_box_c INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(player_id, chapter_id)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_feature_state (
+      player_id TEXT NOT NULL,
+      feature TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      PRIMARY KEY(player_id, feature)
+    )
+  `);
+
+  cursor.execute(`
+    CREATE TABLE IF NOT EXISTS player_lv_relation (
+      lv INTEGER PRIMARY KEY,
+      exp_total INTEGER NOT NULL,
+      hero_slot_max INTEGER NOT NULL,
+      friend_max INTEGER NOT NULL,
+      star_sign_slot_max INTEGER NOT NULL,
+      star_sign_lv_max INTEGER NOT NULL,
+      treasure_lv_max INTEGER NOT NULL,
+      reward_diamond INTEGER NOT NULL DEFAULT 0,
+      reward_sta INTEGER NOT NULL DEFAULT 0,
+      reward_resource TEXT DEFAULT '',
+      new_wraith_slot_max INTEGER NOT NULL DEFAULT 0,
+      gem_slot_max INTEGER NOT NULL
+    )
+  `);
+
+  let plvItems = [];
+  try {
+    const raw = apk_config_engine._load_items("PlayerLvRelation.json");
+    plvItems = Array.isArray(raw) ? raw : Object.values(raw || {});
+  } catch {
+    plvItems = [];
+  }
+
+  let plvSeed = plvItems
+    .filter((r) => r && typeof r === "object" && r.LV !== undefined && r.LV !== null)
+    .map((r) => [
+      Math.trunc(Number(r.LV ?? 1)),
+      Math.trunc(Number(r.EXPTotal ?? 0)),
+      Math.trunc(Number(r.heroSlotMax ?? 6)),
+      Math.trunc(Number(r.friendMax ?? 10)),
+      Math.trunc(Number(r.starSignSlotMax ?? 0)),
+      Math.trunc(Number(r.starSignLVMax ?? 10)),
+      Math.trunc(Number(r.treasureLVMax ?? 5)),
+      Math.trunc(Number(r.rewardDiamond ?? 0)),
+      Math.trunc(Number(r.rewardSTA ?? 0)),
+      String(r.rewardResource ?? ""),
+      Math.trunc(Number(r.newWraithSlotMax ?? 0)),
+      Math.trunc(Number(r.gemSlotMax ?? 1)),
+    ]);
+  if (plvSeed.length === 0) {
+    plvSeed = PLAYER_LV_RELATION_DATA;
+  }
+
+  cursor.executemany(
+    `
+    INSERT OR REPLACE INTO player_lv_relation (
+      lv, exp_total, hero_slot_max, friend_max, star_sign_slot_max,
+      star_sign_lv_max, treasure_lv_max, reward_diamond, reward_sta,
+      reward_resource, new_wraith_slot_max, gem_slot_max
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    plvSeed
+  );
+
+  const accRow = cursor
+    .execute("SELECT account_id FROM accounts WHERE account_key = ?", ["test@inuyasha.vn"])
+    .fetchone();
+  if (!accRow) {
+    seedTestAccount(cursor);
+  }
+
+  bot_players_engine.ensure_bot_players(conn);
+  conn.commit();
+}
+
+export function seedTestAccount(cursor) {
+  const accId = "acc-test-000000000001";
+  const pid = "00000000-0000-4000-8000-000000010001";
+  const now = nowTs();
+
+  // MD5("123456") = "e10adc3949ba59abbe56e057f20f883e"
+  const [salt, pwhash] = hashPw("e10adc3949ba59abbe56e057f20f883e");
+  const token = "mock_session_active";
+
+  cursor.execute(
+    `
+    INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+    [accId, "test@inuyasha.vn", salt, pwhash, "", token, "test_udid", now, now]
+  );
+
+  cursor.execute(
+    `
+    INSERT INTO players (
+      player_id, account_id, server_id, player_name, gender, is_new_player,
+      lv, exp, vip, gold, diamond, vit, vit_max, sta, sta_max, fap,
+      hero_exp, hero_coin, pvp_coin, credit, star_id, star_count, head_image_id,
+      fashion_model_id, xy_cur_count, tower_count, last_login_time
+    ) VALUES (?, ?, 1, ?, 1, 0, 35, 209760, 5, 888888, 9999, 120, 120, 50, 100, 12345, 5000, 2500, 2600, 0, 0, 0, 12010001, 0, 0, 0, ?)
+    `,
+    [pid, accId, "Huyền Thoại", now]
+  );
+
+  const heroesData = [
+    ["00000000-0000-0000-0000-000000000001", 12010001, 35, 3, 5000, 1200, 400],
+    ["00000000-0000-0000-0000-000000000002", 12011005, 35, 3, 5000, 1200, 400],
+    ["00000000-0000-0000-0000-000000000003", 12012005, 35, 3, 5000, 1200, 400],
+    ["00000000-0000-0000-0000-000000000004", 12011003, 35, 3, 5000, 1200, 400],
+    ["00000000-0000-0000-0000-000000000005", 12013005, 35, 3, 5000, 1200, 400],
+    ["00000000-0000-0000-0000-000000000006", 12011002, 1, 0, 5000, 1200, 400],
+  ];
+  for (const [hid, tpid, lv, step, hp, ap, df] of heroesData) {
+    const skills = JSON.stringify([{ id: tpid * 10 + 1, level: 1 }]);
+    cursor.execute(
+      `
+      INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
+      VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
+      `,
+      [hid, pid, tpid, lv, step, hp, ap, df, skills]
+    );
+  }
+
+  cursor.execute(
+    `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
+     VALUES (?, ?, 13010701, 10, 0, 0, 50, 100, 20)`,
+    ["00000000-0000-0000-0002-000000000001", pid]
+  );
+  cursor.execute(
+    `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
+     VALUES (?, ?, 13020701, 10, 0, 0, 50, 100, 20)`,
+    ["00000000-0000-0000-0002-000000000002", pid]
+  );
+
+  cursor.execute(
+    `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp)
+     VALUES (?, ?, 14010501, 1, 0, 0)`,
+    ["25000000-0000-0000-0004-000000000001", pid]
+  );
+  cursor.execute(
+    `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp)
+     VALUES (?, ?, 14020501, 1, 0, 0)`,
+    ["25000000-0000-0000-0004-000000000002", pid]
+  );
+
+  const goods = [
+    ["props", "00000000-0000-0000-0001-000000000001", 16050001, 99],
+    ["props", "00000000-0000-0000-0001-000000000002", 16050002, 50],
+    ["props", "25000000-0000-0000-0001-000000000010", 16050010, 15],
+    ["props", "25000000-0000-0000-0001-000000000011", 16050011, 50],
+    ["props", "25000000-0000-0000-0001-000000000013", 16050013, 5],
+    ["hero_debris", "00000000-0000-0000-0003-000000000001", 15010004, 10],
+    ["hero_debris", "00000000-0000-0000-0003-000000000002", 15010011, 15],
+  ];
+  for (const [cat, gid, gmid, num] of goods) {
+    cursor.execute(
+      `INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, ?, ?, ?)`,
+      [pid, gid, cat, gmid, num]
+    );
+  }
+
+  for (let idx = 1; idx <= 6; idx++) {
+    const hid = idx <= 5 ? heroesData[idx - 1][0] : "";
+    const hmid = idx <= 5 ? heroesData[idx - 1][1] : 0;
+    const fap = idx <= 5 ? 2469 : 0;
+    const fsp = idx <= 5 ? 500 : 0;
+    const ap = idx <= 5 ? 1200 : 0;
+    const df = idx <= 5 ? 400 : 0;
+    const hp = idx <= 5 ? 5000 : 0;
+    const wId = idx === 1 ? "00000000-0000-0000-0002-000000000001" : "";
+    const hId = idx === 1 ? "00000000-0000-0000-0002-000000000002" : "";
+    cursor.execute(
+      `INSERT INTO player_slots (player_id, slot_id, hero_id, hero_model_id, fap, fsp, ap, def, hp, weapon_id, helmet_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [pid, idx, hid, hmid, fap, fsp, ap, df, hp, wId, hId]
+    );
+  }
+
+  cursor.execute(
+    `INSERT INTO player_guides (player_id, guide_id, ordinal, updated_at) VALUES (?, 1, 999, ?)`,
+    [pid, now]
+  );
+  cursor.execute(
+    `INSERT INTO player_guides (player_id, guide_id, ordinal, updated_at) VALUES (?, 951, 3, ?)`,
+    [pid, now]
+  );
+  cursor.execute(
+    `INSERT INTO player_guides (player_id, guide_id, ordinal, updated_at) VALUES (?, 15, 999, ?)`,
+    [pid, now]
+  );
+
+  cursor.execute(
+    `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count)
+     VALUES (?, 'battle', 11, 1111, 2, 1, 3)`,
+    [pid]
+  );
+  cursor.execute(
+    `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count)
+     VALUES (?, 'battle', 11, 1112, 1, 0, 0)`,
+    [pid]
+  );
+  cursor.execute(
+    `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count)
+     VALUES (?, 'battle', 11, 1113, 0, 0, 0)`,
+    [pid]
+  );
+  cursor.execute(
+    `INSERT INTO player_chapters (player_id, chapter_id, star_count, if_pass, can_draw_road_box_a)
+     VALUES (?, 11, 3, 0, 0)`,
+    [pid]
+  );
+}
+
+export function saveGuideInfo(conn, playerId, guideInfoList) {
+  if (!playerId || !Array.isArray(guideInfoList) || guideInfoList.length === 0) {
+    return;
+  }
+  const now = nowTs();
+  for (const item of guideInfoList) {
+    if (!item || typeof item !== "object") continue;
+    const gid = parseInt(item.GuideId, 10);
+    const ordVal = parseInt(item.Ordinal, 10);
+    if (Number.isNaN(gid) || Number.isNaN(ordVal)) continue;
+
+    conn.execute(
+      `
+      INSERT INTO player_guides (player_id, guide_id, ordinal, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(player_id, guide_id) DO UPDATE SET
+        ordinal = MAX(player_guides.ordinal, excluded.ordinal),
+        updated_at = excluded.updated_at
+      `,
+      [playerId, gid, ordVal, now]
+    );
+  }
+}
+
+export function emptyEquipSlot() {
+  return { Id: EMPTY_ENTITY_ID, EquipModelId: 0, Lv: 0, Step: 0 };
+}
+
+export function emptyTreasureSlot() {
+  return { Id: EMPTY_ENTITY_ID, TreasureModelId: 0, Lv: 0, Step: 0 };
+}
+
+export function buildSlotInfo(conn, playerId, slotIds = null) {
+  const cur = conn.cursor();
+  const eqRows = cur
+    .execute("SELECT * FROM player_equips WHERE player_id = ?", [playerId])
+    .fetchall();
+  const eqMap = Object.fromEntries(eqRows.map((r) => [r.id, { ...r }]));
+
+  const trRows = cur
+    .execute("SELECT * FROM player_treasures WHERE player_id = ?", [playerId])
+    .fetchall();
+  const trMap = Object.fromEntries(trRows.map((r) => [r.id, { ...r }]));
+
+  const spRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'",
+      [playerId]
+    )
+    .fetchone();
+  const slotPropsMap = spRow && spRow.data_json ? safeParseJson(spRow.data_json, {}) : {};
+
+  const sgRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_gems'",
+      [playerId]
+    )
+    .fetchone();
+  const slotGemsMap = sgRow && sgRow.data_json ? safeParseJson(sgRow.data_json, {}) : {};
+
+  const slotRows = cur
+    .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
+    .fetchall();
+  const filterSet = Array.isArray(slotIds) && slotIds.length > 0 ? new Set(slotIds) : null;
+  const slots = [];
+
+  for (const s of slotRows) {
+    if (filterSet !== null && !filterSet.has(s.slot_id)) continue;
+
+    const _eqObj = (colName) => {
+      const eid = s[colName] || "";
+      if (eid && eqMap[eid]) {
+        const e = eqMap[eid];
+        return {
+          Id: e.id,
+          EquipModelId: e.equip_model_id,
+          Lv: e.lv,
+          Step: Math.trunc(Number(e.step ?? 0)),
+        };
+      }
+      return emptyEquipSlot();
+    };
+
+    const _trObj = (colName) => {
+      const tid = s[colName] || "";
+      if (tid && trMap[tid]) {
+        const t = trMap[tid];
+        return {
+          Id: t.id,
+          TreasureModelId: t.treasure_model_id,
+          Lv: t.lv,
+          Step: Math.trunc(Number(t.step ?? 0)),
+        };
+      }
+      return emptyTreasureSlot();
+    };
+
+    const rawGems = slotGemsMap[String(s.slot_id)];
+    const gemSlots =
+      Array.isArray(rawGems) && rawGems.length === 6
+        ? rawGems
+        : Array.from({ length: 6 }, () => ({ Id: EMPTY_ENTITY_ID, ModelId: 0 }));
+
+    const slotObj = {
+      SlotId: s.slot_id,
+      HeroId: s.hero_id ? s.hero_id : EMPTY_ENTITY_ID,
+      HeroModelId: s.hero_model_id || 0,
+      FAP: s.fap,
+      Weapon: _eqObj("weapon_id"),
+      Helmet: _eqObj("helmet_id"),
+      Clothes: _eqObj("clothes_id"),
+      Necklace: _eqObj("necklace_id"),
+      Book: _trObj("book_id"),
+      Horse: _trObj("horse_id"),
+      Gem: gemSlots,
+    };
+
+    if (s.hero_id) {
+      const cachedProp = slotPropsMap[String(s.slot_id)];
+      if (cachedProp && typeof cachedProp === "object" && !Array.isArray(cachedProp)) {
+        slotObj.Property = cachedProp;
+      } else {
+        slotObj.Property = {
+          FAP: s.fap,
+          FSP: s.fsp,
+          SPD: s.fsp,
+          HP: s.hp,
+          AP: s.ap,
+          DEF: s.def,
+          RP: 50,
+          AP1: 0, APR1: 0, AP2: s.ap, APR2: 0, APAdd: 0, APHero: 0, APHeroR: 0,
+          DEF1: 0, DEFR1: 0, DEF2: s.def, DEFR2: 0, DEFAdd: 0, DEFHero: 0, DEFHeroR: 0,
+          HP1: 0, HPR1: 0, HP2: s.hp, HPR2: 0, HPAdd: 0, HPHero: 0, HPHeroR: 0,
+          APToHPHeroR: 0,
+          HIT: 10000, DOD: 0, CRI: 0, TEN: 0,
+        };
+      }
+    }
+    slots.push(slotObj);
+  }
+  return slots;
+}
+
+export function recalcPlayerSlots(conn, playerId) {
+  return apk_story_fap_engine.recalc_player_slots_apk(
+    conn,
+    playerId,
+    HERO_MODELS,
+    EQUIP_MODELS,
+    buildSlotInfo
+  );
+}
+
+export function computeRedDotInfo(conn, playerId) {
+  const cur = conn.cursor();
+  const equipped = new Set();
+  for (const s of cur
+    .execute(
+      "SELECT weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?",
+      [playerId]
+    )
+    .fetchall()) {
+    for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+      if (s[c]) equipped.add(s[c]);
+    }
+  }
+
+  let q1Cnt = 0;
+  for (const e of cur
+    .execute("SELECT id, equip_model_id, step FROM player_equips WHERE player_id = ?", [playerId])
+    .fetchall()) {
+    if (equipped.has(e.id) || (e.step || 0) > 0) continue;
+    const em = EQUIP_MODELS[Math.trunc(Number(e.equip_model_id))] || {};
+    if (Math.trunc(Number(em.colorLV ?? 0)) === 1) {
+      q1Cnt += 1;
+    }
+  }
+
+  const red = {};
+  if (q1Cnt >= 5) red["1400"] = 1;
+
+  const rewardRow = conn
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'reward_center'",
+      [playerId]
+    )
+    .fetchone();
+  if (!rewardRow) {
+    red["2400"] = 1;
+  } else {
+    const rewardState = safeParseJson(rewardRow[0], null);
+    if (Array.isArray(rewardState) && rewardState.length > 0) {
+      red["2400"] = 1;
+    }
+  }
+  return red;
+}
+
+export function getPlayerFullInit(conn, playerId) {
+  const cur = conn.cursor();
+  let pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
+  if (!pRow) return {};
+
+  temp_unlimited_config.ensure_player_unlimited(conn, playerId);
+  pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
+  let pDict = { ...pRow };
+
+  const [protoChanged] = apk_story_fap_engine.sync_protagonist_for_star_id(
+    conn,
+    playerId,
+    Math.trunc(Number(pDict.star_id || 0)),
+    HERO_MODELS
+  );
+  if (protoChanged) {
+    recalcPlayerSlots(conn, playerId);
+    pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
+    pDict = { ...pRow };
+  }
+
+  const guideRows = cur
+    .execute("SELECT guide_id, ordinal FROM player_guides WHERE player_id = ?", [playerId])
+    .fetchall();
+  const guides = Object.fromEntries(guideRows.map((row) => [String(row.guide_id), row.ordinal]));
+
+  const unlimitedVal = temp_unlimited_config.is_unlimited()
+    ? temp_unlimited_config.UNLIMITED_CURRENCY
+    : 0;
+  const now = nowTs();
+
+  const playerInfo = {
+    PlayerId: pDict.player_id,
+    PlayerName: pDict.player_name,
+    Lv: pDict.lv,
+    Exp: pDict.exp,
+    EXP: pDict.exp,
+    Vip: pDict.vip,
+    VIP: pDict.vip,
+    Gold: pDict.gold,
+    Diamond: pDict.diamond,
+    VIT: pDict.vit,
+    VITMaxNum: pDict.vit_max,
+    STA: pDict.sta,
+    STAMaxNum: pDict.sta_max,
+    FAP: pDict.fap,
+    HeroEXP: pDict.hero_exp,
+    HeroCoin: pDict.hero_coin,
+    PVPCoin: pDict.pvp_coin,
+    PvpCoin: pDict.pvp_coin,
+    Credit: pDict.credit,
+    StarId: pDict.star_id,
+    StarCount: pDict.star_count,
+    Gender: pDict.gender,
+    HeadImageId: pDict.head_image_id,
+    FashionModelId: pDict.fashion_model_id,
+    IsNewPlayer: pDict.is_new_player,
+    StepCountList: guides,
+    Session: "",
+    LastLoginTime: pDict.last_login_time,
+    GuildId: EMPTY_ENTITY_ID,
+    GuildName: "",
+    XYCurCount: pDict.xy_cur_count,
+    TowerCount: pDict.tower_count,
+    ActivityName: "",
+    ActivityPic: "",
+    HasDrawSuccessReward: 0,
+    IfCharge: 0,
+    IsZhiZunFirstCharge: 0,
+    OpencontestState: 0,
+    Merit: unlimitedVal,
+    VITNextRecoverTime: now + 360,
+    STANextRecoverTime: now + 900,
+    VipEXP: 0,
+    PVPInterLv: 0,
+    IfDisableSendMsg: 0,
+    RedBagFund: 0,
+    Contribution: 0,
+    GDDHCoin: unlimitedVal,
+    BossCoin: unlimitedVal,
+    GXCoin: unlimitedVal,
+    GXExp: 0,
+    ZBCoin: unlimitedVal,
+    PetCoin: unlimitedVal,
+    PetSoul: unlimitedVal,
+    RebornCoin: unlimitedVal,
+    IsDefaultName: 0,
+    AppErrorLevel: 0,
+    MarqueeInterval: 60,
+  };
+
+  const heroes = [];
+  for (const h of cur
+    .execute("SELECT * FROM player_heroes WHERE player_id = ?", [playerId])
+    .fetchall()) {
+    const skills = h.skills_json
+      ? safeParseJson(h.skills_json, [{ id: h.hero_model_id * 10 + 1, level: 1 }])
+      : [{ id: h.hero_model_id * 10 + 1, level: 1 }];
+    heroes.push({
+      Id: h.id,
+      HeroModelId: h.hero_model_id,
+      Lv: h.lv,
+      Step: h.step,
+      LiantiLv: h.lianti_lv,
+      WarfareColorLv: h.warfare_color_lv,
+      HP: h.hp,
+      AP: h.ap,
+      DEF: h.def,
+      skills,
+    });
+  }
+
+  const slots = buildSlotInfo(conn, playerId);
+
+  const equips = cur
+    .execute("SELECT * FROM player_equips WHERE player_id = ?", [playerId])
+    .fetchall()
+    .map((e) => ({
+      Id: e.id,
+      EquipModelId: e.equip_model_id,
+      Lv: e.lv,
+      Step: e.step,
+      Gold: e.gold,
+      APExtra: e.ap_extra,
+      HPExtra: e.hp_extra,
+      DEFExtra: e.def_extra,
+    }));
+
+  const treasures = cur
+    .execute("SELECT * FROM player_treasures WHERE player_id = ?", [playerId])
+    .fetchall()
+    .map((t) => ({
+      Id: t.id,
+      TreasureModelId: t.treasure_model_id,
+      Lv: t.lv,
+      Step: t.step,
+      EXP: t.exp,
+    }));
+
+  const goodsProps = [];
+  const goodsHeroDebris = [];
+  const treasureDebris = [];
+  for (const g of cur
+    .execute("SELECT * FROM player_goods WHERE player_id = ?", [playerId])
+    .fetchall()) {
+    if (g.category === "treasure_debris") {
+      if (Math.trunc(Number(g.num ?? 0)) > 0) {
+        treasureDebris.push({
+          Id: g.id,
+          TreasureDebrisModelId: Math.trunc(Number(g.goods_model_id)),
+          Num: Math.trunc(Number(g.num)),
+        });
+      }
+      continue;
+    }
+    const item = { Id: g.id, GoodsModelId: g.goods_model_id, Num: g.num };
+    if (g.category === "hero_debris") {
+      goodsHeroDebris.push(item);
+    } else {
+      goodsProps.push(item);
+    }
+  }
+
+  let mateInfo = [];
+  const mateRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'mate_slots'",
+      [playerId]
+    )
+    .fetchone();
+  if (mateRow && mateRow[0]) {
+    const rawMates = safeParseJson(mateRow[0], null);
+    if (rawMates && typeof rawMates === "object" && !Array.isArray(rawMates)) {
+      mateInfo = Object.values(rawMates)
+        .filter((v) => v && typeof v === "object" && v.SlotId !== undefined && v.SlotId !== null)
+        .map((v) => ({
+          SlotId: Math.trunc(Number(v.SlotId)),
+          HeroId: String(v.HeroId || EMPTY_ENTITY_ID),
+          HeroModelId: Math.trunc(Number(v.HeroModelId || 0)),
+        }))
+        .sort((a, b) => a.SlotId - b.SlotId);
+    }
+  }
+
+  let slotFormation = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`Formation${i}`, i]));
+  const sfRow = conn
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+      [playerId, "slot_formation"]
+    )
+    .fetchone();
+  if (sfRow && sfRow[0]) {
+    const sfRaw = safeParseJson(sfRow[0], null);
+    if (sfRaw && typeof sfRaw === "object" && !Array.isArray(sfRaw)) {
+      const vals = [1, 2, 3, 4, 5, 6].map((i) => Math.trunc(Number(sfRaw[`Formation${i}`] ?? 0)));
+      const uniq = new Set(vals);
+      if (uniq.size === 6 && [1, 2, 3, 4, 5, 6].every((n) => uniq.has(n))) {
+        slotFormation = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`Formation${i}`, vals[i - 1]]));
+      }
+    }
+  }
+
+  let gemInfo = [];
+  const gemRow = conn
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+      [playerId, "gems"]
+    )
+    .fetchone();
+  if (gemRow && gemRow[0]) {
+    const gemRaw = safeParseJson(gemRow[0], null);
+    if (gemRaw && typeof gemRaw === "object" && Array.isArray(gemRaw.GemInfo)) {
+      gemInfo = gemRaw.GemInfo;
+    }
+  }
+
+  const bagSizes = [
+    [1, 40], [2, 200], [3, 200], [4, 100], [5, 100], [6, 100], [7, 20], [8, 30],
+  ];
+
+  return {
+    PlayerInfo: playerInfo,
+    HeroInfo: heroes,
+    EquipInfo: equips,
+    TreasureInfo: treasures,
+    GoodsPropsInfo: goodsProps,
+    GoodsHeroDebrisInfo: goodsHeroDebris,
+    GoodsEquipDebrisInfo: [],
+    SlotInfo: slots,
+    SlotFormationInfo: slotFormation,
+    TreasureDebrisInfo: treasureDebris,
+    OpencontestState: [],
+    MateInfo: mateInfo,
+    BagInfo: bagSizes.map(([bid, sz]) => ({
+      BagModelId: bid,
+      Size: temp_unlimited_config.is_unlimited() ? temp_unlimited_config.UNLIMITED_BAG_SIZE : sz,
+      ExpandNum: 0,
+    })),
+    ModulesInfo: [
+      { SubModuleId: 1000, OrderNum: 1, IfOpen: 1 },
+      { SubModuleId: 1100, OrderNum: 2, IfOpen: 1 },
+      { SubModuleId: 1200, OrderNum: 3, IfOpen: 1 },
+      { SubModuleId: 1300, OrderNum: 4, IfOpen: 1 },
+      { SubModuleId: 1400, OrderNum: 5, IfOpen: 1 },
+      { SubModuleId: 2702, OrderNum: 6, IfOpen: 1 },
+      { SubModuleId: 6400, OrderNum: 7, IfOpen: 0 },
+    ],
+    TaskInfo: [],
+    RedDotInfo: computeRedDotInfo(conn, playerId),
+    GuideInfo: [],
+    SkillList: [],
+    StarSignInfo: [],
+    FashionInfo: [],
+    GemInfo: gemInfo,
+    PetInfo: [],
+    WarfarespiritInfo: [],
+    RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
+    RebornGoodsList: [],
+    RebornnComposeStatus: [],
+    TimedActivityOpenInfo: temp_unlimited_config.get_timed_activity_open_info(),
+  };
+}
+
+export function chapterBoxIds(chId, isRoad = false) {
+  let chapter = {};
+  try {
+    const items = loadItems("BattleChapterModel.json") || {};
+    chapter = items[String(chId)] || items[chId] || {};
+  } catch {
+    return {};
+  }
+  const prefix = isRoad ? "roadBox" : "box";
+  const boxIds = {};
+  for (const suffix of ["a", "b", "c"]) {
+    const boxId = chapter[`${prefix}${suffix.toUpperCase()}ID`];
+    if (boxId) {
+      boxIds[Math.trunc(Number(boxId))] = suffix;
+    }
+  }
+  return boxIds;
+}
+
+export function resolveBoxSuffix(chId, boxId, isRoad = false) {
+  const map = chapterBoxIds(chId, isRoad);
+  if (map[boxId] !== undefined) return map[boxId];
+  return { 1: "a", 2: "b", 3: "c" }[boxId % 10] || "a";
+}
+
+let _BATTLE_NODE_GRAPH_CACHE = null;
+
+export function loadBattleNodeGraph() {
+  if (_BATTLE_NODE_GRAPH_CACHE !== null) {
+    return _BATTLE_NODE_GRAPH_CACHE;
+  }
+  const items = loadItems("BattleNodeModel.json") || {};
+  const rows = Array.isArray(items) ? [...items] : Object.values(items);
+  rows.sort((a, b) => {
+    const chDiff = Math.trunc(Number(a.chapterModelID)) - Math.trunc(Number(b.chapterModelID));
+    return chDiff !== 0 ? chDiff : Math.trunc(Number(a.ID)) - Math.trunc(Number(b.ID));
+  });
+
+  const validNodes = {};
+  const orderedIds = [];
+  const chapterFirstNode = {};
+  const chapterLastNode = {};
+  const chapterNodes = {};
+
+  for (const row of rows) {
+    const nodeId = Math.trunc(Number(row.ID));
+    const chapterId = Math.trunc(Number(row.chapterModelID));
+    validNodes[nodeId] = row;
+    orderedIds.push(nodeId);
+    if (!chapterNodes[chapterId]) chapterNodes[chapterId] = [];
+    chapterNodes[chapterId].push(nodeId);
+    chapterFirstNode[chapterId] =
+      chapterFirstNode[chapterId] === undefined
+        ? nodeId
+        : Math.min(nodeId, chapterFirstNode[chapterId]);
+    chapterLastNode[chapterId] =
+      chapterLastNode[chapterId] === undefined
+        ? nodeId
+        : Math.max(nodeId, chapterLastNode[chapterId]);
+  }
+
+  const nextNodeMap = {};
+  for (let i = 0; i < orderedIds.length - 1; i++) {
+    nextNodeMap[orderedIds[i]] = orderedIds[i + 1];
+  }
+
+  _BATTLE_NODE_GRAPH_CACHE = [
+    validNodes,
+    nextNodeMap,
+    chapterFirstNode,
+    chapterLastNode,
+    chapterNodes,
+  ];
+  return _BATTLE_NODE_GRAPH_CACHE;
+}
+
+export function repairPlayerBattleProgress(conn, playerId) {
+  const [validNodes, nextNodeMap, , chapterLastNode, chapterNodes] = loadBattleNodeGraph();
+  const validIds = new Set(Object.keys(validNodes).map((k) => Math.trunc(Number(k))));
+  const cur = conn.cursor();
+
+  const existing = cur
+    .execute("SELECT node_id FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle'", [
+      playerId,
+    ])
+    .fetchall();
+  for (const row of existing) {
+    if (!validIds.has(Math.trunc(Number(row.node_id)))) {
+      cur.execute(
+        "DELETE FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+        [playerId, row.node_id]
+      );
+    }
+  }
+
+  const clearedRows = cur
+    .execute(
+      "SELECT chapter_id, node_id FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND flag = 2",
+      [playerId]
+    )
+    .fetchall();
+
+  for (const row of clearedRows) {
+    const chId = Math.trunc(Number(row.chapter_id));
+    const nodeId = Math.trunc(Number(row.node_id));
+    if (!validNodes[nodeId]) continue;
+
+    const nodeStar = Math.max(1, Math.trunc(Number(validNodes[nodeId].starCount ?? 1)));
+    cur.execute(
+      "UPDATE player_battle_nodes SET star_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ? AND flag = 2",
+      [nodeStar, playerId, chId, nodeId]
+    );
+
+    if (nodeId === chapterLastNode[chId]) {
+      cur.execute(
+        "INSERT INTO player_chapters (player_id, chapter_id, if_pass) VALUES (?, ?, 1) ON CONFLICT(player_id, chapter_id) DO UPDATE SET if_pass = 1",
+        [playerId, chId]
+      );
+      const nxt = nextNodeMap[nodeId];
+      if (nxt !== undefined && nxt !== null) {
+        const nxtCh = Math.trunc(Number(validNodes[nxt].chapterModelID));
+        cur.execute(
+          "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag) VALUES (?, 'battle', ?, ?, 1) ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)",
+          [playerId, nxtCh, nxt]
+        );
+        cur.execute(
+          "INSERT INTO player_chapters (player_id, chapter_id) VALUES (?, ?) ON CONFLICT(player_id, chapter_id) DO NOTHING",
+          [playerId, nxtCh]
+        );
+      }
+    }
+  }
+
+  for (const [chIdStr, nodeIds] of Object.entries(chapterNodes)) {
+    const chId = Math.trunc(Number(chIdStr));
+    const placeholders = nodeIds.map(() => "?").join(", ");
+    cur.execute(
+      `UPDATE player_chapters SET star_count = COALESCE((SELECT SUM(star_count) FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id IN (${placeholders})), 0) WHERE player_id = ? AND chapter_id = ?`,
+      [playerId, chId, ...nodeIds, playerId, chId]
+    );
+  }
+}
+
+export function getChapterDict(conn, playerId, chapterId) {
+  const cur = conn.cursor();
+  const c = cur
+    .execute("SELECT * FROM player_chapters WHERE player_id = ? AND chapter_id = ?", [
+      playerId,
+      chapterId,
+    ])
+    .fetchone();
+  if (!c) {
+    return {
+      ChapterModelId: chapterId,
+      StarCount: 0,
+      IfPass: false,
+      IfDrawBoxA: false,
+      IfDrawBoxB: false,
+      IfDrawBoxC: false,
+      CanDrawRoadBoxA: 0,
+      CanDrawRoadBoxB: 0,
+      CanDrawRoadBoxC: 0,
+    };
+  }
+  return {
+    ChapterModelId: c.chapter_id,
+    StarCount: Math.trunc(Number(c.star_count || 0)),
+    IfPass: Boolean(c.if_pass),
+    IfDrawBoxA: Boolean(c.if_draw_box_a),
+    IfDrawBoxB: Boolean(c.if_draw_box_b),
+    IfDrawBoxC: Boolean(c.if_draw_box_c),
+    CanDrawRoadBoxA: Math.trunc(Number(c.can_draw_road_box_a || 0)),
+    CanDrawRoadBoxB: Math.trunc(Number(c.can_draw_road_box_b || 0)),
+    CanDrawRoadBoxC: Math.trunc(Number(c.can_draw_road_box_c || 0)),
+  };
+}
+
+export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta) {
+  const cur = conn.cursor();
+  const row = cur
+    .execute(
+      "SELECT id, num FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+      [playerId, category, goodsModelId]
+    )
+    .fetchone();
+
+  if (row) {
+    let newNum = Math.max(0, Math.trunc(Number(row.num)) + delta);
+    if (temp_unlimited_config.is_unlimited() && category === "props" && delta < 0) {
+      newNum = Math.max(temp_unlimited_config.UNLIMITED_ITEM_FLOOR, newNum);
+    }
+    if (newNum === 0) {
+      cur.execute(
+        "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+        [playerId, category, goodsModelId]
+      );
+      return [];
+    }
+    cur.execute(
+      "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+      [newNum, playerId, category, goodsModelId]
+    );
+    return [{ Id: row.id, GoodsModelId: goodsModelId, Num: newNum }];
+  }
+  if (delta <= 0) return [];
+  const gid = uuid4();
+  cur.execute(
+    "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, ?, ?, ?)",
+    [playerId, gid, category, goodsModelId, delta]
+  );
+  return [{ Id: gid, GoodsModelId: goodsModelId, Num: delta }];
+}
+
+export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
+  const hm = HERO_MODELS[hmid] || {};
+  let hp, ap, df;
+  if (hmid === 12011005) {
+    hp = 5000;
+    ap = 1200;
+    df = 400;
+  } else {
+    hp = Math.trunc(Number(hm.HPBase ?? 700) + Number(hm.HPUp ?? 70) * Math.max(0, lv - 1));
+    ap = Math.trunc(Number(hm.APBase ?? 100) + Number(hm.APUp ?? 10) * Math.max(0, lv - 1));
+    df = Math.trunc(Number(hm.DEFBase ?? 33) + Number(hm.DEFUp ?? 3) * Math.max(0, lv - 1));
+  }
+  const hid = uuid4();
+  const skills = [{ id: hmid * 10 + 1, level: 1 }];
+  cur.execute(
+    `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, hp, ap, def, skills_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [hid, playerId, hmid, lv, step, hp, ap, df, JSON.stringify(skills)]
+  );
+  return {
+    Id: hid,
+    HeroModelId: hmid,
+    Lv: lv,
+    Step: step,
+    LiantiLv: 0,
+    WarfareColorLv: 0,
+    HP: hp,
+    AP: ap,
+    DEF: df,
+    skills,
+  };
+}
+
+export function checkLevelUp(conn, playerId, addedExp) {
+  const cur = conn.cursor();
+  const p = cur
+    .execute(
+      "SELECT lv, exp, sta, sta_max, vit, vit_max FROM players WHERE player_id = ?",
+      [playerId]
+    )
+    .fetchone();
+  if (!p) return {};
+
+  const oldLv = p.lv;
+  const newExp = p.exp + addedExp;
+  const lvlRow = cur
+    .execute(
+      "SELECT lv, exp_total, reward_sta FROM player_lv_relation WHERE exp_total <= ? ORDER BY lv DESC LIMIT 1",
+      [newExp]
+    )
+    .fetchone();
+  const newLv = lvlRow ? lvlRow.lv : oldLv;
+
+  let staReward = 0;
+  if (newLv > oldLv) {
+    const stRow = cur
+      .execute(
+        "SELECT SUM(reward_sta) as tot_sta FROM player_lv_relation WHERE lv > ? AND lv <= ?",
+        [oldLv, newLv]
+      )
+      .fetchone();
+    staReward = stRow && stRow.tot_sta ? stRow.tot_sta : 0;
+  }
+
+  const newSta = newLv >= 12 ? p.sta + staReward : p.sta;
+  cur.execute("UPDATE players SET exp = ?, lv = ?, sta = ? WHERE player_id = ?", [
+    newExp,
+    newLv,
+    newSta,
+    playerId,
+  ]);
+  const av = { Lv: newLv, EXP: newExp, Exp: newExp, STA: newSta };
+
+  if (newLv > oldLv) {
+    const protagonists = cur
+      .execute("SELECT id, hero_model_id, step FROM player_heroes WHERE player_id = ?", [playerId])
+      .fetchall();
+    let updatedSlot = false;
+    for (const pr of protagonists) {
+      const mid = Math.trunc(Number(pr.hero_model_id));
+      const hm = HERO_MODELS[mid] || {};
+      if (Math.trunc(Number(hm.specialType ?? 0)) === 255) {
+        const [hp, ap, df] = apk_story_fap_engine.compute_hero_base_stats(
+          mid,
+          newLv,
+          Math.trunc(Number(pr.step ?? 0)),
+          HERO_MODELS
+        );
+        cur.execute(
+          "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
+          [newLv, hp, ap, df, pr.id]
+        );
+        updatedSlot = true;
+      }
+    }
+    if (updatedSlot) {
+      const [slots, totalFap] = recalcPlayerSlots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    }
+  }
+  return av;
+}
+
+function parseFormOrQueryParams(queryObj = {}, bodyStr = "") {
+  const params = {};
+  if (queryObj && typeof queryObj === "object") {
+    for (const [k, v] of Object.entries(queryObj)) {
+      if (Array.isArray(v)) params[k] = v.length > 0 ? String(v[0]) : "";
+      else if (v !== undefined && v !== null) params[k] = String(v);
+    }
+  }
+  if (bodyStr) {
+    try {
+      const sp = new URLSearchParams(bodyStr);
+      for (const [k, v] of sp.entries()) {
+        params[k] = v;
+      }
+    } catch {
+      // ignore non-form body
+    }
+  }
+  return params;
+}
+
+export function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
+  const params = parseFormOrQueryParams(queryObj, bodyStr);
+
+  const udidVal = params.udid || "";
+  if (params.appid === undefined && udidVal.includes("appid=")) {
+    const m = /appid=(\d+)$/.exec(udidVal);
+    if (m) {
+      params.appid = m[1];
+      params.udid = udidVal.slice(0, m.index);
+    }
+  }
+
+  const account = params.account || params.email || "";
+  const pwd = params.pwd || params.password || "";
+  const udid = params.udid || "";
+
+  const conn = dbManager.getConnection();
+  try {
+    const cursor = conn.cursor();
+    if (action === "register") {
+      if (!account || !pwd) {
+        return {
+          statusCode: 200,
+          data: { State: -1110007, Message: "Account or password empty" },
+        };
+      }
+      if (
+        cursor
+          .execute("SELECT account_id FROM accounts WHERE account_key = ?", [account])
+          .fetchone()
+      ) {
+        return {
+          statusCode: 200,
+          data: { State: -1110006, Message: "Account already exists" },
+        };
+      }
+      const accId = uuid4();
+      const [salt, pwhash] = hashPw(pwd);
+      const token = uuid4();
+      const now = nowTs();
+      cursor.execute(
+        `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [accId, account, salt, pwhash, params.phone || "", token, udid, now, now]
+      );
+      conn.commit();
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: "Thành công",
+          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        },
+      };
+    }
+
+    if (action === "login") {
+      const row = cursor
+        .execute("SELECT * FROM accounts WHERE account_key = ?", [account])
+        .fetchone();
+      if (!row) {
+        return {
+          statusCode: 200,
+          data: { State: -1110001, Message: "Account does not exist" },
+        };
+      }
+      if (!verifyPw(pwd, row.pw_salt, row.pw_hash)) {
+        return {
+          statusCode: 200,
+          data: { State: -1110005, Message: "Password incorrect" },
+        };
+      }
+      const token = uuid4();
+      const now = nowTs();
+      cursor.execute(
+        "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+        [token, now, row.account_id]
+      );
+      conn.commit();
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: "Thành công",
+          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        },
+      };
+    }
+
+    if (action === "exists") {
+      if (
+        cursor
+          .execute("SELECT account_id FROM accounts WHERE account_key = ?", [account])
+          .fetchone()
+      ) {
+        return {
+          statusCode: 200,
+          data: { State: 1, Message: "Thành công", Result: { UserID: "1" } },
+        };
+      }
+      return {
+        statusCode: 200,
+        data: { State: -1110001, Message: "Account does not exist" },
+      };
+    }
+
+    if (action === "default") {
+      const guestKey = udid ? `guest_${udid}` : `guest_${uuid4().replace(/-/g, "").slice(0, 8)}`;
+      const row = cursor
+        .execute("SELECT * FROM accounts WHERE account_key = ?", [guestKey])
+        .fetchone();
+      const token = uuid4();
+      const now = nowTs();
+      if (row) {
+        cursor.execute(
+          "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+          [token, now, row.account_id]
+        );
+      } else {
+        const accId = uuid4();
+        const [salt, pwhash] = hashPw("guest");
+        cursor.execute(
+          `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+           VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
+          [accId, guestKey, salt, pwhash, token, udid, now, now]
+        );
+      }
+      conn.commit();
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: "Thành công",
+          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        },
+      };
+    }
+
+    return {
+      statusCode: 200,
+      data: { State: 1, Message: "Thành công", Result: { UserID: "1" } },
+    };
+  } finally {
+    conn.close();
+  }
+}
+
+export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
+  const params = parseFormOrQueryParams(queryObj, bodyStr);
+  const userIdParam = params.UserID || "";
+  const loginInfoParam = params.LoginInfo || "";
+
+  let handoffToken = userIdParam;
+  if (loginInfoParam) {
+    const infoJson = safeParseJson(loginInfoParam, null);
+    if (infoJson && typeof infoJson === "object" && !Array.isArray(infoJson)) {
+      if ("sessionId" in infoJson) {
+        handoffToken = infoJson.sessionId || handoffToken;
+      } else if (infoJson.uid) {
+        handoffToken = String(infoJson.uid);
+      } else {
+        handoffToken = loginInfoParam;
+      }
+    } else {
+      handoffToken = loginInfoParam;
+    }
+  }
+
+  const cands = [handoffToken, userIdParam].filter(Boolean);
+  let accountId = handoffToken || userIdParam;
+  let history = [];
+
+  const conn = dbManager.getConnection();
+  try {
+    const cur = conn.cursor();
+    let accRow = null;
+    for (const cand of cands) {
+      accRow = cur
+        .execute(
+          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+          [cand, cand, cand]
+        )
+        .fetchone();
+      if (accRow) break;
+    }
+    if (accRow) {
+      accountId = accRow.account_id;
+      if (
+        cur
+          .execute("SELECT player_id FROM players WHERE account_id = ? AND server_id = 1", [
+            accountId,
+          ])
+          .fetchone()
+      ) {
+        history = [1];
+      }
+    }
+  } finally {
+    conn.close();
+  }
+
+  return {
+    statusCode: 200,
+    data: {
+      Code: 0,
+      Message: "Thành công",
+      Data: {
+        ServerHistory: history,
+        Server: [
+          {
+            ServerID: 1,
+            ServerName: "S1 - Khuyển Dạ Xoa",
+            ServerUrl: serverOrigin,
+            ChatServerUrl: "",
+            ServerState: 1,
+            ServerHeat: 3,
+          },
+        ],
+        Resource: {},
+        UserInfo: {
+          UserID: accountId,
+          LoginInfo: handoffToken,
+          PartnerId: "1",
+        },
+      },
+    },
+  };
+}
+
+// Snake_case compatibility aliases
+export const save_guide_info = saveGuideInfo;
+export const get_player_full_init = getPlayerFullInit;
+export const _empty_equip_slot = emptyEquipSlot;
+export const _empty_treasure_slot = emptyTreasureSlot;
+export const build_slot_info = buildSlotInfo;
+export const recalc_player_slots = recalcPlayerSlots;
+export const compute_red_dot_info = computeRedDotInfo;
+export const _chapter_box_ids = chapterBoxIds;
+export const _resolve_box_suffix = resolveBoxSuffix;
+export const _load_battle_node_graph = loadBattleNodeGraph;
+export const _repair_player_battle_progress = repairPlayerBattleProgress;
+export const get_chapter_dict = getChapterDict;
+export const upsert_player_goods = upsertPlayerGoods;
+export const make_hero_row_and_dict = makeHeroRowAndDict;
+export const check_level_up = checkLevelUp;

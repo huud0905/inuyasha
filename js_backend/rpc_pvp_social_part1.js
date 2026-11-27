@@ -1,0 +1,1252 @@
+/**
+ * PvP, Leaderboard, Lighten Star, and Glory RPCs (ported from rpc_pvp_social.py lines 1-995).
+ */
+
+import { nowTs, uuid4 } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import {
+  R25_CONFIG,
+  err,
+  grant_reward_list,
+  load_feature_state,
+  ok,
+  rank_fixtures,
+  save_feature_state,
+  spend_currency,
+} from "./rpc_common.js";
+import * as rpc_economy_shops from "./rpc_economy_shops.js";
+
+function _isPlainObject(val) {
+  return val !== null && typeof val === "object" && !Array.isArray(val);
+}
+
+export const _PVP_CURRENT_REWARD = [
+  { ResourceTypeSub: 1115, ModelId: 0, Num: 200, Count: 200 },
+  { ResourceTypeSub: 1112, ModelId: 0, Num: 5000, Count: 5000 },
+];
+
+export function _safe_int(val, defaultVal = 0) {
+  if (val === null || val === undefined || typeof val === "object") {
+    return defaultVal;
+  }
+  if (typeof val === "boolean") {
+    return val ? 1 : 0;
+  }
+  if (typeof val === "number") {
+    return Number.isFinite(val) ? Math.trunc(val) : defaultVal;
+  }
+  if (typeof val === "string") {
+    const s = val.trim();
+    if (!/^[+-]?\d+$/.test(s)) {
+      return defaultVal;
+    }
+    const n = Number.parseInt(s, 10);
+    return Number.isFinite(n) ? n : defaultVal;
+  }
+  return defaultVal;
+}
+
+export function _arg(data, idx, defaultVal = null) {
+  if (Array.isArray(data) && idx >= 0 && idx < data.length) {
+    return data[idx];
+  }
+  return defaultVal;
+}
+
+export function _fetch_player(conn, player_id) {
+  const cur = conn.execute("SELECT * FROM players WHERE player_id = ?", [player_id]);
+  const row = cur.fetchone();
+  if (row == null) {
+    return {
+      player_id,
+      name: `Player_${player_id}`,
+      lv: 1,
+      fap: 10000,
+      gold: 0,
+      diamond: 0,
+      pvp_coin: 0,
+      star_id: 0,
+      star_count: 0,
+      head_image_id: 12010001,
+      fashion_model_id: 0,
+    };
+  }
+  if (Array.isArray(row)) {
+    const cols = (cur.description || []).map((d) => d[0]);
+    if (cols.length > 0) {
+      const obj = {};
+      for (let i = 0; i < cols.length; i++) {
+        obj[cols[i]] = row[i];
+      }
+      return obj;
+    }
+    return { player_id };
+  }
+  if (typeof row === "object") {
+    return { ...row };
+  }
+  return { player_id };
+}
+
+export function _slot_entry_model_id(entry, defaultVal = 12010001) {
+  const raw = _isPlainObject(entry) ? (entry.HeroModelId || entry.ModelId) : entry;
+  return _safe_int(raw, defaultVal);
+}
+
+export function _slot_hero_models(slots) {
+  const models = [];
+  const list = Array.isArray(slots) ? slots : [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (!_isPlainObject(s)) {
+      continue;
+    }
+    const mid = _safe_int(s.ModelId || s.HeroModelId || 0);
+    if (mid > 0) {
+      models.push({ Id: String(s.HeroId || `slot_${i + 1}`), HeroModelId: mid });
+    }
+  }
+  return models;
+}
+
+export function _round32g_rank_strings(row) {
+  row.ServerName = "Hòa Bình S1";
+  row.Zone = "Hòa Bình S1";
+  row.Guild = "";
+  row.GuildName = "";
+  row.Name = String(row.Name || "");
+  return row;
+}
+
+export function _build_self_rank_row(conn, player_id, rank, ctx) {
+  const player = _fetch_player(conn, player_id);
+  const build_slot_info = ctx && ctx.build_slot_info;
+  const slots = typeof build_slot_info === "function" ? build_slot_info(conn, player_id) : [];
+  const hero_models = _slot_hero_models(slots);
+  const slot_head_id = hero_models.length > 0 ? _slot_entry_model_id(hero_models[0]) : 12010001;
+  const head_id = _safe_int(player.head_image_id || slot_head_id);
+  return _round32g_rank_strings({
+    PlayerId: String(player_id),
+    Name: player.player_name || player.name || `Player_${player_id}`,
+    Lv: _safe_int(player.lv, 1),
+    FAP: _safe_int(player.fap, 10000),
+    Rank: rank,
+    HeadImageId: head_id,
+    FashionModelId: _safe_int(player.fashion_model_id, 0),
+    StarId: _safe_int(player.star_id, 0),
+    SlotHeroModelIdList: hero_models,
+    IfAllowRank: 0,
+    IsSelf: 1,
+  });
+}
+
+export function _normalize_fixtures() {
+  const raw = rank_fixtures() || [];
+  const rows = [];
+  for (let i = 0; i < raw.length; i++) {
+    const idx = i + 1;
+    const item = raw[i];
+    const row = _isPlainObject(item) ? structuredClone(item) : {};
+    if (row.PlayerId === undefined) row.PlayerId = `npc_${idx}`;
+    if (row.Name === undefined) row.Name = `Đối thủ ${idx}`;
+    if (row.Lv === undefined) row.Lv = Math.max(10, 60 - idx * 3);
+    if (row.FAP === undefined) row.FAP = Math.max(5000, 120000 - idx * 8000);
+    if (row.Rank === undefined) row.Rank = idx;
+    if (row.HeadImageId === undefined) row.HeadImageId = 12010001;
+    if (row.FashionModelId === undefined) row.FashionModelId = 0;
+    if (row.StarId === undefined) row.StarId = 0;
+    if (row.SlotHeroModelIdList === undefined) {
+      row.SlotHeroModelIdList = [{ Id: "npc_slot_1", HeroModelId: 12010001 }];
+    }
+    const models = row.SlotHeroModelIdList;
+    if (Array.isArray(models)) {
+      for (let j = 0; j < models.length; j++) {
+        const mid = models[j];
+        if (typeof mid === "number" && Number.isInteger(mid)) {
+          models[j] = { Id: `npc_${idx}_${j + 1}`, HeroModelId: mid };
+        }
+      }
+    }
+    rows.push(_round32g_rank_strings(row));
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// 1. PvP / Arena / PvPShop / GDDH
+// ---------------------------------------------------------------------------
+
+export function _seed_pvp_shop() {
+  const catalog = apk_full_parity_engine.get_pvp_shop_catalog();
+  if (Array.isArray(catalog) && catalog.length > 0) {
+    return catalog;
+  }
+  const raw_shop = (R25_CONFIG && R25_CONFIG.arenaShop) || [];
+  let raw_items;
+  if (_isPlainObject(raw_shop)) {
+    raw_items = Object.values(raw_shop);
+  } else if (Array.isArray(raw_shop)) {
+    raw_items = raw_shop;
+  } else {
+    raw_items = [];
+  }
+  const shop_items = [];
+  for (let i = 0; i < raw_items.length; i++) {
+    const idx = i + 1;
+    const entry = raw_items[i];
+    const item = _isPlainObject(entry)
+      ? structuredClone(entry)
+      : { Id: idx, ModelId: _safe_int(entry, 16050001) };
+    const item_id = _safe_int(item.Id || item.ID || item.ShopId || idx);
+    if (item.Id === undefined) item.Id = item_id;
+    if (item.ShopId === undefined) item.ShopId = item_id;
+    if (item.ModelId === undefined) item.ModelId = _safe_int(item.GoodsModelId || 16050001);
+    if (item.Num === undefined) item.Num = _safe_int(item.Count || 1, 1);
+    if (item.Count === undefined) item.Count = _safe_int(item.Num || 1, 1);
+    if (item.Price === undefined) item.Price = _safe_int(item.Cost || item.PVPCoin || 100, 100);
+    if (item.BuyNum === undefined) item.BuyNum = 0;
+    if (item.BuyTotalNum === undefined) item.BuyTotalNum = 0;
+    if (item.NeedRank === undefined) item.NeedRank = _safe_int(item.NeedRank, 999);
+    shop_items.push(item);
+  }
+  return shop_items;
+}
+
+export function _default_pvp_state() {
+  const now = nowTs();
+  const opponents = _normalize_fixtures();
+  const used_ranks = new Set();
+  for (const opp of opponents) {
+    let r = _safe_int(opp.Rank, 1);
+    if (r === 7 || used_ranks.has(r)) {
+      let maxRank = 7;
+      for (const u of used_ranks) {
+        if (u > maxRank) maxRank = u;
+      }
+      r = maxRank + 1;
+    }
+    opp.Rank = r;
+    used_ranks.add(r);
+  }
+  return {
+    Rank: 7,
+    HistoryMaxRank: 7,
+    HistoryMaxStep: 1,
+    RefreshDate: now,
+    RewardTimeStart: now,
+    RewardTimeEnd: now + 86400,
+    PVPShopInfo: _seed_pvp_shop(),
+    opponents,
+  };
+}
+
+export function _build_arena_view(conn, player_id, state, ctx) {
+  const player = _fetch_player(conn, player_id);
+  const my_rank = _safe_int(state.Rank, 7);
+  const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
+
+  const rank_list = [];
+  for (const opp of state.opponents || []) {
+    const row = _round32g_rank_strings(structuredClone(opp));
+    let opp_rank = _safe_int(row.Rank, 999);
+    if (opp_rank === my_rank && String(row.PlayerId) !== String(player_id)) {
+      opp_rank += 1;
+      row.Rank = opp_rank;
+    }
+    row.IfAllowRank = opp_rank < my_rank ? 1 : 0;
+    if (row.IsSelf === undefined) {
+      row.IsSelf = 0;
+    }
+    rank_list.push(row);
+  }
+
+  rank_list.push(self_row);
+  rank_list.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
+
+  const now = nowTs();
+  return {
+    Rank: my_rank,
+    HistoryMaxStep: _safe_int(state.HistoryMaxStep, 1),
+    HistoryMaxRank: _safe_int(state.HistoryMaxRank, my_rank),
+    RefreshDate: _safe_int(state.RefreshDate, now),
+    RewardTimeStart: _safe_int(state.RewardTimeStart, now),
+    RewardTimeEnd: _safe_int(state.RewardTimeEnd, now + 86400),
+    PVPShopInfo: structuredClone(state.PVPShopInfo || []),
+    PVPCoin: _safe_int(player.pvp_coin, 0),
+    CurrentReward: structuredClone(_PVP_CURRENT_REWARD),
+    RankList: rank_list,
+  };
+}
+
+export function _handle_pvp(conn, player_id, key, data, ctx) {
+  const state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
+  if (!Array.isArray(state.PVPShopInfo) || state.PVPShopInfo.length === 0) {
+    state.PVPShopInfo = _seed_pvp_shop();
+    save_feature_state(conn, player_id, "pvp", state);
+  }
+
+  if (key === "pvp.getpvpinfo") {
+    return ok(_build_arena_view(conn, player_id, state, ctx));
+  }
+
+  if (key === "pvp.refresh") {
+    state.RefreshDate = nowTs();
+    if (!Array.isArray(state.opponents) || state.opponents.length === 0) {
+      state.opponents = _normalize_fixtures();
+    }
+    save_feature_state(conn, player_id, "pvp", state);
+    return ok(_build_arena_view(conn, player_id, state, ctx));
+  }
+
+  if (key === "pvp.pvpfight") {
+    const opp_id = _arg(data, 0);
+    let opp_rank = _safe_int(_arg(data, 1), 0);
+    const my_rank = _safe_int(state.Rank, 7);
+
+    let target_opp = null;
+    for (const opp of state.opponents || []) {
+      if (opp_id !== null && opp_id !== undefined && String(opp.PlayerId) === String(opp_id)) {
+        target_opp = opp;
+        break;
+      }
+      if (opp_rank > 0 && _safe_int(opp.Rank) === opp_rank) {
+        target_opp = opp;
+        break;
+      }
+    }
+
+    if (opp_rank <= 0 && target_opp !== null) {
+      opp_rank = _safe_int(target_opp.Rank, my_rank);
+    }
+
+    if (opp_rank > 0 && opp_rank < my_rank) {
+      state.Rank = opp_rank;
+      if (target_opp !== null) {
+        target_opp.Rank = my_rank;
+      }
+      state.HistoryMaxRank = Math.min(_safe_int(state.HistoryMaxRank, my_rank), opp_rank);
+    }
+
+    save_feature_state(conn, player_id, "pvp", state);
+
+    const reward_group = {
+      PlayerAttr: [
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
+        { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+      ],
+      Goods: [
+        { ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 },
+      ],
+    };
+    const av = grant_reward_list(conn, player_id, [reward_group], ctx);
+    const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    const result = {
+      ...arena_view,
+      FightResult: 1,
+      IsWin: 1,
+      Win: true,
+      FightInfo: { IsWin: 1, Win: true, FightResult: 1 },
+      BaseGetGameResourceList: [reward_group],
+    };
+    return ok(result, av);
+  }
+
+  if (key === "pvp.getpvptopranklist") {
+    const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    return ok({ RankList: arena_view.RankList });
+  }
+
+  if (key === "pvpshop.pvpshopbuy") {
+    const shop_id = _safe_int(_arg(data, 0), 0);
+    const count = Math.max(1, _safe_int(_arg(data, 1), 1));
+    const shop_list = state.PVPShopInfo || [];
+    let target_item = null;
+    for (const entry of shop_list) {
+      const eid = _safe_int(entry.Id || entry.ID || entry.ShopId);
+      if (eid === shop_id) {
+        target_item = entry;
+        break;
+      }
+    }
+    if (target_item === null) {
+      return err("Vật phẩm không tồn tại trong cửa hàng");
+    }
+
+    const unit_cost = _safe_int(
+      target_item.Price ||
+        target_item.Cost ||
+        target_item.NeedPVPCoin ||
+        target_item.PVPCoin ||
+        100,
+      100
+    );
+    const total_cost = Math.max(0, unit_cost * count);
+    let av_spend = {};
+    if (total_cost > 0) {
+      const [success, spendRes] = spend_currency(conn, player_id, "pvp_coin", total_cost);
+      av_spend = spendRes || {};
+      if (!success) {
+        return err("Không đủ điểm đấu trường");
+      }
+    }
+
+    target_item.BuyNum = _safe_int(target_item.BuyNum, 0) + count;
+    target_item.BuyTotalNum = _safe_int(target_item.BuyTotalNum, 0) + count;
+    save_feature_state(conn, player_id, "pvp", state);
+
+    const model_id = _safe_int(target_item.ModelId || target_item.GoodsModelId || 16050001, 16050001);
+    const item_num = Math.max(1, _safe_int(target_item.Num || target_item.Count, 1)) * count;
+    const res_sub = _safe_int(
+      target_item.ResourceTypeSub || (model_id >= 10000 ? Math.floor(model_id / 10000) : 1605),
+      1605
+    );
+    const reward_group = {
+      Goods: [
+        {
+          ResourceTypeSub: res_sub,
+          ModelId: model_id,
+          GoodsModelId: model_id,
+          Num: item_num,
+          Count: item_num,
+        },
+      ],
+    };
+    const av_grant = grant_reward_list(conn, player_id, [reward_group], ctx);
+    const av = { ...(av_spend || {}), ...(av_grant || {}) };
+    return ok(
+      {
+        PVPShopInfo: structuredClone(shop_list),
+        BaseGetGameResourceList: [reward_group],
+      },
+      av
+    );
+  }
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Leaderboard & Formations
+// ---------------------------------------------------------------------------
+
+export function _default_leaderboard_state() {
+  return { praised_types: [] };
+}
+
+export function _build_leaderboard_rows(conn, player_id, rank_type, ctx) {
+  const rows = _normalize_fixtures();
+  const pvp_state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
+  const my_rank = _safe_int(pvp_state.Rank, 7);
+  const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
+
+  const combined = [...rows, self_row];
+  if (rank_type === 2) {
+    combined.sort((a, b) => _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0));
+  } else if (rank_type === 3) {
+    combined.sort((a, b) => _safe_int(a.Rank, 999) - _safe_int(b.Rank, 999));
+  } else {
+    combined.sort((a, b) => _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+  }
+
+  for (let i = 0; i < combined.length; i++) {
+    combined[i].Rank = i + 1;
+  }
+  return combined;
+}
+
+export function _build_remote_formation(conn, player_id, target_id, ctx) {
+  const target_str =
+    target_id !== null && target_id !== undefined && String(target_id) !== ""
+      ? String(target_id)
+      : String(player_id);
+  const build_slot_info = ctx && ctx.build_slot_info;
+
+  const cur = conn.execute("SELECT * FROM players WHERE player_id = ?", [target_str]);
+  const db_row = cur.fetchone();
+  if (db_row != null || target_str === String(player_id)) {
+    const player = _fetch_player(conn, target_str);
+    const slots = typeof build_slot_info === "function" ? build_slot_info(conn, target_str) : [];
+    const hero_models = _slot_hero_models(slots);
+    return {
+      PlayerInfo: {
+        PlayerId: String(player.player_id || target_str),
+        Name: player.player_name || player.name || `Player_${target_str}`,
+        Lv: _safe_int(player.lv, 1),
+        FAP: _safe_int(player.fap, 10000),
+        StarId: _safe_int(player.star_id, 0),
+        FashionModelId: _safe_int(player.fashion_model_id, 0),
+        HeadImageId: _safe_int(
+          player.head_image_id || (hero_models.length > 0 ? hero_models[0] : 12010001)
+        ),
+      },
+      SlotInfos: slots,
+      MateInfos: [],
+      SkillInfos: [],
+    };
+  }
+
+  let fixture = null;
+  for (const row of _normalize_fixtures()) {
+    if (String(row.PlayerId) === target_str) {
+      fixture = row;
+      break;
+    }
+  }
+  if (fixture === null) {
+    const fixtures = _normalize_fixtures();
+    fixture =
+      fixtures.length > 0
+        ? fixtures[0]
+        : {
+            PlayerId: target_str,
+            Name: `Player_${target_str}`,
+            Lv: 50,
+            FAP: 80000,
+            StarId: 0,
+            FashionModelId: 0,
+            SlotHeroModelIdList: [12010001],
+          };
+  }
+
+  let slot_infos;
+  if (Array.isArray(fixture.SlotInfos) && fixture.SlotInfos.length > 0) {
+    slot_infos = structuredClone(fixture.SlotInfos);
+  } else {
+    const models =
+      Array.isArray(fixture.SlotHeroModelIdList) && fixture.SlotHeroModelIdList.length > 0
+        ? fixture.SlotHeroModelIdList
+        : [12010001];
+    const lv = _safe_int(fixture.Lv, 50);
+    const fap_per = Math.max(
+      1000,
+      Math.floor(_safe_int(fixture.FAP, 50000) / Math.max(1, models.length))
+    );
+    slot_infos = models.map((mid, i) => ({
+      SlotId: i + 1,
+      HeroId: `${target_str}_h${i + 1}`,
+      ModelId: _slot_entry_model_id(mid),
+      Lv: lv,
+      Step: 5,
+      FAP: fap_per,
+      EquipInfos: [],
+    }));
+  }
+
+  return {
+    PlayerInfo: {
+      PlayerId: String(fixture.PlayerId || target_str),
+      Name: fixture.Name || `Player_${target_str}`,
+      Lv: _safe_int(fixture.Lv, 50),
+      FAP: _safe_int(fixture.FAP, 50000),
+      StarId: _safe_int(fixture.StarId, 0),
+      FashionModelId: _safe_int(fixture.FashionModelId, 0),
+      HeadImageId: _safe_int(fixture.HeadImageId, 12010001),
+    },
+    SlotInfos: slot_infos,
+    MateInfos: [],
+    SkillInfos: [],
+  };
+}
+
+export function _handle_leaderboard(conn, player_id, key, data, ctx) {
+  if (key === "leaderboard.ranklist") {
+    const rank_type = _safe_int(_arg(data, 0), 1);
+    const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
+    const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx);
+    const praisedList = (lb_state.praised_types || []).map((x) => String(x));
+    const is_praised = praisedList.includes(String(rank_type)) ? 1 : 0;
+    return ok({ RankList: rows, IsPraise: is_praised });
+  }
+
+  if (key === "leaderboard.praise") {
+    const rank_type = _safe_int(_arg(data, 0), 1);
+    const rank = _safe_int(_arg(data, 1), 1);
+    const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
+    const praised = (lb_state.praised_types || []).map((x) => String(x));
+    if (praised.includes(String(rank_type))) {
+      return err("Hôm nay bạn đã chúc phúc bảng xếp hạng này rồi");
+    }
+    praised.push(String(rank_type));
+    lb_state.praised_types = praised;
+    save_feature_state(conn, player_id, "leaderboard", lb_state);
+
+    const reward_group = {
+      PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 }],
+    };
+    const av = grant_reward_list(conn, player_id, [reward_group], ctx);
+    return ok(
+      {
+        IsPraise: 1,
+        Rank: rank,
+        BaseGetGameResourceList: [reward_group],
+      },
+      av
+    );
+  }
+
+  if (
+    key === "leaderboard.formation" ||
+    key === "pvpinter.getslotformations" ||
+    key === "slot.slotformations"
+  ) {
+    const target_id = _arg(data, 0, player_id);
+    return ok(_build_remote_formation(conn, player_id, target_id, ctx));
+  }
+
+  if (key === "pvpinter.getpvpintertoprank") {
+    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx);
+    return ok({ PVPinterTopRank: rows });
+  }
+
+  if (key === "slotformation.getformation") {
+    const formation_map = _normalize_slot_formation(
+      load_feature_state(conn, player_id, "slot_formation", _default_slot_formation)
+    );
+    return ok({ SlotFormationInfo: formation_map });
+  }
+
+  if (key === "slotformation.change") {
+    const formation_map = _normalize_slot_formation(data);
+    save_feature_state(conn, player_id, "slot_formation", formation_map);
+    return ok({ SlotFormationInfo: formation_map });
+  }
+
+  return null;
+}
+
+export function _default_slot_formation() {
+  const res = {};
+  for (let i = 1; i <= 6; i++) {
+    res[`Formation${i}`] = i;
+  }
+  return res;
+}
+
+export function _normalize_slot_formation(raw) {
+  if (Array.isArray(raw) && raw.length === 1 && (Array.isArray(raw[0]) || _isPlainObject(raw[0]))) {
+    raw = raw[0];
+  }
+  let seq;
+  if (_isPlainObject(raw)) {
+    if (
+      "SlotFormationInfo" in raw &&
+      (Array.isArray(raw.SlotFormationInfo) || _isPlainObject(raw.SlotFormationInfo))
+    ) {
+      return _normalize_slot_formation(raw.SlotFormationInfo);
+    }
+    seq = [];
+    for (let i = 1; i <= 6; i++) {
+      seq.push(raw[`Formation${i}`]);
+    }
+  } else if (Array.isArray(raw)) {
+    seq = raw.slice(0, 6);
+  } else {
+    return _default_slot_formation();
+  }
+
+  const picked = [];
+  const used = new Set();
+  for (const item of seq) {
+    const val = _safe_int(item, 0);
+    if (val >= 1 && val <= 6 && !used.has(val)) {
+      picked.push(val);
+      used.add(val);
+    } else {
+      picked.push(null);
+    }
+  }
+
+  const missing = [];
+  for (let i = 1; i <= 6; i++) {
+    if (!used.has(i)) {
+      missing.push(i);
+    }
+  }
+  let mIdx = 0;
+  const result_vals = picked.map((v) => (v !== null ? v : missing[mIdx++]));
+  while (result_vals.length < 6) {
+    result_vals.push(missing[mIdx++]);
+  }
+  const out = {};
+  for (let i = 1; i <= 6; i++) {
+    out[`Formation${i}`] = result_vals[i - 1];
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Lighten Star (lightenstar.*)
+// ---------------------------------------------------------------------------
+
+export function _default_lighten_star_state() {
+  return { AddValueInfo: [] };
+}
+
+export function _get_stars_config() {
+  const steps = apk_story_fap_engine.get_attrtree_steps();
+  if (Array.isArray(steps) && steps.length > 0) {
+    return steps;
+  }
+  return (R25_CONFIG && R25_CONFIG.stars) || [];
+}
+
+export function _reconcile_player_stars(conn, player_id, star_id, current_star_count) {
+  const row = conn
+    .execute(
+      "SELECT COALESCE(SUM(star_count), 0) FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND flag = 2",
+      [player_id]
+    )
+    .fetchone();
+  let total_earned = 0;
+  if (row != null) {
+    total_earned = _safe_int(Array.isArray(row) ? row[0] : Object.values(row)[0], 0);
+  }
+
+  const stars = _get_stars_config();
+  let total_spent = 0;
+  const limit = Math.min(star_id + 1, stars.length);
+  for (let i = 1; i < limit; i++) {
+    if (Array.isArray(stars[i]) && stars[i].length >= 2) {
+      total_spent += _safe_int(stars[i][1], 0);
+    }
+  }
+  const expected_avail = Math.max(0, total_earned - total_spent);
+
+  if (current_star_count < expected_avail) {
+    conn.execute("UPDATE players SET star_count = ? WHERE player_id = ?", [
+      expected_avail,
+      player_id,
+    ]);
+    return expected_avail;
+  }
+  return current_star_count;
+}
+
+export function _handle_lightenstar(conn, player_id, key, data, ctx) {
+  let player = _fetch_player(conn, player_id);
+  const star_id = _safe_int(player.star_id, 0);
+  let star_count = _safe_int(player.star_count, 0);
+  star_count = _reconcile_player_stars(conn, player_id, star_id, star_count);
+  const state = load_feature_state(conn, player_id, "lighten_star", _default_lighten_star_state);
+
+  let add_value_info = [];
+  for (const entry of state.AddValueInfo || []) {
+    if (!entry) continue;
+    if ("FightAttr" in entry) {
+      add_value_info.push(entry);
+    } else if (entry.AddAttrNum) {
+      add_value_info.push({
+        FightAttr: entry.AddAttrEnumId,
+        SlotId: (star_id % 6) + 1,
+        AddValue: entry.AddAttrNum ?? 0,
+      });
+    }
+  }
+
+  if (key === "lightenstar.getlightenstarinfo") {
+    const [changed] = apk_story_fap_engine.sync_protagonist_for_star_id(
+      conn,
+      player_id,
+      star_id,
+      ctx && ctx.HERO_MODELS
+    );
+    const avatar = {};
+    if (changed && ctx && typeof ctx.recalc_player_slots === "function") {
+      const [slots, total_fap] = ctx.recalc_player_slots(conn, player_id);
+      const refreshed = _fetch_player(conn, player_id);
+      avatar.SlotInfo = slots;
+      avatar.FAP = total_fap;
+      avatar.HeadImageId = _safe_int(refreshed.head_image_id, 0);
+    }
+    return ok(
+      {
+        StarId: star_id,
+        StarCount: star_count,
+        AddValueInfo: structuredClone(add_value_info),
+      },
+      Object.keys(avatar).length > 0 ? avatar : null
+    );
+  }
+
+  if (key === "lightenstar.lightenstar" || key === "lightenstar.lightenstarforonekey") {
+    const stars = _get_stars_config();
+    const is_one_key = key === "lightenstar.lightenstarforonekey";
+    const max_steps = is_one_key ? 10 : 1;
+    const stop_milestones = apk_story_fap_engine.get_attrtree_milestone_stop_ids();
+
+    const lv = _safe_int(player.lv, 1);
+    let cur_id = star_id;
+    let cur_stars = star_count;
+    let upgraded = 0;
+    const av_total = {};
+
+    for (let step = 0; step < max_steps; step++) {
+      const next_index = cur_id + 1;
+      const next_cfg = next_index >= 0 && next_index < stars.length ? stars[next_index] : null;
+      if (!Array.isArray(next_cfg) || next_cfg.length !== 4) {
+        if (upgraded === 0) {
+          return err("Đã đạt cấp sao tối đa");
+        }
+        break;
+      }
+      const [need_lv, need_star, need_gold, attrs] = next_cfg;
+      if (lv < need_lv) {
+        if (upgraded === 0) {
+          return err("Không đủ cấp độ");
+        }
+        break;
+      }
+      if (cur_stars < need_star) {
+        if (upgraded === 0) {
+          return err("Không đủ điểm sao");
+        }
+        break;
+      }
+      if (need_gold > 0) {
+        const [paid, av_gold] = spend_currency(conn, player_id, "gold", need_gold);
+        if (!paid) {
+          if (upgraded === 0) {
+            return err("Không đủ Bạc");
+          }
+          break;
+        }
+        Object.assign(av_total, av_gold || {});
+      }
+
+      cur_stars -= need_star;
+      cur_id += 1;
+      const combined = new Map();
+      for (const entry of add_value_info) {
+        const sId = _safe_int(entry.SlotId, 0);
+        const fAttr = _safe_int(entry.FightAttr, 0);
+        const k = `${sId}:${fAttr}`;
+        const prev = combined.get(k);
+        const val = _safe_int(entry.AddValue, 0);
+        if (prev) {
+          prev.AddValue += val;
+        } else {
+          combined.set(k, { SlotId: sId, FightAttr: fAttr, AddValue: val });
+        }
+      }
+      for (const [attr_id, value] of attrs) {
+        const sId = (cur_id % 6) + 1;
+        const fAttr = _safe_int(attr_id, 0);
+        const k = `${sId}:${fAttr}`;
+        const prev = combined.get(k);
+        const val = _safe_int(value, 0);
+        if (prev) {
+          prev.AddValue += val;
+        } else {
+          combined.set(k, { SlotId: sId, FightAttr: fAttr, AddValue: val });
+        }
+      }
+      add_value_info = Array.from(combined.values()).sort(
+        (a, b) => a.SlotId - b.SlotId || a.FightAttr - b.FightAttr
+      );
+      upgraded += 1;
+      if (is_one_key) {
+        const hitStop =
+          stop_milestones instanceof Set
+            ? stop_milestones.has(cur_id)
+            : Array.isArray(stop_milestones) && stop_milestones.includes(cur_id);
+        if (hitStop) {
+          break;
+        }
+      }
+    }
+
+    conn.execute("UPDATE players SET star_id = ?, star_count = ? WHERE player_id = ?", [
+      cur_id,
+      cur_stars,
+      player_id,
+    ]);
+    state.AddValueInfo = add_value_info;
+    save_feature_state(conn, player_id, "lighten_star", state);
+    const [proto_changed] = apk_story_fap_engine.sync_protagonist_for_star_id(
+      conn,
+      player_id,
+      cur_id,
+      ctx && ctx.HERO_MODELS
+    );
+
+    const recalc_fn = ctx && ctx.recalc_player_slots;
+    let slots = null;
+    let total_fap = null;
+    if (typeof recalc_fn === "function") {
+      [slots, total_fap] = recalc_fn(conn, player_id);
+    } else if (ctx && typeof ctx.build_slot_info === "function") {
+      [slots, total_fap] = apk_story_fap_engine.recalc_player_slots_apk(
+        conn,
+        player_id,
+        ctx.HERO_MODELS || {},
+        ctx.EQUIP_MODELS || {},
+        ctx.build_slot_info
+      );
+    }
+
+    player = _fetch_player(conn, player_id);
+    av_total.StarId = cur_id;
+    av_total.StarCount = cur_stars;
+    av_total.HeadImageId = _safe_int(player.head_image_id, 0);
+    av_total.FAP = _safe_int(total_fap !== null && total_fap !== undefined ? total_fap : player.fap, 0);
+    if (Array.isArray(slots) && slots.length > 0) {
+      av_total.SlotInfo = slots;
+    }
+
+    if (proto_changed) {
+      const hero_cols = [
+        "id",
+        "hero_model_id",
+        "lv",
+        "step",
+        "lianti_lv",
+        "warfare_color_lv",
+        "hp",
+        "ap",
+        "def",
+        "skills_json",
+      ];
+      const hero_rows = conn
+        .execute(
+          "SELECT id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json FROM player_heroes WHERE player_id = ?",
+          [player_id]
+        )
+        .fetchall();
+      const proto_ids = apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS;
+      const proto_heroes = [];
+      for (const raw of hero_rows || []) {
+        let hr;
+        if (Array.isArray(raw)) {
+          hr = {};
+          for (let i = 0; i < hero_cols.length; i++) {
+            hr[hero_cols[i]] = raw[i];
+          }
+        } else {
+          hr = { ...raw };
+        }
+        const hmid = _safe_int(hr.hero_model_id, 0);
+        const isProto =
+          proto_ids instanceof Set
+            ? proto_ids.has(hmid)
+            : Array.isArray(proto_ids) && proto_ids.includes(hmid);
+        if (!isProto) {
+          continue;
+        }
+        let skills = null;
+        if (hr.skills_json) {
+          try {
+            skills = JSON.parse(hr.skills_json);
+          } catch (_e) {
+            skills = null;
+          }
+        }
+        if (!skills || (Array.isArray(skills) && skills.length === 0)) {
+          skills = [{ id: hmid * 10 + 1, level: 1 }];
+        }
+        proto_heroes.push({
+          Id: hr.id,
+          HeroModelId: hmid,
+          Lv: _safe_int(hr.lv, 1),
+          Step: _safe_int(hr.step, 0),
+          LiantiLv: _safe_int(hr.lianti_lv, 0),
+          WarfareColorLv: _safe_int(hr.warfare_color_lv, 0),
+          HP: _safe_int(hr.hp, 0),
+          AP: _safe_int(hr.ap, 0),
+          DEF: _safe_int(hr.def, 0),
+          skills,
+        });
+      }
+      if (proto_heroes.length > 0) {
+        av_total.HeroInfo = proto_heroes;
+      }
+    }
+
+    return ok(
+      {
+        StarId: cur_id,
+        StarCount: cur_stars,
+        AddValueInfo: structuredClone(add_value_info),
+      },
+      av_total
+    );
+  }
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// 4. Glory / ShrineScene (glory.*)
+// ---------------------------------------------------------------------------
+
+let _GLORY_TYPE_CONFIG_CACHE = null;
+let _GLORY_LV_RELATION_CACHE = null;
+
+export function _get_glory_configs() {
+  if (_GLORY_TYPE_CONFIG_CACHE === null) {
+    const raw_types = apk_config_engine._load_items("GloryTypeModel.json");
+    const rows = _isPlainObject(raw_types) ? Object.values(raw_types) : raw_types;
+    const tmap = {};
+    for (const row of rows || []) {
+      if (_isPlainObject(row)) {
+        const tid = _safe_int(row.ID, 0);
+        if (tid > 0) {
+          tmap[tid] = {
+            enum_id: _safe_int(row.addAttrEnumID, 432),
+            add_value: _safe_int(row.addValue, 100),
+          };
+        }
+      }
+    }
+    _GLORY_TYPE_CONFIG_CACHE =
+      Object.keys(tmap).length > 0
+        ? tmap
+        : {
+            1: { enum_id: 432, add_value: 100 },
+            2: { enum_id: 431, add_value: 15 },
+            3: { enum_id: 433, add_value: 5 },
+          };
+  }
+  if (_GLORY_LV_RELATION_CACHE === null) {
+    const raw_lvs = apk_config_engine._load_items("GloryLvRelation.json");
+    const rows = _isPlainObject(raw_lvs) ? Object.values(raw_lvs) : raw_lvs;
+    const lmap = {};
+    for (const row of rows || []) {
+      if (_isPlainObject(row)) {
+        const lv = _safe_int(row.LV, -1);
+        if (lv >= 0) {
+          lmap[lv] = {
+            exp_total: _safe_int(row.EXPTotal, 0),
+            min_odds: _safe_int(row.upOddsMin, 0),
+            max_odds: _safe_int(row.upOddsMax, 0),
+          };
+        }
+      }
+    }
+    _GLORY_LV_RELATION_CACHE =
+      Object.keys(lmap).length > 0
+        ? lmap
+        : { 0: { exp_total: 0, min_odds: 3200, max_odds: 4800 } };
+  }
+  return [_GLORY_TYPE_CONFIG_CACHE, _GLORY_LV_RELATION_CACHE];
+}
+
+export function _default_glory_state() {
+  return {
+    GloryInfo: [
+      { TypeId: 1, Lv: 0, EXP: 0, CritOdds: 0 },
+      { TypeId: 2, Lv: 0, EXP: 0, CritOdds: 0 },
+      { TypeId: 3, Lv: 0, EXP: 0, CritOdds: 0 },
+    ],
+    AddAttrInfo: [
+      { AddAttrEnumId: 432, AddAttrNum: 0 }, // HP (TypeId=1)
+      { AddAttrEnumId: 431, AddAttrNum: 0 }, // ATK (TypeId=2)
+      { AddAttrEnumId: 433, AddAttrNum: 0 }, // DEF (TypeId=3)
+    ],
+    ExtraSTA: 0,
+  };
+}
+
+export function _glory_crit_odds(lv, exp, lv_map) {
+  const keys = Object.keys(lv_map || {}).map(Number);
+  const max_lv = keys.length > 0 ? Math.max(...keys) : 200;
+  if (lv >= max_lv || !(lv + 1 in lv_map)) {
+    return 0;
+  }
+  const cur_base = (lv_map[lv] && lv_map[lv].exp_total) || 0;
+  const next_base = lv_map[lv + 1].exp_total;
+  const need = Math.max(1, next_base - cur_base);
+  const surplus = Math.max(0, exp - cur_base);
+  const ratio = Math.min(1.0, surplus / need);
+  const min_odds = lv_map[lv].min_odds;
+  const max_odds = lv_map[lv].max_odds;
+  return Math.round(min_odds + (max_odds - min_odds) * ratio);
+}
+
+export function _normalize_glory_state(state) {
+  const [, lv_map] = _get_glory_configs();
+  const keys = Object.keys(lv_map || {}).map(Number);
+  const max_lv = keys.length > 0 ? Math.max(...keys) : 200;
+  const by_id = {};
+  for (const entry of state.GloryInfo || []) {
+    if (!_isPlainObject(entry)) {
+      continue;
+    }
+    const tid = _safe_int(entry.TypeId, 0);
+    if ((tid === 1 || tid === 2 || tid === 3) && !(tid in by_id)) {
+      const lv = Math.max(0, Math.min(max_lv, _safe_int(entry.Lv, 0)));
+      const base_exp = (lv_map[lv] && lv_map[lv].exp_total) || 0;
+      const next_exp = (lv_map[lv + 1] && lv_map[lv + 1].exp_total) ?? base_exp;
+      const raw_exp = _safe_int(entry.EXP, 0);
+      let exp = Math.max(raw_exp, base_exp);
+      if (lv < max_lv && next_exp > base_exp && exp >= next_exp) {
+        exp = base_exp;
+      }
+      by_id[tid] = {
+        TypeId: tid,
+        Lv: lv,
+        EXP: exp,
+        CritOdds: _glory_crit_odds(lv, exp, lv_map),
+      };
+    }
+  }
+  for (const tid of [1, 2, 3]) {
+    if (!(tid in by_id)) {
+      by_id[tid] = {
+        TypeId: tid,
+        Lv: 0,
+        EXP: 0,
+        CritOdds: _glory_crit_odds(0, 0, lv_map),
+      };
+    }
+  }
+  state.GloryInfo = [by_id[1], by_id[2], by_id[3]];
+  _recompute_glory_attrs(state);
+  return state;
+}
+
+export function _recompute_glory_attrs(state) {
+  const [type_map] = _get_glory_configs();
+  const lv_by_type = {};
+  for (const item of state.GloryInfo || []) {
+    if (_isPlainObject(item)) {
+      lv_by_type[_safe_int(item.TypeId, 0)] = _safe_int(item.Lv, 0);
+    }
+  }
+  const hp_add = (lv_by_type[1] || 0) * type_map[1].add_value;
+  const ap_add = (lv_by_type[2] || 0) * type_map[2].add_value;
+  const def_add = (lv_by_type[3] || 0) * type_map[3].add_value;
+  const total_lv = (lv_by_type[1] || 0) + (lv_by_type[2] || 0) + (lv_by_type[3] || 0);
+  // Must preserve [432=HP, 431=ATK, 433=DEF] order expected by ShrineScene:updateLayer()
+  state.AddAttrInfo = [
+    { AddAttrEnumId: 432, AddAttrNum: hp_add },
+    { AddAttrEnumId: 431, AddAttrNum: ap_add },
+    { AddAttrEnumId: 433, AddAttrNum: def_add },
+  ];
+  state.ExtraSTA = Math.floor(total_lv / 10);
+}
+
+export function _glory_item_exp(goods_model_id) {
+  if (goods_model_id > 0) {
+    const gm = apk_config_engine._load_items("GoodsModel.json");
+    const row = _isPlainObject(gm) ? gm[goods_model_id] || gm[String(goods_model_id)] : null;
+    if (_isPlainObject(row)) {
+      const out = _safe_int(row.outputNum, 0);
+      if (out > 0) {
+        return out;
+      }
+    }
+  }
+  return 100;
+}
+
+export function _handle_glory(conn, player_id, key, data, ctx) {
+  const raw = load_feature_state(conn, player_id, "glory", _default_glory_state);
+  const state = _normalize_glory_state(raw);
+
+  if (key === "glory.getglorydata") {
+    save_feature_state(conn, player_id, "glory", state);
+    return ok(structuredClone(state));
+  }
+
+  if (key === "glory.glorylvup" || key === "glory.glorylvupforonekey") {
+    const [type_map, lv_map] = _get_glory_configs();
+    const keys = Object.keys(lv_map || {}).map(Number);
+    const max_lv = keys.length > 0 ? Math.max(...keys) : 200;
+    let type_id = _safe_int(_arg(data, 0), 2);
+    if (type_id !== 1 && type_id !== 2 && type_id !== 3) {
+      type_id = 2;
+    }
+    const target = state.GloryInfo.find((e) => _safe_int(e.TypeId) === type_id);
+    const old_lv = _safe_int(target.Lv, 0);
+
+    const goods_model_id = _safe_int(_arg(data, 1), 0);
+    const item_guid = String(_arg(data, 2, "") || "");
+    const avatar = {};
+
+    let exp_gain;
+    if (key === "glory.glorylvup") {
+      exp_gain = _glory_item_exp(goods_model_id);
+      if (item_guid || goods_model_id > 0) {
+        const cur = conn.cursor();
+        let row;
+        if (item_guid) {
+          row = cur
+            .execute("SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND id = ?", [
+              player_id,
+              item_guid,
+            ])
+            .fetchone();
+        } else {
+          row = cur
+            .execute(
+              "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? AND num > 0",
+              [player_id, goods_model_id]
+            )
+            .fetchone();
+        }
+        if (row != null && !temp_unlimited_config.is_unlimited()) {
+          const rowId = Array.isArray(row) ? row[0] : row.id;
+          const rowGmid = Array.isArray(row) ? row[1] : row.goods_model_id;
+          const rowNum = Array.isArray(row) ? row[2] : row.num;
+          const cur_num = _safe_int(rowNum, 0);
+          const gmid = _safe_int(rowGmid, goods_model_id);
+          if (cur_num <= 0) {
+            return err("Không đủ Đá Vinh Dự");
+          }
+          const new_num = cur_num - 1;
+          cur.execute("UPDATE player_goods SET num = ? WHERE id = ?", [new_num, rowId]);
+          if (!avatar.GoodsInfo) {
+            avatar.GoodsInfo = {};
+          }
+          avatar.GoodsInfo[String(gmid)] = [{ Id: rowId, GoodsModelId: gmid, Num: new_num }];
+        }
+      }
+    } else {
+      const cur_base = (lv_map[old_lv] && lv_map[old_lv].exp_total) || 0;
+      const next_base = (lv_map[old_lv + 1] && lv_map[old_lv + 1].exp_total) ?? cur_base + 100;
+      const needed = Math.max(100, next_base - Math.max(_safe_int(target.EXP, 0), cur_base));
+      exp_gain = needed;
+    }
+
+    const base_cur_exp = (lv_map[old_lv] && lv_map[old_lv].exp_total) || 0;
+    let new_exp = Math.max(_safe_int(target.EXP, 0), base_cur_exp) + exp_gain;
+    let new_lv = old_lv;
+    while (new_lv < max_lv && new_lv + 1 in lv_map && new_exp >= lv_map[new_lv + 1].exp_total) {
+      new_lv += 1;
+    }
+    if (new_lv >= max_lv) {
+      new_lv = max_lv;
+      new_exp = (lv_map[max_lv] && lv_map[max_lv].exp_total) ?? new_exp;
+    }
+
+    target.Lv = new_lv;
+    target.EXP = new_exp;
+    target.CritOdds = _glory_crit_odds(new_lv, new_exp, lv_map);
+
+    _recompute_glory_attrs(state);
+    save_feature_state(conn, player_id, "glory", state);
+
+    const attr_enum_id = type_map[type_id].enum_id;
+    const new_attr_num = new_lv * type_map[type_id].add_value;
+    const changed_attrs =
+      new_lv > old_lv ? [{ AddAttrEnumId: attr_enum_id, AddAttrNum: new_attr_num }] : [];
+
+    return ok(
+      {
+        TypeId: target.TypeId,
+        Lv: target.Lv,
+        EXP: target.EXP,
+        CritOdds: target.CritOdds,
+        ExtraSTA: state.ExtraSTA,
+        AddAttrInfo: changed_attrs,
+        GloryInfo: structuredClone(state.GloryInfo),
+      },
+      avatar
+    );
+  }
+
+  return null;
+}

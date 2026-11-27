@@ -1,0 +1,834 @@
+import { nowTs, uuid4, getR25Config, loadCfg } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import {
+    load_feature_state,
+    save_feature_state,
+    spend_currency,
+    grant_reward_list,
+    ok,
+    err,
+    R25_CONFIG,
+    SHOP_GOODS,
+    SHOP_GIFTS,
+    mystery_stock,
+} from "./rpc_common.js";
+import * as rpc_pvp_social from "./rpc_pvp_social.js";
+
+const emptyObject = () => ({});
+const ascending = (a, b) => a - b;
+
+function isRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function get(record, key, fallback) {
+    return Object.hasOwn(record, key) ? record[key] : fallback;
+}
+
+function parseIntegerString(value) {
+    const trimmed = value.trim();
+    if (!/^[+-]?\d(?:_?\d)*$/.test(trimmed)) return NaN;
+    return Number(trimmed.replaceAll("_", ""));
+}
+
+function integer(value, fallback = 0) {
+    let result = NaN;
+    if (typeof value === "number") result = Math.trunc(value);
+    if (typeof value === "string") result = parseIntegerString(value);
+    if (typeof value === "boolean") result = Number(value);
+    if (!Number.isFinite(result)) return fallback;
+    return result;
+}
+
+export function _get_player_level(conn, player_id) {
+    const row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone();
+    return row?.lv == null ? 1 : integer(row.lv);
+}
+
+export function _round32g_arg(data, index, defaultValue = 0) {
+    return index < (data?.length ?? 0) ? data[index] : defaultValue;
+}
+
+export function _round32g_int(value, defaultValue = 0) {
+    if (Number.isInteger(value)) return value;
+    if (typeof value !== "string") return defaultValue;
+    const result = parseIntegerString(value);
+    return Number.isFinite(result) ? result : defaultValue;
+}
+
+export function _round32g_state(conn, player_id, feature, factory) {
+    let state = load_feature_state(conn, player_id, feature, () => null);
+    if (state == null) {
+        state = factory();
+        save_feature_state(conn, player_id, feature, state);
+    }
+    return state;
+}
+
+export function _round32g_reward(gold = 2000, goods = 1, model = 16050001, resource_type = 1605) {
+    return {
+        PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: gold, Count: gold }],
+        Goods: [{
+            ResourceTypeSub: resource_type,
+            ModelId: model,
+            GoodsModelId: model,
+            Num: goods,
+            Count: goods,
+        }],
+    };
+}
+
+export function _round32g_claim(conn, player_id, ctx, feature, state, value, rewards, avatar = null) {
+    const received = rewards.length > 0 ? grant_reward_list(conn, player_id, rewards, ctx) : {};
+    const goods = { ...avatar?.GoodsInfo, ...received?.GoodsInfo };
+    const resultAvatar = { ...avatar, ...received };
+    if (Object.keys(goods).length > 0) resultAvatar.GoodsInfo = goods;
+    save_feature_state(conn, player_id, feature, state);
+    return ok({ ...value, BaseGetGameResourceList: rewards }, resultAvatar);
+}
+
+const fighterStats = (
+    "HIT DOD CRI TEN BLO BOG CRId TEND DAM CP BCP CPR BCPR DAMADD DAMCUT " +
+    "DAMADDR DAMCUTR RADAMADDR RADAMCUTR RBDAMADDR RBDAMCUTR RCDAMADDR RCDAMCUTR"
+).split(" ");
+
+export function _round32g_fight_info(
+    conn, player_id, ctx, enemy_model = 12010001, enemy_hp = 3000,
+    pvp = false, boss = false, mode = "default", stage_id = 1,
+) {
+    if (isRecord(enemy_model)) {
+        ({
+            enemy_model = 12010001, enemy_hp = 3000, pvp = false,
+            boss = false, mode = "default", stage_id = 1,
+        } = enemy_model);
+    }
+
+    const models = ctx?.HERO_MODELS ?? {};
+    function fighter(modelId, hp, ap, defense, speed, slotId, level, isEnemy = false,
+        step = 0, rebornStep = 0, prop = {}) {
+        const model = models[modelId] ?? {};
+        const isBoss = boss && isEnemy;
+        const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
+        return {
+            ...stats,
+            HIT: _round32g_int(prop.HIT, 10000),
+            CRI: _round32g_int(prop.CRI, 500),
+            CRId: _round32g_int(get(prop, "CRId", prop.CRID)),
+            HeroModelId: modelId,
+            NpcName: isEnemy ? String(model.name || "") : "",
+            NAId: integer(model.NAID || 1001129),
+            RAId: integer(model.RAID || 1002129),
+            LargePic: model.largePic || "hero_beikongzhidecunminnan",
+            Quality: integer(model.quality || 6),
+            RaceId: integer(model.raceID || 1),
+            Lv: level,
+            HP: hp,
+            MaxHP: hp,
+            TotalHp: hp,
+            AP: ap,
+            DEF: defense,
+            FSP: speed,
+            SlotId: slotId,
+            RP: _round32g_int(prop.RP, 50),
+            BuffList: [],
+            Step: step,
+            RebornStep: rebornStep,
+            IsBoss: isBoss,
+            BodyTypeR: isBoss ? 14000 : 10000,
+        };
+    }
+
+    const buildSlots = ctx?.build_slot_info;
+    const slots = (typeof buildSlots === "function" ? buildSlots(conn, player_id) : null) ?? [];
+    const heroById = new Map();
+    try {
+        const rows = conn.execute("SELECT * FROM player_heroes WHERE player_id = ?", [player_id]).fetchall();
+        for (const row of rows) heroById.set(row.id, row);
+    } catch {
+        // Slot data supplies the fallback when hero rows are unavailable.
+    }
+
+    const slotProps = load_feature_state(conn, player_id, "slot_props", emptyObject);
+    const slotForm = load_feature_state(conn, player_id, "slot_formation", () =>
+        Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`Formation${index + 1}`, index + 1])));
+    const slotToPos = new Map();
+    if (isRecord(slotForm)) {
+        for (let pos = 1; pos <= 6; pos += 1) {
+            const slotId = _round32g_int(slotForm[`Formation${pos}`], pos);
+            if (slotId >= 1 && slotId <= 6 && !slotToPos.has(slotId)) slotToPos.set(slotId, pos);
+        }
+    }
+
+    const heroes = Array.from({ length: 12 }, emptyObject);
+    for (const slot of slots) {
+        const index = _round32g_int(slot.SlotId);
+        const modelId = _round32g_int(slot.HeroModelId || slot.ModelId);
+        if (index < 1 || index > 6 || modelId <= 0) continue;
+        const row = heroById.get(slot.HeroId);
+        const hasRow = row != null && Object.keys(row).length > 0;
+        const override = isRecord(slotProps) ? slotProps[index] : null;
+        const prop = { ...slot.Property, ...(isRecord(override) ? override : {}) };
+        const pos = slotToPos.get(index) ?? index;
+        heroes[pos - 1] = fighter(
+            modelId, Math.max(1, _round32g_int(prop.HP, 5000)),
+            Math.max(1, _round32g_int(prop.AP, 1200)),
+            _round32g_int(prop.DEF, 300), _round32g_int(prop.FSP, 500), pos,
+            _round32g_int(hasRow ? row.lv : slot.Lv, 35), false,
+            _round32g_int(hasRow ? row.step : slot.Step),
+            _round32g_int(hasRow ? row.reborn_step : 0), prop,
+        );
+    }
+    if (!heroes.slice(0, 6).some((hero) => Object.keys(hero).length > 0)) {
+        heroes[0] = fighter(12011005, 5000, 1200, 300, 500, 1, 35);
+    }
+
+    const leadLv = boss ? 35 : 30;
+    let enemyWave;
+    if (enemy_model === 12010001 || mode !== "default") {
+        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(
+            mode, stage_id, models, leadLv, boss ? 1 : 4, boss, 0,
+            boss && enemy_hp !== 3000 ? enemy_hp : 0,
+        );
+    } else if (boss) {
+        enemyWave = [fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true)];
+    } else {
+        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(mode, stage_id, models, leadLv, 4, false);
+        if (enemyWave.length > 0) {
+            enemyWave[0] = fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true);
+        }
+    }
+
+    enemyWave.slice(0, 6).forEach((enemy, index) => {
+        enemy.SlotId = 7 + index;
+        heroes[6 + index] = enemy;
+    });
+    const enemyFsp = enemyWave.reduce((sum, enemy) => sum + (enemy.FSP ?? 0), 0);
+    const enemyFap = enemyWave.reduce((sum, enemy) =>
+        sum + Math.trunc((enemy.HP ?? 0) + (enemy.AP ?? 0) * 10 + (enemy.DEF ?? 0) * 10), 0);
+
+    return {
+        FightResult: 1,
+        Star: 3,
+        EnemyList: enemyWave,
+        FightObjs: [{
+            Heros: heroes,
+            TeamData: [
+                {
+                    Fsp: heroes.slice(0, 6).reduce((sum, hero) => sum + (hero.FSP ?? 0), 0),
+                    Fap: slots.reduce((sum, slot) => sum + (slot.FAP ?? 0), 0) || 2469,
+                },
+                { Fsp: enemyFsp, Fap: enemyFap },
+            ],
+            RandNum: 12345,
+            IsPVP: pvp,
+            Pets: [],
+        }],
+    };
+}
+
+function adventureRewards(flatRewards) {
+    const groups = apk_full_parity_engine.flat_list_to_grant_groups(flatRewards);
+    return groups.length > 0 ? groups : [_round32g_reward()];
+}
+
+export function _round32g_elite(conn, player_id, method, data, ctx) {
+    const feature = "elite_battle";
+    const state = _round32g_state(conn, player_id, feature, () => ({
+        BattleInfo: { FightCount: 5, BuyCount: 0, ConsumeBuyCount: 0, RefreshCount: 1, CanFightTime: 0 },
+        NodeList: apk_full_parity_engine.get_elite_node_list(),
+    }));
+    const info = state.BattleInfo;
+    if (!state.NodeList?.length) {
+        state.NodeList = apk_full_parity_engine.get_elite_node_list();
+    } else if (state.NodeList.length === 3) {
+        const known = new Set(state.NodeList.map((row) => row.NodeModelId));
+        state.NodeList.push(...apk_full_parity_engine.get_elite_node_list()
+            .filter((row) => !known.has(row.NodeModelId))
+            .map((row) => ({ ...row, Flag: 0, CanDraw: "False" })));
+    }
+    if (temp_unlimited_config.is_unlimited()) {
+        info.FightCount = Math.max(99, _round32g_int(info.FightCount, 99));
+    }
+    if (method === "getbattleinfo") return ok(state);
+
+    const nodeId = _round32g_int(_round32g_arg(data, 0, 11));
+    if (method === "getfightinfo") {
+        return ok({ FightInfo: _round32g_fight_info(conn, player_id, ctx, { mode: "elite", stage_id: nodeId }) });
+    }
+    if (method === "buyfightcount") {
+        info.BuyCount += 1;
+        info.FightCount += 1;
+        save_feature_state(conn, player_id, feature, state);
+        return ok({ BattleInfo: info });
+    }
+
+    const nodes = state.NodeList;
+    const index = nodes.findIndex((row) => row.NodeModelId === nodeId);
+    if (index < 0) return err("Unknown elite node");
+    const node = nodes[index];
+    if (method === "drawfirstreward") {
+        if (node.CanDraw !== "True") return ok({ NodeInfo: node, BaseGetGameResourceList: [] });
+        node.CanDraw = "False";
+        const rewards = adventureRewards(apk_full_parity_engine.resolve_elite_first_reward(nodeId));
+        return _round32g_claim(conn, player_id, ctx, feature, state, { NodeInfo: node }, rewards);
+    }
+
+    if (info.FightCount < 1 || node.Flag === 0) return err("Elite fight unavailable");
+    info.FightCount -= 1;
+    if (node.Flag === 1) {
+        Object.assign(node, { Flag: 2, CanDraw: "True" });
+        if (index + 1 < nodes.length) nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
+    }
+    return _round32g_claim(
+        conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: 0, BossId: 0 },
+        adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId)),
+    );
+}
+
+const configCache = new Map();
+
+export function _round32g_config(name) {
+    if (!configCache.has(name)) {
+        const { items } = loadCfg(`${name}.json`);
+        configCache.set(name, new Map(Object.values(items).map((row) => [integer(row.ID), row])));
+    }
+    return configCache.get(name);
+}
+
+export function _round32g_boss(conn, player_id, method, data, ctx, now) {
+    const feature = "boss_battle";
+    const state = _round32g_state(conn, player_id, feature, () => ({
+        BattleInfo: {
+            BuyCount: 0, AttackNum: 5, RecoverTime: now + 3600,
+            JiFen: 0, NextBoss: { NCount: 5, BossModelId: 12010055 },
+        },
+        BossInfo: {
+            Id: "boss_1", PlayerId: player_id,
+            PlayerName: String(ctx?.player_name || `Player_${player_id}`),
+            BossModelId: 12010050, Name: "Bạch Linh Quái", Lv: 35,
+            CurHP: 50000, TotalHP: 50000, AwayTime: now + 3600,
+            CanHelpTime: 0, DropResource: { TypeId: 1112, ModelId: 0, Num: 2000 },
+        },
+        Drawn: [],
+        ExchangeInfo: [{ Id: 1, CurCount: 1 }],
+    }));
+    const boss = state.BossInfo;
+    const info = state.BattleInfo;
+    switch (method) {
+        case "getbosslist":
+            return ok({ BattleInfo: info, BossList: boss.CurHP > 0 ? [boss] : [] });
+        case "getbossinfo":
+            return ok({ BossInfo: boss, BattleInfo: info });
+        case "jifenranking": {
+            const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
+            return ok([Object.assign(row, { Id: player_id, JiFen: info.JiFen })]);
+        }
+        case "getfightinfo":
+            return ok({
+                FightInfo: _round32g_fight_info(
+                    conn, player_id, ctx, boss.BossModelId, Math.max(1, boss.CurHP), false, true,
+                ),
+            });
+        case "friendhelp":
+            boss.CanHelpTime = now + 3600;
+            save_feature_state(conn, player_id, feature, state);
+            return ok({ CanHelpTime: boss.CanHelpTime });
+        case "buycount":
+            info.BuyCount += 1;
+            info.AttackNum += 1;
+            save_feature_state(conn, player_id, feature, state);
+            return ok({ BuyCount: info.BuyCount, AttackNum: info.AttackNum });
+        case "fight": {
+            if (info.AttackNum < 1 || boss.CurHP < 1) return err("Boss fight unavailable");
+            if (String(_round32g_arg(data, 0, boss.Id)) !== boss.Id) return err("Unknown boss");
+            const damage = Math.min(10000, boss.CurHP);
+            boss.CurHP -= damage;
+            info.AttackNum -= 1;
+            info.JiFen += 100;
+            return _round32g_claim(conn, player_id, ctx, feature, state, {
+                HurtValue: damage, SingleJiFen: 100, BossExist: boss.CurHP ? "True" : "False",
+            }, [_round32g_reward()]);
+        }
+        case "exchangeinfo":
+            return ok(state.ExchangeInfo);
+        case "exchange": {
+            const offer = state.ExchangeInfo[0];
+            if (_round32g_int(_round32g_arg(data, 0)) !== offer.Id) return err("Unknown exchange");
+            const value = { ExchangeInfo: state.ExchangeInfo };
+            if (offer.CurCount < 1) return ok({ ...value, BaseGetGameResourceList: [] });
+            const token = 16050065;
+            const balance = conn.execute(
+                "SELECT num FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+                [player_id, "props", token],
+            ).fetchone();
+            if (balance == null || balance.num < 1) return err("Not enough exchange tokens");
+            const goods = ctx.upsert_player_goods(conn, player_id, "props", token, -1);
+            offer.CurCount -= 1;
+            return _round32g_claim(conn, player_id, ctx, feature, state, value, [_round32g_reward()], {
+                GoodsInfo: { [token]: goods },
+            });
+        }
+    }
+
+    const thresholds = [...new Set(Array.from(
+        _round32g_config("LuckbossValueShopModel").values(), (row) => row.needValue,
+    ))].sort(ascending);
+    const drawn = state.Drawn;
+    if (method === "boxlist") {
+        return ok(thresholds.map((value) => ({
+            NeedValue: value, IsDraw: drawn.includes(value) ? "True" : "False",
+        })));
+    }
+    const requested = _round32g_int(_round32g_arg(data, 0));
+    const claims = thresholds.filter((value) =>
+        value <= info.JiFen && !drawn.includes(value) && (method === "onekeydrawbox" || value === requested));
+    drawn.push(...claims);
+    return _round32g_claim(
+        conn, player_id, ctx, feature, state, {},
+        claims.map(() => _round32g_reward(2000, 1, 16050065)),
+    );
+}
+
+export function _round32g_nightmare_chapter(chapterId) {
+    return {
+        ChapterModelId: chapterId, IfPass: false, StarCount: 0,
+        IfDrawBoxA: false, IfDrawBoxB: false, IfDrawBoxC: false,
+        CanDrawRoadBoxA: 0, CanDrawRoadBoxB: 0, CanDrawRoadBoxC: 0,
+    };
+}
+
+export function _round32g_nightmare_node(nodeId) {
+    return {
+        NodeModelId: nodeId, Flag: 1, FightCount: 0, StarCount: 0,
+        FightTime: 0, ResetFightCount: 0, ResetFightTime: 0,
+    };
+}
+
+export function _round32g_nightmare(conn, player_id, method, data, ctx) {
+    const feature = "nightmare";
+    const state = _round32g_state(conn, player_id, feature, () => ({
+        BattleInfo: { MaxChapterId: 11, MaxNodeId: 1111, HasBoss: "False", BossId: 0 },
+        ChapterList: [_round32g_nightmare_chapter(11)],
+        Nodes: { 1111: _round32g_nightmare_node(1111) },
+        RoadBoxClaims: [],
+    }));
+    const info = state.BattleInfo;
+    const chapters = state.ChapterList;
+    switch (method) {
+        case "getnightmareinfo":
+            return ok({ NightmareInfo: info, BattleInfo: info, ChapterList: chapters });
+        case "allchapterinfo":
+            return ok(chapters);
+        case "ranklist": {
+            const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
+            row.StarCount = chapters.reduce((sum, chapter) => sum + chapter.StarCount, 0);
+            return ok({ RankList: [row] });
+        }
+        case "formation": {
+            const rank = _round32g_int(_round32g_arg(data, 0, 1), 1);
+            if (rank !== 1) return err("Unknown rank");
+            const formation = rpc_pvp_social._build_remote_formation(conn, player_id, player_id, ctx);
+            return ok({ Formation: formation, CombatPet: formation.CombatPet ?? null });
+        }
+        case "getfightinfo": {
+            const stageId = _round32g_int(_round32g_arg(data, 1, _round32g_arg(data, 0, 1111)));
+            return ok({ FightInfo: _round32g_fight_info(conn, player_id, ctx, {
+                mode: "nightmare", stage_id: stageId,
+            }) });
+        }
+    }
+
+    const chapterId = _round32g_int(_round32g_arg(data, 0, 11));
+    const chapter = chapters.find((row) => row.ChapterModelId === chapterId);
+    if (chapter === undefined) return err("Unknown nightmare chapter");
+    const models = _round32g_config("NightmareNodeModel");
+    const chapterModels = _round32g_config("NightmareChapterModel");
+    const model = chapterModels.get(chapterId);
+    const nodes = state.Nodes;
+    const chapterNodes = [...models.keys()]
+        .filter((id) => models.get(id).chapterModelID === chapterId).sort(ascending);
+
+    if (method === "getnodelist") {
+        return ok(chapterNodes.filter((id) => Object.hasOwn(nodes, id)).map((id) => nodes[id]));
+    }
+    if (method === "drawroadbox") {
+        const requested = _round32g_int(_round32g_arg(data, 1));
+        const normal = _round32g_config("BattleChapterModel").get(chapterId);
+        const claim = `${chapterId}:${requested}`;
+        const rewards = [];
+        for (const suffix of "ABC") {
+            const box = model[`roadBox${suffix}ID`] || normal?.[`roadBox${suffix}ID`];
+            const field = `CanDrawRoadBox${suffix}`;
+            if (requested > 0 && box === requested && chapter[field] === 1 && !state.RoadBoxClaims.includes(claim)) {
+                state.RoadBoxClaims.push(claim);
+                chapter[field] = 2;
+                rewards.push(_round32g_reward());
+                break;
+            }
+        }
+        return _round32g_claim(conn, player_id, ctx, feature, state, { Chapter: chapter }, rewards);
+    }
+    if (method === "drawbox" || method === "onekeydrawboxs") {
+        const requested = _round32g_arg(data, 1);
+        const ids = new Set((Array.isArray(requested) ? requested : [requested]).map((id) => _round32g_int(id)));
+        const rewards = [];
+        for (const suffix of "ABC") {
+            const box = model[`box${suffix}ID`] ?? 0;
+            const need = model[`box${suffix}NeedStar`] ?? 0;
+            const field = `IfDrawBox${suffix}`;
+            if (box > 0 && ids.has(box) && chapter.StarCount >= need && !chapter[field]) {
+                chapter[field] = true;
+                rewards.push(...adventureRewards(apk_full_parity_engine.resolve_nightmare_box_reward(box)));
+            }
+        }
+        return _round32g_claim(conn, player_id, ctx, feature, state, { Chapter: chapter }, rewards);
+    }
+
+    const nodeId = _round32g_int(_round32g_arg(data, 1, 1111));
+    const index = chapterNodes.indexOf(nodeId);
+    if (index < 0 || !Object.hasOwn(nodes, nodeId)) return err("Nightmare node unavailable");
+    const node = nodes[nodeId];
+    if (method === "resetcount") {
+        const [success, avatar] = spend_currency(conn, player_id, "diamond", 50);
+        if (!success) return err("Not enough diamonds", avatar);
+        node.FightCount = 0;
+        node.ResetFightCount += 1;
+        save_feature_state(conn, player_id, feature, state);
+        return ok(node, avatar);
+    }
+    if (method === "confight") {
+        const fightCount = Math.max(1, Math.min(10, _round32g_int(_round32g_arg(data, 2, 1), 1)));
+        node.FightCount += fightCount;
+        const rewards = [];
+        for (let fight = 0; fight < fightCount; fight += 1) {
+            rewards.push(...adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)));
+        }
+        return _round32g_claim(
+            conn, player_id, ctx, feature, state, { BossId: 0, IsTriggerTrader: false }, rewards,
+        );
+    }
+
+    node.Flag = 2;
+    node.FightCount += 1;
+    const maxStar = Math.max(1, _round32g_int(models.get(nodeId)?.starCount, 3));
+    const requestedStar = _round32g_int(_round32g_arg(data, 2));
+    const previousStar = _round32g_int(node.StarCount);
+    const earned = Math.min(maxStar, previousStar + 1, requestedStar > 0 ? requestedStar : maxStar);
+    node.StarCount = Math.max(previousStar, earned);
+    chapter.StarCount = chapterNodes.reduce((sum, id) => sum + (nodes[id]?.StarCount ?? 0), 0);
+    chapter.IfPass = chapterNodes.every((id) => nodes[id]?.Flag === 2);
+
+    // NightmareDataCache treats any present BossId, including zero, as a boss.
+    const value = {
+        IsSuccess: "True", TargetCsHp: 0, IsTriggerTrader: false,
+        CurrentChapter: chapter, CurrentNode: node,
+    };
+    if (index + 1 < chapterNodes.length) {
+        const nextId = chapterNodes[index + 1];
+        if (!Object.hasOwn(nodes, nextId)) {
+            nodes[nextId] = _round32g_nightmare_node(nextId);
+            info.MaxNodeId = Math.max(info.MaxNodeId, nextId);
+            value.NextNode = nodes[nextId];
+        }
+    } else if (chapter.IfPass && chapterModels.has(chapterId + 1) && info.MaxChapterId < chapterId + 1) {
+        const nextChapterId = chapterId + 1;
+        const nextIds = [...models.keys()].filter((id) => models.get(id).chapterModelID === nextChapterId);
+        if (nextIds.length > 0) {
+            const nextId = Math.min(...nextIds);
+            const nextChapter = _round32g_nightmare_chapter(nextChapterId);
+            chapters.push(nextChapter);
+            nodes[nextId] = _round32g_nightmare_node(nextId);
+            Object.assign(info, { MaxChapterId: nextChapterId, MaxNodeId: nextId });
+            value.NextChapter = nextChapter;
+        }
+    }
+
+    return _round32g_claim(
+        conn, player_id, ctx, feature, state, value,
+        adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)),
+    );
+}
+
+const eliteMethods = new Set(["getbattleinfo", "getfightinfo", "buyfightcount", "drawfirstreward", "fight"]);
+const bossMethods = new Set([
+    "getbosslist", "getbossinfo", "jifenranking", "getfightinfo", "fight",
+    "friendhelp", "buycount", "boxlist", "drawbox", "onekeydrawbox", "exchangeinfo", "exchange",
+]);
+const nightmareMethods = new Set([
+    "getnightmareinfo", "getnodelist", "getfightinfo", "fight", "drawbox", "drawroadbox",
+    "onekeydrawboxs", "allchapterinfo", "hiautofight", "ranklist", "formation", "resetcount", "confight",
+]);
+
+export function _round32g_handle_adventure(conn, player_id, key, data, ctx) {
+    const separator = key.indexOf(".");
+    if (separator < 0) return null;
+    const namespace = key.slice(0, separator);
+    const method = key.slice(separator + 1);
+    if (namespace === "elitebattle" && eliteMethods.has(method)) {
+        return _round32g_elite(conn, player_id, method, data, ctx);
+    }
+    if (namespace === "bossbattle" && bossMethods.has(method)) {
+        return _round32g_boss(conn, player_id, method, data, ctx, nowTs());
+    }
+    if (namespace === "nightmare" && nightmareMethods.has(method)) {
+        return _round32g_nightmare(conn, player_id, method, data, ctx);
+    }
+    return null;
+}
+
+function handleShop(conn, player_id, key, data, ctx) {
+    const isGift = key.startsWith("shopgift.");
+    const feature = isGift ? "shop_gifts" : "shop_goods";
+    const catalog = isGift
+        ? apk_full_parity_engine.get_shop_vip_gifts_catalog()
+        : apk_full_parity_engine.get_shop_goods_catalog();
+    const defaultStock = catalog.length > 0 ? catalog : (isGift ? SHOP_GIFTS : SHOP_GOODS);
+    const state = load_feature_state(conn, player_id, feature, () => defaultStock.map((row) => ({ ...row })));
+
+    if (key === "shopgoods.getshopgoodsinfo") {
+        const requested = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
+        let ids;
+        try {
+            ids = requested.map(integer);
+        } catch {
+            return err("Invalid goods model ID");
+        }
+        const entries = new Map(defaultStock.map((row) => [integer(row.GoodsModelId), row]));
+        const counts = new Map(state.map((row) => [integer(row.GoodsModelId), integer(get(row, "Num", 0))]));
+        return ok(ids.map((id) => {
+            const entry = entries.get(id);
+            if (entry === undefined) {
+                return { GoodsModelId: id, SellTypeId: 1111, CurrPrice: 20, MaxNum: 99, Num: 0 };
+            }
+            const count = counts.get(id) ?? entry.Num ?? 0;
+            const fallback = _round32g_int(entry.CurrPrice, 20);
+            return {
+                ...entry, Num: count,
+                CurrPrice: apk_full_parity_engine.get_shop_goods_dynamic_price(id, count + 1, fallback),
+            };
+        }));
+    }
+
+    if (!key.includes("buy")) {
+        return ok(temp_unlimited_config.is_unlimited() ? state.map((row) => ({ ...row, MaxNum: -1 })) : state);
+    }
+    if (data.length < 2) return err("Thiếu tham số mua hàng");
+    const modelId = integer(data[0], 0);
+    const count = integer(data[1], 0);
+    if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
+
+    const row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
+    if (row === undefined) return err("Không tìm thấy vật phẩm trong cửa hàng");
+    const maxNum = integer(get(row, "MaxNum", -1));
+    const currentNum = integer(get(row, "Num", 0));
+    if (!temp_unlimited_config.is_unlimited() && maxNum !== -1 && currentNum + count > maxNum) {
+        return err("Đã đạt giới hạn mua");
+    }
+
+    const fallback = integer(get(row, "InitPrice", get(row, "CurrPrice", 0)));
+    const price = isGift
+        ? integer(get(row, "CurrPrice", fallback))
+        : apk_full_parity_engine.get_shop_goods_dynamic_price(modelId, currentNum + 1, fallback);
+    row.CurrPrice = price;
+    const [success, avatar] = spend_currency(conn, player_id, "diamond", price * count);
+    if (!success) return err("Kim cương không đủ", avatar);
+
+    row.Num = currentNum + count;
+    save_feature_state(conn, player_id, feature, state);
+    const updateGoods = ctx.upsert_player_goods;
+    const updated = updateGoods ? updateGoods(conn, player_id, "props", modelId, count) : [];
+    const resultAvatar = avatar ?? {};
+    resultAvatar.GoodsInfo = { [modelId]: updated };
+    const value = isGift
+        ? { BuyGiftRecord: { GoodsModelId: modelId } }
+        : { GoodsModelId: modelId, Num: row.Num, CurrPrice: price };
+    return ok(value, resultAvatar);
+}
+
+function handleGoodsUse(conn, player_id, data, ctx) {
+    if (data.length < 3) return err("Thiếu tham số sử dụng vật phẩm");
+    const entityId = String(data[0]);
+    const modelId = integer(data[1], 0);
+    const count = integer(data[2], 0);
+    if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
+
+    const row = conn.execute(
+        "SELECT num FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
+        [player_id, entityId, modelId],
+    ).fetchone();
+    if (row == null || integer(row.num) < count) return err("Số lượng vật phẩm không đủ");
+
+    const updateGoods = ctx.upsert_player_goods;
+    const updated = updateGoods ? updateGoods(conn, player_id, "props", modelId, -count) : null;
+    const reward = apk_config_engine.resolve_goods_use_rewards(modelId, count);
+    const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+    avatar.GoodsInfo = { [modelId]: updated ?? [] };
+    return ok({ BaseGetGameResourceList: [reward] }, avatar);
+}
+
+function handleMysteryShop(conn, player_id, key, data, ctx) {
+    const tier = key.includes("senior") ? "senior" : (key.includes("svip") ? "svip" : "normal");
+    const level = _get_player_level(conn, player_id);
+    const now = nowTs();
+    const feature = `mystery_${tier}`;
+    const state = load_feature_state(conn, player_id, feature, () => ({
+        FreeCount: tier === "svip" ? 0 : 1,
+        GoldCount: 0,
+        RefreshMysteryShopMaxNum: 8,
+        LastFreshDate: now + 7200,
+        Revision: 0,
+        MysteryShopGoodsList: mystery_stock(tier, level, 0),
+    }));
+    if (temp_unlimited_config.is_unlimited()) {
+        state.FreeCount = Math.max(999, integer(get(state, "FreeCount", 999)));
+    }
+    if (key.includes("getinfo")) return ok(state);
+
+    if (key.includes("refreshtgoodslist")) {
+        const payment = data.length > 0 ? integer(data[0], 1) : 1;
+        const revision = integer(get(state, "Revision", 0));
+        let avatar = null;
+        if (payment === 1) {
+            const free = integer(get(state, "FreeCount", 0));
+            if (free <= 0) return err("Hết lượt làm mới miễn phí");
+            state.FreeCount = free - 1;
+        } else if (payment === 2) {
+            const updateGoods = ctx.upsert_player_goods;
+            if (updateGoods) updateGoods(conn, player_id, "props", 16050010, -1);
+        } else if (payment === 3) {
+            const cost = tier === "senior" ? 100 : 20;
+            const [success, spentAvatar] = spend_currency(conn, player_id, "diamond", cost);
+            if (!success) return err("Kim cương không đủ", spentAvatar);
+            avatar = spentAvatar;
+        }
+        state.Revision = revision + 1;
+        state.MysteryShopGoodsList = mystery_stock(tier, level, state.Revision);
+        save_feature_state(conn, player_id, feature, state);
+        return ok(state, avatar);
+    }
+
+    if (key.includes("buygoods")) {
+        if (data.length === 0) return err("Thiếu ID vật phẩm mua");
+        const id = integer(data[0], -1);
+        const goodsList = state.MysteryShopGoodsList ?? [];
+        const item = goodsList.find((row) => integer(get(row, "Id", -1)) === id);
+        if (item === undefined) return err("Không tìm thấy vật phẩm");
+
+        const sellType = integer(get(item, "BuyResourceTypeSub", get(item, "SellTypeId", 1111)));
+        const currency = { 1111: "diamond", 1116: "hero_coin", 1112: "gold" }[sellType] ?? "diamond";
+        const price = integer(get(item, "BuyNum", get(item, "CurrPrice", 0)));
+        const [success, spentAvatar] = spend_currency(conn, player_id, currency, price);
+        if (!success) return err("Tiền tệ không đủ", spentAvatar);
+
+        item.BuyCount = integer(get(item, "BuyCount", 0)) + 1;
+        item.IsSell = item.BuyCount >= (tier === "svip" ? 5 : 1) ? 1 : 0;
+        const modelId = _round32g_int(get(item, "GoodsModelId", get(item, "ModelId", 0)));
+        const count = _round32g_int(get(item, "Num", get(item, "Count", 1)), 1);
+        const reward = {
+            Goods: [{
+                ResourceTypeSub: _round32g_int(item.ResourceTypeSub, 1605),
+                GoodsModelId: modelId, ModelId: modelId, Num: count, Count: count,
+            }],
+        };
+        const avatar = grant_reward_list(conn, player_id, [reward], ctx);
+        save_feature_state(conn, player_id, feature, state);
+        return ok({ MysteryShopGoodsList: goodsList, BaseGetGameResourceList: [reward] }, avatar);
+    }
+    return null;
+}
+
+function drawExploreDailyReward(conn, player_id, data, ctx) {
+    const milestone = _round32g_int(_round32g_arg(data, 0, 50), 50);
+    const state = load_feature_state(conn, player_id, "explore", emptyObject);
+    const defaults = {
+        RemainNum: 10, MaxNum: 10, ResetNum: 0, MaxResetNum: 5,
+        DailyNum: 0, DrawnNums: "", RecoverTime: 0, DropTextId: 1, RewardModelId: 1,
+    };
+    for (const [field, value] of Object.entries(defaults)) {
+        if (!Object.hasOwn(state, field)) state[field] = value;
+    }
+
+    const drawn = Array.isArray(state.DrawnNums) ? state.DrawnNums : String(state.DrawnNums).split(",");
+    const values = new Set(drawn.map((value) => _round32g_int(value, -1)));
+    if (![50, 75, 100].includes(milestone) || values.has(milestone)) return err("Reward unavailable");
+
+    let rewards = apk_full_parity_engine.resolve_explore_milestone_reward(milestone);
+    if (rewards.length === 0) {
+        rewards = [
+            { ResourceTypeSub: 1112, Num: 20000 },
+            { ResourceTypeSub: 1605, GoodsModelId: 16050090, ModelId: 16050090, Num: 20, Count: 20 },
+        ];
+    }
+    values.add(milestone);
+    state.DrawnNums = [...values].filter((value) => value >= 0).sort(ascending).join(",");
+    const groups = apk_full_parity_engine.flat_list_to_grant_groups(rewards);
+    const avatar = grant_reward_list(conn, player_id, groups, ctx);
+    save_feature_state(conn, player_id, "explore", state);
+    return ok({
+        ...state,
+        PlayerName: ctx.player_name || ctx.PlayerName || state.PlayerName || `Player_${player_id}`,
+        BaseGetGameResourceList: groups,
+    }, avatar);
+}
+
+const refineMethods = new Map([
+    ["hero.herorefine", "perform_hero_refine"],
+    ["equip.equiprefine", "perform_equip_refine"],
+    ["treasure.treasurerefine", "perform_treasure_refine"],
+    ["hero.herorebirth", "perform_hero_rebirth"],
+    ["equip.equiprebirth", "perform_equip_rebirth"],
+    ["treasure.treasurerebirth", "perform_treasure_rebirth"],
+    ["pet.petrebirth", "perform_pet_rebirth"],
+]);
+
+export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
+    ctx ??= {};
+    data ??= [];
+    switch (key) {
+        case "hero.list": {
+            const init = (ctx.get_player_full_init ?? emptyObject)(conn, player_id);
+            return ok(get(init, "HeroInfo", []));
+        }
+        case "bag.list": {
+            const init = (ctx.get_player_full_init ?? emptyObject)(conn, player_id);
+            return ok(get(init, "GoodsPropsInfo", []));
+        }
+        case "formation.list":
+            return ok((ctx.build_slot_info ?? (() => []))(conn, player_id));
+        case "handbook.gethandbook": {
+            const init = (ctx.get_player_full_init ?? emptyObject)(conn, player_id);
+            return ok(["Hero", "Equip", "Treasure"].map((type, index) => ({
+                HandBookType: index + 1,
+                HandBookList: (init[`${type}Info`] ?? []).map((row) => ({
+                    ModelId: get(row, `${type}ModelId`, row.ModelId ?? null),
+                })),
+            })));
+        }
+        case "shopgoods.shopgoodslist":
+        case "shopgift.shopgiftlist":
+        case "shopgoods.buygoods":
+        case "shopgift.buygift":
+        case "shopgoods.getshopgoodsinfo":
+            return handleShop(conn, player_id, key, data, ctx);
+        case "goods.goodsuse":
+            return handleGoodsUse(conn, player_id, data, ctx);
+    }
+
+    if (key.includes("mystery")) return handleMysteryShop(conn, player_id, key, data, ctx);
+    if (key === "explore.drawdailyreward") return drawExploreDailyReward(conn, player_id, data, ctx);
+
+    if (key === "warfarespirit.decomposewarfarcerest") {
+        const refund = {
+            PlayerAttr: [{ ResourceTypeSub: 1112, Num: 10000 }],
+            Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050001, ModelId: 16050001, Num: 5, Count: 5 }],
+        };
+        const avatar = grant_reward_list(conn, player_id, [refund], ctx);
+        return ok({ BaseGetGameResourceList: [refund] }, avatar);
+    }
+    const refineMethod = refineMethods.get(key);
+    if (refineMethod !== undefined) return apk_config_engine[refineMethod](conn, player_id, data, ctx);
+
+    return _round32g_handle_adventure(conn, player_id, key, data, ctx);
+}

@@ -1,0 +1,2100 @@
+{
+  "folder": "Data",
+  "nodes": [
+    {
+      "id": "Data/CalcPrefData.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "layer": "Data",
+      "module": "Data.CalcPrefData"
+    },
+    {
+      "id": "Data/EnumType.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "layer": "Data",
+      "module": "Data.EnumType"
+    },
+    {
+      "id": "Data/Equipment.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Equipment.lua",
+      "layer": "Data",
+      "module": "Data.Equipment"
+    },
+    {
+      "id": "Data/NetworkResData.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "layer": "Data",
+      "module": "Data.NetworkResData"
+    },
+    {
+      "id": "Data/Notification.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "layer": "Data",
+      "module": "Data.Notification"
+    },
+    {
+      "id": "Data/Rule.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Rule.lua",
+      "layer": "Data",
+      "module": "Data.Rule"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 8
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setPlayerInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 35
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:initCalcProfData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 40
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:beginCheck",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 67
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:calcPrefFunc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 87
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:saveDataToFile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 157
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:checkPreferableEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 173
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:checkPreferableTreasure",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 224
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setPreferableEquipNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 281
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setPreferableTreasureNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 303
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshPreferableEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 348
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshPreferableTreasure",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 450
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getOneKeyReplaceEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 584
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:havePreferableEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 643
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:checkSlotEquipStepUse",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 687
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setSlotEquipStepUseNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 732
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshSlotEquipStepUse",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 746
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getSlotStepIdlyEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 782
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getSlotEquipCanStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 791
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getArtifactEquipCanStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 835
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:isMinItemLvEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 872
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setPrefNewWraithNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 914
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshPrefNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 928
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getPrefNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 992
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:havePrefNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1009
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setSlotHeroStepNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1034
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshSlotHeroStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1048
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:slotHeroCanStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1129
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setPreferableGemNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1162
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:checkPreferableGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1178
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshPreferableGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1227
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:getOneKeyReplaceGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1261
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:havePreferableGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1276
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:setSlotWarefareActivatNotReady",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1299
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:refreshWarfareCanactivat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1315
+    },
+    {
+      "from": "Data/CalcPrefData.lua",
+      "to": "global:CalcPrefData:slotWarfareStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/CalcPrefData.lua",
+      "line": 1403
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:CardType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 9
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:StarSignStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 17
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:HeroRaceID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 24
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:HeroOffAndDefType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 33
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:JumpPageType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 41
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:BagType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 48
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:BattleType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 65
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:BattleNodeDlgType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 85
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:EquipPageFlag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 97
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:GemLimitType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 104
+    },
+    {
+      "from": "Data/EnumType.lua",
+      "to": "global:PlayerNameMaxNum",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/EnumType.lua",
+      "line": 115
+    },
+    {
+      "from": "Data/Equipment.lua",
+      "to": "Config/Enums.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Equipment.lua",
+      "line": 8
+    },
+    {
+      "from": "Data/Equipment.lua",
+      "to": "global:EquipTypeNames",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Equipment.lua",
+      "line": 11
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/Enums.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 8
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:MAX_HERO_SLOT_COUNT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 11
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:MAX_MATE_SLOT_COUNT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 13
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:MAX_MATE_SLOT_COUNT_STAR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 15
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/AttrtreeSlotRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 19
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/VipSlotRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 20
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 35
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setUserLoginInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 189
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getUserLoginInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 202
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearPlayerCacheInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 207
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 269
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Adventure/NightmareDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 272
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 275
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 278
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 281
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateTimeTick",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 286
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getCurrentTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 357
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getServerData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 375
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTimeIsNight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 380
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:unInstallTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 386
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getServerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 395
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:lvIsUpdate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 404
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:showUpdateLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 409
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Common/UpgradeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 414
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateAvatar",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 428
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 667
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 680
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setRedDotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 722
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setSpecificRed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 737
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertCelebrateInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 742
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getCelebrateInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 753
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteOneCelebrate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 759
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:addDropToResData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 869
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 980
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updatePlayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1099
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setPlayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1120
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPlayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1129
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPlayerAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1138
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getMarqueeMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1184
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRedDotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1239
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRedDotInfoById",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1252
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewHeroIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1263
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:newHeroIdListIsEmpty",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1268
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:heroInNewHeroIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1273
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearNewHeroId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1286
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewEquipIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1301
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:newEquipIdListIsEmpty",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1306
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:equipInNewEquipIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1311
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearEquipId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1324
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewTreasureIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1339
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:newTreasureIdListIsEmpty",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1344
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:treasureInNewEquipIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1349
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearTreasureId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1362
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewGoodsIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1377
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:newGoodsIdListIsEmpty",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1382
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:goodsInNewGoodsIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1387
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearGoodsId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1400
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateHeroList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1427
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshHeroAssistCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1433
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1460
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1484
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:findHeroByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1500
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1509
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyHeroItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1531
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteHeroItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1553
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1572
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyMainHeroLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1587
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyMainHeroModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1596
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateEquipList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1624
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshEquipAssistCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1630
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertEquipItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1657
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyEquipItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1694
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteEquipItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1723
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getEquipList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1753
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getUnequipList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1780
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getEquipment",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1815
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:findEquipByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1831
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getEquipCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1840
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateTreasureList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1857
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshTreasureAssistCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1863
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertTreasureItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1885
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyTreasureItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1915
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteTreasureItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1938
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasureList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1960
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getUnequipTreasureList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 1982
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasure",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2012
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:findTreasureByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2028
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasureCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2043
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2074
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2115
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPropsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2136
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getChargeMoneyStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2157
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroDebrisList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2202
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getEquipmentDebrisList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2238
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPropsByResourceTypeSub",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2273
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2274
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGoodsItemByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2310
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2311
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGoodsCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2351
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertGoodsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2375
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyGoodsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2450
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteGoodsItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2491
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteGoodsByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2542
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateTreasureDebrisInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2612
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasureDebrisInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2671
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasureDebrisByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2727
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTreasureDebrisCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2758
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertTreasureDebrisItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2774
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteTreasureDebrisByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2813
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveRedDotTreasureDebris",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2845
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateAllBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2886
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getAllBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2908
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2926
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2943
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshInFormationData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 2958
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateFormationInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3065
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:initFormationInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3103
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateMateSlotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3120
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateSlotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3214
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getFormationInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3358
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getMainSlotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3445
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getFormationHeroModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3459
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getFormationEquipModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3473
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getFormationTreasureModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3504
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:heroInFormation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3528
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:equipInFormation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3549
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getInFormationEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3570
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveIdleEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3614
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getInFormationHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3655
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getInFormationHeroCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3683
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:slotHavePrMember",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3702
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:heroHavePrMember",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3763
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getInFormationPrHeroModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3794
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:havePreferableEquip",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3859
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:slotHaveGrabDebris",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3871
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveBetterHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 3978
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewWraithSlotOpenLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4008
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGemSlotOpenLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4042
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getInFormationNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4080
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateSkillList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4100
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getSkillList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4125
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertSkillItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4155
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifySkillItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4181
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setBattleSkillIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4207
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getBattleSkillList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4236
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateModuleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4263
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getModulesInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4288
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getModuleInfoById",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4310
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:moduleIsOpenInServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4324
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modulePlayerIsOpen",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4349
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Config/ModuleSubModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4350
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateStarSignInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4442
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getStarSignList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4462
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getStarSign",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4493
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyStarSignItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4517
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteStarSignItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4536
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertStarSign",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4554
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateNewWraithInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4577
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewWraithList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4593
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4612
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyNewWraithItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4636
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getNewWraithCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4647
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteNewWraithItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4671
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertNewWraith",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4690
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateGuideInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4697
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGuideInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4705
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateGuildInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4754
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:clearGuildInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4764
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateGuildAvatar",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4798
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGuildInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4864
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateHeadImageId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4875
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateTowerCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4880
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateTimedActivityOpenInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4914
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTimedActivityOpenInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 4968
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTimeActivityItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5011
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveNewTimedActivity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5024
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveNewCommonHoliday",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5037
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveNewFestivalActivity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5050
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:timedActivityIsNew",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5072
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshNewTimedActivity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5081
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteNewActivity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5122
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateEquipArtifactInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5158
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Equipment/ArtifactBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5167
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getEquipArtifactInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5177
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setRedBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5200
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRedBagInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5212
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateLiantiInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5216
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5218
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateHeroFashionInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5233
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertHeroFashion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5246
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyHeroFashion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5262
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteHeroFashion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5276
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashionList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5291
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5305
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashionCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5314
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashionResolveModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5326
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashionStepModelList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5338
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getHeroFashionStepModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5351
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updateGemInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5378
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:haveUnbattleGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5394
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertGemItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5416
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyGemItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5443
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteGemItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5470
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGemList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5495
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5539
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updatePetList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5568
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshPetAssistCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5574
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPetList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5592
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getbattlePetList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5603
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getFormationPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5637
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5653
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyPetItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5668
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deletePetItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5682
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5692
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:updataWarfarespiritInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5706
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getWarfarespiritSlot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5718
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getWarfarespiritInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5726
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:deleteWarfarespirits",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5737
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:insertWarfarespirits",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5746
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyWarfarespirits",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5753
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getGemCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5760
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTimedSpikeTriggerLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5771
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getLimitedBountyTriggerLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5776
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getTodayChargeMoney",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5781
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:setRebornGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5786
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:refreshRebornGoodsCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5792
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyRebornGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5806
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRebornGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5858
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:findByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5867
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRebornCountByModelId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5872
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:modifyComposeStatusList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5882
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getComposeStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5890
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:computeDashiInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5904
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRebornLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5951
+    },
+    {
+      "from": "Data/NetworkResData.lua",
+      "to": "global:NetworkResData:getRebornAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/NetworkResData.lua",
+      "line": 5955
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 9
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:EventsName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 16
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:registerAutoObserver",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 115
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:unregisterObserver",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 154
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:postNotification",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 166
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:clean",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 177
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:setCallFunc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 189
+    },
+    {
+      "from": "Data/Notification.lua",
+      "to": "global:Notification:callFunc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Notification.lua",
+      "line": 195
+    },
+    {
+      "from": "Data/Rule.lua",
+      "to": "global:RuleDescription",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Data/Rule.lua",
+      "line": 8
+    }
+  ]
+}

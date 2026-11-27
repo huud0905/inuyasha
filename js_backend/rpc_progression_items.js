@@ -1,0 +1,723 @@
+// Integration requires rpc_progression_part1.js and apk_story_fap_engine.js.
+// Both modules are absent from the current checkout, so end-to-end execution
+// could not be verified.
+
+import * as part1 from "./rpc_progression_part1.js";
+import { handle_progression_part1 } from "./rpc_progression_part1.js";
+import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as bot_players_engine from "./bot_players_engine.js";
+import {
+  load_feature_state,
+  save_feature_state,
+  spend_currency,
+  grant_reward_list,
+  ok,
+  err,
+  rank_fixtures,
+} from "./rpc_common.js";
+
+const {
+  arg,
+  _int,
+  _dict,
+  _list,
+  _state,
+  _save,
+  _player_dict,
+  _columns,
+  _full_init,
+  _avatar,
+  _goods_snapshot,
+  _goods_change,
+  _all_goods_list,
+  _treasure_list,
+  _grant,
+  _treasure_grant,
+  _resource_groups,
+  _reward_result,
+  _player_goods_count,
+  _set_player_field,
+  _list_args,
+  _selected_item,
+} = part1;
+
+const EMPTY_ID = "00000000-0000-0000-0000-000000000000";
+const emptyState = () => ({});
+const emptyGem = () => ({ Id: EMPTY_ID, ModelId: 0 });
+
+function isDict(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function get(record, key, fallback) {
+  return Object.hasOwn(record, key) ? record[key] : fallback;
+}
+
+function asString(value) {
+  if (value === null) return "None";
+  if (value === true) return "True";
+  if (value === false) return "False";
+  return String(value);
+}
+
+function hasColumns(columns, ...names) {
+  return names.every((name) => columns.has(name));
+}
+
+export function handle_progression_rpc(conn, player_id, key, data, ctx) {
+  data = _list_args(data);
+  ctx = _dict(ctx);
+  key = (key || "").toLowerCase();
+  const separator = key.indexOf(".");
+  const module = separator < 0 ? key : key.slice(0, separator);
+  const method = separator < 0 ? "" : key.slice(separator + 1);
+  const avatar = _avatar(conn, player_id, ctx);
+
+  const res1 = handle_progression_part1(
+    conn, player_id, key.toLowerCase(), data, ctx, module, method, avatar,
+  );
+  if (res1 !== null && res1 !== undefined) return res1;
+
+  if (key === "goods.getgoods") {
+    return ok({
+      GoodsInfo: _all_goods_list(conn, player_id),
+      WarfarespiritInfo: _list(_state(conn, player_id, "warfarespirit", emptyState).Items),
+    }, avatar);
+  }
+
+  if (key === "goods.goodssell") {
+    const item = _selected_item(data);
+    const model_id = _int(get(item, "GoodsModelId", arg(data, 0, 0)));
+    const count = Math.max(1, _int(get(item, "Num", arg(data, 1, 1)), 1));
+    const price = Math.max(0, _int(get(item, "SellPrice", get(item, "Price", 1)), 1));
+    if (_player_goods_count(conn, player_id, model_id) >= count) {
+      const goods = _goods_change(conn, player_id, ctx, model_id, -count);
+      conn.execute(
+        "UPDATE players SET gold = gold + ? WHERE player_id = ?",
+        [price * count, player_id],
+      );
+      Object.assign(avatar, _avatar(conn, player_id, ctx));
+      avatar.Gold = get(_player_dict(conn, player_id), "gold", 0);
+      avatar.GoodsInfo = goods;
+    }
+    return ok({
+      Gold: get(_player_dict(conn, player_id), "gold", 0),
+      GoodsInfo: _goods_snapshot(conn, player_id, ctx),
+    }, avatar);
+  }
+
+  if (key === "goods.goodsuseforboxchoice") {
+    const item = _selected_item(data);
+    const reward = _dict(get(item, "Reward", item.Goods));
+    const granted = _reward_result(conn, player_id, ctx, reward);
+    return ok({ BaseGetGameResourceList: _resource_groups(reward) }, granted);
+  }
+
+  if (key === "hero.testfor_createhero") {
+    const value = arg(data, 0, {});
+    const model_id = _int(get(_dict(value), "HeroModelId", isDict(value) ? 0 : value));
+    const granted = _grant(conn, player_id, ctx, "Hero", { HeroModelId: model_id, Num: 1 });
+    return ok({ HeroInfo: get(granted, "HeroInfo", []) }, granted);
+  }
+
+  if (module === "lianti" && ["lianti", "onekeylianti", "onekeyfivelvlianti"].includes(method)) {
+    const state = _state(conn, player_id, "lianti", emptyState);
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+    const target = asString(get(item, "HeroId", get(item, "SlotId", isDict(value) ? "default" : value)));
+    const levels = _dict(state.Levels);
+    const step = method === "onekeyfivelvlianti" ? 5 : 1;
+    Object.defineProperty(levels, target, {
+      value: _int(get(levels, target, 0)) + step,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    state.Levels = levels;
+    _save(conn, player_id, "lianti", state);
+    const info = { Id: target, LiantiLv: levels[target] };
+    return ok({ LiantiInfo: info, SlotInfo: info, HeroInfo: info }, avatar);
+  }
+
+  if (key === "newwraith.lvup") {
+    const state = _state(conn, player_id, "newwraith", emptyState);
+    state.Lv = _int(state.Lv) + Math.max(1, _int(arg(data, 0, 1), 1));
+    _save(conn, player_id, "newwraith", state);
+    return ok({ WraithInfo: { Lv: state.Lv }, Lv: state.Lv }, avatar);
+  }
+
+  if (module === "pet" && [
+    "testadd", "testaddpetgameresource", "petlvup", "petcolorup", "petinherit",
+    "learnpetbook", "commitlearnpetbook", "orderpetskill", "gemcompose",
+  ].includes(method)) {
+    const state = _state(conn, player_id, "pet", emptyState);
+    const pets = _list(state.Pets);
+    const resources = _dict(state.Resources);
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+    const default_id = typeof value === "string" && value.length > 0 ? value : "1";
+    const pet_id = asString(get(item, "Id", get(item, "PetId", default_id)));
+    let pet = pets.find((entry) => asString(get(_dict(entry), "Id", null)) === pet_id);
+
+    if (method === "testadd") {
+      pet = {
+        Id: pet_id,
+        PetModelId: _int(get(item, "PetModelId", isDict(value) ? 0 : value)),
+        Lv: 1,
+        Color: 1,
+        SkillList: [],
+      };
+      pets.push(pet);
+    } else if (method === "testaddpetgameresource") {
+      const resource_id = asString(get(item, "ResourceTypeSub", get(item, "ModelId", 0)));
+      Object.defineProperty(resources, resource_id, {
+        value: _int(get(resources, resource_id, 0)) + Math.max(1, _int(get(item, "Num", 1))),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    } else {
+      if (pet == null) {
+        pet = { Id: pet_id, Lv: 1, Color: 1, SkillList: [] };
+        pets.push(pet);
+      }
+      if (method === "petlvup") {
+        pet.Lv = _int(get(pet, "Lv", 1)) + 1;
+      } else if (method === "petcolorup") {
+        pet.Color = _int(get(pet, "Color", 1)) + 1;
+      } else if (["learnpetbook", "commitlearnpetbook"].includes(method)) {
+        const skill_id = _int(get(item, "SkillId", get(item, "PetSkillId", 1)), 1);
+        const skills = _list(pet.SkillList);
+        if (method === "commitlearnpetbook" && !skills.includes(skill_id)) {
+          skills.push(skill_id);
+        }
+        pet.SkillList = skills;
+      } else if (method === "orderpetskill") {
+        pet.SkillList = _list(get(item, "SkillList", pet.SkillList));
+      } else if (method === "petinherit") {
+        pet.InheritId = get(item, "InheritId", "");
+      } else if (method === "gemcompose") {
+        resources.GemComposeCount = _int(resources.GemComposeCount) + 1;
+      }
+    }
+
+    state.Pets = pets;
+    state.Resources = resources;
+    _save(conn, player_id, "pet", state);
+    const pet_fields = _dict(pet);
+    const result = {
+      ...pet_fields,
+      PetInfo: Object.keys(pet_fields).length > 0 ? pet : pets,
+      BaseGetGameResourceList: [],
+    };
+    if (["learnpetbook", "petinherit"].includes(method)) {
+      result.ExchangeSkillId = _int(item.ExchangeSkillId);
+      result.GetedSkillId = _int(item.SkillId);
+    }
+    if (method.endsWith("colorup") || method.endsWith("gemcompose")) {
+      result.ConsumeList = [];
+    }
+    if (["testadd", "testaddpetgameresource"].includes(method)) {
+      result.WarfarespiritInfo = _list(_state(conn, player_id, "warfarespirit", emptyState).Items);
+    }
+    return ok(result, avatar);
+  }
+
+  if (["player.getplayerinfo", "player.avatarinfo"].includes(key)) {
+    const info = _full_init(conn, player_id, ctx).PlayerInfo;
+    return ok(isDict(info) ? info : _avatar(conn, player_id, ctx));
+  }
+
+  if (key === "player.alterplayername") {
+    const value = arg(data, 0, "");
+    const name = asString(isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value);
+    _set_player_field(conn, player_id, "player_name", name);
+    return ok({}, { PlayerName: name });
+  }
+
+  if (key === "player.alterplayerheadid") {
+    const value = arg(data, 0, 0);
+    const head_id = _int(isDict(value) ? get(value, "HeadImageId", 0) : value);
+    _set_player_field(conn, player_id, "head_image_id", head_id);
+    return ok({}, { HeadImageId: head_id });
+  }
+
+  if (key === "player.getrandnamelist") {
+    return ok({
+      Female: ["Kagome", "Kikyo", "Sango", "Rin", "Kanna"],
+      Male: ["Inuyasha", "Miroku", "Sesshomaru", "Shippo", "Koga"],
+    });
+  }
+
+  if (key === "player.addstarcount") {
+    const state = _state(conn, player_id, "player", emptyState);
+    state.StarCount = _int(state.StarCount) + Math.max(1, _int(arg(data, 0, 1), 1));
+    _save(conn, player_id, "player", state);
+    return ok({ StarCount: state.StarCount }, avatar);
+  }
+
+  if (["player.test_addresource", "player.test_addall"].includes(key)) {
+    const attr_id = _int(arg(data, 0, 1111), 1111);
+    const amount = Math.max(0, _int(arg(data, 1, 1000), 1000));
+    const ids = key.endsWith("test_addall")
+      ? [1111, 1112, 1113, 1114, 1115, 1116, 1117]
+      : [attr_id];
+    const groups = [{ PlayerAttr: ids.map((id) => ({ ResourceTypeSub: id, Num: amount })) }];
+    const updated = grant_reward_list(conn, player_id, groups, ctx);
+    Object.assign(updated, _avatar(conn, player_id, ctx));
+    return ok({}, updated);
+  }
+
+  if (["reborninfo.reborngoodscompose", "reborninfo.reborngoodsrefine"].includes(key)) {
+    const state = _state(conn, player_id, "reborninfo", emptyState);
+    state.LastAction = method;
+    _save(conn, player_id, "reborninfo", state);
+    return ok({
+      ChapterList: _list(state.ChapterList),
+      NightmareInfo: _dict(state.NightmareInfo),
+      BaseGetGameResourceList: [],
+    }, avatar);
+  }
+
+  if (module === "rebornshop" && [
+    "getinfo", "refreshtgoodslist", "rebornshopbuygoods", "givereborncoin", "givereborngoods",
+  ].includes(method)) {
+    const state = _state(conn, player_id, "rebornshop", emptyState);
+    let goods = _list(state.GoodsList);
+    let coin = _int(state.RebornCoin);
+    if (temp_unlimited_config.is_unlimited()) {
+      coin = Math.max(coin, 999_999);
+    }
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+
+    if (method === "refreshtgoodslist" || goods.length === 0) {
+      goods = _list(apk_full_parity_engine.roll_reborn_shop_list(8));
+      if (goods.length === 0) {
+        goods = [
+          { Id: 1, GoodsModelId: 16050002, Num: 0, Price: 100 },
+          { Id: 2, GoodsModelId: 16050016, Num: 0, Price: 50 },
+          { Id: 3, GoodsModelId: 16030006, Num: 0, Price: 20 },
+        ];
+      }
+    } else if (method === "givereborncoin") {
+      coin += Math.max(0, _int(get(item, "Num", isDict(value) ? 1 : value), 1));
+    } else if (method === "givereborngoods") {
+      const model_id = _int(get(item, "GoodsModelId", 16050002));
+      _goods_change(conn, player_id, ctx, model_id, Math.max(1, _int(get(item, "Num", 1))));
+    } else if (method === "rebornshopbuygoods") {
+      const goods_id = _int(get(item, "Id", isDict(value) ? 0 : value));
+      const row = goods.find((entry) => _int(_dict(entry).Id) === goods_id);
+      if (isDict(row) && Object.keys(row).length > 0) {
+        const price = Math.max(0, _int(row.Price));
+        if (coin >= price) {
+          coin -= price;
+          row.Num = _int(row.Num) + 1;
+          _goods_change(conn, player_id, ctx, _int(row.GoodsModelId), 1);
+        }
+      }
+    }
+    state.GoodsList = goods;
+    state.RebornCoin = coin;
+    _save(conn, player_id, "rebornshop", state);
+    return ok({ GoodsList: goods, RebornCoin: coin }, avatar);
+  }
+
+  if (key === "slot.mateinfocombat") {
+    const slot_id = Math.max(1, _int(arg(data, 0, 1), 1));
+    const raw_hero_id = asString(arg(data, 1, "") || "").trim();
+    let hero_id = EMPTY_ID;
+    let hero_model_id = 0;
+    if (raw_hero_id.length > 0 && raw_hero_id !== EMPTY_ID) {
+      const row = conn.execute(
+        "SELECT hero_model_id FROM player_heroes WHERE id = ? AND player_id = ?",
+        [raw_hero_id, player_id],
+      ).fetchone();
+      if (row != null) {
+        hero_id = raw_hero_id;
+        hero_model_id = _int(row.hero_model_id ?? row[0], 0);
+      }
+    }
+
+    const mate_state = _dict(_state(conn, player_id, "mate_slots", emptyState));
+    if (hero_model_id > 0) {
+      for (const [id, entry] of Object.entries(mate_state)) {
+        if (isDict(entry) && entry.HeroId === hero_id && id !== String(slot_id)) {
+          entry.HeroId = EMPTY_ID;
+          entry.HeroModelId = 0;
+        }
+      }
+    }
+    mate_state[slot_id] = { SlotId: slot_id, HeroId: hero_id, HeroModelId: hero_model_id };
+    _save(conn, player_id, "mate_slots", mate_state);
+
+    const mates = Object.values(mate_state)
+      .filter((entry) => isDict(entry) && _int(entry.SlotId) >= 1)
+      .sort((left, right) => _int(left.SlotId) - _int(right.SlotId));
+    if (typeof ctx.recalc_player_slots === "function") {
+      const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+      avatar.SlotInfo = slots;
+      avatar.FAP = fap;
+    }
+    return ok({ MateInfo: mates }, avatar);
+  }
+
+  if (module === "slot" && ["gemcombat", "gemonekeycombat"].includes(method)) {
+    const slot_id = _int(arg(data, 0, 1), 1);
+    const gems_state = _state(conn, player_id, "gems", () => ({ GemInfo: [] }));
+    const gem_list = _list(gems_state.GemInfo);
+    const gem_by_id = new Map();
+    for (const gem of gem_list) {
+      if (isDict(gem) && gem.Id) {
+        gem_by_id.set(asString(gem.Id), gem);
+      }
+    }
+
+    const slot_gems = _state(conn, player_id, "slot_gems", emptyState);
+    let current = slot_gems[slot_id];
+    if (!Array.isArray(current) || current.length !== 6) {
+      current = Array.from({ length: 6 }, emptyGem);
+      slot_gems[slot_id] = current;
+    }
+
+    if (method === "gemcombat") {
+      const position = Math.max(1, Math.min(6, _int(arg(data, 1, 1), 1))) - 1;
+      const gem_id = asString(arg(data, 2, "") || "").trim();
+      if (gem_id.length === 0 || gem_id === EMPTY_ID) {
+        current[position] = emptyGem();
+      } else if (gem_by_id.has(gem_id)) {
+        for (const entries of Object.values(slot_gems)) {
+          if (!Array.isArray(entries)) continue;
+          for (const [index, gem] of entries.entries()) {
+            if (isDict(gem) && asString(get(gem, "Id", null)) === gem_id) {
+              entries[index] = emptyGem();
+            }
+          }
+        }
+        current[position] = { Id: gem_id, ModelId: _int(gem_by_id.get(gem_id).ModelId) };
+      }
+    } else {
+      for (let type = 1; type <= 6; type += 1) {
+        const used = new Set();
+        for (const entries of Object.values(slot_gems)) {
+          if (!Array.isArray(entries)) continue;
+          for (const gem of entries) {
+            if (isDict(gem) && gem.Id && gem.Id !== EMPTY_ID) {
+              used.add(asString(gem.Id));
+            }
+          }
+        }
+
+        const equipped = _dict(current[type - 1]);
+        const equipped_model = _int(equipped.ModelId);
+        let best_level = equipped.Id === EMPTY_ID ? 0 : ((equipped_model % 100) + 100) % 100;
+        let best = null;
+        for (const gem of gem_list) {
+          if (!isDict(gem)) continue;
+          const id = asString(gem.Id || "");
+          const model = _int(gem.ModelId);
+          const gem_type = ((Math.floor(model / 1000) % 10) + 10) % 10;
+          if (id.length === 0 || used.has(id) || gem_type !== type) continue;
+
+          const level = ((model % 100) + 100) % 100;
+          if (level > best_level) {
+            best_level = level;
+            best = { Id: id, ModelId: model };
+          }
+        }
+        if (best !== null) current[type - 1] = best;
+      }
+    }
+
+    _save(conn, player_id, "slot_gems", slot_gems);
+    const slots = ctx.build_slot_info(conn, player_id);
+    return ok({ SlotInfo: slots }, { ...avatar, SlotInfo: slots });
+  }
+
+  if (module === "slot" && ["petcombat", "newwraithcombat"].includes(method)) {
+    const state = _state(conn, player_id, "slot", emptyState);
+    const slots = _list(state.Slots);
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+    const slot_id = asString(get(item, "SlotId", get(item, "Id", isDict(value) ? "1" : value)));
+    let slot = slots.find((entry) => asString(get(_dict(entry), "Id", null)) === slot_id);
+    if (slot == null) {
+      slot = { Id: slot_id };
+      slots.push(slot);
+    }
+    const attachment = method === "petcombat" ? "PetInfo" : "WraithInfo";
+    slot[attachment] = get(item, attachment, get(item, "ModelId", value));
+    state.Slots = slots;
+    _save(conn, player_id, "slot", state);
+    return ok({ SlotInfo: slot, FormationInfo: slots }, avatar);
+  }
+
+  if (module === "treasure" && [
+    "givetreasure", "treasurecompose", "treasurelvup", "treasurestepup", "equipcompose",
+  ].includes(method)) {
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+    if (method === "givetreasure") {
+      const model_id = _int(get(item, "TreasureModelId", isDict(value) ? 0 : value));
+      const granted = _treasure_grant(conn, player_id, model_id);
+      return ok({ TreasureInfo: granted.TreasureInfo }, granted);
+    }
+    if (method === "treasurecompose") {
+      const granted = _treasure_grant(conn, player_id, _int(item.TreasureModelId));
+      return ok({
+        ConsumeList: [],
+        BaseGetGameResourceList: [],
+        TreasureInfo: granted.TreasureInfo,
+      }, granted);
+    }
+
+    const treasure_id = get(item, "Id", arg(data, 0, ""));
+    const columns = _columns(conn, "player_treasures");
+    if (method === "equipcompose") {
+      return ok({
+        Base: { TreasureInfo: _treasure_list(conn, player_id) },
+        ConsumeList: [],
+      }, avatar);
+    }
+
+    const hero_models = ctx.HERO_MODELS ?? HERO_MODELS;
+    const equip_models = ctx.EQUIP_MODELS ?? EQUIP_MODELS;
+    const build_slot_info = ctx.build_slot_info;
+    const models = _dict(apk_config_engine._load_items("TreasureModel.json"));
+    const treasure = conn.execute(
+      "SELECT * FROM player_treasures WHERE id=? AND player_id=?",
+      [treasure_id, player_id],
+    ).fetchone();
+    if (!treasure) return err("Không tìm thấy bảo vật");
+
+    const model_id = _int(treasure.treasure_model_id);
+    const model = get(models, String(model_id), {});
+    const material_ids = [];
+    for (const material of _list(arg(data, 1, []))) {
+      if (isDict(material) && material.Id) {
+        material_ids.push(asString(material.Id));
+      } else if (typeof material === "string" && material.length > 0) {
+        material_ids.push(material);
+      }
+    }
+    const delete_material = (id) => conn.execute(
+      "DELETE FROM player_treasures WHERE id=? AND player_id=?",
+      [id, player_id],
+    );
+
+    let exp = _int(treasure.exp);
+    let level = _int(treasure.lv);
+    let step = _int(treasure.step);
+    let gold;
+
+    if (method === "treasurelvup") {
+      let gained_exp = 0;
+      for (const id of material_ids) {
+        const material = conn.execute(
+          "SELECT treasure_model_id, exp FROM player_treasures WHERE id=? AND player_id=?",
+          [id, player_id],
+        ).fetchone();
+        if (material) {
+          const material_model = get(models, String(material.treasure_model_id), {});
+          gained_exp += _int(get(material_model, "baseExp", 1000)) + _int(material.exp);
+          delete_material(id);
+        }
+      }
+      if (gained_exp <= 0) {
+        gained_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
+      }
+
+      exp += gained_exp;
+      const exp_ratio = Number(model.expR || 0.5);
+      const max_level = _int(model.maxLV || 100);
+      const relations = _list(apk_config_engine._load_items("TreasureLvRelation.json"));
+      for (const relation of relations) {
+        if (isDict(relation) && Math.trunc(Number(get(relation, "baseExpTotal", 0)) * exp_ratio) <= exp) {
+          level = Math.max(level, Math.min(max_level, _int(relation.LV)));
+        }
+      }
+      if (hasColumns(columns, "exp", "lv", "id", "player_id")) {
+        conn.execute(
+          "UPDATE player_treasures SET exp=?, lv=? WHERE id=? AND player_id=?",
+          [exp, level, treasure_id, player_id],
+        );
+      }
+
+      const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
+      const current_gold = _int(player?.gold);
+      gold = temp_unlimited_config.is_unlimited()
+        ? Math.max(current_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
+        : Math.max(0, current_gold - gained_exp);
+      conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+    } else {
+      for (const id of material_ids) delete_material(id);
+
+      const value_level = _int(model.valueLv || 1);
+      const relations = _dict(apk_config_engine._load_items("TreasureStepRelation.json"));
+      const relation = get(relations, String(value_level * 1000 + step), {});
+      let cost_gold = 0;
+      for (const part of asString(relation.upUseExtraStr || "").split("||")) {
+        const fields = part.split(",").map((field) => field.trim());
+        if (fields.length >= 3 && fields[0] === "1112") {
+          cost_gold += _int(fields[2]);
+        }
+      }
+      const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
+      gold = Math.max(0, _int(player?.gold) - cost_gold);
+      conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+
+      step += 1;
+      if (hasColumns(columns, "step", "id", "player_id")) {
+        conn.execute(
+          "UPDATE player_treasures SET step=? WHERE id=? AND player_id=?",
+          [step, treasure_id, player_id],
+        );
+      }
+    }
+
+    const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
+      conn, player_id, hero_models, equip_models, build_slot_info,
+    );
+    avatar.Gold = gold;
+    avatar.SlotInfo = slots;
+    avatar.FAP = fap;
+    return ok({ Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp }, avatar);
+  }
+
+  if (key === "treasuredebris.givetreasuredebris") {
+    const item = _selected_item(data);
+    const model_id = _int(get(item, "GoodsModelId", arg(data, 0, 15040101)));
+    const count = Math.max(1, _int(get(item, "Num", 1), 1));
+    const debris = bot_players_engine.grant_treasure_debris(conn, player_id, model_id, count);
+    const debris_map = bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, [model_id]);
+    return ok({ TreasureDebrisInfo: debris }, { TreasureDebrisInfo: debris_map });
+  }
+
+  if (key === "treasuredebris.treasuredebriscompose") {
+    const item = _selected_item(data);
+    const model_id = _int(get(item, "TreasureModelId", get(item, "GoodsModelId", arg(data, 0, 0))));
+    const debris_id = _int(get(item, "DebrisModelId", model_id));
+    const shards = bot_players_engine.resolve_treasure_debris_shards(model_id)
+      .map((shard) => _int(get(_dict(shard), "ID", shard)))
+      .filter((id) => id > 0);
+    if (shards.length === 0 && debris_id > 0) shards.push(debris_id);
+
+    const owned = new Map();
+    for (const shard of bot_players_engine.get_treasure_debris_list(conn, player_id)) {
+      const id = _int(get(shard, "TreasureDebrisModelId", get(shard, "GoodsModelId", 0)));
+      owned.set(id, _int(shard.Num));
+    }
+    if (shards.length > 0 && shards.every((id) => (owned.get(id) ?? 0) >= 1)) {
+      bot_players_engine.get_treasure_debris_list(conn, player_id);
+      for (const id of shards) bot_players_engine.grant_treasure_debris(conn, player_id, id, -1);
+
+      const granted = _treasure_grant(conn, player_id, model_id);
+      granted.TreasureDebrisInfo = bot_players_engine.get_treasure_debris_avatar_map(
+        conn, player_id, shards,
+      );
+      return ok({
+        IsTreasureDebrisNotEnough: 1,
+        BaseGetGameResourceList: [{ Treasure: granted.TreasureInfo }],
+        TreasureInfo: granted.TreasureInfo,
+      }, granted);
+    }
+    return ok({ IsTreasureDebrisNotEnough: 0, TreasureInfo: [] }, avatar);
+  }
+
+  if (key === "treasureloot.treasuredebristargetlist") {
+    const treasure_id = _int(arg(data, 0, 0));
+    const debris_id = _int(arg(data, 1, 0));
+    const targets = bot_players_engine.get_treasure_loot_targets(conn, player_id, treasure_id, debris_id);
+    return ok({ TreasureLootTeamInfo: targets });
+  }
+
+  if (module === "treasureloot" && ["treasureloot", "treasurelootforcount"].includes(method)) {
+    const target_id = asString(arg(data, 0, ""));
+    const treasure_id = _int(arg(data, 1, 0));
+    const debris_id = _int(arg(data, 2, 0));
+    const by_count = method === "treasurelootforcount";
+    const count = by_count ? Math.max(1, _int(arg(data, 3, 5), 5)) : 1;
+    const [value, updated_avatar] = bot_players_engine.perform_treasure_loot(
+      conn, player_id, target_id, treasure_id, debris_id, ctx, count, by_count ? "count" : "single",
+    );
+    return ok(value, updated_avatar);
+  }
+
+  if (key === "treasureloot.treasurelootforonekey") {
+    const treasure_id = _int(arg(data, 0, 0));
+    const [value, updated_avatar] = bot_players_engine.perform_treasure_loot(
+      conn, player_id, "", treasure_id, 0, ctx, 3, "onekey",
+    );
+    return ok(value, updated_avatar);
+  }
+
+  if ([
+    "treasurelootprotect.gettreasurelootprotectinfo",
+    "treasurelootprotect.treasurelootprotect",
+  ].includes(key)) {
+    const state = _state(conn, player_id, "treasurelootprotect", emptyState);
+    if (key.endsWith("treasurelootprotect")) {
+      state.EndTime = nowTs() + 3600;
+      _save(conn, player_id, "treasurelootprotect", state);
+    }
+    return ok({ EndTime: _int(state.EndTime) });
+  }
+
+  if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritsell"].includes(method)) {
+    const state = _state(conn, player_id, "warfarespirit", emptyState);
+    let spirits = _list(state.Items);
+    const value = arg(data, 0, {});
+    const item = _dict(value);
+    const raw_id = typeof value === "string" && value.length > 0 ? value : get(item, "Id", uuid4());
+    const spirit_id = asString(raw_id);
+    let spirit = spirits.find((entry) => asString(get(_dict(entry), "Id", null)) === spirit_id);
+
+    if (method === "addspirittest") {
+      spirit = {
+        Id: spirit_id,
+        WarfarespiritModelId: _int(get(item, "WarfarespiritModelId", get(item, "ModelId", 1)), 1),
+        Lv: 1,
+        EXP: 0,
+      };
+      spirits.push(spirit);
+    } else if (method === "spiritlvup") {
+      if (spirit == null) {
+        spirit = { Id: spirit_id, Lv: 1, EXP: 0 };
+        spirits.push(spirit);
+      }
+      spirit.Lv = _int(get(spirit, "Lv", 1)) + 1;
+      spirit.EXP = _int(spirit.EXP);
+    } else {
+      spirits = spirits.filter((entry) => asString(get(_dict(entry), "Id", null)) !== spirit_id);
+      spirit = null;
+    }
+
+    state.Items = spirits;
+    _save(conn, player_id, "warfarespirit", state);
+    const result = { Id: spirit_id, WarfarespiritInfo: spirits };
+    if (isDict(spirit)) {
+      result.Lv = get(spirit, "Lv", 1);
+      result.EXP = get(spirit, "EXP", 0);
+      if (Object.hasOwn(spirit, "WarfarespiritModelId")) {
+        result.WarfarespiritModelId = spirit.WarfarespiritModelId;
+      }
+    }
+    if (method === "spiritsell") {
+      result.BattleInfo = {};
+      result.GoodsModelId = 0;
+    }
+    return ok(result, avatar);
+  }
+
+  if (key === "wraithfood.test") {
+    return ok({
+      WarfarespiritInfo: _list(_state(conn, player_id, "warfarespirit", emptyState).Items),
+    });
+  }
+
+  return null;
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d17">
+  <title>InuYasha — Khuyển Dạ Xoa</title>
+  <link rel="icon" type="image/png" href="public/res/ui/icon.png">
+
+  <style>
+    @font-face {
+      font-family: "UTMCAFETA";
+      src: url("./public/res/UTMCAFETA.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    * { box-sizing: border-box; }
+    .editbox-dark::placeholder { color: #6b7280; opacity: 1; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #100d17;
+      color: #f8ead6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #game-container {
+      position: relative;
+      width: min(100vw, calc(100vh * 1136 / 640));
+      aspect-ratio: 1136 / 640;
+      max-height: 100vh;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 16px 70px #000b;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #error-message {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 24px;
+      color: #ffb8a9;
+      background: #100d17;
+      line-height: 1.5;
+    }
+
+    #error-message[hidden] { display: none; }
+  </style>
+
+  <script>
+    window.__INU_BACKEND__ = true;
+    (function () {
+      var h = location.hostname;
+      window.__INU_API_BASE__ = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev"))
+        ? ""
+        : "https://inuyasha-web.huud09052009.workers.dev";
+    })();
+  </script>
+  <script src="public/libs/fengari-web.js"></script>
+  <script src="public/libs/pixi.min.js"></script>
+  <script src="public/libs/spine21.js"></script>
+</head>
+<body>
+  <main id="game-container" aria-label="Trò chơi InuYasha">
+    <canvas id="game-canvas" width="1136" height="640"></canvas>
+
+    <p id="error-message" role="alert" hidden></p>
+  </main>
+
+  <script type="module" src="src/main.js?v=20261127a"></script>
+</body>
+</html>

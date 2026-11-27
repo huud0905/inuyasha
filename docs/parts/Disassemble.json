@@ -1,0 +1,591 @@
+{
+  "folder": "Disassemble",
+  "nodes": [
+    {
+      "id": "Disassemble/DisassembleNewScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "layer": "Disassemble",
+      "module": "Disassemble.DisassembleNewScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 43
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 45
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 46,
+      "reference": "zh_2.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 49,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 54
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 63,
+      "reference": "zh_7.jpg"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 69,
+      "reference": "zh_9.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 76,
+      "reference": "zh_1.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 187
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 188,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 189,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 282
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 283,
+      "reference": "c_51.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_52.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 284,
+      "reference": "c_52.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 328,
+      "reference": "zh_4.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 339,
+      "reference": "zh_5.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Disassemble/DisassembleNewScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 355
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Store/MysticalStoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 357
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 366,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 419,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 447
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getHeroInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 474
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 484
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/HeroRebirthRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 485
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getEquipmentInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 554
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 555
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/EquipRebirthRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 556
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getPetInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 582
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getTreasureInitdata",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 596
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 597
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Config/TreasureRebirthRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 598
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getWarfareArmsData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 639
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:createPageTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 682
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Hero/HeroInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 706
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 710
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 714
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 737,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 745
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:createlianhuaUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 758
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 775,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 778,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 787,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 811,
+      "reference": "zh_6.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 817,
+      "reference": "zh_8.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 857,
+      "reference": "zh_10.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:createRebirthUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 918
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 922,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 926,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 947,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/zh_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 958,
+      "reference": "zh_6.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:MoveCard",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 977
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:moveCardByNum",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1103
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:sortByType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1211
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getTypeByModelID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1260
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:requestLianhua",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1269
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1357
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1359,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:responseLianHua",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1398
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/music/sound_chongsheng.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1445,
+      "reference": "sound_chongsheng.mp3"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1461
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1462,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1464,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1557
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:requestRebirth",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1597
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:responseRebirth",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1695
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/music/sound_chongsheng.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1728,
+      "reference": "sound_chongsheng.mp3"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1742
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1743,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1745,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1776
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:correctGuideEventId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1791
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1810
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1817
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1860
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1885
+    },
+    {
+      "from": "Disassemble/DisassembleNewScene.lua",
+      "to": "global:DisassembleNewScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Disassemble/DisassembleNewScene.lua",
+      "line": 1910
+    }
+  ]
+}

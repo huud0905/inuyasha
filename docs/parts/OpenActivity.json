@@ -1,0 +1,2313 @@
+{
+  "folder": "OpenActivity",
+  "nodes": [
+    {
+      "id": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.CareWeiXinRedBagLayer"
+    },
+    {
+      "id": "OpenActivity/CumulativeSignLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CumulativeSignLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.CumulativeSignLayer"
+    },
+    {
+      "id": "OpenActivity/FapRedBagLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.FapRedBagLayer"
+    },
+    {
+      "id": "OpenActivity/OpenActivity.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivity.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.OpenActivity"
+    },
+    {
+      "id": "OpenActivity/OpenActivityLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.OpenActivityLayer"
+    },
+    {
+      "id": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.OpenSeriveCompetitionLayer"
+    },
+    {
+      "id": "OpenActivity/SuccessTargetLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "layer": "OpenActivity",
+      "module": "OpenActivity.SuccessTargetLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_2.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 21,
+      "reference": "wxhb_2.jpg"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 40
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/c_233.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 42,
+      "reference": "c_233.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 57,
+      "reference": "wxhb_3.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 67,
+      "reference": "wxhb_18.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 69,
+      "reference": "wxhb_15.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 70,
+      "reference": "wxhb_12.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 74,
+      "reference": "wxhb_18.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 76,
+      "reference": "wxhb_13.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 77,
+      "reference": "wxhb_14.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:setBtnType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 122
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:createGuanZhuUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 141
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 154,
+      "reference": "wxhb_16.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 158,
+      "reference": "wxhb_1.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 181
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:createWeiXinActivityUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 212
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 287,
+      "reference": "wxhb_4.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/c_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 297,
+      "reference": "c_59.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 303,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 310,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:createlistView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 329
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 331,
+      "reference": "wxhb_22.png"
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 339
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:createActivityPng",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 364
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 371
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:requestWeiXinGuanZhu",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 409
+    },
+    {
+      "from": "OpenActivity/CareWeiXinRedBagLayer.lua",
+      "to": "global:CareWeiXinRedBagLayer:requestWeiXinActivity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CareWeiXinRedBagLayer.lua",
+      "line": 422
+    },
+    {
+      "from": "OpenActivity/CumulativeSignLayer.lua",
+      "to": "global:CumulativeSignLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CumulativeSignLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "OpenActivity/CumulativeSignLayer.lua",
+      "to": "global:CumulativeSignLayer:createSignDataControl",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CumulativeSignLayer.lua",
+      "line": 44
+    },
+    {
+      "from": "OpenActivity/CumulativeSignLayer.lua",
+      "to": "global:CumulativeSignLayer:getCumulativeSignRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/CumulativeSignLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_2.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 14,
+      "reference": "wxhb_2.jpg"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/c_233.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 36,
+      "reference": "c_233.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 67,
+      "reference": "wxhb_18.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 69,
+      "reference": "wxhb_10.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 70,
+      "reference": "wxhb_9.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 75,
+      "reference": "wxhb_18.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 77,
+      "reference": "wxhb_11.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 78,
+      "reference": "wxhb_8.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:setBtnType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 124
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:createFapRedBagUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 144
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 170,
+      "reference": "wxhb_5.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:createSendWeiXinRedBagUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 190
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 196,
+      "reference": "wxhb_7.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/wxhb_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 201,
+      "reference": "wxhb_6.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/c_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 226,
+      "reference": "c_26.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 246,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 253
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "OpenActivity/FapRedBagLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 254
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:refreshTimeView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 263
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 287
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 302
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:createItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 316
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/jd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 318,
+      "reference": "jd_10.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/jd_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 318,
+      "reference": "jd_11.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/jd_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 318,
+      "reference": "jd_9.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/jd_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 326,
+      "reference": "jd_11.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 333,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:requestRedBagTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 389
+    },
+    {
+      "from": "OpenActivity/FapRedBagLayer.lua",
+      "to": "global:FapRedBagLayer:requestWechatInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/FapRedBagLayer.lua",
+      "line": 403
+    },
+    {
+      "from": "OpenActivity/OpenActivity.lua",
+      "to": "global:OpenActivity:popup",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivity.lua",
+      "line": 15
+    },
+    {
+      "from": "OpenActivity/OpenActivity.lua",
+      "to": "global:OpenActivity:requestServers",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivity.lua",
+      "line": 21
+    },
+    {
+      "from": "OpenActivity/OpenActivity.lua",
+      "to": "OpenActivity/OpenActivityLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivity.lua",
+      "line": 22
+    },
+    {
+      "from": "OpenActivity/OpenActivity.lua",
+      "to": "global:OpenActivity:drawAward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivity.lua",
+      "line": 59
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "UNRESOLVED:Config.EarlytaskRewardRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 8,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Config/ElitebattleNodeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "UNRESOLVED:Config.EarlytaskModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 10,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Data/Equipment.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_5.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 30,
+      "reference": "kfhd_5.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 30,
+      "reference": "kfhd_6.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 31,
+      "reference": "kfhd_7.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 31,
+      "reference": "kfhd_8.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 32,
+      "reference": "kfhd_10.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_9.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 32,
+      "reference": "kfhd_9.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_11.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 33,
+      "reference": "kfhd_11.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 33,
+      "reference": "kfhd_12.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_13.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 34,
+      "reference": "kfhd_13.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 34,
+      "reference": "kfhd_14.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 54
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 56,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 58,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian_mask.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 132,
+      "reference": "ui_tishikuang_suduxian_mask.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 139,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 144,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:drawOver",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 158
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:drawAvailable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 177
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 262
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 299,
+      "reference": "kfhd_7.jpg"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:uiInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 367
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:createView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 572
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 625,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 626,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 767,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 768,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:createGroupAwardList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 843
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 892,
+      "reference": "c_38.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 909,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 911,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 914,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Store/RecruitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 939
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "OpenActivity/OpenActivity.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 962
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 982
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 983,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 985,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1185,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:createAwardList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1206
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/kfhd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1221,
+      "reference": "kfhd_1.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1253,
+      "reference": "c_38.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1272,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1274,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1277,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1279,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Store/RecruitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1306
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "OpenActivity/OpenActivity.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1336
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1356
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1357,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1359,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1395,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1396,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1637,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:createLevelGift",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1658
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1687,
+      "reference": "c_38.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/djlb_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1696,
+      "reference": "djlb_1.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1734,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1734,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1758
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1759,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1761,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1865,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "global:OpenActivityLayer:createContinuousSign",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1927
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1954,
+      "reference": "c_38.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1963,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Config/GiftLoginRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 1984
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2001,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2001,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2024
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2025,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2027,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2040,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenActivityLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenActivityLayer.lua",
+      "line": 2041,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 10,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 75
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 81,
+      "reference": "kfzl_8.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 86,
+      "reference": "kfzl_1.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 93,
+      "reference": "kfzl_5.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 97,
+      "reference": "kfzl_4.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 101,
+      "reference": "kfzl_3.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 116,
+      "reference": "kfzl_1.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:requestRewardAndButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 130
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createSevenButtonUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 148
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 157,
+      "reference": "kfzl_9.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 166,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 166,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:doSelectByCurrentDay",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 185
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:CheckRedPot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 201
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 220,
+      "reference": "kfzl_2.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:refreshRedPot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 240
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createTimeLable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 246
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 284
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 307,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createGoldFont",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 329
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createTaskItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 347
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 351,
+      "reference": "kfzl_6.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 355,
+      "reference": "kfzl_7.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createLabelByDay",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 436
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createRewardReceive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 511
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/kfzl_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 513,
+      "reference": "kfzl_2.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:createRewardByDay",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 527
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "asset:res/ui/zy_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 582,
+      "reference": "zy_30.png"
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:requestRankInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 657
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:requestRankListByDay",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 673
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:requestReceivePersonReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 694
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "global:OpenSeriveCompetitionLayer:otherFormationRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 712
+    },
+    {
+      "from": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "line": 718
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 22,
+      "reference": "7rdj_13.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_6.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 22,
+      "reference": "7rdj_6.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 23,
+      "reference": "7rdj_14.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 23,
+      "reference": "7rdj_7.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 24,
+      "reference": "7rdj_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_8.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 24,
+      "reference": "7rdj_8.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 25,
+      "reference": "7rdj_16.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_9.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 25,
+      "reference": "7rdj_9.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_10.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 26,
+      "reference": "7rdj_10.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 26,
+      "reference": "7rdj_17.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_11.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 27,
+      "reference": "7rdj_11.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 27,
+      "reference": "7rdj_18.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_12.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 28,
+      "reference": "7rdj_12.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 28,
+      "reference": "7rdj_19.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_11.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 33,
+      "reference": "kfhd_11.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 33,
+      "reference": "kfhd_12.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 34,
+      "reference": "kfhd_7.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 34,
+      "reference": "kfhd_8.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 35,
+      "reference": "kfhd_10.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_9.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 35,
+      "reference": "kfhd_9.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_5.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 36,
+      "reference": "kfhd_5.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 36,
+      "reference": "kfhd_6.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_13.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 37,
+      "reference": "kfhd_13.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 37,
+      "reference": "kfhd_14.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "UNRESOLVED:kfhd_18.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 38,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "UNRESOLVED:kfhd_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 38,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/xsrw_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 54,
+      "reference": "xsrw_1.jpg"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 56,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 83
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian_mask.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 114,
+      "reference": "ui_tishikuang_suduxian_mask.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 121,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 126,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:requestServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 140
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 199,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:changeBgImage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 218
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:focusButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 237
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 244,
+      "reference": "kfhd_29.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 245,
+      "reference": "kfhd_29.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 247,
+      "reference": "kfhd_30.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 248,
+      "reference": "kfhd_30.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createTimeAchievement",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 256
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 261,
+      "reference": "kfhd_27.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 266,
+      "reference": "kfhd_31.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 325
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 326,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 327,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 477,
+      "reference": "kfhd_30.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 496
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 497,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 499,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/gh_97.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 506,
+      "reference": "gh_97.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 567
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_106.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 620,
+      "reference": "c_106.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/zy_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 626,
+      "reference": "zy_30.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_106.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 632,
+      "reference": "c_106.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 650
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 651,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 653,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_231.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 677,
+      "reference": "c_231.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_231.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 701,
+      "reference": "c_231.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 722,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_106.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 724,
+      "reference": "c_106.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createAchievement",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 775
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 793,
+      "reference": "kfhd_17.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 872,
+      "reference": "kfhd_30.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createItemBt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 947
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1099,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1100,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createAwardList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1278
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1327,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1333,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1334,
+      "reference": "kfhd_26.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_69.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1430,
+      "reference": "c_69.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1509,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1582,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Store/RecruitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1587
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1603,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1668,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:reStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1731
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "OpenActivity/SuccessTargetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1766
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createEverydayPurchase",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1773
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1802,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1859,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1905,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1905,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1928
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1929,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1931,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1952
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 1954
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2006,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2006,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2007,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2007,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:timeCheck",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2034
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2051,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/7rdj_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2072,
+      "reference": "7rdj_21.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2096,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:createHintLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2140
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2142
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2143,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2144,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2199
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2200,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2201,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2232,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:getImageNumber",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2254
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2257,
+      "reference": "kfhd_28.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "asset:res/ui/kfhd_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2258,
+      "reference": "kfhd_28.png"
+    },
+    {
+      "from": "OpenActivity/SuccessTargetLayer.lua",
+      "to": "global:SuccessTargetLayer:canDrawReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OpenActivity/SuccessTargetLayer.lua",
+      "line": 2263
+    }
+  ]
+}

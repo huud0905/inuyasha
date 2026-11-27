@@ -1,0 +1,1008 @@
+{
+  "folder": "Home",
+  "nodes": [
+    {
+      "id": "Home/BecomeStrongLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/BecomeStrongLayer.lua",
+      "layer": "Home",
+      "module": "Home.BecomeStrongLayer"
+    },
+    {
+      "id": "Home/ContinuousSignLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "layer": "Home",
+      "module": "Home.ContinuousSignLayer"
+    },
+    {
+      "id": "Home/FirstRechargeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "layer": "Home",
+      "module": "Home.FirstRechargeLayer"
+    },
+    {
+      "id": "Home/GetCelebrateLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetCelebrateLayer.lua",
+      "layer": "Home",
+      "module": "Home.GetCelebrateLayer"
+    },
+    {
+      "id": "Home/GetGoodsScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "layer": "Home",
+      "module": "Home.GetGoodsScene"
+    },
+    {
+      "id": "Home/HomeScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "layer": "Home",
+      "module": "Home.HomeScene"
+    },
+    {
+      "id": "Home/LevelGiftLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "layer": "Home",
+      "module": "Home.LevelGiftLayer"
+    },
+    {
+      "id": "Home/OpenNewFunctionEffect.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "layer": "Home",
+      "module": "Home.OpenNewFunctionEffect"
+    },
+    {
+      "id": "Home/RandomRedBagLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RandomRedBagLayer.lua",
+      "layer": "Home",
+      "module": "Home.RandomRedBagLayer"
+    },
+    {
+      "id": "Home/RankScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "layer": "Home",
+      "module": "Home.RankScene"
+    },
+    {
+      "id": "Home/RewardCenterLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RewardCenterLayer.lua",
+      "layer": "Home",
+      "module": "Home.RewardCenterLayer"
+    },
+    {
+      "id": "Home/RoleInforLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "layer": "Home",
+      "module": "Home.RoleInforLayer"
+    },
+    {
+      "id": "Home/ShiWanDiamond.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ShiWanDiamond.lua",
+      "layer": "Home",
+      "module": "Home.ShiWanDiamond"
+    },
+    {
+      "id": "Home/ShowRedBagLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ShowRedBagLayer.lua",
+      "layer": "Home",
+      "module": "Home.ShowRedBagLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Home/BecomeStrongLayer.lua",
+      "to": "Config/StrongModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/BecomeStrongLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "Home/BecomeStrongLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/BecomeStrongLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Home/BecomeStrongLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/BecomeStrongLayer.lua",
+      "line": 63
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "Config/GiftLoginRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 198
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 319
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 365
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "network:GiftLogin:SignInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 260
+    },
+    {
+      "from": "Home/ContinuousSignLayer.lua",
+      "to": "network:GiftLogin:DrawGiftBox",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ContinuousSignLayer.lua",
+      "line": 295
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Config/ChargeConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 28
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Store/VipPrivilegeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 310
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 327
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 411
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 429
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "network:PlayerCharge:ChargeInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 447
+    },
+    {
+      "from": "Home/FirstRechargeLayer.lua",
+      "to": "network:PlayerCharge:DrawChargeBox",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/FirstRechargeLayer.lua",
+      "line": 426
+    },
+    {
+      "from": "Home/GetCelebrateLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetCelebrateLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Home/GetCelebrateLayer.lua",
+      "to": "Home/ShowRedBagLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetCelebrateLayer.lua",
+      "line": 101
+    },
+    {
+      "from": "Home/GetCelebrateLayer.lua",
+      "to": "network:WechatGiftBagRecord:GetWechatGiftBag",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetCelebrateLayer.lua",
+      "line": 85
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Config/TreasureDebrisModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 20
+    },
+    {
+      "from": "Home/GetGoodsScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/GetGoodsScene.lua",
+      "line": 24
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 138
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 147
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "System/AnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 153
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "OpenActivity/SuccessTargetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 165
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 994
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Store/RecruitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1197
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1263
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Challenge/ChallengeListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1304
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Practice/PracticeListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1384
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Disassemble/DisassembleNewScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1464
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Chat/ChatLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1511
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/GetGoodsScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1535
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1663
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Practice/XunYuScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1692
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Guild/GuildApplyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1721
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1726
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1748
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1767
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1835
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1857
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Formation/MyFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1877
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Pet/PetMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1933
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 1961
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Task/DailyTasksLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2068
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Store/MysticalStoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2092
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Store/StoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2118
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "System/LiQuanLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2130
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Config/FunctionOpenModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2137
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/RankScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2414
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/FirstRechargeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2432
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2439
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "ExtraActivity/ExtraActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2454
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/RewardCenterLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2507
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/TimedActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2520
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/CommonHolidayScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2528
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/FestivalActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2537
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Store/LimitStoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2548
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Task/TimedTaskListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2557
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "InstanceZones/TeamInviteLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2668
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/LimitthebountyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2678
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/TimeSpikeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2692
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/TimeSpikeKingLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2706
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/RandomRedBagLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2720
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Guild/GuildAuctionLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2729
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "OlderUserActivity/OlderNewServerLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2738
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2748
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/YiJiDuoBaoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2763
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "OpenActivity/OpenSeriveCompetitionLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2777
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "TimedActivity/LimittedTimedRecruitLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 2797
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/BecomeStrongLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3311
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/ContinuousSignLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3653
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Home/OpenNewFunctionEffect.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3846
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "Common/ModuleJumpLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3865
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "network:TraderInfo:GetInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3413
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "network:OnlineReward:OnlineRewardInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3447
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "network:OnlineReward:DrawOnlineReward",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3459
+    },
+    {
+      "from": "Home/HomeScene.lua",
+      "to": "network:YiYuan:GetInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/HomeScene.lua",
+      "line": 3490
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Config/GiftLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 105
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 129
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 182
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 306
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 352
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "network:GiftLv:LvGiftBags",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 262
+    },
+    {
+      "from": "Home/LevelGiftLayer.lua",
+      "to": "network:GiftLv:DrawGiftBags",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/LevelGiftLayer.lua",
+      "line": 284
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 9
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Practice/XunYuScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 67
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Task/DailyTasksLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 137
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "OpenActivity/SuccessTargetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 209
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Artifact/ArtifactScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 280
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Guild/GuildApplyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 351
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 356
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 378
+    },
+    {
+      "from": "Home/OpenNewFunctionEffect.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/OpenNewFunctionEffect.lua",
+      "line": 397
+    },
+    {
+      "from": "Home/RandomRedBagLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RandomRedBagLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Home/RandomRedBagLayer.lua",
+      "to": "network:RandomRedBag:GetRandomRedBagInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RandomRedBagLayer.lua",
+      "line": 133
+    },
+    {
+      "from": "Home/RandomRedBagLayer.lua",
+      "to": "network:RandomRedBag:ReceiveRandomRedBag",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RandomRedBagLayer.lua",
+      "line": 145
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 48
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 54
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "Common/EllipseLayer3DX.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 238
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 627
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "network:LeaderBoard:RankList",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 586
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "network:PVPinter:GetPVPInterTopRank",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 601
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "network:LeaderBoard:Formation",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 617
+    },
+    {
+      "from": "Home/RankScene.lua",
+      "to": "network:LeaderBoard:Praise",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RankScene.lua",
+      "line": 641
+    },
+    {
+      "from": "Home/RewardCenterLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RewardCenterLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Home/RewardCenterLayer.lua",
+      "to": "network:Reward:Rewars",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RewardCenterLayer.lua",
+      "line": 340
+    },
+    {
+      "from": "Home/RewardCenterLayer.lua",
+      "to": "network:Reward:DrawGiftBags",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RewardCenterLayer.lua",
+      "line": 359
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "Config/VitConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "Config/StaConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 143
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "ExtraActivity/ExtraActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 153
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "network:Player:AlterPlayerHeadId",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 395
+    },
+    {
+      "from": "Home/RoleInforLayer.lua",
+      "to": "network:Player:AlterPlayerName",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/RoleInforLayer.lua",
+      "line": 497
+    },
+    {
+      "from": "Home/ShiWanDiamond.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ShiWanDiamond.lua",
+      "line": 9
+    },
+    {
+      "from": "Home/ShiWanDiamond.lua",
+      "to": "network:Swdiamonds:GetSwdiamondInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ShiWanDiamond.lua",
+      "line": 204
+    },
+    {
+      "from": "Home/ShiWanDiamond.lua",
+      "to": "network:Swdiamonds:GetSwdiamondReward",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Home/ShiWanDiamond.lua",
+      "line": 217
+    }
+  ]
+}

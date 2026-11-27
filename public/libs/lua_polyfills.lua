@@ -1,0 +1,205 @@
+-- Polyfill Lua 5.1 / LuaJIT compatibility for Fengari Lua 5.3
+-- Nạp file này trước khi chạy code Lua gốc (require "lua_polyfills")
+
+-- 1. Thư viện bit (LuaJIT bit operations)
+if not bit then
+  bit = {}
+  local band, bor, bxor, bnot, lshift, rshift, arshift
+
+  -- Lua 5.3 có operator & | ~ << >> nhưng Fengari expose qua bit32
+  -- Ưu tiên dùng bit32 nếu có (Fengari bundle bit32)
+  if bit32 then
+    band = bit32.band
+    bor  = bit32.bor
+    bxor = bit32.bxor
+    bnot = bit32.bnot
+    lshift = bit32.lshift
+    rshift = bit32.rshift
+    arshift = bit32.arshift
+  else
+    -- Fallback pure Lua (chậm nhưng đúng ngữ nghĩa 32-bit unsigned)
+    local function mask32(x) return x % 0x100000000 end
+    local function to32(x) return mask32(math.floor(x)) end
+    band = function(a,b) return to32(a & b) end
+    bor  = function(a,b) return to32(a | b) end
+    bxor = function(a,b) return to32(a ~ b) end
+    bnot = function(a)   return to32(~a) end
+    lshift = function(a,n) return to32(a << n) end
+    rshift = function(a,n) return to32(a >> n) end
+    arshift = function(a,n)
+      a = to32(a)
+      if a >= 0x80000000 then
+        return to32((a >> n) | (0xFFFFFFFF << (32-n)))
+      else
+        return to32(a >> n)
+      end
+    end
+  end
+
+  bit.band    = band
+  bit.bor     = bor
+  bit.bxor    = bxor
+  bit.bnot    = bnot
+  bit.lshift  = lshift
+  bit.rshift  = rshift
+  bit.arshift = arshift
+  bit.tobit   = function(x) return to32(x) end
+  bit.tohex   = function(x,n) n=n or 8 return string.format("%0"..n.."x", to32(x)) end
+  bit.bswap   = function(x) x=to32(x) return bit.bor(bit.lshift(bit.band(x,0xFF),24),
+                                                      bit.lshift(bit.band(x,0xFF00),8),
+                                                      bit.rshift(bit.band(x,0xFF0000),8),
+                                                      bit.rshift(bit.band(x,0xFF000000),24)) end
+  bit.rol     = function(x,n) x=to32(x) n=n%32 return bit.bor(bit.lshift(x,n), bit.rshift(x,32-n)) end
+  bit.ror     = function(x,n) x=to32(x) n=n%32 return bit.bor(bit.rshift(x,n), bit.lshift(x,32-n)) end
+end
+
+-- 2. unpack alias (Lua 5.1 global, Lua 5.3 -> table.unpack)
+unpack = unpack or table.unpack
+
+-- 3. loadstring alias (Lua 5.1, Lua 5.3 -> load)
+loadstring = loadstring or load
+
+-- 4. setfenv / getfenv (Lua 5.1, removed in 5.2+)
+-- Fengari không cung cấp sẵn, polyfill dùng debug.setupvalue / debug.getupvalue
+if not setfenv then
+  local debug = debug
+  setfenv = function(fn, env)
+    if type(fn) == "number" then fn = debug.getinfo(fn+1, "f").func end
+    local i = 1
+    while true do
+      local name, val = debug.getupvalue(fn, i)
+      if not name then break end
+      if name == "_ENV" then
+        debug.setupvalue(fn, i, env)
+        return fn
+      end
+      i = i + 1
+    end
+    -- Nếu không tìm thấy _ENV, tạo upvalue mới (hiếm gặp)
+    return fn
+  end
+end
+
+if not getfenv then
+  local debug = debug
+  getfenv = function(fn)
+    if type(fn) == "number" then fn = debug.getinfo(fn+1, "f").func end
+    local i = 1
+    while true do
+      local name, val = debug.getupvalue(fn, i)
+      if not name then break end
+      if name == "_ENV" then return val end
+      i = i + 1
+    end
+    return _G
+  end
+end
+
+-- 5. table.maxn (Lua 5.1, removed in 5.2+)
+if not table.maxn then
+  table.maxn = function(t)
+    local max = 0
+    for k in pairs(t) do
+      if type(k) == "number" and k > max then max = k end
+    end
+    return max
+  end
+end
+
+-- 5b. Lua 5.1-compatible table.remove (Lua 5.3 throws on out-of-bounds pos like 0)
+if not _G.__r47_safe_table_remove then
+  _G.__r47_safe_table_remove = true
+  local _orig_table_remove = table.remove
+  table.remove = function(list, pos)
+    if type(list) ~= "table" then return nil end
+    local n = #list
+    if pos == nil then
+      if n == 0 then return nil end
+      return _orig_table_remove(list)
+    end
+    pos = math.floor(tonumber(pos) or 0)
+    if pos < 1 or pos > n then
+      return nil
+    end
+    return _orig_table_remove(list, pos)
+  end
+end
+
+-- 6. math.mod / math.fmod alias (Lua 5.1 math.mod = %)
+math.mod = math.mod or function(a,b) return a % b end
+
+-- 7. string.len alias (Lua 5.1 global, 5.3 -> string.len/#)
+string.len = string.len or function(s) return #s end
+
+-- 8. Global 'module' function (Lua 5.1 package system) - no-op stub
+if not module then
+  module = function(name, ...) end
+end
+
+-- 9. package.loaders -> package.searchers (Lua 5.1 vs 5.2+)
+package.searchers = package.searchers or package.loaders
+
+-- 10. InuYasha/Cocos2d-x common globals
+-- CCDirector, CCScene, CCLayer, CCSprite, cc.* namespace stubs
+cc = cc or {}
+cc.Director = cc.Director or { getInstance = function() return {} end }
+cc.Scene = cc.Scene or function() return {} end
+cc.Layer = cc.Layer or function() return {} end
+cc.Sprite = cc.Sprite or function() return {} end
+cc.Node = cc.Node or function() return {} end
+cc.Action = cc.Action or function() return {} end
+cc.Sequence = cc.Sequence or function() return {} end
+cc.CallFunc = cc.CallFunc or function() return {} end
+cc.DelayTime = cc.DelayTime or function() return {} end
+cc.MoveTo = cc.MoveTo or function() return {} end
+cc.MoveBy = cc.MoveBy or function() return {} end
+cc.ScaleTo = cc.ScaleTo or function() return {} end
+cc.RotateTo = cc.RotateTo or function() return {} end
+cc.FadeIn = cc.FadeIn or function() return {} end
+cc.FadeOut = cc.FadeOut or function() return {} end
+cc.TintTo = cc.TintTo or function() return {} end
+cc.EaseIn = cc.EaseIn or function() return {} end
+cc.EaseOut = cc.EaseOut or function() return {} end
+cc.EaseInOut = cc.EaseInOut or function() return {} end
+cc.RepeatForever = cc.RepeatForever or function() return {} end
+cc.Repeat = cc.Repeat or function() return {} end
+cc.Spawn = cc.Spawn or function() return {} end
+cc.BezierTo = cc.BezierTo or function() return {} end
+cc.BezierBy = cc.BezierBy or function() return {} end
+cc.JumpTo = cc.JumpTo or function() return {} end
+cc.JumpBy = cc.JumpBy or function() return {} end
+cc.Place = cc.Place or function() return {} end
+cc.RotateBy = cc.RotateBy or function() return {} end
+cc.ScaleBy = cc.ScaleBy or function() return {} end
+cc.SkewTo = cc.SkewTo or function() return {} end
+cc.SkewBy = cc.SkewBy or function() return {} end
+cc.Blink = cc.Blink or function() return {} end
+cc.FadeTo = cc.FadeTo or function() return {} end
+cc.TintBy = cc.TintBy or function() return {} end
+cc.EaseExponentialIn = cc.EaseExponentialIn or function() return {} end
+cc.EaseExponentialOut = cc.EaseExponentialOut or function() return {} end
+cc.EaseExponentialInOut = cc.EaseExponentialInOut or function() return {} end
+cc.EaseSineIn = cc.EaseSineIn or function() return {} end
+cc.EaseSineOut = cc.EaseSineOut or function() return {} end
+cc.EaseSineInOut = cc.EaseSineInOut or function() return {} end
+cc.EaseElasticIn = cc.EaseElasticIn or function() return {} end
+cc.EaseElasticOut = cc.EaseElasticOut or function() return {} end
+cc.EaseElasticInOut = cc.EaseElasticInOut or function() return {} end
+cc.EaseBounceIn = cc.EaseBounceIn or function() return {} end
+cc.EaseBounceOut = cc.EaseBounceOut or function() return {} end
+cc.EaseBounceInOut = cc.EaseBounceInOut or function() return {} end
+cc.EaseBackIn = cc.EaseBackIn or function() return {} end
+cc.EaseBackOut = cc.EaseBackOut or function() return {} end
+cc.EaseBackInOut = cc.EaseBackInOut or function() return {} end
+
+-- cclog alias
+cclog = cclog or print
+
+-- 11. Export polyfill module
+return {
+  bit = bit,
+  unpack = unpack,
+  loadstring = loadstring,
+  setfenv = setfenv,
+  getfenv = getfenv,
+}

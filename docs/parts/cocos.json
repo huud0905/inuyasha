@@ -1,0 +1,3923 @@
+{
+  "folder": "cocos",
+  "nodes": [
+    {
+      "id": "cocos/cocos2d/Cocos2d.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/Cocos2d.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.Cocos2d"
+    },
+    {
+      "id": "cocos/cocos2d/Cocos2dConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/Cocos2dConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.Cocos2dConstants"
+    },
+    {
+      "id": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.DeprecatedCocos2dClass"
+    },
+    {
+      "id": "cocos/cocos2d/DeprecatedCocos2dEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dEnum.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.DeprecatedCocos2dEnum"
+    },
+    {
+      "id": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.DeprecatedCocos2dFunc"
+    },
+    {
+      "id": "cocos/cocos2d/DeprecatedOpenglEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedOpenglEnum.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.DeprecatedOpenglEnum"
+    },
+    {
+      "id": "cocos/cocos2d/DrawPrimitives.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DrawPrimitives.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.DrawPrimitives"
+    },
+    {
+      "id": "cocos/cocos2d/Opengl.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/Opengl.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.Opengl"
+    },
+    {
+      "id": "cocos/cocos2d/OpenglConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/OpenglConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.OpenglConstants"
+    },
+    {
+      "id": "cocos/cocos2d/bitExtend.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/bitExtend.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.bitExtend"
+    },
+    {
+      "id": "cocos/cocos2d/extern.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/extern.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.extern"
+    },
+    {
+      "id": "cocos/cocos2d/json.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/json.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.json"
+    },
+    {
+      "id": "cocos/cocos2d/luaj.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/luaj.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.luaj"
+    },
+    {
+      "id": "cocos/cocos2d/luaoc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/luaoc.lua",
+      "layer": "cocos",
+      "module": "cocos.cocos2d.luaoc"
+    },
+    {
+      "id": "cocos/cocosbuilder/CCBReaderLoad.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/CCBReaderLoad.lua",
+      "layer": "cocos",
+      "module": "cocos.cocosbuilder.CCBReaderLoad"
+    },
+    {
+      "id": "cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "layer": "cocos",
+      "module": "cocos.cocosbuilder.DeprecatedCocosBuilderClass"
+    },
+    {
+      "id": "cocos/cocosdenshion/AudioEngine.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "layer": "cocos",
+      "module": "cocos.cocosdenshion.AudioEngine"
+    },
+    {
+      "id": "cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "layer": "cocos",
+      "module": "cocos.cocosdenshion.DeprecatedCocosDenshionClass"
+    },
+    {
+      "id": "cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.cocosdenshion.DeprecatedCocosDenshionFunc"
+    },
+    {
+      "id": "cocos/cocostudio/CocoStudio.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/CocoStudio.lua",
+      "layer": "cocos",
+      "module": "cocos.cocostudio.CocoStudio"
+    },
+    {
+      "id": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "layer": "cocos",
+      "module": "cocos.cocostudio.DeprecatedCocoStudioClass"
+    },
+    {
+      "id": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.cocostudio.DeprecatedCocoStudioFunc"
+    },
+    {
+      "id": "cocos/cocostudio/StudioConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/StudioConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.cocostudio.StudioConstants"
+    },
+    {
+      "id": "cocos/controller/ControllerConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/controller/ControllerConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.controller.ControllerConstants"
+    },
+    {
+      "id": "cocos/extension/DeprecatedExtensionClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "layer": "cocos",
+      "module": "cocos.extension.DeprecatedExtensionClass"
+    },
+    {
+      "id": "cocos/extension/DeprecatedExtensionEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionEnum.lua",
+      "layer": "cocos",
+      "module": "cocos.extension.DeprecatedExtensionEnum"
+    },
+    {
+      "id": "cocos/extension/DeprecatedExtensionFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.extension.DeprecatedExtensionFunc"
+    },
+    {
+      "id": "cocos/extension/ExtensionConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/ExtensionConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.extension.ExtensionConstants"
+    },
+    {
+      "id": "cocos/init.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "layer": "cocos",
+      "module": "cocos.init"
+    },
+    {
+      "id": "cocos/network/DeprecatedNetworkClass.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/DeprecatedNetworkClass.lua",
+      "layer": "cocos",
+      "module": "cocos.network.DeprecatedNetworkClass"
+    },
+    {
+      "id": "cocos/network/DeprecatedNetworkEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/DeprecatedNetworkEnum.lua",
+      "layer": "cocos",
+      "module": "cocos.network.DeprecatedNetworkEnum"
+    },
+    {
+      "id": "cocos/network/DeprecatedNetworkFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/DeprecatedNetworkFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.network.DeprecatedNetworkFunc"
+    },
+    {
+      "id": "cocos/network/NetworkConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/NetworkConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.network.NetworkConstants"
+    },
+    {
+      "id": "cocos/spine/SpineConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/spine/SpineConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.spine.SpineConstants"
+    },
+    {
+      "id": "cocos/ui/DeprecatedUIEnum.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "layer": "cocos",
+      "module": "cocos.ui.DeprecatedUIEnum"
+    },
+    {
+      "id": "cocos/ui/DeprecatedUIFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "layer": "cocos",
+      "module": "cocos.ui.DeprecatedUIFunc"
+    },
+    {
+      "id": "cocos/ui/GuiConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/GuiConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.ui.GuiConstants"
+    },
+    {
+      "id": "cocos/ui/experimentalUIConstants.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/experimentalUIConstants.lua",
+      "layer": "cocos",
+      "module": "cocos.ui.experimentalUIConstants"
+    }
+  ],
+  "edges": [
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCProgressTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCHide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionMoveInB",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 27
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseSineIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 35
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionMoveInL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 43
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 51
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionMoveInT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 59
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionMoveInR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 67
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSnow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 75
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionCamera",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 83
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCProgressFromTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 91
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMoveTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 99
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCJumpBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 107
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCObject",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 115
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionRotoZoom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 123
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCDirector",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 131
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCScheduler",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 139
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseElasticOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 147
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTableViewCell",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 155
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBackOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 164
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSystemQuad",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 172
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemToggle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 180
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCStopGrid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 188
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionScene",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 196
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSkewBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 204
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 212
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseElastic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 220
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXTiledMap",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 228
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCGrid3DAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 236
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 244
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCNodeRGBA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 252
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.NodeRGBA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 260
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAnimationCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 268
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFlipY3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 276
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseSineInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 284
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFlipAngular",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 292
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseElasticInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 300
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBounce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 308
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 316
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 324
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCallFunc",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 332
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCWaves3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 340
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFlipX3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 348
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleFireworks",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 356
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemImage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 364
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleFire",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 372
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 380
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionEase",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 388
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSceneOriented",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 396
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionZoomFlipAngular",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 404
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 412
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseExponentialInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 420
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFlipX",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 428
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseExponentialOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 436
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 444
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCApplication",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 452
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCDelayTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 460
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLabelAtlas",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 468
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLabelBMFont",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 476
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeOutTRTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 484
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseElasticIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 492
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSpiral",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 500
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFiniteTimeAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 508
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeOutDownTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 516
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCJumpTiles3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 524
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBackIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 532
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSpriteBatchNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 540
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSystem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 548
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionTween",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 556
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFadeDown",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 564
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSun",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 572
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressHorizontal",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 580
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRipple3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 588
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 596
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFlipX",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 604
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFlipY",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 612
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSplitCols",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 620
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 628
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 636
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRepeatForever",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 644
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCPlace",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 652
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCGLProgram",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 661
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBounceOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 669
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCardinalSplineBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 677
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSpriteFrameCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 685
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionShrinkGrow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 693
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSplitCols",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 701
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCClippingNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 709
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBounceInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 717
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLiquid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 725
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleFlower",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 733
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleSmoke",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 741
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCImage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 749
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTurnOffTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 757
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCBlink",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 765
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShaderCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 773
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCJumpTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 781
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAtlasNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 789
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionJumpZoom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 797
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressVertical",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 805
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAnimationFrame",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 813
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTintTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 821
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTiledGrid3DAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 829
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXTilesetInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 837
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXObjectGroup",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 845
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleGalaxy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 853
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTwirl",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 861
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemLabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 869
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLayerColor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 877
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeOutBLTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 885
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgress",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 893
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseRateAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 901
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLayerGradient",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 909
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemSprite",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 917
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 925
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCToggleVisibility",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 933
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRepeat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 941
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRenderTexture",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 949
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFlipY",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 957
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLayerMultiplex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 965
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXLayerInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 973
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBackInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 981
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionInstant",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 989
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTargetedAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 997
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCDrawNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1005
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionTurnOffTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1013
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRotateTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1021
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSplitRows",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1029
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressRadialCCW",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1037
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCScaleTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1045
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionPageTurn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1053
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleExplosion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1061
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenu",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1069
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTexture2D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1077
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1085
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleBatchNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1093
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionZoomFlipX",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1101
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCScaleBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1109
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTileMapAtlas",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1117
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1125
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLens3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1133
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAnimation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1141
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSlideInT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1149
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSpawn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1157
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1165
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShakyTiles3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1173
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCPageTurn3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1181
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCGrid3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1189
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressInOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1197
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFadeBL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1205
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCamera",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1213
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLayerRGBA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1221
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.LayerRGBA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1229
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCBezierTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1237
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFollow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1245
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTintBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1253
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCActionInterval",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1261
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCAnimate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1269
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCProgressTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1277
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleMeteor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1285
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFadeTR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1293
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCatmullRomTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1301
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionZoomFlipY",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1309
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionCrossFade",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1317
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCGridBase",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1325
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSkewTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1333
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCardinalSplineTo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1341
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTMXMapInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1349
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseExponentialIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1357
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCReuseGrid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1365
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemAtlasFont",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1373
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSpriteFrame",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1381
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSplitRows",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1389
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSprite",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1397
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCOrbitCamera",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1405
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCUserDefault",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1413
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFadeOutUpTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1421
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParticleRain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1429
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCWaves",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1437
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1445
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseBounceIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1453
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMenuItemFont",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1461
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEaseSineOut",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1469
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTextureCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1477
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTiledGrid3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1485
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRemoveSelf",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1493
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCLabelTTF",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1501
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTouch",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1509
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMoveBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1517
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCMotionStreak",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1525
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCRotateBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1533
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCFileUtils",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1541
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCBezierBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1549
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFade",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1557
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressOutIn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1565
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCatmullRomBy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1573
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCGridAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1581
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShaky3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1589
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionEaseScene",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1597
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSequence",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1605
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionFadeUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1613
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionProgressRadialCW",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1621
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShuffleTiles",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1629
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSlideInR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1637
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCScene",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1645
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCParallaxNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1653
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSlideInL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1661
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCWavesTiles3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1669
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCTransitionSlideInB",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1677
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCSpeed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1685
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCShatteredTiles3D",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1693
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCCallFuncN",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1701
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEGLViewProtocol",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1709
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.CCEGLView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1717
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.XMLHttpRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1726
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.EGLViewProtocol",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1734
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.EGLView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1742
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.EGLView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1750
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "to": "global:DeprecatedClass.ShaderCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "line": 1759
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDirectorDeprecated.sharedDirector",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 9
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:TextureCacheDeprecated.getInstance",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:TextureCacheDeprecated.destroyInstance",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 25
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:TextureCacheDeprecated.dumpCachedTextureInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 31
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTextureCacheDeprecated.sharedTextureCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 38
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTextureCacheDeprecated.purgeSharedTextureCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 44
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTextureCacheDeprecated.addUIImage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 50
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationDeprecated.addSpriteFrameWithFileName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 59
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationCacheDeprecated.sharedAnimationCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 69
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationCacheDeprecated.purgeSharedAnimationCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 75
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationCacheDeprecated.addAnimationsWithFile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 81
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationCacheDeprecated.animationByName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 87
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCAnimationCacheDeprecated.removeAnimationByName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 93
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCFileUtilsDeprecated.sharedFileUtils",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 102
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCFileUtilsDeprecated.purgeFileUtils",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 108
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuDeprecated.createWithItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 117
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuDeprecated.setHandlerPriority",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 123
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCNodeDeprecated.boundingBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 132
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCNodeDeprecated.numberOfRunningActions",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 139
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCNodeDeprecated.removeFromParentAndCleanup",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 146
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawPoint",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 161
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawLine",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 167
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 173
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawSolidRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 179
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawCircle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 186
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawSolidCircle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 193
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawQuadBezier",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 199
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawCubicBezier",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 205
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawCatmullRom",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 211
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawCardinalSpline",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 217
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawColor4B",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 223
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccDrawColor4F",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 229
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDrawPrimitivesDeprecated.ccPointSize",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 235
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCProgressTimerDeprecated.setReverseProgress",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 244
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteFrameCacheDeprecated.spriteFrameByName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 252
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteFrameCacheDeprecated.sharedSpriteFrameCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 258
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteFrameCacheDeprecated.purgeSharedSpriteFrameCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 264
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteFrameCacheDeprecated.addSpriteFramesWithFile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 270
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteFrameCacheDeprecated.getSpriteFrameByName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 276
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCLabelAtlasDeprecated.create",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 285
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCApplicationDeprecated.sharedApplication",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 681
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCDirectorDeprecated.sharedDirector",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 691
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCUserDefaultDeprecated.sharedUserDefault",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 701
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCUserDefaultDeprecated.purgeSharedUserDefault",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 707
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCGrid3DActionDeprecated.vertex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 716
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCGrid3DActionDeprecated.originalVertex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 722
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTiledGrid3DActionDeprecated.tile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 732
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTiledGrid3DActionDeprecated.originalTile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 738
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTexture2DDeprecated.stringForFormat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 748
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTexture2DDeprecated.bitsPerPixelForFormat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 754
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTexture2DDeprecated.bitsPerPixelForFormat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 760
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTexture2DDeprecated.defaultAlphaPixelFormat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 766
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTimerDeprecated.timerWithScriptHandler",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 776
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTimerDeprecated.numberOfRunningActionsInTarget",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 782
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuItemFontDeprecated.fontSize",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 792
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuItemFontDeprecated.fontName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 798
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuItemFontDeprecated.fontSizeObj",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 804
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuItemFontDeprecated.fontNameObj",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 810
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCMenuItemToggleDeprecated.selectedItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 820
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTileMapAtlasDeprecated.tileAt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 830
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXLayerDeprecated.tileAt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 840
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXLayerDeprecated.tileGIDAt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 846
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXLayerDeprecated.positionAt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 852
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXLayerDeprecated.propertyNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 858
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXTiledMapDeprecated.layerNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 867
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXTiledMapDeprecated.propertyNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 873
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXTiledMapDeprecated.propertiesForGID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 879
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXTiledMapDeprecated.objectGroupNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 885
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXMapInfoDeprecated.getStoringCharacters",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 895
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXMapInfoDeprecated.formatWithTMXFile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 901
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXMapInfoDeprecated.formatWithXML",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 907
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXObjectGroupDeprecated.propertyNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 917
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCTMXObjectGroupDeprecated.objectNamed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 923
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCRenderTextureDeprecated.newCCImage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 932
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteDeprecated.setFlipX",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 941
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCSpriteDeprecated.setFlipY",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 947
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCLayerDeprecated.setKeypadEnabled",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 957
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:CCLayerDeprecated.isKeypadEnabled",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 962
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:NodeDeprecated.setZOrder",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 970
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:NodeDeprecated.getZOrder",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 976
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:NodeDeprecated.setVertexZ",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 982
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:NodeDeprecated.getVertexZ",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 988
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:GLProgram.initWithVertexShaderByteArray",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 997
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:GLProgram.initWithVertexShaderFilename",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 1003
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "to": "global:GLProgram.addAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "line": 1009
+    },
+    {
+      "from": "cocos/cocos2d/DeprecatedOpenglEnum.lua",
+      "to": "global:DeprecatedClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/DeprecatedOpenglEnum.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocos2d/json.lua",
+      "to": "UNRESOLVED:math",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/json.lua",
+      "line": 32,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "cocos/cocos2d/json.lua",
+      "to": "UNRESOLVED:string",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/json.lua",
+      "line": 33,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "cocos/cocos2d/json.lua",
+      "to": "UNRESOLVED:table",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocos2d/json.lua",
+      "line": 34,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "cocos/cocosbuilder/CCBReaderLoad.lua",
+      "to": "global:CCBReaderLoad",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/CCBReaderLoad.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "to": "global:DeprecatedCocosBuilderClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "to": "global:DeprecatedCocosBuilderClass.CCBReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "to": "global:DeprecatedCocosBuilderClass.CCBAnimationManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "to": "global:DeprecatedCocosBuilderClass.CCBProxy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosbuilder/DeprecatedCocosBuilderClass.lua",
+      "line": 27
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.stopAllEffects",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 5
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.getMusicVolume",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 9
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.isMusicPlaying",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 13
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.getEffectsVolume",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 17
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.setMusicVolume",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 21
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.stopEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 25
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.stopMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 29
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.playMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 37
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.pauseAllEffects",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 45
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.preloadMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 49
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.resumeMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 53
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.playEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 57
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.rewindMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 65
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.willPlayMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 69
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.unloadEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 73
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.preloadEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 77
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.setEffectsVolume",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 81
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.pauseEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 85
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.resumeAllEffects",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 89
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.pauseMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 93
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.resumeEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 97
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.getInstance",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 101
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:M.destroyInstance",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 105
+    },
+    {
+      "from": "cocos/cocosdenshion/AudioEngine.lua",
+      "to": "global:AudioEngine",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/AudioEngine.lua",
+      "line": 109
+    },
+    {
+      "from": "cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "to": "global:DeprecatedCocosDenshionClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "to": "global:DeprecatedCocosDenshionClass.SimpleAudioEngine",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "to": "global:SimpleAudioEngineDeprecated.sharedEngine",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "to": "global:SimpleAudioEngineDeprecated.playBackgroundMusic",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "line": 14
+    },
+    {
+      "from": "cocos/cocostudio/CocoStudio.lua",
+      "to": "cocos/cocos2d/json.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/CocoStudio.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocostudio/CocoStudio.lua",
+      "to": "cocos/cocostudio/StudioConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/CocoStudio.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCArmature",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCArmatureAnimation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCSkin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 27
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCBone",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 35
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCArmatureDataManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 43
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCBatchNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 51
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCTween",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 59
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCBaseData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 67
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCDisplayManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 75
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIHelper",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 83
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILayout",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 91
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIWidget",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 99
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 107
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 115
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UICheckBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 123
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIImageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 131
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 139
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILabelAtlas",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 147
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILabelBMFont",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 155
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILoadingBar",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 163
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UISlider",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 171
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UITextField",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 179
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIScrollView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 187
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 195
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 203
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILayoutParameter",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 211
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UILinearLayoutParameter",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 219
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIRelativeLayoutParameter",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 227
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCComController",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 235
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCComAudio",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 243
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCComAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 251
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCComRender",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 259
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.ActionManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 267
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.SceneReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 275
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.GUIReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 283
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIRootWidget",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 291
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "to": "global:DeprecatedExtensionClass.ActionObject",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioClass.lua",
+      "line": 299
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:GUIReaderDeprecated.shareReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:GUIReaderDeprecated.purgeGUIReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 14
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:SceneReaderDeprecated.sharedSceneReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 23
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:SceneReaderDeprecated.purgeSceneReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 29
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:CCSGUIReaderDeprecated.purgeGUIReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 39
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:CCSActionManagerExDeprecated.destroyActionManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 48
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:CCSSceneReaderDeprecated.destroySceneReader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 57
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:CCArmatureDataManagerDeprecated.sharedArmatureDataManager",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 66
+    },
+    {
+      "from": "cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "to": "global:CCArmatureDataManagerDeprecated.purge",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/cocostudio/DeprecatedCocoStudioFunc.lua",
+      "line": 72
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControl",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCEditBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCUIEditBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 25
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCScrollView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 34
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 42
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlPotentiometer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 50
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlStepper",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 58
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlHuePicker",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 66
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlSlider",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 74
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlSaturationBrightnessPicker",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 82
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlSwitch",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 90
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 98
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCScale9Sprite",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 106
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.UIScale9Sprite",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 112
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionClass.lua",
+      "to": "global:DeprecatedExtensionClass.CCControlColourPicker",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionClass.lua",
+      "line": 120
+    },
+    {
+      "from": "cocos/extension/DeprecatedExtensionFunc.lua",
+      "to": "global:CCControlDeprecated.addHandleOfControlEvent",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/extension/DeprecatedExtensionFunc.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/Cocos2d.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 2
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/Cocos2dConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/extern.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 4
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/bitExtend.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 5
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/DrawPrimitives.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 6
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/json.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 7
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/Opengl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 10
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/OpenglConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocosdenshion/AudioEngine.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 17
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/ui/GuiConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 23
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/ui/experimentalUIConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 24
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/extension/ExtensionConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 27
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/network/NetworkConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 30
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/spine/SpineConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 33
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/DeprecatedCocos2dClass.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 37
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/DeprecatedCocos2dEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 38
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/DeprecatedCocos2dFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 39
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocos2d/DeprecatedOpenglEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 40
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocosdenshion/DeprecatedCocosDenshionClass.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 50
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/cocosdenshion/DeprecatedCocosDenshionFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 51
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/extension/DeprecatedExtensionClass.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 54
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/extension/DeprecatedExtensionEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 55
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/extension/DeprecatedExtensionFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 56
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/network/DeprecatedNetworkClass.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 59
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/network/DeprecatedNetworkEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 60
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/network/DeprecatedNetworkFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 61
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/ui/DeprecatedUIEnum.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 64
+    },
+    {
+      "from": "cocos/init.lua",
+      "to": "cocos/ui/DeprecatedUIFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/init.lua",
+      "line": 65
+    },
+    {
+      "from": "cocos/network/DeprecatedNetworkClass.lua",
+      "to": "global:DeprecatedNetworkClass",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/DeprecatedNetworkClass.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/network/DeprecatedNetworkClass.lua",
+      "to": "global:DeprecatedNetworkClass.WebSocket",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/network/DeprecatedNetworkClass.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_COLOR_NONE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 2
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_COLOR_SOLID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 3
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_COLOR_GRADIENT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 4
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_ABSOLUTE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 6
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_LINEAR_VERTICAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 7
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_LINEAR_HORIZONTAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_RELATIVE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 9
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:BRIGHT_NONE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 11
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:BRIGHT_NORMAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 12
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:BRIGHT_HIGHLIGHT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 13
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:UI_TEX_TYPE_LOCAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 15
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:UI_TEX_TYPE_PLIST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 16
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TOUCH_EVENT_BEGAN",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 18
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TOUCH_EVENT_MOVED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 19
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TOUCH_EVENT_ENDED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 20
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TOUCH_EVENT_CANCELED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 21
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SIZE_ABSOLUTE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 23
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SIZE_PERCENT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 24
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:POSITION_ABSOLUTE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 26
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:POSITION_PERCENT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 27
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:CHECKBOX_STATE_EVENT_SELECTED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 29
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:CHECKBOX_STATE_EVENT_UNSELECTED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 30
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:CHECKBOX_STATE_EVENT_SELECTED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 32
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:CHECKBOX_STATE_EVENT_UNSELECTED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 33
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LoadingBarTypeLeft",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 35
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LoadingBarTypeRight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 36
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LoadingBarTypeRight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 38
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TEXTFIELD_EVENT_ATTACH_WITH_IME",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 40
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TEXTFIELD_EVENT_DETACH_WITH_IME",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 41
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TEXTFIELD_EVENT_INSERT_TEXT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 42
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:TEXTFIELD_EVENT_DELETE_BACKWARD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 43
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLL_TO_TOP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 45
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_DIR_VERTICAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 46
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_DIR_HORIZONTAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 47
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_DIR_BOTH",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 48
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLL_TO_TOP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 50
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLL_TO_BOTTOM",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 51
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLL_TO_LEFT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 52
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLL_TO_RIGHT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 53
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_SCROLLING",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 54
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_BOUNCE_TOP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 55
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_BOUNCE_BOTTOM",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 56
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_BOUNCE_LEFT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 57
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:SCROLLVIEW_EVENT_BOUNCE_RIGHT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 58
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:PAGEVIEW_EVENT_TURNING",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 60
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:PAGEVIEW_TOUCHLEFT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 62
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:PAGEVIEW_TOUCHRIGHT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 63
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_DIR_NONE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 65
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_DIR_VERTICAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 66
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_DIR_HORIZONTAL",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 67
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_MOVE_DIR_NONE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 69
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_MOVE_DIR_UP",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 70
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_MOVE_DIR_DOWN",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 71
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_MOVE_DIR_LEFT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 72
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_MOVE_DIR_RIGHT",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 73
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_EVENT_INIT_CHILD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 75
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LISTVIEW_EVENT_UPDATE_CHILD",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 76
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_PARAMETER_NONE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 78
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_PARAMETER_LINEAR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 79
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIEnum.lua",
+      "to": "global:LAYOUT_PARAMETER_RELATIVE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIEnum.lua",
+      "line": 80
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextDeprecated.setText",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 8
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextDeprecated.getStringValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 14
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextAtlasDeprecated.setStringValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 24
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextAtlasDeprecated.getStringValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 30
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextBMFontDeprecated.setText",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 40
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:TextBMFontDeprecated.getStringValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 46
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:ShaderCacheDeprecated.getProgram",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 55
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.getLeftInParent",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 64
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.getBottomInParent",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 70
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.getRightInParent",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 76
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.getTopInParent",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 82
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.getSize",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 88
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIWidgetDeprecated.setSize",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 94
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UICheckBoxDeprecated.addEventListenerCheckBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 104
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UICheckBoxDeprecated.setSelectedState",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 110
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UICheckBoxDeprecated.getSelectedState",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 116
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UISliderDeprecated.addEventListenerSlider",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 126
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UITextFieldDeprecated.addEventListenerTextField",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 135
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UITextFieldDeprecated.setText",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 141
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UITextFieldDeprecated.getStringValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 147
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIPageViewDeprecated.addEventListenerPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 156
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIScrollViewDeprecated.addEventListenerScrollView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 165
+    },
+    {
+      "from": "cocos/ui/DeprecatedUIFunc.lua",
+      "to": "global:UIListViewDeprecated.addEventListenerListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/cocos/ui/DeprecatedUIFunc.lua",
+      "line": 174
+    }
+  ]
+}

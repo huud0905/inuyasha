@@ -1,0 +1,2214 @@
+{
+  "folder": "Bag",
+  "nodes": [
+    {
+      "id": "Bag/BagExEquipTreasure.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExEquipTreasure"
+    },
+    {
+      "id": "Bag/BagExGem.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExGem.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExGem"
+    },
+    {
+      "id": "Bag/BagExHero.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExHero"
+    },
+    {
+      "id": "Bag/BagExHeroDebris.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHeroDebris.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExHeroDebris"
+    },
+    {
+      "id": "Bag/BagExProps.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExProps.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExProps"
+    },
+    {
+      "id": "Bag/BagExWarfareArms.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExWarfareArms.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExWarfareArms"
+    },
+    {
+      "id": "Bag/BagExWarfareSpirit.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExWarfareSpirit.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExWarfareSpirit"
+    },
+    {
+      "id": "Bag/BagExWraith.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExWraith.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExWraith"
+    },
+    {
+      "id": "Bag/BagExpandTipLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "layer": "Bag",
+      "module": "Bag.BagExpandTipLayer"
+    },
+    {
+      "id": "Bag/BagScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "layer": "Bag",
+      "module": "Bag.BagScene"
+    },
+    {
+      "id": "Bag/FashionChoiceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "layer": "Bag",
+      "module": "Bag.FashionChoiceLayer"
+    },
+    {
+      "id": "Bag/FashionInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "layer": "Bag",
+      "module": "Bag.FashionInfoLayer"
+    },
+    {
+      "id": "Bag/GoodsCountInputLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "layer": "Bag",
+      "module": "Bag.GoodsCountInputLayer"
+    },
+    {
+      "id": "Bag/GoodsOutViewerLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "layer": "Bag",
+      "module": "Bag.GoodsOutViewerLayer"
+    },
+    {
+      "id": "Bag/SpecialGoodsOut.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/SpecialGoodsOut.lua",
+      "layer": "Bag",
+      "module": "Bag.SpecialGoodsOut"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Equipment/EquipmentCommon.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 13
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/EquipStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 14
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 15
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 16
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/EquipStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 17
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 37
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 210
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 312
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/TreasureLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 321
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "asset:res/ui/dz_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 403,
+      "reference": "dz_8.png"
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "asset:res/ui/dz_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 407,
+      "reference": "dz_8.png"
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "asset:res/ui/db_50020.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 409,
+      "reference": "db_50020.png"
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/TreasureLvActiveRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 451
+    },
+    {
+      "from": "Bag/BagExEquipTreasure.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExEquipTreasure.lua",
+      "line": 521
+    },
+    {
+      "from": "Bag/BagExGem.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExGem.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/BagExGem.lua",
+      "to": "Config/GemModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExGem.lua",
+      "line": 12
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "Hero/GetHeroAttribute.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/c_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 67,
+      "reference": "c_11.png"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/c_194.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 87,
+      "reference": "c_194.png"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/music/sound_dianji.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 182,
+      "reference": "sound_dianji.mp3",
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 189,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 195,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/c_97.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 291,
+      "reference": "c_97.png"
+    },
+    {
+      "from": "Bag/BagExHero.lua",
+      "to": "asset:res/ui/c_98.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHero.lua",
+      "line": 302,
+      "reference": "c_98.png"
+    },
+    {
+      "from": "Bag/BagExHeroDebris.lua",
+      "to": "Bag/BagExProps.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExHeroDebris.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagExProps.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExProps.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagExProps.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExProps.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/BagExProps.lua",
+      "to": "Config/GoodsOutputRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExProps.lua",
+      "line": 12
+    },
+    {
+      "from": "Bag/BagExWraith.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExWraith.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagExWraith.lua",
+      "to": "Config/NewWraithModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExWraith.lua",
+      "line": 11,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "global:BagExpandTipLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "global:BagExpandTipLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "Config/BagExpandUseRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "Config/BagModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 37
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 84,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 103,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "global:BagExpandTipLayer:requestExpandBag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 122
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "global:BagExpandTipLayer:responseExpandBag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 128
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentCommon.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/BagModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 13
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 14
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GemModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 15
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 16
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Data/EnumType.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 17
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagSceneTab",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 29
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExProps.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 41
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExEquipTreasure.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExHero.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 43
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExHeroDebris.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 44
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 77
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 82
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExGem.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 92
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 105
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 123
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadGemData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 146
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GemModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 151
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadEquipmentData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 175
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 183
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/ConfigFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 213
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadPropsData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 249
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadHeroData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 351
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadHeroDebrisData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 394
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadeWarfareSpiritData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 430
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:loadWarfareArms",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 467
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 482
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 483
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/bb_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 484,
+      "reference": "bb_1.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 485,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 486,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_85.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 507,
+      "reference": "c_85.jpg"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/bb_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 512,
+      "reference": "bb_2.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 526,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 563,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createGoodsInfoList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 571
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createOptionButtons",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 580
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 631,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createTabView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 642
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 657
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 739
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 740,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 741,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:getGoodsTotalCnt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 768
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:calcPageCnt",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 783
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:calcNumOfNodeInPage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 788
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:getBagModelID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 800
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createPageContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 805
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:do_createPageContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 816
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createGoodsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 866
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 867
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_194.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 888,
+      "reference": "c_194.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 895,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:showGoodsInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 903
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createInfoItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 924
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 947,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createNameLabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 957
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createStars",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 979
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 982,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 983,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 987,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createAttrNodes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1004
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createIntroduceItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1024
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:createPriceItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1059
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:getAttrs",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1106
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:refreshOptionButtons",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1154
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:setBagCapacity",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1178
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:reloadPageViewData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1183
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:setSelectedCursel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1192
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1251,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:isDebrisCanFuse",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1270
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:refreshNewTagOnTabCtrl",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1281
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:refreshBubble",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1316
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1328
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnSellClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1344
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1370
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1373
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1374,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1375,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/GoodsCountInputLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1410
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnLvUpClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1430
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1439
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1453
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1463
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "NewWraith/NewWraithUpdateLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1476
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1493
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnExtraClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1510
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1520
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1542
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnUseGoodsClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1570
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1571
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1587
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1607
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Store/RecruitResultLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1626
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1697
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/GoodsCountInputLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1712
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:_onChoiceBoxClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1729
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1730
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1757
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1758,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1759,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1806,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/smsd_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1821,
+      "reference": "smsd_7.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1842
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1878,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/dwdh_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1936,
+      "reference": "dwdh_14.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:_onFashionBoxClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1956
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/FashionChoiceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1958
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/GoodsCountInputLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1980
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onMoneyChargeClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2000
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2010
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2011,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2012,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2017
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2018
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2106
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2189
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnFuseClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2208
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2218
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2224
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2248
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2254
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnDetailsClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2261
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/GoodsOutViewerLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2263
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnStepUpBtnClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2275
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2284
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/TreasureStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2293
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2300
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnLeadUpClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2315
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2322
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onBtnExpandBagClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2337
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagExpandTipLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2338
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:onResourceNotEnough",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2352
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/VipBuyLimitModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2376
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2414
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Store/GoodsPurchaseLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2436
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:requestUseGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2462
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:requestUseChoiceBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2473
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:responseUseGood",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2482
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2518
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2519,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2520,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:requestStoreGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2534
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:requestSellGood",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2545
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:responseSellGood",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2564
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:requestBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2582
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "global:BagScene:responseBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2599
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "Config/GoodsOutputRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/zdjs_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 16,
+      "reference": "zdjs_5.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "global:FashionChoiceLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "global:FashionChoiceLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 37
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/sz_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 60,
+      "reference": "sz_49.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 85,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 98,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "global:FashionChoiceLayer:createHeroHead",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 112
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 132,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "global:FashionChoiceLayer:setSelected",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 160
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 196
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 205
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/music/sound_dianji.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 209,
+      "reference": "sound_dianji.mp3",
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 215,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 222,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "asset:res/ui/sz_06.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 10,
+      "reference": "sz_06.png"
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "global:FashionInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 24
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "Config/FashionModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "asset:res/ui/sz_09.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 44,
+      "reference": "sz_09.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 38
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 97,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 112,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 127,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/ui/dwdh_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 174,
+      "reference": "dwdh_14.png"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:createGoodsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 188
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 195
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:createPriceItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 222
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:createSpecialBtn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 267
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "asset:res/music/sound_dianji.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 317,
+      "reference": "sound_dianji.mp3"
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "global:GoodsCountInputLayer:addNumber",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 376
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 40
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 61,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Bag/SpecialGoodsOut.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 70
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:createGoodsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 115
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 118
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 122
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:createSpecialGoodsOutList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 179
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 197,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 209
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:getDropNodes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 244
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/BattleNodeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 250
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/BattleChapterModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 258
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/BattleNodeDropRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 259
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "global:GoodsOutViewerLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 295
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 350,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 362,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Config/BattleChapterModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 378
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Hero/HeroListScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 382
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 386
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 389
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 82
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1463
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1493
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1587
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1607
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1697
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2017
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2218
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Hero/HeroListScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 382
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Bag/BagScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 386
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 389
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "Bag",
+      "method": "BagExpand",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 122
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "HeroRecruit",
+      "method": "Recruit",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 1620
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "ShopGoods",
+      "method": "BuyGoods",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2439
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Goods",
+      "method": "GoodsUse",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2462
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Goods",
+      "method": "GoodsUseForBoxChoice",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2473
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "ShopGoods",
+      "method": "ShopGoodsList",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2534
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Warfarespirit",
+      "method": "SpiritSell",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2548
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Goods",
+      "method": "GoodsSell",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2554
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "Battle",
+      "method": "GetBattleInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 2588
+    },
+    {
+      "from": "Bag/BagExpandTipLayer.lua",
+      "to": "BagExpandTipLayer",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagExpandTipLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Bag/BagScene.lua",
+      "to": "BagScene",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/BagScene.lua",
+      "line": 23
+    },
+    {
+      "from": "Bag/FashionChoiceLayer.lua",
+      "to": "FashionChoiceLayer",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionChoiceLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Bag/FashionInfoLayer.lua",
+      "to": "FashionInfoLayer",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/FashionInfoLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Bag/GoodsCountInputLayer.lua",
+      "to": "GoodsCountInputLayer",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsCountInputLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Bag/GoodsOutViewerLayer.lua",
+      "to": "GoodsOutViewerLayer",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Bag/GoodsOutViewerLayer.lua",
+      "line": 9
+    }
+  ]
+}

@@ -1,0 +1,2091 @@
+{
+  "folder": "InstanceZones",
+  "nodes": [
+    {
+      "id": "InstanceZones/InstanceExchangeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.InstanceExchangeLayer"
+    },
+    {
+      "id": "InstanceZones/InstanceMainScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.InstanceMainScene"
+    },
+    {
+      "id": "InstanceZones/InstanceNewMainScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.InstanceNewMainScene"
+    },
+    {
+      "id": "InstanceZones/InstanceWinHintLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.InstanceWinHintLayer"
+    },
+    {
+      "id": "InstanceZones/NewListView.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.NewListView"
+    },
+    {
+      "id": "InstanceZones/SeclectTeamScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.SeclectTeamScene"
+    },
+    {
+      "id": "InstanceZones/SelectTeamHeroLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.SelectTeamHeroLayer"
+    },
+    {
+      "id": "InstanceZones/TeamInviteLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.TeamInviteLayer"
+    },
+    {
+      "id": "InstanceZones/TeamWaitScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "layer": "InstanceZones",
+      "module": "InstanceZones.TeamWaitScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 14,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/db_50023.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 27,
+      "reference": "db_50023.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:initConfigData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 59
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:createTabButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 69
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 70,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/smsd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 71,
+      "reference": "smsd_1.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 96,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 97,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 107,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 108,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 118,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 119,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 144
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/jd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 146,
+      "reference": "jd_14.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 164
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:createListItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/jd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 178,
+      "reference": "jd_5.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/jd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 182,
+      "reference": "jd_5.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 255,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 272
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 273,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 303,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/bb_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 340,
+      "reference": "bb_4.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 356,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 376,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 397
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:updateShopInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 402
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:requestTeambattleShopinfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 406
+    },
+    {
+      "from": "InstanceZones/InstanceExchangeLayer.lua",
+      "to": "global:InstanceExchangeLayer:requestExchange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceExchangeLayer.lua",
+      "line": 419
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "UNRESOLVED:Config.TeamcopyConfig",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 8,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "UNRESOLVED:Config.TeamcopyModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 9,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "UNRESOLVED:Config.TeamcopyNodeDropModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 10,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 16
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 17,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 17,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_82.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 17,
+      "reference": "gh_82.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 17
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 19
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 37
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_75.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 61,
+      "reference": "gh_75.jpg"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_74.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 100,
+      "reference": "gh_74.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "InstanceZones/InstanceExchangeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 103
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 112,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 133,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "InstanceZones/SeclectTeamScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 145
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:createSliderView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 162
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 170,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 175,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 183
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_73.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 214,
+      "reference": "gh_73.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 221,
+      "reference": "gh_72.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_78.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 227,
+      "reference": "gh_78.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 260,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 261,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 263,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 264,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:createInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 284
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:createPageview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 311
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 331
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "asset:res/ui/gh_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 347,
+      "reference": "gh_77.png"
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:refreshinfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 365
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 373
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:requestInstanceInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 378
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:responseInstanceInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 383
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 397
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:requestQuickFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 406
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:responseQuickFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 411
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 415
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:requestReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 421
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "global:InstanceMainScene:responseReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 426
+    },
+    {
+      "from": "InstanceZones/InstanceMainScene.lua",
+      "to": "InstanceZones/InstanceWinHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceMainScene.lua",
+      "line": 429
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 9
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 10
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 22
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 25,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/gh_75.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 25,
+      "reference": "gh_75.jpg"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 25
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 30
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 55
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 59,
+      "reference": "zdfb_5.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 63,
+      "reference": "zdfb_5.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 69,
+      "reference": "zdfb_1.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/gh_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 85,
+      "reference": "gh_77.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/gh_74.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 105,
+      "reference": "gh_74.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/InstanceExchangeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 108
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 115,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 159
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 160,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 178,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 216,
+      "reference": "zh_4.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:createTouchEventLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 287
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:createTeamPreview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 346
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 349,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 349,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 362,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 362,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 365,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 365,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/NewListView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 418
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/bz_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 425,
+      "reference": "bz_1.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 499,
+      "reference": "zdfb_17.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 499,
+      "reference": "zdfb_18.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 540,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 568,
+      "reference": "c_49.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 595,
+      "reference": "zdfb_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/SelectTeamHeroLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 608
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 692,
+      "reference": "zdfb_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 704
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 709
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 723
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/InstanceWinHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 726
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:createRewardView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 745
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:refreshRewardView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 768
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 923,
+      "reference": "zdfb_2.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 924,
+      "reference": "zdfb_3.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 925,
+      "reference": "zdfb_4.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/zdfb_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 926,
+      "reference": "zdfb_20.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 935,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 975,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:requestInstanceInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 992
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:responseInstanceInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 997
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:requestFastFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1007
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1013
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:requestFreeFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1022
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1027
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:requestZhenshou",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1035
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1042
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1043,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1045,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "global:InstanceNewMainScene:responseGetFirstReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1068
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1083
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1084,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "InstanceZones/InstanceNewMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceNewMainScene.lua",
+      "line": 1086,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/ui/zdjs_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 15,
+      "reference": "zdjs_5.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/ui/zdjs_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 15,
+      "reference": "zdjs_6.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 32
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/music/music_battle_win.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 54,
+      "reference": "music_battle_win.mp3"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/music/music_battle_lost.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 56,
+      "reference": "music_battle_lost.mp3"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 60
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 67
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 73
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/ui/zdjs_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 126,
+      "reference": "zdjs_9.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 138
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 150
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 179,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:createRewardsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 192
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:createRewardItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 235
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "asset:res/ui/c_45.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 242,
+      "reference": "c_45.png"
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:rewardsListToCardData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 266
+    },
+    {
+      "from": "InstanceZones/InstanceWinHintLayer.lua",
+      "to": "global:InstanceWinHintLayer:onClose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/InstanceWinHintLayer.lua",
+      "line": 381
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 12
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 28
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:setRadiansOffset",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 52
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:getItemPosition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 60
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:updateAllItemPosition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 72
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:moveToPreviousItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 81
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:moveToNextItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 89
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:getPreviousItemIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 99
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:getNextItemIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 109
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:moveToIndexItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 117
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:alignTheLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 168
+    },
+    {
+      "from": "InstanceZones/NewListView.lua",
+      "to": "global:NewListView:refreshItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/NewListView.lua",
+      "line": 173
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 23
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/gh_79.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 24,
+      "reference": "gh_79.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/gh_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 24,
+      "reference": "gh_81.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/gh_83.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 24,
+      "reference": "gh_83.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 31,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 31,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 31
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 36
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/db_7.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 50,
+      "reference": "db_7.jpg"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 62,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 123
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 129,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 133,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:createItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 183
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 202
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 209,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 266,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 295,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 362,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 371
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestSelectTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 382
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseSelectTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 387
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestCreateTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 399
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseCreateTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 404
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 407
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestInviteFriends",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 418
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseInviteFriends",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 423
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestOneKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 432
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseOneKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 437
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestEnterTeam",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 449
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseEnterTeam",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 456
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 459
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:requestInviteInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 466
+    },
+    {
+      "from": "InstanceZones/SeclectTeamScene.lua",
+      "to": "global:SeclectTeamScene:responseInviteInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SeclectTeamScene.lua",
+      "line": 471
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 9,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/rw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 10,
+      "reference": "rw_3.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "global:SelectTeamHeroLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 42,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 52,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "global:SelectTeamHeroLayer:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 73
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 75
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "global:SelectTeamHeroLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 89
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "global:SelectTeamHeroLayer:curPageChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 95
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "global:SelectTeamHeroLayer:createSlideCellView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 98
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 154,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 183,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 210,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 210,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "InstanceZones/SelectTeamHeroLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/SelectTeamHeroLayer.lua",
+      "line": 232,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 11,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "global:TeamInviteLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "global:TeamInviteLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 38
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "global:TeamInviteLayer:createItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/zdfb_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 57,
+      "reference": "zdfb_13.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 87,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 116,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 149,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "global:TeamInviteLayer:requestInsertTeam",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 170
+    },
+    {
+      "from": "InstanceZones/TeamInviteLayer.lua",
+      "to": "InstanceZones/TeamWaitScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamInviteLayer.lua",
+      "line": 182
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 9
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 25
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 46,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_80.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 46,
+      "reference": "gh_80.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 46
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_58.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 56,
+      "reference": "gh_58.jpg"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 63,
+      "reference": "gh_71.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 117,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 134,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 170,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 176
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 185,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 196
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:onExitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 209
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 216
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:createTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 229
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 250,
+      "reference": "gh_76.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/hy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 257,
+      "reference": "hy_2.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_70.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 262,
+      "reference": "gh_70.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:createHeroNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 274
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_57.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 305,
+      "reference": "gh_57.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/hy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 318,
+      "reference": "hy_2.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "asset:res/ui/gh_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 323,
+      "reference": "gh_59.png"
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:createAction1",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 373
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:createAction2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 451
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 481
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:createPipei",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 497
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:requestFriendAndGuildInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 548
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:responseFriendAndGuildInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 553
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/SeclectTeamScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 571
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:requestTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 579
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:responseTeamInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 584
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 592
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 622
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 636
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceWinHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 639
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:requestBeginFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 649
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "global:TeamWaitScene:responseBeginFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 658
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 683
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 697
+    },
+    {
+      "from": "InstanceZones/TeamWaitScene.lua",
+      "to": "InstanceZones/InstanceWinHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/InstanceZones/TeamWaitScene.lua",
+      "line": 700
+    }
+  ]
+}

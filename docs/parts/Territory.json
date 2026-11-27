@@ -1,0 +1,1908 @@
+{
+  "folder": "Territory",
+  "nodes": [
+    {
+      "id": "Territory/FriendsTerritoryLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.FriendsTerritoryLayer"
+    },
+    {
+      "id": "Territory/HeroListBaseLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.HeroListBaseLayer"
+    },
+    {
+      "id": "Territory/MayorInfoViewLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.MayorInfoViewLayer"
+    },
+    {
+      "id": "Territory/MayorSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.MayorSelectLayer"
+    },
+    {
+      "id": "Territory/TerritoryBossViewLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryBossViewLayer"
+    },
+    {
+      "id": "Territory/TerritoryDataHelper.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryDataHelper"
+    },
+    {
+      "id": "Territory/TerritoryLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryLayer"
+    },
+    {
+      "id": "Territory/TerritoryMapScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryMapScene"
+    },
+    {
+      "id": "Territory/TerritoryRewardsLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryRewardsLayer"
+    },
+    {
+      "id": "Territory/TerritoryScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "layer": "Territory",
+      "module": "Territory.TerritoryScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "Territory/HeroListBaseLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "global:FriendsTerritoryLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "global:FriendsTerritoryLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 40
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "global:FriendsTerritoryLayer:createItemContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 77
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 82
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "asset:res/ui/ldzt_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 150,
+      "reference": "ldzt_1.png"
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 183,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 183,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 187
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "global:FriendsTerritoryLayer:requestFriendsTerritoryInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 214
+    },
+    {
+      "from": "Territory/FriendsTerritoryLayer.lua",
+      "to": "global:FriendsTerritoryLayer:responseFriendsTerritoryInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/FriendsTerritoryLayer.lua",
+      "line": 220
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 17,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 19,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 33
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:fakeData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 43
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:setData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 51
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 52,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 57,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:createPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 64
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 65
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:calcPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 84
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:createPageContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 88
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 96,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 100,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Territory/HeroListBaseLayer.lua",
+      "to": "global:HeroListBaseLayer:createItemContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/HeroListBaseLayer.lua",
+      "line": 140
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 50
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "asset:res/ui/ldzt_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 59,
+      "reference": "ldzt_2.png"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "asset:res/ui/ldzt_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 64,
+      "reference": "ldzt_2.png"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "asset:res/ui/ldzt_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 82,
+      "reference": "ldzt_3.png"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "asset:res/ui/ldzt_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 87,
+      "reference": "ldzt_3.png"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 106
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 116
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 126
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeDropDesRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 128,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeDropDesRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 152,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "UNRESOLVED:Config.CrusadeModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 178,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 184
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 204
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:insertMsg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 227
+    },
+    {
+      "from": "Territory/MayorInfoViewLayer.lua",
+      "to": "global:MayorInfoViewLayer:appendReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorInfoViewLayer.lua",
+      "line": 254
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Territory/HeroListBaseLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "global:MayorSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "global:MayorSelectLayer:loadHeroData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 32
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "global:MayorSelectLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "global:MayorSelectLayer:createItemContext",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 105
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 109
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 127
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 214
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 219,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/MayorSelectLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/MayorSelectLayer.lua",
+      "line": 219,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "global:TerritoryBossViewLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 32
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "global:TerritoryBossViewLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 39
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "global:TerritoryBossViewLayer:setBossData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 55
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "asset:res/ui/shsk_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 84,
+      "reference": "shsk_13.png"
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "global:TerritoryBossViewLayer:showWords",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 113
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 122,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Territory/TerritoryBossViewLayer.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryBossViewLayer.lua",
+      "line": 134,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 7
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:getDropRelation",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 12
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:getNodeModel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 19
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:getFirstRewards",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 25
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:isHeroCanBeMayor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 31
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:isHeroQualityOK",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 50
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeDropHeroRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 51,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 52
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:setTerritoryInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 94
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:updateMyTerritoryInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 109
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:getNodeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 117
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:updateNodeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 127
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:isHeroMayoring",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 154
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:getNodeStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 167
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:clear",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 188
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:initDropRelationData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 194
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:do_initDropRelationData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 202
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeDropRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 203,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:initCrusadeNodeModelData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 222
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "global:TerritoryDataHelper:do_initCrusadeNodeModelData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 230
+    },
+    {
+      "from": "Territory/TerritoryDataHelper.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryDataHelper.lua",
+      "line": 231,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Territory/TerritoryLayer.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "line": 10,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "Territory/TerritoryLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryLayer.lua",
+      "to": "UNRESOLVED:Config.CrusadeNodeModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "line": 14,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryLayer.lua",
+      "to": "global:TerritoryLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 45
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:playerTerritoryInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 74
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 77,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 84
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/zh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 101,
+      "reference": "zh_4.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 104
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 106,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 107,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 122,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 195,
+      "reference": "ldzt_21.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 236,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 258,
+      "reference": "ldzt_10.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/FriendsTerritoryLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 264
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 288
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:afterPlayerTerritoryInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 304
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 363
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:friendTerritoryInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 377
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 424,
+      "reference": "ldzt_21.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 459,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 483,
+      "reference": "ldzt_11.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 486
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 495,
+      "reference": "ldzt_10.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/FriendsTerritoryLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 499
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:afterFriendTerritoryInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 535
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:createOutfireCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 574
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 610
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:requestCrusadeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 620
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:requestFriendCrusadeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 641
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:enterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 662
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:exitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 677
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:crusadeNodeState",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 685
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 707,
+      "reference": "ldzt_7.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 716,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 738,
+      "reference": "ldzt_9.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 789,
+      "reference": "ldzt_8.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:friendCrusadeNodeState",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 820
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 861,
+      "reference": "ldzt_8.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 888,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:crusadeNodeClick",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 898
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 903
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 908
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:friendCrusadeNodeClick",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 924
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 949
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/ldzt_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 950,
+      "reference": "ldzt_20.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 952,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 990
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "global:TerritoryMapScene:addNiaoEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 1005
+    },
+    {
+      "from": "Territory/TerritoryMapScene.lua",
+      "to": "UNRESOLVED:ComBattle.BattleTrack",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryMapScene.lua",
+      "line": 1083,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 39
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 46
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "asset:res/ui/ldzt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 60,
+      "reference": "ldzt_4.png"
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createFirstRewardsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 64
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 65
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createMayorRewardsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 88
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 89
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createRewardsItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 111
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createRewardsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 138
+    },
+    {
+      "from": "Territory/TerritoryRewardsLayer.lua",
+      "to": "global:TerritoryRewardsLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryRewardsLayer.lua",
+      "line": 171
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 57
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:confirmParams",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 64
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 68
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 74
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 75
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 77,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 78,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_12.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 100,
+      "reference": "ldzt_12.jpg"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 122
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:refeshViewByInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 134
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 135
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:refreshLayers",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 142
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 145
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createFireView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 189
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 199,
+      "reference": "ldzt_1.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 210,
+      "reference": "ldzt_1.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createBossViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 222
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 223
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 225
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createMayorViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 242
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 243
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 245
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:do_createBossViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 266
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryBossViewLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 271
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 284,
+      "reference": "ldzt_4.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createRewardsViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 286
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryRewardsLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 291
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createFightButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 304
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/jd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 313,
+      "reference": "jd_1.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 330
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 346,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createMayorSelectButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 369
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/MayorSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 378
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 380
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 400,
+      "reference": "null.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 408,
+      "reference": "ldzt_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 411,
+      "reference": "ldzt_6.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 423,
+      "reference": "ldzt_5.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "System/AnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 427
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 454,
+      "reference": "ldzt_2.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/ldzt_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 455,
+      "reference": "ldzt_3.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createMayorEventsViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 457
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 463
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/MayorInfoViewLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 465
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createDrawRewardsLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 491
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 504,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 508
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 522
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 545,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 546,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 549,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 550,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 553
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:createBeginMayorViewLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 577
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "UNRESOLVED:Config.CrusadeModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 586,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 594,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 594,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "UNRESOLVED:Config.CrusadeModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 611,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 613
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:requestFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 644
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 650
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 655
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:requestMayorNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 689
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 695
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 696,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 697,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 705
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:requestDrawRewards",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 726
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 732
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 733,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 734,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryDataHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 742
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:initRewardList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 753
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:addPropsListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 810
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 878,
+      "reference": "c_59.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:battleWinLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 895
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 897
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/zdjs_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 898,
+      "reference": "zdjs_5.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 926,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 938
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 943
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/music/music_battle_win.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 960,
+      "reference": "music_battle_win.mp3"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "global:TerritoryScene:battleLoseLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 976
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 978
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/zdjs_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 979,
+      "reference": "zdjs_6.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1006,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1017
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Territory/TerritoryMapScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1021
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_149.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1038,
+      "reference": "c_149.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_119.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1039,
+      "reference": "c_119.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_113.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1040,
+      "reference": "c_113.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_127.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1041,
+      "reference": "c_127.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/ui/c_117.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1042,
+      "reference": "c_117.png"
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Home/FirstRechargeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1069
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Hero/HeroListScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1078
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1085
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1092
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "Practice/LightenStarScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1099
+    },
+    {
+      "from": "Territory/TerritoryScene.lua",
+      "to": "asset:res/music/music_battle_lost.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Territory/TerritoryScene.lua",
+      "line": 1141,
+      "reference": "music_battle_lost.mp3"
+    }
+  ]
+}

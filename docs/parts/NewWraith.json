@@ -1,0 +1,545 @@
+{
+  "folder": "NewWraith",
+  "nodes": [
+    {
+      "id": "NewWraith/NewWraithInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "layer": "NewWraith",
+      "module": "NewWraith.NewWraithInfoLayer"
+    },
+    {
+      "id": "NewWraith/NewWraithSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "layer": "NewWraith",
+      "module": "NewWraith.NewWraithSelectLayer"
+    },
+    {
+      "id": "NewWraith/NewWraithUpdateLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "layer": "NewWraith",
+      "module": "NewWraith.NewWraithUpdateLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 10,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "global:NewWraithInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 69,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewWraith/NewWraithInfoLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithInfoLayer.lua",
+      "line": 109,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "UNRESOLVED:Config.NewWraithModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 9,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 13,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 17,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 108,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:createPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 132
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 134,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 140,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 142
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 155
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:curPageChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 163
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:createCellView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 168
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 187
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "NewWraith/NewWraithInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 233,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 250,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 250,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 296,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 306
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 317
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 339
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 347
+    },
+    {
+      "from": "NewWraith/NewWraithSelectLayer.lua",
+      "to": "global:NewWraithSelectLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithSelectLayer.lua",
+      "line": 355
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 10,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_27.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 55,
+      "reference": "yl_27.jpg"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_27.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 60,
+      "reference": "yl_27.jpg"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 81
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:createLayerLeft",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 87
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 114
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 157,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:createLayerRight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 190
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 245
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 246,
+      "reference": "yl_39.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 247,
+      "reference": "yl_40.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 258,
+      "reference": "yl_28.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 263,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 266,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 271,
+      "reference": "yl_28.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/db_1112.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 280,
+      "reference": "db_1112.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 294,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 316,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 340
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 341,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:createOnekeyNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 366
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 384,
+      "reference": "yl_31.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_32.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 397,
+      "reference": "yl_32.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 410,
+      "reference": "yl_30.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:refreshViewNewWraithList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 433
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:refreshNewWraithAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 457
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/ui/yl_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 459,
+      "reference": "yl_28.png"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:selectedChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 497
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:onekeySelect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 581
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:playLvUpEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 638
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "asset:res/music/sound_zb_jinjie.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 639,
+      "reference": "sound_zb_jinjie.mp3"
+    },
+    {
+      "from": "NewWraith/NewWraithUpdateLayer.lua",
+      "to": "global:NewWraithUpdateLayer:lvUpRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewWraith/NewWraithUpdateLayer.lua",
+      "line": 662
+    }
+  ]
+}

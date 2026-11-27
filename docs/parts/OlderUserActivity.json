@@ -1,0 +1,405 @@
+{
+  "folder": "OlderUserActivity",
+  "nodes": [
+    {
+      "id": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "layer": "OlderUserActivity",
+      "module": "OlderUserActivity.OldUserComeBackLayer"
+    },
+    {
+      "id": "OlderUserActivity/OlderNewServerLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "layer": "OlderUserActivity",
+      "module": "OlderUserActivity.OlderNewServerLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:RewardType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/ls_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 16,
+      "reference": "ls_1.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 17,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 46
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:createReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 59
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/ls_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 64,
+      "reference": "ls_2.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 66,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 69,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 104,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 107,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:refreshButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 124
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 126,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:createTimeLabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 137
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:refershLeftTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 161
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 167
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:requestGetRewardInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 214
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:requestReceiveBackReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 236
+    },
+    {
+      "from": "OlderUserActivity/OldUserComeBackLayer.lua",
+      "to": "global:OldUserComeBackLayer:requestReceiveDailyReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OldUserComeBackLayer.lua",
+      "line": 259
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 31
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 32,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 34,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 42,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 46,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 54
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:createLeftActivityList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 64
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 82,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 84,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 94,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 94,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:switchTabShow",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 120
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:createRightUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 130
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 131,
+      "reference": "c_26.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:createLevelGift",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 145
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_80.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 171,
+      "reference": "c_80.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 176,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 215,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:createCrazyChargeStore",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 248
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_69.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 323,
+      "reference": "c_69.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 361,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 396,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 427,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:createDiamonsFeedback",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 444
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/ls_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 451,
+      "reference": "ls_3.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/ls_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 455,
+      "reference": "ls_4.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 472,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:requestActivityInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 495
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:requestGetLevelReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 509
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:requestExchangeItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 524
+    },
+    {
+      "from": "OlderUserActivity/OlderNewServerLayer.lua",
+      "to": "global:OlderNewServerLayer:requestGetDiamond",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/OlderUserActivity/OlderNewServerLayer.lua",
+      "line": 539
+    }
+  ]
+}

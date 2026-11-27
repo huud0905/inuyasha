@@ -1,0 +1,146 @@
+{
+  "folder": "Equipment",
+  "nodes": [
+    {
+      "id": "Equipment/ArtifactBoxLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/ArtifactBoxLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.ArtifactBoxLayer"
+    },
+    {
+      "id": "Equipment/ChoiceEquipmentLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/ChoiceEquipmentLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.ChoiceEquipmentLayer"
+    },
+    {
+      "id": "Equipment/EquipmentCommon.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentCommon.lua",
+      "layer": "Equipment",
+      "module": "Equipment.EquipmentCommon"
+    },
+    {
+      "id": "Equipment/EquipmentComposeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentComposeLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.EquipmentComposeLayer"
+    },
+    {
+      "id": "Equipment/EquipmentInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentInfoLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.EquipmentInfoLayer"
+    },
+    {
+      "id": "Equipment/EquipmentScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentScene.lua",
+      "layer": "Equipment",
+      "module": "Equipment.EquipmentScene"
+    },
+    {
+      "id": "Equipment/Module/EquipmentEnhanceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/EquipmentEnhanceLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.EquipmentEnhanceLayer"
+    },
+    {
+      "id": "Equipment/Module/EquipmentExtraLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/EquipmentExtraLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.EquipmentExtraLayer"
+    },
+    {
+      "id": "Equipment/Module/EquipmentPropertyLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/EquipmentPropertyLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.EquipmentPropertyLayer"
+    },
+    {
+      "id": "Equipment/Module/TreasureEnhanceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/TreasureEnhanceLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.TreasureEnhanceLayer"
+    },
+    {
+      "id": "Equipment/Module/TreasureExtraLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/TreasureExtraLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.TreasureExtraLayer"
+    },
+    {
+      "id": "Equipment/Module/TreasurePropertyLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/Module/TreasurePropertyLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.Module.TreasurePropertyLayer"
+    },
+    {
+      "id": "Equipment/NewArtifactLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/NewArtifactLayer.lua",
+      "layer": "Equipment",
+      "module": "Equipment.NewArtifactLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Equipment/EquipmentCommon.lua",
+      "to": "Config/EquipColorLeadRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentCommon.lua",
+      "line": 744,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Equipment/EquipmentInfoLayer.lua",
+      "to": "Equipment/Module/EquipmentPropertyLayer.lua",
+      "kind": "dynamic_require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentInfoLayer.lua",
+      "line": 160,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Equipment/EquipmentScene.lua",
+      "to": "Equipment/Module/EquipmentEnhanceLayer.lua",
+      "kind": "dynamic_require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentScene.lua",
+      "line": 836,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Equipment/EquipmentScene.lua",
+      "to": "Equipment/Module/EquipmentExtraLayer.lua",
+      "kind": "dynamic_require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentScene.lua",
+      "line": 836,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Equipment/EquipmentScene.lua",
+      "to": "Equipment/Module/TreasureEnhanceLayer.lua",
+      "kind": "dynamic_require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentScene.lua",
+      "line": 836,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Equipment/EquipmentScene.lua",
+      "to": "Equipment/Module/TreasureExtraLayer.lua",
+      "kind": "dynamic_require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Equipment/EquipmentScene.lua",
+      "line": 836,
+      "status": "RESOLVED"
+    }
+  ]
+}

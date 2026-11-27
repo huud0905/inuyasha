@@ -1,0 +1,16 @@
+{
+  "name": "inuyasha-web-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JavaScript ES Module backend for InuYasha Web (Node.js local + Cloudflare Workers)",
+  "scripts": {
+    "start": "node server.js",
+    "dev:cf": "npx wrangler dev",
+    "deploy:cf": "npx wrangler deploy",
+    "build:config": "node js_backend/build_config_bundle.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

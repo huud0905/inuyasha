@@ -1,0 +1,254 @@
+{
+  "folder": "Gem",
+  "nodes": [
+    {
+      "id": "Gem/GemLevelUpLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "layer": "Gem",
+      "module": "Gem.GemLevelUpLayer"
+    },
+    {
+      "id": "Gem/GemSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "layer": "Gem",
+      "module": "Gem.GemSelectLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 14,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "global:GemLevelUpLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 28
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 34,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 38,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/yl_33.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 43,
+      "reference": "yl_33.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 61,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "global:GemLevelUpLayer:createPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 98
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 118
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "global:GemLevelUpLayer:getInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 131
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "global:GemLevelUpLayer:createInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 222,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "global:GemLevelUpLayer:requestLevelUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 252
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 289
+    },
+    {
+      "from": "Gem/GemLevelUpLayer.lua",
+      "to": "asset:res/music/sound_zb_jinjie.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemLevelUpLayer.lua",
+      "line": 297,
+      "reference": "sound_zb_jinjie.mp3"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 19,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 20,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "global:GemSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 41,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 46,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 81
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 96,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "global:GemSelectLayer:createPage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 119
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 138,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "global:GemSelectLayer:createGemItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 149
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 183,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 246,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "global:GemSelectLayer:findGemSlotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 281
+    },
+    {
+      "from": "Gem/GemSelectLayer.lua",
+      "to": "global:GemSelectLayer:gemSlotInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Gem/GemSelectLayer.lua",
+      "line": 297
+    }
+  ]
+}

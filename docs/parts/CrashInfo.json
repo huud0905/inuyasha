@@ -1,0 +1,112 @@
+{
+  "folder": "CrashInfo",
+  "nodes": [
+    {
+      "id": "CrashInfo/CrashInfo.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "layer": "CrashInfo",
+      "module": "CrashInfo.CrashInfo"
+    },
+    {
+      "id": "CrashInfo/CrashInfoMgr.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfoMgr.lua",
+      "layer": "CrashInfo",
+      "module": "CrashInfo.CrashInfoMgr"
+    }
+  ],
+  "edges": [
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:get",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 93
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:delete",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 118
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:isHaveCrashLog",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 137
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:getConfigData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 145
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:getItemData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 166
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:getFilePath",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 191
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:isDumpDataOK",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 214
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:base64Encode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 236
+    },
+    {
+      "from": "CrashInfo/CrashInfo.lua",
+      "to": "global:CrashInfo:signData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfo.lua",
+      "line": 244
+    },
+    {
+      "from": "CrashInfo/CrashInfoMgr.lua",
+      "to": "CrashInfo/CrashInfo.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfoMgr.lua",
+      "line": 8
+    },
+    {
+      "from": "CrashInfo/CrashInfoMgr.lua",
+      "to": "global:CrashInfoMgr:start",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfoMgr.lua",
+      "line": 15
+    },
+    {
+      "from": "CrashInfo/CrashInfoMgr.lua",
+      "to": "global:CrashInfoMgr:send",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfoMgr.lua",
+      "line": 25
+    },
+    {
+      "from": "CrashInfo/CrashInfoMgr.lua",
+      "to": "global:CrashInfoMgr:response",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/CrashInfo/CrashInfoMgr.lua",
+      "line": 38
+    }
+  ]
+}

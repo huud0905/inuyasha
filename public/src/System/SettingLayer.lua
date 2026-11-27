@@ -1,0 +1,249 @@
+--[[
+文件名：System.SettingLayer.lua
+描述：游戏设置界面
+创建人：xiaoxiang
+创建时间：2014.9.18
+-- ]]
+
+
+local SettingLayer = class("SettingLayer", function()
+local self
+self = require("Common.ModalColorLayer").new({
+color4B = cc.c4b(0, 0, 0, 120),
+title = TR("游戏设置"),
+bgImage = "c_43.png",
+closeBtnImage = "c_15.png",
+onCloseCallback = function()
+--关闭按钮执行不同的操作
+self:removeFromParent()
+--保存设置, 设置后马上写到文件中的方式
+--            LocalData:saveLocalData()
+end
+})
+return self
+end)
+
+--updateFunction{{instance 对象 function 更新函数 }}
+local updateFunction
+
+
+function SettingLayer:ctor()
+    local w,h = self.mBgSize.width,self.mBgSize.height
+    --设置一下关闭按钮的位置
+    --self.mCloseButton:setPosition(w * 0.92,h * 0.88)
+
+    --清空一下
+    updateFunction = {}
+
+    --游戏设置的标题
+    --[[local title = ui.createLabelWithBg({
+    bgFilename = "c_20.png",
+    labelStr = TR("游戏设置"),
+    color = ColorList.ccWhite,
+    outlineColor = ColorList.ccOutline,
+    outlineSize = 2,
+    fontSize = 30,
+    offsetY = 10,
+    offset = 20,
+    needOutLine  = true,
+    })
+    title:setPosition(w * 0.5,h * 0.82)
+    self.mBgSprite:addChild(title)]]
+
+    --恢复默认按钮
+    local defaultSettingBt = ui.newButton({
+    normalImage = "c_7.png",
+    text = TR("恢复默认"),
+    color = ColorList.ccWhite,
+    outlineColor = ColorList.ccOutline,
+    outlineSize = 2,
+    position = cc.p(w * 0.5,h * 0.19),
+    fontSize = 28,
+    clickAction = function(parameters)
+    LocalData:restoreSetting()
+    self:updateUserInteface()
+end,
+})
+self.mBgSprite:addChild(defaultSettingBt)
+--确定按钮
+--[[   local confirmBt = ui.newButton({
+normalImage = "c_7.png",
+text = TR("确定"),
+color = ColorList.ccWhite,
+outlineColor = ColorList.ccOutline,
+position = cc.p(420,80),
+fontSize = 28,
+clickAction = function(parameters)
+LocalData:saveLocalData()
+self:removeFromParent()
+end,
+})
+self.mBgSprite:addChild(confirmBt) ]]
+
+--5个文本标签
+local textInfo = {
+TR("消息\n推送"),TR("关闭\n音乐"),TR("关闭\n音效"),TR("音乐"),TR("音\n效"),
+}
+local labelPos = {
+cc.p(w * 0.15,h * 0.7),
+cc.p(w * 0.15,h * 0.55),
+cc.p(w * 0.5,h * 0.55),
+cc.p(w * 0.15,h * 0.42),
+cc.p(w * 0.15,h * 0.3),
+}
+
+for k,v in pairs(textInfo) do
+    local textLabel = ui.newLabel({
+    text = v,
+    size = 24,
+    color = ColorList.ccBlack,
+    font = _FONT_LiSHU,
+    })
+    textLabel:setPosition(labelPos[k])
+    textLabel:setAnchorPoint(cc.p(0,0.5))
+    self.mBgSprite:addChild(textLabel)
+end
+
+--界面上3个checkbox
+local checkBoxPos = {
+cc.p(w * 0.43,h * 0.7), cc.p(w * 0.43,h * 0.55), cc.p(w * 0.8,h * 0.55),
+}
+local checkBoxFunction = {
+function(instance,event)
+--消息推送
+local enable = true
+if event == 1 then
+    enable = false
+end
+LocalData:setPushEnabled(enable)
+end,
+function(instance,event)
+--关闭音乐
+local enable = event == 1 and true or false
+LocalData:setMusicEnabled(enable)
+end,
+function(instance,event)
+--关闭音效
+local enable = event == 1 and true or false
+LocalData:setEffectEnabled(enable)
+end,
+}
+local checkBoxUpdate = {
+function(instance)
+--消息推送
+instance:setSelected(LocalData:getPushEnabled())
+end,
+function(instance)
+--关闭音乐
+instance:setSelected(not LocalData:getMusicEnabled())
+end,
+function(instance,event)
+--关闭音效
+instance:setSelected(not LocalData:getEffectEnabled())
+end,
+}
+for k,v in pairs(checkBoxPos) do
+    local checkBox = ccui.CheckBox:create()
+    checkBox:loadTextureBackGround("c_48.png")
+    checkBox:loadTextureBackGroundSelected("c_48.png")
+    checkBox:loadTextureFrontCross("c_47.png")
+    checkBox:setPosition(v)
+    checkBox:addEventListener(checkBoxFunction[k])
+    self.mBgSprite:addChild(checkBox)
+
+    table.insert(updateFunction,{checkBox,checkBoxUpdate[k]})
+end
+
+
+--音乐音效的滑动条
+local sliderPosition = {
+cc.p(w * 0.55,h * 0.42),cc.p(w * 0.55,h * 0.3),
+}
+local sliderUpdate = {
+function(instance)
+instance:setPercent(LocalData:getMusicVolume())
+end,
+function(instance)
+instance:setPercent(LocalData:getEffectVolume())
+end,
+}
+
+for k,v in pairs(sliderPosition) do
+    local slider = ccui.Slider:create()
+    slider:setPosition(v)
+    slider:setScaleY(0.6)
+    slider:setScaleX(0.25)
+
+    slider:loadBarTexture("c_55.png")
+    slider:loadProgressBarTexture("c_56.png")
+    self.mBgSprite:addChild(slider)
+
+    table.insert(updateFunction,{slider,sliderUpdate[k]})
+end
+
+--音乐音效的加减按钮
+local btInfo = {
+cc.p(w * 0.3,h * 0.42),cc.p(w * 0.8,h * 0.42),cc.p(w * 0.3,h * 0.3),cc.p(w * 0.8,h * 0.3),
+}
+local btImage = {
+"c_57.png","c_58.png","c_57.png","c_58.png"
+}
+local btFunction = {
+function()
+--减少音乐
+local volume = LocalData:getMusicVolume()
+volume = volume - 10 >= 0 and volume - 10 or 0
+LocalData:setMusicVolume(volume)
+self:updateUserInteface()
+end,
+function()
+--增加音乐
+local volume = LocalData:getMusicVolume()
+volume = volume + 10 <= 100 and volume + 10 or 100
+LocalData:setMusicVolume(volume)
+self:updateUserInteface()
+end,
+function()
+--减小音效
+local volume = LocalData:getEffectVolume()
+volume = volume - 10 >= 0 and volume - 10 or 0
+LocalData:setEffectVolume(volume)
+self:updateUserInteface()
+end,
+function()
+--增加音效
+local volume = LocalData:getEffectVolume()
+volume = volume + 10 <= 100 and volume + 10 or 100
+LocalData:setEffectVolume(volume)
+self:updateUserInteface()
+end,
+}
+for k,v in pairs(btInfo) do
+    local bt = ui.newButton({
+    normalImage = btImage[k],
+    clickAction = btFunction[k],
+    position = v,
+    })
+    self.mBgSprite:addChild(bt)
+
+    local id
+    id = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function()
+    --bt:forceContentSize(cc.size(150,70))
+    cc.Director:getInstance():getScheduler():unscheduleScriptEntry(id)
+end,0,false)
+
+end
+
+
+self:updateUserInteface()
+end
+
+function SettingLayer:updateUserInteface()
+    for k,v in pairs(updateFunction) do
+        v[2](v[1])
+    end
+
+end
+
+
+return SettingLayer

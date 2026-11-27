@@ -1,0 +1,3021 @@
+{
+  "folder": "Practice",
+  "nodes": [
+    {
+      "id": "Practice/GoddessKissScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "layer": "Practice",
+      "module": "Practice.GoddessKissScene"
+    },
+    {
+      "id": "Practice/KissPickerView.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "layer": "Practice",
+      "module": "Practice.KissPickerView"
+    },
+    {
+      "id": "Practice/KissRewardPreviewLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "layer": "Practice",
+      "module": "Practice.KissRewardPreviewLayer"
+    },
+    {
+      "id": "Practice/LightenStarScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "layer": "Practice",
+      "module": "Practice.LightenStarScene"
+    },
+    {
+      "id": "Practice/PracticeListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "layer": "Practice",
+      "module": "Practice.PracticeListLayer"
+    },
+    {
+      "id": "Practice/ShrineScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "layer": "Practice",
+      "module": "Practice.ShrineScene"
+    },
+    {
+      "id": "Practice/TimedTreasure.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "layer": "Practice",
+      "module": "Practice.TimedTreasure"
+    },
+    {
+      "id": "Practice/XunYuScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "layer": "Practice",
+      "module": "Practice.XunYuScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Config/XhzwConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Config/XhzwRewardModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Config/XhzwLipRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 17
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 20,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 20,
+      "reference": "xyzy_1.jpg"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 20
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 25
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 52,
+      "reference": "xyzy_9.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 63,
+      "reference": "xyzy_9.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Practice/KissRewardPreviewLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 80
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 106
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 107,
+      "reference": "xyzy_17.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 108,
+      "reference": "xyzy_16.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 135
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:progressEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 141
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:createAnimation1",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 157
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 169,
+      "reference": "xyzy_18.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 186,
+      "reference": "xyzy_25.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 203,
+      "reference": "xyzy_37.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:createAnimation2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 211
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 226,
+      "reference": "xyzy_24.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 242,
+      "reference": "xyzy_30.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 261,
+      "reference": "xyzy_31.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:changeRedWaring",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 275
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:createPickerView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 305
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Practice/KissPickerView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 307
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:refreshUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 322
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:refreshDiamond",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 350
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:turnNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 364
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 373,
+      "reference": "xyzy_37.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:changeLuckNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 412
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 457,
+      "reference": "xyzy_30.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 466,
+      "reference": "xyzy_24.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "asset:res/ui/xyzy_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 525,
+      "reference": "xyzy_10.png"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:createGoodsNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 543
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:createGoodsBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 555
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "UNRESOLVED:ProjCommon.MessageBoxLayer",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 558,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "UNRESOLVED:temp_common_056.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 559,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:requestIniData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 577
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:responseIniData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 583
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:requuestTurn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 622
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:reponseTurn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 638
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:requestChangeLuck",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 671
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:reponseChangeLuck",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 705
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:changeValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 739
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 747
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 757
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 791
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 808
+    },
+    {
+      "from": "Practice/GoddessKissScene.lua",
+      "to": "global:GoddessKissScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/GoddessKissScene.lua",
+      "line": 825
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 24
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 39,
+      "reference": "xyzy_2.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_3.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_4.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_5.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_6.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_7.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 52,
+      "reference": "xyzy_8.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 69,
+      "reference": "xyzy_8.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 97,
+      "reference": "xyzy_2.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:begainMove",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 106
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "Common/EmptyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 107
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:addSchedule",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 127
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:removeSchedule",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 135
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:scheduleCallback",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 143
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 159,
+      "reference": "xyzy_8.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:scheduleCallback2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 199
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 214,
+      "reference": "xyzy_8.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:scheduleCallback3",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 245
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/ui/xyzy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 262,
+      "reference": "xyzy_8.png"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "asset:res/music/sound_xunyuzhiyuan.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 310,
+      "reference": "sound_xunyuzhiyuan.mp3"
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:setTurnList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 354
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:setNextKissCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 362
+    },
+    {
+      "from": "Practice/KissPickerView.lua",
+      "to": "global:PickerView:setCallBack",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissPickerView.lua",
+      "line": 369
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Config/VipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Config/XhzwRewardRefreshPriceRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Config/XhzwRewardModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 15,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 16,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:enterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 51
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 56,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 61,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/xyzy_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 70,
+      "reference": "xyzy_12.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 85,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 91
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 92,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 94,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 115,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:refreshInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 157
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:refreshUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 179
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/xyzy_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 211,
+      "reference": "xyzy_11.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/xyzy_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 256,
+      "reference": "xyzy_38.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/dwdh_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 260,
+      "reference": "dwdh_6.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:requestRefresh",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 286
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:responseRefresh",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 302
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:requestGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 319
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "global:KissRewardPreviewLayer:reponseGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 334
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 343
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 344,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/KissRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/KissRewardPreviewLayer.lua",
+      "line": 346,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/AttrtreeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/AttrtreeHeromodelRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 13
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Config/AttrtreeSlotRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 15
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:CurveTrackNode:create",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 65
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:CurveTrackNode:onUpdate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 72
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:CurveTrackNode:play",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 84
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 117
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 121
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_12.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 122,
+      "reference": "blwd_12.jpg"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 123,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 132
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 147,
+      "reference": "blwd_1.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 152,
+      "reference": "blwd_2.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 159,
+      "reference": "blwd_13.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/music/sound_bailingwudao.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 166,
+      "reference": "sound_bailingwudao.mp3"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 192,
+      "reference": "blwd_15.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/music/sound_bailingwudao.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 193,
+      "reference": "sound_bailingwudao.mp3"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:levelUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 241
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/music/sound_bailingwudao2.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 260,
+      "reference": "sound_bailingwudao2.mp3"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 283,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:updataAttributePanel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 418
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 422,
+      "reference": "blwd_4.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 475,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 497,
+      "reference": "c_22.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 500,
+      "reference": "c_23.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 503,
+      "reference": "c_24.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:arrangeSlotPanel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 608
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_10.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_5.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_6.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_7.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_8.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 613,
+      "reference": "blwd_9.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 617,
+      "reference": "blwd_3.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:playAni",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 647
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:updataUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 678
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Formation/EmbattleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 699
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 735,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 747,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 780,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 809,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/blwd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 839,
+      "reference": "blwd_14.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "System/AnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 874
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1005
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1007,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1008,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/homeNaviBtn.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1024,
+      "reference": "homeNaviBtn.plist"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_122.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1025,
+      "reference": "c_122.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/homeNaviBtn.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1025,
+      "reference": "sy_41.png",
+      "frame": "sy_41.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1047,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Formation/MyFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1058
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:lightStar",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1306
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1497
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1498,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1500,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1507
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:getSlotAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1543
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:requestServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1561
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1654
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1664
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1699
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1718
+    },
+    {
+      "from": "Practice/LightenStarScene.lua",
+      "to": "global:LightenStarScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/LightenStarScene.lua",
+      "line": 1737
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 19,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 21,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 43
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 55,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 78
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Config/XxbzConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 80
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 84,
+      "reference": "xx_6.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/LightenStarScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 112
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 116,
+      "reference": "xx_7.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 143
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 147,
+      "reference": "xx_5.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/GoddessKissScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 210,
+      "reference": "xx_8.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "InstanceZones/InstanceNewMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 237
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 241,
+      "reference": "xx_10.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/TimedTreasure.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 262
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 299,
+      "reference": "xx_11.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Pet/PetChallengeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 309
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 314,
+      "reference": "xx_1.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "asset:res/ui/xx_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 336,
+      "reference": "xx_1.png"
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:restoreGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 483
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/ShrineScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 488
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/LightenStarScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 492
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Practice/GoddessKissScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 496
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 504
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 510
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 557
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 578
+    },
+    {
+      "from": "Practice/PracticeListLayer.lua",
+      "to": "global:PracticeListLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/PracticeListLayer.lua",
+      "line": 599
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 17,
+      "reference": "shsk_3.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 18,
+      "reference": "shsk_4.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 19,
+      "reference": "shsk_5.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 30
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 50
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_2.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 51,
+      "reference": "shsk_2.jpg"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 52,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 57
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 107,
+      "reference": "shsk_10.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 134
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 136,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:createAttrImproveUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 150
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 152,
+      "reference": "shsk_1.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:createGoddess",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 213
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 215,
+      "reference": "shsk_14.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 241,
+      "reference": "shsk_13.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 280,
+      "reference": "shsk_6.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 307
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/shsk_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 309,
+      "reference": "shsk_11.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 314,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 319,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 323
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_61.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 324,
+      "reference": "c_61.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_62.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 325,
+      "reference": "c_62.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 359
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:scheduleUpdate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 407
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:unscheduleUpdate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 436
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:startAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 444
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:stopAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 487
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getArcPositionFromRadian",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 499
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getScaleByAngle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 506
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getZorderByAngle",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 516
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:updateSpritePosition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 530
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getPropertyInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 576
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Config/GloryTypeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 577
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:calcUpdateLvExp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 588
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Config/GloryLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 589
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:refershPropsData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 604
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:udpateAttrItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 618
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:updateLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 630
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Config/GloryTypeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 631
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 655,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Store/StoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 662
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 669,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Challenge/ArenaHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 682
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:updateGloryData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 693
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:showAttrChangeEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 724
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 766
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 776
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:requestGloryLvUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 794
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:handleGloryLvUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 810
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/music/sound_sihunshenkan.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 829,
+      "reference": "sound_sihunshenkan.mp3"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/music/sound_sihunshenkan.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 864,
+      "reference": "sound_sihunshenkan.mp3"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:requestOneKeyUpgrade",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 884
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:handleOneKeyUpgrade",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 895
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/music/sound_sihunshenkan.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 912,
+      "reference": "sound_sihunshenkan.mp3"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "asset:res/music/sound_sihunshenkan.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 946,
+      "reference": "sound_sihunshenkan.mp3"
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:newRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 966
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 997
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 1007
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 1039
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 1052
+    },
+    {
+      "from": "Practice/ShrineScene.lua",
+      "to": "global:ShrineScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/ShrineScene.lua",
+      "line": 1065
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Config/XxbzModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 8
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Config/XxbzRewardBaseRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 9
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Config/VitConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 10
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Config/XxbzConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 11
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:BattleDataCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 12
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 12
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 19
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 22,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/xsbz_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 22,
+      "reference": "xsbz_1.jpg"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 22
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 27
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 39
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 44
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/xsbz_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 46,
+      "reference": "xsbz_2.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 107,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Config/XxbzDelCdRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 131
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 133
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 134,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 136,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/dwdh_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 173,
+      "reference": "dwdh_8.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/dwdh_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 189,
+      "reference": "dwdh_8.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:refreshUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 216
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:getInitDta",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 284
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 293,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 298,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 323,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 323,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 355,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:createNPCNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 392
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 413,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/dw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 419,
+      "reference": "dw_15.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:refreshReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 463
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 514,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 532,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 532,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:requestInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 536
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:responseInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 542
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:CountDown",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 562
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:requestReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 603
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:responseReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 608
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 619
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 620,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 622,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:requestFightInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 637
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "global:TimedTreasure:responseFightInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 642
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 647
+    },
+    {
+      "from": "Practice/TimedTreasure.lua",
+      "to": "Adventure/BattleSettleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/TimedTreasure.lua",
+      "line": 657
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreDropTextRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreBaseAwardsRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreResetUseRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreRewardModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ExploreRewardNumsRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 13
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/VipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 14
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/ModuleSubModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 15
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 19
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 22
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/gh_47.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 26,
+      "reference": "gh_47.jpg"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/gh_47.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 50,
+      "reference": "gh_47.jpg"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 60
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_hd1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 140,
+      "reference": "xy_hd1.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_hd2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 146,
+      "reference": "xy_hd2.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_hd3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 152,
+      "reference": "xy_hd3.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_hd4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 159,
+      "reference": "xy_hd4.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_hd5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 165,
+      "reference": "xy_hd5.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_yc1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 187,
+      "reference": "xy_yc1.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_yc3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 199,
+      "reference": "xy_yc3.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_yc4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 205,
+      "reference": "xy_yc4.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_yc5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 211,
+      "reference": "xy_yc5.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:createScoreProcess",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 223
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/dj_20001.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 251,
+      "reference": "dj_20001.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_105.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 252,
+      "reference": "c_105.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_106.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 253,
+      "reference": "c_106.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_102.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 259,
+      "reference": "c_102.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_103.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 260,
+      "reference": "c_103.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_104.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 261,
+      "reference": "c_104.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/dj_20005.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 270,
+      "reference": "dj_20005.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 274,
+      "reference": "xy_11.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Task/TaskRewardPreviewLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 281
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 304,
+      "reference": "xy_11.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:onBtnBoxesClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 397
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:initCachedTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 402
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 414
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:onExitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 424
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:onClose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 428
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 439
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_bg.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 443,
+      "reference": "xy_bg.jpg"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 497,
+      "reference": "xy_2.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 589
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 590,
+      "reference": "xy_4.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 591,
+      "reference": "xy_5.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/PlayerLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 629
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_147.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 703,
+      "reference": "c_147.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 706
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 736,
+      "reference": "null.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 745,
+      "reference": "xy_1.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/sy_100.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 755,
+      "reference": "sy_100.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:onTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 783
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:newEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 798
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:showRView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 838
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 876,
+      "reference": "xy_6.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 876,
+      "reference": "xy_7.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/xy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 876,
+      "reference": "xy_8.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/rw_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 884,
+      "reference": "rw_6.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:showBuyBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 920
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 923,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 999,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1009
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Practice/XunYuScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1010
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1020,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:showDropBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1035
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1044
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1079
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1090
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:requestBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1134
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:handleBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1145
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:requestXunyu",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1164
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/music/sound_bailingwudao.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1169,
+      "reference": "sound_bailingwudao.mp3"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:handleXunyu",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1187
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:runXunyuAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1302
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "asset:res/resManual/effect_ui_zhangjie_lizi.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1317,
+      "reference": "effect_ui_zhangjie_lizi.plist"
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:runPresetAction",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1356
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:tween",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1377
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:tweenHaiDao",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1397
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:tweenYunCai",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1404
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:effectShuiBo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1431
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:effectWu",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1451
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:requestNumReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1464
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:newRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1482
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1516
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1526
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1559
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1572
+    },
+    {
+      "from": "Practice/XunYuScene.lua",
+      "to": "global:XunYuScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Practice/XunYuScene.lua",
+      "line": 1585
+    }
+  ]
+}

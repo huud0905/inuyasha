@@ -1,0 +1,1117 @@
+{
+  "folder": "System",
+  "nodes": [
+    {
+      "id": "System/AccountSwitchLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "layer": "System",
+      "module": "System.AccountSwitchLayer"
+    },
+    {
+      "id": "System/AnnouncementLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "layer": "System",
+      "module": "System.AnnouncementLayer"
+    },
+    {
+      "id": "System/IllustratedHandbookLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "layer": "System",
+      "module": "System.IllustratedHandbookLayer"
+    },
+    {
+      "id": "System/LiQuanLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "layer": "System",
+      "module": "System.LiQuanLayer"
+    },
+    {
+      "id": "System/SettingLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "layer": "System",
+      "module": "System.SettingLayer"
+    },
+    {
+      "id": "System/Strategy.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "layer": "System",
+      "module": "System.Strategy"
+    },
+    {
+      "id": "System/SystemLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "layer": "System",
+      "module": "System.SystemLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 14,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "global:AccountSwitchLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 24
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 46,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "Login/GameLoginScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "global:AccountSwitchLayer:onLogout",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 88
+    },
+    {
+      "from": "System/AccountSwitchLayer.lua",
+      "to": "Login/GameLoginScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AccountSwitchLayer.lua",
+      "line": 91
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 336
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 338,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 339,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "global:AnnouncementLayer:getNewLabel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 356
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "global:AnnouncementLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 366
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/c_74.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 373,
+      "reference": "c_74.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/gg_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 386,
+      "reference": "gg_1.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "global:AnnouncementLayer:requestData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 439
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "global:AnnouncementLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 455
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 472,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 473,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 483,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 484,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 486,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 487,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 517,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "System/AnnouncementLayer.lua",
+      "to": "asset:res/ui/npcbs_12011009.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/AnnouncementLayer.lua",
+      "line": 559,
+      "reference": "npcbs_12011009.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 32,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 33,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 43
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:valid",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 80
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:ctorUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 122,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 123,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 164,
+      "reference": "c_38.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:createGrayShader",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 172
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "UNRESOLVED:example_greyScale.fsh",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 175,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "UNRESOLVED:example_greyScale.vsh",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 175,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:createHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 188
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/xt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 280,
+      "reference": "xt_7.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/xt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 291,
+      "reference": "xt_7.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Hero/HeroInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 340
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:createEquipment",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 376
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/xt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 431,
+      "reference": "xt_7.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 462
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:createTreasure",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 497
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "asset:res/ui/xt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 537,
+      "reference": "xt_7.png"
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 568
+    },
+    {
+      "from": "System/IllustratedHandbookLayer.lua",
+      "to": "global:IllustratedHandbookLayer:requestServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/IllustratedHandbookLayer.lua",
+      "line": 601
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 13,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 14,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "global:LiQuanLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "global:LiQuanLayer:createLiQuanOnce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "global:LiQuanLayer:createTaskItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 70
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 74,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 82
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 101
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 102,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 103,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 161
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 162,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 163,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 168
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 261
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 344
+    },
+    {
+      "from": "System/LiQuanLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/LiQuanLayer.lua",
+      "line": 384,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 14,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "global:SettingLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 55,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 147,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 148,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 149,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 177,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 178,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_57.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 189,
+      "reference": "c_57.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_57.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 189,
+      "reference": "c_57.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 189,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 189,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "System/SettingLayer.lua",
+      "to": "global:SettingLayer:updateUserInteface",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SettingLayer.lua",
+      "line": 241
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "Data/Equipment.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 8
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 10
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 16
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 19,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 20,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "global:Strategy:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 29
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/xt_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 115,
+      "reference": "xt_9.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_113.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 123,
+      "reference": "c_113.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_117.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 123,
+      "reference": "c_117.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_127.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 123,
+      "reference": "c_127.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_140.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 123,
+      "reference": "c_140.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/xt_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 157,
+      "reference": "xt_10.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_108.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 165,
+      "reference": "c_108.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_114.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 165,
+      "reference": "c_114.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_118.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 165,
+      "reference": "c_118.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_146.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 165,
+      "reference": "c_146.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/xt_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 201,
+      "reference": "xt_11.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/xt_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 280,
+      "reference": "xt_12.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/xt_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 293,
+      "reference": "xt_7.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 358,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "System/Strategy.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/Strategy.lua",
+      "line": 363,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 13,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 14,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:PositionArrange:create",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 28
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:PositionArrange:arrange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 39
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:SystemLayer:getPositionArrange",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:SystemLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 62
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 98,
+      "reference": "xt_1.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "System/SettingLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 101
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 105,
+      "reference": "xt_2.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "System/AccountSwitchLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 109
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 116,
+      "reference": "xt_3.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "System/Strategy.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 119
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 123,
+      "reference": "xt_4.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "System/IllustratedHandbookLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 126
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 130,
+      "reference": "xt_5.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "System/AnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 133
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 147,
+      "reference": "xt_16.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "Friend/FriendScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 156
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 161,
+      "reference": "xt_15.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "Email/EmailHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 171
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 183,
+      "reference": "xt_6.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/xt_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 197,
+      "reference": "xt_13.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:SystemLayer:createRedDot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 260
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:SystemLayer:refreshRedDot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 280
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "global:SystemLayer:showFeedbackView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 303
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 304
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 308,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 339,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 345,
+      "reference": "null.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 356,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 460
+    },
+    {
+      "from": "System/SystemLayer.lua",
+      "to": "asset:res/ui/c_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/System/SystemLayer.lua",
+      "line": 471,
+      "reference": "c_38.png"
+    }
+  ]
+}

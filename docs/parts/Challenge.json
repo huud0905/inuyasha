@@ -1,0 +1,351 @@
+{
+  "folder": "Challenge",
+  "nodes": [
+    {
+      "id": "Challenge/ArenaExchangeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaExchangeLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.ArenaExchangeLayer"
+    },
+    {
+      "id": "Challenge/ArenaHomeScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "layer": "Challenge",
+      "module": "Challenge.ArenaHomeScene"
+    },
+    {
+      "id": "Challenge/ArenaRankLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaRankLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.ArenaRankLayer"
+    },
+    {
+      "id": "Challenge/CSBSecondScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CSBSecondScene.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CSBSecondScene"
+    },
+    {
+      "id": "Challenge/ChallengeListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ChallengeListLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.ChallengeListLayer"
+    },
+    {
+      "id": "Challenge/CrossServerBattleScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CrossServerBattleScene"
+    },
+    {
+      "id": "Challenge/CrossServerBlanceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBlanceLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CrossServerBlanceLayer"
+    },
+    {
+      "id": "Challenge/CrossServerRankLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerRankLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CrossServerRankLayer"
+    },
+    {
+      "id": "Challenge/CrossServerRewardLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerRewardLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CrossServerRewardLayer"
+    },
+    {
+      "id": "Challenge/CrossServerShopLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerShopLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.CrossServerShopLayer"
+    },
+    {
+      "id": "Challenge/WrestleExchangeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleExchangeLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.WrestleExchangeLayer"
+    },
+    {
+      "id": "Challenge/WrestleRaceScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "layer": "Challenge",
+      "module": "Challenge.WrestleRaceScene"
+    },
+    {
+      "id": "Challenge/WrestleRevengeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRevengeLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.WrestleRevengeLayer"
+    },
+    {
+      "id": "Challenge/WrestleRewardLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRewardLayer.lua",
+      "layer": "Challenge",
+      "module": "Challenge.WrestleRewardLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Challenge/ArenaExchangeLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaExchangeLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "Challenge/ArenaExchangeLayer.lua",
+      "to": "Config/PvpShopModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaExchangeLayer.lua",
+      "line": 320
+    },
+    {
+      "from": "Challenge/ArenaExchangeLayer.lua",
+      "to": "Bag/GoodsCountInputLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaExchangeLayer.lua",
+      "line": 442
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "Challenge/ArenaExchangeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 441
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "Challenge/ArenaRankLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 490
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "Formation/EmbattleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 510
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "Grab/FightBalanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 978
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 1013
+    },
+    {
+      "from": "Challenge/ArenaHomeScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaHomeScene.lua",
+      "line": 1561
+    },
+    {
+      "from": "Challenge/ArenaRankLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ArenaRankLayer.lua",
+      "line": 418
+    },
+    {
+      "from": "Challenge/CSBSecondScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CSBSecondScene.lua",
+      "line": 1700
+    },
+    {
+      "from": "Challenge/ChallengeListLayer.lua",
+      "to": "Grab/GrabTreasureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ChallengeListLayer.lua",
+      "line": 157
+    },
+    {
+      "from": "Challenge/ChallengeListLayer.lua",
+      "to": "GGZJ/GGZJHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ChallengeListLayer.lua",
+      "line": 184
+    },
+    {
+      "from": "Challenge/ChallengeListLayer.lua",
+      "to": "Challenge/WrestleRaceScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ChallengeListLayer.lua",
+      "line": 218
+    },
+    {
+      "from": "Challenge/ChallengeListLayer.lua",
+      "to": "NewXZYY/XzyyMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/ChallengeListLayer.lua",
+      "line": 245
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Challenge/CrossServerBlanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 75
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Challenge/CrossServerRankLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 423
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Challenge/CrossServerRewardLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 439
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Challenge/CrossServerShopLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 453
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Challenge/CSBSecondScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 477
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 1261
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "Grab/FightBalanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 1268
+    },
+    {
+      "from": "Challenge/CrossServerRankLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerRankLayer.lua",
+      "line": 261
+    },
+    {
+      "from": "Challenge/WrestleExchangeLayer.lua",
+      "to": "Config/GddhShopModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleExchangeLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "Challenge/WrestleExchangeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 253
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "Challenge/WrestleRevengeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 280
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "Challenge/WrestleRewardLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 303
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 2086
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "Grab/FightBalanceLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 2358
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 2425
+    },
+    {
+      "from": "Challenge/CrossServerBattleScene.lua",
+      "to": "asset:res/ui/kfpw_%d.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerBattleScene.lua",
+      "line": 48,
+      "status": "RESOLVED",
+      "target": "asset:res/ui/kfpw_1.png, kfpw_2.png, kfpw_3.png, kfpw_4.png, kfpw_5.png, kfpw_6.png, kfpw_7.png, kfpw_8.png"
+    },
+    {
+      "from": "Challenge/CrossServerRankLayer.lua",
+      "to": "asset:res/ui/kfpw_%02d.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/CrossServerRankLayer.lua",
+      "line": 133,
+      "status": "RESOLVED",
+      "target": "asset:res/ui/kfpw_09.png, kfpw_10.png, kfpw_11.png, kfpw_12.png, kfpw_13.png, kfpw_14.png"
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "asset:res/ui/gddh_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 617,
+      "status": "RESOLVED",
+      "target": "asset:res/ui/gddh_11.png"
+    },
+    {
+      "from": "Challenge/WrestleRaceScene.lua",
+      "to": "asset:res/ui/rysd_011.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Challenge/WrestleRaceScene.lua",
+      "line": 2768,
+      "status": "RESOLVED",
+      "target": "asset:res/ui/rysd_011.png"
+    }
+  ]
+}

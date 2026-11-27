@@ -1,0 +1,1311 @@
+/** Persistent bot accounts and treasure-loot helpers for InuYasha Web. */
+
+import { hashPw, loadItems, nowTs, uuid4 } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+
+const _HERO_CONFIG = "HeroModel.json";
+const _DEBRIS_CONFIG = "TreasureDebrisModel.json";
+
+export const BOT_NAMES = Object.freeze([
+  "Sát Sinh Hoàn",
+  "Khuyển Dạ Xoa",
+  "Cát Cánh",
+  "A Ly",
+  "Di Lặc",
+  "San Hô",
+  "Cương Nha",
+  "Nại Lạc",
+  "Thất Bảo",
+  "Thần Nhạc",
+  "Mạn Cốt",
+  "Hổ Phách",
+]);
+
+export const BOT_HEAD_IDS = Object.freeze([
+  12012005,
+  12011004,
+  12011003,
+  12011005,
+  12011006,
+  12011007,
+  12011008,
+  12013005,
+  12011009,
+  12012020,
+  12013003,
+  12011014,
+]);
+
+export const BOT_LEVELS = Object.freeze([62, 58, 54, 50, 46, 42, 38, 34, 30, 26, 22, 18]);
+export const BOT_VIPS = Object.freeze([7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1]);
+
+// Hero model IDs from the game's HeroModel configuration.
+export const _BOT_TEAMS = Object.freeze([
+  Object.freeze([12011001, 12011004, 12011005, 12011006, 12011007, 12011008]),
+  Object.freeze([12011002, 12011003, 12011005, 12011009, 12011010]),
+  Object.freeze([12011003, 12011004, 12011006, 12011008]),
+  Object.freeze([12011001, 12011005, 12011007, 12011009, 12011014]),
+  Object.freeze([12011002, 12011004, 12011006, 12011008]),
+  Object.freeze([12011001, 12011003, 12011005, 12011007, 12011009]),
+  Object.freeze([12011002, 12011004, 12011008, 12011014]),
+  Object.freeze([12011001, 12011005, 12011006, 12011009]),
+  Object.freeze([12011003, 12011004, 12011007, 12011008, 12011014]),
+  Object.freeze([12011001, 12011002, 12011005, 12011009]),
+  Object.freeze([12011003, 12011006, 12011008, 12011014]),
+  Object.freeze([12011001, 12011004, 12011007, 12011009]),
+]);
+
+export const BOT_ROSTER = Object.freeze(
+  Array.from({ length: 12 }, (_, idx) => {
+    const i = idx + 1;
+    return Object.freeze({
+      index: i,
+      account_id: `acc-bot-${String(i).padStart(4, "0")}`,
+      account_key: `bot${String(i).padStart(2, "0")}@npc.inuyasha.vn`,
+      player_id: `bot-0000-0000-0000-${String(i).padStart(12, "0")}`,
+      player_name: BOT_NAMES[i - 1],
+      lv: BOT_LEVELS[i - 1],
+      vip: BOT_VIPS[i - 1],
+      head_image_id: BOT_HEAD_IDS[i - 1],
+      team: _BOT_TEAMS[i - 1],
+      fap: BOT_LEVELS[i - 1] * (2600 + (i % 4) * 350),
+    });
+  }),
+);
+
+const _CONFIG_CACHE = new Map();
+
+const _NAMESPACE_DNS_BYTES = new Uint8Array([
+  0x6b, 0xa7, 0xb8, 0x10, 0x9d, 0xad, 0x11, 0xd1,
+  0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8,
+]);
+
+const _TEXT_ENCODER = new TextEncoder();
+
+function _isPlainObject(val) {
+  return val !== null && typeof val === "object" && !Array.isArray(val);
+}
+
+function _toIntOrNull(val) {
+  if (val === null || val === undefined) return null;
+  if (typeof val === "number") {
+    return Number.isFinite(val) ? Math.trunc(val) : null;
+  }
+  if (typeof val === "boolean") {
+    return val ? 1 : 0;
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (/^[+-]?\d+$/.test(trimmed)) {
+      const parsed = Number.parseInt(trimmed, 10);
+      return Number.isSafeInteger(parsed) ? parsed : Math.trunc(Number(trimmed));
+    }
+  }
+  return null;
+}
+
+function _sha1Bytes(inputBytes) {
+  const msgLen = inputBytes.length;
+  const totalLen = Math.ceil((msgLen + 9) / 64) * 64;
+  const padded = new Uint8Array(totalLen);
+  padded.set(inputBytes, 0);
+  padded[msgLen] = 0x80;
+
+  const bitLenHi = Math.floor((msgLen * 8) / 0x100000000);
+  const bitLenLo = (msgLen * 8) >>> 0;
+  const view = new DataView(padded.buffer);
+  view.setUint32(totalLen - 8, bitLenHi, false);
+  view.setUint32(totalLen - 4, bitLenLo, false);
+
+  let h0 = 0x67452301;
+  let h1 = 0xefcdab89;
+  let h2 = 0x98badcfe;
+  let h3 = 0x10325476;
+  let h4 = 0xc3d2e1f0;
+
+  const w = new Uint32Array(80);
+  const rotl = (n, s) => ((n << s) | (n >>> (32 - s))) >>> 0;
+
+  for (let offset = 0; offset < totalLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 80; i += 1) {
+      w[i] = rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+    }
+
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+
+    for (let i = 0; i < 80; i += 1) {
+      let f = 0;
+      let k = 0;
+      if (i < 20) {
+        f = (b & c) | (~b & d);
+        k = 0x5a827999;
+      } else if (i < 40) {
+        f = b ^ c ^ d;
+        k = 0x6ed9eba1;
+      } else if (i < 60) {
+        f = (b & c) | (b & d) | (c & d);
+        k = 0x8f1bbcdc;
+      } else {
+        f = b ^ c ^ d;
+        k = 0xca62c1d6;
+      }
+
+      const temp = (rotl(a, 5) + f + e + k + w[i]) >>> 0;
+      e = d;
+      d = c;
+      c = rotl(b, 30);
+      b = a;
+      a = temp;
+    }
+
+    h0 = (h0 + a) >>> 0;
+    h1 = (h1 + b) >>> 0;
+    h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0;
+  }
+
+  const out = new Uint8Array(20);
+  const outView = new DataView(out.buffer);
+  outView.setUint32(0, h0, false);
+  outView.setUint32(4, h1, false);
+  outView.setUint32(8, h2, false);
+  outView.setUint32(12, h3, false);
+  outView.setUint32(16, h4, false);
+  return out;
+}
+
+export function _load_config(pathOrName, fallback) {
+  const key = String(pathOrName).split(/[\\/]/).pop();
+  if (_CONFIG_CACHE.has(key)) {
+    return _CONFIG_CACHE.get(key);
+  }
+  try {
+    const loader = apk_config_engine?._load_items;
+    if (typeof loader === "function") {
+      const loaded = loader(key);
+      if (loaded !== null && loaded !== undefined) {
+        _CONFIG_CACHE.set(key, loaded);
+        return loaded;
+      }
+    }
+  } catch (_) {
+    // Fallback to runtime_env.loadItems
+  }
+
+  let loaded = fallback;
+  try {
+    const raw = loadItems(key);
+    if (raw !== null && raw !== undefined) {
+      loaded = _isPlainObject(raw) && "items" in raw ? raw.items : raw;
+    }
+  } catch (_) {
+    loaded = fallback;
+  }
+  _CONFIG_CACHE.set(key, loaded);
+  return loaded;
+}
+
+export function _as_rows(value) {
+  if (_isPlainObject(value)) {
+    const vals = Object.values(value);
+    if (vals.every((v) => _isPlainObject(v))) {
+      return vals;
+    }
+    return [];
+  }
+  if (Array.isArray(value)) {
+    return value.filter((row) => _isPlainObject(row));
+  }
+  return [];
+}
+
+export function _hero_rows() {
+  return _as_rows(_load_config(_HERO_CONFIG, []));
+}
+
+export function _hero_id(row) {
+  for (const key of ["ID", "Id", "id", "HeroModelID", "HeroModelId"]) {
+    if (row && key in row) {
+      const parsed = _toIntOrNull(row[key]);
+      if (parsed !== null) {
+        return parsed;
+      }
+    }
+  }
+  return 0;
+}
+
+export function _hero_models() {
+  const result = {};
+  for (const row of _hero_rows()) {
+    const hid = _hero_id(row);
+    if (hid > 0) {
+      result[hid] = row;
+    }
+  }
+  return result;
+}
+
+export function _model_value(model, ...args) {
+  let defaultVal = 0;
+  let keys = args;
+  if (keys.length > 0 && _isPlainObject(keys[keys.length - 1])) {
+    const opts = keys[keys.length - 1];
+    keys = keys.slice(0, -1);
+    if ("default" in opts && opts.default !== undefined) {
+      defaultVal = opts.default;
+    }
+  }
+  for (const key of keys) {
+    if (model && key in model) {
+      const parsed = _toIntOrNull(model[key]);
+      if (parsed !== null) {
+        return parsed;
+      }
+    } else {
+      const parsedDefault = _toIntOrNull(defaultVal);
+      if (parsedDefault !== null) {
+        return parsedDefault;
+      }
+    }
+  }
+  return _toIntOrNull(defaultVal) ?? 0;
+}
+
+export function _valid_bot_teams(models) {
+  const validIds = new Set(Object.keys(models).map((k) => Number(k)));
+  const fallbackIds = Array.from(validIds).sort((a, b) => a - b);
+  const result = [];
+  for (const team of _BOT_TEAMS) {
+    let filtered = team.filter((hid) => validIds.has(hid));
+    if (filtered.length < 4) {
+      const maxLen = Math.min(6, Math.max(4, fallbackIds.length));
+      filtered = filtered.concat(fallbackIds).slice(0, maxLen);
+    }
+    result.push(filtered.slice(0, 6));
+  }
+  return result;
+}
+
+export function _now() {
+  return Math.floor(nowTs());
+}
+
+export function _table_columns(conn, table) {
+  try {
+    const rows = conn.execute(`PRAGMA table_info("${table}")`).fetchall();
+    return new Set(rows.map((row) => String(row.name !== undefined ? row.name : row[1])));
+  } catch (_) {
+    return new Set();
+  }
+}
+
+export function _insert_ignore(conn, table, values) {
+  const columns = _table_columns(conn, table);
+  if (columns.size === 0) {
+    return;
+  }
+  const data = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (columns.has(key)) {
+      data[key] = value;
+    }
+  }
+  const keys = Object.keys(data);
+  if (keys.length === 0) {
+    return;
+  }
+  const colSql = keys.map((name) => `"${name}"`).join(", ");
+  const placeholders = keys.map(() => "?").join(", ");
+  conn.execute(
+    `INSERT OR IGNORE INTO "${table}" (${colSql}) VALUES (${placeholders})`,
+    keys.map((k) => data[k]),
+  );
+}
+
+export function _make_password(index) {
+  const [saltHex, pwHash] = hashPw(`bot-account-${index}`);
+  return [saltHex, pwHash];
+}
+
+export function _debris_model_ids() {
+  const rows = _as_rows(_load_config(_DEBRIS_CONFIG, {}));
+  const ids = new Set();
+  for (const row of rows) {
+    for (const key of ["ID", "Id", "id"]) {
+      if (key in row) {
+        const parsed = _toIntOrNull(row[key]);
+        if (parsed !== null) {
+          ids.add(parsed);
+          break;
+        }
+      }
+    }
+  }
+  return Array.from(ids).sort((a, b) => a - b);
+}
+
+export function ensure_bot_players(conn) {
+  const rosterIds = BOT_ROSTER.map((entry) => entry.player_id);
+  if (rosterIds.length === 0) {
+    return;
+  }
+
+  const placeholders = rosterIds.map(() => "?").join(",");
+  let count = 0;
+  try {
+    const row = conn
+      .execute(`SELECT COUNT(*) FROM players WHERE player_id IN (${placeholders})`, rosterIds)
+      .fetchone();
+    count = Number(row ? (row[0] !== undefined ? row[0] : Object.values(row)[0]) : 0);
+  } catch (_) {
+    return;
+  }
+  if (count === rosterIds.length) {
+    return;
+  }
+
+  const models = _hero_models();
+  const teams = _valid_bot_teams(models);
+  const debrisIds = _debris_model_ids();
+  const now = _now();
+
+  for (let i = 0; i < BOT_ROSTER.length; i += 1) {
+    const entry = BOT_ROSTER[i];
+    const team = teams[i] || [];
+    const index = entry.index;
+    const [salt, passwordHash] = _make_password(index);
+
+    _insert_ignore(conn, "accounts", {
+      account_id: entry.account_id,
+      account_key: entry.account_key,
+      pw_salt: salt,
+      pw_hash: passwordHash,
+      phone: "",
+      handoff_token: "",
+      udid: `bot-device-${String(index).padStart(4, "0")}`,
+      created_at: now,
+      last_login_at: now,
+    });
+
+    _insert_ignore(conn, "players", {
+      player_id: entry.player_id,
+      account_id: entry.account_id,
+      server_id: 1,
+      player_name: entry.player_name,
+      gender: 1,
+      is_new_player: 0,
+      lv: entry.lv,
+      exp: 0,
+      vip: entry.vip,
+      gold: 250000 + entry.lv * 1200,
+      diamond: 1000 + entry.vip * 100,
+      vit: 200,
+      vit_max: 200,
+      sta: 100,
+      sta_max: 100,
+      fap: entry.fap,
+      hero_exp: 10000 + entry.lv * 300,
+      hero_coin: 50000 + entry.lv * 1000,
+      pvp_coin: 3000 + entry.lv * 40,
+      credit: 500 + entry.lv * 10,
+      head_image_id: entry.head_image_id,
+      last_login_time: now,
+    });
+
+    for (let sIdx = 0; sIdx < team.length; sIdx += 1) {
+      const slot = sIdx + 1;
+      const heroModelId = team[sIdx];
+      const model = models[heroModelId] || {};
+      const level = entry.lv;
+      const hp = _model_value(model, "HPBase") + _model_value(model, "HPUp") * Math.max(0, level - 1);
+      const ap = _model_value(model, "APBase") + _model_value(model, "APUp") * Math.max(0, level - 1);
+      const defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
+      const heroId = `bot-hero-${String(index).padStart(2, "0")}-${slot}`;
+      const skills = model.SkillList !== undefined ? model.SkillList : (model.Skills !== undefined ? model.Skills : []);
+      let skillsJson = "[]";
+      try {
+        skillsJson = JSON.stringify(skills);
+      } catch (_) {
+        skillsJson = "[]";
+      }
+
+      _insert_ignore(conn, "player_heroes", {
+        id: heroId,
+        player_id: entry.player_id,
+        hero_model_id: heroModelId,
+        lv: level,
+        step: Math.max(1, Math.floor(level / 10)),
+        hp,
+        ap,
+        def: defense,
+        skills_json: skillsJson,
+      });
+
+      _insert_ignore(conn, "player_slots", {
+        player_id: entry.player_id,
+        slot_id: slot,
+        hero_id: heroId,
+        hero_model_id: heroModelId,
+        fsp: slot,
+        hp,
+        ap,
+        def: defense,
+        fap: ap + defense + Math.floor(hp / 10),
+      });
+    }
+
+    const chosenDebris = debrisIds.length > 0 ? debrisIds : [15040101];
+    const seedCount = 2 + ((index - 1) % 3);
+    for (let offset = 0; offset < seedCount; offset += 1) {
+      const modelId = chosenDebris[(index + offset) % chosenDebris.length];
+      _insert_ignore(conn, "player_goods", {
+        id: _debris_entity_uuid(`bot-debris-${String(index).padStart(2, "0")}-${modelId}`),
+        player_id: entry.player_id,
+        category: "treasure_debris",
+        goods_model_id: modelId,
+        num: 1 + ((index + offset) % 3),
+      });
+    }
+  }
+}
+
+export function _debris_entity_uuid(seedOrPlayerId, modelId) {
+  const seed = modelId !== undefined
+    ? `${seedOrPlayerId}:debris:${modelId}`
+    : String(seedOrPlayerId);
+  const seedBytes = _TEXT_ENCODER.encode(seed);
+  const combined = new Uint8Array(_NAMESPACE_DNS_BYTES.length + seedBytes.length);
+  combined.set(_NAMESPACE_DNS_BYTES, 0);
+  combined.set(seedBytes, _NAMESPACE_DNS_BYTES.length);
+
+  const hash = _sha1Bytes(combined).slice(0, 16);
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+export function _ensure_valid_debris_uuid(rawId, playerId, modelId) {
+  const text = String(rawId || "");
+  if (text.length === 36 && text !== "00000000-0000-0000-0000-000000000000") {
+    return text;
+  }
+  return _debris_entity_uuid(`debris-${playerId}-${modelId}`);
+}
+
+export function get_treasure_debris_list(conn, playerId) {
+  const rows = conn
+    .execute(
+      `
+      SELECT id, goods_model_id, num
+      FROM player_goods
+      WHERE player_id = ? AND category = 'treasure_debris' AND num > 0
+      ORDER BY goods_model_id, id
+      `,
+      [playerId],
+    )
+    .fetchall();
+
+  const result = [];
+  for (const row of rows) {
+    const rawId = row.id !== undefined ? row.id : row[0];
+    const modelId = Number(row.goods_model_id !== undefined ? row.goods_model_id : row[1]);
+    const num = Number(row.num !== undefined ? row.num : row[2]);
+    const validId = _ensure_valid_debris_uuid(rawId, playerId, modelId);
+    if (validId !== String(rawId || "")) {
+      try {
+        conn.execute("UPDATE OR IGNORE player_goods SET id = ? WHERE id = ?", [validId, rawId]);
+      } catch (_) {
+        // Ignore constraint conflicts
+      }
+    }
+    result.push({
+      Id: validId,
+      TreasureDebrisModelId: modelId,
+      Num: num,
+    });
+  }
+  return result;
+}
+
+export function get_treasure_debris_avatar_map(conn, playerId, modelIds = null) {
+  const rows = get_treasure_debris_list(conn, playerId);
+  const grouped = {};
+  for (const item of rows) {
+    if (Number(item.Num) > 0) {
+      const key = String(item.TreasureDebrisModelId);
+      if (!grouped[key]) {
+        grouped[key] = [];
+      }
+      grouped[key].push(item);
+    }
+  }
+
+  if (modelIds !== null && modelIds !== undefined) {
+    for (const mid of modelIds) {
+      const parsed = _toIntOrNull(mid);
+      if (parsed === null) {
+        continue;
+      }
+      const key = String(parsed);
+      if (!(key in grouped)) {
+        grouped[key] = [];
+      }
+    }
+  }
+  return grouped;
+}
+
+export function grant_treasure_debris(conn, playerId, debrisModelId, delta) {
+  const modelId = _toIntOrNull(debrisModelId) ?? 0;
+  const deltaNum = _toIntOrNull(delta) ?? 0;
+  const row = conn
+    .execute(
+      `
+      SELECT id, num FROM player_goods
+      WHERE player_id = ? AND category = 'treasure_debris' AND goods_model_id = ?
+      ORDER BY id LIMIT 1
+      `,
+      [playerId, modelId],
+    )
+    .fetchone();
+
+  let newNum;
+  if (!row) {
+    newNum = deltaNum;
+    if (newNum > 0) {
+      _insert_ignore(conn, "player_goods", {
+        id: _debris_entity_uuid(`debris-${playerId}-${modelId}`),
+        player_id: playerId,
+        category: "treasure_debris",
+        goods_model_id: modelId,
+        num: newNum,
+      });
+    }
+  } else {
+    const rowId = row.id !== undefined ? row.id : row[0];
+    const oldNum = Number(row.num !== undefined ? row.num : row[1]);
+    newNum = oldNum + deltaNum;
+    if (newNum <= 0) {
+      conn.execute("DELETE FROM player_goods WHERE id = ?", [rowId]);
+    } else {
+      conn.execute("UPDATE player_goods SET num = ? WHERE id = ?", [newNum, rowId]);
+    }
+  }
+
+  if (newNum <= 0) {
+    conn.execute(
+      `
+      DELETE FROM player_goods
+      WHERE player_id = ? AND category = 'treasure_debris'
+        AND goods_model_id = ? AND num <= 0
+      `,
+      [playerId, modelId],
+    );
+  }
+  return get_treasure_debris_list(conn, playerId);
+}
+
+export function resolve_treasure_debris_shards(treasureModelId) {
+  const rows = _as_rows(_load_config(_DEBRIS_CONFIG, {}));
+  const targetModelId = _toIntOrNull(treasureModelId);
+  const matches = [];
+  for (const row of rows) {
+    const rowTmid = _toIntOrNull(row.treasureModelID !== undefined ? row.treasureModelID : 0);
+    if (rowTmid !== null && targetModelId !== null && rowTmid === targetModelId) {
+      matches.push(row);
+    }
+  }
+  matches.sort((a, b) => _model_value(a, "ID", "Id", "id") - _model_value(b, "ID", "Id", "id"));
+  return matches;
+}
+
+export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debrisId = 0) {
+  ensure_bot_players(conn);
+  const row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [playerId]).fetchone();
+  const playerLv = Number(row ? (row.lv !== undefined ? row.lv : row[0]) : 20);
+  const candidates = conn
+    .execute(
+      `
+      SELECT player_id, player_name, lv, fap, head_image_id
+      FROM players
+      WHERE player_id != ? AND is_new_player = 0
+      ORDER BY ABS(lv - ?), player_id
+      LIMIT 12
+      `,
+      [playerId, playerLv],
+    )
+    .fetchall();
+
+  if (!candidates || candidates.length === 0) {
+    return [];
+  }
+
+  // Rotate deterministically on repeated requests so refresh exposes other opponents.
+  const offset = Math.floor(nowTs() / 2) % candidates.length;
+  const rotated = candidates.slice(offset).concat(candidates.slice(0, offset));
+  const selected = rotated.slice(0, 6);
+
+  const heroModels = _hero_models();
+  const validIds = new Set(Object.keys(heroModels).map((k) => Number(k)));
+  const fallbackHero = validIds.has(12011005)
+    ? 12011005
+    : (validIds.size > 0 ? Math.min(...validIds) : 12011005);
+
+  const lootProEnums = [1, 1, 2, 2, 3, 3];
+  const result = [];
+  for (let idx = 0; idx < selected.length; idx += 1) {
+    const r = selected[idx];
+    const targetId = String(r.player_id !== undefined ? r.player_id : r[0]);
+    const rawName = r.player_name !== undefined ? r.player_name : r[1];
+    const rawLv = r.lv !== undefined ? r.lv : r[2];
+    const rawFap = r.fap !== undefined ? r.fap : r[3];
+    const rawHead = r.head_image_id !== undefined ? r.head_image_id : r[4];
+
+    let heroId = Number(rawHead || fallbackHero);
+    if (validIds.size > 0 && !validIds.has(heroId)) {
+      heroId = fallbackHero;
+    }
+    const name = String(rawName || `Bot_${idx}`);
+    const level = Math.max(1, Number(rawLv || 20));
+    const fap = Math.max(1000, Number(rawFap || 15000));
+    result.push({
+      LootPlayerId: targetId,
+      Name: name,
+      Lv: level,
+      FAP: fap,
+      HeroModelId: heroId,
+      PVPInterLv: 0,
+      IsRobot: idx < 5 ? 1 : 0,
+      LootProEnum: lootProEnums[idx],
+    });
+  }
+  return result;
+}
+
+export function _ctx_hero_models(ctx) {
+  const supplied = ctx?.HERO_MODELS || ctx?.hero_models;
+  if (_isPlainObject(supplied)) {
+    const result = {};
+    for (const [key, value] of Object.entries(supplied)) {
+      if (_isPlainObject(value)) {
+        const parsedKey = _toIntOrNull(key);
+        if (parsedKey !== null) {
+          result[parsedKey] = value;
+        } else {
+          const hid = _hero_id(value);
+          if (hid) {
+            result[hid] = value;
+          }
+        }
+      }
+    }
+    return result;
+  }
+  return _hero_models();
+}
+
+export function _slot_dict(row) {
+  if (_isPlainObject(row)) {
+    return { ...row };
+  }
+  return {};
+}
+
+export function _build_hero_fight_object(slot, model, slotId, teamSide) {
+  const heroModelId = Number(slot.hero_model_id || slot.HeroModelId || 0);
+  const prop = _isPlainObject(slot.Property) ? slot.Property : {};
+  const level = Number(slot.lv || slot.hero_lv || 1);
+  let hp = Number(slot.hp || prop.HP || 0);
+  let ap = Number(slot.ap || prop.AP || 0);
+  let defense = Number(slot.def || slot.defense || prop.DEF || 0);
+  if (hp <= 0) {
+    hp = _model_value(model, "HPBase") + _model_value(model, "HPUp") * Math.max(0, level - 1);
+  }
+  if (ap <= 0) {
+    ap = _model_value(model, "APBase") + _model_value(model, "APUp") * Math.max(0, level - 1);
+  }
+  if (defense <= 0) {
+    defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
+  }
+  return {
+    Id: String(slot.hero_id || slot.HeroId || slot.id || `fight-hero-${teamSide}-${slotId}`),
+    HIT: 10000,
+    DOD: 0,
+    TEN: 0,
+    BLO: 0,
+    BOG: 0,
+    CRId: 15000,
+    TEND: 0,
+    DAM: 0,
+    CP: 0,
+    BCP: 0,
+    CPR: 0,
+    BCPR: 0,
+    DAMADD: 0,
+    DAMCUT: 0,
+    DAMADDR: 0,
+    DAMCUTR: 0,
+    RADAMADDR: 0,
+    RADAMCUTR: 0,
+    RBDAMADDR: 0,
+    RBDAMCUTR: 0,
+    RCDAMADDR: 0,
+    RCDAMCUTR: 0,
+    HeroModelId: heroModelId,
+    NpcName: "",
+    NAId: _model_value(model, "NAID", "NAId", { default: 1001129 }),
+    RAId: _model_value(model, "RAID", "RAId", { default: 1002129 }),
+    LargePic: String(model.largePic || model.LargePic || "hero_beikongzhidecunminnan"),
+    Quality: _model_value(model, "quality", "Quality", { default: 6 }),
+    RaceId: _model_value(model, "raceID", "RaceId", { default: 1 }),
+    Lv: level,
+    HP: hp,
+    MaxHP: hp,
+    TotalHp: hp,
+    AP: ap,
+    DEF: defense,
+    FSP: Number(slot.fsp || prop.FSP || 200),
+    SlotId: slotId,
+    RP: 50,
+    CRI: 500,
+    BuffList: [],
+    Step: Number(slot.step || 1),
+    RebornStep: 0,
+    IsBoss: false,
+    BodyTypeR: 10000,
+  };
+}
+
+export function _read_target_slots(conn, targetId) {
+  const rows = conn
+    .execute(
+      `
+      SELECT s.player_id, s.slot_id, s.hero_id, s.hero_model_id,
+             s.fsp, s.hp, s.ap, s.def, s.fap,
+             h.lv, h.step, h.skills_json
+      FROM player_slots AS s
+      LEFT JOIN player_heroes AS h ON h.id = s.hero_id
+      WHERE s.player_id = ? AND COALESCE(s.hero_model_id, 0) > 0
+      ORDER BY s.slot_id
+      LIMIT 6
+      `,
+      [targetId],
+    )
+    .fetchall();
+  return rows.map((row) => _slot_dict(row));
+}
+
+export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
+  const context = ctx || {};
+  const models = _ctx_hero_models(context);
+  const buildSlotInfo = context.build_slot_info;
+  let ownSlots = [];
+  if (typeof buildSlotInfo === "function") {
+    let built;
+    if (buildSlotInfo.length === 1) {
+      built = buildSlotInfo(playerId);
+    } else {
+      built = buildSlotInfo(conn, playerId);
+    }
+    if (_isPlainObject(built)) {
+      built = built.Slots || built.slots || [];
+    }
+    if (Array.isArray(built)) {
+      ownSlots = built.slice(0, 6).map((row) => _slot_dict(row));
+    }
+  }
+
+  ownSlots = ownSlots.filter((slot) => {
+    const rawSlotId = slot.slot_id !== undefined
+      ? slot.slot_id
+      : (slot.SlotId !== undefined ? slot.SlotId : (slot.Slot !== undefined ? slot.Slot : 0));
+    const slotId = Number(rawSlotId || 0);
+    const modelId = Number(slot.hero_model_id || slot.HeroModelId || 0);
+    return slotId >= 1 && slotId <= 6 && modelId > 0;
+  });
+
+  const ownHeroes = [];
+  for (let idx = 0; idx < ownSlots.length; idx += 1) {
+    const slot = ownSlots[idx];
+    const modelId = Number(slot.hero_model_id || slot.HeroModelId || 0);
+    if (modelId <= 0) {
+      continue;
+    }
+    slot.hero_model_id = modelId;
+    const rawSlotId = slot.slot_id !== undefined
+      ? slot.slot_id
+      : (slot.SlotId !== undefined ? slot.SlotId : (slot.Slot !== undefined ? slot.Slot : idx + 1));
+    const slotId = Number(rawSlotId || idx + 1);
+    ownHeroes.push(_build_hero_fight_object(slot, models[modelId] || {}, slotId, 0));
+  }
+
+  const targetSlots = _read_target_slots(conn, targetId);
+  let enemyHeroes = [];
+  for (let idx = 0; idx < targetSlots.length; idx += 1) {
+    const slot = targetSlots[idx];
+    const modelId = Number(slot.hero_model_id || 0);
+    if (modelId <= 0) {
+      continue;
+    }
+    enemyHeroes.push(_build_hero_fight_object(slot, models[modelId] || {}, 6 + idx + 1, 1));
+  }
+
+  if (enemyHeroes.length === 0) {
+    const fallback = context.build_mode_enemy_wave;
+    if (typeof fallback === "function") {
+      let wave;
+      if (fallback.length === 0) {
+        wave = fallback();
+      } else {
+        wave = fallback({ target_id: targetId });
+      }
+      if (_isPlainObject(wave)) {
+        const candidate = wave.Heros || wave.heroes || [];
+        enemyHeroes = Array.isArray(candidate) ? candidate : [];
+      } else if (Array.isArray(wave)) {
+        enemyHeroes = wave;
+      }
+    }
+    if (enemyHeroes.length === 0) {
+      const sortedIds = Object.keys(models)
+        .map((k) => Number(k))
+        .sort((a, b) => a - b)
+        .slice(0, 4);
+      enemyHeroes = sortedIds.map((hid, idx) =>
+        _build_hero_fight_object(
+          {
+            hero_id: `fallback-${targetId}-${idx + 1}`,
+            hero_model_id: hid,
+            lv: 20,
+            slot_id: 6 + idx + 1,
+          },
+          models[hid] || {},
+          6 + idx + 1,
+          1,
+        ),
+      );
+    }
+  }
+
+  let slotToPos = {};
+  try {
+    const sfRow = conn
+      .execute(
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_formation'",
+        [playerId],
+      )
+      .fetchone();
+    if (sfRow) {
+      const sfRaw = JSON.parse(sfRow.data_json !== undefined ? sfRow.data_json : sfRow[0]);
+      if (_isPlainObject(sfRaw)) {
+        for (let pos = 1; pos <= 6; pos += 1) {
+          const sidVal = Number(sfRaw[`Formation${pos}`] || 0);
+          if (sidVal >= 1 && sidVal <= 6 && !(sidVal in slotToPos)) {
+            slotToPos[sidVal] = pos;
+          }
+        }
+      }
+    }
+  } catch (_) {
+    slotToPos = {};
+  }
+
+  const heroes12 = Array.from({ length: 12 }, () => ({}));
+  for (const hero of ownHeroes) {
+    const slotId = Number(hero.SlotId || hero.Slot || 1);
+    if (slotId >= 1 && slotId <= 6) {
+      const pos = slotToPos[slotId] !== undefined ? slotToPos[slotId] : slotId;
+      hero.SlotId = pos;
+      heroes12[pos - 1] = hero;
+    }
+  }
+  const enemySlice = enemyHeroes.slice(0, 6);
+  for (let i = 0; i < enemySlice.length; i += 1) {
+    const idx = 7 + i;
+    const hero = enemySlice[i];
+    if (_isPlainObject(hero)) {
+      const copy = { ...hero, SlotId: idx };
+      heroes12[idx - 1] = copy;
+    }
+  }
+
+  const playerRow = conn.execute("SELECT fap FROM players WHERE player_id = ?", [playerId]).fetchone();
+  const targetRow = conn.execute("SELECT fap FROM players WHERE player_id = ?", [targetId]).fetchone();
+  const playerFap = Number(playerRow ? (playerRow.fap !== undefined ? playerRow.fap : playerRow[0]) : 0);
+  const targetFap = Number(targetRow ? (targetRow.fap !== undefined ? targetRow.fap : targetRow[0]) : 0);
+
+  const totalFsp = ownHeroes.reduce(
+    (sum, hero) => sum + Number(hero.FSP !== undefined ? hero.FSP : (hero.Fsp || 0)),
+    0,
+  );
+  const enemyFsp = enemyHeroes.reduce(
+    (sum, hero) => sum + (_isPlainObject(hero) ? Number(hero.FSP !== undefined ? hero.FSP : (hero.Fsp || 0)) : 0),
+    0,
+  );
+
+  const targetNameRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [targetId]).fetchone();
+  const targetLvRow = conn.execute("SELECT lv FROM players WHERE player_id = ?", [targetId]).fetchone();
+
+  return {
+    FightResult: 1,
+    IsWinFight: 1,
+    Star: 3,
+    EnemyList: [
+      {
+        PlayerId: String(targetId),
+        Name: String(
+          targetNameRow ? (targetNameRow.player_name !== undefined ? targetNameRow.player_name : targetNameRow[0]) : "Opponent",
+        ),
+        Lv: Number(targetLvRow ? (targetLvRow.lv !== undefined ? targetLvRow.lv : targetLvRow[0]) : 20),
+        FAP: targetFap,
+        HeroList: enemyHeroes,
+      },
+    ],
+    FightObjs: [
+      {
+        Heros: heroes12,
+        TeamData: [
+          { Fsp: totalFsp, Fap: playerFap },
+          { Fsp: enemyFsp, Fap: targetFap },
+        ],
+        RandNum: Math.floor(Math.random() * 2147483647) + 1,
+        IsPVP: true,
+        Pets: [],
+      },
+    ],
+  };
+}
+
+export function _player_value(conn, playerId, field, defaultVal = 0) {
+  const row = conn.execute(`SELECT "${field}" FROM players WHERE player_id = ?`, [playerId]).fetchone();
+  if (!row) {
+    return defaultVal;
+  }
+  const raw = row[field] !== undefined ? row[field] : row[0];
+  const parsed = _toIntOrNull(raw);
+  return parsed !== null ? parsed : defaultVal;
+}
+
+export function _player_update(conn, playerId, field, value) {
+  if (field !== "gold" && field !== "hero_exp" && field !== "sta") {
+    return;
+  }
+  conn.execute(`UPDATE players SET "${field}" = ? WHERE player_id = ?`, [Math.trunc(Number(value)), playerId]);
+}
+
+export function _level_up(conn, playerId, amount, ctx) {
+  let checker = ctx?.check_level_up;
+  if (typeof checker !== "function") {
+    checker = apk_full_parity_engine?.check_level_up;
+  }
+  if (typeof checker === "function") {
+    if (checker.length === 2) {
+      return checker(playerId, amount) || {};
+    }
+    return checker(conn, playerId, amount) || {};
+  }
+  return {};
+}
+
+export function _unlimited_stamina() {
+  try {
+    const unlimited = Boolean(temp_unlimited_config.is_unlimited());
+    const value = Number(
+      temp_unlimited_config.UNLIMITED_STAMINA !== undefined ? temp_unlimited_config.UNLIMITED_STAMINA : 999999,
+    );
+    return [unlimited, value];
+  } catch (_) {
+    return [false, 100];
+  }
+}
+
+export function _debris_rts(debrisId) {
+  const idNum = Math.trunc(Number(debrisId));
+  return idNum >= 15030000 && idNum < 15040000 ? 1503 : 1504;
+}
+
+export function _grant_loot_bonus_goods(conn, playerId, modelId, delta, ctx) {
+  const upsert = ctx?.upsert_player_goods;
+  if (typeof upsert === "function") {
+    return upsert(conn, playerId, "props", Math.trunc(Number(modelId)), Math.trunc(Number(delta)));
+  }
+  const mid = Math.trunc(Number(modelId));
+  const d = Math.trunc(Number(delta));
+  const row = conn
+    .execute(
+      "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+      [playerId, mid],
+    )
+    .fetchone();
+
+  if (!row) {
+    const newNum = Math.max(0, d);
+    if (newNum > 0) {
+      conn.execute(
+        "INSERT INTO player_goods (id, player_id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
+        [String(uuid4()), playerId, mid, newNum],
+      );
+    }
+  } else {
+    const rowId = row.id !== undefined ? row.id : row[0];
+    const oldNum = Number(row.num !== undefined ? row.num : row[1]);
+    const newNum = Math.max(0, oldNum + d);
+    conn.execute("UPDATE player_goods SET num = ? WHERE id = ?", [newNum, rowId]);
+  }
+
+  const rows = conn
+    .execute(
+      "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+      [playerId, mid],
+    )
+    .fetchall();
+
+  return rows.map((r) => ({
+    Id: r.id !== undefined ? r.id : r[0],
+    GoodsModelId: Number(r.goods_model_id !== undefined ? r.goods_model_id : r[1]),
+    Num: Number(r.num !== undefined ? r.num : r[2]),
+  }));
+}
+
+export function _grant_loot_treasure(conn, playerId, treasureModelId) {
+  const tid = String(uuid4());
+  const tmid = Math.trunc(Number(treasureModelId));
+  conn.execute(
+    "INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp) VALUES (?, ?, ?, 0, 0, 0)",
+    [tid, playerId, tmid],
+  );
+  return {
+    Id: tid,
+    TreasureModelId: tmid,
+    Lv: 0,
+    Step: 0,
+    EXP: 0,
+  };
+}
+
+export function perform_treasure_loot(
+  conn,
+  playerId,
+  targetId,
+  treasureId,
+  debrisId,
+  ctx,
+  count = 1,
+  mode = "single",
+) {
+  let modeNorm = String(mode || "single").toLowerCase();
+  if (modeNorm !== "single" && modeNorm !== "count" && modeNorm !== "onekey") {
+    modeNorm = "single";
+  }
+  let runs = Math.max(1, Math.trunc(Number(count || 1)));
+  const shards = resolve_treasure_debris_shards(Math.trunc(Number(treasureId)));
+  const shardIds = [];
+  for (const shard of shards) {
+    const shardId = _model_value(shard, "ID", "Id", "id");
+    if (shardId > 0) {
+      shardIds.push(shardId);
+    }
+  }
+
+  const reqDebrisId = Math.trunc(Number(debrisId || 0));
+  let selectedDebris;
+  if (shardIds.includes(reqDebrisId)) {
+    selectedDebris = reqDebrisId;
+  } else if (shardIds.length > 0) {
+    selectedDebris = shardIds[0];
+  } else {
+    selectedDebris = Math.trunc(Number(debrisId || 15040101));
+  }
+
+  const goldGain = 5000 * runs;
+  const expGain = 300 * runs;
+  const newGold = _player_value(conn, playerId, "gold") + goldGain;
+  const newHexp = _player_value(conn, playerId, "hero_exp") + expGain;
+  _player_update(conn, playerId, "gold", newGold);
+  _player_update(conn, playerId, "hero_exp", newHexp);
+
+  const [unlimited, unlimitedValue] = _unlimited_stamina();
+  const stamina = _player_value(conn, playerId, "sta");
+  const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * runs);
+  _player_update(conn, playerId, "sta", newSta);
+  const lvAv = _level_up(conn, playerId, 25 * runs, ctx || {});
+
+  const debrisRts = _debris_rts(selectedDebris);
+  const bonusGoods = {};
+  const bonusTreasures = [];
+  let ownedQty = 0;
+  for (const item of get_treasure_debris_list(conn, playerId)) {
+    if (Number(item.TreasureDebrisModelId || 0) === selectedDebris) {
+      ownedQty = Number(item.Num || 0);
+      break;
+    }
+  }
+
+  let updated;
+  let value;
+
+  if (modeNorm === "single") {
+    // Diminishing drop rate as player already owns more of this rare shard
+    const dropProb = Math.max(0.15, 0.75 / (1.0 + ownedQty));
+    const lootSuccess = Math.random() < dropProb ? 1 : 0;
+    let cards;
+    if (lootSuccess) {
+      grant_treasure_debris(conn, playerId, selectedDebris, 1);
+      updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
+      cards = [
+        { ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1, IsDrop: 1 },
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 20, IsDrop: 0 },
+        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 10, IsDrop: 0 },
+      ];
+    } else {
+      updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
+      cards = [
+        { ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1, IsDrop: 0 },
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 20, IsDrop: 1 },
+        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 10, IsDrop: 0 },
+      ];
+    }
+    bonusGoods["16050001"] = _grant_loot_bonus_goods(conn, playerId, 16050001, !lootSuccess ? 20 : 5, ctx);
+    bonusGoods["16050020"] = _grant_loot_bonus_goods(conn, playerId, 16050020, 2, ctx);
+    value = {
+      IfTargetCanLoot: 1,
+      IsWinFight: 1,
+      IsWinLootSuccess: lootSuccess,
+      BaseGetGameResourceList: [
+        {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, Num: goldGain },
+            { ResourceTypeSub: 1101, Num: expGain },
+            { ResourceTypeSub: 1114, Num: 0 },
+          ],
+        },
+      ],
+      ChoiceGetGameResource: cards,
+      FightInfo: build_treasure_loot_fight_info(conn, playerId, targetId, ctx || {}),
+    };
+  } else if (modeNorm === "count") {
+    runs = Math.max(1, Math.min(10, Math.trunc(Number(count || 10))));
+    const goldPerRun = 5000;
+    const expPerRun = 300;
+    const rollDrops = [
+      [16050001, 10],
+      [16050020, 5],
+      [16050001, 15],
+      [16050020, 8],
+    ];
+    // Rare item: at most 1 shard per 10x loot; chance decreases if already owned
+    let dropProb10x;
+    if (ownedQty === 0) {
+      dropProb10x = 0.90;
+    } else if (ownedQty === 1) {
+      dropProb10x = 0.60;
+    } else if (ownedQty === 2) {
+      dropProb10x = 0.40;
+    } else {
+      dropProb10x = Math.max(0.15, 0.70 / (1.0 + ownedQty));
+    }
+
+    const gotDebris = Math.random() < dropProb10x;
+    const debrisSlot = gotDebris ? Math.floor(Math.random() * runs) : -1;
+    if (gotDebris) {
+      grant_treasure_debris(conn, playerId, selectedDebris, 1);
+    }
+    updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
+    const countChoices = [];
+    const totals = new Map();
+    for (let idx = 0; idx < runs; idx += 1) {
+      if (idx === debrisSlot) {
+        countChoices.push({ ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1 });
+      } else {
+        const [mid, qty] = rollDrops[idx % rollDrops.length];
+        totals.set(mid, (totals.get(mid) || 0) + qty);
+        countChoices.push({ ResourceTypeSub: 1605, ModelId: mid, Num: qty });
+      }
+    }
+    for (const [mid, qty] of totals.entries()) {
+      bonusGoods[String(mid)] = _grant_loot_bonus_goods(conn, playerId, mid, qty, ctx);
+    }
+    value = {
+      IsWinLootSuccess: gotDebris ? 1 : 0,
+      ChoiceGameResource: countChoices,
+      BaseGameResource: [
+        {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, Num: goldPerRun },
+            { ResourceTypeSub: 1101, Num: expPerRun },
+          ],
+        },
+      ],
+    };
+  } else {
+    const owned = new Set(
+      get_treasure_debris_list(conn, playerId).map((item) => Number(item.TreasureDebrisModelId)),
+    );
+    const candidates = shardIds.length > 0 ? shardIds : [selectedDebris];
+    let lootedIds = candidates.filter((sid) => !owned.has(sid));
+    if (lootedIds.length === 0) {
+      lootedIds = [...candidates];
+    }
+    for (const sid of lootedIds) {
+      grant_treasure_debris(conn, playerId, sid, 1);
+    }
+    updated = get_treasure_debris_avatar_map(conn, playerId, lootedIds);
+    bonusGoods["16050001"] = _grant_loot_bonus_goods(conn, playerId, 16050001, 50, ctx);
+    bonusGoods["16050020"] = _grant_loot_bonus_goods(conn, playerId, 16050020, 20, ctx);
+    const expTmid = Math.trunc(Number(treasureId) / 10000) === 1401 ? 14010803 : 14020803;
+    bonusTreasures.push(_grant_loot_treasure(conn, playerId, expTmid));
+    const onekeyChoices = lootedIds
+      .map((sid) => ({ ResourceTypeSub: _debris_rts(sid), ModelId: sid, Num: 1 }))
+      .concat([
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 50 },
+        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 20 },
+        { ResourceTypeSub: Math.trunc(expTmid / 10000), ModelId: expTmid, Num: 1 },
+      ]);
+    const lootInfo = {};
+    for (let i = 0; i < lootedIds.length; i += 1) {
+      lootInfo[String(i + 1)] = lootedIds[i];
+    }
+    value = {
+      LastTreasureModelId: lootedIds[lootedIds.length - 1],
+      TotalLootCount: lootedIds.length,
+      LootInfo: lootInfo,
+      ChoiceGameResource: onekeyChoices,
+      BaseGameResource: [
+        {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, Num: goldGain },
+            { ResourceTypeSub: 1101, Num: expGain },
+          ],
+        },
+      ],
+    };
+  }
+
+  const avatar = {
+    TreasureDebrisInfo: updated,
+    Gold: newGold,
+    HeroEXP: newHexp,
+    STA: newSta,
+    ...lvAv,
+  };
+  if (Object.keys(bonusGoods).length > 0) {
+    avatar.GoodsInfo = bonusGoods;
+  }
+  if (bonusTreasures.length > 0) {
+    avatar.TreasureInfo = bonusTreasures;
+  }
+  return [value, avatar];
+}

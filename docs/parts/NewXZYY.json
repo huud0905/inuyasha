@@ -1,0 +1,1258 @@
+{
+  "folder": "NewXZYY",
+  "nodes": [
+    {
+      "id": "NewXZYY/XzyyBuffLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyBuffLayer"
+    },
+    {
+      "id": "NewXZYY/XzyyMainScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyMainScene"
+    },
+    {
+      "id": "NewXZYY/XzyyOneKeyLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyOneKeyLayer"
+    },
+    {
+      "id": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyPrepareFightLayer"
+    },
+    {
+      "id": "NewXZYY/XzyyRankLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyRankLayer"
+    },
+    {
+      "id": "NewXZYY/XzyyRewardLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyRewardLayer"
+    },
+    {
+      "id": "NewXZYY/XzyyStoreScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "layer": "NewXZYY",
+      "module": "NewXZYY.XzyyStoreScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "Config/BddBuffShopRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 11,
+      "reference": "xzyy_26.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "global:XzyyBuffLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 37,
+      "reference": "xzyy_23.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 37,
+      "reference": "xzyy_24.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 37,
+      "reference": "xzyy_25.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 96,
+      "reference": "xzyy_35.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/xzyy_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 100,
+      "reference": "xzyy_36.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 152,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "global:XzyyBuffLayer:requestAddBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 166
+    },
+    {
+      "from": "NewXZYY/XzyyBuffLayer.lua",
+      "to": "global:XzyyBuffLayer:responseAddBuff",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyBuffLayer.lua",
+      "line": 171
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Config/BddNodeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 8
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Config/BddClearanceModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 9
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 14
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 19,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_4.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 19,
+      "reference": "xzyy_4.jpg"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 19
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 24
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 38
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 41,
+      "reference": "xzyy_2.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 46,
+      "reference": "xzyy_3.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 51,
+      "reference": "xzyy_1.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 58,
+      "reference": "xzyy_12.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 68,
+      "reference": "xzyy_9.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyRewardLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 71
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 78,
+      "reference": "xzyy_10.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 86,
+      "reference": "xzyy_37.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyStoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 90
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 100,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 123,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 127
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 128,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 130,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 150,
+      "reference": "xzyy_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_16.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 155,
+      "reference": "xzyy_16.jpg"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 277
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:createEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 282
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:refeshData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 341
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 362,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 362,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 364,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 364,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Config/VipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 371
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Config/BddResetUseRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 372
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 373,
+      "reference": "xzyy_13.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 410,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 420,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 420,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Config/BddRewardStarsRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 438
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 453
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 454,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 474,
+      "reference": "xzyy_17.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_16.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 478,
+      "reference": "xzyy_16.jpg"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:createBoss",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 550
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 612,
+      "reference": "xzyy_14.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 647,
+      "reference": "xzyy_14.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 652,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 674
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "asset:res/ui/xzyy_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 691,
+      "reference": "xzyy_8.png"
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:requestInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 749
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:responseInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 754
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "Store/LimitStoreHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 796
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:requestOnekey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 809
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:responseOneKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 813
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyOneKeyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 843
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:requestReset",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 852
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:responseReset",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 857
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:requestRank",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 900
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:responseRank",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 906
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyRankLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 910
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:requestSelectBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 916
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:reponseSelectBuffList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 921
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "NewXZYY/XzyyBuffLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 924
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:alterBuffInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 931
+    },
+    {
+      "from": "NewXZYY/XzyyMainScene.lua",
+      "to": "global:XzyyMainScene:refreshRed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyMainScene.lua",
+      "line": 942
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 12,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 46
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 69,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 139,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 160
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 171,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 208
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:onCloseLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 212
+    },
+    {
+      "from": "NewXZYY/XzyyOneKeyLayer.lua",
+      "to": "global:XzyyOneKeyLayer:closeScheduler",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyOneKeyLayer.lua",
+      "line": 221
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Config/BddPointModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Config/BddNodeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "global:BattleDataCache",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/c_181.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 15,
+      "reference": "c_181.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 16,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "global:XzyyPrepareFightLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 24
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/jd_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 58,
+      "reference": "jd_17.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Formation/EmbattleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 60
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/xzyy_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 69,
+      "reference": "xzyy_18.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/xzyy_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 69,
+      "reference": "xzyy_19.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/xzyy_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 69,
+      "reference": "xzyy_20.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 73,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 84,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 124,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "asset:res/ui/xzyy_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 133,
+      "reference": "xzyy_21.png"
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "global:XzyyPrepareFightLayer:requestFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 148
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "global:XzyyPrepareFightLayer:responseFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 156
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 161
+    },
+    {
+      "from": "NewXZYY/XzyyPrepareFightLayer.lua",
+      "to": "Adventure/BattleSettleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyPrepareFightLayer.lua",
+      "line": 174
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 10,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "global:XzyyRankLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/xzyy_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 21,
+      "reference": "xzyy_6.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/c_80.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 81,
+      "reference": "c_80.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/jd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 81,
+      "reference": "jd_10.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/jd_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 81,
+      "reference": "jd_11.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/jd_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 81,
+      "reference": "jd_9.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 87,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/dwdh_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 94,
+      "reference": "dwdh_3.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/dwdh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 94,
+      "reference": "dwdh_4.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/dwdh_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 94,
+      "reference": "dwdh_5.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 163,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRankLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRankLayer.lua",
+      "line": 174
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "Config/BddRewardStarsRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 11,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "global:XzyyRewardLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "NewXZYY/XzyyRewardLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyRewardLayer.lua",
+      "line": 58,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "Config/BddWraithShopRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 7
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 10
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 12,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 33
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 45
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/jd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 48,
+      "reference": "jd_14.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 80
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 81,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 82,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 141
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:initData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 145
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:initRoleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 218
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:createRoleListview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 242
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:getInitEquipment",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 259
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:createItems",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 263
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_80.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 273,
+      "reference": "c_80.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 331,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 347,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:createListview",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 402
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 405
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/jd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 436,
+      "reference": "jd_5.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 473,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 509,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 509,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 523,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 523,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 529,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 529,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:requestInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 557
+    },
+    {
+      "from": "NewXZYY/XzyyStoreScene.lua",
+      "to": "global:XzyyStoreScene:responseInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/NewXZYY/XzyyStoreScene.lua",
+      "line": 560
+    }
+  ]
+}

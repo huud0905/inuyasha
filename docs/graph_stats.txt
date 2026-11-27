@@ -1,0 +1,85 @@
+=== FILE DEPENDENCY GRAPH STATS (MERGED) ===
+Input files: 42
+Total nodes: 8729
+- asset: 2286
+- global: 5295
+- lua: 1148
+Total edges: 16253
+- asset_ref: 7977
+- class_extend: 13
+- dynamic_require: 5
+- event_ref: 1
+- global_def: 5328
+- network_ref: 113
+- require: 2776
+- scene_flow: 40
+Unresolved edges: 250
+Duplicate edges removed in this run: 13407
+Require cycles (strongly connected components): 6
+Missing asset references: 258
+Ambiguous asset references: 0
+Unused disk assets (static evidence): 4381
+
+Top 30 fan-in:
+  166  Common/ModalColorLayer.lua
+   98  Common/Ctrl.lua
+   94  Common/CardNode.lua
+   78  Common/MessageBoxLayer.lua
+   48  Home/HomeScene.lua
+   44  Guide/GuideLayer.lua
+   40  Common/CommonBgLayer.lua
+   36  Config/HeroModel.lua
+   28  Common/TabView.lua
+   26  Common/ProgressBar.lua
+   26  Config/GoodsModel.lua
+   21  Adventure/BattleDataCache.lua
+   21  ComBattle/BattleEntry.lua
+   20  Common/PageView.lua
+   20  Config/QualityModel.lua
+   19  Config/TreasureModel.lua
+   19  Store/RechargeScene.lua
+   17  Common/PlayerCacheData.lua
+   17  Config/EquipModel.lua
+   16  Data/Rule.lua
+   15  Adventure/AdventureScene.lua
+   15  Formation/PlayerFormationLayer.lua
+   14  Equipment/EquipmentCommon.lua
+   14  Equipment/EquipmentScene.lua
+   13  Common/SliderTableView.lua
+   13  Equipment/EquipmentInfoLayer.lua
+   12  Store/RechargeHintLayer.lua
+   11  CSCommon/LMType/TypeDetect.lua
+   11  Config/TreasureDebrisModel.lua
+   11  Hero/HeroInforLayer.lua
+
+Top 30 fan-out:
+   55  Home/HomeScene.lua
+   38  Bag/BagScene.lua
+   37  Common/CommonFunc.lua
+   29  Adventure/BattleLayer.lua
+   28  Hero/HeroUpdateScene.lua
+   28  cocos/init.lua
+   22  Guide/GuideMng.lua
+   20  Territory/TerritoryScene.lua
+   19  Disassemble/DisassembleNewScene.lua
+   19  Store/RecruitScene.lua
+   18  Common/ConfigFunc.lua
+   18  Formation/MyFormationLayer.lua
+   18  Formation/PlayerFormationLayer.lua
+   18  Guild/GuildHomeScene.lua
+   18  Practice/XunYuScene.lua
+   18  game.lua
+   16  Challenge/ArenaHomeScene.lua
+   16  Challenge/CrossServerBattleScene.lua
+   16  GGZJ/GGZJHomeScene.lua
+   16  Grab/TreasureDebrisLayer.lua
+   15  NewXZYY/XzyyMainScene.lua
+   15  Store/StoreScene.lua
+   14  Challenge/WrestleRaceScene.lua
+   14  ComBattle/BattleGuider.lua
+   14  Hero/HeroListScene.lua
+   14  Practice/LightenStarScene.lua
+   13  Data/NetworkResData.lua
+   13  Equipment/EquipmentCommon.lua
+   13  TimedActivity/LimittedTimedRecruitLayer.lua
+   12  Adventure/AutoAdventure.lua

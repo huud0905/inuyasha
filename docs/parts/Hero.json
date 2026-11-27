@@ -1,0 +1,3714 @@
+{
+  "folder": "Hero",
+  "nodes": [
+    {
+      "id": "Hero/GetHeroAttribute.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "layer": "Hero",
+      "module": "Hero.GetHeroAttribute"
+    },
+    {
+      "id": "Hero/HeroBreakInforLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.HeroBreakInforLayer"
+    },
+    {
+      "id": "Hero/HeroInforLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.HeroInforLayer"
+    },
+    {
+      "id": "Hero/HeroListScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "layer": "Hero",
+      "module": "Hero.HeroListScene"
+    },
+    {
+      "id": "Hero/HeroSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.HeroSelectLayer"
+    },
+    {
+      "id": "Hero/HeroUpdateScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "layer": "Hero",
+      "module": "Hero.HeroUpdateScene"
+    },
+    {
+      "id": "Hero/LianHunDaShiLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.LianHunDaShiLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthBagLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthBagLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthComposeLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthDashiLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthGoodsConvertLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthGoodsGetLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthLayer"
+    },
+    {
+      "id": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.Rebirth.RebirthStoreLayer"
+    },
+    {
+      "id": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "layer": "Hero",
+      "module": "Hero.lianHunDaShiUpdateBoxLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 8
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroBaseUpdateInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 15
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroBaseStepInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 24
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroBasePRInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 70
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:isHeroPR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 202
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:isEquipOrtreasurePR",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 219
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroBaseInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 246
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroStrengthDValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 272
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroStrengthDValue",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 290
+    },
+    {
+      "from": "Hero/GetHeroAttribute.lua",
+      "to": "global:GetHeroAttribute:getHeroTotalInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/GetHeroAttribute.lua",
+      "line": 306
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "Config/HeroTalRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "Config/TalModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 15,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/rw_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 15,
+      "reference": "rw_9.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "global:HeroBreakInforLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 43
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/resManual/tupo_start.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 80,
+      "reference": "tupo_start.plist"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "global:HeroBreakInforLayer:createRebirthInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 140
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 167,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "global:HeroBreakInforLayer:createInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 192
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 267,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/c_91.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 273,
+      "reference": "c_91.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "global:HeroBreakInforLayer:createFightInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 324
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 382,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "asset:res/ui/c_91.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 388,
+      "reference": "c_91.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Config/HeroTalRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Config/AttackModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Config/TalModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Config/HeroLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Hero/GetHeroAttribute.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 18
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 20,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 21,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "global:HeroInforLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 38
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 69
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 88,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 92,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 110,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 130,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 134,
+      "reference": "c_21.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 140,
+      "reference": "c_22.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 145,
+      "reference": "c_23.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 150,
+      "reference": "c_24.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 159,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 197,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_97.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 251,
+      "reference": "c_97.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_97.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 253,
+      "reference": "c_97.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_98.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 257,
+      "reference": "c_98.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_98.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 259,
+      "reference": "c_98.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_150.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 267,
+      "reference": "c_150.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "Bag/GoodsOutViewerLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 275
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 305,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 419,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 477,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "global:HeroInforLayer:requestBattleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 514
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "global:HeroInforLayer:responseBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 532
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Config/HeroStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 29
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 40,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 40,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/rw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 40,
+      "reference": "rw_3.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 40
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/rw_5.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 49,
+      "reference": "rw_5.jpg"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 70,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Bag/BagExpandTipLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 84
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 93,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 99,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 153
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 154,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 155,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 188
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:onExitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 271
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 280
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 281
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:createCell",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 333
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Hero/HeroInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 351
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 365
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 391,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 412,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 422
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 429,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 439
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:createDebris",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 460
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/rw_6.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 491,
+      "reference": "rw_6.jpg"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 496,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 513,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 530
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 561,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 609,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Hero/HeroInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 633
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 647,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Bag/GoodsOutViewerLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 657
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 692,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 697,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 705
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:checkCanfuse",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 720
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:requestBattleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 730
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "global:HeroListScene:responseBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 748
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 21,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/rw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 22,
+      "reference": "rw_3.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 24,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 134,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 144,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:onExitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 167
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:isHeroPr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 173
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 242
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 244
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 274
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:curPageChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 280
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:createSlideCellView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 283
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 342,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 371,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 388,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 418,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_157.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 447,
+      "reference": "c_157.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "asset:res/ui/c_159.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 451,
+      "reference": "c_159.png"
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 462
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 472
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 512
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 530
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "global:HeroSelectLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 548
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/HeroStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/CommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroEnhance",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 41
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 49
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 50,
+      "reference": "rw_3.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 51,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 52,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_6.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 62,
+      "reference": "rw_6.jpg"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:closeScene",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 70
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 88
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 122
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 123,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 124,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:setTabItemsIsVisible",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 146
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:setHeroData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 211
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:setUnBatWfSpiritList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 222
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:isInsertOrReplaceWfSpirit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 247
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:setTabViewRedDot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 319
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createHeroSlider",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 363
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 420
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 443
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createHeroUpdate",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 471
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 478,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 498,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createUpdateInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 537
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 566,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:refreshUpdateHeroInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 639
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/GetHeroAttribute.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 653
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createRebirth",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 728
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/Rebirth/RebirthLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 731
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createHeroBreakthrough",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 743
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 770,
+      "reference": "rw_2.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Grab/GrabTreasureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 848
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 849
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Grab/GrabTreasureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 852
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 853
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Equipment/EquipmentInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 858
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 956
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 960,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 960,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/HeroTalRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 965
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/TalModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 969
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1015,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createBreakthroughHeroInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1060
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/GetHeroAttribute.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1078
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1089
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1136,
+      "reference": "rw_12.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1141,
+      "reference": "rw_12.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1149,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1161,
+      "reference": "c_21.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1166,
+      "reference": "c_22.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1171,
+      "reference": "c_23.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1176,
+      "reference": "c_24.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/QualityModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1217
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/rw_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1253,
+      "reference": "rw_11.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Config/TalModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1260
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:HeroUpdateButoonClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1278
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1290
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1291,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1292
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1293,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1294,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:createWarfare",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1330
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/jj_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1351,
+      "reference": "jj_17.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1355,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1392,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1478,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1487,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Warfare/WarfareSpiritSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1504
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Warfare/WarfareSpiritInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1519
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1534,
+      "reference": "c_49.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1552,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Warfare/WarfareSpiritSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1554
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/jj_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1579,
+      "reference": "jj_16.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Warfare/WarfareInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1581
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1595,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1627,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1642,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1647,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1652,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1711,
+      "reference": "c_49.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Warfare/WarfareArmsInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1725
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1731,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_97.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1792,
+      "reference": "c_97.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1838,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:showSwitch",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1972
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/HeroUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1976
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_111.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1981,
+      "reference": "c_111.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Store/MysticalStoreScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1987
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_182.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1992,
+      "reference": "c_182.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Practice/XunYuScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1999
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_120.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2001,
+      "reference": "c_120.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Challenge/WrestleRaceScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2008
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_118.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2013,
+      "reference": "c_118.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2014
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_112.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2016,
+      "reference": "c_112.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Disassemble/DisassembleNewScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2023
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2028
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2029,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2030,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:requestHeroLvUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2060
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:responseHeroLvUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2065
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/music/sound_rw_shengji.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2073,
+      "reference": "sound_rw_shengji.mp3"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:showAttrChangeEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2096
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:requestHeroStepUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2132
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:responseHeroStepUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2199
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "asset:res/music/sound_rw_tupo.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2236,
+      "reference": "sound_rw_tupo.mp3"
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Hero/HeroBreakInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2253
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2297
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2313
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2338
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2357
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:getHintPosCb",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2377
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "global:HeroUpdateScene:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2396
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Config/LiantiDashiRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 16,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 41
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 48,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/bb_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 57,
+      "reference": "bb_3.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 110,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 116,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 190
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/dz_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 203,
+      "reference": "dz_3.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/lhds_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 209,
+      "reference": "lhds_4.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/c_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 218,
+      "reference": "c_3.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 225
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/sy_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 226,
+      "reference": "sy_50.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 227,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 244
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/sy_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 245,
+      "reference": "sy_50.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "asset:res/ui/zdjs_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 246,
+      "reference": "zdjs_11.png"
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:setRecentlevelUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 278
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:setnextLevelUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 341
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:getRecentliantiLevel",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 428
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "global:LianHunDaShiLayer:getMinLianLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 455
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 24
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 49
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/jd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 50,
+      "reference": "jd_14.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/bb_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 55,
+      "reference": "bb_2.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:createPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 63
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 68,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 75
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 88,
+      "reference": "c_49.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 128,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 137
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:setSelectedGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 158
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "global:RebirthBagLayer:showGoodsInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 170
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 176
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 219,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 253,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 259,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthBagLayer.lua",
+      "to": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthBagLayer.lua",
+      "line": 262
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Adventure/NightmareDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 12,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 14,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:loadComposeData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 66
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/zsx_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 68,
+      "reference": "zsx_24.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:refreshComposeLitView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 93
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 135,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:createComposeView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 153
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/zsx_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 155,
+      "reference": "zsx_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/zsx_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 163,
+      "reference": "zsx_25.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 166
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 193
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 236,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:createGetView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 256
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/zsx_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 263,
+      "reference": "zsx_12.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 285,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 353,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 353,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:getNodeDraopData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 372
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:isCanCompose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 393
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:refreshLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 403
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:isGoFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 417
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 434
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 435,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 442
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:requsetCompose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 473
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:requestResetFightCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 487
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:requestBattleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 498
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:requestNodeList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 525
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:requestConFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 550
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "global:RebirthComposeLayer:responseConFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 571
+    },
+    {
+      "from": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "to": "Adventure/BatchRewardLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthComposeLayer.lua",
+      "line": 596
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 12,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "global:RebirthDashiLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/zsx_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 22,
+      "reference": "zsx_20.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/c_82.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 40,
+      "reference": "c_82.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 84
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/c_62.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 85,
+      "reference": "c_62.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/c_61.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 86,
+      "reference": "c_61.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "global:RebirthDashiLayer:createInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 112
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/zsx_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 113,
+      "reference": "zsx_22.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "to": "asset:res/ui/zsx_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthDashiLayer.lua",
+      "line": 120,
+      "reference": "zsx_21.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 11,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "global:RebirthGoodsConvertLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "global:RebirthGoodsConvertLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 33
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "global:RebirthGoodsConvertLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 51
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/zsx_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 63,
+      "reference": "zsx_29.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 70,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 89,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 108,
+      "reference": "c_63.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 126,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 146,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 184,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 202,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "global:RebirthGoodsConvertLayer:refreshLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 217
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "to": "global:RebirthGoodsConvertLayer:requestConvert",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsConvertLayer.lua",
+      "line": 225
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "Adventure/NightmareDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 12,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 14,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 46
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/zsx_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 48,
+      "reference": "zsx_24.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/zsx_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 70,
+      "reference": "zsx_12.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 92,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 155,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_183.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 155,
+      "reference": "c_183.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:refreshLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 172
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:getNodeDropData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 188
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:isGoFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 205
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 222
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 223,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 230
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:requestBattleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 260
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:responseBattleData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 278
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:requestResetFightCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 290
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:requestBattleInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 301
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:requestNodeList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 328
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:requestConFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 353
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "global:RebirthGoodsGetLayer:responseConFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 375
+    },
+    {
+      "from": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "to": "Adventure/BatchRewardLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "line": 400
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:loadRebirthData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:setOperateType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 93
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 114
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 116
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:refreshAttrAddition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 165
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:getAttrAddition",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 186
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:createStepOrReborn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 215
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 243,
+      "reference": "c_49.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 260,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:getEqualHeroModelList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 317
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:getResourceCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 343
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:checkCanRebirth",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 356
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:checkRebirthCost",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 381
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:checkOneKeyActive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 422
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:createOpreateBtn",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 447
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 450,
+      "reference": "zsx_18.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthDashiLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 453
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 458,
+      "reference": "zsx_19.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 461
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 473,
+      "reference": "zsx_28.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthBagLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 476
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 484,
+      "reference": "zsx_17.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 487
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 488,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 495,
+      "reference": "zsx_13.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_42.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 518,
+      "reference": "c_42.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:createRealmSprite",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 560
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 569,
+      "reference": "zsx_2.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 569,
+      "reference": "zsx_30.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_32.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 628,
+      "reference": "zsx_32.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:createActiveLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 712
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 713
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 714,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 721,
+      "reference": "zsx_13.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 729
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/zsx_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 769,
+      "reference": "zsx_11.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 781,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 796,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthGoodsGetLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 803
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 814,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthComposeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 821
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:getHeroAttr",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 847
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:reCreateThisLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 862
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/Rebirth/RebirthLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 870
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:requestActive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 876
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:requestOneKeyActive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 904
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "global:RebirthLayer:requestRebirth",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 928
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "asset:res/music/sound_rw_tupo.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 956,
+      "reference": "sound_rw_tupo.mp3"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthLayer.lua",
+      "to": "Hero/HeroBreakInforLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthLayer.lua",
+      "line": 973
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 49
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 50,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 52,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 68
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 98
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 106
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/smsd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 111,
+      "reference": "smsd_1.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 119,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "Hero/Rebirth/RebirthBagLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 125
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 133,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 199
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 210
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 257,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 342,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_255.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 377,
+      "reference": "c_255.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "asset:res/ui/c_256.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 382,
+      "reference": "c_256.png"
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:isCanExchangeGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 402
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:updateLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 438
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:useDiamondHint",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 467
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:isRebornTing",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 476
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:getRefreshType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 486
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 507
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:requestStoreInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 519
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:requestRefreshtGoodsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 537
+    },
+    {
+      "from": "Hero/Rebirth/RebirthStoreLayer.lua",
+      "to": "global:RebirthStoreLayer:requestMysteryShopBuyGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/Rebirth/RebirthStoreLayer.lua",
+      "line": 569
+    },
+    {
+      "from": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "to": "asset:res/ui/jjds_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "line": 30,
+      "reference": "jjds_8.png"
+    },
+    {
+      "from": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "to": "asset:res/ui/lhds_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "line": 37,
+      "reference": "lhds_15.png"
+    },
+    {
+      "from": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "to": "asset:res/ui/jjds_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "line": 103,
+      "reference": "jjds_10.png"
+    },
+    {
+      "from": "Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "to": "asset:res/ui/jjds_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/lianHunDaShiUpdateBoxLayer.lua",
+      "line": 103,
+      "reference": "jjds_9.png"
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "network:HttpRequest:Battle:GetBattleInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 514
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "network:HttpRequest:Battle:GetBattleInfo:response",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 532
+    },
+    {
+      "from": "Hero/HeroInforLayer.lua",
+      "to": "class:Common/ModalColorLayer.lua",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroInforLayer.lua",
+      "line": 18
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "scene:Home/HomeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "scene:Hero/HeroUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 422
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "scene:Hero/HeroUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 439
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "network:HttpRequest:Battle:GetBattleInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 730
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "network:HttpRequest:Battle:GetBattleInfo:response",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 748
+    },
+    {
+      "from": "Hero/HeroListScene.lua",
+      "to": "class:ui.newScene",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroListScene.lua",
+      "line": 29
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Grab/GrabTreasureScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 848
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Hero/HeroUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 848
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Grab/GrabTreasureScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 852
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Hero/HeroUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 852
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Store/MysticalStoreScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1987
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Practice/XunYuScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 1999
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Challenge/WrestleRaceScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2008
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Adventure/AdventureScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2014
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "scene:Disassemble/DisassembleNewScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2023
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "network:HttpRequest:Hero:HeroLvUp",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2060
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "network:HttpRequest:Hero:HeroLvUp:response",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2065
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "network:HttpRequest:Hero:HeroStepUp",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2132
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "network:HttpRequest:Hero:HeroStepUp:response",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 2199
+    },
+    {
+      "from": "Hero/HeroUpdateScene.lua",
+      "to": "class:ui.newScene",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroUpdateScene.lua",
+      "line": 41
+    },
+    {
+      "from": "Hero/HeroBreakInforLayer.lua",
+      "to": "class:Common/ModalColorLayer.lua",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroBreakInforLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Hero/HeroSelectLayer.lua",
+      "to": "class:Common/ModalColorLayer.lua",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/HeroSelectLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "Hero/LianHunDaShiLayer.lua",
+      "to": "class:Common/ModalColorLayer.lua",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Hero/LianHunDaShiLayer.lua",
+      "line": 15
+    }
+  ]
+}

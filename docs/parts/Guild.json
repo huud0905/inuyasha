@@ -1,0 +1,1085 @@
+{
+  "folder": "Guild",
+  "nodes": [
+    {
+      "id": "Guild/GuildAngelLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildAngelLayer"
+    },
+    {
+      "id": "Guild/GuildApplyLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildApplyLayer"
+    },
+    {
+      "id": "Guild/GuildApplyMgrLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildApplyMgrLayer"
+    },
+    {
+      "id": "Guild/GuildAppointLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildAppointLayer"
+    },
+    {
+      "id": "Guild/GuildAuctionBidLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionBidLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildAuctionBidLayer"
+    },
+    {
+      "id": "Guild/GuildAuctionLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildAuctionLayer"
+    },
+    {
+      "id": "Guild/GuildBossLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildBossLayer"
+    },
+    {
+      "id": "Guild/GuildBuildLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildBuildLayer"
+    },
+    {
+      "id": "Guild/GuildBuildingLvUpLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildBuildingLvUpLayer"
+    },
+    {
+      "id": "Guild/GuildCommonFunc.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCommonFunc.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildCommonFunc"
+    },
+    {
+      "id": "Guild/GuildContributeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildContributeLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildContributeLayer"
+    },
+    {
+      "id": "Guild/GuildCreateLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildCreateLayer"
+    },
+    {
+      "id": "Guild/GuildHomeScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildHomeScene"
+    },
+    {
+      "id": "Guild/GuildManageScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildManageScene"
+    },
+    {
+      "id": "Guild/GuildMemberLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildMemberLayer"
+    },
+    {
+      "id": "Guild/GuildShopLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildShopLayer"
+    },
+    {
+      "id": "Guild/GuildSlaveScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "layer": "Guild",
+      "module": "Guild.GuildSlaveScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 80
+    },
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 308
+    },
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 322
+    },
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "network:Guild:GetGuildAngelInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "Guild/GuildAngelLayer.lua",
+      "to": "network:Guild:GuildAngelStepUp",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAngelLayer.lua",
+      "line": 125
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Config/GuildConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 115
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Guild/GuildCreateLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 148
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Config/GuildLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 294
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 646
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 786
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GetApplyGuildInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 534
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GetApplyGuildInfoForNotFull",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 546
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GuildCancelApply",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 655
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GuildApply",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 672
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GetGuildRankListForWeek",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 701
+    },
+    {
+      "from": "Guild/GuildApplyLayer.lua",
+      "to": "network:Guild:GuildQuery",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyLayer.lua",
+      "line": 761
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 167
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 290
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 320
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "network:Guild:GetApplyList",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 408
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "network:Guild:AlterAutoApply",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 438
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "network:Guild:ManageApply",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 452
+    },
+    {
+      "from": "Guild/GuildApplyMgrLayer.lua",
+      "to": "network:Guild:AlterFapLimit",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildApplyMgrLayer.lua",
+      "line": 466
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Config/GuildConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Guild/GuildMemberLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 88
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 452
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "network:Guild:GetGuildMembers",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 340
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "network:Guild:PostAssignment",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 413
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "network:Guild:DismissGuild",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 440
+    },
+    {
+      "from": "Guild/GuildAppointLayer.lua",
+      "to": "network:Guild:GuildImpeach",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAppointLayer.lua",
+      "line": 459
+    },
+    {
+      "from": "Guild/GuildAuctionBidLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionBidLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Guild/GuildAuctionBidLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionBidLayer.lua",
+      "line": 159
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "Guild/GuildAuctionBidLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 188
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "network:Auction:Auction",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 198
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "network:Auction:GetInAuction",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 295
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "network:Auction:ExitAuction",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 305
+    },
+    {
+      "from": "Guild/GuildAuctionLayer.lua",
+      "to": "network:Auction:GetAuctionInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildAuctionLayer.lua",
+      "line": 313
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 7
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 548
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "Adventure/BattleSettleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 559
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 560
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "network:GuildBossInfo:GetGuildBoss",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 571
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "network:GuildBossInfo:GetRankList",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 587
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "network:GuildBossInfo:Inspire",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 603
+    },
+    {
+      "from": "Guild/GuildBossLayer.lua",
+      "to": "network:GuildBossInfo:GetFightInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBossLayer.lua",
+      "line": 618
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "Config/GuildBuildtypeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 199
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 355
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "network:Guild:GuildBuild",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 449
+    },
+    {
+      "from": "Guild/GuildBuildLayer.lua",
+      "to": "network:Guild:GetGuildBuildLog",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildLayer.lua",
+      "line": 494
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "Config/GuildLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "Config/GuildBuildingLvRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "Config/GuildBuildingModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "System/AnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "Guild/GuildBuildingLvUpLayer.lua",
+      "to": "network:Guild:GuildBuildingLvUp",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildBuildingLvUpLayer.lua",
+      "line": 423
+    },
+    {
+      "from": "Guild/GuildCommonFunc.lua",
+      "to": "Config/GuildPostModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCommonFunc.lua",
+      "line": 7
+    },
+    {
+      "from": "Guild/GuildContributeLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildContributeLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildContributeLayer.lua",
+      "to": "Config/GuildDonateRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildContributeLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildContributeLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildContributeLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Guild/GuildContributeLayer.lua",
+      "to": "network:Guild:GuildContribute",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildContributeLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Config/ModuleSubModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 72
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Config/GuildConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 89
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Config/PlayerConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 142
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 185
+    },
+    {
+      "from": "Guild/GuildCreateLayer.lua",
+      "to": "network:Guild:CreateGuild",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildCreateLayer.lua",
+      "line": 172
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 38
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 55
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildShopLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 81
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildBuildLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 110
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildSlaveScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 132
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildManageScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 153
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildMemberLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 162
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildApplyLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 182
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildAngelLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 256
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Chat/ChatLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 547
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 660
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 777
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Guild/GuildContributeLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 857
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 1017
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "network:Guild:GetGuildInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 876
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "network:Guild:UpdateNotice",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 894
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "network:GuildReward:Rewars",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 906
+    },
+    {
+      "from": "Guild/GuildHomeScene.lua",
+      "to": "network:GuildReward:DrawGiftBags",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildHomeScene.lua",
+      "line": 963
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 22
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Guild/GuildBuildingLvUpLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 40
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Guild/GuildAppointLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 51
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Guild/GuildApplyMgrLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 63
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 142
+    },
+    {
+      "from": "Guild/GuildManageScene.lua",
+      "to": "network:Guild:UpdateDeclaration",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildManageScene.lua",
+      "line": 226
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Config/GuildPostModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Guild/GuildCommonFunc.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 165
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 539
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:Guild:GetGuildMembers",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 358
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:Guild:PostChange",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 393
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:Guild:PostAlter",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 401
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:FriendMessage:FriendApply",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 446
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:FriendMessage:SendFriendMessage",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 468
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:Guild:KickOutGuild",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 490
+    },
+    {
+      "from": "Guild/GuildMemberLayer.lua",
+      "to": "network:Guild:ExitGuild",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildMemberLayer.lua",
+      "line": 527
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "Config/GuildShopModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "System/SystemLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "network:Guild:GetGuildShopBuyList",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 236
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "network:Guild:GetGuildInfo",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 237
+    },
+    {
+      "from": "Guild/GuildShopLayer.lua",
+      "to": "network:Guild:GuildShopBuy",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildShopLayer.lua",
+      "line": 351
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "Config/GuildShareRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "Config/HeroModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "Guild/GuildHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 81
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 410
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "network:Guild:GetGuildShare",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 614
+    },
+    {
+      "from": "Guild/GuildSlaveScene.lua",
+      "to": "network:Guild:GuildShare",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Guild/GuildSlaveScene.lua",
+      "line": 664
+    }
+  ]
+}

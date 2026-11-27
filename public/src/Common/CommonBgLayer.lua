@@ -1,0 +1,451 @@
+--[[
+文件名：CommonBgLayer.lua
+描述：公共的背景layer
+创建人：liaoyuangang
+创建时间：2014.03.11
+--]]
+
+local CommonBgLayer = class("CommonBgLayer", function(params)
+return cc.LayerColor:create(params and params.color4B or cc.c4b(0, 0, 0, 0))
+end)
+
+local shareTextureCache = cc.Director:getInstance():getTextureCache()
+
+
+--[[
+-- params参数说明
+{
+color4B = nil,          -- 带透明度的颜色值
+bgSprite = "",          -- 背景图片名，可默认值
+needDealMargin = nil,   -- 是否需要处理黑边，默认为true
+useBgAsParent = false,  -- 是否需要把背景图片当parent(默认为false)
+bgScaleX = nil,         -- X方向的缩放，当为nil时，如果 useBgAsParent 为false，将使用AutoScaleX，如果 useBgAsParent 为ture，将使用 minscale
+bgScaleY = nil,         -- Y方向的缩放，当为nil时，如果 useBgAsParent 为false，将使用AutoScaleY，如果 useBgAsParent 为ture，将使用 minscale
+title = "",             -- 标题(可以是程序字，也可以是图片字的文件名)
+titlePos = ccp(0, 0),   -- 标题显示的位置（可选）
+titleColor = nil,       -- 标题的颜色
+closeBtnImage = "",     -- 关闭按钮的图片
+closeBtnPos = nil,      -- 关闭按钮的位置
+showPlayerAttrs = nil,  -- 需要显示的玩家属性列表，格式为：{ResourcetypeSub1, ResourcetypeSub2, ...}
+-- ====== 回到函数 =====
+returnAction = nil,     -- 返回按钮事件, 默认返回到首页界面
+isEnterAction = nil,    -- 是否需要弹框表现
+enterActionFunc = nil,      -- 弹框表现的回调函数(isEnterAction为空，该字段无效)
+}
+
+-- 子类可以访问的对象
+self.mBgSize： 背景图片的大小
+self.mBgSprite： 背景对象
+self.mTitleSprite：图片形式的Title
+self.mTitleLabel： 程序字形式的Title
+self.mCloseButton：关闭按钮
+self.mPlayerAttrNodes： 显示玩家属性的控件列表，格式为：
+{
+[ResourcetypeSub] = {
+sprite = nil,
+label = nil,
+}
+....
+}
+--]]
+function CommonBgLayer:ctor(params)
+    -- 处理默认值
+    if not params then params = {} end
+        if params.bgSprite and params.bgSprite == "" then
+            params.useBgAsParent = false
+        end
+        if params.useBgAsParent == nil then
+            params.useBgAsParent = params.bgScaleX == params.bgScaleY
+        end
+        local bgScaleX = params.bgScaleX or params.useBgAsParent and Adapter.MinScale or Adapter.AutoScaleX
+        local bgScaleY = params.bgScaleY or params.useBgAsParent and Adapter.MinScale or Adapter.AutoScaleY
+        if params.bgSprite == nil then
+            params.bgSprite = "c_25.jpg"
+        end
+        if params.closeBtnImage == nil then
+            params.closeBtnImage = "c_15.png"
+        end
+        self.mShowPlayerAttrs = params.showPlayerAttrs and clone(params.showPlayerAttrs) or nil
+
+        -- 创建半透明的大背景，默认需要大背景
+        if params.needDealMargin == nil or params.needDealMargin then
+            local tempBgSprite = cc.Sprite:create("sy_59.jpg")
+            tempBgSprite:setScale(Adapter.AutoScaleY * 4)
+            tempBgSprite:setPosition(cc.p(display.cx, display.cy))
+            self:addChild(tempBgSprite)
+        end
+        -- 创建背景图
+        local tempBgPos = cc.p(display.cx, display.cy)
+        if params.bgSprite ~= "" then
+            self.mBgSize = ui.getImageSize(params.bgSprite)
+            local tempSprite = cc.Sprite:create(params.bgSprite)
+            if needScale9List[params.bgSprite] and needScale9List[params.bgSprite].originalSize then
+                local tempSize = needScale9List[params.bgSprite].originalSize
+                self.mBgSprite = cc.Node:create()
+                self.mBgSprite:setContentSize(tempSize)
+                self.mBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
+                self.mBgSprite:ignoreAnchorPointForPosition(false)
+                self.mBgSprite:setPosition(tempBgPos)
+                self.mBgSprite:setScaleX(bgScaleX)
+                self.mBgSprite:setScaleY(bgScaleY)
+                self:addChild(self.mBgSprite)
+
+                self.mBgSprite:addChild(tempSprite)
+                local tempOffset = needScale9List[params.bgSprite].offsetCenter
+                if tempOffset then
+                    tempSprite:setPosition(tempSize.width / 2 + tempOffset.x, tempSize.height / 2 + tempOffset.y)
+                else
+                tempSprite:setPosition(tempSize.width / 2, tempSize.height / 2)
+            end
+        else
+        tempSprite:setPosition(tempBgPos)
+        tempSprite:setScaleX(bgScaleX)
+        tempSprite:setScaleY(bgScaleY)
+        self:addChild(tempSprite)
+        self.mBgSprite  = tempSprite
+    end
+else
+self.mBgSize =  cc.size(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT)
+end
+--动作(弹窗效果)
+if params.isEnterAction then
+    if params.enterActionFunc then
+        self:animation(params.enterActionFunc)
+    else
+    self:animation()
+end
+end
+
+local bgTitleInfos = {
+["c_25.jpg"] = {
+closeOffsetY = 30,   -- -- 关闭与背景顶部的偏移
+closeOffsetX = 40,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 27, -- Title与背景顶部的偏移
+titleAtLeft = true, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFB, 0xC8, 0x23),-- 标题的颜色  cc.c3b(0xFF, 0xFF, 0x00)
+},
+["c_36.png"] = {
+closeOffsetY = 65,   -- 关闭与背景顶部的偏移
+closeOffsetX = 80,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 90, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+},
+["c_37.png"] = {
+closeOffsetY = 65,   -- 关闭与背景顶部的偏移
+closeOffsetX = 80,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 90, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+},
+["c_43.png"] = {
+closeOffsetY = 65,   -- -- 关闭与背景顶部的偏移
+closeOffsetX = 50,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 90, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+},
+["c_64.png"] = {
+closeOffsetY = 50,   -- 关闭与背景顶部的偏移
+closeOffsetX = 70,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 50, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+},
+["c_181.png"] = {
+closeOffsetY = 0,   -- 关闭与背景顶部的偏移
+closeOffsetX = 0,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 30, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+},
+["xzyy_26.png"]= {
+closeOffsetY = 0,   -- 关闭与背景顶部的偏移
+closeOffsetX = 0,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 25, -- Title与背景顶部的偏移
+titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+}
+}
+local function getBgTitleInfo()
+if params.bgSprite and params.bgSprite ~= "" and bgTitleInfos[params.bgSprite] then
+    return bgTitleInfos[params.bgSprite]
+else
+if self.mBgSize.width < 900 then
+    return {
+    closeOffsetY = 30,   -- 关闭与背景顶部的偏移
+    closeOffsetX = 40,   -- 关闭按钮与背景右边的偏移
+    closeRate = 1,  -- 关闭按钮与原图的比例
+    titleOffsetY = 40, -- Title与背景顶部的偏移
+    titleAtLeft = false, -- 标题是否显示在title栏的左边，否则显示在中间
+    titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+    }
+else
+return {
+closeOffsetY = 30,   -- -- 关闭与背景顶部的偏移
+closeOffsetX = 40,   -- 关闭按钮与背景右边的偏移
+closeRate = 1,  -- 关闭按钮与原图的比例
+titleOffsetY = 27, -- Title与背景顶部的偏移
+titleAtLeft = true, -- 标题是否显示在title栏的左边，否则显示在中间
+titleColor = cc.c3b(0xFF, 0xFF, 0xFF) -- 标题的颜色
+}
+end
+end
+end
+
+-- 获取title栏中所有内容默认的Y坐标
+local function getDefTitlePosY()
+local tempInfo = getBgTitleInfo()
+local tempOffset = tempInfo.closeRate < 1 and (tempInfo.titleOffsetY + 2) or tempInfo.titleOffsetY
+if params.useBgAsParent then
+    local tempPosY1 = self.mBgSize.height - tempOffset
+    local tempPosY2 = display.height / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
+    return math.min(tempPosY1, tempPosY2)
+else
+local tempPosY1 = tempBgPos.y + (self.mBgSize.height / 2 - tempOffset) * bgScaleY
+local tempPosY2 = display.height - tempOffset * bgScaleY
+return math.min(tempPosY1, tempPosY2)
+end
+end
+local defTitlePosY = getDefTitlePosY()
+
+-- 获取标题的位置
+local function getTitlePosAndAnchorPoint()
+if params.titlePos then
+    return params.titlePos, cc.p(0.5, 0.5)
+end
+
+local tempInfo = getBgTitleInfo()
+if tempInfo and tempInfo.titleAtLeft then
+    local tempPosX = params.useBgAsParent and 40 or (tempBgPos.x - (self.mBgSize.width / 2 - 40) * bgScaleX)
+    return cc.p(tempPosX, defTitlePosY), cc.p(0, 0.5)
+else
+local tempPosX = params.useBgAsParent and (self.mBgSize.width / 2) or tempBgPos.x
+return cc.p(tempPosX, defTitlePosY), cc.p(0.5, 0.5)
+end
+end
+
+-- 获取关闭按钮Y坐标
+local function getDefCloseBtnPosY()
+local tempOffset = getBgTitleInfo().closeOffsetY
+if params.useBgAsParent then
+    local tempPosY1 = self.mBgSize.height - tempOffset
+    local tempPosY2 = display.height / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
+    return math.min(tempPosY1, tempPosY2)
+else
+local tempPosY1 = tempBgPos.y + (self.mBgSize.height / 2 - tempOffset) * bgScaleY
+local tempPosY2 = display.height - tempOffset * bgScaleY
+return math.min(tempPosY1, tempPosY2)
+end
+end
+
+-- 获取关闭按钮的位置
+local function getColseBtnPos()
+if params.closeBtnPos then
+    return params.closeBtnPos
+end
+local tempInfo = getBgTitleInfo()
+if tempInfo and tempInfo.closeOffsetX then
+    local tempPosX = params.useBgAsParent and (self.mBgSize.width - tempInfo.closeOffsetX) or
+    (tempBgPos.x + (self.mBgSize.width / 2 - tempInfo.closeOffsetX) * bgScaleX)
+    return cc.p(tempPosX, getDefCloseBtnPosY())
+else
+local tempPosX = params.useBgAsParent and (self.mBgSize.width - 40) or (tempBgPos.x + (self.mBgSize.width / 2 - 40) * bgScaleX)
+return cc.p(tempPosX, getDefCloseBtnPosY())
+end
+end
+
+--标题
+if params.title then
+    local tempPos, anchorPoint = getTitlePosAndAnchorPoint()
+    if strIsImageFilename(params.title) then
+        self.mTitleSprite = cc.Sprite:create(params.title)
+        self.mTitleSprite:setPosition(tempPos)
+        self.mTitleSprite:setAnchorPoint(anchorPoint)
+        if params.useBgAsParent then
+            self.mBgSprite:addChild(self.mTitleSprite, 1)
+        else
+        self.mTitleSprite:setScale(Adapter.MinScale)
+        self:addChild(self.mTitleSprite, 1)
+    end
+else
+local tempInfo = getBgTitleInfo()
+local fontSize = tempInfo.closeRate < 1 and 28 or 30
+self.mTitleLabel = ui.newLabel({
+text = params.title,
+font = _FONT_TITLE,
+size = params.useBgAsParent and fontSize or Adapter.FontSize(fontSize),
+color = params.titleColor or tempInfo.titleColor,
+needOutLine = true,
+x = tempPos.x,
+y = tempPos.y,
+align = ui.TEXT_ALIGN_LEFT,
+
+})
+self.mTitleLabel:setAnchorPoint(anchorPoint)
+if params.useBgAsParent then
+    self.mBgSprite:addChild(self.mTitleLabel, 1)
+else
+self:addChild(self.mTitleLabel, 1)
+end
+end
+end
+
+--关闭按钮
+if params.closeBtnImage and params.closeBtnImage ~= "" then
+    --关闭按钮事件处理
+    local function closeButtonTouchDownAction()
+    if params.returnAction then
+        params.returnAction(self)
+    else
+    cc.Director:getInstance():popScene()
+end
+end
+local tempInfo = getBgTitleInfo()
+self.mCloseButton = ui.newButton({
+normalImage = params.closeBtnImage,
+scale = params.useBgAsParent and tempInfo.closeRate or Adapter.MinScale * tempInfo.closeRate,
+position = getColseBtnPos(),
+clickAudio = "sound_dianji2.mp3",
+clickAction = closeButtonTouchDownAction,
+})
+if params.useBgAsParent then
+    self.mBgSprite:addChild(self.mCloseButton, 3)
+else
+self:addChild(self.mCloseButton, 2)
+end
+end
+
+-- Title位置显示玩家属性
+self.mPlayerAttrNodes = {}  -- 显示玩家属性的控件列表，其中每项包含 label 和 sprite
+if params.showPlayerAttrs then
+    local closeBtnPos = getColseBtnPos()
+    local startPosX = params.useBgAsParent and (closeBtnPos.x - 50) or (closeBtnPos.x - 50 * bgScaleX)
+    local posScaleX = params.useBgAsParent and 1 or bgScaleX
+    for index = 1, #params.showPlayerAttrs do
+        local tempPosX = startPosX - index * 160 * posScaleX
+        local imgStr = GetPlayerAttrImage(params.showPlayerAttrs[index])
+        local nameStr = ResourcetypeSubName[params.showPlayerAttrs[index]]
+        local tempValue = NumberToBigUnit(NetworkResData:getPlayerAttr(params.showPlayerAttrs[index]))
+
+        self.mPlayerAttrNodes[params.showPlayerAttrs[index]] = {}
+        if (strIsImageFilename(imgStr)) then
+            local tempSprite, tempLabel = ui.createLabelWithBg({
+            bgFilename = imgStr,
+            labelStr = tempValue,
+            fontSize = 24,
+            fontName = _FONT_PANGWA,
+            alignType = ui.TEXT_ALIGN_LEFT,
+            offsetRate = 1,
+            needOutLine = true,
+            })
+            tempSprite:setPosition(cc.p(tempPosX, defTitlePosY))
+
+            -- 如果是钻石，添加闪光效果
+            if params.showPlayerAttrs[index] == ResourcetypeSub.eDiamond then
+                local starEffect
+                starEffect =  ui.newEffect({
+                parent = tempSprite,
+                effectName = "effect_ui_zuanshisanguang",
+                position = cc.p(20, 20),
+                loop = false,
+                endRelease = false,
+                completeListener = function()
+                SkeletonAnimation.action({skeleton = starEffect, action = "animation", })
+            end
+            })
+        end
+
+
+        if params.useBgAsParent then
+            self.mBgSprite:addChild(tempSprite, 1)
+        else
+        tempSprite:setScale(Adapter.MinScale)
+        self:addChild(tempSprite, 1)
+    end
+    self.mPlayerAttrNodes[params.showPlayerAttrs[index]].sprite = tempSprite
+    self.mPlayerAttrNodes[params.showPlayerAttrs[index]].label = tempLabel
+elseif (nameStr ~= "") then
+local tempLabel = ui.newLabel({
+text = string.format("%s: %s", nameStr, tempValue or ""),
+font = _FONT_DEFAULT,
+size = params.canUsBgAsParent and 28 or Adapter.FontSize(28),
+color = ColorList.ccWhite,
+needShadow = true,                  -- 是否需要阴影
+x = tempPosX,
+y = defTitlePosY,
+align = ui.TEXT_ALIGN_LEFT,
+})
+if params.useBgAsParent then
+    self.mBgSprite:addChild(tempLabel, 1)
+else
+self:addChild(tempLabel, 1)
+end
+self.mPlayerAttrNodes[params.showPlayerAttrs[index]].label = tempLabel
+end
+end
+end
+end
+
+--- 获取背景图片对象
+function CommonBgLayer:getBackgroundSprite()
+    return self.mBgSprite
+end
+
+--- 刷新玩家属性显示
+--[[
+--  params传入一个表, 如果在参数表中没有找到对应类型的显示字符串，则会从缓存的player信息中获取显示数据。
+{
+[ResourcetypeSub] = “自定义显示内容”，
+...
+}
+]]
+function CommonBgLayer:refreshPlayerAttrs(params)
+    if not self.mShowPlayerAttrs then
+        --print("CommonBgLayer:refreshPlayerAttrs 创建该对象时没有传入 showPlayerAttrs 参数")
+        return
+    end
+    for index = 1, #self.mShowPlayerAttrs do
+        local tempType = self.mShowPlayerAttrs[index]
+        if self.mPlayerAttrNodes[tempType] and self.mPlayerAttrNodes[tempType].label then
+            local tempValue = params and params[tempType] or NumberToBigUnit(NetworkResData:getPlayerAttr(tempType))
+            local imgStr = GetPlayerAttrImage(tempType)
+            local viewStr = ""
+            if strIsImageFilename(imgStr) then
+                viewStr = tempValue
+            else
+            local nameStr = ResourcetypeSubName[tempType]
+            viewStr = string.format("%s: %s", nameStr, tempValue)
+        end
+        self.mPlayerAttrNodes[tempType].label:setString(viewStr)
+    end
+end
+end
+
+--- 动画效果
+--[[
+--onAnimationEnd:动作执行后的回调函数
+-- ]]
+function CommonBgLayer:animation(onAnimationEnd)
+    --获取物品需要添加动画效果
+    local scale = self.mBgSprite:getScale()
+    self.mBgSprite:setScale(0 * scale)
+    local a1 = cc.ScaleTo:create(0.2,1 * scale)
+    --    a1 = cc.EaseElasticOut:create(a1)
+    local a2 = cc.CallFunc:create(function( ... )
+    -- body
+    if onAnimationEnd then
+        onAnimationEnd(self)
+    end
+end)
+self.mBgSprite:runAction(cc.Sequence:create(a1,a2))
+end
+
+return CommonBgLayer

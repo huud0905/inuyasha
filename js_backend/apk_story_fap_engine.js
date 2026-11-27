@@ -1,0 +1,1349 @@
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import { _load_items, merge_reward_dict, parse_resource_str } from "./apk_config_engine.js";
+import { grant_reward_list } from "./rpc_common.js";
+
+function _isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function _getModel(models, id) {
+    if (!models) return {};
+    if (models instanceof Map) {
+        if (models.has(id)) return models.get(id);
+        const keyStr = String(id);
+        if (models.has(keyStr)) return models.get(keyStr);
+        return {};
+    }
+    if (typeof models === "object") {
+        if (Object.prototype.hasOwnProperty.call(models, id)) return models[id];
+        const keyStr = String(id);
+        if (Object.prototype.hasOwnProperty.call(models, keyStr)) return models[keyStr];
+    }
+    return {};
+}
+
+function _hasModel(models, id) {
+    if (!models) return false;
+    if (models instanceof Map) {
+        return models.has(id) || models.has(String(id));
+    }
+    if (typeof models === "object") {
+        return Object.prototype.hasOwnProperty.call(models, id)
+            || Object.prototype.hasOwnProperty.call(models, String(id));
+    }
+    return false;
+}
+
+function _rows(filename) {
+    const items = _load_items(filename);
+    if (_isPlainObject(items)) {
+        return items;
+    }
+    if (Array.isArray(items)) {
+        const out = {};
+        for (let index = 0; index < items.length; index++) {
+            const row = items[index];
+            if (_isPlainObject(row)) {
+                const key = "ID" in row ? row.ID
+                    : ("Id" in row ? row.Id
+                        : ("id" in row ? row.id : index));
+                out[String(key)] = row;
+            }
+        }
+        return out;
+    }
+    return {};
+}
+
+function _int(value, defaultVal = 0) {
+    if (value === null || value === undefined) return defaultVal;
+    if (typeof value === "boolean") return value ? 1 : 0;
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? Math.trunc(value) : defaultVal;
+    }
+    if (typeof value === "string") {
+        const s = value.trim();
+        if (!s || !/^[+-]?\d+$/.test(s)) return defaultVal;
+        const n = Number.parseInt(s, 10);
+        return Number.isFinite(n) ? n : defaultVal;
+    }
+    return defaultVal;
+}
+
+function _float(value, defaultVal = 0.0) {
+    if (value === null || value === undefined) return defaultVal;
+    if (typeof value === "boolean") return value ? 1.0 : 0.0;
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? value : defaultVal;
+    }
+    if (typeof value === "string") {
+        const s = value.trim();
+        if (!s) return defaultVal;
+        const n = Number(s);
+        return Number.isFinite(n) ? n : defaultVal;
+    }
+    return defaultVal;
+}
+
+function _field(row, ...args) {
+    let defaultVal = null;
+    let names = args;
+    // Note: callers pass field names and optionally a trailing default if not a field name?
+    // To avoid ambiguity, internal helper _fieldDefault(row, names, defaultVal) is used below,
+    // while _field(row, ...names) uses default = null unless last arg is non-string? No, explicit helper is safer.
+    if (!_isPlainObject(row)) return defaultVal;
+    for (const name of names) {
+        if (Object.prototype.hasOwnProperty.call(row, name)) {
+            return row[name];
+        }
+    }
+    return defaultVal;
+}
+
+function _fieldD(row, names, defaultVal = null) {
+    if (!_isPlainObject(row)) return defaultVal;
+    for (const name of names) {
+        if (Object.prototype.hasOwnProperty.call(row, name)) {
+            return row[name];
+        }
+    }
+    return defaultVal;
+}
+
+function _orFallback(value, fallback) {
+    if (value === null || value === undefined || value === false || value === 0 || value === "") {
+        return fallback;
+    }
+    return value;
+}
+
+function _id(row) {
+    return _int(_fieldD(row, ["ID", "Id", "id"], 0));
+}
+
+function _rows_for_node(filename, node_id) {
+    const items = _load_items(filename);
+    const values = _isPlainObject(items)
+        ? Object.values(items)
+        : (Array.isArray(items) ? items : []);
+    const targetNodeId = _int(node_id);
+    return values.filter(
+        (row) => _isPlainObject(row) && _int(_fieldD(row, ["nodeModelID", "nodeModelId"], -1)) === targetNodeId
+    );
+}
+
+function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
+    if (value === null || value === undefined || value === false || value === 0 || value === "") {
+        return [];
+    }
+    if (_isPlainObject(value)) {
+        return Object.entries(value).map(([key, val]) => [_int(key), _float(val)]);
+    }
+    if (Array.isArray(value)) {
+        if (value.length === 0) return [];
+        const result = [];
+        for (const pair of value) {
+            result.push(..._parse_attr_pairs(pair, sep_pair, sep_kv));
+        }
+        return result;
+    }
+
+    const text = String(value).trim();
+    if (!text) return [];
+
+    const pairs = [];
+    for (const rawPart of text.split(sep_pair)) {
+        const part = rawPart.trim();
+        if (!part) continue;
+        if (part.includes(sep_kv)) {
+            const fields = part.split(sep_kv);
+            if (fields.length >= 2) {
+                pairs.push([_int(fields[0].trim()), _float(fields[1].trim())]);
+                continue;
+            }
+        }
+        const fields = part.split(/\s+/);
+        if (fields.length >= 2) {
+            pairs.push([_int(fields[0]), _float(fields[1])]);
+        }
+    }
+    return pairs;
+}
+
+function _add_attr_pair_values(value, totals) {
+    const enum_to_stat = {
+        201: "hp", 202: "ap", 203: "df", 204: "fsp", 205: "rp",
+        301: "hit", 302: "dod", 303: "cri", 304: "ten",
+        305: "blo", 306: "bog", 307: "crid", 308: "tend",
+        401: "apr", 402: "hpr", 403: "defr",
+        408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
+        431: "ap_add", 432: "hp_add", 433: "df_add",
+        901: "ap_hero_r", 902: "hp_hero_r", 903: "df_hero_r",
+    };
+    for (const [enumId, amount] of _parse_attr_pairs(value)) {
+        const stat = enum_to_stat[enumId];
+        if (stat) {
+            totals[stat] = (totals[stat] ?? 0.0) + amount;
+        }
+    }
+}
+
+function _makeSeededRng(seed) {
+    let state = (seed >>> 0) || 1;
+    return () => {
+        state = (state + 0x6D2B79F5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function _sampleUnique(pool, count, nextRand) {
+    const copy = pool.slice();
+    const n = copy.length;
+    const chosen = [];
+    for (let i = 0; i < count; i++) {
+        const j = i + Math.floor(nextRand() * (n - i));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+        chosen.push(copy[i]);
+    }
+    return chosen;
+}
+
+export function build_story_enemy_wave(
+    ch_id,
+    node_id,
+    ally_aps,
+    ally_hps,
+    hero_models,
+    star_lv = 1
+) {
+    const nodes = _rows("BattleNodeModel.json");
+    const chapters = _rows("BattleChapterModel.json");
+    const node_row = nodes[String(node_id)] ?? {};
+    const pic_val = String(_orFallback(_fieldD(node_row, ["pic", "Pic"], "0"), "0")).trim();
+    const pic_num = /^\d+$/.test(pic_val) ? Number.parseInt(pic_val, 10) : 0;
+    let boss_hmid = null;
+    if (pic_num > 0 && _hasModel(hero_models, pic_num)) {
+        const candidate = _getModel(hero_models, pic_num);
+        const race_id = _int(_fieldD(candidate, ["raceID", "RaceID", "raceId"], 0));
+        const name = String(_orFallback(_fieldD(candidate, ["name", "Name"], ""), "")).toLowerCase();
+        if (race_id > 0 && !name.includes("luckboss")) {
+            boss_hmid = pic_num;
+        }
+    }
+
+    const chIdInt = _int(ch_id);
+    const nodeIdInt = _int(node_id);
+    const chapter_nodes = [];
+    for (const [key, row] of Object.entries(nodes)) {
+        if (!_isPlainObject(row)) continue;
+        if (_int(_fieldD(row, ["chapterModelID", "chapterID", "chapterId", "chID", "chId"], -1)) === chIdInt) {
+            if (/^[+-]?\d+$/.test(key.trim())) {
+                chapter_nodes.push(Number.parseInt(key.trim(), 10));
+            }
+        }
+    }
+    if (chapter_nodes.length === 0) {
+        const chapter = chapters[String(ch_id)] ?? {};
+        const last_value = _fieldD(chapter, ["lastNodeModelID", "lastNodeModelId"], 0);
+        if (_int(last_value) > 0) {
+            chapter_nodes.push(_int(last_value));
+        }
+    }
+    const last_ch_node = chapter_nodes.length > 0 ? Math.max(...chapter_nodes) : -1;
+    const rim_type = _int(_fieldD(node_row, ["rimType", "RimType"], 0));
+    const is_boss_node = (
+        rim_type === 1 || rim_type === 2 || boss_hmid !== null || nodeIdInt === last_ch_node
+    );
+
+    const ch_num = Math.max(1, chIdInt - 10);
+    let low_quality, high_quality;
+    if (ch_num <= 4) {
+        low_quality = 3; high_quality = 6;
+    } else if (ch_num <= 10) {
+        low_quality = 6; high_quality = 10;
+    } else if (ch_num <= 22) {
+        low_quality = 10; high_quality = 13;
+    } else if (ch_num <= 40) {
+        low_quality = 10; high_quality = 15;
+    } else {
+        low_quality = 13; high_quality = 18;
+    }
+
+    const heroEntries = hero_models instanceof Map
+        ? Array.from(hero_models.entries())
+        : (_isPlainObject(hero_models) ? Object.entries(hero_models) : []);
+
+    const pool = [];
+    for (const [raw_hmid, row] of heroEntries) {
+        if (!_isPlainObject(row)) continue;
+        const hmid = _int(raw_hmid, _int(_fieldD(row, ["ID", "Id", "id"], 0)));
+        const special_type = _int(_fieldD(row, ["specialType", "SpecialType"], 0));
+        const race_id = _int(_fieldD(row, ["raceID", "RaceID", "raceId"], 0));
+        const large_pic = Boolean(_fieldD(row, ["largePic", "LargePic"], ""));
+        const name = String(_orFallback(_fieldD(row, ["name", "Name"], ""), "")).toLowerCase();
+        if (
+            hmid <= 0 || special_type !== 0 || race_id <= 0 || !large_pic
+            || name.includes("luckboss") || name.includes("boss") || name.includes("万妖之王")
+        ) {
+            continue;
+        }
+        const quality = _int(_fieldD(row, ["quality", "Quality"], 0));
+        if (low_quality <= quality && quality <= high_quality) {
+            pool.push(hmid);
+        }
+    }
+
+    if (pool.length === 0) {
+        for (const [raw_hmid, row] of heroEntries) {
+            if (!_isPlainObject(row)) continue;
+            const hmid = _int(raw_hmid, _int(_fieldD(row, ["ID", "Id", "id"], 0)));
+            const special_type = _int(_fieldD(row, ["specialType", "SpecialType"], 0));
+            const race_id = _int(_fieldD(row, ["raceID", "RaceID", "raceId"], 0));
+            if (hmid > 0 && special_type === 0 && race_id > 0) {
+                pool.push(hmid);
+            }
+        }
+    }
+
+    if (pool.length === 0) {
+        return [];
+    }
+
+    const nextRand = _makeSeededRng(chIdInt * 100003 + nodeIdInt * 997);
+    const positions = (nodeIdInt === 1111 || nodeIdInt === 1112 || (ch_num <= 2 && !is_boss_node))
+        ? [6, 7, 8]
+        : (
+            nodeIdInt === 1114
+                ? [6, 7, 8, 9]
+                : (is_boss_node ? [6, 7, 8, 9, 11] : [6, 7, 9, 11])
+        );
+    const count = positions.length;
+    const unique_pool = Array.from(new Set(pool));
+    let chosen;
+    if (unique_pool.length >= count) {
+        chosen = _sampleUnique(unique_pool, count, nextRand);
+    } else {
+        chosen = [];
+        for (let i = 0; i < count; i++) {
+            chosen.push(unique_pool[i % unique_pool.length]);
+        }
+    }
+
+    if (boss_hmid !== null) {
+        const boss_pos = chosen.indexOf(boss_hmid);
+        if (boss_pos !== -1) {
+            if (is_boss_node && positions.includes(7)) {
+                const center_index = positions.indexOf(7);
+                const tmp = chosen[boss_pos];
+                chosen[boss_pos] = chosen[center_index];
+                chosen[center_index] = tmp;
+            }
+        } else {
+            const target_idx = (is_boss_node && positions.includes(7)) ? positions.indexOf(7) : 0;
+            chosen[target_idx] = boss_hmid;
+        }
+    }
+
+    const node_ord = Math.max(1, (nodeIdInt % 100) - 10);
+    const progress = (ch_num - 1) + (node_ord - 1) * 0.1;
+    const base_hp = Math.trunc(260 + progress * 90);
+    const base_ap = Math.trunc(55 + progress * 12);
+    const base_def = Math.trunc(15 + progress * 3);
+    const eff_star = Math.max(1, Math.min(3, _int(star_lv, 1)));
+    let diff_mult;
+    if (eff_star === 1) {
+        diff_mult = 1.0;
+    } else if (eff_star === 2) {
+        diff_mult = Math.max(
+            1.08,
+            Math.min(1.35, _float(_orFallback(_fieldD(node_row, ["commonNPCAttrR"], 11500), 11500)) / 10000.0)
+        );
+    } else {
+        diff_mult = Math.max(
+            1.22,
+            Math.min(1.60, _float(_orFallback(_fieldD(node_row, ["hardNPCAttrR"], 13500), 13500)) / 10000.0)
+        );
+    }
+
+    const wave = [];
+    for (let i = 0; i < positions.length; i++) {
+        const slot_idx = positions[i];
+        const hmid = chosen[i];
+        const boss = Boolean(is_boss_node && slot_idx === 7);
+        const hp_m = (boss && rim_type === 2) ? 1.30 : (boss ? 1.20 : 1.0);
+        const ap_m = (boss && rim_type === 2) ? 1.15 : (boss ? 1.08 : 1.0);
+        const def_m = boss ? 1.10 : 1.0;
+        const hp = Math.max(180, Math.trunc(base_hp * diff_mult * hp_m));
+        const ap = Math.max(45, Math.trunc(base_ap * diff_mult * ap_m));
+        const defense = Math.max(12, Math.trunc(base_def * diff_mult * def_m));
+        wave.push([slot_idx, hmid, hp, ap, defense, boss]);
+    }
+    return wave;
+}
+
+export function compute_hero_base_stats(hmid, lv, step, hero_models) {
+    let hm = _getModel(hero_models, _int(hmid));
+    hm = _isPlainObject(hm) ? hm : {};
+    const hp_base = _int(_orFallback(_fieldD(hm, ["HPBase"], 700), 700));
+    const ap_base = _int(_orFallback(_fieldD(hm, ["APBase"], 100), 100));
+    const def_base = _int(_orFallback(_fieldD(hm, ["DEFBase"], 33), 33));
+    const hp_up = _float(_orFallback(_fieldD(hm, ["HPUp"], 70), 70));
+    const ap_up = _float(_orFallback(_fieldD(hm, ["APUp"], 10), 10));
+    const def_up = _float(_orFallback(_fieldD(hm, ["DEFUp"], 3), 3));
+    let fsp = _int(_orFallback(_fieldD(hm, ["FSP"], 200), 200));
+
+    let attr_up_r = 0.0;
+    if (step > 0) {
+        const step_rel = _rows("HeroStepRelation.json");
+        const step_class = _int(_orFallback(_fieldD(hm, ["stepUpClassID"], 15), 15));
+        const s_row = step_rel[String(step_class * 1000 + step)] ?? {};
+        attr_up_r = _float(_orFallback(_fieldD(s_row, ["attrUpR"], 0), 0));
+        fsp += _int(_orFallback(_fieldD(s_row, ["FSP"], 0), 0));
+    }
+
+    let hp = Math.trunc(hp_base + hp_up * Math.max(0, lv - 1) + attr_up_r * hp_base);
+    let ap = Math.trunc(ap_base + ap_up * Math.max(0, lv - 1) + attr_up_r * ap_base);
+    let df = Math.trunc(def_base + def_up * Math.max(0, lv - 1) + attr_up_r * def_base);
+
+    if (_int(hmid) === 12011005 && lv <= 1 && step <= 0) {
+        hp = Math.max(hp, 5000);
+        ap = Math.max(ap, 1200);
+        df = Math.max(df, 400);
+    }
+    return [hp, ap, df, fsp];
+}
+
+export function recalc_player_slots_apk(
+    conn,
+    player_id,
+    hero_models,
+    equip_models,
+    build_slot_info_fn
+) {
+    const attr_rows = _rows("AttrtreeModel.json");
+    const tal_rows = _rows("HeroTalRelation.json");
+    const tal_models = _rows("TalModel.json");
+    const equip_step_rows = _rows("EquipStepRelation.json");
+    const group_rel = _rows("EquipGroupActiveRelation.json");
+    const treasure_models = _rows("TreasureModel.json");
+    const treasure_lv_active_rows = _rows("TreasureLvActiveRelation.json");
+    const treasure_step_rows = _rows("TreasureStepAttrRelation.json");
+    const cheer_rows = _load_items("HeroStepCheer.json");
+
+    const player = conn.execute(
+        "SELECT star_id FROM players WHERE player_id = ?",
+        [player_id]
+    ).fetchone();
+    const star_id = player ? (player.star_id !== undefined ? player.star_id : player[0]) : null;
+    const starIdStr = star_id === null || star_id === undefined ? "__NONE__" : String(star_id);
+    let attr_row = {};
+    for (const row of Object.values(attr_rows)) {
+        if (String(_fieldD(row, ["ID", "Id", "id"], "")) === starIdStr) {
+            attr_row = row;
+            break;
+        }
+    }
+    const bonus_hp = _int(_fieldD(attr_row, ["curHPADDTotal"], 0));
+    const bonus_ap = _int(_fieldD(attr_row, ["curAPADDTotal"], 0));
+    const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
+
+    const feat_rows = conn.execute(
+        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory')",
+        [player_id]
+    ).fetchall();
+    const feat_map = {};
+    for (const fr of feat_rows) {
+        const featureName = fr.feature !== undefined ? fr.feature : fr[0];
+        const dataJson = fr.data_json !== undefined ? fr.data_json : fr[1];
+        try {
+            feat_map[featureName] = dataJson ? JSON.parse(dataJson) : {};
+        } catch {
+            feat_map[featureName] = {};
+        }
+    }
+
+    const hero_rows = conn.execute(
+        "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
+        [player_id]
+    ).fetchall();
+    const heroes = {};
+    for (const row of hero_rows) {
+        const hObj = {
+            id: row.id !== undefined ? row.id : row[0],
+            hero_model_id: row.hero_model_id !== undefined ? row.hero_model_id : row[1],
+            lv: row.lv !== undefined ? row.lv : row[2],
+            step: row.step !== undefined ? row.step : row[3],
+        };
+        if (row.reborn_step !== undefined) hObj.reborn_step = row.reborn_step;
+        heroes[String(hObj.id)] = hObj;
+    }
+
+    const equip_rows = conn.execute(
+        "SELECT id, equip_model_id, lv, step, hp_extra, ap_extra, def_extra "
+        + "FROM player_equips WHERE player_id = ?",
+        [player_id]
+    ).fetchall();
+    const equips = {};
+    for (const row of equip_rows) {
+        const eObj = {
+            id: row.id !== undefined ? row.id : row[0],
+            equip_model_id: row.equip_model_id !== undefined ? row.equip_model_id : row[1],
+            lv: row.lv !== undefined ? row.lv : row[2],
+            step: row.step !== undefined ? row.step : row[3],
+            hp_extra: row.hp_extra !== undefined ? row.hp_extra : row[4],
+            ap_extra: row.ap_extra !== undefined ? row.ap_extra : row[5],
+            def_extra: row.def_extra !== undefined ? row.def_extra : row[6],
+        };
+        equips[String(eObj.id)] = eObj;
+    }
+
+    const treasure_rows = conn.execute(
+        "SELECT id, treasure_model_id, lv, step FROM player_treasures WHERE player_id = ?",
+        [player_id]
+    ).fetchall();
+    const treasures = {};
+    for (const row of treasure_rows) {
+        const tObj = {
+            id: row.id !== undefined ? row.id : row[0],
+            treasure_model_id: row.treasure_model_id !== undefined ? row.treasure_model_id : row[1],
+            lv: row.lv !== undefined ? row.lv : row[2],
+            step: row.step !== undefined ? row.step : row[3],
+        };
+        treasures[String(tObj.id)] = tObj;
+    }
+
+    const slot_rows = conn.execute(
+        "SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC",
+        [player_id]
+    ).fetchall();
+
+    const active_hero_models = new Set();
+    for (const slot_row of slot_rows) {
+        const deployed = heroes[String(_orFallback(slot_row.hero_id, ""))];
+        if (deployed) {
+            active_hero_models.add(_int(deployed.hero_model_id));
+        }
+    }
+
+    let mate_step_sum = 0;
+    const mate_data = feat_map.mate_slots ?? {};
+    if (_isPlainObject(mate_data)) {
+        for (const mv of Object.values(mate_data)) {
+            if (!_isPlainObject(mv)) continue;
+            const mh_id = String(_orFallback(mv.HeroId, ""));
+            const mh = heroes[mh_id];
+            if (mh) {
+                active_hero_models.add(_int(mh.hero_model_id));
+                mate_step_sum += Math.max(0, _int(mh.step));
+            } else if (_int(mv.HeroModelId) > 0) {
+                active_hero_models.add(_int(mv.HeroModelId));
+            }
+        }
+    }
+
+    let cheer_hp = 0, cheer_ap = 0, cheer_df = 0;
+    if (mate_step_sum > 0 && Array.isArray(cheer_rows) && cheer_rows.length > 0) {
+        const cheer_by_id = {};
+        let max_cheer_id = 0;
+        let hasCheer = false;
+        for (const r of cheer_rows) {
+            if (_isPlainObject(r)) {
+                const cid = _int(r.ID);
+                cheer_by_id[cid] = r;
+                if (!hasCheer || cid > max_cheer_id) {
+                    max_cheer_id = cid;
+                    hasCheer = true;
+                }
+            }
+        }
+        const c_row = cheer_by_id[Math.min(mate_step_sum, max_cheer_id)] ?? {};
+        cheer_hp = _int(c_row.HPADD);
+        cheer_ap = _int(c_row.APADD);
+        cheer_df = _int(c_row.DEFADD);
+    }
+
+    let glory_hp = 0, glory_ap = 0, glory_df = 0;
+    const glory_data = feat_map.glory ?? {};
+    if (_isPlainObject(glory_data)) {
+        const addAttrList = Array.isArray(glory_data.AddAttrInfo) ? glory_data.AddAttrInfo : [];
+        for (const gitem of addAttrList) {
+            if (!_isPlainObject(gitem)) continue;
+            const eid = _int(gitem.AddAttrEnumId);
+            const val = _int(gitem.AddValue);
+            if (eid === 431) glory_ap += val;
+            else if (eid === 432) glory_hp += val;
+            else if (eid === 433) glory_df += val;
+        }
+    }
+
+    const _new_attr_bag = () => ({
+        hp: 0.0, ap: 0.0, df: 0.0, fsp: 0.0, rp: 0.0,
+        hit: 0.0, dod: 0.0, cri: 0.0, ten: 0.0,
+        blo: 0.0, bog: 0.0, crid: 0.0, tend: 0.0,
+        hpr: 0.0, apr: 0.0, defr: 0.0,
+        damadd: 0.0, damcut: 0.0, damaddr: 0.0, damcutr: 0.0,
+        hp_add: 0.0, ap_add: 0.0, df_add: 0.0,
+        hp_hero_r: 0.0, ap_hero_r: 0.0, df_hero_r: 0.0,
+    });
+
+    const team_tal_attrs = _new_attr_bag();
+    for (const slot_row of slot_rows) {
+        const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
+        if (!hero) continue;
+        const hmid = _int(hero.hero_model_id);
+        const step = _int(hero.step);
+        let tal_entries = tal_rows[String(hmid)] ?? [];
+        if (_isPlainObject(tal_entries)) {
+            tal_entries = Object.values(tal_entries);
+        }
+        if (Array.isArray(tal_entries)) {
+            for (const trow of tal_entries) {
+                if (!_isPlainObject(trow) || _int(_fieldD(trow, ["step"], 999)) > step) {
+                    continue;
+                }
+                const tmodel = tal_models[String(_int(trow.TALModelID))] ?? {};
+                if (_isPlainObject(tmodel) && _int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 2) {
+                    _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), team_tal_attrs);
+                }
+            }
+        }
+    }
+
+    let total_fap = 0;
+    const slot_props_map = {};
+
+    for (const slot_row of slot_rows) {
+        const slot = { ...slot_row };
+        const hero = heroes[String(_orFallback(slot.hero_id, ""))];
+        if (!hero) continue;
+
+        const hmid = _int(hero.hero_model_id);
+        const lv = _int(hero.lv, 1);
+        const step = _int(hero.step);
+        const [hero_hp, hero_ap, hero_df, fspInit] = compute_hero_base_stats(hmid, lv, step, hero_models);
+        let fsp = fspInit;
+
+        let hm = _getModel(hero_models, hmid);
+        hm = _isPlainObject(hm) ? hm : {};
+
+        const attrs = _new_attr_bag();
+        for (const [k, v] of Object.entries(team_tal_attrs)) {
+            attrs[k] += v;
+        }
+
+        let tal_fap = 0;
+        let tal_entries = tal_rows[String(hmid)] ?? [];
+        if (_isPlainObject(tal_entries)) {
+            tal_entries = Object.values(tal_entries);
+        }
+        if (Array.isArray(tal_entries)) {
+            for (const trow of tal_entries) {
+                if (!_isPlainObject(trow) || _int(_fieldD(trow, ["step"], 999)) > step) {
+                    continue;
+                }
+                const tmodel = tal_models[String(_int(trow.TALModelID))] ?? {};
+                if (_isPlainObject(tmodel)) {
+                    tal_fap += _int(_fieldD(tmodel, ["FAP"], 0));
+                    if (_int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 1) {
+                        _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), attrs);
+                    }
+                }
+            }
+        }
+
+        let base_hp = Number(hero_hp) + attrs.hp;
+        let base_ap = Number(hero_ap) + attrs.ap;
+        let base_df = Number(hero_df) + attrs.df;
+        fsp += Math.trunc(attrs.fsp);
+        let rp = _int(_fieldD(hm, ["RP"], 50)) + Math.trunc(attrs.rp);
+        let hit = _int(_fieldD(hm, ["HIT"], 10000)) + Math.trunc(attrs.hit);
+        let dod = _int(_fieldD(hm, ["DOD"], 0)) + Math.trunc(attrs.dod);
+        let cri = _int(_fieldD(hm, ["CRI"], 0)) + Math.trunc(attrs.cri);
+        let ten = _int(_fieldD(hm, ["TEN"], 0)) + Math.trunc(attrs.ten);
+        let blo = _int(_fieldD(hm, ["BLO"], 0)) + Math.trunc(attrs.blo);
+        let bog = _int(_fieldD(hm, ["BOG"], 0)) + Math.trunc(attrs.bog);
+        let crid = _int(_fieldD(hm, ["CRID"], 0)) + Math.trunc(attrs.crid);
+        let tend = _int(_fieldD(hm, ["TEND"], 0)) + Math.trunc(attrs.tend);
+        let damadd = Math.trunc(attrs.damadd);
+        let damcut = Math.trunc(attrs.damcut);
+        let damaddr = Math.trunc(attrs.damaddr);
+        let damcutr = Math.trunc(attrs.damcutr);
+
+        let hpr_bp = attrs.hpr;
+        let apr_bp = attrs.apr;
+        let defr_bp = attrs.defr;
+        let hp_hero_r = attrs.hp_hero_r;
+        let ap_hero_r = attrs.ap_hero_r;
+        let df_hero_r = attrs.df_hero_r;
+        let add_hp = bonus_hp + cheer_hp + glory_hp + Math.trunc(attrs.hp_add);
+        let add_ap = bonus_ap + cheer_ap + glory_ap + Math.trunc(attrs.ap_add);
+        let add_df = bonus_df + cheer_df + glory_df + Math.trunc(attrs.df_add);
+
+        const group_counts = {};
+        const slot_equip_models = new Set();
+        const slot_treasure_models = new Set();
+
+        for (const column of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+            const equip = equips[String(_orFallback(slot[column], ""))];
+            if (!equip) continue;
+            const emid = _int(equip.equip_model_id);
+            slot_equip_models.add(emid);
+            const elv = _int(equip.lv);
+            const estep = _int(equip.step);
+            let em = _getModel(equip_models, emid);
+            em = _isPlainObject(em) ? em : {};
+
+            base_hp += _int(em.HP) + _int(em.HPUP) * elv + _int(equip.hp_extra);
+            base_ap += _int(em.AP) + _int(em.APUP) * elv + _int(equip.ap_extra);
+            base_df += _int(em.DEF) + _int(em.DEFUP) * elv + _int(equip.def_extra);
+            fsp += _int(em.FSP);
+            rp += _int(em.RP);
+            hit += _int(em.HIT);
+            dod += _int(em.DOD);
+            cri += _int(em.CRI);
+            ten += _int(em.TEN);
+            blo += _int(em.BLO);
+            bog += _int(em.BOG);
+            crid += _int(em.CRID);
+            tend += _int(em.TEND);
+            damadd += _int(em.DAMADD);
+            damcut += _int(em.DAMCUT);
+            if (_int(_fieldD(em, ["ifLead"], 0)) === 1) {
+                hp_hero_r += _float(em.HPRHero);
+                ap_hero_r += _float(em.APRHero);
+                df_hero_r += _float(em.DEFRHero);
+            } else {
+                hpr_bp += _float(em.HPRHero);
+                apr_bp += _float(em.APRHero);
+                defr_bp += _float(em.DEFRHero);
+            }
+
+            const gid = _int(_fieldD(em, ["equipGroupID", "equipGroupId"], 0));
+            if (gid > 0) {
+                group_counts[gid] = (group_counts[gid] ?? 0) + 1;
+            }
+
+            const step_row = equip_step_rows[String(emid)] ?? {};
+            const step_attr = _isPlainObject(step_row) ? (step_row[String(estep)] ?? {}) : {};
+            if (_isPlainObject(step_attr)) {
+                base_hp += _int(step_attr.HP);
+                base_ap += _int(step_attr.AP);
+                base_df += _int(step_attr.DEF);
+                fsp += _int(step_attr.FSP);
+                hpr_bp += _float(step_attr.HPR);
+                apr_bp += _float(step_attr.APR);
+                defr_bp += _float(step_attr.DEFR);
+            }
+        }
+
+        for (const [gidStr, count] of Object.entries(group_counts)) {
+            if (count < 2) continue;
+            let tiers = group_rel[String(gidStr)] ?? {};
+            if (Array.isArray(tiers)) {
+                const mapped = {};
+                for (let index = 0; index < tiers.length; index++) {
+                    const tier = tiers[index];
+                    mapped[String(_fieldD(tier, ["needNum", "NeedNum"], index))] = tier;
+                }
+                tiers = mapped;
+            }
+            if (!_isPlainObject(tiers)) continue;
+            for (const tier of Object.values(tiers)) {
+                if (!_isPlainObject(tier)) continue;
+                if (_int(_fieldD(tier, ["needNum", "NeedNum"], 0)) > count) continue;
+                base_hp += _int(tier.HP);
+                base_ap += _int(tier.AP);
+                base_df += _int(tier.DEF);
+                fsp += _int(tier.FSP);
+                hpr_bp += _float(tier.HPR);
+                apr_bp += _float(tier.APR);
+                defr_bp += _float(tier.DEFR);
+            }
+        }
+
+        for (const column of ["book_id", "horse_id"]) {
+            const treasure = treasures[String(_orFallback(slot[column], ""))];
+            if (!treasure) continue;
+            const tmid = _int(treasure.treasure_model_id);
+            slot_treasure_models.add(tmid);
+            const tlv = _int(treasure.lv);
+            const tstep = _int(treasure.step);
+            const tm = treasure_models[String(tmid)] ?? {};
+            const up_r = _float(_orFallback(_fieldD(tm, ["upR"], 0.25), 0.25));
+            const scale = tlv * up_r + 1;
+            base_ap += Math.trunc(_float(_fieldD(tm, ["APBase"], 0)) * scale);
+            base_hp += Math.trunc(_float(_fieldD(tm, ["HPBase"], 0)) * scale);
+
+            const t_type_id = _int(_orFallback(_fieldD(tm, ["typeID"], 1401), 1401));
+            const t_val_lv = _int(_orFallback(_fieldD(tm, ["valueLv"], 1), 1));
+            const act_enum = _int(_fieldD(tm, ["activeAttrEnumID"], 0));
+            if ((act_enum === 401 || act_enum === 402) && tlv > 0) {
+                let best_act_lv = 0;
+                let best_act_val = 0;
+                for (const arow of Object.values(treasure_lv_active_rows)) {
+                    if (!_isPlainObject(arow)) continue;
+                    if (_int(arow.typeID) === t_type_id && _int(arow.valueLv) === t_val_lv) {
+                        const rlv = _int(arow.Lv);
+                        if (rlv <= tlv && rlv > best_act_lv) {
+                            best_act_lv = rlv;
+                            best_act_val = _int(arow.totalAttrUpVal);
+                        }
+                    }
+                }
+                if (act_enum === 401) apr_bp += best_act_val;
+                else if (act_enum === 402) hpr_bp += best_act_val;
+            }
+
+            const treasure_attrs = _new_attr_bag();
+            _add_attr_pair_values(_fieldD(tm, ["extraAttrStr"], ""), treasure_attrs);
+            const step_key = Math.trunc(t_type_id * 100000) + Math.trunc(t_val_lv * 1000) + tstep;
+            const step_attr = treasure_step_rows[String(step_key)] ?? {};
+            _add_attr_pair_values(
+                _fieldD(step_attr, ["totalAtrrStr", "totalAttrStr"], ""),
+                treasure_attrs
+            );
+            base_hp += Math.trunc(treasure_attrs.hp);
+            base_ap += Math.trunc(treasure_attrs.ap);
+            base_df += Math.trunc(treasure_attrs.df);
+            fsp += Math.trunc(treasure_attrs.fsp);
+            rp += Math.trunc(treasure_attrs.rp);
+            hit += Math.trunc(treasure_attrs.hit);
+            dod += Math.trunc(treasure_attrs.dod);
+            cri += Math.trunc(treasure_attrs.cri);
+            ten += Math.trunc(treasure_attrs.ten);
+            blo += Math.trunc(treasure_attrs.blo);
+            bog += Math.trunc(treasure_attrs.bog);
+            crid += Math.trunc(treasure_attrs.crid);
+            tend += Math.trunc(treasure_attrs.tend);
+            damadd += Math.trunc(treasure_attrs.damadd);
+            damcut += Math.trunc(treasure_attrs.damcut);
+            damaddr += Math.trunc(treasure_attrs.damaddr);
+            damcutr += Math.trunc(treasure_attrs.damcutr);
+            hpr_bp += treasure_attrs.hpr;
+            apr_bp += treasure_attrs.apr;
+            defr_bp += treasure_attrs.defr;
+        }
+
+        const bonds = apk_full_parity_engine.compute_hero_bond_multipliers(
+            hmid,
+            active_hero_models,
+            slot_equip_models,
+            slot_treasure_models,
+            step,
+            _int(_fieldD(hero, ["reborn_step"], 0))
+        );
+        add_hp += bonds.flat_hp;
+        add_ap += bonds.flat_ap;
+        add_df += bonds.flat_def;
+        hpr_bp += bonds.hpr;
+        apr_bp += bonds.apr;
+        defr_bp += bonds.defr;
+
+        const base_hp_i = Math.trunc(base_hp);
+        const base_ap_i = Math.trunc(base_ap);
+        const base_df_i = Math.trunc(base_df);
+        const hp = Math.trunc(base_hp_i * (1.0 + hpr_bp / 10000.0)) + add_hp + Math.trunc(hero_hp * hp_hero_r / 10000.0);
+        const ap = Math.trunc(base_ap_i * (1.0 + apr_bp / 10000.0)) + add_ap + Math.trunc(hero_ap * ap_hero_r / 10000.0);
+        const df = Math.trunc(base_df_i * (1.0 + defr_bp / 10000.0)) + add_df + Math.trunc(hero_df * df_hero_r / 10000.0);
+
+        // Exact original FAP formula verified against PetoutTargetAttribute.json (0.0 error)
+        const slot_fap = Math.max(1, Math.trunc(hp + ap * 10 + df * 10));
+        total_fap += slot_fap;
+
+        const sid_str = String(slot.slot_id);
+        slot_props_map[sid_str] = {
+            FAP: slot_fap,
+            FSP: fsp,
+            SPD: fsp,
+            HP: hp,
+            AP: ap,
+            DEF: df,
+            RP: rp,
+            AP1: 0, APR1: 0, AP2: base_ap_i, APR2: Math.trunc(apr_bp),
+            APAdd: add_ap, APHero: hero_ap, APHeroR: Math.trunc(ap_hero_r),
+            DEF1: 0, DEFR1: 0, DEF2: base_df_i, DEFR2: Math.trunc(defr_bp),
+            DEFAdd: add_df, DEFHero: hero_df, DEFHeroR: Math.trunc(df_hero_r),
+            HP1: 0, HPR1: 0, HP2: base_hp_i, HPR2: Math.trunc(hpr_bp),
+            HPAdd: add_hp, HPHero: hero_hp, HPHeroR: Math.trunc(hp_hero_r),
+            APToHPHeroR: 0,
+            HIT: hit, DOD: dod, CRI: cri, TEN: ten,
+            BLO: blo, BOG: bog, CRId: crid, CRID: crid, TEND: tend,
+            DAMADD: damadd, DAMCUT: damcut, DAMADDR: damaddr, DAMCUTR: damcutr,
+        };
+        conn.execute(
+            "UPDATE player_slots SET fsp = ?, hp = ?, ap = ?, def = ?, fap = ? "
+            + "WHERE player_id = ? AND slot_id = ?",
+            [fsp, hp, ap, df, slot_fap, player_id, slot.slot_id]
+        );
+    }
+
+    conn.execute(
+        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'slot_props', ?)",
+        [player_id, JSON.stringify(slot_props_map)]
+    );
+    conn.execute(
+        "UPDATE players SET fap = ? WHERE player_id = ?",
+        [total_fap, player_id]
+    );
+    return [build_slot_info_fn(conn, player_id), total_fap];
+}
+
+export function resolve_battle_node_rewards(node_id, is_first_clear) {
+    const node_row = _rows("BattleNodeModel.json")[String(node_id)] ?? {};
+    const gained_gold = _int(_fieldD(node_row, ["dropGold"], 80), 80);
+    const gained_hexp = _int(_fieldD(node_row, ["dropHeroExp"], 50), 50);
+    const reward = {};
+    for (const row of _rows_for_node("BattleNodeDropRelation.json", node_id)) {
+        const drop_odds = _int(_fieldD(row, ["dropOdds"], 0));
+        if (drop_odds === 0) {
+            if (!is_first_clear) continue;
+        } else if (drop_odds > 0) {
+            const roll = Math.floor(Math.random() * 10000) + 1;
+            if (roll > Math.max(2500, drop_odds)) continue;
+        } else {
+            continue;
+        }
+        const resource = parse_resource_str(
+            `${_int(row.typeID)},${_int(row.modelID)},${_int(row.num)}`
+        );
+        merge_reward_dict(reward, resource);
+    }
+    return [gained_gold, gained_hexp, reward];
+}
+
+export function get_unlocked_road_boxes_for_node(ch_id, node_id) {
+    const chapter = _rows("BattleChapterModel.json")[String(ch_id)] ?? {};
+    const road_rows = _rows("BattleRoadBoxRelation.json");
+    const result = [];
+    const targetNodeId = _int(node_id);
+    for (const suffix of ["a", "b", "c"]) {
+        const upper = suffix.toUpperCase();
+        const box_id = _fieldD(chapter, [`roadBox${upper}ID`, `roadBox${upper}Id`], null);
+        if (box_id === null || box_id === undefined) continue;
+        const road = road_rows[String(box_id)] ?? {};
+        if (_int(_fieldD(road, ["needNodeModelID", "needNodeModelId"], -1)) === targetNodeId) {
+            result.push(suffix);
+        }
+    }
+    return result;
+}
+
+function _box_reward(filename, box_id) {
+    const row = _rows(filename)[String(box_id)] ?? {};
+    const output = _fieldD(row, ["outputResource", "OutputResource"], "");
+    let reward = output ? parse_resource_str(output) : {};
+    if (!reward || Object.keys(reward).length === 0) {
+        reward = {
+            PlayerAttr: [
+                { ResourceTypeSub: 1111, Num: 20 },
+                { ResourceTypeSub: 1112, Num: 5000 },
+            ],
+        };
+    }
+    return reward;
+}
+
+export function resolve_chapter_box_reward(box_id) {
+    return _box_reward("BattleChapterBoxRelation.json", box_id);
+}
+
+export function resolve_road_box_reward(box_id) {
+    return _box_reward("BattleRoadBoxRelation.json", box_id);
+}
+
+export function get_claimable_lv_bags(player_lv, claimed_list) {
+    const items = _rows("GiftLvRelation.json");
+    const claimed = new Set((claimed_list ?? []).map((value) => _int(value, -1)));
+    const pLv = _int(player_lv);
+    const levels = [];
+    const sortedKeys = Object.keys(items).sort((a, b) => _int(a, 0) - _int(b, 0));
+    for (const key of sortedKeys) {
+        const level = _int(key, -1);
+        if (level >= 0 && level <= pLv && !claimed.has(level)) {
+            levels.push(level);
+        }
+    }
+    return levels;
+}
+
+export function get_lv_gift_reward(level) {
+    const row = _rows("GiftLvRelation.json")[String(level)] ?? {};
+    return parse_resource_str(_fieldD(row, ["resourceList", "ResourceList"], ""));
+}
+
+export function get_login_gift_reward(day) {
+    const items = _load_items("GiftLoginRelation.json");
+    const rows = _isPlainObject(items)
+        ? Object.values(items)
+        : (Array.isArray(items) ? items : []);
+    const dayInt = _int(day);
+    let target = null;
+    for (const row of rows) {
+        if (_isPlainObject(row) && _int(_fieldD(row, ["num", "Num"], -1)) === dayInt) {
+            target = row;
+            break;
+        }
+    }
+    if (target === null && dayInt >= 1 && dayInt <= rows.length) {
+        target = rows[dayInt - 1];
+    }
+    return parse_resource_str(
+        _fieldD(target ?? {}, ["resourceList", "ResourceList"], "")
+    );
+}
+
+export function build_daily_tasks_for_level(day, player_lv) {
+    const rawTasks = _load_items("DailytaskModel.json");
+    const allTasks = _isPlainObject(rawTasks)
+        ? Object.values(rawTasks)
+        : (Array.isArray(rawTasks) ? rawTasks : []);
+    let task_rows = allTasks.filter((row) => {
+        if (!_isPlainObject(row)) return false;
+        const fixed = _fieldD(row, ["ifFixedTask", "IfFixedTask"], false);
+        return fixed === true || fixed === 1 || fixed === "1";
+    });
+    task_rows.sort((a, b) => _int(_fieldD(a, ["ID", "Id", "id"], 0)) - _int(_fieldD(b, ["ID", "Id", "id"], 0)));
+    task_rows = task_rows.slice(0, 10);
+
+    const reward_rows = _rows("DailytaskRewardModel.json");
+    const exp_rows = _load_items("DailytaskExpRelation.json");
+    const exp_values = _isPlainObject(exp_rows)
+        ? Object.values(exp_rows)
+        : (Array.isArray(exp_rows) ? exp_rows : []);
+    const pLvInt = _int(player_lv);
+    let exp_row = {};
+    for (const row of exp_values) {
+        if (_isPlainObject(row) && _int(_fieldD(row, ["playerLV", "playerLv", "PlayerLV"], -1)) === pLvInt) {
+            exp_row = row;
+            break;
+        }
+    }
+    const base_exp = _int(exp_row.baseEXP);
+    const tasks = [];
+    let total_credit = 0;
+    for (const row of task_rows) {
+        const task_id = _int(_fieldD(row, ["ID", "Id", "id"], 0));
+        const loop_num = _int(_fieldD(row, ["loopNum", "LoopNum"], 1), 1);
+        const credit = _int(_fieldD(row, ["outputCredit", "OutputCredit"], 0));
+        const gold_factor = _int(_fieldD(row, ["goldFactor", "GoldFactor"], 1), 1);
+        const goldNum = gold_factor * Math.max(10, pLvInt) * 20;
+        const expNum = Math.max(20, Math.floor(base_exp / 3) + pLvInt * 5);
+        tasks.push({
+            Id: task_id,
+            Num: task_id === 1 ? loop_num : 0,
+            Status: 0,
+            CanDrawCredit: true,
+            Credit: credit,
+            NeedReachedNum: loop_num,
+            ResourceList: [
+                {
+                    ResourceTypeSub: 1112,
+                    Num: goldNum,
+                    Count: goldNum,
+                },
+                {
+                    ResourceTypeSub: 1101,
+                    Num: expNum,
+                    Count: expNum,
+                },
+            ],
+        });
+        total_credit += credit;
+    }
+
+    const chest_thresholds = [30, 80, 130, 170, 220];
+    const reward_info = [];
+    for (const need_credit of chest_thresholds) {
+        const chest = reward_rows[String(need_credit)] ?? {};
+        const resource = parse_resource_str(
+            _fieldD(chest, ["resourceList", "ResourceList"], "")
+        );
+        const resource_list = [];
+        for (const entries of Object.values(resource)) {
+            if (Array.isArray(entries)) {
+                resource_list.push(...structuredClone(entries));
+            }
+        }
+        const player_exp_factor = _int(
+            _fieldD(chest, ["playerEXPFactor", "PlayerEXPFactor"], 0)
+        );
+        const bonus_exp = player_exp_factor * base_exp;
+        if (bonus_exp) {
+            resource_list.push({
+                ResourceTypeSub: 1101,
+                Num: bonus_exp,
+                Count: bonus_exp,
+            });
+        }
+        reward_info.push({
+            NeedCredit: need_credit,
+            Id: need_credit,
+            Status: 0,
+            ResourceList: resource_list,
+        });
+    }
+
+    return {
+        Day: _int(day),
+        TotalCredit: 0,
+        TasksInfo: tasks,
+        RewardInfo: reward_info,
+    };
+}
+
+function _scaled_level_reward(player_lv, factor = 1.0) {
+    const level = Math.max(1, _int(player_lv));
+    const gold = Math.max(10000, Math.trunc(level * 3000 * factor));
+    const diamond = 30 + level * 2;
+    const hero_exp = level * 300;
+    const stones = Math.max(5, level);
+    const reward = {};
+    merge_reward_dict(reward, parse_resource_str(`1112,0,${gold}`));
+    merge_reward_dict(reward, parse_resource_str(`1111,0,${diamond}`));
+    merge_reward_dict(reward, parse_resource_str(`1117,0,${hero_exp}`));
+    merge_reward_dict(reward, parse_resource_str(`1605,16050001,${stones}`));
+    return reward;
+}
+
+export function get_online_reward_for_level(player_lv, step_num) {
+    return _scaled_level_reward(player_lv, Math.max(1.0, 1.0 + Math.max(0, _int(step_num)) * 0.1));
+}
+
+export function get_early_task_reward_for_level(player_lv, threshold) {
+    return _scaled_level_reward(player_lv, Math.max(1.0, 1.0 + Math.max(0, _int(threshold)) * 0.05));
+}
+
+export function reward_dict_to_flat_list(reward) {
+    const out = [];
+    for (const [kind, entries] of Object.entries(reward ?? {})) {
+        if (!Array.isArray(entries)) continue;
+        for (const item of entries) {
+            if (!_isPlainObject(item)) continue;
+            const num = _int(_fieldD(item, ["Num", "Count"], 1), 1);
+            if (kind === "PlayerAttr") {
+                out.push({ ResourceTypeSub: _int(item.ResourceTypeSub), ModelId: 0, Count: num });
+            } else if (kind === "Goods") {
+                const mid = _int(_fieldD(item, ["GoodsModelId", "ModelId"], 0));
+                const rts = _int(item.ResourceTypeSub, Math.floor(mid / 10000) || 1605);
+                out.push({ ResourceTypeSub: rts, ModelId: mid, GoodsModelId: mid, Count: num });
+            } else if (kind === "Hero") {
+                const mid = _int(_fieldD(item, ["HeroModelId", "ModelId"], 0));
+                out.push({ ResourceTypeSub: 1201, ModelId: mid, Count: num });
+            } else if (kind === "Equip") {
+                const mid = _int(_fieldD(item, ["EquipModelId", "ModelId"], 0));
+                out.push({ ResourceTypeSub: Math.floor(mid / 10000) || 1301, ModelId: mid, Count: num });
+            } else if (kind === "Treasure") {
+                const mid = _int(_fieldD(item, ["TreasureModelId", "ModelId"], 0));
+                out.push({ ResourceTypeSub: Math.floor(mid / 10000) || 1401, ModelId: mid, Count: num });
+            }
+        }
+    }
+    return out;
+}
+
+export const BOY_PROTAGONIST_MODEL_IDS = [12010001, 12010009, 12010007, 12010002, 12010003];
+export const GIRL_PROTAGONIST_MODEL_IDS = [12010004, 12010010, 12010008, 12010005, 12010006];
+export const ALL_PROTAGONIST_MODEL_IDS = new Set([
+    ...BOY_PROTAGONIST_MODEL_IDS,
+    ...GIRL_PROTAGONIST_MODEL_IDS,
+]);
+
+export function get_attrtree_rows() {
+    const out = {};
+    for (const [key, row] of Object.entries(_rows("AttrtreeModel.json"))) {
+        if (_isPlainObject(row)) {
+            out[_int(_fieldD(row, ["ID", "Id", "id"], key))] = row;
+        }
+    }
+    return out;
+}
+
+export function get_attrtree_row(star_id) {
+    return get_attrtree_rows()[_int(star_id)] ?? {};
+}
+
+export function get_attrtree_steps() {
+    const rows = get_attrtree_rows();
+    const keys = Object.keys(rows);
+    if (keys.length === 0) return [];
+    const maxKey = Math.max(...keys.map((k) => Number(k)));
+    const output = [];
+    for (let star_id = 0; star_id <= maxKey; star_id++) {
+        const row = rows[star_id] ?? {};
+        const pairs = _parse_attr_pairs(_fieldD(row, ["addAttrList"], ""))
+            .filter(([enumId]) => enumId > 0)
+            .map(([enumId, amount]) => [enumId, amount]);
+        output.push([
+            _int(_fieldD(row, ["needLV"], 0)),
+            _int(_fieldD(row, ["needStar"], 0)),
+            _int(_fieldD(row, ["needGold"], 0)),
+            pairs,
+        ]);
+    }
+    return output;
+}
+
+export function get_attrtree_xunyu_bonus(star_id) {
+    return _int(_fieldD(get_attrtree_row(star_id), ["xunyuAddNum"], 0));
+}
+
+export function get_attrtree_milestone_stop_ids() {
+    const hero_rows = _rows("AttrtreeHeromodelRelation.json");
+    const slot_rows = _rows("AttrtreeSlotRelation.json");
+    const values = new Set();
+    for (const row of Object.values(hero_rows)) {
+        if (_isPlainObject(row) && _int(row.attrTreeID) > 0) {
+            values.add(_int(row.attrTreeID));
+        }
+    }
+    for (const row of Object.values(slot_rows)) {
+        if (!_isPlainObject(row)) continue;
+        const rowId = _int(_fieldD(row, ["ID", "Id", "id"], 0));
+        const needId = _int(row.needAttrTreeID);
+        if (rowId >= 11 && rowId <= 16 && needId > 0) {
+            values.add(needId);
+        }
+    }
+    return values;
+}
+
+export function resolve_protagonist_model_id(star_id, gender, current_model_id = 0) {
+    const rows = _rows("AttrtreeHeromodelRelation.json");
+    const maxStar = Math.max(0, _int(star_id));
+    const eligible = Object.values(rows).filter(
+        (row) => _isPlainObject(row) && _int(row.attrTreeID) <= maxStar
+    );
+    if (eligible.length === 0) return 0;
+    let bestRow = eligible[0];
+    let bestTreeId = _int(bestRow.attrTreeID);
+    for (let i = 1; i < eligible.length; i++) {
+        const tid = _int(eligible[i].attrTreeID);
+        if (tid > bestTreeId) {
+            bestTreeId = tid;
+            bestRow = eligible[i];
+        }
+    }
+    const currModelId = _int(current_model_id || 0);
+    let field;
+    if (BOY_PROTAGONIST_MODEL_IDS.includes(currModelId)) {
+        field = "boyHeroModelID";
+    } else if (GIRL_PROTAGONIST_MODEL_IDS.includes(currModelId)) {
+        field = "girlHeroModelID";
+    } else {
+        field = _int(gender || 0) === 0 ? "boyHeroModelID" : "girlHeroModelID";
+    }
+    return _int(bestRow[field]);
+}
+
+export function sync_protagonist_for_star_id(conn, player_id, star_id, hero_models = null) {
+    const resolvedHeroModels = (hero_models && (hero_models instanceof Map ? hero_models.size > 0 : Object.keys(hero_models).length > 0))
+        ? hero_models
+        : _rows("HeroModel.json");
+    const player = conn.execute(
+        "SELECT lv, gender, head_image_id FROM players WHERE player_id = ?",
+        [player_id]
+    ).fetchone();
+    if (!player) {
+        return [false, 0];
+    }
+
+    const player_lv = _int(player.lv !== undefined ? player.lv : player[0], 1);
+    const gender = _int(player.gender !== undefined ? player.gender : player[1], 0);
+    let head_image_id = _int(player.head_image_id !== undefined ? player.head_image_id : player[2], 0);
+
+    const heroes = conn.execute(
+        "SELECT id, hero_model_id, lv, step, hp, ap, def, skills_json "
+        + "FROM player_heroes WHERE player_id = ?",
+        [player_id]
+    ).fetchall();
+    let changed = false;
+    let latest_target_hmid = 0;
+
+    for (const raw of heroes) {
+        const h = {
+            id: raw.id !== undefined ? raw.id : raw[0],
+            hero_model_id: raw.hero_model_id !== undefined ? raw.hero_model_id : raw[1],
+            lv: raw.lv !== undefined ? raw.lv : raw[2],
+            step: raw.step !== undefined ? raw.step : raw[3],
+            hp: raw.hp !== undefined ? raw.hp : raw[4],
+            ap: raw.ap !== undefined ? raw.ap : raw[5],
+            def: raw.def !== undefined ? raw.def : raw[6],
+            skills_json: raw.skills_json !== undefined ? raw.skills_json : raw[7],
+        };
+        const old_hmid = _int(h.hero_model_id, 0);
+        const hm = _getModel(resolvedHeroModels, old_hmid);
+        const is_protagonist = (
+            ALL_PROTAGONIST_MODEL_IDS.has(old_hmid)
+            || _int(_fieldD(hm, ["specialType", "SpecialType"], 0)) === 255
+        );
+        if (!is_protagonist) continue;
+
+        const target_hmid = resolve_protagonist_model_id(star_id, gender, old_hmid);
+        if (target_hmid <= 0) continue;
+        latest_target_hmid = target_hmid;
+
+        const level = Math.max(player_lv, _int(h.lv, 1));
+        const step = _int(h.step, 0);
+        const [hp, ap, df] = compute_hero_base_stats(
+            target_hmid, level, step, resolvedHeroModels
+        );
+        const old_level = _int(h.lv, 1);
+        if (
+            old_hmid === target_hmid
+            && old_level === level
+            && hp === _int(h.hp, 0)
+            && ap === _int(h.ap, 0)
+            && df === _int(h.def, 0)
+            && (!ALL_PROTAGONIST_MODEL_IDS.has(head_image_id) || head_image_id === target_hmid)
+        ) {
+            continue;
+        }
+
+        const skills_json = h.skills_json;
+        let updated_skills = skills_json;
+        if (skills_json) {
+            let skills = null;
+            try {
+                skills = JSON.parse(skills_json);
+            } catch {
+                skills = null;
+            }
+            if (
+                Array.isArray(skills)
+                && skills.length > 0
+                && _isPlainObject(skills[0])
+                && _int(_fieldD(skills[0], ["id"], -1), -1) === old_hmid * 10 + 1
+            ) {
+                skills[0].id = target_hmid * 10 + 1;
+                updated_skills = JSON.stringify(skills);
+            }
+        }
+
+        conn.execute(
+            "UPDATE player_heroes SET hero_model_id = ?, lv = ?, hp = ?, ap = ?, "
+            + "def = ?, skills_json = ? WHERE player_id = ? AND id = ?",
+            [
+                target_hmid, level, hp, ap, df, updated_skills,
+                player_id, h.id,
+            ]
+        );
+        conn.execute(
+            "UPDATE player_slots SET hero_model_id = ? "
+            + "WHERE player_id = ? AND hero_id = ?",
+            [target_hmid, player_id, h.id]
+        );
+        if (head_image_id <= 0 || ALL_PROTAGONIST_MODEL_IDS.has(head_image_id)) {
+            conn.execute(
+                "UPDATE players SET head_image_id = ? WHERE player_id = ?",
+                [target_hmid, player_id]
+            );
+            head_image_id = target_hmid;
+        }
+        changed = true;
+    }
+    return [changed, latest_target_hmid];
+}

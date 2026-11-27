@@ -1,0 +1,2614 @@
+--[[
+文件名：BagScene
+描述： 背包界面
+创建人：杨科
+创建时间：2014.09.02
+-- ]]
+
+local Ctrl = require("Common.Ctrl")
+local BattleDataCache = require("Adventure.BattleDataCache")
+local EquipmentCommon = require("Equipment.EquipmentCommon")
+
+require("Config.BagModel")
+require("Config.HeroModel")
+require("Config.GoodsModel")
+require("Config.GemModel")
+require("Config.TreasureModel")
+require("Data.EnumType")
+
+local NetworkResData = NetworkResData
+local localTableSort = table.sort
+local CardShowAttr = CardShowAttr
+local ipairs = ipairs
+
+local BagScene = class("BagScene", function()
+return ui.newScene("BagScene")
+end)
+
+-- TabCtrl标签tag
+BagSceneTab = {
+eProps      = 1, -- 道具
+eEquipment  = 2, -- 装备
+eHero       = 3, -- 人物
+eHeroDebris = 4, -- 人物碎片
+eGem  = 5, -- 妖灵
+eWarfareSpirit = 6, -- 战灵
+eWarfareArms = 7 , --战纹
+}
+local BagSceneTab = BagSceneTab
+
+local BagTabInfo = {
+[BagSceneTab.eProps]     = require("Bag.BagExProps"),
+[BagSceneTab.eEquipment] = require("Bag.BagExEquipTreasure"),
+[BagSceneTab.eHero]      = require("Bag.BagExHero"),
+[BagSceneTab.eHeroDebris]= require("Bag.BagExHeroDebris"),
+--    [BagSceneTab.eWarfareSpirit]        = require("Bag.BagExWarfareSpirit"),
+--    [BagSceneTab.eWarfareArms] = require("Bag.BagExWarfareArms"),
+}
+
+-- 右边操作按钮标识
+local OptionBtnTag = {
+eSell          = 1,     -- 出售
+eLvUp          = 2,     -- 强化
+eExtra         = 3,     -- 进阶
+eUse           = 4,     -- 使用
+eFuse          = 5,     -- 合成
+eDetails       = 6,     -- 查看详情
+eStepUp        = 7,     -- 精炼   (宝物时有)
+eLeadUp        = 8,     -- 主角装备升品
+eNewWraithLvUp = 9,     -- 妖灵升级
+eHeroLvUp      = 10,    -- 人物升级
+eHeroBreakup   = 11,    -- 人物突破
+}
+
+local cntOfRow  = 4     -- 行
+local cntOfCol  = 4     -- 列
+
+-- 属性显示的红色
+local colorRedWine = "{8A0604}"
+
+--[[
+-- [params]:
+--  {
+--      [selectedTab]           默认选中页
+--      [closeCallBack]         关闭按钮回调
+--  }
+--]]
+function BagScene:ctor(params)
+    -- params check
+    params = params or {}
+    params.selectedTab = params.selectedTab or BagSceneTab.eProps
+    params.closeCallBack = params.closeCallBack or function()
+    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+end
+self.mParams = params
+
+self.mTabCtrlNewSprite = {}
+
+self.mGoodsData = {}
+
+-- 判断宝石功能是否开启
+if NetworkResData:modulePlayerIsOpen(ModuleSub.eGem) then
+    BagTabInfo[BagSceneTab.eGem] = BagTabInfo[BagSceneTab.eGem] or require("Bag.BagExGem")
+    BagSceneTab.eGem = 5
+end
+
+self.mBagData = NetworkResData:getAllBagInfo()
+localTableSort(self.mBagData, function(a, b)
+return a["BagModelId"] < b["BagModelId"]
+end)
+
+-- UI
+self:createUI(params)
+end
+
+function BagScene:onEnterTransitionFinish()
+    if not self.mOnEnterTransitionFinished then
+        self.mOnEnterTransitionFinished = true
+
+        self:loadData(BagSceneTab.eHeroDebris)
+
+        self:refreshView()
+
+        self:runAction(cc.Sequence:create(
+        cc.DelayTime:create(0.05),
+        cc.CallFunc:create(function()
+        -- 选中第一页第一个
+        self:setSelectedCursel(self.mCurrTab, 1, 1)
+    end)
+    ))
+end
+end
+
+function BagScene:loadData(tag)
+    self.mGoodsData = self.mGoodsData or {}
+
+    local config = {
+    [BagSceneTab.eProps]      = self.loadPropsData,
+    [BagSceneTab.eEquipment]  = self.loadEquipmentData,
+    [BagSceneTab.eHero]       = self.loadHeroData,
+    [BagSceneTab.eHeroDebris] = self.loadHeroDebrisData,
+    [BagSceneTab.eGem]        = self.loadGemData,
+    [BagSceneTab.eWarfareSpirit]        = self.loadeWarfareSpiritData,
+    [BagSceneTab.eWarfareArms] = self.loadWarfareArms
+    }
+
+    if tag then
+        self.mGoodsData[tag] = (config[tag] and config[tag](self))
+    else
+    for k in pairs(self.mGoodsData) do
+        self.mGoodsData[k] = (config[k] and config[k](self))
+    end
+end
+end
+
+-- 加载妖灵数据
+function BagScene:loadGemData()
+    -- 未上阵宝石
+    local gemData = clone( NetworkResData:getGemList({unbattle = true,}) )
+
+    -- 排序宝石
+    require("Config.GemModel")
+    localTableSort(gemData, function(a, b)
+    local model1 =  GemModel.items[a.ModelId]
+    local model2 =  GemModel.items[b.ModelId]
+
+    if not model1 or not model1 then
+        return false
+    end
+
+    if model1.wraithType ~= model2.wraithType then
+        return model1.wraithType < model2.wraithType
+    end
+
+    if model1.quality ~= model2.quality then
+        return model1.quality > model2.quality
+    end
+
+    return a.Lv > b.Lv
+end)
+
+return gemData
+end
+
+-- 加载装备页数据
+function BagScene:loadEquipmentData()
+    local equipmentData = NetworkResData:getUnequipList(true)
+    local treasureData = NetworkResData:getUnequipTreasureList(true)
+    for _, v in ipairs(treasureData) do
+        table.insert(equipmentData, v)
+    end
+
+    -- 排序装备页
+    require("Config.EquipModel")
+    local function sortEquip(a, b)
+    local isNew1 = NetworkResData:equipInNewEquipIdList(a.Id)
+    local isNew2 = NetworkResData:equipInNewEquipIdList(b.Id)
+
+    if isNew1 ~= isNew2 then
+        return isNew1
+    end
+
+    local equip1 = EquipModel.items[a.EquipModelId]
+    local equip2 = EquipModel.items[b.EquipModelId]
+
+    if not equip1 or not equip2 then
+        return false
+    end
+
+    if (equip1.quality == equip2.quality) then
+        if a.Lv == b.Lv then
+            if a.EquipModelId ~= b.EquipModelId then
+                return a.EquipModelId < b.EquipModelId
+            else
+            return (a.Step ~= nil and b.Step ~= nil) and (a.Step > b.Step)
+        end
+    end
+    return a.Lv > b.Lv
+else
+return equip1.quality > equip2.quality
+end
+end
+-- 排序宝物
+require("Common.ConfigFunc")
+local function sortTreasure(a, b)
+local isNew1 = NetworkResData:treasureInNewEquipIdList(a.Id)
+local isNew2 = NetworkResData:treasureInNewEquipIdList(b.Id)
+
+if isNew1 ~= isNew2 then
+    return isNew1
+end
+
+local quality1 = ConfigFunc:getTreasureQuality(a.TreasureModelId)
+local quality2 = ConfigFunc:getTreasureQuality(b.TreasureModelId)
+
+if quality1 == quality1 then
+    if a.Lv == b.Lv then
+        return a.TreasureModelId < b.TreasureModelId
+    end
+    return a.Lv > b.Lv
+else
+return quality1 > quality2
+end
+end
+-- 已上阵 > 资质 > 等级
+localTableSort(equipmentData, function(a, b)
+if a.EquipModelId and b.EquipModelId then
+    return sortEquip(a, b)          -- 都是装备则对比排序
+elseif a.TreasureModelId and b.TreasureModelId then
+return sortTreasure(a, b)       -- 都是宝物则对比排序
+else
+return a.EquipModelId ~= nil    -- 装备排在宝物前面
+end
+end)
+
+return equipmentData
+end
+
+-- 加载道具数据
+function BagScene:loadPropsData()
+
+    local goodsData = {}
+    --道具表里面派出战纹
+    for i,v in pairs(clone(NetworkResData:getGoodsList(false)["Props"])) do
+        if math.floor(v.GoodsModelId / 10000) ~= ResourcetypeSub.eWarfareArms then
+            table.insert(goodsData, v)
+        end
+    end
+
+    -- 排序道具
+    -- typeID > modelID
+    -- 箱包类
+    local boxType = {
+    [ResourcetypeSub.eBoxFixed] = 1601,     -- "固定箱包类"
+    [ResourcetypeSub.eBoxOdds]  = 1602,     -- "概率箱包类"
+    [ResourcetypeSub.eBoxChoice]= 1606,     -- "可选择礼包"
+    }
+    -- 特殊处理的道具,放在箱包类后面其他物品之前
+    local specialGoods = {
+    [16030006] = 1,     -- 体力丸
+    [16030007] = 2,     -- 小体力丸
+    [16030008] = 3,     -- 耐力丸
+    [16030009] = 4,     -- 小耐力丸
+    }
+    -- 特殊类型,反正特殊道具之后其他物品之前
+    local specialType = {
+    [ResourcetypeSub.ePropsDebris] = 1607,  -- "道具碎片"
+    }
+
+    -- 排序同等优先级的道具
+    local function sortSameLevel(a, b)
+    if a.typeID == b.typeID then
+        return a.ID > b.ID
+    else
+    return a.typeID > b.typeID
+end
+end
+
+localTableSort(goodsData, function(a, b)
+local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
+local isNew2 = NetworkResData:goodsInNewGoodsIdList(b.Id)
+
+if isNew1 ~= isNew2 then
+    return isNew1
+end
+
+local good1 = GoodsModel.items[a.GoodsModelId]
+local good2 = GoodsModel.items[b.GoodsModelId]
+
+if ResourceSubIsCharge(math.floor(a.GoodsModelId / 10000)) then
+    good1 = GoodsDjqModel.items[a.GoodsModelId]
+end
+
+if ResourceSubIsCharge(math.floor(b.GoodsModelId / 10000)) then
+    good2 = GoodsDjqModel.items[b.GoodsModelId]
+end
+
+if not good1 or not good2 then
+    return false
+end
+
+if good1.orderNum ~= good2.orderNum then
+    return good1.orderNum < good2.orderNum
+end
+
+local special1 = specialGoods[a.GoodsModelId]
+local special2 = specialGoods[b.GoodsModelId]
+
+if boxType[good1.typeID] ~= boxType[good2.typeID] then
+    if boxType[good1.typeID] and boxType[good2.typeID] then
+        -- 都为特殊类型
+        return sortSameLevel(good1, good2)
+    else
+    -- 其中一个为特殊类型
+    return boxType[good1.typeID] ~= nil
+end
+elseif special1 ~= special2 then  -- 存在特殊处理的道具
+if special1 and special2 then
+    -- 都为特殊
+    return sortSameLevel(good1, good2)
+else
+-- 其中一个为特殊
+return special1 ~= nil
+end
+elseif specialType[good1.typeID] ~= specialType[good2.typeID] then
+if specialType[good1.typeID] and specialType[good2.typeID] then
+    -- 都为特殊
+    return sortSameLevel(good1, good2)
+else
+-- 其中一个为特殊
+return specialType[good1.typeID] ~= nil
+end
+else
+return sortSameLevel(good1, good2)
+end
+end)
+
+return goodsData
+end
+
+-- 加载人物数据
+function BagScene:loadHeroData()
+    local heroData = NetworkResData:getHeroList(false)
+    local unbattleHeroList = {}
+    for _, v in ipairs(heroData) do
+        local inFormation, inPartner = NetworkResData:heroInFormation(v.Id)
+        -- 未上阵或者小伙伴需要显示
+        if (not inFormation) or (inFormation and inPartner) then
+            table.insert(unbattleHeroList, v)
+        end
+    end
+
+    local heroModelItems = HeroModel.items
+    -- 按资质和等级排序
+    table.sort(unbattleHeroList, function(h1, h2)
+    -- 是否新获得
+    local isNew1 = NetworkResData:heroInNewHeroIdList(h1.Id)
+    local isNew2 = NetworkResData:heroInNewHeroIdList(h2.Id)
+
+    if isNew1 ~= isNew2 then
+        return isNew1
+    end
+
+    -- 是否小伙伴
+    local _, inPartner1 = NetworkResData:heroInFormation(h1.Id)
+    local _, inPartner2 = NetworkResData:heroInFormation(h2.Id)
+
+    if inPartner1 ~= inPartner2 then
+        return inPartner1
+    end
+
+    local model1 = heroModelItems[h1.HeroModelId]
+    local model2 = heroModelItems[h2.HeroModelId]
+    if model1.quality == model2.quality then
+        return h1.Lv > h2.Lv
+    else
+    return model1.quality > model2.quality
+end
+end)
+
+return unbattleHeroList
+end
+
+-- 加载人物碎片数据
+function BagScene:loadHeroDebrisData()
+    local goodsData = NetworkResData:getGoodsList()
+    local heroDebrisData = clone(goodsData["HeroDebris"])
+    localTableSort(heroDebrisData, function(a, b)
+    -- 是否新获得
+    local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
+    local isNew2 = NetworkResData:goodsInNewGoodsIdList(b.Id)
+
+    if isNew1 ~= isNew2 then
+        return isNew1
+    end
+
+    -- 是否可合成
+    local isCanFuse1 = self:isDebrisCanFuse(a)
+    local isCanFuse2 = self:isDebrisCanFuse(b)
+    if isCanFuse1 ~= isCanFuse2 then
+        print(isCanFuse1)
+        return isCanFuse1
+    end
+
+    local model1 = GoodsModel.items[a.GoodsModelId]
+    local model2 = GoodsModel.items[b.GoodsModelId]
+
+    if model1.quality ~= model2.quality then
+        return model1.quality > model2.quality
+    elseif a.Num ~= b.Num then
+    return a.Num > b.Num
+else
+return a.GoodsModelId > b.GoodsModelId
+end
+end)
+
+return heroDebrisData
+end
+
+-- 加载战灵数据
+function BagScene:loadeWarfareSpiritData()
+    --获取所有战灵
+    local WarfareSpirit = NetworkResData:getWarfarespiritInfo(true)
+
+    local unBattleWarfareSprite = {}
+    for i, v in pairs(WarfareSpirit) do
+        if not NetworkResData:getWarfarespiritSlot(v.Id) then
+            table.insert(unBattleWarfareSprite, v)
+        end
+    end
+
+    local Warfarespirit_items = WarfarespiritModel.items
+    localTableSort(WarfareSpirit, function(a, b)
+    local model1 =  Warfarespirit_items[a.ModelId]
+    local model2 =  Warfarespirit_items[b.ModelId]
+
+    if not model1 or not model1 then
+        return false
+    end
+
+    if model1.typeID ~= model2.typeID then
+        return model1.typeID < model2.typeID
+    end
+
+    if model1.colorLV ~= model2.colorLV then
+        return model1.colorLV > model2.colorLV
+    end
+
+    if a.Lv ~= b.Lv then
+        return a.Lv > b.Lv
+    end
+
+    return model1.ID > model2.ID
+end)
+return unBattleWarfareSprite
+end
+-- 加载战纹数据
+function BagScene:loadWarfareArms()
+    local goodsData = {}
+    --道具表里面派出战纹
+    for i,v in pairs(clone(NetworkResData:getGoodsList(false)["Props"])) do
+        if math.floor(v.GoodsModelId / 10000) == ResourcetypeSub.eWarfareArms then
+            table.insert(goodsData, v)
+        end
+    end
+    localTableSort(goodsData, function(a, b)
+    return a.GoodsModelId < b.GoodsModelId
+end)
+
+return goodsData
+end
+
+function BagScene:createUI(params)
+    self.mBgLayer = require("Common.CommonBgLayer").new({
+    title           = "bb_1.png",
+    bgSprite        = "c_25.jpg",
+    closeBtnImage   = "c_15.png",
+    showPlayerAttrs = { ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, },
+    useBgAsParent   = true,
+    returnAction    = function()
+    NetworkResData:clearGoodsId()
+    NetworkResData:clearEquipId()
+    NetworkResData:clearTreasureId()
+
+    params.closeCallBack()
+end,
+})
+self.mBgLayer:setPosition(0, 0)
+self:addChild(self.mBgLayer)
+
+-- 背景图
+self.mBgSprite = self.mBgLayer.mBgSprite
+-- 背景图大小
+local bgSize = self.mBgLayer.mBgSize
+
+local bgImageInfo = {
+{
+img = "c_85.jpg",
+anchorPoint = cc.p(0.5, 0),
+position = cc.p(bgSize.width / 2, 20),
+},
+{
+img = "bb_2.png",
+anchorPoint = cc.p(1, 0),
+position = cc.p(bgSize.width - 38, 29),
+},
+}
+for _, v in ipairs(bgImageInfo) do
+    local bg = cc.Sprite:create(v.img)
+    bg:setAnchorPoint(v.anchorPoint or cc.p(0.5, 0.5))
+    bg:setPosition(v.position)
+    self.mBgSprite:addChild(bg)
+end
+
+-- "扩充"
+self.mBtnExpandBag = ui.newButton{
+normalImage  = "c_8.png",
+text         = TR("扩充"),
+position     = cc.p(830, 545),
+clickAction  = handler(self, self.onBtnExpandBagClicked)
+}
+self.mBgSprite:addChild(self.mBtnExpandBag)
+
+-- "背包数量 n/m"
+self.mBagCapacityLabel = ui.newLabel{
+text        = "",
+color       = ColorList.ccBlack,
+size        = 20,
+x           = 890,
+y           = 545,
+}
+self.mBagCapacityLabel:setAnchorPoint(cc.p(0, 0.5))
+self.mBgSprite:addChild(self.mBagCapacityLabel)
+
+-- 右边物品信息展示
+self.mGoodsInfoViewSize = cc.size(650, 416)
+self.mGoodsInfoList = self:createGoodsInfoList(self.mGoodsInfoViewSize)
+self.mGoodsInfoViewSize.width = 600
+self.mGoodsInfoList:setAnchorPoint(cc.p(1, 0))
+self.mGoodsInfoList:setPosition(bgSize.width - 40, 90)
+self.mBgSprite:addChild(self.mGoodsInfoList, 1)
+
+-- 创建底部物品操作按钮
+self:createOptionButtons()
+
+-- 物品列表
+self.mCurrTab = params.selectedTab
+
+self.mTabCtrl = self:createTabView(cc.size(460, 500))
+self.mTabCtrl:setPosition(32, 15)
+self.mBgSprite:addChild(self.mTabCtrl)
+
+-- 分割线
+local tmpSprite = cc.Sprite:create("c_19.png")
+tmpSprite:setAnchorPoint(cc.p(0, 0.5))
+tmpSprite:setPosition(10, 514)
+tmpSprite:setScaleX(1.5)
+self.mBgSprite:addChild(tmpSprite, 1)
+end
+
+-- 创建ListView显示物品信息
+function BagScene:createGoodsInfoList(size)
+    local list = ccui.ListView:create()
+    list:setBounceEnabled(true)
+    list:setContentSize(size)
+
+    return list
+end
+
+-- 创建操作按钮
+function BagScene:createOptionButtons()
+    self.mOptionButtons = {}
+
+    local btnInfo = {
+    [OptionBtnTag.eSell] = {
+    text = TR("出售"),
+    clickAction = handler(self, self.onBtnSellClicked),
+    },
+    [OptionBtnTag.eLvUp] = {
+    text = TR("强化"),
+    clickAction = handler(self, self.onBtnLvUpClicked),
+    },
+    [OptionBtnTag.eExtra] = {
+    text = TR("进阶"),
+    clickAction = handler(self, self.onBtnExtraClicked),
+    },
+    [OptionBtnTag.eUse] = {
+    text = TR("使用"),
+    clickAction = handler(self, self.onBtnUseGoodsClicked)
+    },
+    [OptionBtnTag.eFuse] = {
+    text = TR("合成"),
+    clickAction = handler(self, self.onBtnFuseClicked)
+    },
+    [OptionBtnTag.eDetails] = {
+    text = TR("查看详情"),
+    clickAction = handler(self, self.onBtnDetailsClicked)
+    },
+    [OptionBtnTag.eStepUp] = {
+    text = TR("进阶"),
+    clickAction = handler(self, self.onBtnStepUpBtnClicked)
+    },
+    [OptionBtnTag.eLeadUp] = {
+    text = TR("升品"),
+    clickAction = handler(self, self.onBtnLeadUpClicked),
+    },
+    [OptionBtnTag.eNewWraithLvUp] = {
+    text = TR("升级"),
+    clickAction = handler(self, self.onBtnLvUpClicked),
+    },
+    [OptionBtnTag.eHeroLvUp] = {
+    text = TR("升级"),
+    clickAction = handler(self, self.onBtnLvUpClicked),
+    },
+    [OptionBtnTag.eHeroBreakup] = {
+    text = TR("突破"),
+    clickAction = handler(self, self.onBtnExtraClicked),
+    },
+    }
+
+    for i, v in ipairs(btnInfo) do
+        v.normalImage   = "c_7.png"
+        v.textColor     = ColorList.ccWhite
+        v.outlineColor  = ColorList.ccOutline
+        -- v.fontSize      = 32
+        self.mOptionButtons[i] = ui.newButton(v)
+        self.mOptionButtons[i]:setVisible(false)
+        self.mBgSprite:addChild(self.mOptionButtons[i])
+    end
+end
+
+-- 创建背包标签页
+function BagScene:createTabView(viewSize)
+    local function tabCellHandler(parent, idx)
+    if not self.mGoodsData[idx] then
+        self:loadData(idx)
+    end
+
+    self.mCurTab = idx
+    local pageSize = cc.size(viewSize.width, viewSize.height - 30)
+
+    -- 保存pageView信息
+    self.mPageView = {
+    view = nil,
+    size = nil,
+    pageContext = {}
+    }
+    local pageView = require("Common.PageView").new{
+    pageSize = pageSize,
+    pageCount = self:calcPageCnt(idx),
+    numberHandler = function()
+    return self:calcPageCnt(idx)
+end,
+cellHandler = function(parent, pageIdx)
+self.mPageView.size = cc.size(viewSize.width, viewSize.height - 40)
+
+-- 创建page页内容(16个格子)
+local pageContext = self:createPageContext(self.mPageView.size, idx, pageIdx)
+parent:addChild(pageContext)
+
+self.mPageView.pageContext[pageIdx] = pageContext
+end,
+changedHandler = function(to, from)
+self.mPageView.curPage = to
+
+if self.mCurTab == BagSceneTab.eProps then               -- 道具页
+    if NetworkResData:newGoodsIdListIsEmpty() then
+        return
+    end
+elseif self.mCurTab == BagSceneTab.eEquipment then       -- 装备页
+if NetworkResData:newEquipIdListIsEmpty() and NetworkResData:newTreasureIdListIsEmpty() then
+    return
+end
+elseif self.mCurTab == BagSceneTab.eHero then
+if NetworkResData:newHeroIdListIsEmpty() then
+    return
+end
+else-- 装备碎片
+return
+end
+
+local cardItems = self.mPageView.pageContext[to]
+if cardItems ~= nil then
+    for i = 1, cntOfRow * cntOfCol do
+        local card = cardItems:getCardItem(i)
+        if card and card.data then
+            local data = card.data
+            if data.GoodsModelId then
+                NetworkResData:clearGoodsId(data.Id)
+            elseif data.EquipModelId then
+            NetworkResData:clearEquipId(data.Id)
+        elseif data.TreasureModelId then
+        NetworkResData:clearTreasureId(data.Id)
+    elseif data.HeroModelId then
+    NetworkResData:clearNewHeroId(data.Id)
+end
+end
+end
+self:refreshNewTagOnTabCtrl()
+end
+end,
+}
+pageView:setAnchorPoint(cc.p(0, 0))
+pageView:setPosition(-5, 10)
+parent:addChild(pageView)
+
+self.mPageView.view = pageView
+
+self:setSelectedCursel(idx, 1, 1)
+end
+
+-- 切换标签后切换背包容量显示
+local function tabChangedHandler(toIdx, fromIdx)
+local bagModelID = self:getBagModelID(toIdx)
+if bagModelID then
+    self.mBtnExpandBag:setVisible(true)
+    self.mBagCapacityLabel:setVisible(true)
+    self:setBagCapacity(#self.mGoodsData[toIdx], self.mBagData[bagModelID].Size)
+else
+self.mBtnExpandBag:setVisible(false)
+self.mBagCapacityLabel:setVisible(false)
+end
+end
+
+local tabInfo = {}
+for i, v in ipairs(BagTabInfo) do
+    tabInfo[i] = {tag = i, text = v.name}
+end
+
+local tabCtrl = require("Common.TabView").new({
+selectedImage  = "c_9.png",
+normalImage    = "c_10.png",
+cellSize       = viewSize,
+tabMargin      = 0,
+tabAlign       = 4,            -- 按钮左对齐
+default        = self.mCurrTab,-- 默认选中页
+--itemScaleY = 0.9,
+--itemScaleX = 0.8,
+cellHandler    = tabCellHandler,
+changedHandler = tabChangedHandler,
+tabList        = tabInfo,
+checkChangePageHandler = function(tag)
+if tag == BagSceneTab.eGem then
+    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eGem)
+
+    if not isOpen then
+        return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+    end
+    return isOpen
+end
+return true
+end,
+})
+
+return tabCtrl
+end
+
+-- 获取道具/装备/碎片总数量
+function BagScene:getGoodsTotalCnt(tabTag)
+    local totalCnt = 0
+    local bagModelID = self:getBagModelID(tabTag)
+    if bagModelID then
+        totalCnt = math.max(self.mBagData[bagModelID].Size, #self.mGoodsData[tabTag])
+    else
+    totalCnt = #self.mGoodsData[tabTag]
+    if totalCnt < 16 then
+        totalCnt = 16
+    end
+end
+return totalCnt
+end
+
+-- 计算页数
+function BagScene:calcPageCnt(tabTag)
+    return math.ceil(self:getGoodsTotalCnt(tabTag) / (cntOfCol * cntOfRow))
+end
+
+-- 计算当前页格子数量
+function BagScene:calcNumOfNodeInPage(tabTag, pageIdx)
+    local totalCnt = self:getGoodsTotalCnt(tabTag)
+
+    local maxCnt = (cntOfCol * cntOfRow)            -- 单页最大数量
+    local cnt = totalCnt - (pageIdx - 1) * maxCnt   -- 总数减去(前面页数*单页数量)得到剩余数量
+    if cnt < 0 or pageIdx < 1 then
+        return 0
+    end
+    return cnt > maxCnt and maxCnt or cnt   -- 剩余数量大于maxCnt时返回maxCnt
+end
+
+-- 获取tab页对应的背包ID
+function BagScene:getBagModelID(tabTag)
+    return BagTabInfo[tabTag].bagType
+end
+
+-- 创建page内容
+function BagScene:createPageContext(size, tabTag, pageIdx)
+    local pageNode = ccui.Widget:create()
+    pageNode:setAnchorPoint(cc.p(0, 0))
+    pageNode:setContentSize(size)
+
+    self:do_createPageContext(pageNode, size, tabTag, pageIdx)
+
+    return pageNode
+end
+
+-- 创建page内容
+function BagScene:do_createPageContext(pageNode, size, tabTag, pageIdx)
+    local cardSize = cc.size(90, 90)
+
+    -- 横向间隔
+    local xSpace = (size.width - cardSize.width * cntOfCol) / (cntOfCol + 1)
+    local xPos = xSpace + cardSize.width/2 - 5
+    -- 纵向间隔
+    local ySpace = (size.height - cardSize.height * cntOfRow) / (cntOfRow + 1)
+    local yPos = size.height - ySpace - cardSize.height/2
+
+    -- 计算位置
+    function pageNode:getItemPos(index)
+        local idxFromZero = index - 1
+        return cc.p(xPos + (xSpace + cardSize.width) * (idxFromZero % cntOfCol),
+        yPos - (xSpace + cardSize.height) * math.floor(idxFromZero/ cntOfRow))
+    end
+
+    -- 保存cardnode
+    local cardNodes = {}
+
+    local baseIdx = (pageIdx - 1) * cntOfCol * cntOfRow
+    local numOfNodeInThisPage = self:calcNumOfNodeInPage(tabTag, pageIdx)
+    for i = 1, numOfNodeInThisPage do
+        local node = self:createGoodsItem(tabTag, self.mGoodsData[tabTag][baseIdx + i], function(card)
+        -- 每个格子点击回调函数
+        if not tolua.isnull(card.mIsNewSprite) then
+            -- 移除new标识
+            card.mIsNewSprite:removeFromParent(true)
+            card.mIsNewSprite = nil
+
+            -- 刷新TabCtrl上的new标识
+            self:refreshNewTagOnTabCtrl()
+        end
+        self:setSelectedCursel(tabTag, pageIdx, i) -- 显示选中高亮光标
+    end)
+    node:setPosition(pageNode:getItemPos(i))
+    pageNode:addChild(node)
+
+    -- 记录数据
+    node.data = self.mGoodsData[tabTag][baseIdx + i]
+    cardNodes[i] = node
+end
+
+-- 获取cardNode
+function pageNode:getCardItem(index)
+    return cardNodes[index]
+end
+end
+
+-- 创建物品节点
+function BagScene:createGoodsItem(tabTag, data, onClickCallback, showAttr)
+    local card = require("Common.CardNode").new({
+    isBigCard = false,
+    isTouchEnabled = onClickCallback ~= nil,
+    onClickCallback = onClickCallback,
+    })
+
+    local isNew = false -- 是否新获得的物品
+    if data then
+        if BagTabInfo[tabTag].createItemFunc then
+            local setCardData, defaultShowAttr, isNewTag, isPartner = BagTabInfo[tabTag].createItemFunc(self, data)
+            card[setCardData](card, data, show or defaultShowAttr)
+            isNew = isNewTag
+
+            -- 是否需要创建new标识
+            if isNew then
+                card.mIsNewSprite = ui.createNewSprite{ pos = cc.p(15, 80), }
+                card:addChild(card.mIsNewSprite, 1)
+            end
+
+            -- 是否需要小伙伴标识
+            if isPartner then
+                local partnerTag = ui.newSprite("c_194.png")
+                partnerTag:setPosition(70, 80)
+                card:addChild(partnerTag, 1)
+            end
+        end
+    else
+    -- 创建空格子
+    card:setEmpty({}, "c_92.png")
+end
+
+card:setAnchorPoint(cc.p(0.5, 0.5))
+return card
+end
+
+-- 展示物品信息
+function BagScene:showGoodsInfo(tabTag, data)
+    if self.mSelectedGoodData == data then
+        return
+    end
+    self.mGoodsInfoList:removeAllChildren(true)
+    self.mGoodsInfoList:forceDoLayout()
+    self.mSelectedGoodData = data
+
+    if data then
+        if BagTabInfo[tabTag].createInfoFunc then
+            local nodes = BagTabInfo[tabTag].createInfoFunc(self, data)
+
+            for _, node in ipairs(nodes) do
+                self.mGoodsInfoList:pushBackCustomItem(node)
+            end
+        end
+    end
+
+    self:refreshOptionButtons(tabTag, data)
+end
+
+function BagScene:createInfoItem(height, hideLine)
+    local item = ccui.Widget:create()
+    item:setContentSize(cc.size(self.mGoodsInfoViewSize.width, height))
+
+    --[[
+    self.mGoodsInfoViewSize.width宽度增加了50，现在listView比bb_2.png底图宽,
+    这样可以使人物形象的骨骼动画可以超出底图范围显示
+    为了不一一调整位置,这里增加一个baseNode放在cc.p(50, 0)
+    覆写item:addChilde，使字节点添加在baseNode上
+    ]]
+    local baseNode = ccui.Widget:create()
+    baseNode:setPosition(50, 0)
+    baseNode:setAnchorPoint(0, 0)
+    baseNode:setContentSize(cc.size(self.mGoodsInfoViewSize.width - 50, height))
+    item:addChild(baseNode)
+
+    local __addChild = item.addChild
+
+    function item:addChild(...)
+        baseNode:addChild(...)
+    end
+
+    if not hideLine then
+        local lineSprite = cc.Sprite:create("c_40.png")
+        lineSprite:setScaleX(2.5)
+        lineSprite:setPosition(self.mGoodsInfoViewSize.width / 2, 1)
+        item:addChild(lineSprite)
+    end
+
+    return item
+end
+
+-- 创建物品名称
+function BagScene:createNameLabel(name, quality, height, params)
+    local default = {
+    text         = name,
+    size         = 27,
+    font         = _FONT_PANGWA,
+    color        = GetColorByQuality(quality, 1),
+    x            = 120,
+    y            = height or 90,
+    needOutLine  = true,
+    outlineColor = ColorList.ccOutline,
+    }
+    for k, v in pairs(params or {}) do
+        default[k] = v
+    end
+
+    local nameLabel = ui.newLabel(default)
+    nameLabel:setAnchorPoint(cc.p(0, 0.5))
+
+    return nameLabel
+end
+
+-- 创建星星
+function BagScene:createStars(cntStar, scale)
+    local node = cc.Node:create()
+    local starScale = scale or 0.6
+    local starWidth = Ctrl.getImageSize("c_30.png").width * starScale
+    local starHeight = Ctrl.getImageSize("c_30.png").height * starScale
+    local xOffset = starWidth
+    local xPos = starWidth / 2
+
+    local batchNode = cc.SpriteBatchNode:create("c_30.png", cntStar)
+    node:addChild(batchNode)
+    for i = 1, cntStar do
+        local starSprite = cc.Sprite:createWithTexture(batchNode:getTexture())
+        starSprite:setScale(starScale)
+        starSprite:setPosition(xPos, 0)
+        batchNode:addChild(starSprite)
+        xPos = xPos + xOffset
+    end
+
+    node:setAnchorPoint(0, 0)
+    node:setContentSize(cc.size(starWidth * cntStar, starHeight))
+
+    return node, starWidth
+end
+
+-- 创建属性节点
+function BagScene:createAttrNodes(attr, plus)
+    local labelNodes = {}
+    for i, v in ipairs(attr) do
+        if v.value > 0 then
+            local name , var = EquipmentCommon.formatFightAttr(v.name, v.value, plus == nil and true or false)
+            local text = string.format("%s:%s%s", name, colorRedWine, var)
+            local label = ui.newLabel{
+            text = text,
+            size = 24,
+            color = ColorList.ccBlack,
+            }
+            label:setAnchorPoint(cc.p(0, 1))
+            table.insert(labelNodes, label)
+        end
+    end
+
+    return labelNodes
+end
+
+-- 创建简介信息
+function BagScene:createIntroduceItem(str, hideLine)
+    local tmp = self:createInfoItem(120, hideLine)
+
+    local introLabel = ui.newLabel{
+    text = "   " .. str,     -- 简介内容
+    size = 24,
+    color = ColorList.ccBlack,
+    align = ui.TEXT_ALIGN_LEFT,
+    vAlign = ui.TEXT_VALIGN_TOP,
+    dimensions = cc.size(tmp:getContentSize().width - 50, 0),
+    }
+    introLabel:setAnchorPoint(cc.p(0.5, 1))
+    local totalHeight = introLabel:getContentSize().height + 35
+    local item = self:createInfoItem(totalHeight, hideLine)
+
+    local label = ui.newLabel{
+    text = TR("简介:"),
+    size = 24,
+    color = ColorList.ccBlack,
+    x = 15,
+    y = totalHeight - 5,
+    }
+    label:setAnchorPoint(cc.p(0, 1))
+    item:addChild(label)
+
+    introLabel:setPosition(tmp:getContentSize().width / 2, totalHeight - 30)
+    item:addChild(introLabel)
+
+    item:addChild(tmp)
+    tmp:removeFromParent()
+
+    return item
+end
+
+-- 创建出售信息
+function BagScene:createPriceItem(priceType, sellNum, haveNum)
+    local item = self:createInfoItem(100, true)
+    local cntLabel = ui.newLabel{
+    text = string.format(TR("道具数量:%d"), haveNum),
+    size = 25,
+    color = ColorList.ccBlack,
+    x = 15,
+    y = 70,
+    }
+    cntLabel:setAnchorPoint(cc.p(0, 0.5))
+    item:addChild(cntLabel)
+
+    local priceLabel = ui.newLabel{
+    text = TR("出售价格:"),
+    size = 25,
+    color = ColorList.ccBlack,
+    x = 15,
+    y = 30,
+    }
+    priceLabel:setAnchorPoint(cc.p(0, 0.5))
+    item:addChild(priceLabel)
+
+    -- 获取价格类型对应图标或名字
+    local imgStr = GetPlayerAttrImage(priceType)
+    local nameStr = ResourcetypeSubName[priceType]
+
+    local typeString, format = "", ""
+    if (strIsImageFilename(imgStr)) then
+        typeString = imgStr
+        format = "{%s}%s"
+    else
+    typeString = nameStr
+    format = "%s%s"
+end
+local priceNode = ui.newLabel{
+text    = string.format("{%s}%s", typeString, tostring(sellNum)),
+size    = 25,
+color   = ColorList.ccBlack,
+font    = _FONT_DEFAULT,
+}
+priceNode:setPosition(170, 30)
+item:addChild(priceNode)
+
+return item
+end
+
+-- 获取属性
+function BagScene:getAttrs(model, base)
+    local baseAttrs = base or {}
+    if model then
+        if (model.HP and model.HP > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eHP, value = model.HP})
+        end
+        if (model.AP and model.AP > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eAP, value = model.AP})
+        end
+        if (model.DEF and model.DEF > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eDEF, value = model.DEF})
+        end
+        if (model.HIT and model.HIT > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eHIT, value = model.HIT})
+        end
+        if (model.DOD and model.DOD > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eDOD, value = model.DOD})
+        end
+        if (model.CRI and model.CRI > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eCRI, value = model.CRI})
+        end
+        if (model.TEN and model.TEN > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eTEN, value = model.TEN})
+        end
+        if (model.BLO and model.BLO > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eBLO, value = model.BLO})
+        end
+        if (model.BOG and model.BOG > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eBOG, value = model.BOG})
+        end
+        if (model.CRID and model.CRID > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eCRID, value = model.CRID})
+        end
+        if (model.TEND and model.TEND > 0) then
+            table.insert(baseAttrs, {name = Fightattr.eTEND, value = model.TEND})
+        end
+        if (model.HPR and model.HPR > 0) then -- 生命加成
+            table.insert(baseAttrs, {name = Fightattr.eHPR, value = model.HPR})
+        end
+        if (model.APR and model.APR > 0) then -- 攻击加成
+            table.insert(baseAttrs, {name = Fightattr.eAPR, value = model.APR})
+        end
+    end
+
+    return baseAttrs
+end
+
+-- 根据选中物品属性显示操作按钮
+function BagScene:refreshOptionButtons(tabTag, data)
+    for _, btn in ipairs(self.mOptionButtons) do
+        btn:setVisible(false)
+    end
+
+    if not data then
+        return
+    end
+
+    -- 获取显示哪些按钮
+    local enableBtns = BagTabInfo[tabTag].getOptBtnFunc(self, data, OptionBtnTag)
+
+    -- 摆放按钮
+    local btnSize = cc.size(163, 60)
+    local midPosX, btnSpace = 795, 30
+    local xPos = midPosX + btnSize.width/2 - ((#enableBtns) * (btnSize.width + btnSpace) - btnSpace)/2
+    for _, v in ipairs(enableBtns) do
+        self.mOptionButtons[v]:setPosition(xPos, 65)
+        self.mOptionButtons[v]:setVisible(true)
+        xPos = xPos + (btnSize.width + btnSpace)
+    end
+end
+
+-- 显示背包容量
+function BagScene:setBagCapacity(used, total)
+    self.mBagCapacityLabel:setString(string.format(TR("背包数量:%d/%d"), used, total))
+end
+
+-- 重新加载数据
+function BagScene:reloadPageViewData()
+    self.mPageView.view:reloadData()
+    self:setSelectedCursel()
+end
+
+-- 选中某件物品
+-- 1.setSelectedCursel(tabTag, pageIndex, goodIndex(1-16) )     -- 根据页数和位置选中物品
+-- 2.setSelectedCursel(tabTag, entityId, nil)       -- 根据实体ID选中物品
+-- 3.2.setSelectedCursel()          -- 选中上一次的位置
+function BagScene:setSelectedCursel(tabTag, entityId, index, needRefresh)
+    if self.mSetCurselRunning ~= true then
+        self.mSetCurselRunning = true
+    else
+    return
+end
+
+tabTag = tabTag or self.mCurTab
+
+if not tolua.isnull(self.mSelectSprite) then
+    -- 删除旧的选中框
+    self.mSelectSprite:removeFromParent(true)
+end
+
+if tabTag ~= self.mCurTab then
+    self.mCurTab = tabTag
+    self.mTabCtrl:switchPage(tabTag)
+elseif needRefresh == true then
+self:reloadPageViewData()
+end
+
+local pageIdx, goodIndexInPage = 1, 1
+if not entityId and not index then
+    -- 选中上次的位置
+    self.mSetCurselRunning = false
+    self.mLastSelectedInfo = self.mLastSelectedInfo or {
+    tab = BagSceneTab.eProps,
+    page = 1,
+    index = 1,
+    }
+    return self:setSelectedCursel(self.mLastSelectedInfo.tab, self.mLastSelectedInfo.page, self.mLastSelectedInfo.index)
+elseif index then
+-- index不为空，选中指定页指定位置
+pageIdx = entityId
+goodIndexInPage = index
+else
+--  查找entityId对应物品位置
+for i, v in ipairs(self.mGoodsData[tabTag]) do
+    if v.Id == entityId then
+        pageIdx = math.ceil(i / (cntOfRow * cntOfCol))
+        goodIndexInPage = i % (cntOfRow * cntOfCol)
+        if goodIndexInPage == 0 then
+            goodIndexInPage = 16
+        end
+        break
+    end
+end
+end
+
+-- 切换到指定页
+self.mPageView.view:scrollToPage(pageIdx, false)
+
+local cardItem = self.mPageView.pageContext[pageIdx]
+
+-- 装备碎片页可能没有cardItem
+if cardItem ~= nil then
+    local card = cardItem:getCardItem(goodIndexInPage)
+    if not tolua.isnull(card) then
+        -- 创建新的选中框
+        self.mSelectSprite = cc.Sprite:create("c_34.png")
+        self.mSelectSprite:setPosition(45, 45)
+        card:addChild(self.mSelectSprite)
+    end
+end
+local baseIdx = (pageIdx - 1) * cntOfCol * cntOfRow
+self:showGoodsInfo(tabTag, self.mGoodsData[tabTag][baseIdx + goodIndexInPage])    -- clickAction
+
+-- 保存信息
+self.mLastSelectedInfo = {
+tab = tabTag,
+page = pageIdx,
+index = goodIndexInPage,
+}
+
+self.mSetCurselRunning = false
+end
+
+-- 判断碎片是否可合成
+function BagScene:isDebrisCanFuse(data)
+    local goodsModel = GoodsModel.items[data.GoodsModelId]
+
+    if goodsModel and goodsModel.maxNum <= data.Num then
+        return true
+    end
+
+    return false
+end
+
+-- 刷新TabCtrl按钮上的new标识
+function BagScene:refreshNewTagOnTabCtrl()
+    -- 新道具new标识
+    if tolua.isnull(self.mTabCtrlNewSprite[BagSceneTab.eProps]) then
+        self.mTabCtrlNewSprite[BagSceneTab.eProps] = ui.createNewSprite{
+        parent  = self.mTabCtrl,
+        pos     = cc.p(30, 550),
+        }
+    end
+    -- 新装备/宝物new标识
+    if tolua.isnull(self.mTabCtrlNewSprite[BagSceneTab.eEquipment]) then
+        self.mTabCtrlNewSprite[BagSceneTab.eEquipment] = ui.createNewSprite{
+        parent  = self.mTabCtrl,
+        pos     = cc.p(175, 550),
+        }
+    end
+    -- 新人物new标识
+    if tolua.isnull(self.mTabCtrlNewSprite[BagSceneTab.eHero]) then
+        self.mTabCtrlNewSprite[BagSceneTab.eHero] = ui.createNewSprite{
+        parent  = self.mTabCtrl,
+        pos     = cc.p(320, 550),
+        }
+    end
+
+    -- 是否显示道具new标识
+    self.mTabCtrlNewSprite[BagSceneTab.eProps]:setVisible(not NetworkResData:newGoodsIdListIsEmpty())
+
+    -- 是否显示装备/宝物new标识
+    local isHide = NetworkResData:newEquipIdListIsEmpty() and NetworkResData:newTreasureIdListIsEmpty()
+    self.mTabCtrlNewSprite[BagSceneTab.eEquipment]:setVisible(not isHide)
+
+    -- 是否显示人物new标识
+    self.mTabCtrlNewSprite[BagSceneTab.eHero]:setVisible(not NetworkResData:newHeroIdListIsEmpty())
+end
+
+-- 刷新TabCtrl按钮上的小红点
+function BagScene:refreshBubble()
+    local canFuseCnt = -1
+    for _, v in ipairs(self.mGoodsData[BagSceneTab.eHeroDebris]) do
+        if self:isDebrisCanFuse(v) then
+            canFuseCnt = 0
+            break
+        end
+    end
+    self.mTabCtrl:setBubbleNumber(BagSceneTab.eHeroDebris, canFuseCnt)
+end
+
+-- 刷新界面
+function BagScene:refreshView()
+    -- 刷新背包容量
+    self:setBagCapacity(#self.mGoodsData[self.mCurTab], self.mBagData[self:getBagModelID(self.mCurTab)].Size)
+    -- 刷新TabCtrl按钮上的new标识
+    self:refreshNewTagOnTabCtrl()
+    -- 刷新TabCtrl上小红点
+    self:refreshBubble()
+    -- 刷新PageView
+    self:reloadPageViewData()
+    -- 刷新钻石金币
+    self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold})
+end
+
+--[[ 事件 ]]--
+
+--  点击出售按钮
+function BagScene:onBtnSellClicked()
+    local good = self.mSelectedGoodData
+    --获得物品表
+    local goodTable
+    local isWarfareSpirit = false
+    if good.GoodsModelId then
+        if ResourceSubIsCharge(math.floor(good.GoodsModelId / 10000)) then
+            goodTable = GoodsDjqModel.items[good.GoodsModelId]
+        else
+        goodTable = GoodsModel.items[good.GoodsModelId]
+    end
+elseif math.floor(good.ModelId /10000) == ResourcetypeSub.eWarfareSpirit  then
+goodTable = WarfarespiritModel.items[good.ModelId]
+isWarfareSpirit = true
+end
+
+if not goodTable then
+    return
+end
+
+local sellCnt = 0   -- 出售数量
+
+local function checkQuality()
+local cancel = false
+
+--判断物品的品级
+require("Config.QualityModel")
+local star = QualityModel.items[goodTable.quality].starLV
+if star >= 4 then
+    local messageBox = require("Common.MessageBoxLayer").new({
+    bgImage          = "c_43.png",
+    closeBtnImage    = "c_15.png",
+    title            = TR("出售物品"),
+    rightBtnTitle    = TR("确定"),
+    leftBtnTitle     = TR("取消"),
+    leftBtnCallback  = function(box)
+    box:removeFromParent()
+end,
+rightBtnCallback = function(target)
+self:requestSellGood(good, sellCnt, isWarfareSpirit)
+target:removeFromParent(true)
+end,
+DIYUiCallback    = function(target, BgSprite, bgSize)
+local label = ui.newLabel{
+text       = string.format(TR("%s%s%s为珍惜道具，确定要出售？"),
+GetColorByQuality(goodTable.quality, 2), goodTable.name, ColorList.black),
+size       = 30,
+color      = ColorList.ccBlack,
+x          = bgSize.width / 2,
+y          = bgSize.height / 2 + 50,
+dimensions = cc.size(bgSize.width - 200, bgSize.height - 200),
+}
+BgSprite:addChild(label)
+end,
+})
+self:addChild(messageBox)
+else
+self:requestSellGood(good, sellCnt, isWarfareSpirit)
+end
+end
+
+if not good.Num or good.Num == 1 then
+    sellCnt = 1
+    checkQuality()
+else
+-- 选择售卖的数量
+local layer = require("Bag.GoodsCountInputLayer").new{
+title = TR("出售物品"),
+goodsData = good,
+maxCount = good.Num,
+show = {
+price = {},
+intro = {},
+},
+callback = function(status, num)
+if status == 0 and num > 0 then
+    sellCnt = num
+    checkQuality()
+end
+end
+}
+self:addChild(layer)
+end
+end
+
+-- 点击强化按钮
+function BagScene:onBtnLvUpClicked()
+    local data = self.mSelectedGoodData
+    if data.EquipModelId or data.TreasureModelId then
+        if data.EquipModelId then
+            -- 装备升级
+            local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eEquipLvUp)
+            if not isOpen then
+                return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+            end
+            require("Config.EquipModel")
+            local equipModel = EquipModel.items[data.EquipModelId]
+            if not equipModel or not ((equipModel.HPUP and equipModel.HPUP > 0)
+                or (equipModel.APUP and equipModel.APUP > 0)
+                or (equipModel.DEFUP and equipModel.DEFUP > 0)) then
+                return ui.showFlashView{parent = self, text = TR("该装备不能强化"), }
+            end
+        elseif data.TreasureModelId then
+        -- 宝物升级
+        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eTreasureLvUp)
+        if not isOpen then
+            return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+        end
+
+        require("Config.TreasureModel")
+        local model = TreasureModel.items[data.TreasureModelId]
+        if model.maxLV == 0 then
+            return ui.showFlashView{parent = self, text = TR("该宝物不能强化"), }
+        end
+        if data.Lv >= model.maxLV then
+            return ui.showFlashView{parent = self, text = TR("已强化到顶级"), }
+        end
+    end
+
+    cc.Director:getInstance():pushScene(require("Equipment.EquipmentScene").new{
+    currLayerFlag   = EquipPageFlag.eEnhancePage,
+    entityId        = data.Id,
+    returnCallback  = function()
+    self:loadData(BagSceneTab.eEquipment)     -- 因为装备和宝物数据使用的克隆方式，所以需要重新加载数据
+    self:setSelectedCursel(nil, data.Id, nil, true)
+    -- 刷新钻石
+    self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold})
+    cc.Director:getInstance():popScene()
+end
+})
+elseif data.NewWraithModelId then
+-- 妖灵升级
+self:addChild(require("NewWraith.NewWraithUpdateLayer").new(
+data,
+function(layer)
+--self:loadWraithData()     -- 加载妖灵数据
+self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(消耗道具什么的)
+self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据(消耗宝物什么的)
+self:refreshView()        -- 刷新界面
+layer:removeFromParent(true)
+end
+))
+elseif data.HeroModelId then
+-- 人物升级
+local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eHeroLvUp)
+if not isOpen then
+    return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+end
+
+local HeroUpdateScene = require("Hero.HeroUpdateScene")
+cc.Director:getInstance():pushScene(
+HeroUpdateScene.new(
+HeroEnhance.eUpdate, clone(data), function()
+self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(消耗突破石什么的)
+self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据(消耗宝物什么的)
+self:loadData(BagSceneTab.eHero)        -- 重新加载人物数据
+
+self:refreshView()
+self:setSelectedCursel(nil, data.Id, nil, true)
+cc.Director:getInstance():popScene()
+end
+))
+end
+end
+
+-- 点击装备进阶/人物突破
+function BagScene:onBtnExtraClicked()
+    local data = self.mSelectedGoodData
+
+    if data.HeroModelId then
+        -- 人物突破
+        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eHeroStepUp)
+        if not isOpen then
+            return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+        end
+
+        local HeroUpdateScene = require("Hero.HeroUpdateScene")
+        cc.Director:getInstance():pushScene(
+        HeroUpdateScene.new(
+        HeroEnhance.eBreakthrough, clone(data), function()
+        self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(消耗突破石什么的)
+        self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据(消耗宝物什么的)
+        self:loadData(BagSceneTab.eHero)        -- 重新加载人物数据
+        self:refreshView()
+        dump("重新加载数据")
+        self:setSelectedCursel(nil, data.Id, nil, true)
+        cc.Director:getInstance():popScene()
+    end
+    ))
+else
+local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eEquipStepUp)
+if not isOpen then
+    return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+end
+
+local isEnabled, openLevel = EquipmentCommon.canEquipExtra(data)
+
+if isEnabled == true then
+    cc.Director:getInstance():pushScene(require("Equipment.EquipmentScene").new{
+    currLayerFlag   = EquipPageFlag.eExtraPage,
+    entityId        = data.Id,
+    returnCallback  = function()
+    self:loadData(BagSceneTab.eEquipment)     -- 因为装备和宝物数据使用的克隆方式，所以需要重新加载数据
+    self:loadData(BagSceneTab.eProps)
+    self:refreshView()
+    self:setSelectedCursel(nil, self.mSelectedGoodData.Id, nil, true)
+    -- 刷新钻石
+    self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold})
+    cc.Director:getInstance():popScene()
+end
+})
+elseif openLevel > 0 then
+ui.showFlashView{
+parent = self,
+text = string.format(TR("强化到%d级才能进阶"), openLevel),
+}
+else
+ui.showFlashView{
+parent = self,
+text = TR("该装备不能进阶"),
+}
+end
+end
+end
+
+-- 点击使用
+function BagScene:onBtnUseGoodsClicked()
+    require("Config.GoodsModel")
+
+    local goods = self.mSelectedGoodData
+    local goodModel
+
+    if ResourceSubIsCharge(math.floor(goods.GoodsModelId / 10000)) then
+        goodModel = GoodsDjqModel.items[goods.GoodsModelId]
+    else
+    goodModel = GoodsModel.items[goods.GoodsModelId]
+end
+-- 奖状特殊处理
+if goodModel.typeID == ResourcetypeSub.eDiploma then
+    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePracticeShrine)
+    if not isOpen then
+        return ui.showFlashView({parent = self, text = retInfo.openMessage})
+    end
+    local scene = require("Practice.ShrineScene").new(function()
+    local selectId = self.mSelectedGoodData.Id
+    self:loadData()
+    self:refreshView()
+    self:setSelectedCursel(nil, selectId, nil, true)
+    cc.Director:getInstance():popScene()
+end)
+cc.Director:getInstance():pushScene(scene)
+return
+elseif goodModel.ID == 16050017 or goodModel.ID == 16050018 then
+-- 公会玄石
+local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eGuild)
+if not isOpen then
+    ui.showFlashView({parent = self, text = retInfo.openMessage,})
+    return
+end
+if NetworkResData:getPlayerInfo().GuildId == EMPTY_ENTITY_ID then
+    ui.showFlashView{parent = self, text = TR("请先加入一个公会")}
+    return
+end
+game.replaceScene(require("Guild.GuildHomeScene").new({showSubModule = "contribute"}), "CCTransitionShrinkGrow", 0.2)
+return
+elseif goodModel.typeID == ResourcetypeSub.eBoxChoice then
+-- 可选择礼包特殊处理
+return self:_onChoiceBoxClicked(goods)
+elseif goodModel.typeID == ResourcetypeSub.eFashionChoice then
+return self:_onFashionBoxClicked(goods)
+elseif 16050056 == goods.GoodsModelId then -- 十连抽道具
+LoadingWait:begin()
+HttpRequest(
+"HeroRecruit",
+"Recruit",
+{40, 0},
+function(res)
+LoadingWait:ends()
+if res and res.Status == 0 then
+    self:loadData()     -- 加载数据(因为可能使用道具开出其他装备/人物等,所以重新加载所有数据)
+    self:refreshView()  -- 刷新界面
+    self:setSelectedCursel(nil, goods.Id, nil, true)
+    local resultLayer = require("Store.RecruitResultLayer").new(
+    res.Value.BaseGetGameResourceList,
+    nil,
+    nil,
+    function()
+    self:refreshView()
+end)
+self:addChild(resultLayer)
+end
+end)
+
+return
+elseif goodModel.typeID == ResourcetypeSub.eBaseVoucher or goodModel.typeID == ResourcetypeSub.eAdvancedVoucher or goodModel.typeID == ResourcetypeSub.eEnjoyableVoucher then --代金劵
+if goods.Status and goods.Status ~= 0 then --不可以直接使用
+    self:onMoneyChargeClicked(goods)
+    return
+end
+end
+
+local maxUseCount
+-- 检查是否依赖其他资源
+if goodModel.useResource and goodModel.useResource ~= "" and goodModel.useResource ~= "0" then
+    local useResource = AnalysisStrResList(goodModel.useResource)
+
+    for _, v in ipairs(useResource) do
+        -- 依赖资源名字
+        local name = GetResourceName(v.resourcetypeSub, v.modelId)
+        -- 依赖资源拥有数量
+        local haveCount
+        if v.modelId > 0 then
+            haveCount = NetworkResData:getGoodsCountByModelId(v.modelId)
+        else
+        haveCount = NetworkResData:getPlayerAttr(v.resourcetypeSub)
+    end
+
+    -- 检查依赖资源数量是否足够
+    if haveCount < v.count then
+        return self:onResourceNotEnough(v)
+    end
+
+    -- 依赖资源最多可使用次数
+    if not maxUseCount then
+        maxUseCount = math.floor(haveCount / v.count)
+    else
+    maxUseCount = math.min(maxUseCount, math.floor(haveCount / v.count) )
+end
+end
+end
+
+if goodModel.typeID == ResourcetypeSub.eBoxFixed
+    or goodModel.typeID == ResourcetypeSub.eBoxOdds then
+
+    local params = self.mParams
+    local isHaveSpace, fullBag
+    isHaveSpace, fullBag = checkBagSpace{
+    switchType = 1,
+    expantCallback = function()
+    -- 加载背包数据
+    self.mBagData = NetworkResData:getAllBagInfo()
+    self:refreshView()
+end,
+callback = function()
+if fullBag[1] then
+    if fullBag[1] == BagType.eProps or fullBag[1] == BagType.eHeroDebris then
+        -- 学员碎片或者装备碎片背包不足时是跳转到BagScene,即“当前场景”
+        params.closeCallBack()
+        return
+    end
+end
+
+-- 其他情况跳转到炼化界面,关闭时应该跳回本界面
+cc.Director:getInstance():replaceScene(require("Bag.BagScene").new(params))
+end
+}
+if not isHaveSpace then
+    return
+end
+end
+
+if goods.Num == 1 then
+    self:requestUseGoods(goods, 1)
+elseif maxUseCount and maxUseCount == 1 then
+self:requestUseGoods(goods, 1)
+else
+-- 可使用多次
+-- 选择使用数量
+local layer = require("Bag.GoodsCountInputLayer").new{
+title = TR("使用物品"),
+goodsData = goods,
+maxCount = math.min(goods.Num, maxUseCount or goods.Num),
+show = {
+intro = {},
+},
+callback = function(status, num)
+if status == 0 and num > 0 then
+    self:requestUseGoods(goods, num)
+end
+end
+}
+self:addChild(layer)
+end
+end
+
+function BagScene:_onChoiceBoxClicked(data)
+    require("Config.GoodsModel")
+
+    local goods = data
+    local goodModel = GoodsModel.items[goods.GoodsModelId]
+
+    local prHeros = NetworkResData:getInFormationPrHeroModel(13)
+    local outGoods = ConfigFunc:getGoodsOutData(goodModel.goodsOutputOddsCode) or {}
+    for _, model in ipairs(outGoods) do
+        -- 判断是否有羁绊
+        if model.resourceTypeSub == ResourcetypeSub.eHero and prHeros[model.modelId] then -- 主将
+            model.suggest = 1
+        elseif model.resourceTypeSub == ResourcetypeSub.eHeroDebris then -- 主将碎片
+        local heroID = GoodsModel.items[model.modelId].outputModelID
+        if prHeros[heroID] then
+            model.suggest = 1
+        end
+    end
+    model.suggest = model.suggest or 0
+end
+
+table.sort(outGoods, function(a, b)
+return a.suggest > b.suggest
+end)
+
+local selectedCard  -- 选择的物品
+local useCount = 1
+-- 可选礼包特殊处理
+local messageBox = require("Common.MessageBoxLayer").new({
+bgImage         = "c_43.png",
+closeBtnImage   = "c_15.png",
+title           = goodModel.name,
+middleBtnTitle  = TR("确定"),
+middleBtnCallback = function(target)
+if not selectedCard then
+    return ui.showFlashView{parent = self, text = TR("请选择一个物品")}
+end
+self:requestUseChoiceBox(goods, useCount, selectedCard.data.modelId, function ()
+target:removeFromParent(true)
+end)
+end,
+DIYUiCallback   = function(target, bgSprite, bgSize)
+-- 调整按钮位置
+target.mBbtnInfoList[1].button:setPosition(bgSize.width / 2, 110)
+
+local tipsLabel = ui.newLabel{
+text    = TR("您可以选择其中一个物品作为奖励"),
+size    = 24,
+color   = ColorList.ccBlack,
+x       = bgSize.width / 2,
+y       = bgSize.height - 137,
+}
+bgSprite:addChild(tipsLabel)
+
+-- 分页数量
+local pageCnt = math.ceil(#outGoods / 8.0)
+
+-- 创建分页内容的函数
+local createPageContext = function(parent, pageIdx)
+for row = 1, 2 do
+    for col = 1, 4 do
+        local cardData = outGoods[(pageIdx - 1) * 8 + (row - 1) * 4 + col]
+        if cardData then
+            cardData.cardShowAttrs = {
+            CardShowAttr.eNum,
+            CardShowAttr.eName,
+            CardShowAttr.eBorder,
+            CardShowAttr.eHeroRace,
+            }
+            cardData.isTouch = true
+            cardData.callFunc = function (cardNode)
+            if selectedCard and selectedCard == cardNode then
+                Ctrl.showItemInfo(cardNode.data)
+            elseif selectedCard and type(selectedCard.selectedCurl) == "table" then
+                selectedCard.selectedCurl:setVisible(false)
+            end
+            if type(cardNode.selectedCurl) ~= "table" then
+                cardNode.selectedCurl = cc.Sprite:create("c_34.png")
+                cardNode.selectedCurl:setPosition(45, 45)
+                cardNode:addChild(cardNode.selectedCurl)
+            end
+            cardNode.selectedCurl:setVisible(true)
+
+        selectedCard = cardNode -- 设置选中的卡牌
+    end
+    local cardNode, cardInfo = createCardNode(cardData)
+    cardNode.data = cardData
+    cardNode:setPosition(65 + 115 * (col - 1), 75 + 120 * (2 - row))
+    parent:addChild(cardNode)
+
+    -- 显示推荐
+    if cardData.suggest == 1 then
+        local tempSprite = cc.Sprite:create("smsd_7.png")
+        tempSprite:setPosition(82, 82)
+        cardNode:addChild(tempSprite, 2)
+    end
+end
+end
+end
+end
+
+local pageView
+if pageCnt == 1 then
+    pageView = cc.Node:create()
+    pageView:setContentSize(cc.size(bgSize.width - 100, 300))
+    pageView:setPosition(bgSize.width / 2, 165)
+
+    if #outGoods <= 4 then
+        local xPos = (4 - #outGoods) * 115 / 2
+        pageView:setPosition(bgSize.width / 2 + xPos, 120)
+    end
+    createPageContext(pageView, 1)
+else
+pageView = require("Common.PageView").new{
+pageSize       = cc.size(bgSize.width - 100, 300),
+pageCount      = pageCnt,
+cellHandler    = createPageContext,
+changedHandler = function(to, from)
+end,
+}
+pageView:setPosition(bgSize.width / 2, 140)
+end
+pageView:setAnchorPoint(cc.p(0.5, 0))
+bgSprite:addChild(pageView)
+
+-- 如果打开获得的是人物碎片,则增加数量选择
+local outModel = outGoods[1]
+dump(outModel, ResourcetypeSub.eFashionDebris)
+if outModel
+    and (outModel.resourceTypeSub == ResourcetypeSub.eHeroDebris
+    or outModel.resourceTypeSub == ResourcetypeSub.ePropsDebris )
+    and goods.Num > 1
+    then
+    -- 获取该礼包数量
+    local maxCnt = goods.Num
+    useCount = maxCnt
+
+    -- 数量
+    local height = 200
+
+    if #outGoods > 4 then
+        -- 数量太多界面放不下，将文字隐藏后位置上移
+        tipsLabel:setVisible(false)
+        local posY = pageView:getPositionY()
+        pageView:setPositionY(posY + 35)
+
+        height = 165
+    end
+
+    local tmpSprite = cc.Sprite:create("sc_3.png")
+    tmpSprite:setPosition(bgSize.width / 2, height)
+    bgSprite:addChild(tmpSprite)
+
+    numberLabel = ui.newLabel{
+    text  = tostring(useCount),
+    size  = 28,
+    font  = _FONT_DEFAULT,
+    color = ColorList.ccLabelText,
+    x     = bgSize.width / 2,
+    y     = height,
+    }
+    bgSprite:addChild(numberLabel)
+
+    local function addNumber(addon)
+    useCount = useCount + addon
+    if useCount < 1 then
+        useCount = 1
+    elseif useCount > maxCnt then
+    useCount = maxCnt
+end
+
+numberLabel:setString(tostring(useCount))
+end
+
+-- 按钮
+local btnInfo = {
+[1] = {
+text = "+1",
+position = cc.p(bgSize.width / 2 + 100, height),
+action = function()
+addNumber(1)
+end,
+},
+[2] = {
+text = "-1",
+position = cc.p(bgSize.width / 2 - 100, height),
+action = function()
+addNumber(-1)
+end,
+},
+[3] = {
+text = "+10",
+position = cc.p(bgSize.width / 2 + 190, height),
+action = function()
+addNumber(10)
+end,
+},
+[4] = {
+text = "-10",
+position = cc.p(bgSize.width / 2 - 190, height),
+action = function()
+addNumber(-10)
+end,
+},
+}
+for _, v in ipairs(btnInfo) do
+    local btn = ui.newButton({
+    normalImage = "dwdh_14.png",
+    text        = v.text,
+    position    = v.position,
+    textColor   = ColorList.ccGold,-- cc.c3b(0xF5, 0xC5, 0x35),
+    fontName    = _FONT_DEFAULT,
+    fontSize    = 28,
+    needShadow  = true,
+    needOutLine = false,
+    clickAction = v.action,
+    })
+    bgSprite:addChild(btn, 1)
+end
+end
+end,
+})
+self:addChild(messageBox)
+return
+end
+
+
+function BagScene:_onFashionBoxClicked(data)
+    local function useit(num)
+    local layer = require("Bag.FashionChoiceLayer").new({
+    outid = data.GoodsModelId,
+    selectedCallback = function(layer, selectedID)
+    if not selectedID then
+        return layer:removeFromParent(true)
+    end
+    self:requestUseChoiceBox(data, num, selectedID, function()
+    layer:removeFromParent(true)
+end)
+end,
+})
+self:addChild(layer)
+end
+
+local goodsModel = GoodsModel.items[data.GoodsModelId]
+local outGoods = ConfigFunc:getGoodsOutData(goodsModel.goodsOutputOddsCode) or {}
+
+local outModel = outGoods[1]
+if outModel
+    and outModel.resourceTypeSub == ResourcetypeSub.eFashionDebris
+    and data.Num > 1
+    then
+    local layer = require("Bag.GoodsCountInputLayer").new{
+    title     = TR("使用物品"),
+    goodsData = data,
+    maxCount  = math.min(data.Num, maxUseCount or data.Num),
+    show      = {
+    intro = {},
+    },
+    callback = function(status, num)
+    if status == 0 and num > 0 then
+        useit(num)
+    end
+end
+}
+self:addChild(layer)
+else
+useit(1);
+end
+end
+
+--代金劵点击框
+function BagScene:onMoneyChargeClicked(data)
+    local posX
+    local posY
+    --时间已过期
+    if data.Status == 3 then
+        ui.showFlashView({text = TR("使用时间已过期")})
+        return
+    end
+    if data.Status == 1 or data.Status == 2 then
+        local messageBox
+        messageBox = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        closeBtnImage = "c_15.png",
+        title = TR("提示"),
+        leftBtnTitle = TR("去充值"),
+        rightBtnTitle = TR("出售"),
+        leftBtnCallback = function()
+        game.replaceScene(require("Store.RechargeScene").new(function()
+        game.replaceScene(require("Bag.BagScene").new({selectedTab = BagSceneTab.eProps}), "CCtransitionCrossFade", 0.3)
+    end), "CCtransitionCrossFade", 0.3)
+end,
+rightBtnCallback = function(target)
+target:removeFromParent()
+self:onBtnSellClicked()
+end,
+returnAction = function(target)
+self:loadData(BagSceneTab.eProps)          -- 加载数据
+self:refreshView()  -- 刷新界面
+self:setSelectedCursel(nil, data.Id, nil, true)
+target:removeFromParent()
+end,
+DIYUiCallback = function(target, BgSprite, mBgSize)
+local goodsModel
+if ResourceSubIsCharge(math.floor(data.GoodsModelId / 10000)) then
+    goodsModel = GoodsDjqModel.items[data.GoodsModelId]
+else
+goodsModel = GoodsModel.items[data.GoodsModelId]
+end
+--计算开始时间和结束时间
+local beginTime, endTime = getMoneyChargeTime(data)
+--持续时间
+local lastTime = endTime - NetworkResData:getCurrentTime()
+--永久可用
+local isEverUse = (endTime - beginTime) / 3600 / 24 > 100 and true or false
+local curTime = NetworkResData:getCurrentTime()
+--未到使用开始时间
+if data.Status == 2 then
+    --开始时间
+    local beginTimeLabel = ui.newLabel({
+    text = string.format(TR("开始时间:%s%s"), ColorList.green, formatTimeFull(beginTime)),
+    color = ColorList.ccLabelText,
+    size = 20,
+    align = ui.TEXT_ALIGN_CENTER,
+    vAlign = ui.TEXT_VALIGN_CENTER,
+    needOutLine = true,
+    })
+    beginTimeLabel:align(display.CENTER, mBgSize.width / 2, mBgSize.height * 0.74)
+    BgSprite:addChild(beginTimeLabel)
+    --结束时间
+    local endTimeLabel = ui.newLabel({
+    text =  isEverUse and TR("结束时间:永久可用") or string.format(TR("结束时间:%s%s"), ColorList.green, formatTimeFull(endTime)),
+    color = ColorList.ccLabelText,
+    size = 20,
+    align = ui.TEXT_ALIGN_CENTER,
+    vAlign = ui.TEXT_VALIGN_CENTER,
+    needOutLine = true,
+    })
+    endTimeLabel:align(display.CENTER, mBgSize.width / 2, mBgSize.height * 0.68)
+    BgSprite:addChild(endTimeLabel)
+    --所需充值金额
+    local needChargeLabel = ui.newLabel({
+    text = data.GoodsVoucherConfig.UseVoucherLimit > 0 and string.format(TR("单日充值金额达到%s%d%s可使用"), ColorList.green, data.GoodsVoucherConfig.UseVoucherLimit, ColorList.white) or TR("无需充值即可直接使用"),
+    color = ColorList.ccLabelText,
+    size = 20,
+    align = ui.TEXT_ALIGN_CENTER,
+    vAlign = ui.TEXT_VALIGN_CENTER,
+    needOutLine = true,
+    })
+    needChargeLabel:align(display.CENTER, mBgSize.width / 2, mBgSize.height * 0.62)
+    BgSprite:addChild(needChargeLabel)
+    --使用可获得提示
+    local tipLabel = ui.newLabel({
+    text = goodsModel.intro,
+    color = ColorList.ccLabelText,
+    size = 20,
+    align = ui.TEXT_ALIGN_CENTER,
+    vAlign = ui.TEXT_VALIGN_TOP,
+    needOutLine = true,
+    dimensions = cc.size(400, 0)
+    })
+    tipLabel:align(display.CENTER_TOP, mBgSize.width * 0.5, mBgSize.height * 0.58)
+    BgSprite:addChild(tipLabel)
+    --获得物品列表
+    posX, posY = tipLabel:getPosition()
+    posY = posY - tipLabel:getContentSize().height + mBgSize.height * 0.02
+    local rewards = GoodsOutputRelation.items[goodsModel.goodsOutputOddsCode]
+    local list = ccui.ListView:create()
+    list:setBounceEnabled(true)
+    list:setTouchEnabled(true)
+    list:setContentSize(math.min(#rewards * 120, 240), 150)
+    list:setAnchorPoint(cc.p(0.5, 1))
+    list:setPosition(mBgSize.width / 2, posY)
+    list:setDirection(ccui.ListViewDirection.horizontal)
+    for k, v in pairs(rewards) do
+        local item = ccui.Widget:create()
+        item:setContentSize(cc.size(120, 130))
+        local node = require("Common.CardNode").new()
+        node:setCardData({
+        resourceTypeSub = v.outputTypeID,
+        modelId         = v.outputModelID,
+        num             = v.outputNum,
+        cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eBorder},
+        })
+        node:setPosition(60, 68)
+        item:addChild(node)
+        list:pushBackCustomItem(item)
+    end
+    BgSprite:addChild(list)
+elseif data.Status == 1 then  --到了使用时间但需充值
+local lastTimeLabel = ui.newLabel({
+text = isEverUse and TR("永久可用") or string.format(TR("过期倒计时:%s%s"), ColorList.green, formatTime(lastTime)),
+color = ColorList.ccLabelText,
+size = 20,
+align = ui.TEXT_ALIGN_CENTER,
+vAlign = ui.TEXT_VALIGN_CENTER,
+needOutLine = true,
+})
+lastTimeLabel:align(display.CENTER, mBgSize.width / 2, mBgSize.height * 0.74)
+if lastTime > 0 and not isEverUse then
+    schedule(lastTimeLabel, function()
+    if lastTimeLabel then
+        if lastTime <= 0 then
+            lastTimeLabel:setString(TR("使用时间已过期"))
+            lastTimeLabel:stopAllActions()
+        else
+        lastTime = lastTime - 1
+        lastTimeLabel:setString(string.format(TR("过期倒计时:%s%s"), ColorList.green, formatTime(lastTime)))
+    end
+end
+end, 1)
+end
+BgSprite:addChild(lastTimeLabel)
+--还需要充值的额度
+local needChargeLabel = ui.newLabel({
+text = "{FFFFFF}",
+color = ColorList.ccLabelText,
+size = 20,
+align = ui.TEXT_ALIGN_CENTER,
+vAlign = ui.TEXT_VALIGN_TOP,
+needOutLine = true,
+dimensions = cc.size(400, 0)
+})
+needChargeLabel:align(display.CENTER_TOP, mBgSize.width / 2, mBgSize.height * 0.7)
+if data.GoodsVoucherConfig.UseVoucherLimit > 0 then
+    if data.GoodsVoucherConfig.UseVoucherLimit > NetworkResData:getTodayChargeMoney() then
+        needChargeLabel:setString(string.format(TR("单日充值达到%d可使用，今日还需充值%s%d%s"), data.GoodsVoucherConfig.UseVoucherLimit, ColorList.green, data.GoodsVoucherConfig.UseVoucherLimit - NetworkResData:getTodayChargeMoney(), ColorList.white))
+    else
+    needChargeLabel:setString(TR("当前充值金额已足够"))
+end
+end
+BgSprite:addChild(needChargeLabel)
+--使用可获得提示
+posX, posY = needChargeLabel:getPosition()
+posY = posY - needChargeLabel:getContentSize().height - mBgSize.height * 0.02
+local tipLabel = ui.newLabel({
+text = goodsModel.intro,
+color = ColorList.ccLabelText,
+size = 20,
+align = ui.TEXT_ALIGN_CENTER,
+vAlign = ui.TEXT_VALIGN_TOP,
+needOutLine = true,
+dimensions = cc.size(400, 0)
+})
+tipLabel:align(display.CENTER_TOP, mBgSize.width * 0.5, posY)
+BgSprite:addChild(tipLabel)
+--获得物品列表
+posX, posY = tipLabel:getPosition()
+posY = posY - tipLabel:getContentSize().height + mBgSize.height * 0.02
+local rewards = GoodsOutputRelation.items[goodsModel.goodsOutputOddsCode]
+local list = ccui.ListView:create()
+list:setBounceEnabled(true)
+list:setTouchEnabled(true)
+list:setContentSize(math.min(#rewards * 120, 240), 150)
+list:setAnchorPoint(cc.p(0.5, 1))
+list:setPosition(mBgSize.width / 2, posY)
+list:setDirection(ccui.ListViewDirection.horizontal)
+for k, v in pairs(rewards) do
+    local item = ccui.Widget:create()
+    item:setContentSize(cc.size(120, 130))
+    local node = require("Common.CardNode").new()
+    node:setCardData({
+    resourceTypeSub = v.outputTypeID,
+    modelId         = v.outputModelID,
+    num             = v.outputNum,
+    cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eBorder},
+    })
+    node:setPosition(60, 68)
+    item:addChild(node)
+    list:pushBackCustomItem(item)
+end
+BgSprite:addChild(list)
+end
+end})
+self:addChild(messageBox)
+end
+end
+
+-- 点击合成
+function BagScene:onBtnFuseClicked()
+    local data = self.mSelectedGoodData
+
+    if data.EquipModelId then
+        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eEquipCompare)
+        if not isOpen then
+            return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+        end
+
+        local params = self.mParams
+        cc.Director:getInstance():replaceScene(require("Equipment.EquipmentScene").new{
+        currLayerFlag   = EquipPageFlag.eComposePage,
+        entityId        = data.Id,
+        returnCallback  = function()
+        params.selectedTab = BagSceneTab.eEquipment
+        cc.Director:getInstance():replaceScene(
+        require("Bag.BagScene").new(params))
+    end
+    })
+elseif data.GoodsModelId then
+local model = GoodsModel.items[data.GoodsModelId]
+if model and (
+    model.typeID == ResourcetypeSub.ePropsDebris    -- 道具碎片
+    or model.typeID == ResourcetypeSub.eHeroDebris) -- 人物碎片
+    then
+    local count = NetworkResData:getGoodsCountByModelId(data.GoodsModelId)
+    if count >= model.maxNum then
+        -- 请求合成
+        self:requestUseGoods(data, model.maxNum, TR("合成"))
+    else
+    return ui.showFlashView{parent = self, text = string.format(TR("需要%s个%s"), model.maxNum, model.name)}
+end
+end
+elseif data.GemType then
+local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eEquipCompare)
+if not isOpen then
+    return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+end
+
+local params = self.mParams
+cc.Director:getInstance():replaceScene(require("Equipment.EquipmentScene").new{
+currLayerFlag   = EquipPageFlag.eComposePage,
+entityId        = data.Id,
+returnCallback  = function()
+params.selectedTab = BagSceneTab.eGem
+cc.Director:getInstance():replaceScene(
+require("Bag.BagScene").new(params))
+end
+})
+end
+end
+
+-- 点击查看详情
+function BagScene:onBtnDetailsClicked()
+    local function cacheOK()
+    local layer = require("Bag.GoodsOutViewerLayer").new{
+    goodsData = clone(self.mSelectedGoodData),
+    chapterList = self.mChapterList,
+    battleInfo = self.mBattleInfo,
+    fromScene = "BagScene"
+    }
+    self:addChild(layer)
+end
+self:requestBattleData(cacheOK)
+end
+
+-- 点击精炼
+function BagScene:onBtnStepUpBtnClicked()
+    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eTreasureStepUp)
+    if not isOpen then
+        return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+    end
+
+    local data = self.mSelectedGoodData
+    if data.TreasureModelId then
+        -- 获取宝物表
+        require("Config.TreasureModel")
+        local model = TreasureModel.items[data.TreasureModelId]
+        if model.maxStep == 0 then
+            return ui.showFlashView{parent = self, text = TR("该宝物不能进阶"), }
+        end
+        if data.Step >= model.maxStep then
+            return ui.showFlashView{parent = self, text = TR("已进阶到顶级"), }
+        end
+        -- 获取精炼表
+        require("Config.TreasureStepRelation")
+        local model = ConfigFunc:getTreasureStepItem(data.TreasureModelId,data.Step)
+        if model.needLV > 0 and data.Lv < model.needLV then
+            return ui.showFlashView{parent = self,
+            text = string.format(TR("该宝物强化到%d级才能进阶"), model.needLV) }
+        end
+    end
+    cc.Director:getInstance():pushScene(require("Equipment.EquipmentScene").new{
+    currLayerFlag   = EquipPageFlag.eExtraPage,
+    entityId        = data.Id,
+    returnCallback  = function()
+    self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(说不定精炼消耗了道具呢)
+    self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据
+    self:setSelectedCursel(nil, self.mSelectedGoodData.Id, nil, true)
+    -- 刷新钻石
+    self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold})
+    cc.Director:getInstance():popScene()
+end
+})
+end
+
+-- 升品
+function BagScene:onBtnLeadUpClicked()
+    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eEquipLeadUp)
+    if not isOpen then
+        return ui.showFlashView({parent = self, text = retInfo.openMessage,})
+    end
+
+    local data = self.mSelectedGoodData
+    cc.Director:getInstance():pushScene(require("Equipment.EquipmentScene").new{
+    currLayerFlag   = EquipPageFlag.eExtraPage,
+    entityId        = data.Id,
+    returnCallback  = function()
+    self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(说不定精炼消耗了道具呢)
+    self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据
+    self:setSelectedCursel(nil, self.mSelectedGoodData.Id, nil, true)
+    -- 刷新钻石
+    self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold})
+    cc.Director:getInstance():popScene()
+end
+})
+end
+
+-- 扩充背包
+function BagScene:onBtnExpandBagClicked(_, btnExpandBag)
+    local layer = require("Bag.BagExpandTipLayer").new{
+    bagModelID = self:getBagModelID(self.mCurTab),
+    successCallback = function()
+    -- 加载背包数据
+    self.mBagData = NetworkResData:getAllBagInfo()
+    -- 刷新界面显示
+    self:refreshView()
+
+    ui.showFlashView {parent = self, text = TR("扩展背包完成") }
+end}
+self:addChild(layer)
+end
+
+-- 购买某项道具(宝箱、钥匙)
+function BagScene:onResourceNotEnough(v)
+    local specialBox = {
+    [16020001] = 1,     -- 黄金宝箱
+    [16020002] = 1,     -- 黄金钥匙
+    [16020003] = 1,     -- 白银宝箱
+    [16020004] = 1,     -- 白银钥匙
+    [16020005] = 1,     -- 青铜宝箱
+    [16020006] = 1,     -- 青铜钥匙
+    }
+
+    local function tipItNotEnough()
+    -- 依赖资源名字
+    local name = GetResourceName(v.resourcetypeSub, v.modelId)
+    -- 数量不足，函数返回
+    return ui.showFlashView{
+    parent = self,
+    text   = string.format(TR("%s数量不足,需%d个%s"), name, v.count, name),
+    }
+end
+
+-- 获取VIP购买限制
+local function getNeedVipLv(goodsId)
+local needVip = -1
+local vipList = {}
+require("Config.VipBuyLimitModel")
+for _, typeList in pairs(VipBuyLimitModel.items) do
+    for _, resList in pairs(typeList) do
+        local goods = resList[goodsId]
+        if goods then
+            table.insert(vipList, goods)
+        end
+    end
+end
+if table.maxn(vipList) > 0 then
+    localTableSort(vipList, function(a, b) return a.LV < b.LV end)
+    needVip = vipList[1].LV
+end
+
+return needVip
+end
+
+local function isResourceEnough(sellTypeId, currPrice, count)
+local number = count or 1
+
+local player = NetworkResData:getPlayerInfo()
+if sellTypeId == ResourcetypeSub.eDiamond then
+    if  (currPrice * number) > player.Diamond then
+        return false
+    end
+elseif sellTypeId == ResourcetypeSub.eGold then
+if  (currPrice * number) > player.Gold then
+    return false
+end
+end
+return true
+end
+
+-- 是否提示购买
+if specialBox[v.modelId] then
+    local function onResponse(goodsList)
+    for _, prop in ipairs(goodsList) do
+        if prop.GoodsModelId == v.modelId then
+            require("Config.GoodsModel")
+            local goodsModel = GoodsModel.items[prop.GoodsModelId]
+            prop.GoodsModel = goodsModel
+
+            local castCount
+            if  prop.MaxNum < 0 then
+                castCount = -1
+            else
+            castCount = prop.MaxNum - prop.Num
+        end
+
+        -- 判断是否有VIP购买限制
+        local vip = getNeedVipLv(prop.GoodsModelId)
+        if vip >= 0 then
+            local palyer = NetworkResData:getPlayerInfo()
+            if palyer.Vip < vip  then
+                break
+            end
+        end
+
+        -- 是否可以购买
+        if castCount ~= 0 then
+            self:addChild(require("Store.GoodsPurchaseLayer").new(prop, function(count)
+            if not isResourceEnough(prop.SellTypeId, prop.CurrPrice, count) then
+                return
+            end
+            LoadingWait:begin(self)
+            HttpRequest("ShopGoods", "BuyGoods",{prop.GoodsModelId, count}, function(ret)
+            LoadingWait:ends()
+            if ret.Status == 0 then
+                self:refreshView()
+            end
+        end)
+    end))
+end
+break
+end -- if prop.GoodsModelId == v.modelId then
+end -- for _, prop in ipairs(goodsList) do
+end -- onResponse
+-- 请求商品列表
+self:requestStoreGoodsList(onResponse)
+end
+tipItNotEnough()
+end
+
+--[[ 网络 ]]--
+
+-- 使用/合成物品
+function BagScene:requestUseGoods(data, count, title)
+    LoadingWait:begin(self)
+    HttpRequest("Goods", "GoodsUse",
+    {data.Id, data.GoodsModelId, count},
+    function(result)
+    dump(result)
+    self:responseUseGood(result, data.Id, title)
+end)
+end
+
+-- 请求使用可选礼包
+function BagScene:requestUseChoiceBox( data, cnt, selectedModelId, closeCallBack)
+    LoadingWait:begin(self)
+    HttpRequest("Goods", "GoodsUseForBoxChoice", {data.Id, data.GoodsModelId, selectedModelId, cnt}, function(result)
+    closeCallBack()
+    self:responseUseGood(result, data.Id, title)
+end)
+end
+
+--
+function BagScene:responseUseGood(result, id, title)
+    LoadingWait:ends()
+    if result and result.Status == 0 then
+        self:loadData()     -- 加载数据(因为可能使用道具开出其他装备/人物等,所以重新加载所有数据)
+        self:refreshView()  -- 刷新界面
+        self:setSelectedCursel(nil, id, nil, true)
+
+        result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{} }
+
+        -- 删除体力和耐力
+        for _, v in ipairs(result.Value.BaseGetGameResourceList or {}) do
+            if v.PlayerAttr then
+                local function remove()
+                for k, attr in pairs(v.PlayerAttr) do
+                    if attr.ResourceTypeSub == ResourcetypeSub.eVIT
+                        or attr.ResourceTypeSub == ResourcetypeSub.eSTA then
+
+                        table.remove(v.PlayerAttr, k)
+                        return true
+                    end
+                end
+                return false
+            end
+
+            while remove() == true do
+
+            end
+
+            if table.nums(v.PlayerAttr) == 0 then
+                v.PlayerAttr = nil
+            end
+        end
+    end
+
+    if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
+        -- 显示
+        local messageBoxLayer = require("Common.MessageBoxLayer").new({
+        bgImage         = "c_43.png",
+        closeBtnImage   = "c_15.png",
+        title           = title or TR("奖励"),
+        middleBtnTitle  = TR("确定"),
+        })
+        self:addChild(messageBoxLayer)
+
+        messageBoxLayer:showGetGameResoureList(result.Value.BaseGetGameResourceList)
+    else
+    ui.showFlashView{parent = self, text = TR("使用成功"),}
+end
+end
+end
+
+-- 请求商品列表
+function BagScene:requestStoreGoodsList(response)
+    LoadingWait:begin(self)
+    HttpRequest("ShopGoods", "ShopGoodsList", nil, function(ret)
+    LoadingWait:ends()
+    if ret.Status == 0 then
+        response(ret.Value)
+    end
+end)
+end
+
+-- 出售物品
+function BagScene:requestSellGood(data, count, isWarfareSpirit)
+    LoadingWait:begin(self)
+
+    if isWarfareSpirit then
+        HttpRequest("Warfarespirit", "SpiritSell",
+        {{data.Id}},
+        function(result)
+        NetworkResData:deleteWarfarespirits({{Id = data.Id}})
+        self:responseSellGood(result, data.Id)
+    end)
+else
+HttpRequest("Goods",  "GoodsSell",
+{data.Id, data.GoodsModelId, count},
+function(result)
+self:responseSellGood(result, data.Id)
+end)
+end
+end
+
+function BagScene:responseSellGood(result, id)
+    LoadingWait:ends()
+    if result and result.Status == 0 then
+        result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{}}
+        if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
+            ShowRewardGoods(result.Value.BaseGetGameResourceList)
+        end
+        self:loadData(BagSceneTab.eProps)          -- 加载数据
+        self:loadData(BagSceneTab.eHeroDebris)     -- 加载数据
+        self:loadData(BagSceneTab.eWarfareSpirit)
+        self:loadData(BagSceneTab.eWarfareArms)
+        self:refreshView()  -- 刷新界面
+
+        self:setSelectedCursel(nil, id, nil, true)
+    end
+end
+
+-- 请求战役信息
+function BagScene:requestBattleData(callBack)
+    local inited = BattleDataCache:init()
+    if inited then
+        local charpterList = BattleDataCache:readChapterList()
+        if charpterList then
+            self.mChapterList = clone(charpterList)
+            self.mBattleInfo = BattleDataCache:readBattleInfo()
+            -- 调用callBack函数
+            return callBack and callBack()
+        end
+    end
+    LoadingWait:begin(self)
+    HttpRequest("Battle", "GetBattleInfo", {1, 1}, function(result)
+    self:responseBattleData(result, callBack)
+end)
+end
+
+function BagScene:responseBattleData(result, callBack)
+    LoadingWait:ends()
+    if result and result.Status == 0 then
+        -- 缓存数据
+        BattleDataCache:writeBattleInfo(result.Value.BattleInfo)
+        BattleDataCache:writeChapterList(result.Value.ChapterList)
+
+        self.mBattleInfo = clone(result.Value.BattleInfo)
+        self.mChapterList = clone(result.Value.ChapterList)
+
+        -- 调用callBac函数
+        return callBack and callBack()
+    end
+end
+
+return BagScene

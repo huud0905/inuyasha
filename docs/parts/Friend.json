@@ -1,0 +1,702 @@
+{
+  "folder": "Friend",
+  "nodes": [
+    {
+      "id": "Friend/ContactLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "layer": "Friend",
+      "module": "Friend.ContactLayer"
+    },
+    {
+      "id": "Friend/FriendMsgLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "layer": "Friend",
+      "module": "Friend.FriendMsgLayer"
+    },
+    {
+      "id": "Friend/FriendScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "layer": "Friend",
+      "module": "Friend.FriendScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 11,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "global:ContactLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 37,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 57,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 71,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 86,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 102,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 122,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "global:ContactLayer:requestSendInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 139
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "global:ContactLayer:responseSendInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 150
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "global:ContactLayer:requestFomationInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 158
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "global:ContactLayer:responseFormationInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 163
+    },
+    {
+      "from": "Friend/ContactLayer.lua",
+      "to": "Formation/PlayerFormationLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/ContactLayer.lua",
+      "line": 166
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 11,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "global:FriendMsgLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 27,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 42,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendMsgLayer.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendMsgLayer.lua",
+      "line": 55,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 22
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:getFigureName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 36
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 47
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 53
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 54,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/hy_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 55,
+      "reference": "hy_7.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 56,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 61
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 83,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/hy_6.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 102,
+      "reference": "hy_6.jpg"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 106,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/hy_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 111,
+      "reference": "hy_1.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 123,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 159,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 175,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 187,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 253
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 254,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 255,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createSliderView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 286
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 287
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 311
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:setCurTab",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 320
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 345
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:refreshRedDot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 363
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createFriendListItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 375
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 422,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Friend/ContactLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 428
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 446,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 449,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/dj_30008.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 494,
+      "reference": "dj_30008.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createRecommendItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 502
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/hy_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 545,
+      "reference": "hy_2.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/hy_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 550,
+      "reference": "hy_3.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Friend/FriendMsgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 553
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createDrawSTACell",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 560
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 606,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createEnemyCell",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 629
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 674,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:createSTABox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 697
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 698
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 699,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 700,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_110.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 717,
+      "reference": "c_110.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Challenge/ArenaHomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 725
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_108.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 729,
+      "reference": "c_108.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Grab/GrabTreasureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 737
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "asset:res/ui/c_120.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 741,
+      "reference": "c_120.png"
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "Challenge/WrestleRaceScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 750
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestFriendList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 766
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseFriendList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 773
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requeseSendSTAProps",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 794
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestRecommendFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 806
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseRecommendFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 815
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestSTAList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 825
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseDrawSTAFromFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 831
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestSearchFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 842
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseSearchFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 852
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestSendMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 868
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseSendMessage",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 877
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestRemoveFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 885
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestMakeFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 900
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseMakeFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 908
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestAllMakeFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 916
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseAllMakeFriend",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 927
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestDrawSTA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 935
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestBatchReceiveAndSendSTA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 954
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestBatchSendSTA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 972
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:responseBatchSendSTA",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 977
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestEnemyList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 988
+    },
+    {
+      "from": "Friend/FriendScene.lua",
+      "to": "global:FriendScene:requestDeleteEnemy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Friend/FriendScene.lua",
+      "line": 1002
+    }
+  ]
+}

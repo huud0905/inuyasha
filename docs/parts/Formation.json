@@ -1,0 +1,152 @@
+{
+  "folder": "Formation",
+  "nodes": [
+    {
+      "id": "Formation/BattleDanMuLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/BattleDanMuLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.BattleDanMuLayer"
+    },
+    {
+      "id": "Formation/EmbattleLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/EmbattleLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.EmbattleLayer"
+    },
+    {
+      "id": "Formation/FashionAttributeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/FashionAttributeLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.FashionAttributeLayer"
+    },
+    {
+      "id": "Formation/FashionGroupLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/FashionGroupLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.FashionGroupLayer"
+    },
+    {
+      "id": "Formation/FashionLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/FashionLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.FashionLayer"
+    },
+    {
+      "id": "Formation/FashionResolveLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/FashionResolveLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.FashionResolveLayer"
+    },
+    {
+      "id": "Formation/FashionStepUpLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/FashionStepUpLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.FashionStepUpLayer"
+    },
+    {
+      "id": "Formation/HeroPrDetailsLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/HeroPrDetailsLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.HeroPrDetailsLayer"
+    },
+    {
+      "id": "Formation/LianTiGoodsPurchaseLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/LianTiGoodsPurchaseLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.LianTiGoodsPurchaseLayer"
+    },
+    {
+      "id": "Formation/MateInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/MateInfoLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.MateInfoLayer"
+    },
+    {
+      "id": "Formation/MyFormationLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/MyFormationLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.MyFormationLayer"
+    },
+    {
+      "id": "Formation/PartnerCheerLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/PartnerCheerLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.PartnerCheerLayer"
+    },
+    {
+      "id": "Formation/PlayerFormationLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/PlayerFormationLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.PlayerFormationLayer"
+    },
+    {
+      "id": "Formation/StrongFormLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/StrongFormLayer.lua",
+      "layer": "Formation",
+      "module": "Formation.StrongFormLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Formation/BattleDanMuLayer.lua",
+      "to": "ComBattle/BattleCanvas.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/BattleDanMuLayer.lua",
+      "line": 260,
+      "status": "RESOLVED"
+    },
+    {
+      "from": "Formation/BattleDanMuLayer.lua",
+      "to": "BarragePve",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/BattleDanMuLayer.lua",
+      "line": 200,
+      "method": "GetLast"
+    },
+    {
+      "from": "Formation/EmbattleLayer.lua",
+      "to": "SlotFormation",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/EmbattleLayer.lua",
+      "line": 315,
+      "method": "GetFormation"
+    },
+    {
+      "from": "Formation/MyFormationLayer.lua",
+      "to": "Practice/LightenStarScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/MyFormationLayer.lua",
+      "line": 1732
+    },
+    {
+      "from": "Formation/PlayerFormationLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "class_extend",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/PlayerFormationLayer.lua",
+      "line": 178
+    },
+    {
+      "from": "Formation/PlayerFormationLayer.lua",
+      "to": "sound_zb_qianghua.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Formation/PlayerFormationLayer.lua",
+      "line": 695,
+      "status": "RESOLVED",
+      "target": "res/music/sound_zb_qianghua.mp3"
+    }
+  ]
+}

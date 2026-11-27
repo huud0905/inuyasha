@@ -1,0 +1,301 @@
+{
+  "folder": "Artifact",
+  "nodes": [
+    {
+      "id": "Artifact/ArtifactScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "layer": "Artifact",
+      "module": "Artifact.ArtifactScene"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "UNRESOLVED:Config.EquipArtifactModel",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 8,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Config/EquipArtifactRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Config/EquipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 10
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Config/EquipStepRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 30,
+      "reference": "sq_5.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 31,
+      "reference": "sq_4.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 32,
+      "reference": "sq_7.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 33,
+      "reference": "sq_6.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "global:ArtifactScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 50,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/zhh_46.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 50,
+      "reference": "zhh_46.jpg"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 50
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 55
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 68,
+      "reference": "sq_1.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/sq_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 73,
+      "reference": "sq_2.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_226.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 146,
+      "reference": "c_226.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "UNRESOLVED:Artifact.ArtifactSkillLayer",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 149,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/zh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 154,
+      "reference": "zh_4.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "global:ArtifactScene:createTableLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 172
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 178
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 179,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 180,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "global:ArtifactScene:createItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 200
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 309
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 314,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 314,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 319
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 324,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 324,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Equipment/EquipmentScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 334
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Artifact/ArtifactScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 339
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 374,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 415
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "Equipment/ChoiceEquipmentLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 418
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 447,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 447,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "Artifact/ArtifactScene.lua",
+      "to": "global:ArtifactScene:getAddInfor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Artifact/ArtifactScene.lua",
+      "line": 513
+    }
+  ]
+}

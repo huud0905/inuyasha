@@ -1,0 +1,730 @@
+{
+  "folder": "Task",
+  "nodes": [
+    {
+      "id": "Task/DailyTasksLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "layer": "Task",
+      "module": "Task.DailyTasksLayer"
+    },
+    {
+      "id": "Task/TaskRewardPreviewLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "layer": "Task",
+      "module": "Task.TaskRewardPreviewLayer"
+    },
+    {
+      "id": "Task/TimedTask.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTask.lua",
+      "layer": "Task",
+      "module": "Task.TimedTask"
+    },
+    {
+      "id": "Task/TimedTaskListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "layer": "Task",
+      "module": "Task.TimedTaskListLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Config/DailytaskModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Config/DailytaskConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Config/DailytaskRewardModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Config/DailytaskExpRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 13
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 42
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 43,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 66
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 81
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:createTaskListOnce",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 90
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 167,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 170
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 210
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 211,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 231,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:ceateScoreProcess",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 242
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 245
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 246,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 247,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 255,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/mrrw_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 265,
+      "reference": "mrrw_8.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:createTaskItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 356
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 362,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/zy_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 368,
+      "reference": "zy_4.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 423,
+      "reference": "c_63.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 446,
+      "reference": "c_63.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 479,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 489
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 490,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 491,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 525,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 542
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 556,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/mrrw_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 567,
+      "reference": "mrrw_1.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:getBoxImageByStatus",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 604
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/dj_20005.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 640,
+      "reference": "dj_20005.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:getTasksTotalScore",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 644
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:onBtnBoxesClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 655
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Task/TaskRewardPreviewLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 688
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:onOneKeyDoneBtnClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 700
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 708
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 709,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 710,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:requestTaskInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 743
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:responseTaskInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 753
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:requestGetCredit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 790
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:requestDoneOneTask",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 802
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:requestDoneAllTask",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 813
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:executeGuide",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 825
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "Guide/GuideLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 835
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:getGuideCrystalRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 867
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:getClickRect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 880
+    },
+    {
+      "from": "Task/DailyTasksLayer.lua",
+      "to": "global:DailyTasksLayer:nextStep",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/DailyTasksLayer.lua",
+      "line": 893
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "global:TaskRewardPreviewLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 32
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "global:TaskRewardPreviewLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 38
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 93,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 93,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "global:TaskRewardPreviewLayer:createRewardsList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 138
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "global:TaskRewardPreviewLayer:requestGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 175
+    },
+    {
+      "from": "Task/TaskRewardPreviewLayer.lua",
+      "to": "global:TaskRewardPreviewLayer:responseGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TaskRewardPreviewLayer.lua",
+      "line": 185
+    },
+    {
+      "from": "Task/TimedTask.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTask.lua",
+      "line": 8
+    },
+    {
+      "from": "Task/TimedTask.lua",
+      "to": "global:TimedTask",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTask.lua",
+      "line": 11
+    },
+    {
+      "from": "Task/TimedTask.lua",
+      "to": "global:TimedTask:checkForNotice",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTask.lua",
+      "line": 30
+    },
+    {
+      "from": "Task/TimedTask.lua",
+      "to": "Task/TimedTaskListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTask.lua",
+      "line": 36
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 15,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 33
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:onClose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 63
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 71
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/xsrw_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 78,
+      "reference": "xsrw_1.jpg"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/xsrw_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 83,
+      "reference": "xsrw_4.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/xsrw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 87,
+      "reference": "xsrw_3.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 92,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:createTaskList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 117
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "UNRESOLVED:Config.CriticalTasksTypeRelation",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 136,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:setTasks",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 138
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/xsrw_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 184,
+      "reference": "xsrw_2.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/xsrw_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 189,
+      "reference": "xsrw_2.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 227,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 262,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 271
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:createCardNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 309
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:onTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 336
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:requestTaskInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 361
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "global:TimedTaskListLayer:requestReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 383
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 395
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 396,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Task/TimedTaskListLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Task/TimedTaskListLayer.lua",
+      "line": 397,
+      "reference": "c_15.png"
+    }
+  ]
+}

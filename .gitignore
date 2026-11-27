@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.py
+*.pyc
+__pycache__/
+public/res/
+boot_screenshot.png
+test_spine_and_plist.html

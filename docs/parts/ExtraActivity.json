@@ -1,0 +1,2151 @@
+{
+  "folder": "ExtraActivity",
+  "nodes": [
+    {
+      "id": "ExtraActivity/CDKExchangeLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.CDKExchangeLayer"
+    },
+    {
+      "id": "ExtraActivity/CoinFundLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.CoinFundLayer"
+    },
+    {
+      "id": "ExtraActivity/DailyShareLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.DailyShareLayer"
+    },
+    {
+      "id": "ExtraActivity/DinnerLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.DinnerLayer"
+    },
+    {
+      "id": "ExtraActivity/ExtraActivityScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.ExtraActivityScene"
+    },
+    {
+      "id": "ExtraActivity/FollowWeChatLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/FollowWeChatLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.FollowWeChatLayer"
+    },
+    {
+      "id": "ExtraActivity/GiftBackLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.GiftBackLayer"
+    },
+    {
+      "id": "ExtraActivity/InviteFriendLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.InviteFriendLayer"
+    },
+    {
+      "id": "ExtraActivity/LevelPlanLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.LevelPlanLayer"
+    },
+    {
+      "id": "ExtraActivity/LuckyCatLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.LuckyCatLayer"
+    },
+    {
+      "id": "ExtraActivity/MonthCardLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.MonthCardLayer"
+    },
+    {
+      "id": "ExtraActivity/MonthlySignLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.MonthlySignLayer"
+    },
+    {
+      "id": "ExtraActivity/StartworkRewardLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.StartworkRewardLayer"
+    },
+    {
+      "id": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.StartworkRewardTipLayer"
+    },
+    {
+      "id": "ExtraActivity/VipWelfareLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "layer": "ExtraActivity",
+      "module": "ExtraActivity.VipWelfareLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "global:CDKExchangeLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "global:CDKExchangeLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 29,
+      "reference": "null.png"
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 42,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "global:CDKExchangeLayer:requestActiveGift",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 62
+    },
+    {
+      "from": "ExtraActivity/CDKExchangeLayer.lua",
+      "to": "global:CDKExchangeLayer:handleActiveGift",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CDKExchangeLayer.lua",
+      "line": 72
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/PlayerCacheData.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/kfhd_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 29,
+      "reference": "kfhd_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Config/DaydayfundModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 60
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Config/DaydayfundModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 73
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 115,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 127,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 131
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/gh_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 146,
+      "reference": "gh_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/gh_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 176,
+      "reference": "gh_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:createSlotMachine",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 201
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:createSlotOne",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 290
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/kfhd_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 293,
+      "reference": "kfhd_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/kfhd_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 307,
+      "reference": "kfhd_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "TimedActivity/MovingModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 347
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/music/sound_nuji_ok.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 361,
+      "reference": "sound_nuji_ok.mp3"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/music/sound_nuji_ok.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 386,
+      "reference": "sound_nuji_ok.mp3"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:createInfoList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 444
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/kfhd_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 449,
+      "reference": "kfhd_24.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:refreshAllInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 644
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 651
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 709
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 710,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 711,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Config/DaydayfundVipRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 743
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Config/DaydayfundModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 769
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "Common/TimeTickCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 804
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:requestInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 822
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:responseInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 831
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:requesetSetFund",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 838
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:requesetGetFund",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 873
+    },
+    {
+      "from": "ExtraActivity/CoinFundLayer.lua",
+      "to": "global:CoinFundLayer:responseGetFund",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/CoinFundLayer.lua",
+      "line": 883
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "Config/ShareConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "global:DailyShareLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "global:DailyShareLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 34,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 63,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 89,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "global:DailyShareLayer:newShareView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 110
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 122,
+      "reference": "jchd_13.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 125,
+      "reference": "jchd_14.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "asset:res/ui/jchd_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 128,
+      "reference": "jchd_59.png"
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "global:DailyShareLayer:requestShareReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 198
+    },
+    {
+      "from": "ExtraActivity/DailyShareLayer.lua",
+      "to": "global:DailyShareLayer:handleShareReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DailyShareLayer.lua",
+      "line": 209
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "Config/VitConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "global:DinnerLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "global:DinnerLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "asset:res/ui/jchd_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 47,
+      "reference": "jchd_19.png"
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "asset:res/ui/jchd_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 59,
+      "reference": "jchd_20.png"
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "asset:res/ui/jchd_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 65,
+      "reference": "jchd_19.png"
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "global:DinnerLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 83
+    },
+    {
+      "from": "ExtraActivity/DinnerLayer.lua",
+      "to": "global:DinnerLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/DinnerLayer.lua",
+      "line": 93
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_18.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 23,
+      "reference": "jchd_18.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 23,
+      "reference": "jchd_31.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 27,
+      "reference": "jchd_49.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/zc_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 27,
+      "reference": "zc_1.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 31,
+      "reference": "jchd_29.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_8.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 31,
+      "reference": "jchd_8.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_24.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 35,
+      "reference": "jchd_24.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_28.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 35,
+      "reference": "jchd_28.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_17.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 39,
+      "reference": "jchd_17.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 39,
+      "reference": "jchd_25.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 43,
+      "reference": "jchd_27.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_58.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 43,
+      "reference": "jchd_58.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_12.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 47,
+      "reference": "jchd_12.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 47,
+      "reference": "jchd_26.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/kfhd_22jpg.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 51,
+      "reference": "kfhd_22jpg.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/kfhd_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 51,
+      "reference": "kfhd_23.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 55,
+      "reference": "jchd_50.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_51.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 55,
+      "reference": "jchd_51.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 59,
+      "reference": "jchd_50.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/ui/jchd_60.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 59,
+      "reference": "jchd_60.jpg"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 74
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 90
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:onExitTransitionStart",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 95
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:onClose",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 99
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 107
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:setIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 193
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "UNRESOLVED:string",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 207,
+      "status": "UNRESOLVED"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:newLiubian",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 219
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian_mask.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 222,
+      "reference": "ui_tishikuang_suduxian_mask.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 227,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "asset:res/resManual/ui_tishikuang_suduxian.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 232,
+      "reference": "ui_tishikuang_suduxian.png"
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:setHighlightedIndex",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 242
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:onTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 268
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 275
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "Store/RechargeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 323
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "ExtraActivity/ExtraActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 324
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "Store/VipPrivilegeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 331
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "ExtraActivity/ExtraActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 333
+    },
+    {
+      "from": "ExtraActivity/ExtraActivityScene.lua",
+      "to": "global:ExtraActivityScene:newRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/ExtraActivityScene.lua",
+      "line": 374
+    },
+    {
+      "from": "ExtraActivity/FollowWeChatLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/FollowWeChatLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "ExtraActivity/FollowWeChatLayer.lua",
+      "to": "global:FollowWeChatLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/FollowWeChatLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/FollowWeChatLayer.lua",
+      "to": "asset:res/ui/jchd_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/FollowWeChatLayer.lua",
+      "line": 21,
+      "reference": "jchd_13.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 44,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 55,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 78,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 89,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/c_78.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 118,
+      "reference": "c_78.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:newTabView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 135
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 175
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:newGiftView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 182
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 190,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 263,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 263,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 275,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:updateBubble",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 301
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:onTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 324
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 350
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 360
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 460
+    },
+    {
+      "from": "ExtraActivity/GiftBackLayer.lua",
+      "to": "global:GiftBackLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/GiftBackLayer.lua",
+      "line": 471
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 39,
+      "reference": "jchd_10.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 44,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 79,
+      "reference": "null.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 94,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 94,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 117,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 119,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 124,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 135,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 137,
+      "reference": "null.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 166,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 179,
+      "reference": "jchd_13.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 182,
+      "reference": "jchd_14.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/jchd_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 185,
+      "reference": "jchd_59.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:newGiftView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 227
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 235,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 279,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 279,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 324
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 334
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:requestReceive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 385
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:handleReceive",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 395
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 401,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:requestReceiveEvery",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 409
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:handleReceiveEvery",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 419
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 440
+    },
+    {
+      "from": "ExtraActivity/InviteFriendLayer.lua",
+      "to": "global:InviteFriendLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/InviteFriendLayer.lua",
+      "line": 451
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "Config/LvPlanConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "Config/LvPlanRewardModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 43,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 52,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 63,
+      "reference": "jchd_5.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 86,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:newPlanView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 135
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 143,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 149,
+      "reference": "jchd_6.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 177,
+      "reference": "jchd_34.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 191,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/jchd_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 195,
+      "reference": "jchd_35.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 211,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 211,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "Store/RechargeHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 215
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 227,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 248
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 259
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:requestBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 317
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:handleBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 327
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 340
+    },
+    {
+      "from": "ExtraActivity/LevelPlanLayer.lua",
+      "to": "global:LevelPlanLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LevelPlanLayer.lua",
+      "line": 351
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "Config/VipModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "Config/ZcsfUseRelation.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "Config/ZcsfTypeModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:createUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "UNRESOLVED:zc_%d.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 32,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 36,
+      "reference": "zc_16.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 37,
+      "reference": "zc_15.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 42,
+      "reference": "zc_15.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 49,
+      "reference": "zc_14.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 79,
+      "reference": "zc_12.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 100,
+      "reference": "zc_2.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 100,
+      "reference": "zc_3.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 100,
+      "reference": "zc_4.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 100,
+      "reference": "zc_5.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 100,
+      "reference": "zc_6.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/zc_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 120,
+      "reference": "zc_13.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 147,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:refreshLable",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 177
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:requestInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 246
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:responseInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 251
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:requestLucky",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 267
+    },
+    {
+      "from": "ExtraActivity/LuckyCatLayer.lua",
+      "to": "global:LuckyCatLayer:responseLucky",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/LuckyCatLayer.lua",
+      "line": 288
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/jchd_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 57,
+      "reference": "jchd_55.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "UNRESOLVED:jchd_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 63,
+      "status": "UNRESOLVED",
+      "reason": "not found"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/jchd_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 63,
+      "reference": "jchd_54.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/jchd_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 64,
+      "reference": "jchd_50.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/jchd_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 64,
+      "reference": "jchd_53.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 126,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 150,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 151,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 153,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 154,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:reloadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 162
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 188
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 198
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 206
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 218
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:requestOrderID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 230
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:handleOrderID",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 246
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:onPurchaseFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 280
+    },
+    {
+      "from": "ExtraActivity/MonthCardLayer.lua",
+      "to": "global:MonthCardLayer:requestTest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthCardLayer.lua",
+      "line": 298
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 51
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 128
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:do_reloadRewards",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 139
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "asset:res/ui/jchd_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 168,
+      "reference": "jchd_54.png"
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "asset:res/ui/jchd_52.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 185,
+      "reference": "jchd_52.png"
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "asset:res/ui/jchd_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 221,
+      "reference": "jchd_55.png"
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 230
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 286,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "asset:res/ui/jchd_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 293,
+      "reference": "jchd_53.png"
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:requestSignInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 352
+    },
+    {
+      "from": "ExtraActivity/MonthlySignLayer.lua",
+      "to": "global:MonthlySignLayer:requestSign",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/MonthlySignLayer.lua",
+      "line": 366
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 14
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:loadRewardInfoData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 24
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "asset:res/ui/jchd_61.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 51,
+      "reference": "jchd_61.png"
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "asset:res/ui/jchd_62.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 56,
+      "reference": "jchd_62.png"
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:createRewardListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 72
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:convertTime",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 100
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 112
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 122
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:requestGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 133
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardLayer.lua",
+      "to": "global:StartworkRewardLayer:handleGetReward",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardLayer.lua",
+      "line": 143
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "asset:res/ui/jchd_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 12,
+      "reference": "jchd_64.png"
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "global:StartworkRewardTipLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "global:StartworkRewardTipLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "ExtraActivity/StartworkRewardTipLayer.lua",
+      "to": "ExtraActivity/ExtraActivityScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/StartworkRewardTipLayer.lua",
+      "line": 41
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:initUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 29
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 44,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/jchd_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 58,
+      "reference": "jchd_4.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 73,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 111,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 111,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 128,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 131,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:newGiftView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 137
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:requestSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 162
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:handleSync",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 172
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:requestObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 193
+    },
+    {
+      "from": "ExtraActivity/VipWelfareLayer.lua",
+      "to": "global:VipWelfareLayer:handleObtain",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/ExtraActivity/VipWelfareLayer.lua",
+      "line": 203
+    }
+  ]
+}

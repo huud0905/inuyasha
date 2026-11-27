@@ -1,0 +1,584 @@
+{
+  "folder": "Warfare",
+  "nodes": [
+    {
+      "id": "Warfare/WarfareArmsInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareArmsInfoLayer"
+    },
+    {
+      "id": "Warfare/WarfareInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareInfoLayer"
+    },
+    {
+      "id": "Warfare/WarfareLevelLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareLevelLayer"
+    },
+    {
+      "id": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareSpiritGetTipLayer"
+    },
+    {
+      "id": "Warfare/WarfareSpiritInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareSpiritInfoLayer"
+    },
+    {
+      "id": "Warfare/WarfareSpiritSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "layer": "Warfare",
+      "module": "Warfare.WarfareSpiritSelectLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "Config/TreasureModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "Config/GoodsModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 27
+    },
+    {
+      "from": "Warfare/WarfareArmsInfoLayer.lua",
+      "to": "global:WarfareArmsInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareArmsInfoLayer.lua",
+      "line": 88
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 11,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "global:WarfareInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 39
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "global:WarfareInfoLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "global:WarfareInfoLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "asset:res/ui/c_42.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 56,
+      "reference": "c_42.png"
+    },
+    {
+      "from": "Warfare/WarfareInfoLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareInfoLayer.lua",
+      "line": 86,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 13,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 14,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 26
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 58
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/yl_33.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 61,
+      "reference": "yl_33.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 65,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_35.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 86,
+      "reference": "c_35.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 168
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_62.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 169,
+      "reference": "c_62.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_61.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 170,
+      "reference": "c_61.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 184,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:createEmptyGoods",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 197
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 198,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:createPageView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 204
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 251
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:refreshInfoUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 268
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:updateWarfare",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 382
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:getCurrentExp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 401
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:getCurrentLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 422
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:getIdList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 457
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:addLvUpEffect",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 474
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "asset:res/music/sound_zb_jinjie.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 482,
+      "reference": "sound_zb_jinjie.mp3"
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:LoadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 502
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:addTest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 551
+    },
+    {
+      "from": "Warfare/WarfareLevelLayer.lua",
+      "to": "global:WarfareLevelLayer:WarfarelvUp",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareLevelLayer.lua",
+      "line": 562
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "Config/WarfarespiritModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 13,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "global:WarfareSpiritGetTipLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 41
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "global:WarfareSpiritGetTipLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 46
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "Guild/GuildShopLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 55
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "Adventure/AdventureScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 66
+    },
+    {
+      "from": "Warfare/WarfareSpiritGetTipLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritGetTipLayer.lua",
+      "line": 84,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "Config/WarfarespiritModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 12
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 13,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "global:WarfareSpiritInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 41
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "global:WarfareSpiritInfoLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "global:WarfareSpiritInfoLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 86
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "asset:res/ui/c_42.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 93,
+      "reference": "c_42.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "Disassemble/DisassembleNewScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 136
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "Warfare/WarfareLevelLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 149
+    },
+    {
+      "from": "Warfare/WarfareSpiritInfoLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritInfoLayer.lua",
+      "line": 156,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 10,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "global:WarfareSpiritSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 16
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 25,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 26,
+      "reference": "c_48.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 27,
+      "reference": "c_47.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "global:WarfareSpiritSelectLayer:createList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 48
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_42.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 61,
+      "reference": "c_42.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 124,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Warfare/WarfareSpiritSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Warfare/WarfareSpiritSelectLayer.lua",
+      "line": 153,
+      "reference": "c_136.png"
+    }
+  ]
+}

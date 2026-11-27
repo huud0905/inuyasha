@@ -1,0 +1,2060 @@
+import { HERO_MODELS, EQUIP_MODELS, hashPw, loadItems, nowTs, uuid4 } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
+import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as bot_players_engine from "./bot_players_engine.js";
+import {
+  saveGuideInfo,
+  getPlayerFullInit,
+  emptyEquipSlot,
+  emptyTreasureSlot,
+  buildSlotInfo,
+  recalcPlayerSlots,
+  computeRedDotInfo,
+  chapterBoxIds,
+  resolveBoxSuffix,
+  loadBattleNodeGraph,
+  repairPlayerBattleProgress,
+  getChapterDict,
+  upsertPlayerGoods,
+  makeHeroRowAndDict,
+  checkLevelUp,
+} from "./server_init_helpers.js";
+import { handle_economy_rpc } from "./rpc_economy_shops.js";
+import { handle_gifts_rpc } from "./rpc_gifts_tasks.js";
+import { handle_social_rpc } from "./rpc_pvp_social.js";
+import { handle_progression_rpc } from "./rpc_progression_items.js";
+import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
+import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
+import { handle_events_activities_rpc } from "./rpc_events_activities.js";
+import { grant_reward_list } from "./rpc_common.js";
+
+function safeInt(val, fallback = 0) {
+  if (val === null || val === undefined || val === "") return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.trunc(n) : fallback;
+}
+
+function queryOne(conn, sql, params = []) {
+  return conn.execute(sql, params).fetchone();
+}
+
+function queryAll(conn, sql, params = []) {
+  return conn.execute(sql, params).fetchall();
+}
+
+function runExec(conn, sql, params = []) {
+  return conn.execute(sql, params);
+}
+
+export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thành công") {
+  const av = avatar ? { ...avatar } : {};
+  if (!av.TimedActivityOpenInfo) {
+    av.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
+  }
+  return {
+    Status: status,
+    Msg: msg,
+    Message: msg,
+    TimeTick: nowTs(),
+    Avatar: av,
+    Value: value,
+  };
+}
+
+export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
+  const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
+  const node_id = data && data.length > 1 ? safeInt(data[1], 1111) : 1111;
+  const raw_star = data && data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 0) : 0;
+  const raw_win = data && data.length > 3 ? data[3] : true;
+  let is_win = true;
+  if (typeof raw_win === "string") {
+    const s = raw_win.trim().toLowerCase();
+    is_win = s !== "false" && s !== "0" && s !== "no" && s !== "";
+  } else {
+    is_win = Boolean(raw_win);
+  }
+
+  const [validNodes, nextNodeMap, , chapterLastNode] = loadBattleNodeGraph();
+  const node_star = Math.max(1, Number(validNodes[node_id]?.starCount ?? 1));
+
+  const p_stats = queryOne(
+    conn,
+    "SELECT lv, vit, gold, hero_exp, star_count FROM players WHERE player_id = ?",
+    [player_id]
+  );
+  const cur_lv = p_stats ? Number(p_stats.lv) : 1;
+  const cur_vit = p_stats ? Number(p_stats.vit) : 200;
+  const cur_gold = p_stats ? Number(p_stats.gold) : 100000;
+  const cur_hexp = p_stats ? Number(p_stats.hero_exp) : 5000;
+  const cur_star_count = p_stats && p_stats.star_count !== null && p_stats.star_count !== undefined ? Number(p_stats.star_count) : 0;
+
+  const prev_nd = queryOne(
+    conn,
+    "SELECT flag, fight_count, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+    [player_id, node_id]
+  );
+  const prev_flag = prev_nd ? Number(prev_nd.flag) : 0;
+  const prev_star = prev_nd && prev_nd.star_count !== null && prev_nd.star_count !== undefined ? Number(prev_nd.star_count) : 0;
+
+  if (!is_win) {
+    return formatRpcResponse({
+      IsSuccess: "False",
+      BaseGetGameResourceList: [],
+      TargetCsHp: target_cs_hp,
+      CurrentChapter: getChapterDict(conn, player_id, ch_id),
+      CurrentNode: {
+        NodeModelId: node_id,
+        Flag: prev_flag || 1,
+        FightCount: prev_nd ? Number(prev_nd.fight_count) : 0,
+        StarCount: prev_star,
+        FightTime: 0,
+        ResetFightCount: 0,
+        ResetFightTime: 0,
+      },
+      IsTriggerTrader: false,
+    });
+  }
+
+  const earned_star = raw_star > 0 ? Math.min(node_star, raw_star, prev_star + 1) : Math.min(node_star, prev_star + 1);
+  const new_node_star = Math.max(prev_star, earned_star);
+  const star_gain = Math.max(0, new_node_star - prev_star);
+  const new_star_count = cur_star_count + star_gain;
+  const is_first_clear = prev_flag < 2;
+
+  const gained_exp = 10 * Math.max(1, cur_lv);
+  const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, is_first_clear);
+
+  runExec(
+    conn,
+    `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count)
+     VALUES (?, 'battle', ?, ?, 2, 1, ?)
+     ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET
+       flag = 2,
+       fight_count = fight_count + 1,
+       star_count = MAX(star_count, ?)`,
+    [player_id, ch_id, node_id, new_node_star, new_node_star]
+  );
+
+  const next_node = nextNodeMap[node_id];
+  let next_ch = ch_id;
+  if (next_node !== undefined && next_node !== null && validNodes[next_node]) {
+    next_ch = Number(validNodes[next_node].chapterModelID);
+    runExec(
+      conn,
+      `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag)
+       VALUES (?, 'battle', ?, ?, 1)
+       ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)`,
+      [player_id, next_ch, next_node]
+    );
+    runExec(
+      conn,
+      `INSERT INTO player_chapters (player_id, chapter_id, star_count)
+       VALUES (?, ?, 0)
+       ON CONFLICT(player_id, chapter_id) DO NOTHING`,
+      [player_id, next_ch]
+    );
+  }
+
+  const ch_stars_row = queryOne(
+    conn,
+    "SELECT COALESCE(SUM(star_count), 0) AS stars FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ?",
+    [player_id, ch_id]
+  );
+  const ch_stars = Number(ch_stars_row?.stars ?? 0);
+
+  if (node_id === chapterLastNode[ch_id]) {
+    runExec(
+      conn,
+      "UPDATE player_chapters SET star_count = ?, if_pass = 1 WHERE player_id = ? AND chapter_id = ?",
+      [ch_stars, player_id, ch_id]
+    );
+  } else {
+    runExec(
+      conn,
+      "UPDATE player_chapters SET star_count = ? WHERE player_id = ? AND chapter_id = ?",
+      [ch_stars, player_id, ch_id]
+    );
+  }
+
+  const unlocked_suffixes = apk_story_fap_engine.get_unlocked_road_boxes_for_node(ch_id, node_id);
+  for (const suffix of unlocked_suffixes) {
+    runExec(
+      conn,
+      `UPDATE player_chapters SET can_draw_road_box_${suffix} =
+       CASE WHEN can_draw_road_box_${suffix} = 0 THEN 1 ELSE can_draw_road_box_${suffix} END
+       WHERE player_id = ? AND chapter_id = ?`,
+      [player_id, ch_id]
+    );
+  }
+
+  const reward_equips = [];
+  const reward_goods = [];
+  const goods_avatar = {};
+  let drop_avatar = {};
+
+  if (drop_reward) {
+    drop_avatar = grant_reward_list(conn, player_id, [drop_reward], {
+      upsert_player_goods: upsertPlayerGoods,
+      check_level_up: checkLevelUp,
+      make_hero_row: makeHeroRowAndDict,
+    }) || {};
+    if (drop_avatar.GoodsInfo) {
+      Object.assign(goods_avatar, drop_avatar.GoodsInfo);
+    }
+  }
+
+  const new_vit = temp_unlimited_config.is_unlimited()
+    ? temp_unlimited_config.UNLIMITED_STAMINA
+    : Math.max(0, cur_vit - 5);
+  const new_gold = cur_gold + gained_gold;
+  const new_hexp = cur_hexp + gained_hexp;
+
+  runExec(
+    conn,
+    "UPDATE players SET vit = ?, gold = ?, hero_exp = ?, star_count = ? WHERE player_id = ?",
+    [new_vit, new_gold, new_hexp, new_star_count, player_id]
+  );
+
+  const avatar = checkLevelUp(conn, player_id, gained_exp) || {};
+  avatar.VIT = new_vit;
+  avatar.Gold = new_gold;
+  avatar.HeroEXP = new_hexp;
+  avatar.StarCount = new_star_count;
+  if (Object.keys(goods_avatar).length > 0) {
+    avatar.GoodsInfo = goods_avatar;
+  }
+  const red_dots = computeRedDotInfo(conn, player_id);
+  if (node_id === 1113 && is_first_clear) {
+    red_dots["1400"] = 1;
+  }
+  if (Object.keys(red_dots).length > 0) {
+    avatar.RedDotInfo = red_dots;
+  }
+
+  const cur_ch_obj = getChapterDict(conn, player_id, ch_id);
+  const next_ch_obj = next_node !== undefined && next_node !== null && next_ch !== ch_id
+    ? getChapterDict(conn, player_id, next_ch)
+    : null;
+
+  const cur_nd = queryOne(
+    conn,
+    "SELECT * FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+    [player_id, node_id]
+  );
+  let nxt_nd = null;
+  if (next_node !== undefined && next_node !== null && next_ch === ch_id) {
+    nxt_nd = queryOne(
+      conn,
+      "SELECT * FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+      [player_id, next_node]
+    );
+  }
+
+  if (typeof conn.commit === "function") {
+    conn.commit();
+  }
+
+  let reward = {
+    PlayerAttr: [
+      { ResourceTypeSub: 1112, Num: gained_gold },
+      { ResourceTypeSub: 1101, Num: gained_exp },
+      { ResourceTypeSub: 1117, Num: gained_hexp },
+    ],
+  };
+  if (reward_equips.length > 0) reward.Equip = reward_equips;
+  if (reward_goods.length > 0) reward.Goods = reward_goods;
+  if (drop_reward) {
+    reward = apk_config_engine.merge_reward_dict(reward, drop_reward);
+  }
+  for (const [entity_key, grant_key] of [["Hero", "HeroInfo"], ["Equip", "EquipInfo"], ["Treasure", "TreasureInfo"]]) {
+    if (entity_key in reward) {
+      reward[entity_key] = drop_avatar[grant_key] || [];
+    }
+  }
+
+  const val = {
+    IsSuccess: "True",
+    BaseGetGameResourceList: [reward],
+    TargetCsHp: target_cs_hp,
+    CurrentChapter: cur_ch_obj,
+    CurrentNode: {
+      NodeModelId: node_id,
+      Flag: cur_nd ? cur_nd.flag : 2,
+      FightCount: cur_nd ? cur_nd.fight_count : 1,
+      StarCount: cur_nd ? cur_nd.star_count : new_node_star,
+      FightTime: 0,
+      ResetFightCount: 0,
+      ResetFightTime: 0,
+    },
+    IsTriggerTrader: false,
+  };
+
+  if (next_node !== undefined && next_node !== null && next_ch === ch_id) {
+    val.NextNode = {
+      NodeModelId: next_node,
+      Flag: nxt_nd ? nxt_nd.flag : 1,
+      FightCount: nxt_nd ? nxt_nd.fight_count : 0,
+      StarCount: nxt_nd ? nxt_nd.star_count : 0,
+      FightTime: 0,
+      ResetFightCount: 0,
+      ResetFightTime: 0,
+    };
+  }
+  if (next_ch_obj !== null && is_first_clear) {
+    val.NextChapter = next_ch_obj;
+  }
+
+  return formatRpcResponse(val, avatar);
+}
+
+export function handleRpcRequest(conn, rawBodyStr) {
+  try {
+    let req = {};
+    if (typeof rawBodyStr === "string") {
+      try {
+        req = JSON.parse(rawBodyStr);
+      } catch (e) {
+        return {
+          statusCode: 200,
+          data: { Status: -1, Msg: "Invalid JSON", Message: "Invalid JSON" },
+        };
+      }
+    } else if (rawBodyStr && typeof rawBodyStr === "object") {
+      req = rawBodyStr;
+    }
+
+    const module_name = req.ModuleName || "";
+    const method_name = req.MethodName || "";
+    const data = req.Data || [];
+    const session_id = req.Session || "";
+    let player_id = req.PlayerId || "";
+    let ext = req.ExtensionString || {};
+
+    if (typeof ext === "string") {
+      try {
+        ext = JSON.parse(ext);
+      } catch (e) {
+        ext = {};
+      }
+    }
+
+    const guide_info = ext && typeof ext === "object" ? ext.GuideInfo || [] : [];
+
+    if (!player_id && session_id) {
+      const s_row = queryOne(
+        conn,
+        "SELECT player_id FROM sessions WHERE session_id = ?",
+        [session_id]
+      );
+      if (s_row) {
+        player_id = s_row.player_id;
+      }
+    }
+
+    if (player_id && guide_info && guide_info.length > 0) {
+      saveGuideInfo(conn, player_id, guide_info);
+    }
+
+    const key = `${module_name}.${method_name}`.toLowerCase();
+    let rpcResponseObj = null;
+
+    if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
+      const login_info = data.length > 4 ? String(data[4]) : "";
+      const user_id_in = data.length > 5 ? String(data[5]) : "";
+
+      let token = user_id_in;
+      if (login_info) {
+        try {
+          const lj = JSON.parse(login_info);
+          if (lj && typeof lj === "object" && lj.sessionId) {
+            token = lj.sessionId;
+          } else {
+            token = login_info;
+          }
+        } catch (e) {
+          token = login_info;
+        }
+      }
+
+      if (data.length === 1 && !login_info && !user_id_in) {
+        token = String(data[0]);
+      }
+
+      const cands = [token, user_id_in, login_info].filter(Boolean);
+      let acc_row = null;
+      for (const cand of cands) {
+        acc_row = queryOne(
+          conn,
+          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+          [cand, cand, cand]
+        );
+        if (acc_row) break;
+      }
+
+      let acc_id = "";
+      if (acc_row) {
+        acc_id = acc_row.account_id;
+      } else {
+        acc_id = uuid4();
+        const [salt, pwhash] = hashPw("guest");
+        const now = nowTs();
+        runExec(
+          conn,
+          "INSERT INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
+          [acc_id, token || user_id_in || acc_id, salt, pwhash, token, now, now]
+        );
+      }
+
+      let p_row = queryOne(
+        conn,
+        "SELECT * FROM players WHERE account_id = ? AND server_id = 1",
+        [acc_id]
+      );
+      const now = nowTs();
+
+      if (!p_row) {
+        const p_id = uuid4();
+        runExec(
+          conn,
+          `INSERT INTO players (player_id, account_id, server_id, is_new_player, last_login_time)
+           VALUES (?, ?, 1, 1, ?)`,
+          [p_id, acc_id, now]
+        );
+        p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [p_id]);
+      }
+
+      const new_sess = uuid4();
+      runExec(
+        conn,
+        "INSERT INTO sessions VALUES (?, ?, 1, ?, ?, ?)",
+        [new_sess, acc_id, p_row.player_id, now, now + 86400 * 7]
+      );
+
+      temp_unlimited_config.ensure_player_unlimited(conn, p_row.player_id);
+      p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [p_row.player_id]);
+
+      if (typeof conn.commit === "function") conn.commit();
+
+      const val = {
+        PlayerId: p_row.player_id,
+        Session: new_sess,
+        LastLoginTime: p_row.last_login_time,
+        IsNewPlayer: p_row.is_new_player,
+        Lv: p_row.lv,
+        PlayerName: p_row.player_name,
+        Vip: p_row.vip,
+        Gold: p_row.gold,
+        Diamond: p_row.diamond,
+        VIT: p_row.vit,
+        STA: p_row.sta,
+        FAP: p_row.fap,
+      };
+      rpcResponseObj = formatRpcResponse(val);
+    } else if (key === "player.newplayer") {
+      const role_name = data.length > 0 ? String(data[0]) : "";
+      const gender = data.length > 1 ? safeInt(data[1], 1) : 1;
+
+      const p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [player_id]);
+      if (!p_row) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Player not found");
+      } else if (p_row.is_new_player === 0) {
+        rpcResponseObj = formatRpcResponse({}, null, -1114, "Role already created");
+      } else {
+        const head_img = gender === 0 ? 12010001 : 12010004;
+        const hero_model_id = head_img;
+        const starter_hero_id = uuid4();
+
+        runExec(
+          conn,
+          `UPDATE players SET is_new_player = 0, player_name = ?, gender = ?, head_image_id = ?,
+           lv = 1, gold = 100000, diamond = 0, vit = 200, sta = 20, fap = 1000, hero_exp = 5000
+           WHERE player_id = ?`,
+          [role_name, gender, head_img, player_id]
+        );
+
+        const skills = JSON.stringify([{ id: hero_model_id * 10 + 1, level: 1 }]);
+        runExec(
+          conn,
+          `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
+           VALUES (?, ?, ?, 1, 0, 0, 0, 1200, 320, 110, ?)`,
+          [starter_hero_id, player_id, hero_model_id, skills]
+        );
+
+        runExec(
+          conn,
+          `INSERT OR REPLACE INTO player_slots (player_id, slot_id, hero_id, hero_model_id, fap, fsp, ap, def, hp)
+           VALUES (?, 1, ?, ?, 1000, 200, 320, 110, 1200)`,
+          [player_id, starter_hero_id, hero_model_id]
+        );
+
+        for (let s_idx = 2; s_idx <= 6; s_idx++) {
+          runExec(
+            conn,
+            "INSERT OR REPLACE INTO player_slots (player_id, slot_id) VALUES (?, ?)",
+            [player_id, s_idx]
+          );
+        }
+
+        runExec(
+          conn,
+          `INSERT OR REPLACE INTO player_goods (player_id, id, category, goods_model_id, num)
+           VALUES (?, ?, 'props', 16050001, 100)`,
+          [player_id, uuid4()]
+        );
+
+        runExec(
+          conn,
+          `INSERT OR REPLACE INTO player_goods (player_id, id, category, goods_model_id, num)
+           VALUES (?, ?, 'props', 16050003, 1)`,
+          [player_id, uuid4()]
+        );
+
+        runExec(
+          conn,
+          `INSERT OR REPLACE INTO player_chapters (player_id, chapter_id, star_count)
+           VALUES (?, 11, 0)`,
+          [player_id]
+        );
+
+        runExec(
+          conn,
+          `INSERT OR REPLACE INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag)
+           VALUES (?, 'battle', 11, 1111, 1)`,
+          [player_id]
+        );
+
+        bot_players_engine.ensure_bot_players(conn);
+        bot_players_engine.grant_treasure_debris(conn, player_id, 15040101, 1);
+        temp_unlimited_config.ensure_player_unlimited(conn, player_id);
+
+        if (typeof conn.commit === "function") conn.commit();
+        rpcResponseObj = formatRpcResponse({});
+      }
+    } else if (key === "player.getinitdata") {
+      const init_data = getPlayerFullInit(conn, player_id);
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse(init_data);
+    } else if (key === "player.alterplayerstepcount") {
+      const gid = data.length > 0 ? safeInt(data[0], 0) : 0;
+      const ord_v = data.length > 1 ? safeInt(data[1], 0) : 0;
+      if (gid && player_id) {
+        saveGuideInfo(conn, player_id, [{ GuideId: gid, Ordinal: ord_v }]);
+        if (typeof conn.commit === "function") conn.commit();
+      }
+      rpcResponseObj = formatRpcResponse({});
+    } else if (key === "player.getstepcountreward") {
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse({});
+    } else if (key === "battle.getbattleinfo") {
+      repairPlayerBattleProgress(conn, player_id);
+      const max_ch_row = queryOne(
+        conn,
+        "SELECT MAX(chapter_id) as max_ch FROM player_chapters WHERE player_id = ?",
+        [player_id]
+      );
+      const max_ch = max_ch_row && max_ch_row.max_ch ? Number(max_ch_row.max_ch) : 11;
+
+      const max_nd_row = queryOne(
+        conn,
+        "SELECT MAX(node_id) as max_node FROM player_battle_nodes WHERE player_id = ?",
+        [player_id]
+      );
+      const max_nd = max_nd_row && max_nd_row.max_node ? Number(max_nd_row.max_node) : 1111;
+
+      const ch_rows = queryAll(
+        conn,
+        "SELECT * FROM player_chapters WHERE player_id = ?",
+        [player_id]
+      );
+
+      let ch_list = ch_rows.map((c) => ({
+        ChapterModelId: Number(c.chapter_id),
+        StarCount: Number(c.star_count || 0),
+        IfPass: Boolean(c.if_pass),
+        IfDrawBoxA: Boolean(c.if_draw_box_a),
+        IfDrawBoxB: Boolean(c.if_draw_box_b),
+        IfDrawBoxC: Boolean(c.if_draw_box_c),
+        CanDrawRoadBoxA: Number(c.can_draw_road_box_a || 0),
+        CanDrawRoadBoxB: Number(c.can_draw_road_box_b || 0),
+        CanDrawRoadBoxC: Number(c.can_draw_road_box_c || 0),
+      }));
+
+      if (ch_list.length === 0) {
+        ch_list = [
+          {
+            ChapterModelId: 11,
+            StarCount: 0,
+            IfPass: false,
+            IfDrawBoxA: false,
+            IfDrawBoxB: false,
+            IfDrawBoxC: false,
+            CanDrawRoadBoxA: 0,
+            CanDrawRoadBoxB: 0,
+            CanDrawRoadBoxC: 0,
+          },
+        ];
+      }
+
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse({
+        BattleInfo: {
+          MaxChapterId: max_ch,
+          MaxNodeId: max_nd,
+          HasBoss: "False",
+          BossId: "00000000-0000-0000-0000-000000000000",
+        },
+        ChapterList: ch_list,
+      });
+    } else if (["battle.getnodelist", "nightmare.getnodelist"].includes(key)) {
+      let valid_nodes = null;
+      let chapter_first_node = {};
+      if (key === "battle.getnodelist") {
+        repairPlayerBattleProgress(conn, player_id);
+        const [gValidNodes, , gChapterFirstNode] = loadBattleNodeGraph();
+        valid_nodes = gValidNodes;
+        chapter_first_node = gChapterFirstNode;
+      }
+      const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
+      const mode_filter = key === "battle.getnodelist" ? " AND mode = 'battle'" : "";
+
+      const rows = queryAll(
+        conn,
+        `SELECT * FROM player_battle_nodes WHERE player_id = ? AND chapter_id = ?${mode_filter} ORDER BY node_id ASC`,
+        [player_id, ch_id]
+      );
+
+      let nodes = rows
+        .filter((r) => valid_nodes === null || r.node_id in valid_nodes)
+        .map((r) => ({
+          NodeModelId: Number(r.node_id),
+          Flag: Number(r.flag),
+          FightCount: Number(r.fight_count),
+          StarCount: Number(r.star_count),
+          FightTime: 0,
+          ResetFightCount: 0,
+          ResetFightTime: 0,
+        }));
+
+      if (nodes.length === 0) {
+        const first_nid = chapter_first_node[ch_id] || ch_id * 100 + 11;
+        nodes = [
+          {
+            NodeModelId: first_nid,
+            Flag: 1,
+            FightCount: 0,
+            StarCount: 0,
+            FightTime: 0,
+            ResetFightCount: 0,
+            ResetFightTime: 0,
+          },
+        ];
+      }
+
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse(nodes);
+    } else if (key === "battle.getfightinfo") {
+      const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
+      const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
+      const star_lv = data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 1) : 1;
+
+      const common = {
+        HIT: 10000,
+        DOD: 0,
+        TEN: 0,
+        BLO: 0,
+        BOG: 0,
+        CRId: 0,
+        TEND: 0,
+        RaceId: 1,
+        DAM: 0,
+        CP: 0,
+        BCP: 0,
+        CPR: 0,
+        BCPR: 0,
+        DAMADD: 0,
+        DAMCUT: 0,
+        DAMADDR: 0,
+        DAMCUTR: 0,
+        RADAMADDR: 0,
+        RADAMCUTR: 0,
+        RBDAMADDR: 0,
+        RBDAMCUTR: 0,
+        RCDAMADDR: 0,
+        RCDAMCUTR: 0,
+      };
+
+      function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null) {
+        const hm = HERO_MODELS[hmid] || {};
+        const large = hm.largePic || "hero_beikongzhidecunminnan";
+        const p = prop && typeof prop === "object" ? prop : {};
+        return {
+          ...common,
+          HeroModelId: hmid,
+          NpcName: is_ally ? "" : (hm.name || ""),
+          NAId: Number(hm.NAID || 1001129),
+          RAId: Number(hm.RAID || 1002129),
+          LargePic: large,
+          Quality: Number(hm.quality || 6),
+          RaceId: Number(hm.raceID || 1),
+          Lv: Number(lv),
+          HP: Number(hp),
+          TotalHp: Number(hp),
+          AP: Number(ap),
+          DEF: Number(df),
+          RP: Number(p.RP ?? rp),
+          HIT: Number(p.HIT ?? common.HIT),
+          DOD: Number(p.DOD ?? common.DOD),
+          CRI: Number(p.CRI ?? cri),
+          TEN: Number(p.TEN ?? common.TEN),
+          BLO: Number(p.BLO ?? common.BLO),
+          BOG: Number(p.BOG ?? common.BOG),
+          CRId: Number(p.CRId ?? p.CRID ?? common.CRId),
+          TEND: Number(p.TEND ?? common.TEND),
+          DAMADD: Number(p.DAMADD ?? common.DAMADD),
+          DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
+          DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
+          DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
+          BuffList: [],
+          IsBoss: Boolean(is_boss),
+          BodyTypeR: is_boss ? 14000 : 10000,
+          Step: Number(step),
+          RebornStep: 0,
+        };
+      }
+
+      const slot_rows = queryAll(
+        conn,
+        "SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC",
+        [player_id]
+      );
+      const hero_rows = queryAll(
+        conn,
+        "SELECT * FROM player_heroes WHERE player_id = ?",
+        [player_id]
+      );
+      const hero_by_id = {};
+      for (const r of hero_rows) hero_by_id[r.id] = r;
+
+      const sp_row = queryOne(
+        conn,
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'",
+        [player_id]
+      );
+      let slot_props_map = {};
+      if (sp_row && sp_row.data_json) {
+        try {
+          slot_props_map = JSON.parse(sp_row.data_json);
+        } catch (e) {
+          slot_props_map = {};
+        }
+      }
+
+      const sf_row = queryOne(
+        conn,
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_formation'",
+        [player_id]
+      );
+      const slot_to_pos = {};
+      if (sf_row && sf_row.data_json) {
+        try {
+          const sf_raw = JSON.parse(sf_row.data_json);
+          if (sf_raw && typeof sf_raw === "object") {
+            for (let pos = 1; pos <= 6; pos++) {
+              const sid_val = Number(sf_raw[`Formation${pos}`] || 0);
+              if (sid_val >= 1 && sid_val <= 6 && !(sid_val in slot_to_pos)) {
+                slot_to_pos[sid_val] = pos;
+              }
+            }
+          }
+        } catch (e) {
+          // fallback
+        }
+      }
+
+      const heros = Array.from({ length: 12 }, () => ({}));
+      let ally_fsp = 0;
+      let ally_fap = 0;
+      const ally_aps = [];
+      const ally_hps = [];
+
+      for (const s of slot_rows) {
+        const sid = Number(s.slot_id);
+        const hid = s.hero_id || "";
+        if (sid >= 1 && sid <= 6 && hid && hid in hero_by_id) {
+          const h_rec = hero_by_id[hid];
+          const hmid = Number(s.hero_model_id || h_rec.hero_model_id);
+          const hp = Math.max(1200, Number(s.hp || h_rec.hp || 1200));
+          const ap = Math.max(320, Number(s.ap || h_rec.ap || 320));
+          const df = Math.max(100, Number(s.def || h_rec.def || 100));
+          const eff_hp = Math.max(hp, sid > 1 ? 2500 : 2200);
+          const eff_ap = Math.max(ap, sid > 1 ? 900 : 650);
+          const pos = slot_to_pos[sid] || sid;
+
+          heros[pos - 1] = _fighter(
+            hmid, eff_hp, eff_ap, df, 50, 1000,
+            false, true, Number(h_rec.step || 0),
+            Number(h_rec.lv || 1),
+            slot_props_map[String(sid)]
+          );
+          ally_fsp += Math.max(200, Number(s.fsp || 200));
+          ally_fap += Math.max(1000, Number(s.fap || 1000));
+          ally_aps.push(eff_ap);
+          ally_hps.push(eff_hp);
+        }
+      }
+
+      if (ally_aps.length === 0) {
+        heros[0] = _fighter(12011005, 5000, 1200, 300, 50, 1000, false, true);
+        ally_fsp = 500;
+        ally_fap = 2469;
+        ally_aps.push(1200);
+        ally_hps.push(5000);
+      }
+
+      const wave = apk_story_fap_engine.build_story_enemy_wave(
+        ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv
+      );
+
+      let enemy_fap = 0;
+      for (const [idx, emid, ehp, eap, edf, is_b] of wave) {
+        heros[idx] = _fighter(emid, ehp, eap, edf, 50, 0, is_b, false, 0, Math.max(1, ch_id - 10));
+        enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
+      }
+
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse({
+        FightInfo: {
+          FightObjs: [
+            {
+              Heros: heros,
+              TeamData: [
+                { Fsp: ally_fsp, Fap: ally_fap },
+                { Fsp: 100, Fap: Math.max(400, enemy_fap) },
+              ],
+              RandNum: 12345,
+              IsPVP: false,
+              Pets: [],
+            },
+          ],
+        },
+      });
+    } else if (key === "battle.fight") {
+      rpcResponseObj = _settle_battle_fight(conn, player_id, data, []);
+    } else if (key === "battle.drawroadbox") {
+      const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
+      let box_id = data.length > 1 ? safeInt(data[1], 0) : 0;
+      const road_ids = chapterBoxIds(ch_id, true);
+      if (!(box_id in road_ids)) {
+        box_id = Object.keys(road_ids).length > 0 ? Number(Object.keys(road_ids)[0]) : 0;
+      }
+      const suffix = resolveBoxSuffix(ch_id, box_id, true);
+      const reward_dict = apk_story_fap_engine.resolve_road_box_reward(box_id);
+      const grant_av = grant_reward_list(
+        conn, player_id, [reward_dict], {
+          upsert_player_goods: upsertPlayerGoods,
+          check_level_up: checkLevelUp,
+          make_hero_row: makeHeroRowAndDict,
+        }
+      );
+
+      runExec(
+        conn,
+        `INSERT INTO player_chapters (player_id, chapter_id, star_count)
+         VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
+        [player_id, ch_id]
+      );
+      runExec(
+        conn,
+        `UPDATE player_chapters SET can_draw_road_box_${suffix} = 2
+         WHERE player_id = ? AND chapter_id = ?`,
+        [player_id, ch_id]
+      );
+
+      const ch_obj = getChapterDict(conn, player_id, ch_id);
+      const balance = queryOne(
+        conn,
+        "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
+        [player_id]
+      );
+      const resource = { ...reward_dict };
+      const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
+      for (const kind of ["Hero", "Equip", "Treasure"]) {
+        if (kind in resource) {
+          resource[kind] = grant_av[entity_map[kind]] || [];
+        }
+      }
+
+      if (typeof conn.commit === "function") conn.commit();
+      const av = {
+        Diamond: balance?.diamond ?? 0,
+        Gold: balance?.gold ?? 0,
+        HeroEXP: balance?.hero_exp ?? 0,
+      };
+      if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
+
+      rpcResponseObj = formatRpcResponse(
+        { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+        av
+      );
+    } else if (key === "battle.drawbox") {
+      const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
+      let box_id = data.length > 1 ? safeInt(data[1], 0) : 0;
+      const box_ids = chapterBoxIds(ch_id, false);
+      if (!(box_id in box_ids)) {
+        box_id = Object.keys(box_ids).length > 0 ? Number(Object.keys(box_ids)[0]) : 0;
+      }
+      const suffix = resolveBoxSuffix(ch_id, box_id, false);
+      const reward_dict = apk_story_fap_engine.resolve_chapter_box_reward(box_id);
+      const grant_av = grant_reward_list(
+        conn, player_id, [reward_dict], {
+          upsert_player_goods: upsertPlayerGoods,
+          check_level_up: checkLevelUp,
+          make_hero_row: makeHeroRowAndDict,
+        }
+      );
+
+      runExec(
+        conn,
+        `INSERT INTO player_chapters (player_id, chapter_id, star_count)
+         VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
+        [player_id, ch_id]
+      );
+      runExec(
+        conn,
+        `UPDATE player_chapters SET if_draw_box_${suffix} = 1
+         WHERE player_id = ? AND chapter_id = ?`,
+        [player_id, ch_id]
+      );
+
+      const ch_obj = getChapterDict(conn, player_id, ch_id);
+      const balance = queryOne(
+        conn,
+        "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
+        [player_id]
+      );
+      const resource = { ...reward_dict };
+      const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
+      for (const kind of ["Hero", "Equip", "Treasure"]) {
+        if (kind in resource) {
+          resource[kind] = grant_av[entity_map[kind]] || [];
+        }
+      }
+
+      if (typeof conn.commit === "function") conn.commit();
+      const av = {
+        Diamond: balance?.diamond ?? 0,
+        Gold: balance?.gold ?? 0,
+        HeroEXP: balance?.hero_exp ?? 0,
+      };
+      if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
+
+      rpcResponseObj = formatRpcResponse(
+        { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+        av
+      );
+    } else if (key === "battle.onekeydrawboxs") {
+      let ch_id = 11;
+      let star_ids = [];
+      let road_ids = [];
+      try {
+        ch_id = Number(data[0]);
+        if (!Number.isFinite(ch_id) || ch_id <= 0) {
+          throw new Error("Invalid chapter id");
+        }
+        ch_id = Math.trunc(ch_id);
+        const box_spec = data[1];
+        if (box_spec && typeof box_spec === "object" && !Array.isArray(box_spec)) {
+          star_ids = (box_spec["1"] || []).map(Number).filter(Number.isFinite);
+          road_ids = (box_spec["2"] || []).map(Number).filter(Number.isFinite);
+        } else if (Array.isArray(box_spec)) {
+          const star_config = chapterBoxIds(ch_id, false);
+          const road_config = chapterBoxIds(ch_id, true);
+          for (const box_id of box_spec.map(Number).filter(Number.isFinite)) {
+            if (box_id in road_config && !(box_id in star_config)) {
+              road_ids.push(box_id);
+            } else {
+              star_ids.push(box_id);
+            }
+          }
+        } else {
+          throw new Error("Invalid box list");
+        }
+      } catch (e) {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1, "Invalid chapter or box list"),
+        };
+      }
+
+      runExec(
+        conn,
+        `INSERT INTO player_chapters (player_id, chapter_id, star_count)
+         VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
+        [player_id, ch_id]
+      );
+
+      const claimed_rewards = [];
+      for (const [is_road, box_group] of [[false, star_ids], [true, road_ids]]) {
+        for (const box_id of box_group) {
+          if (box_id <= 0) continue;
+          const suffix = resolveBoxSuffix(ch_id, box_id, is_road);
+          const column = is_road ? `can_draw_road_box_${suffix}` : `if_draw_box_${suffix}`;
+          const claimed_value = is_road ? 2 : 1;
+
+          const res = runExec(
+            conn,
+            `UPDATE player_chapters SET ${column} = ?
+             WHERE player_id = ? AND chapter_id = ? AND COALESCE(${column}, 0) < ?`,
+            [claimed_value, player_id, ch_id, claimed_value]
+          );
+
+          if (res && (res.rowcount > 0 || res.changes > 0)) {
+            claimed_rewards.push(
+              is_road
+                ? apk_story_fap_engine.resolve_road_box_reward(box_id)
+                : apk_story_fap_engine.resolve_chapter_box_reward(box_id)
+            );
+          }
+        }
+      }
+
+      let merged = {};
+      for (const reward_item of claimed_rewards) {
+        merged = apk_config_engine.merge_reward_dict(merged, reward_item);
+      }
+
+      const grant_av = Object.keys(merged).length > 0
+        ? grant_reward_list(
+            conn, player_id, [merged], {
+              upsert_player_goods: upsertPlayerGoods,
+              check_level_up: checkLevelUp,
+              make_hero_row: makeHeroRowAndDict,
+            }
+          )
+        : {};
+
+      const reward = { ...merged };
+      const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
+      for (const kind of ["Hero", "Equip", "Treasure"]) {
+        if (kind in reward) {
+          reward[kind] = grant_av[entity_map[kind]] || [];
+        }
+      }
+
+      const balance = queryOne(
+        conn,
+        "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
+        [player_id]
+      );
+      const chapter = getChapterDict(conn, player_id, ch_id);
+
+      if (typeof conn.commit === "function") conn.commit();
+      const av = {
+        Diamond: balance?.diamond ?? 0,
+        Gold: balance?.gold ?? 0,
+        HeroEXP: balance?.hero_exp ?? 0,
+      };
+      if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
+
+      rpcResponseObj = formatRpcResponse(
+        {
+          Chapter: chapter,
+          BaseGetGameResourceList: Object.keys(reward).length > 0 ? [reward] : [],
+        },
+        av
+      );
+    } else if (key === "battle.allchapterinfo") {
+      const ch_rows = queryAll(
+        conn,
+        "SELECT chapter_id FROM player_chapters WHERE player_id = ? ORDER BY chapter_id",
+        [player_id]
+      );
+      let chapter_ids = ch_rows.map((r) => Number(r.chapter_id));
+      if (chapter_ids.length === 0) chapter_ids = [11];
+
+      const chapters = [];
+      for (const ch_id of chapter_ids) {
+        const chapter = getChapterDict(conn, player_id, ch_id);
+        const node_rows = queryAll(
+          conn,
+          "SELECT node_id, flag, fight_count, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? ORDER BY node_id",
+          [player_id, ch_id]
+        );
+        chapter.NodeList = node_rows.map((row) => ({
+          NodeModelId: Number(row.node_id),
+          Flag: Number(row.flag),
+          FightCount: Number(row.fight_count),
+          StarCount: Number(row.star_count),
+          FightTime: 0,
+          ResetFightCount: 0,
+          ResetFightTime: 0,
+        }));
+        if (ch_id === 11 && chapter.NodeList.length === 0) {
+          chapter.NodeList.push({
+            NodeModelId: 1111,
+            Flag: 1,
+            FightCount: 0,
+            StarCount: 0,
+            FightTime: 0,
+            ResetFightCount: 0,
+            ResetFightTime: 0,
+          });
+        }
+        chapters.push(chapter);
+      }
+      rpcResponseObj = formatRpcResponse(chapters);
+    } else if (key === "battle.hiautofight") {
+      rpcResponseObj = _settle_battle_fight(conn, player_id, data, 0);
+    } else if (key === "battle.confight") {
+      const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
+      const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
+      const fight_count = Math.max(1, Math.min(10, data.length > 3 ? safeInt(data[3], 1) : 1));
+
+      const ps = queryOne(
+        conn,
+        "SELECT lv, vit, gold, hero_exp FROM players WHERE player_id = ?",
+        [player_id]
+      );
+      const cur_lv = ps ? Math.max(1, Number(ps.lv)) : 1;
+      const cur_vit = ps ? Number(ps.vit) : 200;
+      const cur_gold = ps ? Number(ps.gold) : 0;
+      const cur_hexp = ps ? Number(ps.hero_exp) : 0;
+
+      const sweep_groups = [];
+      let total_gold = 0;
+      let total_hexp = 0;
+      let total_exp = 0;
+      const goods_avatar = {};
+      const debris_avatar = {};
+      const reward_ctx = {
+        upsert_player_goods: upsertPlayerGoods,
+        check_level_up: checkLevelUp,
+        make_hero_row: makeHeroRowAndDict,
+      };
+      const entity_map = {
+        Hero: "HeroInfo",
+        Equip: "EquipInfo",
+        Treasure: "TreasureInfo",
+      };
+
+      for (let i = 0; i < fight_count; i++) {
+        const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
+        const gained_exp = 10 * cur_lv;
+        total_gold += gained_gold;
+        total_hexp += gained_hexp;
+        total_exp += gained_exp;
+
+        const group = {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, Num: gained_gold },
+            { ResourceTypeSub: 1101, Num: gained_exp },
+            { ResourceTypeSub: 1117, Num: gained_hexp },
+          ],
+        };
+
+        if (drop_reward) {
+          const drop_av = grant_reward_list(
+            conn, player_id, [drop_reward], reward_ctx
+          ) || {};
+          if (drop_av.GoodsInfo) Object.assign(goods_avatar, drop_av.GoodsInfo);
+          if (drop_av.TreasureDebrisInfo) Object.assign(debris_avatar, drop_av.TreasureDebrisInfo);
+
+          for (const [kind, entries] of Object.entries(drop_reward)) {
+            if (!entries || entries.length === 0) continue;
+            if (kind in entity_map) {
+              const hydrated = drop_av[entity_map[kind]] || [];
+              if (hydrated.length > 0) {
+                if (!group[kind]) group[kind] = [];
+                group[kind].push(...hydrated);
+              }
+            } else {
+              if (!group[kind]) group[kind] = [];
+              group[kind].push(...entries);
+            }
+          }
+        }
+        sweep_groups.push(group);
+      }
+
+      const new_vit = temp_unlimited_config.is_unlimited()
+        ? temp_unlimited_config.UNLIMITED_STAMINA
+        : Math.max(0, cur_vit - 5 * fight_count);
+      const new_gold = cur_gold + total_gold;
+      const new_hexp = cur_hexp + total_hexp;
+
+      runExec(
+        conn,
+        "UPDATE players SET vit = ?, gold = ?, hero_exp = ? WHERE player_id = ?",
+        [new_vit, new_gold, new_hexp, player_id]
+      );
+      runExec(
+        conn,
+        `UPDATE player_battle_nodes SET fight_count = fight_count + ?
+         WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?`,
+        [fight_count, player_id, ch_id, node_id]
+      );
+
+      const lv_av = checkLevelUp(conn, player_id, total_exp) || {};
+      if (typeof conn.commit === "function") conn.commit();
+
+      const av = { VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
+      if (Object.keys(goods_avatar).length > 0) av.GoodsInfo = goods_avatar;
+      if (Object.keys(debris_avatar).length > 0) av.TreasureDebrisInfo = debris_avatar;
+
+      rpcResponseObj = formatRpcResponse(
+        {
+          BattleInfo: { HasBoss: "False" },
+          BossId: 0,
+          IsTriggerTrader: false,
+          BaseGetGameResourceList: sweep_groups,
+        },
+        av
+      );
+    } else if (key === "herorecruit.recruitinfo") {
+      const val = apk_config_engine.get_recruit_info(conn, player_id);
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse(val);
+    } else if (key === "herorecruit.recruit") {
+      const recruit_ctx = {
+        upsert_player_goods: upsertPlayerGoods,
+        make_hero_row: makeHeroRowAndDict,
+        check_level_up: checkLevelUp,
+      };
+      const [status, val, av, msg] = apk_config_engine.perform_hero_recruit(
+        conn, player_id, data, recruit_ctx
+      );
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse(val, av, status, msg);
+    } else if (key === "slot.herocombat") {
+      const slot_id = data.length > 0 ? safeInt(data[0], 1) : 1;
+      const hero_id = data.length > 1 ? String(data[1]) : "";
+
+      const h_row = queryOne(
+        conn,
+        "SELECT * FROM player_heroes WHERE id = ? AND player_id = ?",
+        [hero_id, player_id]
+      );
+      if (h_row) {
+        const hmid = Number(h_row.hero_model_id);
+        runExec(
+          conn,
+          `UPDATE player_slots SET hero_id = ?, hero_model_id = ?, hp = ?, ap = ?, def = ?
+           WHERE player_id = ? AND slot_id = ?`,
+          [hero_id, hmid, h_row.hp, h_row.ap, h_row.def, player_id, slot_id]
+        );
+      }
+      const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
+    } else if (key === "equip.equipcompose") {
+      const m_ids = data && Array.isArray(data[0]) ? data[0] : [];
+      const in_models = [];
+
+      for (const mid of m_ids) {
+        const r = queryOne(
+          conn,
+          "SELECT equip_model_id FROM player_equips WHERE id = ? AND player_id = ?",
+          [mid, player_id]
+        );
+        if (r) in_models.push(Number(r.equip_model_id));
+        runExec(
+          conn,
+          "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
+          [mid, player_id]
+        );
+      }
+
+      let color_lv = 1;
+      const type_ids = new Set();
+      for (const emid of in_models) {
+        const em = EQUIP_MODELS[emid] || {};
+        color_lv = Math.max(color_lv, Number(em.colorLV || 1));
+        if (em.typeID) type_ids.add(Number(em.typeID));
+      }
+
+      const target_type = type_ids.size === 1 ? Array.from(type_ids)[0] : 1304;
+      const target_color = color_lv + 1;
+      let out_emid = 13040215;
+
+      if (target_type === 1304 && target_color === 2 && 13040215 in EQUIP_MODELS) {
+        out_emid = 13040215;
+      } else {
+        const cands = Object.keys(EQUIP_MODELS)
+          .map(Number)
+          .filter(
+            (eid) =>
+              Number(EQUIP_MODELS[eid]?.colorLV || 0) === target_color &&
+              Number(EQUIP_MODELS[eid]?.typeID || 0) === target_type
+          );
+        cands.sort((a, b) => {
+          const grpA = Number(EQUIP_MODELS[a]?.equipGroupID || 0) > 0 ? 0 : 1;
+          const grpB = Number(EQUIP_MODELS[b]?.equipGroupID || 0) > 0 ? 0 : 1;
+          return grpA - grpB || a - b;
+        });
+        out_emid = cands.length > 0 ? cands[0] : (target_type === 1304 ? 13040215 : 13010215);
+      }
+
+      const gold_cost_map = { 1: 1000, 2: 5000, 3: 10000, 4: 100000 };
+      const gold_cost = gold_cost_map[color_lv] ?? 1000;
+      const g_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
+      const new_gold = Math.max(0, (g_row ? Number(g_row.gold) : 0) - gold_cost);
+
+      runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
+
+      const new_eq_id = uuid4();
+      runExec(
+        conn,
+        `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
+         VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)`,
+        [new_eq_id, player_id, out_emid]
+      );
+
+      const red_dots = computeRedDotInfo(conn, player_id);
+      if (!("1400" in red_dots)) red_dots["1400"] = 0;
+
+      if (typeof conn.commit === "function") conn.commit();
+      const new_eq = {
+        Id: new_eq_id,
+        EquipModelId: out_emid,
+        Lv: 0,
+        Step: 0,
+        Gold: 0,
+        APExtra: 0,
+        HPExtra: 0,
+        DEFExtra: 0,
+      };
+      rpcResponseObj = formatRpcResponse(
+        { BaseGetGameResourceList: [{ Equip: [new_eq] }] },
+        { Gold: new_gold, RedDotInfo: red_dots }
+      );
+    } else if (key === "slot.onekeyequipcombat") {
+      const slot_idx = data.length > 0 ? safeInt(data[0], 1) : 1;
+      const col_vals = [
+        ["weapon_id", data.length > 1 && data[1] !== null && data[1] !== undefined ? String(data[1]) : ""],
+        ["helmet_id", data.length > 2 && data[2] !== null && data[2] !== undefined ? String(data[2]) : ""],
+        ["clothes_id", data.length > 3 && data[3] !== null && data[3] !== undefined ? String(data[3]) : ""],
+        ["necklace_id", data.length > 4 && data[4] !== null && data[4] !== undefined ? String(data[4]) : ""],
+        ["book_id", data.length > 5 && data[5] !== null && data[5] !== undefined ? String(data[5]) : ""],
+        ["horse_id", data.length > 6 && data[6] !== null && data[6] !== undefined ? String(data[6]) : ""],
+      ];
+
+      const emptyUuid = "00000000-0000-0000-0000-000000000000";
+      for (const [col, val] of col_vals) {
+        if (val === "") continue;
+        if (val === emptyUuid) {
+          runExec(
+            conn,
+            `UPDATE player_slots SET ${col} = '' WHERE player_id = ? AND slot_id = ?`,
+            [player_id, slot_idx]
+          );
+        } else {
+          runExec(
+            conn,
+            `UPDATE player_slots SET ${col} = '' WHERE player_id = ? AND ${col} = ?`,
+            [player_id, val]
+          );
+          runExec(
+            conn,
+            `UPDATE player_slots SET ${col} = ? WHERE player_id = ? AND slot_id = ?`,
+            [val, player_id, slot_idx]
+          );
+        }
+      }
+
+      const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
+    } else if (["equip.onekeyequiplvup", "equip.equiplvupforcount"].includes(key)) {
+      const p_row = queryOne(conn, "SELECT lv, gold FROM players WHERE player_id = ?", [player_id]);
+      const player_lv = p_row ? Number(p_row.lv) : 1;
+      let gold = p_row ? Number(p_row.gold) : 0;
+      const cap_lv = Math.max(1, player_lv * 2);
+      const elv_tables = loadItems("EquipLvUpuseRelation.json") || [];
+
+      function _equip_lv_cost(color_lv, cur_lv) {
+        const idx = Math.max(0, Math.min(elv_tables.length - 1, Number(color_lv) - 1));
+        const tbl = elv_tables[idx] && typeof elv_tables[idx] === "object" ? elv_tables[idx] : {};
+        const row = tbl[String(cur_lv)] || {};
+        return Math.max(0, Number(row.lvUpUseNum || 0));
+      }
+
+      if (key === "equip.onekeyequiplvup") {
+        const eq_ids = data && Array.isArray(data[0]) ? data[0] : [];
+        const equips_info = [];
+
+        for (const eid of eq_ids) {
+          const er = queryOne(
+            conn,
+            "SELECT * FROM player_equips WHERE id = ? AND player_id = ?",
+            [eid, player_id]
+          );
+          if (!er) continue;
+          const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
+          const color_lv = Number(em.colorLV || 1);
+          const old_lv = Number(er.lv);
+          let cur_lv = old_lv;
+          let spent = 0;
+
+          while (cur_lv < cap_lv) {
+            const step_cost = _equip_lv_cost(color_lv, cur_lv);
+            if (gold < step_cost) break;
+            gold -= step_cost;
+            spent += step_cost;
+            cur_lv += 1;
+          }
+
+          if (cur_lv > old_lv) {
+            runExec(
+              conn,
+              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ?",
+              [cur_lv, spent, eid]
+            );
+          }
+
+          equips_info.push({
+            Id: er.id,
+            EquipModelId: Number(er.equip_model_id),
+            Lv: cur_lv,
+            Step: Number(er.step),
+            Gold: Number(er.gold) + spent,
+            APExtra: Number(er.ap_extra),
+            HPExtra: Number(er.hp_extra),
+            DEFExtra: Number(er.def_extra),
+          });
+        }
+
+        runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        if (typeof conn.commit === "function") conn.commit();
+
+        rpcResponseObj = formatRpcResponse(
+          { EquipsInfo: equips_info },
+          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+        );
+      } else {
+        const eq_id = data.length > 0 ? String(data[0]) : "";
+        const count = Math.max(1, data.length > 1 ? safeInt(data[1], 1) : 1);
+
+        const er = queryOne(
+          conn,
+          "SELECT * FROM player_equips WHERE id = ? AND player_id = ?",
+          [eq_id, player_id]
+        );
+
+        let lv_up_list = [];
+        let eq_dict = {};
+
+        if (er) {
+          const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
+          const color_lv = Number(em.colorLV || 1);
+          const old_lv = Number(er.lv);
+          let cur_lv = old_lv;
+          let spent = 0;
+          const target_lv = Math.min(cap_lv, old_lv + count);
+
+          while (cur_lv < target_lv) {
+            const step_cost = _equip_lv_cost(color_lv, cur_lv);
+            if (gold < step_cost) break;
+            gold -= step_cost;
+            spent += step_cost;
+            cur_lv += 1;
+          }
+
+          const delta = cur_lv - old_lv;
+          if (delta > 0) {
+            runExec(
+              conn,
+              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ?",
+              [cur_lv, spent, eq_id]
+            );
+            runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
+          }
+
+          lv_up_list = Array.from({ length: delta }, () => 1);
+          eq_dict = {
+            Id: er.id,
+            EquipModelId: Number(er.equip_model_id),
+            Lv: cur_lv,
+            Step: Number(er.step),
+            Gold: Number(er.gold) + spent,
+            APExtra: Number(er.ap_extra),
+            HPExtra: Number(er.hp_extra),
+            DEFExtra: Number(er.def_extra),
+          };
+        }
+
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        if (typeof conn.commit === "function") conn.commit();
+
+        rpcResponseObj = formatRpcResponse(
+          { EquipInfo: eq_dict, LvUpList: lv_up_list },
+          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+        );
+      }
+    } else if (["equip.equipstepup", "equip.equipcolorleadup"].includes(key)) {
+      const eq_id = data.length > 0 ? String(data[0]) : "";
+      const mat_id = data.length > 1 ? String(data[1]) : "";
+
+      const p_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
+      let gold = p_row ? Number(p_row.gold) : 0;
+
+      const er = queryOne(
+        conn,
+        "SELECT * FROM player_equips WHERE id = ? AND player_id = ?",
+        [eq_id, player_id]
+      );
+
+      if (!er) {
+        if (typeof conn.commit === "function") conn.commit();
+        rpcResponseObj = formatRpcResponse({});
+      } else {
+        const emid = Number(er.equip_model_id);
+        const em = EQUIP_MODELS[emid] || {};
+        let new_emid = emid;
+        let new_step = Number(er.step);
+        let cost_gold = 0;
+
+        if (key === "equip.equipstepup") {
+          const step_rows = apk_config_engine._load_items("EquipStepRelation.json") || {};
+          const step_map = step_rows[String(emid)] || {};
+          const step_cfg = step_map[String(new_step)] || {};
+          cost_gold = Math.max(0, Number(step_cfg.stepUpUseNum || 0));
+          new_step += 1;
+        } else {
+          const color_lv = Number(em.colorLV || 1);
+          const color_rows = apk_config_engine._load_items("EquipColorRelation.json") || [];
+          const color_cfg = color_rows.find((r) => Number(r.colorLV || 0) === color_lv) || {};
+          cost_gold = Math.max(0, Number(color_cfg.colorUpUseNum || 0));
+          const next_color = Number(color_cfg.colorFinally || 0);
+
+          if (next_color > 0) {
+            const type_id = Number(em.typeID || 0);
+            const grp_id = Number(em.equipGroupID || 0);
+            const cand = Object.keys(EQUIP_MODELS)
+              .map(Number)
+              .find(
+                (cid) =>
+                  Number(EQUIP_MODELS[cid]?.typeID || 0) === type_id &&
+                  Number(EQUIP_MODELS[cid]?.equipGroupID || 0) === grp_id &&
+                  Number(EQUIP_MODELS[cid]?.ifLead || 0) === 1 &&
+                  Number(EQUIP_MODELS[cid]?.colorLV || 0) === next_color
+              );
+            if (cand) new_emid = cand;
+          }
+        }
+
+        const refund_list = [];
+        if (mat_id) {
+          const mat_row = queryOne(
+            conn,
+            "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
+            [mat_id, player_id]
+          );
+          if (mat_row) {
+            const mat_gold = Math.max(0, Number(mat_row.gold || 0));
+            runExec(
+              conn,
+              "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
+              [mat_id, player_id]
+            );
+            if (mat_gold > 0) {
+              gold += mat_gold;
+              refund_list.push({ ResourceTypeSub: 1112, ModelId: 0, Num: mat_gold });
+            }
+          }
+        }
+
+        gold = Math.max(0, gold - cost_gold);
+        runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
+        runExec(
+          conn,
+          "UPDATE player_equips SET equip_model_id = ?, step = ? WHERE id = ? AND player_id = ?",
+          [new_emid, new_step, eq_id, player_id]
+        );
+
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        if (typeof conn.commit === "function") conn.commit();
+
+        const eq_dict = {
+          Id: er.id,
+          EquipModelId: new_emid,
+          Lv: Number(er.lv),
+          Step: new_step,
+          Gold: Number(er.gold),
+          APExtra: Number(er.ap_extra),
+          HPExtra: Number(er.hp_extra),
+          DEFExtra: Number(er.def_extra),
+        };
+
+        rpcResponseObj = formatRpcResponse(
+          { EquipInfo: eq_dict, BaseGetGameResourceList: refund_list },
+          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+        );
+      }
+    } else if (["hero.herolvup", "hero.herostepup"].includes(key)) {
+      const hid = data.length > 0 ? String(data[0]) : "";
+
+      const p_row = queryOne(conn, "SELECT lv, gold, hero_exp FROM players WHERE player_id = ?", [player_id]);
+      const player_lv = p_row ? Number(p_row.lv) : 1;
+      let gold = p_row ? Number(p_row.gold) : 0;
+      let hero_exp = p_row ? Number(p_row.hero_exp) : 0;
+
+      const h_row = queryOne(
+        conn,
+        "SELECT * FROM player_heroes WHERE id = ? AND player_id = ?",
+        [hid, player_id]
+      );
+
+      if (!h_row) {
+        if (typeof conn.commit === "function") conn.commit();
+        rpcResponseObj = formatRpcResponse({});
+      } else {
+        const hm = HERO_MODELS[Number(h_row.hero_model_id)] || {};
+        const avatar = {};
+
+        if (key === "hero.herolvup") {
+          const count = Math.max(1, data.length > 1 ? safeInt(data[1], 1) : 1);
+          const old_lv = Number(h_row.lv);
+          const new_lv = Math.min(player_lv, old_lv + count);
+          const val_lv = Number(hm.valueLv || 3);
+          const hlv_rows = apk_config_engine._load_items("HeroLvRelation.json") || {};
+          const old_exp_row = hlv_rows[String(val_lv * 1000 + old_lv)] || {};
+          const new_exp_row = hlv_rows[String(val_lv * 1000 + new_lv)] || {};
+
+          let cost_hexp = 0;
+          if (old_exp_row.EXPTotal !== undefined && new_exp_row.EXPTotal !== undefined) {
+            cost_hexp = Math.max(0, Number(new_exp_row.EXPTotal) - Number(old_exp_row.EXPTotal));
+          } else {
+            cost_hexp = Math.max(0, (new_lv - old_lv) * 100);
+          }
+          cost_hexp = Math.min(hero_exp, cost_hexp);
+          hero_exp -= cost_hexp;
+
+          const [new_hp, new_ap, new_def] = apk_story_fap_engine.compute_hero_base_stats(
+            Number(h_row.hero_model_id), new_lv, Number(h_row.step), HERO_MODELS
+          );
+
+          runExec(
+            conn,
+            "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
+            [new_lv, new_hp, new_ap, new_def, hid]
+          );
+          runExec(conn, "UPDATE players SET hero_exp = ? WHERE player_id = ?", [hero_exp, player_id]);
+          avatar.HeroEXP = hero_exp;
+          avatar.Gold = gold;
+        } else {
+          const mats = data.length > 1 && Array.isArray(data[1]) ? data[1] : [];
+          for (const mid of mats) {
+            runExec(conn, "DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [mid, player_id]);
+            runExec(conn, "DELETE FROM player_equips WHERE id = ? AND player_id = ?", [mid, player_id]);
+            runExec(conn, "DELETE FROM player_treasures WHERE id = ? AND player_id = ?", [mid, player_id]);
+          }
+
+          const old_step = Number(h_row.step);
+          const class_id = Number(hm.stepUpClassID || 10);
+          const hstep_rows = apk_config_engine._load_items("HeroStepRelation.json") || {};
+          const step_cfg = hstep_rows[String(class_id * 1000 + old_step)] || {};
+
+          let cost_gold = 20000;
+          let cost_stone = 100;
+          const up_use = String(step_cfg.upUse || "");
+
+          if (up_use) {
+            cost_gold = 0;
+            cost_stone = 0;
+            for (const part of up_use.split("||")) {
+              const segs = part.split(",").map((s) => s.trim());
+              if (segs.length >= 3) {
+                const rtype = Number(segs[0]);
+                const amt = Number(segs[2]);
+                if (rtype === 1112) cost_gold += amt;
+                else if (rtype === 1605) cost_stone += amt;
+              }
+            }
+          }
+
+          gold = Math.max(0, gold - cost_gold);
+          runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
+
+          const new_step = old_step + 1;
+          const [new_hp, new_ap, new_def] = apk_story_fap_engine.compute_hero_base_stats(
+            Number(h_row.hero_model_id), Number(h_row.lv), new_step, HERO_MODELS
+          );
+
+          runExec(
+            conn,
+            "UPDATE player_heroes SET step = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
+            [new_step, new_hp, new_ap, new_def, hid]
+          );
+
+          const stone_list = upsertPlayerGoods(conn, player_id, "props", 16050001, -cost_stone);
+          if (temp_unlimited_config.is_unlimited()) {
+            temp_unlimited_config.ensure_player_unlimited(conn, player_id);
+            const t_rows = queryAll(
+              conn,
+              "SELECT * FROM player_treasures WHERE player_id = ?",
+              [player_id]
+            );
+            avatar.TreasureInfo = t_rows.map((t) => ({
+              Id: t.id,
+              TreasureModelId: Number(t.treasure_model_id),
+              Lv: Number(t.lv),
+              Step: Number(t.step),
+              EXP: Number(t.exp),
+            }));
+          }
+          avatar.Gold = gold;
+          avatar.GoodsInfo = { 16050001: stone_list };
+        }
+
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        avatar.SlotInfo = slots;
+        avatar.FAP = total_fap;
+
+        const updated_h = queryOne(conn, "SELECT * FROM player_heroes WHERE id = ?", [hid]);
+        if (typeof conn.commit === "function") conn.commit();
+
+        if (!updated_h) {
+          rpcResponseObj = formatRpcResponse({}, avatar);
+        } else {
+          let skills = [];
+          if (updated_h.skills_json) {
+            try {
+              skills = JSON.parse(updated_h.skills_json);
+            } catch (e) {
+              skills = [];
+            }
+          }
+
+          const ret_hero = {
+            Id: updated_h.id,
+            HeroModelId: Number(updated_h.hero_model_id),
+            Lv: Number(updated_h.lv),
+            Step: Number(updated_h.step),
+            LiantiLv: Number(updated_h.lianti_lv),
+            WarfareColorLv: Number(updated_h.warfare_color_lv),
+            HP: Number(updated_h.hp),
+            AP: Number(updated_h.ap),
+            DEF: Number(updated_h.def),
+            skills: skills,
+          };
+
+          rpcResponseObj = formatRpcResponse(ret_hero, avatar);
+        }
+      }
+    } else if (["explore.getinfo", "explore.explore", "explore.onekeyexplore", "explore.buyexplorenum"].includes(key)) {
+      const st_row = queryOne(
+        conn,
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'explore'",
+        [player_id]
+      );
+
+      let exp_state = {};
+      if (st_row && st_row.data_json) {
+        try {
+          exp_state = JSON.parse(st_row.data_json);
+        } catch (e) {
+          exp_state = {};
+        }
+      }
+
+      const default_exp = {
+        RemainNum: 10,
+        MaxNum: 10,
+        ResetNum: 0,
+        MaxResetNum: 5,
+        DailyNum: 0,
+        DrawnNums: "",
+        RecoverTime: 0,
+        DropTextId: 1,
+        RewardModelId: 1,
+      };
+
+      for (const [k, v] of Object.entries(default_exp)) {
+        if (!(k in exp_state)) exp_state[k] = v;
+      }
+
+      const now_ts = nowTs();
+      const raw_drawn = exp_state.DrawnNums;
+      if (Array.isArray(raw_drawn)) {
+        exp_state.DrawnNums = raw_drawn
+          .map((x) => String(x ?? "").trim())
+          .filter(Boolean)
+          .join(",");
+      } else {
+        exp_state.DrawnNums = String(raw_drawn || "");
+      }
+
+      let max_num = 10;
+      if (temp_unlimited_config.is_unlimited()) {
+        max_num = 999;
+        exp_state.MaxNum = 999;
+      } else {
+        const star_row = queryOne(
+          conn,
+          "SELECT star_id FROM players WHERE player_id = ?",
+          [player_id]
+        );
+        const star_id_cur = star_row ? Number(star_row.star_id || 0) : 0;
+        max_num = 25 + apk_story_fap_engine.get_attrtree_xunyu_bonus(star_id_cur);
+        exp_state.MaxNum = max_num;
+      }
+
+      let remain_num = Math.max(0, Number(exp_state.RemainNum ?? max_num));
+      if (remain_num < max_num) {
+        if (Number(exp_state.RecoverTime || 0) <= now_ts) {
+          exp_state.RecoverTime = now_ts + 900;
+        }
+      } else {
+        exp_state.RecoverTime = 0;
+      }
+
+      let avatar = {};
+      let rewards = [];
+
+      if (temp_unlimited_config.is_unlimited()) {
+        exp_state.RemainNum = Math.max(999, Number(exp_state.RemainNum || 999));
+        exp_state.MaxNum = 999;
+        exp_state.MaxResetNum = 999;
+        exp_state.RecoverTime = 0;
+        remain_num = exp_state.RemainNum;
+        max_num = 999;
+      }
+
+      if (["explore.explore", "explore.onekeyexplore"].includes(key)) {
+        if (remain_num <= 0) {
+          if (typeof conn.commit === "function") conn.commit();
+          return {
+            statusCode: 200,
+            data: formatRpcResponse(
+              {
+                RecoverTime: Number(exp_state.RecoverTime),
+                ResetNum: exp_state.ResetNum,
+                MaxResetNum: exp_state.MaxResetNum,
+                RemainNum: 0,
+                MaxNum: max_num,
+                DailyNum: exp_state.DailyNum,
+                DrawnNums: exp_state.DrawnNums,
+                DropTextId: exp_state.DropTextId,
+                RewardModelId: exp_state.RewardModelId,
+              },
+              null,
+              -1,
+              "Đã hết lượt Tầm Ngọc"
+            ),
+          };
+        }
+
+        let runs = key === "explore.explore"
+          ? 1
+          : (temp_unlimited_config.is_unlimited() ? Math.min(10, remain_num) : remain_num);
+        runs = Math.min(runs, remain_num);
+        exp_state.RemainNum = Math.max(0, remain_num - runs);
+        exp_state.DailyNum = Number(exp_state.DailyNum || 0) + runs;
+
+        const ps = queryOne(
+          conn,
+          "SELECT lv, gold, hero_exp, xy_cur_count FROM players WHERE player_id = ?",
+          [player_id]
+        );
+        const p_lv = ps ? Number(ps.lv) : 9;
+        const gold = ps ? Number(ps.gold) : 0;
+        const hero_exp = ps ? Number(ps.hero_exp) : 0;
+        const xy_cur_count = ps ? Number(ps.xy_cur_count) : 0;
+
+        const [exp_reward, exp_rmid, exp_dtid, g_gain, hexp_gain, exp_gain] = apk_config_engine.roll_explore_rewards(p_lv, runs);
+
+        const new_gold = gold + g_gain;
+        const new_hexp = hero_exp + hexp_gain;
+        const new_xy = xy_cur_count + runs;
+
+        runExec(
+          conn,
+          "UPDATE players SET gold = ?, hero_exp = ?, xy_cur_count = ? WHERE player_id = ?",
+          [new_gold, new_hexp, new_xy, player_id]
+        );
+
+        avatar = checkLevelUp(conn, player_id, exp_gain) || {};
+        avatar.Gold = new_gold;
+        avatar.HeroEXP = new_hexp;
+        avatar.XYCurCount = new_xy;
+
+        exp_state.DropTextId = exp_dtid;
+        exp_state.RewardModelId = exp_rmid;
+        rewards = [exp_reward];
+
+        const bonus_goods = exp_reward.Goods || [];
+        const bonus_diamond = (exp_reward.PlayerAttr || []).reduce(
+          (sum, item) =>
+            Number(item.ResourceTypeSub || 0) === 1111
+              ? sum + Number(item.Num || item.Count || 0)
+              : sum,
+          0
+        );
+
+        if (bonus_goods.length > 0 || bonus_diamond > 0) {
+          const bonus_group = {};
+          if (bonus_goods.length > 0) bonus_group.Goods = bonus_goods;
+          if (bonus_diamond > 0) {
+            bonus_group.PlayerAttr = [{ ResourceTypeSub: 1111, Num: bonus_diamond }];
+          }
+
+          const bonus_avatar = grant_reward_list(
+            conn, player_id, [bonus_group], {
+              upsert_player_goods: upsertPlayerGoods,
+              check_level_up: checkLevelUp,
+              make_hero_row: makeHeroRowAndDict,
+            }
+          );
+          if (bonus_avatar) Object.assign(avatar, bonus_avatar);
+        }
+
+        if (exp_state.RemainNum < max_num) {
+          if (Number(exp_state.RecoverTime || 0) <= now_ts) {
+            exp_state.RecoverTime = now_ts + 900;
+          }
+        } else {
+          exp_state.RecoverTime = 0;
+        }
+      } else if (key === "explore.buyexplorenum") {
+        const [cost_diamond_raw, add_num_raw] = apk_full_parity_engine.get_explore_buy_cost(
+          Number(exp_state.ResetNum || 0)
+        );
+        const cost_diamond = Math.max(0, Number(cost_diamond_raw));
+        const add_num = Math.max(0, Number(add_num_raw)) || 10;
+
+        const balance = queryOne(
+          conn,
+          "SELECT diamond FROM players WHERE player_id = ?",
+          [player_id]
+        );
+        const diamond = balance ? Number(balance.diamond) : 0;
+
+        if (diamond < cost_diamond) {
+          return {
+            statusCode: 200,
+            data: formatRpcResponse({}, null, -1, "Không đủ Kim Cương"),
+          };
+        }
+
+        const new_diamond = diamond - cost_diamond;
+        runExec(
+          conn,
+          "UPDATE players SET diamond = ? WHERE player_id = ?",
+          [new_diamond, player_id]
+        );
+        avatar.Diamond = new_diamond;
+
+        exp_state.ResetNum = Number(exp_state.ResetNum || 0) + 1;
+        exp_state.RemainNum = remain_num + add_num;
+        if (exp_state.RemainNum >= max_num) {
+          exp_state.RecoverTime = 0;
+        } else if (Number(exp_state.RecoverTime || 0) <= now_ts) {
+          exp_state.RecoverTime = now_ts + 900;
+        }
+      }
+
+      if (temp_unlimited_config.is_unlimited()) {
+        exp_state.RemainNum = 999;
+        exp_state.RecoverTime = 0;
+      }
+
+      runExec(
+        conn,
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, 'explore', ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+        [player_id, JSON.stringify(exp_state)]
+      );
+
+      if (typeof conn.commit === "function") conn.commit();
+
+      const val = {
+        RecoverTime: Number(exp_state.RecoverTime || 0),
+        ResetNum: exp_state.ResetNum,
+        MaxResetNum: exp_state.MaxResetNum,
+        RemainNum: exp_state.RemainNum,
+        MaxNum: exp_state.MaxNum,
+        DailyNum: exp_state.DailyNum,
+        DrawnNums: exp_state.DrawnNums,
+        DropTextId: exp_state.DropTextId,
+        RewardModelId: exp_state.RewardModelId,
+      };
+      if (rewards.length > 0) {
+        val.BaseGetGameResourceList = rewards;
+      }
+
+      rpcResponseObj = formatRpcResponse(val, avatar);
+    } else if (key === "player.getinfo") {
+      const pinfo = player_id ? (getPlayerFullInit(conn, player_id).PlayerInfo || {}) : {};
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse(pinfo);
+    } else if (["notice.getnoticelist", "enemy.getenemylist"].includes(key)) {
+      if (typeof conn.commit === "function") conn.commit();
+      rpcResponseObj = formatRpcResponse([]);
+    } else {
+      const p_name_row = player_id
+        ? queryOne(conn, "SELECT player_name FROM players WHERE player_id = ?", [player_id])
+        : null;
+      const player_name = p_name_row ? p_name_row.player_name : "";
+
+      const rpc_ctx = {
+        get_player_full_init: getPlayerFullInit,
+        player_name: player_name,
+        upsert_player_goods: upsertPlayerGoods,
+        check_level_up: checkLevelUp,
+        make_hero_row: makeHeroRowAndDict,
+        recalc_player_slots: recalcPlayerSlots,
+        build_slot_info: buildSlotInfo,
+        HERO_MODELS: HERO_MODELS,
+        EQUIP_MODELS: EQUIP_MODELS,
+      };
+
+      const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
+      const domain_handlers = [
+        handle_economy_rpc,
+        handle_gifts_rpc,
+        handle_social_rpc,
+        handle_progression_rpc,
+        handle_pve_dungeons_rpc,
+        handle_guild_pvp_team_rpc,
+        handle_events_activities_rpc,
+      ];
+
+      let handled = false;
+      for (const handler of domain_handlers) {
+        const res = handler(conn, player_id, key, req_list, rpc_ctx);
+        if (res !== null && res !== undefined) {
+          const [status, val, av, msg] = res;
+          if (typeof conn.commit === "function") conn.commit();
+          rpcResponseObj = formatRpcResponse(val, av, status, msg);
+          handled = true;
+          break;
+        }
+      }
+
+      if (!handled) {
+        runExec(
+          conn,
+          "INSERT OR IGNORE INTO player_feature_state VALUES (?, ?, ?)",
+          [player_id || "default", key, "{}"]
+        );
+        if (typeof conn.commit === "function") conn.commit();
+        rpcResponseObj = formatRpcResponse({});
+      }
+    }
+
+    return {
+      statusCode: 200,
+      data: rpcResponseObj,
+    };
+  } catch (err) {
+    console.error("[server_core.js] RPC 500 error:", err);
+    return {
+      statusCode: 500,
+      data: formatRpcResponse({}, null, -1, err.message || "Internal Server Error"),
+    };
+  }
+}

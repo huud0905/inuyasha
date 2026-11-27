@@ -1,0 +1,470 @@
+{
+  "folder": "Email",
+  "nodes": [
+    {
+      "id": "Email/EmailHelper.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "layer": "Email",
+      "module": "Email.EmailHelper"
+    },
+    {
+      "id": "Email/EmailListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "layer": "Email",
+      "module": "Email.EmailListLayer"
+    },
+    {
+      "id": "Email/ReplyEmailLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "layer": "Email",
+      "module": "Email.ReplyEmailLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 8
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailTag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 11
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 22
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:showEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 37
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "Email/EmailListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 39
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:showBattleEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 51
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:showFriedsEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 58
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:showSystemEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 65
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:showEmailDetails",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 89
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 92
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 93,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 95,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 100
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "asset:res/ui/yj_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 107,
+      "reference": "yj_2.png"
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 151,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "global:EmailHelper:textToPlayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 193
+    },
+    {
+      "from": "Email/EmailHelper.lua",
+      "to": "Email/ReplyEmailLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailHelper.lua",
+      "line": 196
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailTag",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 26,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Email/EmailHelper.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 71
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 78
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 79,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 94,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 106,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:createTabView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 116
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 159
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 160,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 161,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:createListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:createEmailItem",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 216
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/yj_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 220,
+      "reference": "yj_1.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/yj_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 221,
+      "reference": "yj_1.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 240
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/yj_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 252,
+      "reference": "yj_2.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/yj_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 255,
+      "reference": "yj_2.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/yj_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 257,
+      "reference": "yj_2.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:getOptionButtons",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 333
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 337,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "Friend/FriendMsgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 442
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:getEmailType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 499
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:refreshRedDot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 504
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:requestEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 544
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:requestFriendApplyReponse",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 605
+    },
+    {
+      "from": "Email/EmailListLayer.lua",
+      "to": "global:EmailListLayer:requestDeleteSystemEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/EmailListLayer.lua",
+      "line": 622
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "Common/Ctrl.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 8
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 11
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 12,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "global:ReplyEmailLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 27,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 30,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 43,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 55,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "global:ReplyEmailLayer:onEdit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 71
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "global:ReplyEmailLayer:onBtnReplyClicked",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 92
+    },
+    {
+      "from": "Email/ReplyEmailLayer.lua",
+      "to": "global:ReplyEmailLayer:requestSendMsg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Email/ReplyEmailLayer.lua",
+      "line": 105
+    }
+  ]
+}

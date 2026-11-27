@@ -1,0 +1,2534 @@
+{
+  "folder": "Pet",
+  "nodes": [
+    {
+      "id": "Pet/PetChallengeInfoLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.PetChallengeInfoLayer"
+    },
+    {
+      "id": "Pet/PetChallengeRankLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.PetChallengeRankLayer"
+    },
+    {
+      "id": "Pet/PetChallengeScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "layer": "Pet",
+      "module": "Pet.PetChallengeScene"
+    },
+    {
+      "id": "Pet/PetInforLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.PetInforLayer"
+    },
+    {
+      "id": "Pet/PetMainScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "layer": "Pet",
+      "module": "Pet.PetMainScene"
+    },
+    {
+      "id": "Pet/PetSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.PetSelectLayer"
+    },
+    {
+      "id": "Pet/PetShopLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.PetShopLayer"
+    },
+    {
+      "id": "Pet/SkillSelectLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "layer": "Pet",
+      "module": "Pet.SkillSelectLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/cw_13.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 11,
+      "reference": "cw_13.jpg"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 41
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 45
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 51
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 85
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/cw_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 87,
+      "reference": "cw_15.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 102
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/cw_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 108,
+      "reference": "cw_14.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Formation/EmbattleLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 111
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:createInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 121
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/xshd_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 124,
+      "reference": "xshd_3.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 165,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 170,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 198,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 212
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 219,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 226,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 248,
+      "reference": "c_5.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_34.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 250,
+      "reference": "c_34.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 266
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 273,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 293
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:requestInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 327
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:responseInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 336
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:requestFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 344
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "global:PetChallengeInfoLayer:reponseFight",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 353
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Adventure/BattleDataCache.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 354
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "ComBattle/BattleEntry.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 358
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Pet/PetChallengeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 369
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Adventure/BattleWinHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 372
+    },
+    {
+      "from": "Pet/PetChallengeInfoLayer.lua",
+      "to": "Adventure/BattleLoseHintLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeInfoLayer.lua",
+      "line": 375
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 28
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 29,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 31,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 53
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 83
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 87
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 92
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 101
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 106,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 131,
+      "reference": "xshd_3.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:createRankListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 144
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_52.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 146,
+      "reference": "xshd_52.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 146,
+      "reference": "xshd_53.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 146,
+      "reference": "xshd_54.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 146,
+      "reference": "xshd_55.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 163,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/c_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 187,
+      "reference": "c_60.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 362
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 367,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 368,
+      "reference": "xshd_1.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 370,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "asset:res/ui/xshd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 371,
+      "reference": "xshd_2.png"
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:requestInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 377
+    },
+    {
+      "from": "Pet/PetChallengeRankLayer.lua",
+      "to": "global:PetChallengeRankLayer:responseInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeRankLayer.lua",
+      "line": 387
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 7
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 14
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 44
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 103
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/CommonBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 105
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_1.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 106,
+      "reference": "cw_1.jpg"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 107,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 112
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 137,
+      "reference": "cw_2.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 145,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 151,
+      "reference": "cw_12.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createTips",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 169
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/phb_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 173,
+      "reference": "phb_6.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/phb_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 188,
+      "reference": "phb_6.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createEventButtons",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 205
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 208,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Pet/PetChallengeRankLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 212
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 218,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Pet/PetShopLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 222
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 228,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 240,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 248
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 249,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createPersonalInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 271
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/phb_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 281,
+      "reference": "phb_6.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 286,
+      "reference": "cw_3.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/dwdh_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 314,
+      "reference": "dwdh_20.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createBuyBattleTimes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 371
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 374
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 375,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 376,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 388,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/sc_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 426,
+      "reference": "sc_3.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/dwdh_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 487,
+      "reference": "dwdh_14.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 504,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 530,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 546
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 547,
+      "reference": "cw_29.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createChanllengeTeam",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 556
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 557,
+      "reference": "cw_10.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 557,
+      "reference": "cw_11.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 557,
+      "reference": "cw_8.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 557,
+      "reference": "cw_9.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Pet/PetChallengeInfoLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 570
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 574
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 580,
+      "reference": "c_55.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 588,
+      "reference": "c_56.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createBoxLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 609
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 629,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 678
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 703,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 718,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:createGetPetLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 730
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/rw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 756,
+      "reference": "rw_7.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 782
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/c_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 807,
+      "reference": "c_30.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:refreshChanllengeTeam",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 814
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 838
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 870,
+      "reference": "cw_25.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 870,
+      "reference": "cw_27.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_25.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 871,
+      "reference": "cw_25.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "asset:res/ui/cw_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 871,
+      "reference": "cw_27.png"
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:requestInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 892
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:responseInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 901
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:requestNextNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 909
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:responseNextNode",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 918
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:requestBuyBattleTims",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 926
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:responseBuyBattleTims",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 935
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:requestOpenBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 943
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:responseOpenBox",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 952
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:requestResetNodeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 964
+    },
+    {
+      "from": "Pet/PetChallengeScene.lua",
+      "to": "global:PetChallengeScene:responseResetNodeInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetChallengeScene.lua",
+      "line": 973
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 11,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "global:PetInforLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 20
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 30
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 48,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_72.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 52,
+      "reference": "c_72.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 70,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 87,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 91,
+      "reference": "c_21.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 97,
+      "reference": "c_22.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 102,
+      "reference": "c_23.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 107,
+      "reference": "c_24.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 116,
+      "reference": "c_12.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/cw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 162,
+      "reference": "cw_7.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 226,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 299
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 306,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 306,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 315,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 359
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 366,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 366,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetInforLayer.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetInforLayer.lua",
+      "line": 374,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:OperationType",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 11
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 28
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:onEnter",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 65
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 69
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 73
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:setPetIdx",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 83
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:getPetIdxById",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 96
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:getPetInfoById",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 110
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:IsOnLeadHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 124
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:IsOnOtherHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 129
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:getSlotIdByPetId",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 140
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:canOnBattleOrReplace",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 153
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:sortPetInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 175
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:switchBagOrPetCard",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 208
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createBg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 251
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 252
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 254,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 257,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Home/HomeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 259
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createBagView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 271
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 272,
+      "reference": "c_26.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 284,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_17.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 335,
+      "reference": "cw_17.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 337,
+      "reference": "cw_16.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 346,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 355
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 391,
+      "reference": "cw_5.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 392,
+      "reference": "c_26.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 407,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 412
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetMainScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 418
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetChallengeScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 420
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createPetSliderView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 427
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 437
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 458
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 471,
+      "reference": "cw_18.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 471,
+      "reference": "cw_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_88.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 477,
+      "reference": "c_88.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/dw_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 477,
+      "reference": "dw_12.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 482
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 527,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 548
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:slotIsOpen",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 566
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:slotHasHero",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 573
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createLeftHeroCardList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 578
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 579,
+      "reference": "c_26.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 587,
+      "reference": "cw_5.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 588,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/SliderTableView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 589
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 607
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_24.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 619,
+      "reference": "cw_24.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 649,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 652,
+      "reference": "c_58.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_92.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 658,
+      "reference": "c_92.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 658,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateButton",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 719
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 734,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:refreshOperateInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 750
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:showOperateInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 757
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateUIBg",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 795
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 807,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 809,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateAttribute",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 817
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 839,
+      "reference": "cw_7.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 946
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 962,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 991,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1014,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1166
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1173,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1173,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1195
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1202,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1202,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/TabView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1219
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1221,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1222,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1223,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1251,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/zh_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1258,
+      "reference": "zh_4.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Data/Rule.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1260
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateUpLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1285
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1296,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1337,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1366,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1388,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1420
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1525,
+      "reference": "cw_20.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1526,
+      "reference": "cw_21.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateDevour",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1579
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1586,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1600,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1631
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1638,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1638,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1660
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1667,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1667,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1703,
+      "reference": "c_2.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/PetSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1722
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_22.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1751,
+      "reference": "cw_22.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createOperateSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1810
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1817,
+      "reference": "c_20.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1831,
+      "reference": "c_19.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1872
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1879,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1879,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/CardNode.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1901
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1908,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_99.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1908,
+      "reference": "c_99.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1934,
+      "reference": "c_2.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Pet/SkillSelectLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1943
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/cw_23.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 1979,
+      "reference": "cw_23.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:createSureReplaceSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2012
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2014
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2015,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "asset:res/ui/c_29.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2045,
+      "reference": "c_29.png"
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestPetCombat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2074
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestUpLv",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2127
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestSortSkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2144
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestDevourPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2172
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestStudySkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2199
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestCommitStudySkill",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2228
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestAddPet",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2241
+    },
+    {
+      "from": "Pet/PetMainScene.lua",
+      "to": "global:PetMainScene:requestAddPetRes",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetMainScene.lua",
+      "line": 2252
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 10,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 25
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 43,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 52,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 72
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 73
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 85
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:curPageChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 91
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:createSlideCellView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 94
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 142,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 171,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 189,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 230,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Pet/PetSelectLayer.lua",
+      "to": "global:PetSelectLayer:AddPetRequest",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetSelectLayer.lua",
+      "line": 238
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 10,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 11,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 44
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:loadData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 49
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 76
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 99,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:createGoodsListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 136
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 146,
+      "reference": "c_40.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 180,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 180,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:resetShopInfoData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 227
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:refreshView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 243
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:requestInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 272
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:responseInfo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 281
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:requestBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 289
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:responseBuy",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 298
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:requestFresh",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 310
+    },
+    {
+      "from": "Pet/PetShopLayer.lua",
+      "to": "global:PetShopLayer:responseFresh",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/PetShopLayer.lua",
+      "line": 319
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 10,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "global:SkillSelectLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 19
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 40,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_136.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 49,
+      "reference": "c_136.png"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "global:SkillSelectLayer:createTableView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 70
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "Common/PageView.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 71
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "global:SkillSelectLayer:totalPageCount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 83
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "global:SkillSelectLayer:curPageChanged",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 89
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "global:SkillSelectLayer:createSlideCellView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 92
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/dz_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 142,
+      "reference": "dz_4.png"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 161,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Pet/SkillSelectLayer.lua",
+      "to": "asset:res/ui/c_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Pet/SkillSelectLayer.lua",
+      "line": 177,
+      "reference": "c_40.png"
+    }
+  ]
+}

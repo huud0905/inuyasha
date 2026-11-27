@@ -1,0 +1,4259 @@
+{
+  "folder": "Login",
+  "nodes": [
+    {
+      "id": "Login/AccountManage.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "layer": "Login",
+      "module": "Login.AccountManage"
+    },
+    {
+      "id": "Login/AccountManageEx.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "layer": "Login",
+      "module": "Login.AccountManageEx"
+    },
+    {
+      "id": "Login/AccoutLoginLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "layer": "Login",
+      "module": "Login.AccoutLoginLayer"
+    },
+    {
+      "id": "Login/AssetsMgr.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AssetsMgr.lua",
+      "layer": "Login",
+      "module": "Login.AssetsMgr"
+    },
+    {
+      "id": "Login/CgScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "layer": "Login",
+      "module": "Login.CgScene"
+    },
+    {
+      "id": "Login/CheckUpdateScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "layer": "Login",
+      "module": "Login.CheckUpdateScene"
+    },
+    {
+      "id": "Login/FirstVideo.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "layer": "Login",
+      "module": "Login.FirstVideo"
+    },
+    {
+      "id": "Login/GameBootScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "layer": "Login",
+      "module": "Login.GameBootScene"
+    },
+    {
+      "id": "Login/GameLoginScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "layer": "Login",
+      "module": "Login.GameLoginScene"
+    },
+    {
+      "id": "Login/NewAnnouncementLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/NewAnnouncementLayer.lua",
+      "layer": "Login",
+      "module": "Login.NewAnnouncementLayer"
+    },
+    {
+      "id": "Login/RegisterLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "layer": "Login",
+      "module": "Login.RegisterLayer"
+    },
+    {
+      "id": "Login/RetrievePasswordLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "layer": "Login",
+      "module": "Login.RetrievePasswordLayer"
+    },
+    {
+      "id": "Login/RoleCreateScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "layer": "Login",
+      "module": "Login.RoleCreateScene"
+    },
+    {
+      "id": "Login/ServerListLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "layer": "Login",
+      "module": "Login.ServerListLayer"
+    },
+    {
+      "id": "Login/StartGameScene.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "layer": "Login",
+      "module": "Login.StartGameScene"
+    },
+    {
+      "id": "Login/UpdateResourceLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "layer": "Login",
+      "module": "Login.UpdateResourceLayer"
+    },
+    {
+      "id": "Login/UserAccountLayer.lua",
+      "type": "lua",
+      "path": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "layer": "Login",
+      "module": "Login.UserAccountLayer"
+    }
+  ],
+  "edges": [
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:initEncodeKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 36
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:encryptDataWithBase64",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 42
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:decryptDataWithBase64",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 48
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:addUrlSignString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 53
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestRegister",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 70
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 80
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestSpeedLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 94
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestBindAccount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 103
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestResetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 113
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestGetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 124
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:requestAccountExist",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 133
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:sendRequeset",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 142
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "global:AccountManage:parseResponseData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 167
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/Register",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 70,
+      "ModuleName": "sdk",
+      "MethodName": "Register"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/login",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 80,
+      "ModuleName": "sdk",
+      "MethodName": "login"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/Default",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 94,
+      "ModuleName": "sdk",
+      "MethodName": "Default"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/bind",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 103,
+      "ModuleName": "sdk",
+      "MethodName": "bind"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/pwdreset",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 113,
+      "ModuleName": "sdk",
+      "MethodName": "pwdreset"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/pwdfindback",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 124,
+      "ModuleName": "sdk",
+      "MethodName": "pwdfindback"
+    },
+    {
+      "from": "Login/AccountManage.lua",
+      "to": "network_ref:/sdk/Exists",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManage.lua",
+      "line": 133,
+      "ModuleName": "sdk",
+      "MethodName": "Exists"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:initEncodeKey",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 39
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:encryptDataWithBase64",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 45
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:decryptDataWithBase64",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 51
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:addUrlSignString",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 56
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestRegister",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 72
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 82
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestSpeedLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 96
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestBindAccount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 105
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestResetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 114
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestGetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 125
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestAccountExist",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 134
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestDefaultAccount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 143
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:requestBindEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 151
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:sendRequeset",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 159
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "global:AccountManage:parseResponseData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 183
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/Register",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 72,
+      "ModuleName": "sdk",
+      "MethodName": "Register"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/login",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 82,
+      "ModuleName": "sdk",
+      "MethodName": "login"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/Default",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 96,
+      "ModuleName": "sdk",
+      "MethodName": "Default"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/bind",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 105,
+      "ModuleName": "sdk",
+      "MethodName": "bind"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/pwdreset",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 114,
+      "ModuleName": "sdk",
+      "MethodName": "pwdreset"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/pwdfindback",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 125,
+      "ModuleName": "sdk",
+      "MethodName": "pwdfindback"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/Exists",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 134,
+      "ModuleName": "sdk",
+      "MethodName": "Exists"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/Default/",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 143,
+      "ModuleName": "sdk",
+      "MethodName": "Default/"
+    },
+    {
+      "from": "Login/AccountManageEx.lua",
+      "to": "network_ref:/sdk/bindemail",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccountManageEx.lua",
+      "line": 151,
+      "ModuleName": "sdk",
+      "MethodName": "bindemail"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 11,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 15,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "global:AccountLoginLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 22
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 48,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 75,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 91,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 123,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "Login/RegisterLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 131
+    },
+    {
+      "from": "Login/AccoutLoginLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AccoutLoginLayer.lua",
+      "line": 139,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/AssetsMgr.lua",
+      "to": "global:AssetsMgr:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AssetsMgr.lua",
+      "line": 19
+    },
+    {
+      "from": "Login/AssetsMgr.lua",
+      "to": "global:AssetsMgr:retry",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AssetsMgr.lua",
+      "line": 116
+    },
+    {
+      "from": "Login/AssetsMgr.lua",
+      "to": "global:AssetsMgr:on",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/AssetsMgr.lua",
+      "line": 121
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 26,
+      "reference": "cg_sp01_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_ep01x.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 27,
+      "reference": "cg_sp01_ep01x.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 28,
+      "reference": "cg_sp01_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_ep02x.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 29,
+      "reference": "cg_sp01_ep02x.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_ep03.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 30,
+      "reference": "cg_sp01_ep03.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_yx01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 31,
+      "reference": "cg_sp01_yx01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp01_yx02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 32,
+      "reference": "cg_sp01_yx02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp02_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 34,
+      "reference": "cg_sp02_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp02_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 35,
+      "reference": "cg_sp02_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp02_ep03.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 36,
+      "reference": "cg_sp02_ep03.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp02_ep04.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 37,
+      "reference": "cg_sp02_ep04.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 39,
+      "reference": "cg_sp03_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 40,
+      "reference": "cg_sp03_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep03.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 41,
+      "reference": "cg_sp03_ep03.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep04.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 42,
+      "reference": "cg_sp03_ep04.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep05.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 43,
+      "reference": "cg_sp03_ep05.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep06.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 44,
+      "reference": "cg_sp03_ep06.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp03_ep07.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 45,
+      "reference": "cg_sp03_ep07.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp04_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 47,
+      "reference": "cg_sp04_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp04_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 48,
+      "reference": "cg_sp04_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp04_ep03.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 49,
+      "reference": "cg_sp04_ep03.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp04_ep04.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 50,
+      "reference": "cg_sp04_ep04.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp05_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 52,
+      "reference": "cg_sp05_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp06_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 54,
+      "reference": "cg_sp06_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp06_yx01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 55,
+      "reference": "cg_sp06_yx01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp06_yx02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 56,
+      "reference": "cg_sp06_yx02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp06_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 57,
+      "reference": "cg_sp06_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp07_ep01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 59,
+      "reference": "cg_sp07_ep01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp07_yx01.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 60,
+      "reference": "cg_sp07_yx01.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp07_ep02.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 61,
+      "reference": "cg_sp07_ep02.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp07_ep03.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 62,
+      "reference": "cg_sp07_ep03.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_sp07_ep04.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 63,
+      "reference": "cg_sp07_ep04.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 88
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/resManual/cg_heikuang.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 99,
+      "reference": "cg_heikuang.png"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/ui/zd_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 107,
+      "reference": "zd_12.png"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/ui/c_144.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 123,
+      "reference": "c_144.png"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_music_AB.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 152,
+      "reference": "cg_music_AB.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_music_CE.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 157,
+      "reference": "cg_music_CE.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/cg_music_CE.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 161,
+      "reference": "cg_music_CE.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "asset:res/music/music_challenge.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 165,
+      "reference": "music_challenge.mp3"
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene1",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 170
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 186
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene3",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 202
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene3_2",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 218
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene4",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 241
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playScene5",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 257
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playDiyizhang",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 275
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:playDierzhang",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 296
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "global:CgScene:cleanup",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 316
+    },
+    {
+      "from": "Login/CgScene.lua",
+      "to": "Login/CgScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CgScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:STORAGE_PATH",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 20
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 22
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/ui/dl_21.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 28,
+      "reference": "dl_21.jpg"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:InitDisPlay",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 78
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 83
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:createProssBar",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 101
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/fonts/FZZY-GBK.TTF",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 112,
+      "status": "resolved",
+      "reason": "resolved standard asset path"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/fonts/FZZY-GBK.TTF",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 113,
+      "status": "resolved",
+      "reason": "resolved standard asset path"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:updateInit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 198
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "Login/AssetsMgr.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 199
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:createUpdateUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 213
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/ui/dl_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 225,
+      "reference": "dl_18.png"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/ui/dl_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 225,
+      "reference": "dl_19.png"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/fonts/FZZY-GBK.TTF",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 230,
+      "status": "resolved",
+      "reason": "resolved standard asset path"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/fonts/FZZY-GBK.TTF",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 231,
+      "status": "resolved",
+      "reason": "resolved standard asset path"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_NEW_VERSION_FOUND",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 310
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ALREADY_UP_TO_DATE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 319
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ERROR_NO_LOCAL_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 327
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ERROR_PARSE_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 337
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ERROR_DOWNLOAD_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 347
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_UPDATE_FAILED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 358
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_UPDATE_FINISHED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 395
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ASSET_UPDATED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 406
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ERROR_UPDATING",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 410
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_ERROR_DECOMPRESS",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 418
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:on_UPDATE_PROGRESSION",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 424
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:onFailed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 457
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:tips",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 461
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "Login/CheckUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 467
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 478
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 479,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:genMotion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 491
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "global:CheckUpdateScene:reboot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 508
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "main.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 523
+    },
+    {
+      "from": "Login/CheckUpdateScene.lua",
+      "to": "Login/CheckUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/CheckUpdateScene.lua",
+      "line": 3
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "cocos/ui/experimentalUIConstants.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 1
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "global:FirstVideo:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 26
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/resManual/cg_heikuang.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 33,
+      "reference": "cg_heikuang.png"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/resManual/effect_particle_yinghua1.plist",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 41,
+      "reference": "effect_particle_yinghua1.plist"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "global:FirstVideo:playVideo",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 69
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/ui/qycmovop.mp4",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 94,
+      "reference": "qycmovop.mp4"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/ui/qycmovop.mp4",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 115,
+      "reference": "qycmovop.mp4"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/ui/zd_12.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 128,
+      "reference": "zd_12.png"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "asset:res/ui/c_144.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 129,
+      "reference": "c_144.png"
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "global:FirstVideo:cleanup",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 140
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "Login/FirstVideo.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 4
+    },
+    {
+      "from": "Login/FirstVideo.lua",
+      "to": "global:EnterForegroundVideoResume",
+      "kind": "event_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/FirstVideo.lua",
+      "line": 105,
+      "action": "registerObserver"
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "global:GameLoginScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 12
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "global:GameLoginScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 24
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "global:GameLoginScene:onExit",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 28
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "global:GameLoginScene:createTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 32
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "Login/GameBootScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 39
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "Login/GameLoginScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 41
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "global:GameLoginScene:closeTimer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 47
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "Login/GameBootScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 39
+    },
+    {
+      "from": "Login/GameBootScene.lua",
+      "to": "Login/GameLoginScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameBootScene.lua",
+      "line": 41
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Common/LoadingWait.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 8
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Network/HttpClient.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 18
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Common/StartPageBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 24
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 42
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 48
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 49,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "cocos/cocos2d/luaj.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 58
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:unzipObbFile",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 94
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 123
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/dl_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 124,
+      "reference": "dl_18.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/dl_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 125,
+      "reference": "dl_19.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:autoLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 166
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:createMqkkUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 185
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 214,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 237,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 254,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 290,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/RegisterLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 298
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/dl_32.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 306,
+      "reference": "dl_32.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/RetrievePasswordLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 309
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:createThirdPlatformUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 315
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 318,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:createDebugUi",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 333
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 364,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 370,
+      "reference": "null.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 380,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 386,
+      "reference": "null.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 396,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/resManual/null.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 402,
+      "reference": "null.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 414,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 430,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 431,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 451,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_151.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 452,
+      "reference": "c_151.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:requestAccountLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 483
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/AccountManage.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 484
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:onResponseAccountLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 490
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 503
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 505
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 511
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 512,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "global:GameLoginScene:onRegister",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 531
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 534
+    },
+    {
+      "from": "Login/GameLoginScene.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/GameLoginScene.lua",
+      "line": 503
+    },
+    {
+      "from": "Login/NewAnnouncementLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/NewAnnouncementLayer.lua",
+      "line": 10
+    },
+    {
+      "from": "Login/NewAnnouncementLayer.lua",
+      "to": "asset:res/ui/gg_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/NewAnnouncementLayer.lua",
+      "line": 11,
+      "reference": "gg_8.png"
+    },
+    {
+      "from": "Login/NewAnnouncementLayer.lua",
+      "to": "global:NewAnnouncementLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/NewAnnouncementLayer.lua",
+      "line": 21
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 11,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 13,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "global:RegisterLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 17
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 70,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 81,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 93,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 106,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "Login/AccountManage.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 145
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 151,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 164,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/RegisterLayer.lua",
+      "to": "global:RegisterLayer:responseRegister",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RegisterLayer.lua",
+      "line": 181
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 10,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "global:RetrievePasswordLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 15
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "asset:res/ui/c_71.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 47,
+      "reference": "c_71.png"
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 68,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "Login/AccountManage.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 77
+    },
+    {
+      "from": "Login/RetrievePasswordLayer.lua",
+      "to": "global:RetrievePasswordLayer:onResponseRetrievePassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RetrievePasswordLayer.lua",
+      "line": 86
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 22
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/sy_59.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 35,
+      "reference": "sy_59.jpg"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_23.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 41,
+      "reference": "dl_23.jpg"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_24.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 48,
+      "reference": "dl_24.jpg"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:onEnter",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 73
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 84
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:createBgLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 91
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 100,
+      "reference": "dl_60.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_61.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 107,
+      "reference": "dl_61.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:createPlayerFigureLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 127
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_62.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 129,
+      "reference": "dl_62.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_62dh.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 129,
+      "reference": "dl_62dh.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_63.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 146,
+      "reference": "dl_63.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_63dh.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 146,
+      "reference": "dl_63dh.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:setGender",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 158
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/sounds/%s.mp3",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 207,
+      "status": "resolved",
+      "reason": "resolved dynamic audio asset path"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:setTouchLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 217
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:createOperateLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 261
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 280,
+      "reference": "dl_64.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_65.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 286,
+      "reference": "dl_65.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 303,
+      "reference": "dl_1.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/dl_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 308,
+      "reference": "dl_4.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 319,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:requesetCreatePlayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 342
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:responseCreatePlayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 347
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:requestGameInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 363
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:responseGameInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 367
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "Chat/ChatMng.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 374
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "Login/CgScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 391
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "global:RoleCreateScene:getRandomName",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 395
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "network_ref:Player/NewPlayer",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 342,
+      "ModuleName": "Player",
+      "MethodName": "NewPlayer"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "network_ref:Player/GetInitData",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 363,
+      "ModuleName": "Player",
+      "MethodName": "GetInitData"
+    },
+    {
+      "from": "Login/RoleCreateScene.lua",
+      "to": "Login/CgScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/RoleCreateScene.lua",
+      "line": 391
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_16.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 10,
+      "reference": "dl_16.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 12,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "global:ServerListLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 34
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "global:ServerListLayer:updateHistoryList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 47
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "global:ServerListLayer:createServerListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 64
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "global:ServerListLayer:refreshListView",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 75
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 102,
+      "reference": "dl_10.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 104,
+      "reference": "dl_31.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 133,
+      "reference": "dl_13.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_11.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 154,
+      "reference": "dl_11.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 180,
+      "reference": "dl_10.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 182,
+      "reference": "dl_31.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_13.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 210,
+      "reference": "dl_13.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "global:ServerListLayer:getImageByHeat",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 228
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 230,
+      "reference": "dl_15.png"
+    },
+    {
+      "from": "Login/ServerListLayer.lua",
+      "to": "asset:res/ui/dl_14.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/ServerListLayer.lua",
+      "line": 232,
+      "reference": "dl_14.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 15
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Common/StartPageBgLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 51
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dl_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 56,
+      "reference": "dl_7.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/ServerListLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 64
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dl_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 80,
+      "reference": "dl_8.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 96,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/NewAnnouncementLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 122
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 129
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:onSelectServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 132
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:preLoadResource",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 141
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Config/RequireAllConfig.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 169
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 179,
+      "reference": "c_1.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 180,
+      "reference": "c_2.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 181,
+      "reference": "c_3.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_4.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 182,
+      "reference": "c_4.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 183,
+      "reference": "c_5.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 184,
+      "reference": "c_6.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_175.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 185,
+      "reference": "c_175.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_7.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 187,
+      "reference": "c_7.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_8.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 188,
+      "reference": "c_8.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_9.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 189,
+      "reference": "c_9.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 190,
+      "reference": "c_10.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_15.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 191,
+      "reference": "c_15.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_25.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 193,
+      "reference": "c_25.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_27.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 194,
+      "reference": "c_27.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 195,
+      "reference": "c_36.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 196,
+      "reference": "c_37.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 197,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_50.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 198,
+      "reference": "c_50.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 199,
+      "reference": "c_51.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_52.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 200,
+      "reference": "c_52.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 201,
+      "reference": "c_54.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_64.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 202,
+      "reference": "c_64.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_76.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 203,
+      "reference": "c_76.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_77.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 204,
+      "reference": "c_77.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_78.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 205,
+      "reference": "c_78.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_79.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 206,
+      "reference": "c_79.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_80.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 207,
+      "reference": "c_80.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_81.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 208,
+      "reference": "c_81.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_82.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 209,
+      "reference": "c_82.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_83.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 210,
+      "reference": "c_83.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_84.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 211,
+      "reference": "c_84.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/sy_59.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 212,
+      "reference": "sy_59.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_86.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 214,
+      "reference": "c_86.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_87.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 215,
+      "reference": "c_87.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_88.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 216,
+      "reference": "c_88.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_89.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 217,
+      "reference": "c_89.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_90.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 218,
+      "reference": "c_90.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_134.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 220,
+      "reference": "c_134.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/db_2.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 222,
+      "reference": "db_2.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/jd_8.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 224,
+      "reference": "jd_8.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/jd_2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 225,
+      "reference": "jd_2.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/zhh_46.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 227,
+      "reference": "zhh_46.jpg"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dz_26.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 228,
+      "reference": "dz_26.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dz_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 231,
+      "reference": "dz_30.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dz_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 232,
+      "reference": "dz_31.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dz_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 233,
+      "reference": "dz_37.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dz_38.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 234,
+      "reference": "dz_38.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_jygq.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 236,
+      "reference": "an_jygq.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_jygq2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 237,
+      "reference": "an_jygq2.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_ptgq.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 238,
+      "reference": "an_ptgq.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_ptgq2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 239,
+      "reference": "an_ptgq2.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_ywlx.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 240,
+      "reference": "an_ywlx.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/an_ywlx2.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 241,
+      "reference": "an_ywlx2.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/bx0.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 242,
+      "reference": "bx0.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/bx1.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 243,
+      "reference": "bx1.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/bx3.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 244,
+      "reference": "bx3.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/bx5.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 245,
+      "reference": "bx5.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/bx6.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 246,
+      "reference": "bx6.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dot.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 247,
+      "reference": "dot.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_00.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 248,
+      "reference": "guanqia_00.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_10.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 249,
+      "reference": "guanqia_10.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_20.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 250,
+      "reference": "guanqia_20.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_21.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 251,
+      "reference": "guanqia_21.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_30.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 252,
+      "reference": "guanqia_30.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/guanqia_31.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 253,
+      "reference": "guanqia_31.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/mainbg.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 254,
+      "reference": "mainbg.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/zhangjie_0.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 255,
+      "reference": "zhangjie_0.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Config/BattleChapterModel.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 258
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 297
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dl_18.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 298,
+      "reference": "dl_18.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/dl_19.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 299,
+      "reference": "dl_19.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/StartGameScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 343,
+      "status": "resolved",
+      "reason": "resolved self-reference require to StartGameScene"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/*.jpg",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 352,
+      "status": "resolved",
+      "reason": "resolved pattern matching asset reference for chapter background images"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:selectDefaultServer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 376
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:getManageCenterAddress",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 417
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:getManageCenterPostData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 427
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:requestServerList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 463
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:responseServerList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 487
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 492
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 493,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 555
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 556,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/CheckUpdateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 563
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/AssetsMgr.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 580
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:requestEnterGame",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 641
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:responseEnterGame",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 668
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/RoleCreateScene.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 685
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:requestGameInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 695
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "global:StartGameScene:responseGameInitData",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 701
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Chat/ChatMng.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 707
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "network_ref:Player/Login_ForTest",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 641,
+      "ModuleName": "Player",
+      "MethodName": "Login_ForTest"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "network_ref:Player/Login",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 641,
+      "ModuleName": "Player",
+      "MethodName": "Login"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "network_ref:Player/GetInitData",
+      "kind": "network_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 695,
+      "ModuleName": "Player",
+      "MethodName": "GetInitData"
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/CheckUpdateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 563
+    },
+    {
+      "from": "Login/StartGameScene.lua",
+      "to": "Login/RoleCreateScene.lua",
+      "kind": "scene_flow",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/StartGameScene.lua",
+      "line": 685
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:STORAGE_PATH",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 23
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 36
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "Login/AssetsMgr.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 46,
+      "status": "resolved",
+      "reason": "resolved lowercase module path login.AssetsMgr to Login/AssetsMgr.lua"
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:createUI",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 71
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "Common/ProgressBar.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 73,
+      "status": "resolved",
+      "reason": "resolved lowercase module path common.ProgressBar to Common/ProgressBar.lua"
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "asset:res/ui/c_106.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 74,
+      "reference": "c_106.png"
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "asset:res/ui/c_105.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 75,
+      "reference": "c_105.png"
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 152
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_NEW_VERSION_FOUND",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 174
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ALREADY_UP_TO_DATE",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 183
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ERROR_NO_LOCAL_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ERROR_PARSE_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 201
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ERROR_DOWNLOAD_MANIFEST",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 211
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_UPDATE_FAILED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 222
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_UPDATE_FINISHED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 259
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ASSET_UPDATED",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 269
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ERROR_UPDATING",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 273
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_ERROR_DECOMPRESS",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 281
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:on_UPDATE_PROGRESSION",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 287
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:onFailed",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 319
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:tips",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 323
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:genMotion",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 354
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "global:UpdateResourceLayer:reboot",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 371
+    },
+    {
+      "from": "Login/UpdateResourceLayer.lua",
+      "to": "main.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UpdateResourceLayer.lua",
+      "line": 385
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Common/ModalColorLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 9
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_52.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 10,
+      "reference": "dl_52.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_54.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 11,
+      "reference": "dl_54.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:ctor",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 35
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onEnterTransitionFinish",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 55
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 57
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:defalutLoginLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 85
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_50.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 89,
+      "reference": "dl_50.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 105,
+      "reference": "dl_51.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 118,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 124,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_46.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 139,
+      "reference": "dl_46.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_45.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 154,
+      "reference": "dl_45.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_44.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 169,
+      "reference": "dl_44.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 180,
+      "reference": "dl_58.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:oldPlayerLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 191
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 209,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 214,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 224,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 229,
+      "reference": "dl_39.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 234,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 245,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 252,
+      "reference": "dl_51.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 283,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_46.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 309,
+      "reference": "dl_46.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_45.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 325,
+      "reference": "dl_45.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_44.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 341,
+      "reference": "dl_44.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 352,
+      "reference": "dl_58.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:newPlayerLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 363
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 368,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 373,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 382,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 387,
+      "reference": "dl_39.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 392,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 402,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 407,
+      "reference": "dl_48.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 424,
+      "reference": "dl_49.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_45.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 445,
+      "reference": "dl_45.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_44.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 459,
+      "reference": "dl_44.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_58.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 470,
+      "reference": "dl_58.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:loadRegisterLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 481
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 487,
+      "reference": "dl_53.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 508,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 513,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 522,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 527,
+      "reference": "dl_39.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 532,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 542,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 547,
+      "reference": "dl_40.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 552,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 562,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 567,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 591
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:loadForgetPswdLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 599
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 604,
+      "reference": "dl_53.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 632,
+      "reference": "dl_37.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 637,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 646,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 650,
+      "reference": "dl_37.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 655,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 664,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 669,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:loadAlertPswdLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 708
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 714,
+      "reference": "dl_53.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 731,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 736,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 745,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_57.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 750,
+      "reference": "dl_57.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 755,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 765,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_56.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 770,
+      "reference": "dl_56.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 775,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 785,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 790,
+      "reference": "dl_40.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 795,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 806,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_48.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 811,
+      "reference": "dl_48.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_49.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 824,
+      "reference": "dl_49.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:loadBindLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 838
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 843,
+      "reference": "dl_53.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 854,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 859,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 868,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 873,
+      "reference": "dl_39.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 878,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 888,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_40.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 893,
+      "reference": "dl_40.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 898,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 908,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 913,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:bindEmailLayer",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 942
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_53.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 947,
+      "reference": "dl_53.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_36.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 958,
+      "reference": "dl_36.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 963,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_51.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 974,
+      "reference": "dl_51.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 987,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_39.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 992,
+      "reference": "dl_39.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 997,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1007,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_37.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1011,
+      "reference": "dl_37.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_59.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1016,
+      "reference": "dl_59.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_55.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1025,
+      "reference": "dl_55.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_47.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1031,
+      "reference": "dl_47.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:checkLoginRecord",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1046
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:closeAccountHistList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1050
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:openAccountHistList",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1057
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_60.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1061,
+      "reference": "dl_60.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_46.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1071,
+      "reference": "dl_46.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/dl_46.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1114,
+      "reference": "dl_46.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1135
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1136
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onResponseLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1142
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Common/MessageBoxLayer.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1154
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "asset:res/ui/c_43.png",
+      "kind": "asset_ref",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1155,
+      "reference": "c_43.png"
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:responseRegister",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1174
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestSpeedLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1192
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1193
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onResponseSpeedLogin",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1198
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestBindAccount",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1215
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1217
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestGetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1235
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1236
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onResponseGetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1241
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestReSetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1249
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1250
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onResponseReSetPassword",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1256
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:requestBindEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1272
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "Login/AccountManageEx.lua",
+      "kind": "require",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1273
+    },
+    {
+      "from": "Login/UserAccountLayer.lua",
+      "to": "global:UserAccountLayer:onResponseBindEmail",
+      "kind": "global_def",
+      "file": "InuYasha_5.0.4.98_LuaSrc/com.cmn.inuyasha/assets/src/Login/UserAccountLayer.lua",
+      "line": 1279
+    }
+  ]
+}
