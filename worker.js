@@ -34,17 +34,48 @@ function getSqlJs() {
   return _sqlJsPromise;
 }
 
-const PLAYER_SCOPED_TABLES = [
-  "player_heroes",
-  "player_slots",
-  "player_equips",
-  "player_treasures",
+const PRIVATE_PLAYER_TABLES = [
   "player_goods",
   "player_guides",
   "player_battle_nodes",
   "player_chapters",
   "player_feature_state",
 ];
+
+const COMBAT_SHARED_TABLES = [
+  "player_heroes",
+  "player_slots",
+  "player_equips",
+  "player_treasures",
+];
+
+const PLAYER_SCOPED_TABLES = [
+  ...COMBAT_SHARED_TABLES,
+  ...PRIVATE_PLAYER_TABLES,
+];
+
+const _warmPlayerCache = new Map();
+const WARM_PLAYER_TTL_MS = 4000;
+
+function getWarmPlayerBytes(sid) {
+  if (!sid) return null;
+  const entry = _warmPlayerCache.get(sid);
+  if (!entry) return null;
+  if (Date.now() - entry.syncedAt > WARM_PLAYER_TTL_MS) {
+    _warmPlayerCache.delete(sid);
+    return null;
+  }
+  return entry.bytes;
+}
+
+function setWarmPlayerBytes(sid, bytes) {
+  if (!sid || !bytes) return;
+  if (_warmPlayerCache.size >= 5) {
+    const oldestKey = _warmPlayerCache.keys().next().value;
+    if (oldestKey !== undefined) _warmPlayerCache.delete(oldestKey);
+  }
+  _warmPlayerCache.set(sid, { bytes, syncedAt: Date.now() });
+}
 
 function insertTableRows(conn, table, tableData) {
   if (!tableData?.cols?.length || !tableData?.rows?.length) return;
@@ -309,7 +340,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r30",
+        version: "r31",
       });
     }
 
@@ -340,66 +371,101 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     }
     const rpcSid = rpcMeta?.SessionId ? String(rpcMeta.SessionId) : "";
     const rpcProto = rpcMeta?.Protocol ? String(rpcMeta.Protocol) : "";
-    const needsAllPlayers =
-      !rpcSid ||
-      /^(Arena|Rank|Friend|Guild|Mail|Chat|Rob|Treasure|Pvp|Escort|Worship|WorldBoss)\./i.test(rpcProto);
-
-    // Scope Turso queries so SDK/Serverlist/normal RPCs only fetch needed rows (<2ms CPU in Workers Free).
-    const queries = [{ table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] }];
-    if (isSdk) {
-      // handleSdkRequest only reads/writes `accounts`
-    } else if (isServerlist) {
-      queries.push(
-        { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
-        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-      );
-    } else if (rpcSid && !needsAllPlayers) {
-      queries.push(
-        { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE session_id = ?', params: [rpcSid] },
-        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-      );
-      for (const table of PLAYER_SCOPED_TABLES) {
-        queries.push({
-          table,
-          sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
-          params: [rpcSid],
-        });
-      }
-    } else {
-      queries.push(
-        { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
-        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-      );
-      for (const table of PLAYER_SCOPED_TABLES) {
-        queries.push({ table, sql: `SELECT * FROM "${table}"`, params: [] });
-      }
-    }
+    const needsAllCombatants =
+      isRpc && /^(Arena|Pvp|Rob|Treasure)\./i.test(rpcProto);
+    const loginCand =
+      isRpc && rpcProto === "Login.Login"
+        ? String(rpcMeta?.Data?.Token || rpcMeta?.Data?.UserID || "").trim()
+        : "";
 
     const SQL = await getSqlJs();
-    const [tplBytes, resList] = await Promise.all([
-      getBaseTemplateBytes(SQL, turso),
-      turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params }))),
-    ]);
+    const warmBytes =
+      isRpc && rpcSid && !needsAllCombatants ? getWarmPlayerBytes(rpcSid) : null;
 
-    memDb = new SQL.Database(tplBytes);
-    const baseConn = new SqlJsConnection(memDb);
-
-    let hasAccounts = false;
-    for (let i = 0; i < queries.length; i++) {
-      const table = queries[i].table;
-      const tableData = resList[i] || { cols: [], rows: [] };
-      if (table === "accounts" && tableData.rows.length > 0) {
-        hasAccounts = true;
+    let baseConn;
+    if (warmBytes) {
+      memDb = new SQL.Database(warmBytes);
+      baseConn = new SqlJsConnection(memDb);
+    } else {
+      // Scope Turso queries so SDK/Serverlist/Login/RPCs only fetch needed rows (<2ms CPU in Workers Free).
+      const queries = [{ table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] }];
+      if (isSdk) {
+        // handleSdkRequest only reads/writes `accounts`
+      } else if (isServerlist) {
+        queries.push(
+          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+        );
+      } else if (loginCand) {
+        queries.push(
+          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+        );
+        for (const table of PLAYER_SCOPED_TABLES) {
+          queries.push({
+            table,
+            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM players WHERE account_id IN (SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?))`,
+            params: [loginCand, loginCand, loginCand],
+          });
+        }
+      } else if (rpcSid) {
+        queries.push(
+          { table: "sessions", sql: 'SELECT * FROM "sessions" WHERE session_id = ?', params: [rpcSid] },
+          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+        );
+        for (const table of PRIVATE_PLAYER_TABLES) {
+          queries.push({
+            table,
+            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
+            params: [rpcSid],
+          });
+        }
+        for (const table of COMBAT_SHARED_TABLES) {
+          queries.push(
+            needsAllCombatants
+              ? { table, sql: `SELECT * FROM "${table}"`, params: [] }
+              : {
+                  table,
+                  sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)`,
+                  params: [rpcSid],
+                }
+          );
+        }
+      } else {
+        queries.push(
+          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+        );
+        for (const table of PLAYER_SCOPED_TABLES) {
+          queries.push({ table, sql: `SELECT * FROM "${table}"`, params: [] });
+        }
       }
-      insertTableRows(baseConn, table, tableData);
-    }
 
-    if (!hasAccounts) {
-      const initRec = new TursoWriteRecorderConn(baseConn);
-      initDbSchema(initRec);
-      const initWrites = initRec.drainWrites();
-      if (initWrites.length > 0) {
-        await turso.executeBatch(initWrites);
+      const [tplBytes, resList] = await Promise.all([
+        getBaseTemplateBytes(SQL, turso),
+        turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params }))),
+      ]);
+
+      memDb = new SQL.Database(tplBytes);
+      baseConn = new SqlJsConnection(memDb);
+
+      let hasAccounts = false;
+      for (let i = 0; i < queries.length; i++) {
+        const table = queries[i].table;
+        const tableData = resList[i] || { cols: [], rows: [] };
+        if (table === "accounts" && tableData.rows.length > 0) {
+          hasAccounts = true;
+        }
+        insertTableRows(baseConn, table, tableData);
+      }
+
+      if (!hasAccounts) {
+        const initRec = new TursoWriteRecorderConn(baseConn);
+        initDbSchema(initRec);
+        const initWrites = initRec.drainWrites();
+        if (initWrites.length > 0) {
+          await turso.executeBatch(initWrites);
+        }
       }
     }
 
@@ -436,11 +502,15 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     if (writes.length > 0) {
       await turso.executeBatch(writes);
     }
+    if (isRpc && rpcSid && !needsAllCombatants) {
+      setWarmPlayerBytes(rpcSid, memDb.export());
+    }
 
     return jsonResponse(result.data, result.statusCode);
   } catch (err) {
     _sqlJsPromise = null;
     _baseTemplateBytesPromise = null;
+    _warmPlayerCache.clear();
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(
       { Status: -1, Msg: String(err?.stack || err?.message || err), Message: String(err?.message || err) },
