@@ -85,6 +85,8 @@
       window.fetch = function (input, init) {
         if (typeof input === "string") {
           input = rewriteResUrl(input);
+        } else if (input instanceof URL) {
+          input = rewriteResUrl(input.href);
         } else if (input && typeof input.url === "string") {
           var rw = rewriteResUrl(input.url);
           if (rw !== input.url) input = new Request(rw, input);
