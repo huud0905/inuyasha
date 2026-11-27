@@ -383,3 +383,162 @@ export class CloudflareD1BufferedConn {
   }
   close() {}
 }
+
+export function normalizeTursoPipelineUrl(rawUrl) {
+  let u = String(rawUrl || "").trim();
+  if (!u) return "";
+  if (u.startsWith("libsql://")) {
+    u = "https://" + u.slice("libsql://".length);
+  }
+  u = u.replace(/\/+$/, "");
+  if (!u.endsWith("/v2/pipeline")) {
+    u += "/v2/pipeline";
+  }
+  return u;
+}
+
+function encodeTursoArg(v) {
+  if (v === null || v === undefined) return { type: "null" };
+  if (typeof v === "boolean") return { type: "integer", value: v ? "1" : "0" };
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) return { type: "null" };
+    if (Number.isInteger(v)) return { type: "integer", value: String(v) };
+    return { type: "float", value: v };
+  }
+  return { type: "text", value: String(v) };
+}
+
+function decodeTursoCell(cell) {
+  if (!cell || cell.type === "null") return null;
+  if (cell.type === "integer" || cell.type === "float") return Number(cell.value);
+  return cell.value ?? null;
+}
+
+export class TursoHttpClient {
+  constructor(dbUrl, authToken) {
+    this.pipelineUrl = normalizeTursoPipelineUrl(dbUrl);
+    this.authToken = String(authToken || "").trim();
+  }
+
+  isConfigured() {
+    return Boolean(this.pipelineUrl && this.authToken);
+  }
+
+  async executeBatch(statements) {
+    if (!this.isConfigured() || !statements || statements.length === 0) {
+      return [];
+    }
+    const requests = statements.map((s) => ({
+      type: "execute",
+      stmt: {
+        sql: String(s.sql),
+        args: (s.params || []).map(encodeTursoArg),
+      },
+    }));
+    requests.push({ type: "close" });
+
+    const res = await fetch(this.pipelineUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.authToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ requests }),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Turso HTTP ${res.status}: ${txt.slice(0, 200)}`);
+    }
+    const json = await res.json();
+    const results = json?.results || [];
+    const parsed = [];
+    for (let i = 0; i < statements.length; i++) {
+      const item = results[i];
+      if (!item) continue;
+      if (item.type === "error") {
+        throw new Error(`Turso SQL error: ${item.error?.message || JSON.stringify(item.error)}`);
+      }
+      const r = item.response?.result;
+      const cols = (r?.cols || []).map((c) => c.name);
+      const rows = (r?.rows || []).map((rowCells) => {
+        const obj = {};
+        for (let c = 0; c < cols.length; c++) {
+          obj[cols[c]] = decodeTursoCell(rowCells[c]);
+        }
+        return obj;
+      });
+      parsed.push({ cols, rows });
+    }
+    return parsed;
+  }
+}
+
+export class TursoWriteRecorderConn {
+  constructor(backingConn) {
+    this._backing = backingConn;
+    this._pendingWrites = [];
+  }
+
+  _recordIfWrite(sql, params) {
+    const trimmed = String(sql || "").trim();
+    if (!trimmed) return;
+    const upper = trimmed.toUpperCase();
+    if (upper.startsWith("PRAGMA")) return;
+    if (!isReturningQuery(trimmed)) {
+      this._pendingWrites.push({ sql: trimmed, params: normalizeParams(params) });
+    }
+  }
+
+  execute(sql, params = []) {
+    const cur = this._backing.execute(sql, params);
+    this._recordIfWrite(sql, params);
+    return cur;
+  }
+
+  executemany(sql, seqOfParams) {
+    const cur = this._backing.executemany(sql, seqOfParams);
+    const trimmed = String(sql || "").trim();
+    if (trimmed && !isReturningQuery(trimmed)) {
+      for (const p of seqOfParams || []) {
+        this._pendingWrites.push({ sql: trimmed, params: normalizeParams(p) });
+      }
+    }
+    return cur;
+  }
+
+  exec(sql) {
+    this._backing.exec(sql);
+    const stmts = String(sql || "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const s of stmts) {
+      this._recordIfWrite(s, []);
+    }
+  }
+
+  cursor() {
+    return new SqlCursor(this);
+  }
+
+  _runQuery(sql, params) {
+    const res = this._backing._runQuery(sql, params);
+    this._recordIfWrite(sql, params);
+    return res;
+  }
+
+  drainWrites() {
+    const out = this._pendingWrites;
+    this._pendingWrites = [];
+    return out;
+  }
+
+  commit() {
+    this._backing.commit();
+  }
+  rollback() {
+    this._pendingWrites = [];
+    this._backing.rollback();
+  }
+  close() {}
+}

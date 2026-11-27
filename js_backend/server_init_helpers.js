@@ -71,7 +71,7 @@ function safeParseJson(txt, fallback) {
   }
 }
 
-export function initDbSchema(conn) {
+export function createSchemaTables(conn) {
   const cursor = conn.cursor();
   cursor.execute(`
     CREATE TABLE IF NOT EXISTS accounts (
@@ -269,6 +269,11 @@ export function initDbSchema(conn) {
       gem_slot_max INTEGER NOT NULL
     )
   `);
+}
+
+export function initDbSchema(conn) {
+  createSchemaTables(conn);
+  const cursor = conn.cursor();
 
   let plvItems = [];
   try {
