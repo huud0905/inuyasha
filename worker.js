@@ -255,22 +255,22 @@ export class InuYashaGameDO {
 }
 
 async function handleApiWithTursoStateless(request, env, pathLower, url) {
-  const turso = new TursoHttpClient(env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN);
-  if (pathLower === "/api/health") {
-    return jsonResponse({
-      ok: true,
-      db: "turso-stateless",
-      has_url: Boolean(env.TURSO_DATABASE_URL),
-      has_token: Boolean(env.TURSO_AUTH_TOKEN),
-      version: "r28",
-    });
-  }
-
-  const SQL = await getSqlJs();
-  const memDb = new SQL.Database();
-  const baseConn = new SqlJsConnection(memDb);
-
+  let memDb = null;
   try {
+    const turso = new TursoHttpClient(env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN);
+    if (pathLower === "/api/health") {
+      return jsonResponse({
+        ok: true,
+        db: "turso-stateless",
+        has_url: Boolean(env.TURSO_DATABASE_URL),
+        has_token: Boolean(env.TURSO_AUTH_TOKEN),
+        version: "r28",
+      });
+    }
+
+    const SQL = await getSqlJs();
+    memDb = new SQL.Database();
+    const baseConn = new SqlJsConnection(memDb);
     createSchemaTables(baseConn);
 
     const tablesToFetch = _cachedPlayerLvRelation
@@ -372,14 +372,15 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
 
     return jsonResponse(result.data, result.statusCode);
   } catch (err) {
+    _sqlJsPromise = null;
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(
-      { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) },
+      { Status: -1, Msg: String(err?.stack || err?.message || err), Message: String(err?.message || err) },
       500
     );
   } finally {
     try {
-      memDb.close();
+      if (memDb) memDb.close();
     } catch {
       // ignore
     }
