@@ -1161,6 +1161,23 @@ export function installHostExtensions(vm) {
           ev.stringValue,
         ));
         events.sort((a, b) => a.time - b.time);
+        const isMultiPartSubAnim = (name === 'a' || name === 'b');
+        if (!isMultiPartSubAnim) {
+          const dajiEvents = events.filter((ev) => typeof ev.stringValue === 'string' && ev.stringValue.startsWith('daji'));
+          if (dajiEvents.length > 0) {
+            const sum = dajiEvents.reduce((acc, ev) => {
+              const v = ev.stringValue === 'daji' ? 1 : parseFloat(ev.stringValue.slice(4));
+              return acc + (Number.isFinite(v) ? v : 0);
+            }, 0);
+            if (sum > 0 && Math.abs(sum - 1) > 1e-4) {
+              for (const ev of dajiEvents) {
+                const v = ev.stringValue === 'daji' ? 1 : parseFloat(ev.stringValue.slice(4));
+                const norm = Number.isFinite(v) ? (v / sum) : (1 / dajiEvents.length);
+                ev.stringValue = norm === 1 ? 'daji' : `daji${Number(norm.toFixed(6))}`;
+              }
+            }
+          }
+        }
       }
     }
     if (!events) {
@@ -5415,7 +5432,7 @@ do
           local atkPos = bd.getBattlePos(col2 or fallbackPosId)
           local zorderPos = col3 and bd.getBattlePos(col3) or atkPos
           local zorder = -(zorderPos and zorderPos.y or 0) + 1
-          local fired = false
+          local sum_val = 0
           local atkEffect = bd.addEffect({
             parent = nodeParent,
             effectName = effect_name,
@@ -5426,14 +5443,15 @@ do
             eventListener = function(p)
               local val = p and p.event and bd.checkActionType_daji and bd.checkActionType_daji(p.event.stringValue)
               if val and params and params.attackCallback then
-                fired = true
+                sum_val = sum_val + (tonumber(val) or 0)
                 params.attackCallback(val)
               end
             end,
             endListener = function()
-              if not fired and params and params.attackCallback then
-                fired = true
-                params.attackCallback(1)
+              if sum_val < 0.9999 and params and params.attackCallback then
+                local rem = 1 - sum_val
+                sum_val = 1
+                params.attackCallback(rem)
               end
             end,
           })
@@ -7117,7 +7135,13 @@ do
               local decorativeLoop = entry._started and entry.loop and #track.queue == 0
                 and not rawget(node, "_hasSpineListeners")
                 and not rawget(entry, "_hasSpineListeners")
-              if not decorativeLoop then advance(node, byIndex, index, track, delta) end
+              if not decorativeLoop then
+                local ok_sp, err_sp = pcall(advance, node, byIndex, index, track, delta)
+                if not ok_sp then
+                  __host_log("[Host spine error]", tostring(err_sp))
+                  byIndex[index] = nil
+                end
+              end
             end
           end
         end
@@ -7130,7 +7154,8 @@ local function round23c_host_tick(dt, scratch)
   dt = (tonumber(dt) or 0) * scheduler:getTimeScale()
   if scheduler:getTimeScale() == 0 then return end
   local count = 0
-  round22_tick_spines(dt, scratch)
+  local ok_spines, err_spines = pcall(round22_tick_spines, dt, scratch)
+  if not ok_spines then __host_log("[Host spines tick error]", tostring(err_spines)) end
 
   local sched_ids = round23c_snapshot(scheduler._items, scratch.scheduler)
   for _, id in ipairs(sched_ids) do
