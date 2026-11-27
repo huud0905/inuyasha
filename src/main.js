@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261127a';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261127a';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128a';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128a';
 import './cocos_shim/CocosCoreShim.js';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js';
@@ -10,7 +10,8 @@ import {
   preloadSpine,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
-} from './cocos_shim/SpineRenderer.js';
+  tickActiveSpines,
+} from './cocos_shim/SpineRenderer.js?v=20261128a';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -2597,6 +2598,9 @@ async function start() {
     console.warn('[Font] Could not preload UTMCAFETA:', fontErr);
   }
 
+  globalThis.__INU_PRELOAD_SPINE__ = (skel, atlas) => {
+    void preloadSpine(skel, atlas || '');
+  };
   vm = new LuaVMHost();
   installHostExtensions(vm);
 
@@ -2741,9 +2745,9 @@ async function start() {
       lastBgTickMs: 0,
       lastFgTickMs: 0,
     });
-    // Keep Lua and Spine ticking while capping scene snapshots at 30 Hz.
-    const graphSyncIntervalMs = 1000 / 30;
-    const graphSyncTickBudgetMs = 2;
+    // Keep Lua and Spine ticking together at 60 Hz without foreground stall bursts.
+    const graphSyncIntervalMs = 1000 / 60;
+    const graphSyncTickBudgetMs = 8;
     let deferredGraphSync = false;
     const syncState = { vm, spinesDirty: false };
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
@@ -2781,8 +2785,8 @@ async function start() {
     }
 
     function runBackgroundTick() {
+      if (!document.hidden) return;
       const now = performance.now();
-      if (!document.hidden && (now - lastRafPerfMs < RAF_STALL_MS)) return;
       const elapsedSec = Math.min(
         MAX_BG_CATCHUP_SEC,
         Math.max(0, (now - lastTickPerfMs) / 1000)
@@ -2794,6 +2798,7 @@ async function start() {
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
+        lastTickPerfMs = performance.now();
         lastGraphSync = -Infinity;
       }
     });
@@ -2864,9 +2869,10 @@ async function start() {
         const frameStart = performance.now();
         lastRafPerfMs = frameStart;
         const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
+        const stepDt = Math.min(MAX_STEP_DT, rawDt);
         if (rawDt > 0.0001) {
           lastTickPerfMs = frameStart;
-          stepLuaSimulation(Math.min(MAX_STEP_DT, rawDt), false);
+          stepLuaSimulation(stepDt, false);
         }
 
         const shakeStage = director._app.stage;
@@ -2881,46 +2887,48 @@ async function start() {
         }
 
         const now = performance.now();
-        if (now - lastGraphSync < graphSyncIntervalMs) {
-          updateActiveRtMasks(director._app.renderer, director._app.stage);
-          return;
-        }
-        // Defer a costly combination once, then allow the pending sync through.
-        if (now - frameStart >= graphSyncTickBudgetMs && !deferredGraphSync) {
-          deferredGraphSync = true;
-          updateActiveRtMasks(director._app.renderer, director._app.stage);
-          return;
-        }
-        deferredGraphSync = false;
-        lastGraphSync = now;
+        const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
+        const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
+        if (dueForSync && withinBudget) {
+          deferredGraphSync = false;
+          lastGraphSync = now;
 
-        const sceneGraph = vm.getSceneGraph();
-        if (sceneGraph && sceneGraph.nodeId) {
-          const stage = director._app.stage;
-          const root = displayById.get(sceneGraph.nodeId);
-          syncState.spinesDirty = false;
-          if (!root || root.destroyed || root.parent !== stage ||
-              (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
-               !sameDisplayStructure(root, sceneGraph))) {
-            window.cc.renderSceneGraph(sceneGraph, stage, vm);
-            syncState.spinesDirty = true;
-          } else {
-            try {
-              updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
-            } catch (error) {
+          const sceneGraph = vm.getSceneGraph();
+          if (sceneGraph && sceneGraph.nodeId) {
+            const stage = director._app.stage;
+            const root = displayById.get(sceneGraph.nodeId);
+            syncState.spinesDirty = false;
+            if (!root || root.destroyed || root.parent !== stage ||
+                (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
+                 !sameDisplayStructure(root, sceneGraph))) {
               window.cc.renderSceneGraph(sceneGraph, stage, vm);
               syncState.spinesDirty = true;
-              if (!loggedRenderError) {
-                loggedRenderError = true;
-                console.warn('[RenderSceneGraph] Recovered display tree:', error);
+            } else {
+              try {
+                updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
+              } catch (error) {
+                window.cc.renderSceneGraph(sceneGraph, stage, vm);
+                syncState.spinesDirty = true;
+                if (!loggedRenderError) {
+                  loggedRenderError = true;
+                  console.warn('[RenderSceneGraph] Recovered display tree:', error);
+                }
               }
             }
+            if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
+            cancelHiddenScrollPresses(vm, stage);
+            syncEditBoxOverlay(sceneGraph, vm);
           }
-          if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
-          cancelHiddenScrollPresses(vm, stage);
-          syncEditBoxOverlay(sceneGraph, vm);
-          updateActiveRtMasks(director._app.renderer, stage);
+        } else if (dueForSync) {
+          deferredGraphSync = true;
         }
+
+        tickActiveSpines(
+          stepDt,
+          director._app.stage,
+          Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1)
+        );
+        updateActiveRtMasks(director._app.renderer, director._app.stage);
       } catch (e) {
         if (!loggedRenderError) {
           loggedRenderError = true;

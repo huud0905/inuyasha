@@ -118,7 +118,7 @@ export function installHostExtensions(vm) {
     '_touchEnabled', '_pages', 'mContainerNode', 'mIsVertical', 'mTouchEnabled',
     'mItemInfos', 'mItemCount', 'mSelItemOnMiddle', 'pos',
     '_clipping', '_clippingEnabled', '_clipRect', 'width', 'height',
-    '_skin', '_spineRevision', '_isGray', '_richRuns', '_richSummary', 'mTitleLabel',
+    '_skin', '_spineRevision', '_animTime', '_isGray', '_richRuns', '_richSummary', 'mTitleLabel',
     '_rendererScaleX', '_rendererScaleY', '_rendererOpacity',
     '_rotSkewY', '_timeScale', '_inverted', '_eventListeners', 'swallow',
     '_cascadeOpacity', '_charMapFile', '_charMapW', '_charMapH', '_charMapStart', '_attachmentTextures',
@@ -320,6 +320,7 @@ export function installHostExtensions(vm) {
       optionalString(item, 'anim', '_curAnim');
       optionalString(item, 'skin', '_skin');
       optionalNumber(item, 'spineRevision', '_spineRevision');
+      optionalNumber(item, 'animTime', '_animTime');
       item.loop = trueField('_loop');
       graphRawGet(node, '_attachmentTextures');
       if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
@@ -1308,6 +1309,7 @@ export function installHostExtensions(vm) {
 
   const audioBufferCache = new Map();
   const effectSources = new Map();
+  const lastEffectPlayMs = new Map();
   let ctx;
   let musicGain;
   let effectsGain;
@@ -1412,6 +1414,16 @@ export function installHostExtensions(vm) {
       finishVoice(voice);
       return;
     }
+    if (voice.token === undefined && !voice.loop && voice.requestedAt) {
+      const delaySec = Math.max(0, (performance.now() - voice.requestedAt) / 1000);
+      if (delaySec > 0.45 || delaySec >= buffer.duration - 0.04) {
+        finishVoice(voice);
+        return;
+      }
+      if (delaySec > 0.04) {
+        voice.offset = Math.max(voice.offset, delaySec);
+      }
+    }
     voice.buffer = buffer;
     if (ctx.state !== 'running') return;
 
@@ -1470,8 +1482,14 @@ export function installHostExtensions(vm) {
   function playEffect(path, loop) {
     const url = resolveAudioURL(path);
     if (!url || !getAudioContext()) return 0;
+    const nowMs = performance.now();
+    if (!loop) {
+      const lastMs = lastEffectPlayMs.get(url) || 0;
+      if (nowMs - lastMs < 35) return 0;
+      lastEffectPlayMs.set(url, nowMs);
+    }
     const handle = ++nextEffectHandle;
-    const voice = { url, loop, handle, offset: 0 };
+    const voice = { url, loop, handle, offset: 0, requestedAt: nowMs };
     effectSources.set(handle, voice);
     void startVoice(voice, effectsGain);
     return handle;
@@ -1492,7 +1510,14 @@ export function installHostExtensions(vm) {
       return;
     }
     void startVoice(pendingMusic, musicGain);
-    for (const voice of effectSources.values()) void startVoice(voice, effectsGain);
+    const nowMs = performance.now();
+    for (const [handle, voice] of effectSources.entries()) {
+      if (!voice.loop && voice.requestedAt && (nowMs - voice.requestedAt > 400)) {
+        effectSources.delete(handle);
+        continue;
+      }
+      void startVoice(voice, effectsGain);
+    }
   }
 
   for (const event of ['pointerdown', 'touchstart', 'keydown', 'mousedown']) {
@@ -1548,6 +1573,19 @@ export function installHostExtensions(vm) {
       }
     },
   };
+
+  register('__host_preload_spine', (state) => {
+    const skel = readLuaString(state, 1);
+    const atlas = lua.lua_isnoneornil(state, 2) ? '' : readLuaString(state, 2);
+    if (skel) globalThis.__INU_PRELOAD_SPINE__?.(skel, atlas);
+    return 0;
+  });
+
+  register('__host_set_sched_time_scale', (state) => {
+    const scale = Number(lua.lua_tonumber(state, 1));
+    globalThis.__INU_SCHED_TIME_SCALE__ = Number.isFinite(scale) && scale >= 0 ? scale : 1;
+    return 0;
+  });
 
   for (const [name, invoke] of Object.entries(audioBindings)) {
     register(`__host_audio_${name}`, (state) => {
@@ -5976,6 +6014,9 @@ local function director_scheduler()
   local function set_time_scale(self, value)
     local number = tonumber(value)
     self._timeScale = number and number >= 0 and number < math.huge and number or 1
+    if self == scheduler and __host_set_sched_time_scale then
+      __host_set_sched_time_scale(self._timeScale)
+    end
     return self
   end
   local function get_time_scale(self) return self._timeScale or 1 end
@@ -6959,6 +7000,9 @@ do
     entry._started = true
     node._curAnim = entry.animationName
     node._loop = entry.loop
+    if entry.trackIndex == 0 then
+      node._animTime = 0
+    end
     node._spineRevision = (rawget(node, "_spineRevision") or 0) + 1
     dispatch(node, entry, "start", "_startListener", entry.trackIndex)
   end
@@ -7041,6 +7085,10 @@ do
   }) do
     wrap_factory(spine, factory, function(node)
       for name, method in pairs(methods) do node[name] = method end
+      local skel = rawget(node, "_skelPath")
+      if type(skel) == "string" and skel ~= "" and __host_preload_spine then
+        __host_preload_spine(skel, rawget(node, "_atlasPath") or "")
+      end
     end)
   end
 
@@ -7089,6 +7137,7 @@ do
     local duration = entry._duration
     if not duration or duration <= 0 then return end
     entry._elapsed = (entry._elapsed or 0) + dt
+    if index == 0 then node._animTime = entry._elapsed end
     while true do
       local elapsed = math.min(entry._elapsed, duration)
       local event = entry._events[entry._nextEvent]
@@ -7106,6 +7155,7 @@ do
       if entry._elapsed < duration then return end
       if not entry.loop or #track.queue > 0 then break end
       entry._elapsed = entry._elapsed - duration
+      if index == 0 then node._animTime = entry._elapsed end
       entry._nextEvent = 1
       if entry._elapsed == 0 then return end
     end
@@ -8562,6 +8612,7 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
     item.loop = rawget(node, "_loop") == true
     item.skin = rawget(node, "_skin")
     item.spineRevision = rawget(node, "_spineRevision")
+    item.animTime = rawget(node, "_animTime")
     local attTex = rawget(node, "_attachmentTextures")
     if type(attTex) == "table" and next(attTex) ~= nil then
       local copy = {}

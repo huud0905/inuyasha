@@ -6,6 +6,8 @@ const activeSpineContainers = new Set();
 
 let resIndex = null;
 let tickerAdded = false;
+let externalClockActive = false;
+const MAX_SPINE_DT = 0.05;
 
 export function setResIndex(idx) {
   resIndex = idx || null;
@@ -28,17 +30,31 @@ export function resolveResPath(rawPath) {
   return clean;
 }
 
+export function tickActiveSpines(dt, stage, schedulerTimeScale = 1) {
+  externalClockActive = true;
+  const safeDt = Math.min(MAX_SPINE_DT, Math.max(0, Number.isFinite(dt) ? dt : 0));
+  const scale = Number.isFinite(schedulerTimeScale) && schedulerTimeScale >= 0 ? schedulerTimeScale : 1;
+  const effectiveDt = safeDt * scale;
+  const targetStage = stage || window.cc?.Director?.getInstance?.()?._app?.stage;
+  for (const container of activeSpineContainers) {
+    if (!container.destroyed) updateSpineContainer(container, effectiveDt, targetStage);
+  }
+}
+
 function ensureTicker() {
-  if (tickerAdded) return;
+  if (tickerAdded || externalClockActive) return;
   tickerAdded = true;
   const ticker = window.PIXI && (PIXI.Ticker.shared || PIXI.Ticker.system);
   if (ticker) {
     ticker.add((deltaFrames) => {
+      if (externalClockActive) return;
       const elapsed = (ticker.deltaMS ?? deltaFrames * 16.66) / 1000;
-      const dt = Number.isFinite(elapsed) && elapsed > 0 ? elapsed : 0;
+      const dt = Math.min(MAX_SPINE_DT, Number.isFinite(elapsed) && elapsed > 0 ? elapsed : 0);
       const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
+      const scale = Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1);
+      const effectiveDt = dt * (Number.isFinite(scale) && scale >= 0 ? scale : 1);
       for (const container of activeSpineContainers) {
-        if (!container.destroyed) updateSpineContainer(container, dt, stage);
+        if (!container.destroyed) updateSpineContainer(container, effectiveDt, stage);
       }
     });
   }
@@ -429,6 +445,8 @@ export function getOrCreateSpineNode(node) {
   const anim = node.anim || null;
   const skin = node.skin || null;
   const revision = node.spineRevision ?? 0;
+  const animTime = Number(node.animTime);
+  const requestedAnimTime = Number.isFinite(animTime) && animTime >= 0 ? animTime : 0;
   const loop = node.loop == null ? true : Boolean(node.loop);
   const timeScale = Number(node.timeScale ?? 1);
   const attachmentTextures = node.attachmentTextures || null;
@@ -437,6 +455,7 @@ export function getOrCreateSpineNode(node) {
   if (existing && !existing.destroyed &&
       existing._spinePath === skelPath && existing._spineAtlas === atlasPath) {
     existing._timeScale = Number.isFinite(timeScale) ? timeScale : 1;
+    existing._requestedAnimTime = requestedAnimTime;
     const visible = node.visible !== false;
     if (existing.visible !== visible || !activeSpineContainers.has(existing)) {
       existing._meshAccum = 0;
@@ -459,6 +478,12 @@ export function getOrCreateSpineNode(node) {
       existing._requestedRevision = revision;
       existing._needsMeshSync = true;
       applyRequestedAnimation(existing);
+    } else if (!loop && requestedAnimTime > 0 && existing._spineData?.state) {
+      const entry = existing._spineData.state.getCurrent?.(0);
+      if (entry && Math.abs((entry.time || 0) - requestedAnimTime) > 0.14) {
+        entry.time = entry.endTime > 0 ? Math.min(requestedAnimTime, entry.endTime) : requestedAnimTime;
+        existing._needsMeshSync = true;
+      }
     }
     activeSpineContainers.add(existing);
     return existing;
@@ -471,6 +496,7 @@ export function getOrCreateSpineNode(node) {
   container._spinePath = skelPath;
   container._spineAtlas = atlasPath;
   container._timeScale = Number.isFinite(timeScale) ? timeScale : 1;
+  container._requestedAnimTime = requestedAnimTime;
   container._attachmentTextures = attachmentTextures ? { ...attachmentTextures } : null;
   container._mixes = mixes ? { ...mixes } : null;
   container._requestedSkin = skin;
@@ -517,7 +543,6 @@ export function getOrCreateSpineNode(node) {
     applySpineMixes(container);
     applyRequestedAnimation(container);
     container._needsMeshSync = true;
-    console.log(`[Spine] loaded ${skelPath} anim=${container._spineData.currentAnim}`);
     if (activeSpineContainers.has(container)) {
       const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
       updateSpineContainer(container, 0, stage);
@@ -575,7 +600,15 @@ function applyRequestedAnimation(container) {
   if (anim && (data.currentAnim !== anim || data.currentLoop !== loop ||
       data.currentRevision !== revision)) {
     skeleton.setSlotsToSetupPose();
-    state.setAnimationByName(0, anim, loop);
+    const trackEntry = state.setAnimationByName(0, anim, loop);
+    if (trackEntry && container._requestedAnimTime > 0.02) {
+      const dur = trackEntry.endTime || 0;
+      const targetTime = loop && dur > 0
+        ? container._requestedAnimTime % dur
+        : Math.min(container._requestedAnimTime, dur || container._requestedAnimTime);
+      trackEntry.time = targetTime;
+      state.apply(skeleton);
+    }
     data.currentAnim = anim;
     data.currentLoop = loop;
     data.currentRevision = revision;
