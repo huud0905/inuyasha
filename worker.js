@@ -12,16 +12,17 @@ import {
   TursoWriteRecorderConn,
 } from "./js_backend/db_adapter.js";
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
+import { getBaseSchemaBytes } from "./js_backend/base_schema_bytes.js";
 import {
-  createSchemaTables,
   initDbSchema,
   handleSdkRequest,
+  handleSdkTursoRequest,
   handleServerlistRequest,
+  handleServerlistTursoRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
 
 let _sqlJsPromise = null;
-let _baseTemplateBytesPromise = null;
 function getSqlJs() {
   if (!_sqlJsPromise) {
     _sqlJsPromise = initSqlJs({
@@ -86,29 +87,6 @@ function insertTableRows(conn, table, tableData) {
     insertSql,
     tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
   );
-}
-
-async function getBaseTemplateBytes(SQL, turso) {
-  if (!_baseTemplateBytesPromise) {
-    _baseTemplateBytesPromise = (async () => {
-      const tplDb = new SQL.Database();
-      try {
-        const tplConn = new SqlJsConnection(tplDb);
-        createSchemaTables(tplConn);
-        const [lvRes] = await turso.executeBatch([
-          { sql: 'SELECT * FROM "player_lv_relation"', params: [] },
-        ]);
-        insertTableRows(tplConn, "player_lv_relation", lvRes);
-        return tplDb.export();
-      } finally {
-        tplDb.close();
-      }
-    })().catch((err) => {
-      _baseTemplateBytesPromise = null;
-      throw err;
-    });
-  }
-  return _baseTemplateBytesPromise;
 }
 
 function corsHeaders() {
@@ -340,7 +318,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r31",
+        version: "r32",
       });
     }
 
@@ -361,44 +339,60 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
       return new Response("Not Found", { status: 404, headers: corsHeaders() });
     }
 
+    // Fast path: SDK & Serverlist run direct Turso HTTP queries with zero WASM/sql.js (~0.2ms CPU).
+    if (isSdk) {
+      const parts = pathLower.split("/").filter(Boolean);
+      const action = parts[parts.length - 1] || "";
+      const result = await handleSdkTursoRequest(
+        turso,
+        action,
+        queryToDict(url.searchParams),
+        bodyStr
+      );
+      return jsonResponse(result.data, result.statusCode);
+    }
+
+    if (isServerlist) {
+      const result = await handleServerlistTursoRequest(
+        turso,
+        bodyStr,
+        resolveOrigin(request),
+        queryToDict(url.searchParams)
+      );
+      return jsonResponse(result.data, result.statusCode);
+    }
+
     let rpcMeta = null;
-    if (isRpc) {
-      try {
-        rpcMeta = JSON.parse(bodyStr);
-      } catch {
-        rpcMeta = null;
-      }
+    try {
+      rpcMeta = JSON.parse(bodyStr);
+    } catch {
+      rpcMeta = null;
     }
     const rpcSid = rpcMeta?.SessionId ? String(rpcMeta.SessionId) : "";
     const rpcProto = rpcMeta?.Protocol ? String(rpcMeta.Protocol) : "";
-    const needsAllCombatants =
-      isRpc && /^(Arena|Pvp|Rob|Treasure)\./i.test(rpcProto);
+    const needsAllCombatants = /^(Arena|Pvp|Rob|Treasure)\./i.test(rpcProto);
     const loginCand =
-      isRpc && rpcProto === "Login.Login"
+      rpcProto === "Login.Login"
         ? String(rpcMeta?.Data?.Token || rpcMeta?.Data?.UserID || "").trim()
         : "";
 
     const SQL = await getSqlJs();
-    const warmBytes =
-      isRpc && rpcSid && !needsAllCombatants ? getWarmPlayerBytes(rpcSid) : null;
+    const warmBytes = rpcSid && !needsAllCombatants ? getWarmPlayerBytes(rpcSid) : null;
 
     let baseConn;
     if (warmBytes) {
       memDb = new SQL.Database(warmBytes);
       baseConn = new SqlJsConnection(memDb);
     } else {
-      // Scope Turso queries so SDK/Serverlist/Login/RPCs only fetch needed rows (<2ms CPU in Workers Free).
-      const queries = [{ table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] }];
-      if (isSdk) {
-        // handleSdkRequest only reads/writes `accounts`
-      } else if (isServerlist) {
+      // Scope Turso queries so Login/RPCs only fetch needed rows (<1ms insert CPU).
+      const queries = [];
+      if (loginCand) {
         queries.push(
-          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
-          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-        );
-      } else if (loginCand) {
-        queries.push(
-          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+          {
+            table: "accounts",
+            sql: 'SELECT * FROM "accounts" WHERE handoff_token = ? OR account_id = ? OR account_key = ?',
+            params: [loginCand, loginCand, loginCand],
+          },
           { table: "players", sql: 'SELECT * FROM "players"', params: [] }
         );
         for (const table of PLAYER_SCOPED_TABLES) {
@@ -433,6 +427,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         }
       } else {
         queries.push(
+          { table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] },
           { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
           { table: "players", sql: 'SELECT * FROM "players"', params: [] }
         );
@@ -441,12 +436,9 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         }
       }
 
-      const [tplBytes, resList] = await Promise.all([
-        getBaseTemplateBytes(SQL, turso),
-        turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params }))),
-      ]);
+      const resList = await turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params })));
 
-      memDb = new SQL.Database(tplBytes);
+      memDb = new SQL.Database(getBaseSchemaBytes());
       baseConn = new SqlJsConnection(memDb);
 
       let hasAccounts = false;
@@ -459,7 +451,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         insertTableRows(baseConn, table, tableData);
       }
 
-      if (!hasAccounts) {
+      if (!rpcSid && !loginCand && !hasAccounts) {
         const initRec = new TursoWriteRecorderConn(baseConn);
         initDbSchema(initRec);
         const initWrites = initRec.drainWrites();
@@ -482,34 +474,29 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
       }),
     };
 
-    let result;
-    if (isRpc) {
-      result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
-    } else if (isSdk) {
-      const parts = pathLower.split("/").filter(Boolean);
-      const action = parts[parts.length - 1] || "";
-      result = await handleSdkRequest(nonClosingDb, action, queryToDict(url.searchParams), bodyStr);
-    } else {
-      result = handleServerlistRequest(
-        nonClosingDb,
-        bodyStr,
-        resolveOrigin(request),
-        queryToDict(url.searchParams)
-      );
-    }
+    const result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
 
     const writes = recConn.drainWrites();
     if (writes.length > 0) {
       await turso.executeBatch(writes);
     }
-    if (isRpc && rpcSid && !needsAllCombatants) {
-      setWarmPlayerBytes(rpcSid, memDb.export());
+    const cacheSid =
+      rpcSid ||
+      String(
+        result?.data?.ReturnValue?.Session ||
+          result?.data?.Data?.Session ||
+          result?.data?.Session ||
+          ""
+      ).trim();
+    if (cacheSid && !needsAllCombatants) {
+      setWarmPlayerBytes(cacheSid, memDb.export());
+    } else if (cacheSid && needsAllCombatants && writes.length > 0) {
+      _warmPlayerCache.delete(cacheSid);
     }
 
     return jsonResponse(result.data, result.statusCode);
   } catch (err) {
     _sqlJsPromise = null;
-    _baseTemplateBytesPromise = null;
     _warmPlayerCache.clear();
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(

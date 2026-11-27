@@ -1264,9 +1264,8 @@ function parseFormOrQueryParams(queryObj = {}, bodyStr = "") {
   return params;
 }
 
-export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
+function parseSdkInputs(queryObj = {}, bodyStr = "") {
   const params = parseFormOrQueryParams(queryObj, bodyStr);
-
   const udidVal = params.udid || "";
   if (params.appid === undefined && udidVal.includes("appid=")) {
     const m = /appid=(\d+)$/.exec(udidVal);
@@ -1275,10 +1274,128 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       params.udid = udidVal.slice(0, m.index);
     }
   }
+  return {
+    params,
+    account: params.account || params.email || "",
+    pwd: params.pwd || params.password || "",
+    udid: params.udid || "",
+  };
+}
 
-  const account = params.account || params.email || "";
-  const pwd = params.pwd || params.password || "";
-  const udid = params.udid || "";
+export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodyStr = "") {
+  const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
+
+  if (action === "register") {
+    if (!account || !pwd) {
+      return { statusCode: 200, data: { State: -1110007, Message: "Account or password empty" } };
+    }
+    const [existing] = await turso.executeBatch([
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ?", params: [account] },
+    ]);
+    if (existing?.rows?.length) {
+      return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
+    }
+    const accId = uuid4();
+    const [salt, pwhash] = await hashPwAsync(pwd);
+    const token = uuid4();
+    const now = nowTs();
+    await turso.executeBatch([
+      {
+        sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [accId, account, salt, pwhash, params.phone || "", token, udid, now, now],
+      },
+    ]);
+    return {
+      statusCode: 200,
+      data: {
+        State: 1,
+        Message: "Thành công",
+        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+      },
+    };
+  }
+
+  if (action === "login") {
+    const [res] = await turso.executeBatch([
+      { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [account] },
+    ]);
+    const row = res?.rows?.[0];
+    if (!row) {
+      return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
+    }
+    if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
+      return { statusCode: 200, data: { State: -1110005, Message: "Password incorrect" } };
+    }
+    const token = uuid4();
+    const now = nowTs();
+    await turso.executeBatch([
+      {
+        sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+        params: [token, now, row.account_id],
+      },
+    ]);
+    return {
+      statusCode: 200,
+      data: {
+        State: 1,
+        Message: "Thành công",
+        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+      },
+    };
+  }
+
+  if (action === "exists") {
+    const [res] = await turso.executeBatch([
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ?", params: [account] },
+    ]);
+    if (res?.rows?.length) {
+      return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
+    }
+    return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
+  }
+
+  if (action === "default") {
+    const guestKey = udid ? `guest_${udid}` : `guest_${uuid4().replace(/-/g, "").slice(0, 8)}`;
+    const [res] = await turso.executeBatch([
+      { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [guestKey] },
+    ]);
+    const row = res?.rows?.[0];
+    const token = uuid4();
+    const now = nowTs();
+    if (row) {
+      await turso.executeBatch([
+        {
+          sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+          params: [token, now, row.account_id],
+        },
+      ]);
+    } else {
+      const accId = uuid4();
+      const [salt, pwhash] = await hashPwAsync("guest");
+      await turso.executeBatch([
+        {
+          sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+                VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
+          params: [accId, guestKey, salt, pwhash, token, udid, now, now],
+        },
+      ]);
+    }
+    return {
+      statusCode: 200,
+      data: {
+        State: 1,
+        Message: "Thành công",
+        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+      },
+    };
+  }
+
+  return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
+}
+
+export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
+  const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
   const conn = dbManager.getConnection();
   try {
@@ -1411,7 +1528,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
   }
 }
 
-export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
+function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
   const params = parseFormOrQueryParams(queryObj, bodyStr);
   const userIdParam = params.UserID || "";
   const loginInfoParam = params.LoginInfo || "";
@@ -1431,8 +1548,70 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
       handoffToken = loginInfoParam;
     }
   }
+  return {
+    handoffToken,
+    userIdParam,
+    cands: [handoffToken, userIdParam].filter(Boolean),
+  };
+}
 
-  const cands = [handoffToken, userIdParam].filter(Boolean);
+function buildServerlistResponse(serverOrigin, accountId, handoffToken, history) {
+  return {
+    statusCode: 200,
+    data: {
+      Code: 0,
+      Message: "Thành công",
+      Data: {
+        ServerHistory: history,
+        Server: [
+          {
+            ServerID: 1,
+            ServerName: "S1 - Khuyển Dạ Xoa",
+            ServerUrl: serverOrigin,
+            ChatServerUrl: "",
+            ServerState: 1,
+            ServerHeat: 3,
+          },
+        ],
+        Resource: {},
+        UserInfo: {
+          UserID: accountId,
+          LoginInfo: handoffToken,
+          PartnerId: "1",
+        },
+      },
+    },
+  };
+}
+
+export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
+  const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
+  let accountId = handoffToken || userIdParam;
+  let history = [];
+
+  if (cands.length > 0) {
+    const accRes = await turso.executeBatch(
+      cands.map((cand) => ({
+        sql: "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+        params: [cand, cand, cand],
+      }))
+    );
+    const accRow = accRes.find((r) => r?.rows?.length)?.rows?.[0];
+    if (accRow) {
+      accountId = accRow.account_id;
+      const [pRes] = await turso.executeBatch([
+        { sql: "SELECT player_id FROM players WHERE account_id = ? AND server_id = 1", params: [accountId] },
+      ]);
+      if (pRes?.rows?.length) {
+        history = [1];
+      }
+    }
+  }
+  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history);
+}
+
+export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
+  const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
   let accountId = handoffToken || userIdParam;
   let history = [];
 
@@ -1465,32 +1644,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     conn.close();
   }
 
-  return {
-    statusCode: 200,
-    data: {
-      Code: 0,
-      Message: "Thành công",
-      Data: {
-        ServerHistory: history,
-        Server: [
-          {
-            ServerID: 1,
-            ServerName: "S1 - Khuyển Dạ Xoa",
-            ServerUrl: serverOrigin,
-            ChatServerUrl: "",
-            ServerState: 1,
-            ServerHeat: 3,
-          },
-        ],
-        Resource: {},
-        UserInfo: {
-          UserID: accountId,
-          LoginInfo: handoffToken,
-          PartnerId: "1",
-        },
-      },
-    },
-  };
+  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history);
 }
 
 // Snake_case compatibility aliases
