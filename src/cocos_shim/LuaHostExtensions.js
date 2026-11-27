@@ -691,9 +691,24 @@ export function installHostExtensions(vm) {
   });
   register('__host_get_lua_chunk_progress', (state) => {
     const progress = vm._chunkState || {};
-    lua.lua_pushinteger(state, progress.doneFiles || 0);
-    lua.lua_pushinteger(state, progress.totalFiles || 0);
-    lua.lua_pushboolean(state, Boolean(progress.completed));
+    const cacheSync = typeof window !== 'undefined' ? window.__INU_CACHE_SYNC__ : null;
+    if (cacheSync && !cacheSync.finished && typeof window.__INU_START_OFFLINE_SYNC__ === 'function' && !cacheSync.started) {
+      window.__INU_START_OFFLINE_SYNC__();
+    }
+    const chunkDone = progress.doneFiles || 0;
+    const chunkTotal = progress.totalFiles || 0;
+    const chunkCompleted = Boolean(progress.completed);
+    if (cacheSync && !cacheSync.finished && cacheSync.supported) {
+      const assetDone = cacheSync.done || 0;
+      const assetTotal = Math.max(1, cacheSync.total || 6800);
+      lua.lua_pushinteger(state, chunkDone + assetDone);
+      lua.lua_pushinteger(state, Math.max(1, chunkTotal + assetTotal));
+      lua.lua_pushboolean(state, false);
+    } else {
+      lua.lua_pushinteger(state, chunkDone);
+      lua.lua_pushinteger(state, chunkTotal);
+      lua.lua_pushboolean(state, chunkCompleted);
+    }
     if (progress.error == null) lua.lua_pushnil(state);
     else lua.lua_pushstring(state, str(progress.error));
     return 4;

@@ -155,7 +155,7 @@ async function runPrecache(urls, client) {
     notify(pending.length === 0);
     if (pending.length === 0) return;
 
-    const CONCURRENCY = 2;
+    const CONCURRENCY = 4;
     let idx = 0;
     let lastReport = Date.now();
 
@@ -176,11 +176,10 @@ async function runPrecache(urls, client) {
         }
         done += 1;
         const now = Date.now();
-        if (now - lastReport > 400 || done === total) {
+        if (now - lastReport > 350 || done === total) {
           lastReport = now;
           notify(done === total);
         }
-        await new Promise((r) => setTimeout(r, 10));
       }
     }
 

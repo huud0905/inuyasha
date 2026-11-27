@@ -3,8 +3,11 @@
  * Compatible with `npx wrangler dev` and `npx wrangler deploy`.
  */
 
+import initSqlJs from "./js_backend/sql-wasm-browser.js";
+import sqlWasmModule from "./js_backend/sql-wasm-browser.wasm";
 import {
   CloudflareSqlStorageConn,
+  SqlJsConnection,
   TursoHttpClient,
   TursoWriteRecorderConn,
 } from "./js_backend/db_adapter.js";
@@ -16,6 +19,21 @@ import {
   handleServerlistRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
+
+let _sqlJsPromise = null;
+function getSqlJs() {
+  if (!_sqlJsPromise) {
+    _sqlJsPromise = initSqlJs({
+      instantiateWasm(imports, cb) {
+        WebAssembly.instantiate(sqlWasmModule, imports).then((inst) => cb(inst));
+        return {};
+      },
+    });
+  }
+  return _sqlJsPromise;
+}
+
+let _cachedPlayerLvRelation = null;
 
 function corsHeaders() {
   return {
@@ -236,6 +254,138 @@ export class InuYashaGameDO {
   }
 }
 
+async function handleApiWithTursoStateless(request, env, pathLower, url) {
+  const turso = new TursoHttpClient(env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN);
+  if (pathLower === "/api/health") {
+    return jsonResponse({
+      ok: true,
+      db: "turso-stateless",
+      has_url: Boolean(env.TURSO_DATABASE_URL),
+      has_token: Boolean(env.TURSO_AUTH_TOKEN),
+      version: "r28",
+    });
+  }
+
+  const SQL = await getSqlJs();
+  const memDb = new SQL.Database();
+  const baseConn = new SqlJsConnection(memDb);
+
+  try {
+    createSchemaTables(baseConn);
+
+    const tablesToFetch = _cachedPlayerLvRelation
+      ? TURSO_TABLES.filter((t) => t !== "player_lv_relation")
+      : TURSO_TABLES;
+
+    const resList = await turso.executeBatch(
+      tablesToFetch.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
+    );
+
+    let hasAccounts = false;
+    for (let i = 0; i < tablesToFetch.length; i++) {
+      const table = tablesToFetch[i];
+      const tableData = resList[i] || { cols: [], rows: [] };
+      if (table === "player_lv_relation" && tableData.rows.length > 0) {
+        _cachedPlayerLvRelation = tableData;
+      }
+      if (table === "accounts" && tableData.rows.length > 0) {
+        hasAccounts = true;
+      }
+      if (!tableData.cols || tableData.cols.length === 0 || tableData.rows.length === 0) continue;
+      const colList = tableData.cols.map((c) => `"${c}"`).join(", ");
+      const placeholders = tableData.cols.map(() => "?").join(", ");
+      const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+      baseConn.executemany(
+        insertSql,
+        tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
+      );
+    }
+
+    if (_cachedPlayerLvRelation && tablesToFetch.length !== TURSO_TABLES.length) {
+      const { cols, rows } = _cachedPlayerLvRelation;
+      if (cols.length > 0 && rows.length > 0) {
+        const colList = cols.map((c) => `"${c}"`).join(", ");
+        const placeholders = cols.map(() => "?").join(", ");
+        baseConn.executemany(
+          `INSERT OR REPLACE INTO "player_lv_relation" (${colList}) VALUES (${placeholders})`,
+          rows.map((r) => cols.map((c) => r[c]))
+        );
+      }
+    }
+
+    if (!hasAccounts) {
+      const initRec = new TursoWriteRecorderConn(baseConn);
+      initDbSchema(initRec);
+      const initWrites = initRec.drainWrites();
+      if (initWrites.length > 0) {
+        await turso.executeBatch(initWrites);
+      }
+    }
+
+    const recConn = new TursoWriteRecorderConn(baseConn);
+    const nonClosingDb = {
+      getConnection: () => ({
+        execute: (sql, params) => recConn.execute(sql, params),
+        executemany: (sql, seq) => recConn.executemany(sql, seq),
+        exec: (sql) => recConn.exec(sql),
+        cursor: () => recConn.cursor(),
+        commit: () => recConn.commit(),
+        rollback: () => recConn.rollback(),
+        close: () => {},
+      }),
+    };
+
+    const bodyStr = request.method === "POST" ? await request.text() : "";
+    let result;
+
+    if (
+      request.method === "POST" &&
+      (pathLower === "/api/rpc" ||
+        pathLower === "/client.aspx" ||
+        pathLower.endsWith("/client.aspx"))
+    ) {
+      result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
+    } else if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
+      const parts = pathLower.split("/").filter(Boolean);
+      const action = parts[parts.length - 1] || "";
+      result = handleSdkRequest(nonClosingDb, action, queryToDict(url.searchParams), bodyStr);
+    } else if (
+      pathLower === "/api/serverlist" ||
+      pathLower === "/api/serverlist_client.ashx" ||
+      pathLower.endsWith("serverlist_client.ashx") ||
+      pathLower.startsWith("/quicksdkserverlist")
+    ) {
+      result = handleServerlistRequest(
+        nonClosingDb,
+        bodyStr,
+        resolveOrigin(request),
+        queryToDict(url.searchParams)
+      );
+    } else {
+      return new Response("Not Found", { status: 404, headers: corsHeaders() });
+    }
+
+    const writes = recConn.drainWrites();
+    if (writes.length > 0) {
+      await turso.executeBatch(writes);
+    }
+
+    return jsonResponse(result.data, result.statusCode);
+  } catch (err) {
+    console.error("[worker.js Turso stateless] Error:", err);
+    return jsonResponse(
+      { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) },
+      500
+    );
+  } finally {
+    try {
+      memDb.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     setRuntimeEnv(env);
@@ -259,13 +409,16 @@ export default {
       pathLower.startsWith("/quicksdkserverlist");
 
     if (isApi) {
+      if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
+        return handleApiWithTursoStateless(request, env, pathLower, url);
+      }
       if (env && env.GAME_DO) {
         const id = env.GAME_DO.idFromName("inuyasha-primary");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
       return jsonResponse(
-        { Status: -1, Msg: "Missing GAME_DO Durable Object binding", Message: "Missing GAME_DO binding" },
+        { Status: -1, Msg: "Missing database configuration", Message: "Missing database configuration" },
         500
       );
     }

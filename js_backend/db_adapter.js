@@ -542,3 +542,68 @@ export class TursoWriteRecorderConn {
   }
   close() {}
 }
+
+export class SqlJsConnection {
+  constructor(sqlJsDb) {
+    this._db = sqlJsDb;
+  }
+
+  _runQuery(sql, params) {
+    const trimmed = String(sql || "").trim();
+    if (!trimmed) return { rows: [], changes: 0 };
+
+    if (params.length === 0 && /;[\s\S]*\S/.test(trimmed)) {
+      this._db.exec(trimmed);
+      return { rows: [], changes: 0 };
+    }
+
+    const stmt = this._db.prepare(trimmed);
+    try {
+      if (params.length > 0) {
+        stmt.bind(params);
+      }
+      if (isReturningQuery(trimmed)) {
+        const colNames = stmt.getColumnNames();
+        const rows = [];
+        while (stmt.step()) {
+          const vals = stmt.get();
+          const rawObj = {};
+          for (let i = 0; i < colNames.length; i++) {
+            rawObj[colNames[i]] = vals[i];
+          }
+          rows.push(makeRow(rawObj, colNames));
+        }
+        return { rows, changes: rows.length };
+      }
+      while (stmt.step()) {
+        // drain
+      }
+      return {
+        rows: [],
+        changes: Number(this._db.getRowsModified() ?? 0),
+      };
+    } finally {
+      stmt.free();
+    }
+  }
+
+  execute(sql, params = []) {
+    return new SqlCursor(this).execute(sql, params);
+  }
+
+  executemany(sql, seqOfParams) {
+    return new SqlCursor(this).executemany(sql, seqOfParams);
+  }
+
+  exec(sql) {
+    this._db.exec(String(sql));
+  }
+
+  cursor() {
+    return new SqlCursor(this);
+  }
+
+  commit() {}
+  rollback() {}
+  close() {}
+}

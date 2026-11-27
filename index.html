@@ -123,73 +123,6 @@
     }
 
     #error-message[hidden] { display: none; }
-
-    #offline-loading-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 99999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 14%;
-      background: rgba(0, 0, 0, 0.66);
-      pointer-events: auto;
-      transition: opacity 0.35s ease;
-    }
-    #offline-loading-overlay[hidden] { display: none; }
-    #offline-loading-spine {
-      width: min(30%, 340px);
-      aspect-ratio: 340 / 190;
-      margin-bottom: -6px;
-      pointer-events: none;
-    }
-    #offline-loading-hint {
-      font-family: "UTMCAFETA", Arial, sans-serif;
-      font-size: clamp(14px, 2.1vw, 24px);
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 4px #000;
-      text-align: center;
-      margin-bottom: 4px;
-      letter-spacing: 0.2px;
-    }
-    #offline-loading-count {
-      font-family: "UTMCAFETA", Arial, sans-serif;
-      font-size: clamp(13px, 1.8vw, 20px);
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-      margin-bottom: 2px;
-    }
-    #offline-loading-bar {
-      position: relative;
-      width: min(74%, 820px);
-      aspect-ratio: 820 / 26;
-      user-select: none;
-    }
-    #offline-bar-bg {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-    }
-    #offline-bar-fill-wrap {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 0%;
-      overflow: hidden;
-      transition: width 0.2s ease-out;
-    }
-    #offline-bar-fill {
-      display: block;
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      object-fit: fill;
-    }
   </style>
 
   <script src="public/libs/fengari-web.js"></script>
@@ -201,151 +134,111 @@
     <canvas id="game-canvas" width="1136" height="640"></canvas>
 
     <p id="error-message" role="alert" hidden></p>
-    <div id="offline-loading-overlay" hidden>
-      <canvas id="offline-loading-spine" width="340" height="190"></canvas>
-      <div id="offline-loading-hint">Đang tải tài nguyên, không tốn lưu lượng dữ liệu</div>
-      <div id="offline-loading-count">0 / 100</div>
-      <div id="offline-loading-bar">
-        <img id="offline-bar-bg" alt="">
-        <div id="offline-bar-fill-wrap">
-          <img id="offline-bar-fill" alt="">
-        </div>
-      </div>
-    </div>
   </main>
 
   <script>
     (function () {
-      if (!("serviceWorker" in navigator)) return;
-      var overlay = document.getElementById("offline-loading-overlay");
-      var spineCanvas = document.getElementById("offline-loading-spine");
-      var countEl = document.getElementById("offline-loading-count");
-      var fillWrap = document.getElementById("offline-bar-fill-wrap");
-      var barBg = document.getElementById("offline-bar-bg");
-      var barFill = document.getElementById("offline-bar-fill");
-      var barBox = document.getElementById("offline-loading-bar");
+      var sync = (window.__INU_CACHE_SYNC__ = {
+        supported: "serviceWorker" in navigator && typeof caches !== "undefined",
+        started: false,
+        done: 0,
+        total: 0,
+        finished: localStorage.getItem("inu_offline_ready") === "1",
+      });
+      if (!sync.supported) {
+        sync.finished = true;
+        return;
+      }
 
       var apiBase = window.__INU_API_BASE__ || "";
-      var assetPrefix = apiBase || ".";
       var assetBase = apiBase || location.origin;
-      var started = false;
-      var destroySpine = null;
-
-      if (barBg) barBg.src = assetPrefix + "/public/res/ui/dl_19.png";
-      if (barFill) barFill.src = assetPrefix + "/public/res/ui/dl_18.png";
 
       if (navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(function () {});
       }
 
-      function syncFillWidth() {
-        if (barBox && barFill) {
-          barFill.style.width = barBox.clientWidth + "px";
-        }
-      }
-      window.addEventListener("resize", syncFillWidth);
-
-      function showOverlay(pct) {
-        if (!overlay) return;
-        if (overlay.hidden) {
-          overlay.style.opacity = "1";
-          overlay.hidden = false;
-          syncFillWidth();
-          if (!destroySpine && window.__INU_MOUNT_LOADING_SPINE__ && spineCanvas) {
-            destroySpine = window.__INU_MOUNT_LOADING_SPINE__(spineCanvas);
+      // Verify local cache really has assets; if OS evicted it, mark unfinished so StartGameScene re-downloads
+      caches
+        .open("inu-assets-v1")
+        .then(function (cache) {
+          return cache.keys();
+        })
+        .then(function (keys) {
+          if (keys.length < 500 && localStorage.getItem("inu_offline_ready") === "1") {
+            localStorage.removeItem("inu_offline_ready");
+            sync.finished = false;
           }
-        }
-        var clamped = Math.max(0, Math.min(100, pct));
-        if (countEl) countEl.textContent = clamped + " / 100";
-        if (fillWrap) fillWrap.style.width = clamped + "%";
-        syncFillWidth();
-      }
-
-      function hideOverlay() {
-        if (!overlay || overlay.hidden) return;
-        overlay.style.opacity = "0";
-        setTimeout(function () {
-          overlay.hidden = true;
-          if (destroySpine) {
-            destroySpine();
-            destroySpine = null;
-          }
-        }, 380);
-      }
+        })
+        .catch(function () {});
 
       navigator.serviceWorker.addEventListener("message", function (ev) {
         var d = ev.data;
         if (!d || d.type !== "PRECACHE_PROGRESS") return;
-        var pct = d.total > 0 ? Math.floor((d.done * 100) / d.total) : 100;
-        if (d.finished) {
+        sync.done = d.done || 0;
+        sync.total = d.total || 0;
+        sync.finished = Boolean(d.finished);
+        if (sync.finished) {
           localStorage.setItem("inu_offline_ready", "1");
-          if (overlay && !overlay.hidden) {
-            showOverlay(100);
-            setTimeout(hideOverlay, 450);
-          }
         } else {
           localStorage.removeItem("inu_offline_ready");
-          showOverlay(pct);
         }
       });
 
-      async function collectAndPrecache(reg) {
-        if (started) return;
-        started = true;
-        var sw = reg.active || navigator.serviceWorker.controller;
-        if (!sw) return;
-
-        var urls = [
-          location.origin + "/public/libs/fengari-web.js",
-          location.origin + "/public/libs/pixi.min.js",
-          location.origin + "/public/libs/spine21.js",
-          location.origin + "/public/libs/lua_polyfills.lua",
-          location.origin + "/public/src/lua_boot_bundle.json",
-          location.origin + "/public/src/chunks/chunks_manifest.json",
-          assetBase + "/public/res/UTMCAFETA.ttf",
-          assetBase + "/public/res/ui/icon.png",
-          assetBase + "/public/res/ui/dl_18.png",
-          assetBase + "/public/res/ui/dl_19.png",
-          assetBase + "/public/res/res_index.json"
-        ];
-        for (var i = 0; i <= 15; i++) {
-          var num = i < 10 ? "0" + i : String(i);
-          urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json");
-        }
-
+      window.__INU_START_OFFLINE_SYNC__ = async function () {
+        if (sync.started) return;
+        sync.started = true;
         try {
-          var res = await fetch(assetBase + "/public/res/res_index.json");
-          if (res.ok) {
-            var idxJson = await res.json();
-            var list = Array.isArray(idxJson)
-              ? idxJson
-              : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
-                ? Object.values(idxJson.byName)
-                : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
-            for (var j = 0; j < list.length; j++) {
-              var rel = String(list[j] || "").replace(/^\/+/, "");
-              if (!rel) continue;
-              if (rel.startsWith("public/res/")) {
-                urls.push(assetBase + "/" + rel);
-              } else {
-                urls.push(assetBase + "/public/res/" + rel);
+          var reg = await navigator.serviceWorker.ready;
+          var sw = reg.active || navigator.serviceWorker.controller;
+          if (!sw) {
+            sync.finished = true;
+            return;
+          }
+
+          var urls = [
+            location.origin + "/public/libs/fengari-web.js",
+            location.origin + "/public/libs/pixi.min.js",
+            location.origin + "/public/libs/spine21.js",
+            location.origin + "/public/libs/lua_polyfills.lua",
+            location.origin + "/public/src/lua_boot_bundle.json",
+            location.origin + "/public/src/chunks/chunks_manifest.json",
+            assetBase + "/public/res/UTMCAFETA.ttf",
+            assetBase + "/public/res/ui/icon.png",
+            assetBase + "/public/res/res_index.json"
+          ];
+          for (var i = 0; i <= 15; i++) {
+            var num = i < 10 ? "0" + i : String(i);
+            urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json");
+          }
+
+          try {
+            var res = await fetch(assetBase + "/public/res/res_index.json");
+            if (res.ok) {
+              var idxJson = await res.json();
+              var list = Array.isArray(idxJson)
+                ? idxJson
+                : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
+                  ? Object.values(idxJson.byName)
+                  : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
+              for (var j = 0; j < list.length; j++) {
+                var rel = String(list[j] || "").replace(/^\/+/, "");
+                if (!rel) continue;
+                urls.push(rel.startsWith("public/res/") ? assetBase + "/" + rel : assetBase + "/public/res/" + rel);
               }
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
 
-        sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
-      }
+          sync.total = urls.length;
+          sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
+        } catch (e) {
+          sync.finished = true;
+        }
+      };
 
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js").catch(function () {});
-        navigator.serviceWorker.ready
-          .then(function (readyReg) {
-            setTimeout(function () {
-              collectAndPrecache(readyReg);
-            }, 3500);
-          })
-          .catch(function () {});
+        navigator.serviceWorker.register("./sw.js").catch(function () {
+          sync.finished = true;
+        });
       });
     })();
   </script>
