@@ -69,35 +69,56 @@ export function get_timed_activity_open_info(now_ts = null) {
 export function ensure_player_unlimited(conn, player_id) {
   if (!is_unlimited() || !player_id) return;
 
-  conn.execute(
-    `
-    UPDATE players
-    SET gold = MAX(COALESCE(gold, 0), ?),
-        diamond = MAX(COALESCE(diamond, 0), ?),
-        hero_exp = MAX(COALESCE(hero_exp, 0), ?),
-        hero_coin = MAX(COALESCE(hero_coin, 0), ?),
-        pvp_coin = MAX(COALESCE(pvp_coin, 0), ?),
-        credit = MAX(COALESCE(credit, 0), ?),
-        vit = MAX(COALESCE(vit, 0), ?),
-        vit_max = MAX(COALESCE(vit_max, 0), ?),
-        sta = MAX(COALESCE(sta, 0), ?),
-        sta_max = MAX(COALESCE(sta_max, 0), ?)
-    WHERE player_id = ?
-    `,
-    [
-      UNLIMITED_CURRENCY,
-      UNLIMITED_CURRENCY,
-      UNLIMITED_CURRENCY,
-      UNLIMITED_CURRENCY,
-      UNLIMITED_CURRENCY,
-      UNLIMITED_CURRENCY,
-      UNLIMITED_STAMINA,
-      UNLIMITED_STAMINA,
-      UNLIMITED_STAMINA,
-      UNLIMITED_STAMINA,
-      player_id,
-    ],
-  );
+  const pRow = conn.execute(
+    `SELECT is_new_player, gold, diamond, hero_exp, hero_coin, pvp_coin, credit, vit, vit_max, sta, sta_max
+     FROM players WHERE player_id = ?`,
+    [player_id]
+  ).fetchone();
+  if (!pRow) return;
+
+  const needsPlayerUpdate =
+    Number(pRow.gold ?? pRow[1] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.diamond ?? pRow[2] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.hero_exp ?? pRow[3] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.hero_coin ?? pRow[4] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.pvp_coin ?? pRow[5] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.credit ?? pRow[6] ?? 0) < UNLIMITED_CURRENCY ||
+    Number(pRow.vit ?? pRow[7] ?? 0) < UNLIMITED_STAMINA ||
+    Number(pRow.vit_max ?? pRow[8] ?? 0) < UNLIMITED_STAMINA ||
+    Number(pRow.sta ?? pRow[9] ?? 0) < UNLIMITED_STAMINA ||
+    Number(pRow.sta_max ?? pRow[10] ?? 0) < UNLIMITED_STAMINA;
+
+  if (needsPlayerUpdate) {
+    conn.execute(
+      `
+      UPDATE players
+      SET gold = MAX(COALESCE(gold, 0), ?),
+          diamond = MAX(COALESCE(diamond, 0), ?),
+          hero_exp = MAX(COALESCE(hero_exp, 0), ?),
+          hero_coin = MAX(COALESCE(hero_coin, 0), ?),
+          pvp_coin = MAX(COALESCE(pvp_coin, 0), ?),
+          credit = MAX(COALESCE(credit, 0), ?),
+          vit = MAX(COALESCE(vit, 0), ?),
+          vit_max = MAX(COALESCE(vit_max, 0), ?),
+          sta = MAX(COALESCE(sta, 0), ?),
+          sta_max = MAX(COALESCE(sta_max, 0), ?)
+      WHERE player_id = ?
+      `,
+      [
+        UNLIMITED_CURRENCY,
+        UNLIMITED_CURRENCY,
+        UNLIMITED_CURRENCY,
+        UNLIMITED_CURRENCY,
+        UNLIMITED_CURRENCY,
+        UNLIMITED_CURRENCY,
+        UNLIMITED_STAMINA,
+        UNLIMITED_STAMINA,
+        UNLIMITED_STAMINA,
+        UNLIMITED_STAMINA,
+        player_id,
+      ],
+    );
+  }
 
   const existing = conn.execute(
     `
@@ -111,28 +132,29 @@ export function ensure_player_unlimited(conn, player_id) {
     existing.map((row) => [Number(row[0]), Math.trunc(Number(row[1] ?? 0))]),
   );
 
+  const propsInserts = [];
+  const propsUpdates = [];
   for (const modelId of STARTER_UNLIMITED_GOODS) {
     if (!goods.has(modelId)) {
-      conn.execute(
-        `
-        INSERT INTO player_goods (player_id, id, category, goods_model_id, num)
-        VALUES (?, ?, 'props', ?, ?)
-        `,
-        [player_id, uuid4(), modelId, UNLIMITED_ITEM_FLOOR],
-      );
+      propsInserts.push([player_id, uuid4(), modelId, UNLIMITED_ITEM_FLOOR]);
     } else if (goods.get(modelId) < UNLIMITED_ITEM_FLOOR) {
-      conn.execute(
-        `
-        UPDATE player_goods
-        SET num = ?
-        WHERE player_id = ? AND category = 'props' AND goods_model_id = ?
-        `,
-        [UNLIMITED_ITEM_FLOOR, player_id, modelId],
-      );
+      propsUpdates.push([UNLIMITED_ITEM_FLOOR, player_id, modelId]);
     }
   }
+  if (propsInserts.length > 0) {
+    conn.executemany(
+      "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
+      propsInserts
+    );
+  }
+  if (propsUpdates.length > 0) {
+    conn.executemany(
+      "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+      propsUpdates
+    );
+  }
 
-  seedUnlimitedTreasuresAndDebris(conn, player_id);
+  seedUnlimitedTreasuresAndDebris(conn, player_id, integerOrNull(pRow.is_new_player ?? pRow[0]));
 }
 
 function isRecord(value) {
@@ -184,12 +206,16 @@ function starterTreasureShards() {
   return starterShardsCache;
 }
 
-function seedUnlimitedTreasuresAndDebris(conn, playerId) {
-  const newRow = conn.execute(
-    "SELECT is_new_player FROM players WHERE player_id = ?",
-    [playerId],
-  ).fetchone();
-  if (newRow == null || integerOrNull(newRow.is_new_player ?? newRow[0]) !== 0) return;
+function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) {
+  let isNewPlayer = isNewPlayerVal;
+  if (isNewPlayer === null) {
+    const newRow = conn.execute(
+      "SELECT is_new_player FROM players WHERE player_id = ?",
+      [playerId],
+    ).fetchone();
+    isNewPlayer = newRow == null ? null : integerOrNull(newRow.is_new_player ?? newRow[0]);
+  }
+  if (isNewPlayer !== 0) return;
 
   const debrisRows = conn.execute(
     "SELECT goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'treasure_debris'",
@@ -199,14 +225,18 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId) {
     debrisRows.map((row) => [Number(row[0]), Math.trunc(Number(row[1] ?? 0))]),
   );
 
+  const debrisInserts = [];
   for (const shardId of starterTreasureShards()) {
     if (shardId === 15040102 || shardId === 15040103) continue;
     if ((ownedDebris.get(shardId) ?? 0) <= 0) {
-      conn.execute(
-        "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'treasure_debris', ?, 1)",
-        [playerId, uuid4(), shardId],
-      );
+      debrisInserts.push([playerId, uuid4(), shardId]);
     }
+  }
+  if (debrisInserts.length > 0) {
+    conn.executemany(
+      "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'treasure_debris', ?, 1)",
+      debrisInserts
+    );
   }
 
   const equippedIds = new Set();
@@ -236,6 +266,7 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId) {
     }
   }
 
+  const treasureInserts = [];
   for (const [modelIds, floor] of [
     [BREAKTHROUGH_FODDER_TREASURES, 10],
     [EXP_FODDER_TREASURES, 5],
@@ -243,12 +274,15 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId) {
     for (const modelId of modelIds) {
       const missing = Math.max(0, floor - (unequippedCounts.get(modelId) ?? 0));
       for (let index = 0; index < missing; index += 1) {
-        conn.execute(
-          "INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp) VALUES (?, ?, ?, 0, 0, 0)",
-          [uuid4(), playerId, modelId],
-        );
+        treasureInserts.push([uuid4(), playerId, modelId]);
       }
     }
+  }
+  if (treasureInserts.length > 0) {
+    conn.executemany(
+      "INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp) VALUES (?, ?, ?, 0, 0, 0)",
+      treasureInserts
+    );
   }
 }
 

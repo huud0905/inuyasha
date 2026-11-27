@@ -56,7 +56,7 @@ const PLAYER_SCOPED_TABLES = [
 ];
 
 const _warmPlayerCache = new Map();
-const WARM_PLAYER_TTL_MS = 4000;
+const WARM_PLAYER_TTL_MS = 15000;
 
 function getWarmPlayerBytes(sid) {
   if (!sid) return null;
@@ -318,7 +318,7 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r32",
+        version: "r33",
       });
     }
 
@@ -483,7 +483,8 @@ async function handleApiWithTursoStateless(request, env, pathLower, url) {
     const cacheSid =
       rpcSid ||
       String(
-        result?.data?.ReturnValue?.Session ||
+        result?.data?.Value?.Session ||
+          result?.data?.ReturnValue?.Session ||
           result?.data?.Data?.Session ||
           result?.data?.Session ||
           ""
