@@ -591,7 +591,7 @@ export class NetworkHook {
       const action = sdkMatch[1];
       const qIdx = address.indexOf('?');
       const query = qIdx !== -1 ? address.slice(qIdx) : '';
-      const targetUrl = `/api/sdk/${action}${query}`;
+      const targetUrl = (globalThis.__INU_API_BASE__ || "") + `/api/sdk/${action}${query}`;
       const res = await fetch(targetUrl, { method: 'GET', cache: 'no-store' });
       if (!res.ok) throw new Error(`Backend SDK HTTP status ${res.status}`);
       return await res.text();

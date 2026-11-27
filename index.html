@@ -5,62 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100d17">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="icon" type="image/png" href="public/res/ui/icon.png">
-
-  <style>
-    @font-face {
-      font-family: "UTMCAFETA";
-      src: url("./public/res/UTMCAFETA.ttf") format("truetype");
-      font-weight: 400;
-      font-style: normal;
-    }
-    * { box-sizing: border-box; }
-    .editbox-dark::placeholder { color: #6b7280; opacity: 1; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-      background: #100d17;
-      color: #f8ead6;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-
-    body {
-      display: grid;
-      place-items: center;
-    }
-
-    #game-container {
-      position: relative;
-      width: min(100vw, calc(100vh * 1136 / 640));
-      aspect-ratio: 1136 / 640;
-      max-height: 100vh;
-      overflow: hidden;
-      background: #000;
-      box-shadow: 0 16px 70px #000b;
-    }
-
-    #game-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    #error-message {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      padding: 24px;
-      color: #ffb8a9;
-      background: #100d17;
-      line-height: 1.5;
-    }
-
-    #error-message[hidden] { display: none; }
-  </style>
-
   <script>
     window.__INU_BACKEND__ = true;
     (function () {
@@ -69,6 +13,21 @@
         ? ""
         : "https://inuyasha-web.huud09052009.workers.dev";
       window.__INU_API_BASE__ = base;
+      var assetPrefix = base || ".";
+
+      var iconLink = document.createElement("link");
+      iconLink.rel = "icon";
+      iconLink.type = "image/png";
+      iconLink.href = assetPrefix + "/public/res/ui/icon.png";
+      document.head.appendChild(iconLink);
+
+      var fontStyle = document.createElement("style");
+      fontStyle.textContent =
+        '@font-face{font-family:"UTMCAFETA";src:url("' +
+        assetPrefix +
+        '/public/res/UTMCAFETA.ttf") format("truetype");font-weight:400;font-style:normal;}';
+      document.head.appendChild(fontStyle);
+
       if (!base) return;
 
       function rewriteResUrl(u) {
@@ -116,6 +75,55 @@
       if (typeof HTMLMediaElement !== "undefined") patchSrcDesc(HTMLMediaElement.prototype);
     })();
   </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    .editbox-dark::placeholder { color: #6b7280; opacity: 1; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #100d17;
+      color: #f8ead6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #game-container {
+      position: relative;
+      width: min(100vw, calc(100vh * 1136 / 640));
+      aspect-ratio: 1136 / 640;
+      max-height: 100vh;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 16px 70px #000b;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #error-message {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 24px;
+      color: #ffb8a9;
+      background: #100d17;
+      line-height: 1.5;
+    }
+
+    #error-message[hidden] { display: none; }
+  </style>
+
   <script src="public/libs/fengari-web.js"></script>
   <script src="public/libs/pixi.min.js"></script>
   <script src="public/libs/spine21.js"></script>
