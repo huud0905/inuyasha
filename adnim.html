@@ -559,6 +559,25 @@
               </div>
             </div>
           </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <div class="row-flex">
+                <h3 style="margin:0;">💬 Chat Thế Giới Trực Tiếp</h3>
+                <span class="badge ok" id="chat-live-online">Online: 0</span>
+              </div>
+              <div class="row-flex">
+                <label class="row-flex" style="font-size:12px;color:var(--muted);cursor:pointer;gap:5px;">
+                  <input type="checkbox" id="chat-auto-poll" checked style="margin:0;"> Tự cập nhật (5s)
+                </label>
+                <button class="btn btn-sm" id="btn-chat-refresh">🔄 Tải lại</button>
+                <button class="btn btn-sm btn-danger" id="btn-chat-clear">🗑️ Xóa lịch sử</button>
+              </div>
+            </div>
+            <div id="world-chat-feed" style="background:#0b0914;border:1px solid var(--border);border-radius:10px;padding:12px;height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+              <div style="color:var(--muted);">Chưa có tin nhắn chat thế giới nào.</div>
+            </div>
+          </div>
         </section>
 
         <!-- TAB 2: EVENTS (GROUPED BY LOBBY ICON) -->
@@ -1132,6 +1151,7 @@
         renderTargetSelectors();
         renderCampaigns();
         renderGiftcodes();
+        renderWorldChat(DASH.chatHistory || [], st.onlineChat ?? 0);
         renderNotices();
         renderModules();
         renderPlayers(DASH.players || []);
@@ -1666,7 +1686,81 @@
         }
       });
 
-      // ---- BROADCAST ----
+      // ---- BROADCAST & WORLD CHAT VIEWER ----
+      function fmtChatTime(ts) {
+        const ms = Number(ts || 0) > 1e12 ? Number(ts) : Number(ts || 0) * 1000;
+        const d = ms > 0 ? new Date(ms) : new Date();
+        const p = (n) => String(n).padStart(2, "0");
+        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      }
+
+      function renderWorldChat(list, onlineCount = null) {
+        const box = $("world-chat-feed");
+        if (!box) return;
+        if (onlineCount !== null && $("chat-live-online")) {
+          $("chat-live-online").textContent = `Online: ${onlineCount}`;
+          $("hdr-online").textContent = `Online Chat: ${onlineCount}`;
+        }
+        const items = Array.isArray(list) ? list : [];
+        if (items.length === 0) {
+          box.innerHTML = `<div style="color:var(--muted);">Chưa có tin nhắn chat thế giới nào.</div>`;
+          return;
+        }
+        const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        box.innerHTML = items
+          .map((m) => {
+            const name = m.From?.Name || m.FromName || "Chiến Binh";
+            const lv = m.From?.Lv ?? m.Lv ?? 1;
+            const vip = m.From?.Vip ?? m.Vip ?? 0;
+            const isSys = String(m.From?.Id || m.FromId || "").startsWith("00000000") || name.includes("Hệ Thống") || name.includes("Hệ thống");
+            const timeStr = fmtChatTime(m.TimeStamp || m.SendTime || m.Time);
+            const nameColor = isSys ? "var(--gold)" : "var(--green)";
+            const metaBadge = isSys
+              ? `<span class="badge warn" style="font-size:10px;padding:1px 6px;">HỆ THỐNG</span>`
+              : `<span class="badge" style="font-size:10px;padding:1px 6px;">Lv.${lv}${vip > 0 ? ` • VIP ${vip}` : ""}</span>`;
+            return `<div style="padding:7px 10px;border-radius:8px;background:${isSys ? "rgba(245,196,81,0.08)" : "rgba(255,255,255,0.03)"};border:1px solid ${isSys ? "rgba(245,196,81,0.22)" : "rgba(255,255,255,0.05)"};">
+              <div class="row-flex" style="gap:6px;margin-bottom:3px;font-size:12px;">
+                <span style="color:var(--muted);font-family:monospace;">[${timeStr}]</span>
+                <strong style="color:${nameColor};">${esc(name)}</strong>
+                ${metaBadge}
+              </div>
+              <div style="color:var(--text);white-space:pre-wrap;word-break:break-word;">${esc(m.Message || "")}</div>
+            </div>`;
+          })
+          .join("");
+        if (wasAtBottom) box.scrollTop = box.scrollHeight;
+      }
+
+      async function refreshWorldChat(silent = false) {
+        if (!ADMIN_KEY) return;
+        try {
+          const res = await api("chat/history");
+          if (DASH) DASH.chatHistory = res.world || [];
+          renderWorldChat(res.world || [], res.online ?? 0);
+        } catch (e) {
+          if (!silent) toast("Lỗi tải chat thế giới: " + e.message, "err");
+        }
+      }
+
+      $("btn-chat-refresh")?.addEventListener("click", () => refreshWorldChat(false));
+      $("btn-chat-clear")?.addEventListener("click", async () => {
+        if (!confirm("Xóa toàn bộ lịch sử Chat Thế Giới trên server?")) return;
+        try {
+          await api("chat/clear", { method: "POST", body: {} });
+          if (DASH) DASH.chatHistory = [];
+          renderWorldChat([]);
+          toast("Đã xóa lịch sử Chat Thế Giới!");
+        } catch (e) {
+          toast("Lỗi xóa lịch sử: " + e.message, "err");
+        }
+      });
+
+      setInterval(() => {
+        if (ADMIN_KEY && $("chat-auto-poll")?.checked && $("tab-overview")?.classList.contains("active")) {
+          refreshWorldChat(true);
+        }
+      }, 5000);
+
       $("btn-quick-bc").addEventListener("click", async () => {
         const message = $("quick-bc-msg").value.trim();
         const senderName = $("quick-bc-sender").value.trim() || "[Hệ Thống]";
@@ -1674,6 +1768,10 @@
         try {
           const res = await api("broadcast", { method: "POST", body: { message, senderName } });
           $("quick-bc-msg").value = "";
+          if (DASH) {
+            DASH.chatHistory = [...(DASH.chatHistory || []), res.msg].slice(-60);
+            renderWorldChat(DASH.chatHistory, res.sentOnline);
+          }
           toast(`Đã phát loa tới ${res.sentOnline} người đang online!`);
         } catch (e) {
           toast("Lỗi phát loa: " + e.message, "err");

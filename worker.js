@@ -332,7 +332,7 @@ export class InuYashaGameDO {
       const ch = mp.safeInt(msgData.ChannelType, 1);
       if (ch === 1) {
         this._chatHistory.world.push(msgData);
-        if (this._chatHistory.world.length > 30) this._chatHistory.world = this._chatHistory.world.slice(-30);
+        if (this._chatHistory.world.length > 60) this._chatHistory.world = this._chatHistory.world.slice(-60);
       } else if (ch === 2 && msgData.UnionId) {
         const gid = String(msgData.UnionId);
         if (!Array.isArray(this._chatHistory.guild[gid])) this._chatHistory.guild[gid] = [];
@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r71",
+          version: "r72",
         });
       }
 
@@ -543,14 +543,13 @@ export class InuYashaGameDO {
         };
 
         if (sub === "dashboard" && request.method === "GET") {
-          return jsonResponse({
-            ok: true,
-            data: admin_engine.getAdminDashboard(conn, {
-              chatOnline: this._chatClients.size,
-              dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-              version: "r71",
-            }),
+          const dash = admin_engine.getAdminDashboard(conn, {
+            chatOnline: this._chatClients.size,
+            dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
+            version: "r72",
           });
+          dash.chatHistory = (this._chatHistory.world || []).slice(-60);
+          return jsonResponse({ ok: true, data: dash });
         }
         if (sub === "system" && request.method === "POST") {
           const saved = admin_engine.saveSystemConfig(conn, body);
@@ -619,6 +618,17 @@ export class InuYashaGameDO {
           const lim = Math.min(300, Math.max(20, Number(url.searchParams.get("limit")) || 250));
           return jsonResponse({ ok: true, items: admin_engine.searchCatalog(kind, q, lim) });
         }
+        if (sub === "chat/history" && request.method === "GET") {
+          return jsonResponse({
+            ok: true,
+            online: this._chatClients.size,
+            world: (this._chatHistory.world || []).slice(-60),
+          });
+        }
+        if (sub === "chat/clear" && request.method === "POST") {
+          this._chatHistory.world = [];
+          return jsonResponse({ ok: true, world: [] });
+        }
         if (sub === "broadcast" && request.method === "POST") {
           const text = String(body.message || "").trim().slice(0, 400);
           if (!text) return jsonResponse({ ok: false, error: "Nội dung loa không được trống" }, 400);
@@ -638,7 +648,7 @@ export class InuYashaGameDO {
             Time: Math.floor(Date.now() / 1000),
           });
           this._chatHistory.world.push(msgData);
-          if (this._chatHistory.world.length > 30) this._chatHistory.world = this._chatHistory.world.slice(-30);
+          if (this._chatHistory.world.length > 60) this._chatHistory.world = this._chatHistory.world.slice(-60);
           const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
           let sent = 0;
           for (const [ws] of this._chatClients.entries()) {

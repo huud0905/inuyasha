@@ -496,15 +496,24 @@ function LimittedTimedRecruitLayer:newFigureNode(dataset)
         if not picName or picName == "" then
             local fallbackPics = {
                 [12011004] = "xshd_100",
-                [12012004] = "xshd_98",
+                [12012005] = "xshd_98",
                 [12013005] = "xshd_99",
                 [12011002] = "xshd_101",
-                [12012003] = "xshd_103",
+                [12012004] = "xshd_103",
                 [12013003] = "xshd_102",
             }
             picName = fallbackPics[dataset[i].modelId]
         end
+        local hasBannerFile = false
         if picName and picName ~= "" then
+            local fu = cc.FileUtils and cc.FileUtils:getInstance()
+            if fu and fu.isFileExist then
+                hasBannerFile = fu:isFileExist(picName .. ".png")
+            else
+                hasBannerFile = true
+            end
+        end
+        if hasBannerFile then
             local heroSprite = ui.newSprite(picName..".png")
             heroSprite:setPosition(cc.p(bgSprite:getContentSize().width / 2,bgSprite:getContentSize().height / 2))
             bgSprite:addChild(heroSprite)
@@ -517,9 +526,26 @@ function LimittedTimedRecruitLayer:newFigureNode(dataset)
             figure.createFigure({
                 heroModelID = dataset[i].modelId,
                 parent      = clipCard,
-                position    = cc.p(bgSize.width / 2, bgSize.height * 0.14),
-                scale       = 0.45,
+                position    = cc.p(bgSize.width / 2, bgSize.height * 0.16),
+                scale       = 0.52,
             })
+            require("Config.HeroModel")
+            local hModel = HeroModel and HeroModel.items and HeroModel.items[dataset[i].modelId]
+            if hModel and hModel.name then
+                local nameBg = ui.newScale9Sprite("jchd_5.png")
+                nameBg:setContentSize(cc.size(math.min(bgSize.width - 14, 196), 34))
+                nameBg:setPosition(cc.p(bgSize.width / 2, 28))
+                bgSprite:addChild(nameBg, 5)
+                local nameLabel = ui.newLabel({
+                    text        = hModel.name,
+                    size        = 22,
+                    color       = ColorList.ccGold,
+                    font        = _FONT_PANGWA,
+                    needOutLine = true,
+                })
+                nameLabel:setPosition(cc.p(bgSize.width / 2, 28))
+                bgSprite:addChild(nameLabel, 6)
+            end
         end
 
         bgSprite:runAction(cc.Sequence:create(cc.DelayTime:create(0.1 * i),cc.EaseIn:create(cc.MoveTo:create(0.15,v.point),1)))
