@@ -94,7 +94,7 @@ local function onNodeEvent(event)
 if "enter" == event then
     -- Todo
 elseif "enterTransitionFinish" == event then
-if not self.firstEnter then
+if self.firstEnter ~= true then
     -- 创建显示等级礼包的列表
     self:createListView()
     -- 从服务器获取领奖中心的记录

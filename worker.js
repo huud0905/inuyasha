@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r70",
+          version: "r71",
         });
       }
 
@@ -548,7 +548,7 @@ export class InuYashaGameDO {
             data: admin_engine.getAdminDashboard(conn, {
               chatOnline: this._chatClients.size,
               dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-              version: "r70",
+              version: "r71",
             }),
           });
         }
