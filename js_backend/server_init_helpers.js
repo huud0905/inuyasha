@@ -939,8 +939,8 @@ export function getPlayerFullInit(conn, playerId) {
       { SubModuleId: 2702, OrderNum: 6, IfOpen: 1 },
       { SubModuleId: 2717, OrderNum: 7, IfOpen: 1 },  // DailyShareFaceBook (VN)
       { SubModuleId: 6100, OrderNum: 8, IfOpen: 1 },  // PVPInter (Đấu Liên Server)
-      { SubModuleId: 7400, OrderNum: 9, IfOpen: 1 },  // Pet (inside Đội / Formation, hidden on Home bar)
-      { SubModuleId: 7500, OrderNum: 10, IfOpen: 1 }, // PetOut
+      { SubModuleId: 7400, OrderNum: 9, IfOpen: 0 },  // Pet (hidden for now)
+      { SubModuleId: 7500, OrderNum: 10, IfOpen: 0 }, // PetOut (hidden for now)
       { SubModuleId: 2714, OrderNum: 11, IfOpen: 0 }, // DailyShareWX (China-only WeChat)
       { SubModuleId: 2715, OrderNum: 12, IfOpen: 0 }, // DailyShareWB (China-only Weibo)
       { SubModuleId: 4100, OrderNum: 13, IfOpen: 0 }, // Barrage (disabled in VN APK)
