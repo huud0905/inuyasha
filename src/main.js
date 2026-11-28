@@ -1,8 +1,8 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128a';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128a';
-import './cocos_shim/CocosCoreShim.js';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128b';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128b';
+import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js';
 import {
@@ -11,7 +11,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261128a';
+} from './cocos_shim/SpineRenderer.js?v=20261128b';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -2029,6 +2029,7 @@ function updateActiveRtMasks(renderer, stage) {
   } finally {
     stage.disableTempParent(tmpParent);
   }
+  const stageKey = `${stage.x.toFixed(1)},${stage.y.toFixed(1)}`;
   for (const display of [...activeRtMasks]) {
     const stencil = display._cocosStencil;
     const rt = display._rtMask;
@@ -2038,7 +2039,14 @@ function updateActiveRtMasks(renderer, stage) {
       continue;
     }
     if (!display.worldVisible || !isStencilReady(stencil)) continue;
-    const filter = getAlphaThresholdMaskFilter(display._rtMaskThreshold ?? 0.1);
+    const wt = stencil.worldTransform;
+    const threshold = display._rtMaskThreshold ?? 0.1;
+    const rtKey = `${wt.a.toFixed(3)},${wt.b.toFixed(3)},${wt.c.toFixed(3)},${wt.d.toFixed(3)},${wt.tx.toFixed(1)},${wt.ty.toFixed(1)},${(stencil.worldAlpha ?? 1).toFixed(2)},${threshold},${stageKey},${stencil.children?.length ?? 0}`;
+    if (display._rtMaskRenderedOnce && display._lastRtKey === rtKey) continue;
+    display._lastRtKey = rtKey;
+    display._rtMaskRenderedOnce = true;
+
+    const filter = getAlphaThresholdMaskFilter(threshold);
     const prevRenderable = stencil.renderable;
     const prevFilters = stencil.filters;
     const prevFilterArea = stencil.filterArea;
@@ -2745,14 +2753,21 @@ async function start() {
       lastBgTickMs: 0,
       lastFgTickMs: 0,
     });
-    // Keep Lua and Spine ticking together at 60 Hz without foreground stall bursts.
-    const graphSyncIntervalMs = 1000 / 60;
-    const graphSyncTickBudgetMs = 8;
+    // Keep thermals low: 30 Hz Lua scene-graph sync (instant on tap) and capped FPS (40 mobile / 60 desktop).
+    const isMobileDevice =
+      Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+      /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const targetFps = isMobileDevice ? 40 : 60;
+    const graphSyncIntervalMs = 1000 / 30;
+    const graphSyncTickBudgetMs = 10;
     let deferredGraphSync = false;
     const syncState = { vm, spinesDirty: false };
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
-    ticker.maxFPS = 0;
-    if (director._app.ticker) director._app.ticker.maxFPS = 0;
+    ticker.maxFPS = targetFps;
+    if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
+    const wakeGraphSync = () => { lastGraphSync = -Infinity; };
+    window.addEventListener('pointerdown', wakeGraphSync, { passive: true, capture: true });
+    window.addEventListener('touchstart', wakeGraphSync, { passive: true, capture: true });
 
     function stepLuaSimulation(totalDtSec, isBackground) {
       if (isTicking || typeof vm.tick !== 'function' ||
@@ -2796,29 +2811,47 @@ async function start() {
       stepLuaSimulation(elapsedSec, true);
     }
 
+    let bgWorker = null;
+    let bgWorkerUrl = null;
+    let fallbackTimer = null;
+
+    function syncBackgroundRunner() {
+      if (bgWorker) {
+        bgWorker.postMessage(document.hidden ? 'start' : 'stop');
+      } else if (fallbackTimer !== null && !document.hidden) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+        bgStats.fallbackTimerActive = false;
+      } else if (document.hidden && !bgStats.workerActive) {
+        startFallbackTimer();
+      }
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         lastTickPerfMs = performance.now();
         lastGraphSync = -Infinity;
       }
+      syncBackgroundRunner();
     });
     window.addEventListener('focus', () => {
       lastGraphSync = -Infinity;
     });
 
-    let bgWorker = null;
-    let bgWorkerUrl = null;
-    let fallbackTimer = null;
-
     function startFallbackTimer() {
-      if (fallbackTimer !== null) return;
+      if (fallbackTimer !== null || !document.hidden) return;
       bgStats.fallbackTimerActive = true;
-      fallbackTimer = window.setInterval(runBackgroundTick, 50);
+      fallbackTimer = window.setInterval(runBackgroundTick, 60);
     }
 
     try {
       bgWorkerUrl = URL.createObjectURL(new Blob(
-        ['setInterval(function(){ postMessage(0); }, 33);'],
+        [
+          'var tid=null;onmessage=function(e){' +
+          'if(e.data==="start"){if(!tid)tid=setInterval(function(){postMessage(0);},50);}' +
+          'else if(e.data==="stop"){if(tid){clearInterval(tid);tid=null;}}' +
+          '};',
+        ],
         { type: 'application/javascript' }
       ));
       bgWorker = new Worker(bgWorkerUrl);
@@ -2831,9 +2864,10 @@ async function start() {
           bgWorker = null;
         }
         bgStats.workerActive = false;
-        startFallbackTimer();
+        syncBackgroundRunner();
       };
       bgStats.workerActive = true;
+      syncBackgroundRunner();
     } catch (e) {
       if (bgWorker) {
         bgWorker.terminate();
@@ -2844,7 +2878,7 @@ async function start() {
         bgWorkerUrl = null;
       }
       bgStats.workerActive = false;
-      startFallbackTimer();
+      syncBackgroundRunner();
     }
 
     window.addEventListener('beforeunload', () => {

@@ -921,29 +921,36 @@
                 document.body.appendChild(canvas);
             }
 
+            const isMobile = typeof window !== 'undefined' && (
+                Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+                /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+            );
+            const cappedResolution = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+
             this._app = new PIXI.Application({
                 view: canvas,
                 width: CONFIG_SCREEN_WIDTH,
                 height: CONFIG_SCREEN_HEIGHT,
                 backgroundColor: 0x000000,
                 autoDensity: true,
-                resolution: window.devicePixelRatio || 1
+                antialias: false,
+                powerPreference: 'low-power',
+                resolution: cappedResolution
             });
 
             this._setupResolutionPolicy(canvas);
             window.addEventListener('resize', () => this._setupResolutionPolicy(canvas));
 
-            // Bắt đầu vòng lặp chính
-            let lastTime = performance.now();
-            const loop = (time) => {
-                let dt = (time - lastTime) / 1000;
-                lastTime = time;
-                if (dt > 0.1) dt = 0.1; // Chặn độ trễ lớn khi tab ẩn
-
+            // Dùng chung PIXI ticker thay vì tạo vòng lặp rAF thứ 2 chạy ngầm
+            this._app.ticker.add(() => {
+                const hasWork =
+                    (this._scheduler?._schedules?.length > 0) ||
+                    (this._actionManager?._actions?.length > 0);
+                if (!hasWork) return;
+                const rawDt = (this._app.ticker.deltaMS || 16.66) / 1000;
+                const dt = Math.min(0.05, rawDt > 0 ? rawDt : 0);
                 this.update(dt);
-                requestAnimationFrame(loop);
-            };
-            requestAnimationFrame(loop);
+            });
         }
 
         _setupResolutionPolicy(canvas) {

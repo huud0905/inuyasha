@@ -257,7 +257,7 @@ export function preloadSpine(skelPath, atlasPathRaw = '') {
   return loadSpineData(skelPath, atlasPathRaw);
 }
 
-const SPINE_MESH_INTERVAL = 1 / 60;
+const SPINE_MESH_INTERVAL = 1 / 30;
 
 function isSpineEffectivelyVisible(container, stage) {
   if (!stage || container.worldVisible === false) return false;
