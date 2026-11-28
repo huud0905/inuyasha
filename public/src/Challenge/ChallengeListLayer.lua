@@ -319,6 +319,23 @@ function ChallengeListLayer:createListView()
     self.mWrestleSingupStatus = false
 
     local listSize = cc.size(960, 455)
+    local leftArrow, rightArrow = nil, nil
+
+    local function updateArrows()
+        if not leftArrow or not rightArrow or not self.mListView then return end
+        local hasOverflow = #self.mListItemInfo > 5
+        if not hasOverflow then
+            leftArrow:setVisible(false)
+            rightArrow:setVisible(false)
+            return
+        end
+        local inner = self.mListView:getInnerContainer()
+        local x = inner and inner:getPositionX() or 0
+        local innerW = inner and inner:getContentSize().width or 0
+        local minX = math.min(0, listSize.width - innerW)
+        leftArrow:setVisible(x < -10)
+        rightArrow:setVisible(x > minX + 10)
+    end
 
     self.mListView = ui.newListView({
     direction= "horizontal",
@@ -327,10 +344,41 @@ function ChallengeListLayer:createListView()
     itemSize= ui.getImageSize("tz_2.png"),
     dataset= self.mListItemInfo,
     cellHandler= handler(self, self.refreshListItem),
+    scrollHandler= function()
+        updateArrows()
+    end,
     })
     self.mListView:setPosition(85, 60)
     self.mListView:setChildrenActionType(ui.LISTVIEW_ACTION_NONE)
     self.mBgSprite:addChild(self.mListView)
+
+    if #self.mListItemInfo > 5 then
+        local arrowY = 60 + listSize.height * 0.5
+        leftArrow = ui.newButton({
+            normalImage = "c_29.png",
+            position = cc.p(44, arrowY),
+            clickAction = function()
+                self.mListView:jumpToLeft()
+                leftArrow:setVisible(false)
+                rightArrow:setVisible(true)
+            end,
+        })
+        leftArrow:setScaleX(-1)
+        leftArrow:setVisible(false)
+        self.mBgSprite:addChild(leftArrow, 20)
+
+        rightArrow = ui.newButton({
+            normalImage = "c_29.png",
+            position = cc.p(85 + listSize.width + 41, arrowY),
+            clickAction = function()
+                self.mListView:jumpToRight()
+                leftArrow:setVisible(true)
+                rightArrow:setVisible(false)
+            end,
+        })
+        rightArrow:setVisible(true)
+        self.mBgSprite:addChild(rightArrow, 20)
+    end
 end
 
 -- 刷新列表中的一条记录
