@@ -1330,7 +1330,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     }
     const token = uuid4();
     const now = nowTs();
-    if (!String(row.pw_hash || "").startsWith("v2:")) {
+    if (!String(row.pw_hash || "").startsWith("v2m:")) {
       const [, fastHash] = await hashPwFastAsync(pwd, row.pw_salt);
       await turso.executeBatch([
         {

@@ -292,8 +292,10 @@ export async function hashPwAsync(password, saltHex = null, iterations = 100000)
 }
 
 export async function hashPwFastAsync(password, saltHex = null) {
-  const [salt, hex] = await hashPwAsync(password, saltHex, 10000);
-  return [salt, `v2:${hex}`];
+  const pwdStr = String(password ?? "");
+  const canonical = _MD5_HEX_RE.test(pwdStr) ? pwdStr.toLowerCase() : md5Hex(pwdStr);
+  const [salt, hex] = await hashPwAsync(canonical, saltHex, 10000);
+  return [salt, `v2m:${hex}`];
 }
 
 export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
@@ -302,11 +304,14 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
   const cacheKey = `${saltHex}:${stored}:${pwdStr}`;
   if (_verifiedPwCache.has(cacheKey)) return true;
 
+  const isV2m = stored.startsWith("v2m:");
   const isV2 = stored.startsWith("v2:");
-  const targetHex = isV2 ? stored.slice(3) : stored;
-  const iterations = isV2 ? 10000 : 100000;
+  const targetHex = isV2m ? stored.slice(4) : isV2 ? stored.slice(3) : stored;
+  const iterations = isV2m || isV2 ? 10000 : 100000;
 
-  const [, calc] = await hashPwAsync(pwdStr, saltHex, iterations);
+  const isMd5 = _MD5_HEX_RE.test(pwdStr);
+  const firstCandidate = isV2m ? (isMd5 ? pwdStr.toLowerCase() : md5Hex(pwdStr)) : pwdStr;
+  const [, calc] = await hashPwAsync(firstCandidate, saltHex, iterations);
   if (calc === targetHex) {
     if (_verifiedPwCache.size >= 64) {
       const oldest = _verifiedPwCache.keys().next().value;
@@ -315,8 +320,8 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
     _verifiedPwCache.set(cacheKey, true);
     return true;
   }
-  // Skip redundant 2nd PBKDF2 when client already sent a 32-char MD5 hex hash
-  if (_MD5_HEX_RE.test(pwdStr)) return false;
+  // For v2m (canonical MD5) or when client already sent a 32-char MD5 hex, no 2nd PBKDF2 needed
+  if (isV2m || isMd5) return false;
 
   const md5Input = md5Hex(pwdStr);
   const [, md5Calc] = await hashPwAsync(md5Input, saltHex, iterations);
@@ -353,12 +358,15 @@ export function hashPw(password, saltHex = null, iterations = 100000) {
 export function verifyPw(inputPwd, saltHex, storedHash) {
   const pwdStr = String(inputPwd ?? "");
   const stored = String(storedHash ?? "");
+  const isV2m = stored.startsWith("v2m:");
   const isV2 = stored.startsWith("v2:");
-  const targetHex = isV2 ? stored.slice(3) : stored;
-  const iterations = isV2 ? 10000 : 100000;
-  const [, calc] = hashPw(pwdStr, saltHex, iterations);
+  const targetHex = isV2m ? stored.slice(4) : isV2 ? stored.slice(3) : stored;
+  const iterations = isV2m || isV2 ? 10000 : 100000;
+  const isMd5 = _MD5_HEX_RE.test(pwdStr);
+  const firstCandidate = isV2m ? (isMd5 ? pwdStr.toLowerCase() : md5Hex(pwdStr)) : pwdStr;
+  const [, calc] = hashPw(firstCandidate, saltHex, iterations);
   if (calc === targetHex) return true;
-  if (_MD5_HEX_RE.test(pwdStr)) return false;
+  if (isV2m || isMd5) return false;
   const md5Input = md5Hex(pwdStr);
   const [, md5Calc] = hashPw(md5Input, saltHex, iterations);
   return md5Calc === targetHex;
