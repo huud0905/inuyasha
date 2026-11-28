@@ -418,9 +418,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const code = String(item.Code ?? _arg(args, 0, "")).trim();
     const res = admin_engine.redeemGiftCode(conn, player_id, code, ctx);
     if (!res.ok) {
-      return err(_UNAVAILABLE, res.error || "Giftcode không hợp lệ");
+      return err(res.error || "Giftcode không hợp lệ", null, res.errCode || -8901);
     }
-    const groups = _groups(res.giftcode.rewards);
+    const entries = res.giftcode.rewards.map((r) => _reward_entry(r.ResourceTypeSub, r.Num, r.ModelId));
+    const groups = _groups(entries);
     return ok({ BaseGetGameResourceList: groups }, res.avatar || {});
   }
 
