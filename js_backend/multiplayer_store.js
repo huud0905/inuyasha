@@ -352,9 +352,11 @@ export function getServerNotices(conn, serverId = 1) {
     {
       Id: 1,
       NoticeId: 1,
+      TagName: "Liên Server",
       Title: "Khai Mở Liên Server S1 & S2",
       Content:
         "Chào mừng đến với Khuyển Dạ Xoa! Đã mở cụm S1 - Khuyển Dạ Xoa và S2 - Sát Sinh Hoàn với đầy đủ Khiêu Chiến Liên Server, Bang Hội chung và Chat Trực Tuyến.",
+      SubModuleId: 0,
       Type: 1,
       Sort: 1,
       BeginTime: now - 86400,
@@ -365,9 +367,11 @@ export function getServerNotices(conn, serverId = 1) {
     {
       Id: 2,
       NoticeId: 2,
+      TagName: "Quyết Đấu",
       Title: "Quyết Đấu & Võ Đạo Hội Liên Server",
       Content:
         "Thách đấu trực tiếp đội hình của người chơi thật ở cả S1 và S2 trong Đấu Trường, Liên Server (PVPInter) và Đấu Võ (GDDH).",
+      SubModuleId: 0,
       Type: 2,
       Sort: 2,
       BeginTime: now - 86400,

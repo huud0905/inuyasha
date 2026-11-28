@@ -420,7 +420,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let tasks = state.Tasks;
     if (!Array.isArray(tasks)) tasks = [];
     if (key.endsWith(".getinfo")) {
-      return ok({ SuccessTargetInfo: tasks });
+      const doneCount = tasks.filter((t) => _int(t.Status, 0) >= 1).length;
+      return ok({
+        SuccessTargetInfo: tasks,
+        TotalTargetCount: Math.max(1, tasks.length),
+        FinishTargetCount: doneCount,
+        Day: 1,
+        EndTime: nowTs() + 86400 * 7,
+        IsDrawTotal: state.TotalClaimed ? 1 : 0,
+      });
     }
     if (key.endsWith(".getexchangeinfo")) {
       return ok({

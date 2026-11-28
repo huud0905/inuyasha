@@ -5466,11 +5466,46 @@ do
   end
 end
 
--- IPlatform Stub
+-- IPlatform Stub (with Web announcement text renderer for AnnouncementLayer)
 IPlatform = IPlatform or {}
 function IPlatform:getInstance() return self end
-function IPlatform:openWebView(...) return 1 end
-function IPlatform:closeWebView(...) end
+local _webViewNodes = {}
+local _nextWebViewId = 1
+function IPlatform:openWebView(x, y, w, h, content)
+  local id = _nextWebViewId
+  _nextWebViewId = _nextWebViewId + 1
+  local text = tostring(content or "")
+  if text ~= "" and not string.match(text, "^https?://") and cc and cc.Director then
+    pcall(function()
+      local scene = cc.Director:getInstance():getRunningScene()
+      if scene and type(ui) == "table" and type(ui.newLabel) == "function" then
+        local lbl = ui.newLabel({
+          text = text,
+          size = 24,
+          color = cc.c3b(65, 35, 15),
+          dimensions = cc.size(560, 0),
+          align = cc.TEXT_ALIGNMENT_LEFT,
+        })
+        if lbl then
+          local winSize = cc.Director:getInstance():getWinSize()
+          lbl:setAnchorPoint(cc.p(0, 1))
+          lbl:setPosition(cc.p(winSize.width * 0.5 - 155, winSize.height * 0.5 + 165))
+          scene:addChild(lbl, 9999)
+          _webViewNodes[id] = lbl
+        end
+      end
+    end)
+  end
+  return id
+end
+function IPlatform:closeWebView(id)
+  if id and _webViewNodes[id] then
+    pcall(function() _webViewNodes[id]:removeFromParent() end)
+    _webViewNodes[id] = nil
+  end
+end
+if cc and cc.Layer then cc.Layer.jumpBt = false end
+if cc and cc.Node then cc.Node.jumpBt = false end
 function IPlatform:advertise(...) end
 function IPlatform:getConfigItem(key)
   local values = {
