@@ -3,6 +3,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import {
@@ -362,6 +363,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     if (player_id && guide_info && guide_info.length > 0) {
       saveGuideInfo(conn, player_id, guide_info);
+    }
+
+    // Refresh live admin config & active timed events per RPC from DB RAM
+    const liveSysCfg = admin_engine.getSystemConfig(conn);
+    admin_engine.getActiveTimedActivityOpenInfo(conn);
+    if (liveSysCfg.maintenanceMode) {
+      return {
+        statusCode: 200,
+        data: formatRpcResponse({}, null, -1, liveSysCfg.maintenanceMsg || "Máy chủ đang bảo trì!"),
+      };
     }
 
     const key = `${module_name}.${method_name}`.toLowerCase();

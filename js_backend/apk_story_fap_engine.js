@@ -1,6 +1,7 @@
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import { _load_items, merge_reward_dict, parse_resource_str } from "./apk_config_engine.js";
 import { grant_reward_list } from "./rpc_common.js";
+import * as admin_engine from "./admin_engine.js";
 
 function _isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -556,8 +557,10 @@ export function build_story_enemy_wave(
     const eff_star = Math.max(1, Math.min(3, _int(star_lv, 1)));
     const diff_mult = eff_star === 1 ? 0.85 : (eff_star === 2 ? 1.00 : 1.18);
 
+    const sysCfg = admin_engine.getCachedSystemConfig();
+    const adminDiffMult = Math.max(0.25, Math.min(3.0, Number(sysCfg?.storyDifficultyMult) || 1.0));
     const targetTeamFap = Math.trunc(
-        compute_target_enemy_team_fap(ch_num, 0, false) * node_prog_mult * tier_mult * diff_mult
+        compute_target_enemy_team_fap(ch_num, 0, false) * node_prog_mult * tier_mult * diff_mult * adminDiffMult
     );
     const unitFap = targetTeamFap / count;
 
@@ -1133,9 +1136,12 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const isInfinite = chId >= 81 && ord >= 11 && ord <= 20;
     const rewardNodeId = isInfinite ? (71 + ((chId - 81) % 10)) * 100 + ord : nid;
     const node_row = _rows("BattleNodeModel.json")[String(rewardNodeId)] ?? {};
+    const sysCfg = admin_engine.getCachedSystemConfig();
+    const goldMult = Math.max(0.25, Math.min(10.0, Number(sysCfg?.storyGoldMult) || 1.0));
+    const expMult = Math.max(0.25, Math.min(10.0, Number(sysCfg?.storyExpMult) || 1.0));
     const infScale = isInfinite ? (1 + Math.min(5.0, (chId - 80) * 0.03)) : 1.0;
-    const gained_gold = Math.trunc(_int(_fieldD(node_row, ["dropGold"], 80), 80) * infScale);
-    const gained_hexp = Math.trunc(_int(_fieldD(node_row, ["dropHeroExp"], 50), 50) * infScale);
+    const gained_gold = Math.trunc(_int(_fieldD(node_row, ["dropGold"], 80), 80) * infScale * goldMult);
+    const gained_hexp = Math.trunc(_int(_fieldD(node_row, ["dropHeroExp"], 50), 50) * infScale * expMult);
     const reward = {};
     for (const row of _rows_for_node("BattleNodeDropRelation.json", rewardNodeId)) {
         const drop_odds = _int(_fieldD(row, ["dropOdds"], 0));

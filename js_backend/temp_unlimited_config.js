@@ -1,4 +1,5 @@
 import { getEnvVar, loadItems, uuid4 } from "./runtime_env.js";
+import * as admin_engine from "./admin_engine.js";
 
 export const UNLIMITED_MODE = getEnvVar("INU_UNLIMITED_MODE", "1") !== "0";
 export const RED_HERO_RECRUIT_ENABLED = getEnvVar("INU_RED_RECRUIT", "1") !== "0";
@@ -43,27 +44,20 @@ let heroModelCache = null;
 let starterShardsCache = null;
 
 export function is_unlimited() {
-  return UNLIMITED_MODE;
+  const cfg = admin_engine.getCachedSystemConfig();
+  return cfg && cfg.unlimitedMode !== undefined ? Boolean(cfg.unlimitedMode) : UNLIMITED_MODE;
 }
 
 export function is_red_recruit_enabled() {
-  return RED_HERO_RECRUIT_ENABLED;
+  const cfg = admin_engine.getCachedSystemConfig();
+  return cfg && cfg.redRecruitEnabled !== undefined ? Boolean(cfg.redRecruitEnabled) : RED_HERO_RECRUIT_ENABLED;
 }
 
-export function get_timed_activity_open_info(now_ts = null) {
-  if (!is_red_recruit_enabled()) return {};
-
-  return {
-    "9300": [
-      {
-        ActivityId: 81,
-        Name: "Chiêu Mộ Thần Tướng",
-        EndDate: "2099-12-31 23:59:59",
-        Xssx: 1,
-        ExtraInfo: { ActivityEnumId: 81 },
-      },
-    ],
-  };
+export function get_timed_activity_open_info(now_ts = null, conn = null) {
+  if (conn) {
+    return admin_engine.getActiveTimedActivityOpenInfo(conn, now_ts);
+  }
+  return admin_engine.getCachedTimedActivityOpenInfo();
 }
 
 export function ensure_player_unlimited(conn, player_id) {

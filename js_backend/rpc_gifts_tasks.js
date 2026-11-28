@@ -3,6 +3,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import {
   err,
   grant_reward_list,
@@ -490,6 +491,11 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
         },
       ]
     );
+    const merged = admin_engine.mergeGlobalRewardsForPlayer(conn, player_id, rows);
+    if (merged.changed) {
+      rows = merged.rows;
+      save_feature_state(conn, player_id, feature, rows);
+    }
     if (method === "rewars") {
       return ok(rows);
     }

@@ -18,6 +18,7 @@ import {
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 
@@ -681,7 +682,7 @@ export function computeRedDotInfo(conn, playerId) {
     red["2400"] = 1;
   } else {
     const rewardState = safeParseJson(rewardRow[0], null);
-    if (Array.isArray(rewardState) && rewardState.length > 0) {
+    if ((Array.isArray(rewardState) && rewardState.length > 0) || admin_engine.hasPendingGlobalRewards(conn, playerId)) {
       red["2400"] = 1;
     }
   }
@@ -930,24 +931,7 @@ export function getPlayerFullInit(conn, playerId) {
       Size: temp_unlimited_config.is_unlimited() ? temp_unlimited_config.UNLIMITED_BAG_SIZE : sz,
       ExpandNum: 0,
     })),
-    ModulesInfo: [
-      { SubModuleId: 1000, OrderNum: 1, IfOpen: 1 },
-      { SubModuleId: 1100, OrderNum: 2, IfOpen: 1 },
-      { SubModuleId: 1200, OrderNum: 3, IfOpen: 1 },
-      { SubModuleId: 1300, OrderNum: 4, IfOpen: 1 },
-      { SubModuleId: 1400, OrderNum: 5, IfOpen: 1 },
-      { SubModuleId: 2702, OrderNum: 6, IfOpen: 1 },
-      { SubModuleId: 2717, OrderNum: 7, IfOpen: 1 },  // DailyShareFaceBook (VN)
-      { SubModuleId: 6100, OrderNum: 8, IfOpen: 1 },  // PVPInter (Đấu Liên Server)
-      { SubModuleId: 7400, OrderNum: 9, IfOpen: 0 },  // Pet (hidden for now)
-      { SubModuleId: 7500, OrderNum: 10, IfOpen: 0 }, // PetOut (hidden for now)
-      { SubModuleId: 2714, OrderNum: 11, IfOpen: 0 }, // DailyShareWX (China-only WeChat)
-      { SubModuleId: 2715, OrderNum: 12, IfOpen: 0 }, // DailyShareWB (China-only Weibo)
-      { SubModuleId: 4100, OrderNum: 13, IfOpen: 0 }, // Barrage (disabled in VN APK)
-      { SubModuleId: 5900, OrderNum: 14, IfOpen: 0 }, // NewYearsInterFace (CN New Year)
-      { SubModuleId: 6400, OrderNum: 15, IfOpen: 0 }, // CommonHoliday
-      { SubModuleId: 9600, OrderNum: 16, IfOpen: 0 }, // CartoonSwitch (disabled in VN APK)
-    ],
+    ModulesInfo: admin_engine.getEffectiveModulesInfo(conn),
     TaskInfo: [],
     RedDotInfo: computeRedDotInfo(conn, playerId),
     GuideInfo: [],
@@ -960,7 +944,7 @@ export function getPlayerFullInit(conn, playerId) {
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
     RebornGoodsList: [],
     RebornnComposeStatus: [],
-    TimedActivityOpenInfo: temp_unlimited_config.get_timed_activity_open_info(),
+    TimedActivityOpenInfo: admin_engine.getActiveTimedActivityOpenInfo(conn),
   };
 }
 

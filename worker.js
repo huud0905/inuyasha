@@ -18,9 +18,13 @@ import {
   handleSdkTursoRequest,
   handleServerlistRequest,
   handleServerlistTursoRequest,
+  upsertPlayerGoods,
+  checkLevelUp,
+  makeHeroRowAndDict,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
+import * as admin_engine from "./js_backend/admin_engine.js";
 
 let _sqlJsPromise = null;
 function getSqlJs() {
@@ -129,8 +133,8 @@ function insertTableRows(conn, table, tableData) {
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key",
     "Access-Control-Expose-Headers": "X-Inu-Cache",
   };
 }
@@ -511,8 +515,121 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r54",
+          version: "r55",
         });
+      }
+
+      if (pathLower.startsWith("/api/admin/")) {
+        const expectedSecret = String(this.env?.ADMIN_SECRET || "").trim();
+        if (!expectedSecret) {
+          return jsonResponse({ ok: false, error: "ADMIN_SECRET chưa được cấu hình trên Cloudflare Worker" }, 503);
+        }
+        const providedKey = String(request.headers.get("X-Admin-Key") || "").trim();
+        let match = providedKey.length === expectedSecret.length;
+        for (let i = 0; i < Math.max(providedKey.length, expectedSecret.length); i++) {
+          if ((providedKey.charCodeAt(i) || 0) !== (expectedSecret.charCodeAt(i) || 0)) match = false;
+        }
+        if (!match) {
+          return jsonResponse({ ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
+        }
+
+        const conn = nonClosingDb.getConnection();
+        const sub = pathLower.slice("/api/admin/".length);
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const rewardCtx = {
+          upsert_player_goods: upsertPlayerGoods,
+          check_level_up: checkLevelUp,
+          make_hero_row: makeHeroRowAndDict,
+        };
+
+        if (sub === "dashboard" && request.method === "GET") {
+          return jsonResponse({
+            ok: true,
+            data: admin_engine.getAdminDashboard(conn, {
+              chatOnline: this._chatClients.size,
+              dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
+              version: "r55",
+            }),
+          });
+        }
+        if (sub === "system" && request.method === "POST") {
+          const saved = admin_engine.saveSystemConfig(conn, body);
+          await flushWrites();
+          return jsonResponse({ ok: true, systemConfig: saved });
+        }
+        if (sub === "events" && request.method === "POST") {
+          const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
+          const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
+          await flushWrites();
+          return jsonResponse({ ok: true, events: saved, activeTimedActivityOpenInfo: active });
+        }
+        if (sub === "modules" && request.method === "POST") {
+          const saved = admin_engine.saveAdminModules(conn, body.modules ?? []);
+          await flushWrites();
+          return jsonResponse({ ok: true, modules: saved });
+        }
+        if (sub === "notices" && request.method === "POST") {
+          const saved = admin_engine.saveAdminNotices(conn, body.notices ?? body.list ?? []);
+          await flushWrites();
+          return jsonResponse({ ok: true, notices: saved });
+        }
+        if (sub === "reward/send" && request.method === "POST") {
+          const res = admin_engine.sendRewardMail(conn, body);
+          await flushWrites();
+          return jsonResponse({ ok: true, result: res, campaigns: admin_engine.getGlobalRewardCampaigns(conn) });
+        }
+        if (sub === "reward/delete" && request.method === "POST") {
+          const campaigns = admin_engine.deleteGlobalRewardCampaign(conn, body.id);
+          await flushWrites();
+          return jsonResponse({ ok: true, campaigns });
+        }
+        if (sub === "email/send" && request.method === "POST") {
+          const res = admin_engine.sendSystemEmail(conn, body);
+          await flushWrites();
+          return jsonResponse({ ok: true, result: res });
+        }
+        if (sub === "players" && request.method === "GET") {
+          const q = url.searchParams.get("q") || "";
+          return jsonResponse({ ok: true, players: admin_engine.listRealPlayers(conn, q) });
+        }
+        if (sub === "player/update" && request.method === "POST") {
+          const res = admin_engine.updatePlayerStats(conn, body, rewardCtx);
+          await flushWrites();
+          return jsonResponse({ ok: true, result: res });
+        }
+        if (sub === "catalog" && request.method === "GET") {
+          const kind = url.searchParams.get("kind") || "hero";
+          const q = url.searchParams.get("q") || "";
+          return jsonResponse({ ok: true, items: admin_engine.searchCatalog(kind, q, 50) });
+        }
+        if (sub === "broadcast" && request.method === "POST") {
+          const text = String(body.message || "").trim().slice(0, 400);
+          if (!text) return jsonResponse({ ok: false, error: "Nội dung loa không được trống" }, 400);
+          const senderName = String(body.senderName || "[Hệ Thống]").trim().slice(0, 40);
+          const msgData = this._normalizeChatMsgData({
+            ChannelType: 1,
+            Message: text,
+            FromId: "00000000-0000-0000-0000-000000000000",
+            FromName: senderName,
+            ToPlayerId: "",
+            UnionId: "",
+            Lv: 100,
+            Vip: 15,
+            ServerId: mp.safeInt(body.serverId, 1),
+            ServerName: "Hệ Thống",
+            ExtraMsg: "",
+            Time: Math.floor(Date.now() / 1000),
+          });
+          this._chatHistory.world.push(msgData);
+          if (this._chatHistory.world.length > 30) this._chatHistory.world = this._chatHistory.world.slice(-30);
+          const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+          let sent = 0;
+          for (const [ws] of this._chatClients.entries()) {
+            try { ws.send(envelope); sent++; } catch {}
+          }
+          return jsonResponse({ ok: true, sentOnline: sent, msg: msgData });
+        }
+        return jsonResponse({ ok: false, error: `Unknown admin route: ${sub}` }, 404);
       }
 
       if (
@@ -776,6 +893,7 @@ export default {
     const pathLower = url.pathname.toLowerCase();
     const isApi =
       pathLower === "/api/health" ||
+      pathLower.startsWith("/api/admin/") ||
       pathLower === "/api/chat" ||
       pathLower === "/chat" ||
       pathLower === "/api/rpc" ||
@@ -802,7 +920,7 @@ export default {
       }
       // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v5");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v6");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
@@ -844,7 +962,7 @@ export default {
         pathLower.startsWith("/public/src/")
       ) {
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      } else if (pathLower === "/sw.js") {
+      } else if (pathLower === "/sw.js" || pathLower === "/adnim.html") {
         headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       }
       return new Response(assetRes.body, { status: assetRes.status, headers });

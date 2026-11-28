@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>InuYasha — Bảng Quản Trị Hệ Thống</title>
+  <style>
+    :root {
+      --bg: #0c0a12;
+      --bg-card: #151220;
+      --bg-card-2: #1c182a;
+      --border: #2c2640;
+      --accent: #e63946;
+      --accent-2: #f4a261;
+      --gold: #f5c451;
+      --green: #2ec4b6;
+      --blue: #4ea8de;
+      --text: #f3effa;
+      --muted: #9b93b0;
+      --danger: #ef476f;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #231428 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    /* Auth Screen */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .login-box h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .login-box p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      background: #0f0d18;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+    textarea { min-height: 82px; resize: vertical; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, opacity 0.15s, background 0.15s;
+      background: var(--bg-card-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #d62828, #e63946); border-color: #f0545e; color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #d99b26, #f5c451); border-color: #ffd875; color: #191205; }
+    .btn-green { background: #1e8f84; border-color: #2ec4b6; color: #fff; }
+    .btn-danger { background: #7f1d2e; border-color: #ef476f; color: #ffd9e0; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-block { width: 100%; }
+
+    /* Main Layout */
+    #app { display: none; min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 12, 24, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--gold);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #231e36;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(46, 196, 182, 0.14); border-color: rgba(46, 196, 182, 0.45); color: var(--green); }
+    .badge.warn { background: rgba(245, 196, 81, 0.15); border-color: rgba(245, 196, 81, 0.45); color: var(--gold); }
+    .badge.err { background: rgba(239, 71, 111, 0.16); border-color: rgba(239, 71, 111, 0.5); color: var(--danger); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: calc(100vh - 58px);
+    }
+    .sidebar {
+      background: rgba(19, 16, 29, 0.9);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-card-2); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(230, 57, 70, 0.22), rgba(245, 196, 81, 0.08));
+      border-color: rgba(230, 57, 70, 0.45);
+      color: var(--gold);
+    }
+    .main {
+      padding: 22px;
+      max-width: 1320px;
+      width: 100%;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header h2, .card-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--gold);
+    }
+    .stat-card {
+      background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .table-wrap { overflow-x: auto; }
+
+    .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #2f2a42; border-radius: 24px; transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px;
+      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #221c35;
+      border: 1px solid #3c3259;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      margin: 3px;
+    }
+    .chip button {
+      background: none; border: none; color: var(--danger);
+      cursor: pointer; font-weight: 700; padding: 0 2px;
+    }
+    .catalog-results {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+      background: #0f0d18;
+    }
+    .catalog-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-bottom: 1px solid #1e1a2d;
+      font-size: 13px;
+    }
+    .catalog-item:last-child { border-bottom: none; }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #1b172c;
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      max-width: 380px;
+    }
+    .toast.err { border-color: var(--danger); color: #ffd4de; }
+    .toast.ok { border-color: var(--green); }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    pre.code-box {
+      background: #0b0912;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #c8f5e9;
+      max-height: 260px;
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 8px;
+      }
+      .nav-btn { white-space: nowrap; width: auto; padding: 8px 12px; }
+      .main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN GATE -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h1>⚔️ InuYasha Admin</h1>
+      <p>Trung tâm quản trị cấu hình server, sự kiện, thư thưởng & người chơi (Cloudflare Workers + Turso).</p>
+      <div class="field">
+        <label>Backend API URL</label>
+        <input type="text" id="login-api-url" placeholder="https://inuyasha-web.huud09052009.workers.dev">
+      </div>
+      <div class="field">
+        <label>Mã bảo mật Admin (ADMIN_SECRET)</label>
+        <input type="password" id="login-secret" placeholder="Nhập mã quản trị...">
+      </div>
+      <div id="login-error" style="color:var(--danger);font-size:13px;margin-bottom:12px;display:none;"></div>
+      <button class="btn btn-primary btn-block" id="btn-login">Đăng nhập quản trị</button>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span>⚔️ INUYASHA CONTROL PANEL</span>
+        <span class="badge ok" id="hdr-db">turso-do-ram</span>
+        <span class="badge warn" id="hdr-ver">r55</span>
+      </div>
+      <div class="row-flex">
+        <span class="badge" id="hdr-online">Online Chat: 0</span>
+        <button class="btn btn-sm" id="btn-refresh">🔄 Làm mới</button>
+        <a class="btn btn-sm" href="./" target="_blank">🎮 Mở Game</a>
+        <button class="btn btn-sm btn-danger" id="btn-logout">Đăng xuất</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="sidebar">
+        <button class="nav-btn active" data-tab="overview">📊 Tổng Quan</button>
+        <button class="nav-btn" data-tab="events">🎉 Sự Kiện (Timed)</button>
+        <button class="nav-btn" data-tab="rewards">🎁 Thư & Phát Quà</button>
+        <button class="nav-btn" data-tab="notices">📢 Thông Báo & Loa</button>
+        <button class="nav-btn" data-tab="modules">🧩 Bật/Tắt Tính Năng</button>
+        <button class="nav-btn" data-tab="players">👥 Người Chơi</button>
+        <button class="nav-btn" data-tab="system">⚙️ Cấu Hình Hệ Thống</button>
+      </nav>
+
+      <main class="main">
+        <!-- TAB 1: OVERVIEW -->
+        <section class="tab-pane active" id="tab-overview">
+          <div class="grid-4" id="overview-stats"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>📣 Phát Loa Chat Thế Giới Nhanh</h3>
+              </div>
+              <div class="field">
+                <label>Tên hiển thị</label>
+                <input type="text" id="quick-bc-sender" value="[Hệ Thống]">
+              </div>
+              <div class="field">
+                <label>Nội dung thông báo toàn server</label>
+                <textarea id="quick-bc-msg" placeholder="VD: Sự kiện x2 Vàng & Chiêu Mộ Thần Tướng đã mở!"></textarea>
+              </div>
+              <button class="btn btn-gold" id="btn-quick-bc">Gửi Loa Trực Tiếp</button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>🏆 Top 10 Lực Chiến Liên Server</h3>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>Tên</th><th>SV</th><th>Lv</th><th>Lực Chiến</th><th>Chương</th></tr></thead>
+                  <tbody id="overview-top-players"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: EVENTS -->
+        <section class="tab-pane" id="tab-events">
+          <div class="card">
+            <div class="card-header">
+              <h2>🎉 Quản Lý Sự Kiện Hạn Giờ (TimedActivityOpenInfo)</h2>
+              <div class="row-flex">
+                <select id="event-preset-select" style="width:260px;"></select>
+                <button class="btn btn-sm btn-gold" id="btn-add-preset">+ Thêm Từ Mẫu APK</button>
+                <button class="btn btn-sm" id="btn-add-custom-event">+ Thêm Tự Do</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Sự Kiện</button>
+              </div>
+            </div>
+            <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">
+              Client APK đọc trực tiếp danh sách này qua <code>Avatar.TimedActivityOpenInfo</code>. Mọi thay đổi có hiệu lực ngay (giờ Việt Nam UTC+7).
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bật</th>
+                    <th>ModuleSub</th>
+                    <th>ActivityId</th>
+                    <th>EnumId</th>
+                    <th>Tên Sự Kiện</th>
+                    <th>Bắt đầu (UTC+7)</th>
+                    <th>Kết thúc (UTC+7)</th>
+                    <th>Thứ tự</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="events-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>🔍 Dữ Liệu Client Đang Nhận (TimedActivityOpenInfo Live)</h3>
+            </div>
+            <pre class="code-box" id="events-live-preview">{}</pre>
+          </div>
+        </section>
+
+        <!-- TAB 3: REWARDS & MAIL -->
+        <section class="tab-pane" id="tab-rewards">
+          <div class="grid-2">
+            <!-- Reward Center Sender -->
+            <div class="card">
+              <div class="card-header">
+                <h2>🎁 Phát Quà Qua Trung Tâm Nhận Thưởng (Reward Center)</h2>
+              </div>
+              <div class="field">
+                <label>Người nhận</label>
+                <select id="rw-target"></select>
+              </div>
+              <div class="field">
+                <label>Tiêu đề thư quà</label>
+                <input type="text" id="rw-title" value="Quà Từ Ban Quản Trị">
+              </div>
+              <div class="field">
+                <label>Nội dung</label>
+                <textarea id="rw-content">Chúc đại hiệp trải nghiệm vui vẻ tại Khuyển Dạ Xoa!</textarea>
+              </div>
+
+              <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
+                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ THÊM TIỀN TỆ / TÀI NGUYÊN</div>
+                <div class="row-flex">
+                  <select id="rw-curr-type" style="flex:1;min-width:150px;">
+                    <option value="1111">💎 Kim Cương (1111)</option>
+                    <option value="1112">🪙 Vàng (1112)</option>
+                    <option value="1117">✨ EXP Tướng (1117)</option>
+                    <option value="1113">🍖 Thể Lực VIT (1113)</option>
+                    <option value="1114">⚡ Hoạt Lực STA (1114)</option>
+                    <option value="1115">🔮 Tướng Hồn (1115)</option>
+                    <option value="1116">⚔️ Xu Quyết Đấu (1116)</option>
+                  </select>
+                  <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:120px;">
+                  <button class="btn btn-sm btn-green" id="btn-add-curr">Thêm</button>
+                </div>
+              </div>
+
+              <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
+                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & THÊM TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
+                <div class="row-flex">
+                  <select id="cat-kind" style="width:125px;">
+                    <option value="hero">Tướng</option>
+                    <option value="goods">Vật Phẩm</option>
+                    <option value="equip">Trang Bị</option>
+                    <option value="treasure">Bảo Vật</option>
+                  </select>
+                  <input type="text" id="cat-search" placeholder="Nhập tên hoặc ID..." style="flex:1;">
+                  <input type="number" id="cat-qty" value="1" min="1" style="width:72px;" title="Số lượng">
+                  <button class="btn btn-sm" id="btn-cat-search">Tìm</button>
+                </div>
+                <div class="catalog-results" id="cat-results" style="display:none;"></div>
+              </div>
+
+              <div class="field">
+                <label>Danh sách phần thưởng đính kèm (<span id="rw-cart-count">0</span>)</label>
+                <div id="rw-cart" style="min-height:40px;padding:6px;border:1px dashed var(--border);border-radius:8px;"></div>
+              </div>
+              <button class="btn btn-primary btn-block" id="btn-send-reward">🚀 Gửi Thư Phần Thưởng</button>
+            </div>
+
+            <!-- Right column: Text Mail + Global Campaigns -->
+            <div>
+              <div class="card">
+                <div class="card-header">
+                  <h3>✉️ Gửi Thư Thông Báo (Hộp Thư PlayerEmail)</h3>
+                </div>
+                <div class="field">
+                  <label>Người nhận</label>
+                  <select id="mail-target"></select>
+                </div>
+                <div class="field">
+                  <label>Loại thư</label>
+                  <select id="mail-type">
+                    <option value="1">Hệ Thống (Type 1)</option>
+                    <option value="3">Sự Kiện (Type 3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Tiêu đề</label>
+                  <input type="text" id="mail-title" value="Thông Báo Từ Hệ Thống">
+                </div>
+                <div class="field">
+                  <label>Nội dung thư</label>
+                  <textarea id="mail-content" placeholder="Nhập nội dung thư gửi vào Hộp Thư..."></textarea>
+                </div>
+                <button class="btn btn-gold btn-block" id="btn-send-email">📨 Gửi Thư</button>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>🌍 Chiến Dịch Quà Toàn Server Đang Lưu</h3>
+                </div>
+                <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">
+                  Người chơi mới tạo tài khoản sau này cũng sẽ tự động nhận các gói quà đang bật ở đây.
+                </p>
+                <div id="campaigns-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: NOTICES & BROADCAST -->
+        <section class="tab-pane" id="tab-notices">
+          <div class="card">
+            <div class="card-header">
+              <h2>📢 Quản Lý Thông Báo Trong Game (Notice.GetNoticeList)</h2>
+              <div class="row-flex">
+                <button class="btn btn-sm btn-gold" id="btn-add-notice">+ Thêm Thông Báo</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-notices">💾 Lưu Thông Báo</button>
+              </div>
+            </div>
+            <div id="notices-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: MODULES -->
+        <section class="tab-pane" id="tab-modules">
+          <div class="card">
+            <div class="card-header">
+              <h2>🧩 Bật / Tắt Tính Năng Client (ModulesInfo)</h2>
+              <div class="row-flex">
+                <input type="number" id="new-mod-id" placeholder="Thêm SubModuleId..." style="width:170px;">
+                <button class="btn btn-sm" id="btn-add-mod">+ Thêm ID</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-modules">💾 Lưu Tính Năng</button>
+              </div>
+            </div>
+            <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">
+              Kiểm soát <code>ModulesInfo</code> gửi về lúc đăng nhập (<code>Player.GetInitData</code>). Người chơi tải lại trang / đăng nhập lại để áp dụng.
+            </p>
+            <div class="grid-3" id="modules-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 6: PLAYERS -->
+        <section class="tab-pane" id="tab-players">
+          <div class="card">
+            <div class="card-header">
+              <h2>👥 Danh Sách Người Chơi Thật (S1 & S2)</h2>
+              <div class="row-flex">
+                <input type="text" id="player-search" placeholder="Tìm theo tên hoặc Player ID..." style="width:240px;">
+                <button class="btn btn-sm" id="btn-search-players">Tìm</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nhân Vật</th>
+                    <th>SV</th>
+                    <th>Lv / VIP</th>
+                    <th>Lực Chiến</th>
+                    <th>Chương</th>
+                    <th>Tướng</th>
+                    <th>Kim Cương</th>
+                    <th>Vàng</th>
+                    <th>Hành Động</th>
+                  </tr>
+                </thead>
+                <tbody id="players-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: SYSTEM CONFIG -->
+        <section class="tab-pane" id="tab-system">
+          <div class="card">
+            <div class="card-header">
+              <h2>⚙️ Cấu Hình Hệ Thống Toàn Server (Live)</h2>
+              <button class="btn btn-primary" id="btn-save-system">💾 Lưu Cấu Hình Hệ Thống</button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <div class="card" style="background:#100d19;">
+                  <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;">
+                    <div>
+                      <strong>Chế Độ Vô Hạn Tài Nguyên (Unlimited Mode)</strong>
+                      <div style="font-size:12px;color:var(--muted);">Tự động bơm Vàng, Kim Cương, Thể lực, Túi đồ lên mức tối đa</div>
+                    </div>
+                    <label class="switch"><input type="checkbox" id="sys-unlimited"><span class="slider"></span></label>
+                  </div>
+                  <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;">
+                    <div>
+                      <strong>Mở Chiêu Mộ Tướng Đỏ (9300)</strong>
+                      <div style="font-size:12px;color:var(--muted);">Bật/tắt nhanh sự kiện Chiêu Mộ Thần Tướng</div>
+                    </div>
+                    <label class="switch"><input type="checkbox" id="sys-red-recruit"><span class="slider"></span></label>
+                  </div>
+                  <div class="row-flex" style="justify-content:space-between;">
+                    <div>
+                      <strong style="color:var(--danger);">Chế Độ Bảo Trì (Maintenance Mode)</strong>
+                      <div style="font-size:12px;color:var(--muted);">Chặn toàn bộ RPC người chơi và hiển thị thông báo bảo trì</div>
+                    </div>
+                    <label class="switch"><input type="checkbox" id="sys-maint"><span class="slider"></span></label>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Lời nhắn bảo trì</label>
+                  <textarea id="sys-maint-msg"></textarea>
+                </div>
+              </div>
+
+              <div>
+                <div class="card" style="background:#100d19;">
+                  <div class="field">
+                    <label>Hệ số Độ Khó Ải Chương (0.25x – 3.0x): <strong id="lbl-diff-mult" style="color:var(--gold);">1.00x</strong></label>
+                    <input type="range" id="sys-diff-mult" min="0.25" max="3" step="0.05" value="1" style="width:100%;">
+                    <div style="font-size:12px;color:var(--muted);">1.0x = đường cong chuẩn r52. Giảm xuống 0.7x để dễ hơn, tăng lên 1.3x để khó hơn.</div>
+                  </div>
+                  <div class="field">
+                    <label>Hệ số Vàng Rơi Ải Chương (Sự kiện x2/x3 Vàng): <strong id="lbl-gold-mult" style="color:var(--gold);">1.0x</strong></label>
+                    <input type="range" id="sys-gold-mult" min="0.5" max="10" step="0.5" value="1" style="width:100%;">
+                  </div>
+                  <div class="field">
+                    <label>Hệ số EXP Tướng Ải Chương (Sự kiện x2/x3 EXP): <strong id="lbl-exp-mult" style="color:var(--gold);">1.0x</strong></label>
+                    <input type="range" id="sys-exp-mult" min="0.5" max="10" step="0.5" value="1" style="width:100%;">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- EDIT PLAYER MODAL -->
+  <div class="modal-backdrop" id="player-modal">
+    <div class="modal">
+      <div class="card-header">
+        <h3 id="pm-title">Chỉnh sửa người chơi</h3>
+        <button class="btn btn-sm" id="pm-close">✕</button>
+      </div>
+      <input type="hidden" id="pm-pid">
+      <div class="grid-3">
+        <div class="field"><label>Cấp độ (Lv)</label><input type="number" id="pm-lv"></div>
+        <div class="field"><label>VIP</label><input type="number" id="pm-vip"></div>
+        <div class="field"><label>Kim Cương</label><input type="number" id="pm-diamond"></div>
+        <div class="field"><label>Vàng</label><input type="number" id="pm-gold"></div>
+        <div class="field"><label>EXP Tướng</label><input type="number" id="pm-hexp"></div>
+        <div class="field"><label>Tướng Hồn</label><input type="number" id="pm-hcoin"></div>
+        <div class="field"><label>Xu PvP</label><input type="number" id="pm-pcoin"></div>
+        <div class="field"><label>Thể Lực (VIT)</label><input type="number" id="pm-vit"></div>
+        <div class="field"><label>Hoạt Lực (STA)</label><input type="number" id="pm-sta"></div>
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;margin-top:12px;">
+        <button class="btn" id="pm-cancel">Hủy</button>
+        <button class="btn btn-primary" id="pm-save">💾 Lưu Thay Đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script>
+    (function () {
+      const h = location.hostname;
+      const defaultApiBase =
+        h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")
+          ? ""
+          : "https://inuyasha-web.huud09052009.workers.dev";
+
+      let API_BASE = sessionStorage.getItem("inu_admin_api") ?? defaultApiBase;
+      let ADMIN_KEY = sessionStorage.getItem("inu_admin_key") || "";
+      let DASH = null;
+      let rwCart = [];
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg, type = "ok") {
+        const el = document.createElement("div");
+        el.className = "toast " + type;
+        el.textContent = msg;
+        $("toasts").appendChild(el);
+        setTimeout(() => el.remove(), 3800);
+      }
+
+      function fmtNum(n) {
+        return Number(n || 0).toLocaleString("vi-VN");
+      }
+
+      function esc(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function api(path, opts = {}) {
+        const res = await fetch(API_BASE + "/api/admin/" + path, {
+          method: opts.method || "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Key": ADMIN_KEY,
+          },
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        return data;
+      }
+
+      // Login setup
+      $("login-api-url").value = API_BASE || location.origin;
+
+      async function tryLogin(key, baseUrl) {
+        API_BASE = (baseUrl || "").replace(/\/+$/, "");
+        if (API_BASE === location.origin && (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev"))) {
+          API_BASE = "";
+        }
+        ADMIN_KEY = key.trim();
+        const res = await api("dashboard");
+        DASH = res.data;
+        sessionStorage.setItem("inu_admin_key", ADMIN_KEY);
+        sessionStorage.setItem("inu_admin_api", API_BASE);
+        $("login-screen").style.display = "none";
+        $("app").style.display = "block";
+        renderAll();
+      }
+
+      $("btn-login").addEventListener("click", async () => {
+        $("login-error").style.display = "none";
+        const key = $("login-secret").value;
+        const url = $("login-api-url").value.trim();
+        if (!key) {
+          $("login-error").textContent = "Vui lòng nhập mã bảo mật Admin.";
+          $("login-error").style.display = "block";
+          return;
+        }
+        try {
+          await tryLogin(key, url);
+          toast("Đăng nhập quản trị thành công!");
+        } catch (e) {
+          $("login-error").textContent = e.message;
+          $("login-error").style.display = "block";
+        }
+      });
+
+      $("login-secret").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("btn-login").click();
+      });
+
+      $("btn-logout").addEventListener("click", () => {
+        sessionStorage.removeItem("inu_admin_key");
+        ADMIN_KEY = "";
+        $("app").style.display = "none";
+        $("login-screen").style.display = "flex";
+      });
+
+      $("btn-refresh").addEventListener("click", async () => {
+        try {
+          const res = await api("dashboard");
+          DASH = res.data;
+          renderAll();
+          toast("Đã đồng bộ dữ liệu mới nhất!");
+        } catch (e) {
+          toast("Lỗi tải dữ liệu: " + e.message, "err");
+        }
+      });
+
+      // Tabs
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          $("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Render All
+      function renderAll() {
+        if (!DASH) return;
+        const st = DASH.stats || {};
+        $("hdr-db").textContent = st.dbMode || "turso-do-ram";
+        $("hdr-ver").textContent = st.version || "r55";
+        $("hdr-online").textContent = `Online Chat: ${st.onlineChat ?? 0}`;
+
+        // Overview stats
+        $("overview-stats").innerHTML = [
+          ["Tài khoản", fmtNum(st.totalAccounts), "Đăng ký trên Turso"],
+          ["Nhân vật thật", fmtNum(st.totalPlayers), `S1: ${st.s1Players || 0} • S2: ${st.s2Players || 0}`],
+          ["Sự kiện đang mở", `${st.activeEventsCount || 0} / ${st.totalEventsCount || 0}`, "TimedActivityOpenInfo"],
+          ["Thông báo & Quà SV", `${st.noticesCount || 0} TB • ${st.campaignsCount || 0} Quà`, `Phiên bản ${st.version}`],
+        ]
+          .map(
+            ([label, val, sub]) => `
+          <div class="stat-card">
+            <div class="stat-label">${label}</div>
+            <div class="stat-value">${val}</div>
+            <div class="stat-sub">${sub}</div>
+          </div>`
+          )
+          .join("");
+
+        // Top 10 players
+        $("overview-top-players").innerHTML = (DASH.players || [])
+          .slice(0, 10)
+          .map(
+            (p, i) => `<tr>
+            <td><strong>#${i + 1}</strong></td>
+            <td>${esc(p.player_name)}</td>
+            <td><span class="badge">S${p.server_id}</span></td>
+            <td>${p.lv}</td>
+            <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
+            <td>Ch.${p.max_chapter}</td>
+          </tr>`
+          )
+          .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có người chơi.</td></tr>';
+
+        renderEvents();
+        renderTargetSelectors();
+        renderCampaigns();
+        renderNotices();
+        renderModules();
+        renderPlayers(DASH.players || []);
+        renderSystem();
+      }
+
+      // ---- EVENTS ----
+      function renderEvents() {
+        const presets = DASH.eventPresets || [];
+        $("event-preset-select").innerHTML = presets
+          .map((p, idx) => `<option value="${idx}">[${p.moduleSub}] ${esc(p.name)}</option>`)
+          .join("");
+
+        const list = DASH.events || [];
+        $("events-tbody").innerHTML = list
+          .map(
+            (ev, idx) => `<tr data-idx="${idx}">
+            <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
+            <td><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:82px;"></td>
+            <td><input type="number" class="ev-aid" value="${ev.activityId}" style="width:82px;"></td>
+            <td><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:74px;"></td>
+            <td><input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:160px;"></td>
+            <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:155px;"></td>
+            <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:155px;"></td>
+            <td><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:58px;"></td>
+            <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
+          </tr>`
+          )
+          .join("");
+
+        $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
+
+        document.querySelectorAll(".ev-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            DASH.events = collectEventsFromDom();
+            DASH.events.splice(Number(b.dataset.idx), 1);
+            renderEvents();
+          });
+        });
+      }
+
+      function collectEventsFromDom() {
+        return Array.from(document.querySelectorAll("#events-tbody tr")).map((tr, i) => ({
+          id: (DASH.events[i] && DASH.events[i].id) || `evt-${Date.now()}-${i}`,
+          enabled: tr.querySelector(".ev-en").checked,
+          moduleSub: Number(tr.querySelector(".ev-mod").value) || 9300,
+          activityId: Number(tr.querySelector(".ev-aid").value) || 81,
+          activityEnumId: Number(tr.querySelector(".ev-eid").value) || 81,
+          name: tr.querySelector(".ev-name").value.trim(),
+          startDate: tr.querySelector(".ev-start").value.trim(),
+          endDate: tr.querySelector(".ev-end").value.trim(),
+          xssx: Number(tr.querySelector(".ev-xssx").value) || i + 1,
+        }));
+      }
+
+      function fmtDateLocal(d) {
+        const p = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`;
+      }
+
+      $("btn-add-preset").addEventListener("click", () => {
+        DASH.events = collectEventsFromDom();
+        const preset = (DASH.eventPresets || [])[Number($("event-preset-select").value)] || {};
+        const now = new Date();
+        const end = new Date(now.getTime() + 7 * 86400 * 1000);
+        DASH.events.push({
+          id: `evt-${preset.moduleSub}-${Date.now()}`,
+          moduleSub: preset.moduleSub || 4401,
+          activityId: preset.activityId || 4401,
+          activityEnumId: preset.activityEnumId || 1,
+          name: preset.name || "Sự Kiện Mới",
+          startDate: fmtDateLocal(now),
+          endDate: fmtDateLocal(end),
+          xssx: DASH.events.length + 1,
+          enabled: true,
+        });
+        renderEvents();
+      });
+
+      $("btn-add-custom-event").addEventListener("click", () => {
+        DASH.events = collectEventsFromDom();
+        const now = new Date();
+        const end = new Date(now.getTime() + 7 * 86400 * 1000);
+        DASH.events.push({
+          id: `evt-custom-${Date.now()}`,
+          moduleSub: 4401,
+          activityId: 4401,
+          activityEnumId: 1,
+          name: "Sự Kiện Tùy Chỉnh",
+          startDate: fmtDateLocal(now),
+          endDate: fmtDateLocal(end),
+          xssx: DASH.events.length + 1,
+          enabled: true,
+        });
+        renderEvents();
+      });
+
+      $("btn-save-events").addEventListener("click", async () => {
+        try {
+          const list = collectEventsFromDom();
+          const res = await api("events", { method: "POST", body: { events: list } });
+          DASH.events = res.events;
+          DASH.activeTimedActivityOpenInfo = res.activeTimedActivityOpenInfo;
+          renderEvents();
+          toast("Đã lưu danh sách sự kiện vào Turso! Có hiệu lực ngay.");
+        } catch (e) {
+          toast("Lỗi lưu sự kiện: " + e.message, "err");
+        }
+      });
+
+      // ---- REWARDS & MAIL ----
+      function renderTargetSelectors() {
+        const opts = [
+          `<option value="ALL">🌍 Toàn bộ người chơi (S1 + S2)</option>`,
+          `<option value="S1">🔹 Toàn bộ Server S1 - Khuyển Dạ Xoa</option>`,
+          `<option value="S2">🔸 Toàn bộ Server S2 - Sát Sinh Hoàn</option>`,
+          ...(DASH.players || []).map(
+            (p) => `<option value="${esc(p.player_id)}">👤 ${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv})</option>`
+          ),
+        ].join("");
+        $("rw-target").innerHTML = opts;
+        $("mail-target").innerHTML = opts;
+      }
+
+      function renderRwCart() {
+        $("rw-cart-count").textContent = rwCart.length;
+        if (rwCart.length === 0) {
+          $("rw-cart").innerHTML = `<span style="color:var(--muted);font-size:12px;">Chưa có phần thưởng nào. Hãy thêm tiền tệ hoặc tìm vật phẩm/tướng ở trên.</span>`;
+          return;
+        }
+        $("rw-cart").innerHTML = rwCart
+          .map(
+            (r, i) => `<span class="chip">${esc(r.label)} <strong>x${fmtNum(r.Count)}</strong> <button data-i="${i}">×</button></span>`
+          )
+          .join("");
+        $("rw-cart").querySelectorAll("button").forEach((b) => {
+          b.addEventListener("click", () => {
+            rwCart.splice(Number(b.dataset.i), 1);
+            renderRwCart();
+          });
+        });
+      }
+      renderRwCart();
+
+      $("btn-add-curr").addEventListener("click", () => {
+        const sel = $("rw-curr-type");
+        const rts = Number(sel.value);
+        const cnt = Math.max(1, Number($("rw-curr-amt").value) || 1);
+        const label = sel.options[sel.selectedIndex].textContent;
+        rwCart.push({ ResourceTypeSub: rts, ModelId: 0, Count: cnt, label });
+        renderRwCart();
+      });
+
+      async function doCatalogSearch() {
+        const kind = $("cat-kind").value;
+        const q = $("cat-search").value.trim();
+        try {
+          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
+          const box = $("cat-results");
+          box.style.display = "block";
+          if (!res.items || res.items.length === 0) {
+            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả.</div>`;
+            return;
+          }
+          box.innerHTML = res.items
+            .map(
+              (it) => `<div class="catalog-item">
+                <span><strong>${esc(it.name)}</strong> <span style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
+                <button class="btn btn-sm btn-green cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Chọn</button>
+              </div>`
+            )
+            .join("");
+          box.querySelectorAll(".cat-pick").forEach((b) => {
+            b.addEventListener("click", () => {
+              const qty = Math.max(1, Number($("cat-qty").value) || 1);
+              rwCart.push({
+                ResourceTypeSub: Number(b.dataset.rts),
+                ModelId: Number(b.dataset.id),
+                Count: qty,
+                label: `${b.dataset.name} (#${b.dataset.id})`,
+              });
+              renderRwCart();
+            });
+          });
+        } catch (e) {
+          toast("Lỗi tìm catalog: " + e.message, "err");
+        }
+      }
+      $("btn-cat-search").addEventListener("click", doCatalogSearch);
+      $("cat-search").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") doCatalogSearch();
+      });
+
+      $("btn-send-reward").addEventListener("click", async () => {
+        if (rwCart.length === 0) return toast("Hãy thêm ít nhất 1 phần thưởng!", "err");
+        try {
+          const res = await api("reward/send", {
+            method: "POST",
+            body: {
+              target: $("rw-target").value,
+              title: $("rw-title").value.trim(),
+              content: $("rw-content").value.trim(),
+              resources: rwCart,
+            },
+          });
+          DASH.campaigns = res.campaigns || DASH.campaigns;
+          renderCampaigns();
+          rwCart = [];
+          renderRwCart();
+          toast(`Đã phát quà thành công cho ${res.result.deliveredCount} người chơi!`);
+        } catch (e) {
+          toast("Lỗi gửi quà: " + e.message, "err");
+        }
+      });
+
+      $("btn-send-email").addEventListener("click", async () => {
+        try {
+          const res = await api("email/send", {
+            method: "POST",
+            body: {
+              target: $("mail-target").value,
+              type: Number($("mail-type").value) || 1,
+              title: $("mail-title").value.trim(),
+              content: $("mail-content").value.trim(),
+            },
+          });
+          $("mail-content").value = "";
+          toast(`Đã gửi thư cho ${res.result.deliveredCount} người chơi!`);
+        } catch (e) {
+          toast("Lỗi gửi thư: " + e.message, "err");
+        }
+      });
+
+      function renderCampaigns() {
+        const list = DASH.campaigns || [];
+        if (list.length === 0) {
+          $("campaigns-list").innerHTML = `<div style="color:var(--muted);font-size:13px;">Chưa có chiến dịch quà toàn server nào.</div>`;
+          return;
+        }
+        $("campaigns-list").innerHTML = list
+          .map(
+            (c) => `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:#100d19;">
+              <div class="row-flex" style="justify-content:space-between;">
+                <strong>${esc(c.Title)} <span class="badge warn">${esc(c.TargetLabel || "ALL")}</span></strong>
+                <button class="btn btn-sm btn-danger camp-del" data-id="${esc(c.Id)}">Xóa</button>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin:4px 0;">${esc(c.Content)}</div>
+              <div style="font-size:11px;color:var(--green);">Quà: ${(c.ResourceList || []).map((r) => `Type ${r.ResourceTypeSub}${r.ModelId ? ` #${r.ModelId}` : ""} x${fmtNum(r.Count)}`).join(", ")}</div>
+            </div>`
+          )
+          .join("");
+        document.querySelectorAll(".camp-del").forEach((b) => {
+          b.addEventListener("click", async () => {
+            try {
+              const res = await api("reward/delete", { method: "POST", body: { id: b.dataset.id } });
+              DASH.campaigns = res.campaigns;
+              renderCampaigns();
+              toast("Đã xóa chiến dịch quà toàn server.");
+            } catch (e) {
+              toast(e.message, "err");
+            }
+          });
+        });
+      }
+
+      // ---- NOTICES ----
+      function renderNotices() {
+        const list = DASH.notices || [];
+        $("notices-list").innerHTML = list
+          .map(
+            (n, i) => `<div class="card notice-row" data-idx="${i}" style="background:#100d19;padding:14px;">
+              <div class="grid-3">
+                <div class="field"><label>Nhãn (TagName)</label><input type="text" class="nt-tag" value="${esc(n.TagName)}"></div>
+                <div class="field"><label>Tiêu đề</label><input type="text" class="nt-title" value="${esc(n.Title)}"></div>
+                <div class="field">
+                  <label>Server áp dụng</label>
+                  <select class="nt-sv">
+                    <option value="0" ${!n.ServerId ? "selected" : ""}>Tất cả (S1 + S2)</option>
+                    <option value="1" ${n.ServerId === 1 ? "selected" : ""}>Chỉ S1</option>
+                    <option value="2" ${n.ServerId === 2 ? "selected" : ""}>Chỉ S2</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Nội dung thông báo</label><textarea class="nt-content">${esc(n.Content)}</textarea></div>
+              <div class="row-flex" style="justify-content:flex-end;">
+                <button class="btn btn-sm btn-danger nt-del" data-idx="${i}">Xóa thông báo này</button>
+              </div>
+            </div>`
+          )
+          .join("");
+
+        document.querySelectorAll(".nt-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            DASH.notices = collectNoticesFromDom();
+            DASH.notices.splice(Number(b.dataset.idx), 1);
+            renderNotices();
+          });
+        });
+      }
+
+      function collectNoticesFromDom() {
+        return Array.from(document.querySelectorAll(".notice-row")).map((el, i) => ({
+          Id: i + 1,
+          NoticeId: i + 1,
+          TagName: el.querySelector(".nt-tag").value.trim(),
+          Title: el.querySelector(".nt-title").value.trim(),
+          Content: el.querySelector(".nt-content").value.trim(),
+          ServerId: Number(el.querySelector(".nt-sv").value) || 0,
+          Sort: i + 1,
+        }));
+      }
+
+      $("btn-add-notice").addEventListener("click", () => {
+        DASH.notices = collectNoticesFromDom();
+        DASH.notices.unshift({
+          Id: DASH.notices.length + 1,
+          TagName: "Sự Kiện",
+          Title: "Thông Báo Mới",
+          Content: "Nội dung thông báo...",
+          ServerId: 0,
+        });
+        renderNotices();
+      });
+
+      $("btn-save-notices").addEventListener("click", async () => {
+        try {
+          const list = collectNoticesFromDom();
+          const res = await api("notices", { method: "POST", body: { notices: list } });
+          DASH.notices = res.notices;
+          renderNotices();
+          toast("Đã lưu danh sách thông báo!");
+        } catch (e) {
+          toast("Lỗi lưu thông báo: " + e.message, "err");
+        }
+      });
+
+      // ---- BROADCAST ----
+      $("btn-quick-bc").addEventListener("click", async () => {
+        const message = $("quick-bc-msg").value.trim();
+        const senderName = $("quick-bc-sender").value.trim() || "[Hệ Thống]";
+        if (!message) return toast("Nhập nội dung loa trước!", "err");
+        try {
+          const res = await api("broadcast", { method: "POST", body: { message, senderName } });
+          $("quick-bc-msg").value = "";
+          toast(`Đã phát loa tới ${res.sentOnline} người đang online!`);
+        } catch (e) {
+          toast("Lỗi phát loa: " + e.message, "err");
+        }
+      });
+
+      // ---- MODULES ----
+      function renderModules() {
+        $("modules-grid").innerHTML = (DASH.modules || [])
+          .map(
+            (m) => `<div class="stat-card mod-row" data-id="${m.SubModuleId}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <div style="font-weight:700;font-size:14px;">${esc(m.Name || "Module " + m.SubModuleId)}</div>
+                <div style="font-size:12px;color:var(--muted);">SubModuleId: ${m.SubModuleId}</div>
+              </div>
+              <label class="switch"><input type="checkbox" class="mod-en" ${m.IfOpen ? "checked" : ""}><span class="slider"></span></label>
+            </div>`
+          )
+          .join("");
+      }
+
+      $("btn-add-mod").addEventListener("click", () => {
+        const id = Number($("new-mod-id").value);
+        if (!id || id <= 0) return toast("Nhập SubModuleId hợp lệ!", "err");
+        if (!DASH.modules.some((m) => m.SubModuleId === id)) {
+          DASH.modules.push({ SubModuleId: id, OrderNum: DASH.modules.length + 1, IfOpen: 1, Name: `Module ${id}` });
+          renderModules();
+        }
+        $("new-mod-id").value = "";
+      });
+
+      $("btn-save-modules").addEventListener("click", async () => {
+        const mods = Array.from(document.querySelectorAll(".mod-row")).map((el) => ({
+          SubModuleId: Number(el.dataset.id),
+          IfOpen: el.querySelector(".mod-en").checked ? 1 : 0,
+        }));
+        try {
+          const res = await api("modules", { method: "POST", body: { modules: mods } });
+          DASH.modules = res.modules;
+          renderModules();
+          toast("Đã lưu cấu hình ModulesInfo!");
+        } catch (e) {
+          toast("Lỗi lưu tính năng: " + e.message, "err");
+        }
+      });
+
+      // ---- PLAYERS ----
+      function renderPlayers(players) {
+        $("players-tbody").innerHTML = (players || [])
+          .map(
+            (p) => `<tr>
+            <td><strong>${esc(p.player_name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+            <td><span class="badge">S${p.server_id}</span></td>
+            <td>Lv.${p.lv} • VIP ${p.vip}</td>
+            <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
+            <td>Ch.${p.max_chapter}</td>
+            <td>${p.hero_count}</td>
+            <td>${fmtNum(p.diamond)}</td>
+            <td>${fmtNum(p.gold)}</td>
+            <td><button class="btn btn-sm btn-gold btn-edit-player" data-pid="${esc(p.player_id)}">Sửa</button></td>
+          </tr>`
+          )
+          .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
+
+        document.querySelectorAll(".btn-edit-player").forEach((b) => {
+          b.addEventListener("click", () => {
+            const p = (DASH.players || []).find((x) => x.player_id === b.dataset.pid);
+            if (!p) return;
+            $("pm-title").textContent = `Chỉnh sửa: ${p.player_name} (S${p.server_id})`;
+            $("pm-pid").value = p.player_id;
+            $("pm-lv").value = p.lv;
+            $("pm-vip").value = p.vip;
+            $("pm-diamond").value = p.diamond;
+            $("pm-gold").value = p.gold;
+            $("pm-hexp").value = p.hero_exp;
+            $("pm-hcoin").value = p.hero_coin;
+            $("pm-pcoin").value = p.pvp_coin;
+            $("pm-vit").value = p.vit;
+            $("pm-sta").value = p.sta;
+            $("player-modal").classList.add("open");
+          });
+        });
+      }
+
+      async function searchPlayers() {
+        try {
+          const q = $("player-search").value.trim();
+          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          renderPlayers(res.players);
+        } catch (e) {
+          toast(e.message, "err");
+        }
+      }
+      $("btn-search-players").addEventListener("click", searchPlayers);
+      $("player-search").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") searchPlayers();
+      });
+
+      const closeModal = () => $("player-modal").classList.remove("open");
+      $("pm-close").addEventListener("click", closeModal);
+      $("pm-cancel").addEventListener("click", closeModal);
+
+      $("pm-save").addEventListener("click", async () => {
+        try {
+          await api("player/update", {
+            method: "POST",
+            body: {
+              player_id: $("pm-pid").value,
+              lv: Number($("pm-lv").value),
+              vip: Number($("pm-vip").value),
+              diamond: Number($("pm-diamond").value),
+              gold: Number($("pm-gold").value),
+              hero_exp: Number($("pm-hexp").value),
+              hero_coin: Number($("pm-hcoin").value),
+              pvp_coin: Number($("pm-pcoin").value),
+              vit: Number($("pm-vit").value),
+              sta: Number($("pm-sta").value),
+            },
+          });
+          closeModal();
+          const res = await api("dashboard");
+          DASH = res.data;
+          renderAll();
+          toast("Đã cập nhật dữ liệu người chơi vào Turso!");
+        } catch (e) {
+          toast("Lỗi cập nhật: " + e.message, "err");
+        }
+      });
+
+      // ---- SYSTEM CONFIG ----
+      function renderSystem() {
+        const c = DASH.systemConfig || {};
+        $("sys-unlimited").checked = Boolean(c.unlimitedMode);
+        $("sys-red-recruit").checked = Boolean(c.redRecruitEnabled);
+        $("sys-maint").checked = Boolean(c.maintenanceMode);
+        $("sys-maint-msg").value = c.maintenanceMsg || "";
+        $("sys-diff-mult").value = c.storyDifficultyMult ?? 1;
+        $("lbl-diff-mult").textContent = Number($("sys-diff-mult").value).toFixed(2) + "x";
+        $("sys-gold-mult").value = c.storyGoldMult ?? 1;
+        $("lbl-gold-mult").textContent = Number($("sys-gold-mult").value).toFixed(1) + "x";
+        $("sys-exp-mult").value = c.storyExpMult ?? 1;
+        $("lbl-exp-mult").textContent = Number($("sys-exp-mult").value).toFixed(1) + "x";
+      }
+
+      $("sys-diff-mult").addEventListener("input", () => {
+        $("lbl-diff-mult").textContent = Number($("sys-diff-mult").value).toFixed(2) + "x";
+      });
+      $("sys-gold-mult").addEventListener("input", () => {
+        $("lbl-gold-mult").textContent = Number($("sys-gold-mult").value).toFixed(1) + "x";
+      });
+      $("sys-exp-mult").addEventListener("input", () => {
+        $("lbl-exp-mult").textContent = Number($("sys-exp-mult").value).toFixed(1) + "x";
+      });
+
+      $("btn-save-system").addEventListener("click", async () => {
+        try {
+          const res = await api("system", {
+            method: "POST",
+            body: {
+              unlimitedMode: $("sys-unlimited").checked,
+              redRecruitEnabled: $("sys-red-recruit").checked,
+              maintenanceMode: $("sys-maint").checked,
+              maintenanceMsg: $("sys-maint-msg").value.trim(),
+              storyDifficultyMult: Number($("sys-diff-mult").value),
+              storyGoldMult: Number($("sys-gold-mult").value),
+              storyExpMult: Number($("sys-exp-mult").value),
+            },
+          });
+          DASH.systemConfig = res.systemConfig;
+          renderSystem();
+          toast("Đã lưu cấu hình hệ thống toàn server!");
+        } catch (e) {
+          toast("Lỗi lưu cấu hình: " + e.message, "err");
+        }
+      });
+
+      // Auto-login if key already in sessionStorage
+      if (ADMIN_KEY) {
+        tryLogin(ADMIN_KEY, API_BASE).catch(() => {
+          sessionStorage.removeItem("inu_admin_key");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

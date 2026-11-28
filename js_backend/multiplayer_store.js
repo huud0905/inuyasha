@@ -452,6 +452,11 @@ export function getServerNotices(conn, serverId = 1) {
     },
   ];
   const extra = Array.isArray(custom.list) ? custom.list : [];
+  if (custom.override) {
+    return extra
+      .filter((n) => !n.ServerId || safeInt(n.ServerId, 0) === sid)
+      .map((n) => ({ ...n, ServerId: sid }));
+  }
   return [...extra, ...defaults];
 }
 
