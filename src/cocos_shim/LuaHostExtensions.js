@@ -3693,6 +3693,8 @@ local editbox_extra = {
   setReturnType = function(self, t) self._returnType = t; return self end,
   registerScriptEditBoxHandler = function(self, fn) self._editBoxFn = fn; return self end,
   unregisterScriptEditBoxHandler = function(self) self._editBoxFn = nil end,
+  getInactiveLabel = function(self) return nil end,
+  richText = false,
 }
 
 for k, v in pairs(editbox_extra) do
