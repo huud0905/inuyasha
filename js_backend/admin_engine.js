@@ -591,7 +591,7 @@ export function updatePlayerStats(conn, payload, ctx = {}) {
   if (Array.isArray(payload.directResources) && payload.directResources.length > 0) {
     const normalized = normalizeResourceList(payload.directResources);
     if (normalized.length > 0) {
-      granted = grant_reward_list(conn, pid, normalized, ctx);
+      granted = grant_reward_list(conn, pid, toRewardGroups(normalized), ctx);
     }
   }
 

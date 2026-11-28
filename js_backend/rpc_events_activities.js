@@ -26,7 +26,7 @@ const _HANDLED = new Set([
   "oldplayer.receivebackreward", "oldplayernewserver.getinfo",
   "oldplayernewserver.itemexchange", "oldplayernewserver.receivedoubledomain",
   "oldplayernewserver.receivelvreward", "playercharge.getchargelist",
-  "playercharge.confirmorder", "shareinvite.facebookreceivereward",
+  "playercharge.confirmorder", "playervit.receivevit", "shareinvite.facebookreceivereward",
   "shareinvite.getwechatactivityconfig", "successtargetinfo.getinfo",
   "successtargetinfo.drawreward", "successtargetinfo.drawtotalreward",
   "successtargetinfo.getexchangeinfo", "successtargetinfo.exchange",
@@ -37,7 +37,7 @@ const _HANDLED = new Set([
   "timedinfo.getchargesingleinfo", "timedinfo.drawsinglechargereward",
   "timedinfo.getchargetotalinfo", "timedinfo.drawchargetotalreward",
   "timedinfo.getacumulatedaysrewardinfo", "timedinfo.drawacumulatedaysreward",
-  "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
+  "timedluckdrawinfo.getinfo", "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
   "timedmoneytree.shaketree", "timedmoneytree.drawreward",
   "timedrecruitinfo.gettimedrecruitinfo", "timedrecruitinfo.recruit", "timedrecruitinfo.drawcreditreward", "timedrecruitinfo.drawgoldhero",
   "timedsmashingeggsinfo.getrewardlist",
@@ -724,12 +724,107 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
   }
 
-  if (key === "timedluckdrawinfo.luckdraw") {
+  // Daily dinner / free stamina & vitality (DinnerLayer -> PlayerVIT.ReceiveVIT).
+  if (key === "playervit.receivevit") {
+    const feature = "player_vit_dinner";
+    const today = Math.floor(now / 86400);
+    let state = _state(conn, player_id, feature, { Day: today, Claims: 0 });
+    if (state.Day !== today) {
+      state.Day = today;
+      state.Claims = 0;
+    }
+    if (_int(state.Claims, 0) >= 3) {
+      return err(_UNAVAILABLE);
+    }
+    state.Claims = _int(state.Claims, 0) + 1;
+    return _claim_res(feature, state, [_reward_entry(1113, 60), _reward_entry(1114, 20)]);
+  }
+
+  if (key.startsWith("timedluckdrawinfo.")) {
     const feature = "timed_luck_draw";
-    let state = _state(conn, player_id, feature, { Draws: 0 });
-    state.Draws += 1;
-    const resources = [_reward_entry(1501, 1, 16050001)];
-    return _claim_res(feature, state, resources);
+    let state = _state(conn, player_id, feature, { Draws: 0, Integral: 0 });
+    const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const playerName = pRow?.[0] || "Người Chơi";
+
+    const normalPool = [
+      "1111,0,60", "1112,0,50000", "1605,16050001,3", "1111,0,100",
+      "1605,16050002,1", "1112,0,100000", "1111,0,150", "1605,16050001,5",
+      "1112,0,80000", "1111,0,80", "1605,16050002,2", "1111,0,200",
+      "1112,0,150000", "1605,16050001,8", "1111,0,300", "1112,0,200000",
+    ];
+    const seniorPool = [
+      "1111,0,250", "1112,0,200000", "1605,16050001,10", "1111,0,400",
+      "1605,16050002,3", "1112,0,400000", "1111,0,600", "1605,16050001,15",
+      "1112,0,300000", "1111,0,350", "1605,16050002,5", "1111,0,800",
+      "1112,0,500000", "1605,16050001,20", "1111,0,1200", "1112,0,800000",
+    ];
+    const toRewardCfg = (type, pool) => pool.map((outRes, i) => ({
+      Type: type,
+      OrderId: i + 1,
+      IsDouble: false,
+      Ratio: 1,
+      OutResource: outRes,
+    }));
+    const luckdrawConfig = {
+      ExchangeQuota: 100,
+      ExchangeResource: "1605,16050002,1",
+      OrdinaryUseResource: "1111,0,50",
+      SeniorUseResource: "1111,0,200",
+    };
+    const rankReturnConfig = [
+      { Rank: 1, Ratio: 50 },
+      { Rank: 2, Ratio: 30 },
+      { Rank: 3, Ratio: 20 },
+    ];
+    const buildInfo = () => ({
+      Integral: _int(state.Integral, 0),
+      RechargeNum: 0,
+      OrdinaryPlusRatio: 1,
+      SeniorPlusRatio: 1,
+      Rank: 1,
+      Ratio: 50,
+    });
+    const buildRankList = () => [{
+      Name: playerName,
+      Integral: _int(state.Integral, 0),
+      Rank: 1,
+    }];
+
+    if (key.endsWith(".getinfo")) {
+      return ok({
+        EndDate: end_time,
+        LuckdrawConfig: luckdrawConfig,
+        LuckdrawRankreturnConfig: rankReturnConfig,
+        LuckdrawRewardConfig: [...toRewardCfg(1, normalPool), ...toRewardCfg(2, seniorPool)],
+        TimedLuckdrawInfo: buildInfo(),
+        RankList: buildRankList(),
+      });
+    }
+
+    const slotType = _int(_arg(args, 0, 1), 1);
+    const count = Math.max(1, Math.min(10, _int(_arg(args, 1, 1), 1)));
+    const costPerSpin = slotType === 2 ? 200 : 50;
+    const [okSpend, spendAvatar] = spend_currency(conn, player_id, "diamond", costPerSpin * count);
+    if (!okSpend) {
+      return err(_UNAVAILABLE);
+    }
+    const pool = slotType === 2 ? seniorPool : normalPool;
+    const orderIds = [];
+    const wonEntries = [];
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      orderIds.push(idx + 1);
+      const [rts, mid, num] = pool[idx].split(",").map(Number);
+      wonEntries.push(_reward_entry(rts, num, mid));
+    }
+    state.Draws = _int(state.Draws, 0) + count;
+    state.Integral = _int(state.Integral, 0) + count * (slotType === 2 ? 20 : 10);
+    const [st, val, claimAv, msg] = _claim_res(feature, state, wonEntries, {
+      OrderId: orderIds,
+      TimedLuckdrawInfo: buildInfo(),
+      RankList: buildRankList(),
+    });
+    return [st, val, { ...(spendAvatar || {}), ...(claimAv || {}) }, msg];
   }
 
   // Money tree.

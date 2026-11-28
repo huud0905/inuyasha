@@ -940,7 +940,7 @@ export function getPlayerFullInit(conn, playerId) {
     OpencontestState: [],
     MateInfo: mateInfo,
     BagInfo: bagSizes.map(([bid, sz]) => {
-      const expandNum = Math.max(0, safeInt(bagExpands[String(bid)], 0));
+      const expandNum = Math.max(0, mp.safeInt(bagExpands[String(bid)], 0));
       return {
         BagModelId: bid,
         Size: temp_unlimited_config.is_unlimited()
