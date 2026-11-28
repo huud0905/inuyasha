@@ -2849,8 +2849,14 @@ for index, btnInfo in pairs(self.mTopBtnInfos) do
     if btnInfo.muduleId == ModuleSub.eTimedRecruit then
         local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true)
         local _,v = next(activityInfo[ModuleSub.eTimedRecruit] or {})
-        if v then
-            btnInfo.normalImage = TimedRecruitModel.items[v.ExtraInfo.ActivityEnumId].btnPic..".png"
+        if v and v.ExtraInfo and v.ExtraInfo.ActivityEnumId then
+            local m = TimedRecruitModel.items[v.ExtraInfo.ActivityEnumId]
+            local pic = m and m.btnPic
+            if pic and pic ~= "" then
+                btnInfo.normalImage = pic..".png"
+            else
+                btnInfo.normalImage = "sy_147.png"
+            end
         end
     end
 

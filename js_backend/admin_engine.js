@@ -180,12 +180,10 @@ export function saveAdminEvents(conn, list) {
 
 export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
   const now = nowSec ?? nowTs();
-  const cfg = getSystemConfig(conn);
   const events = getAdminEvents(conn);
   const out = {};
   for (const ev of events) {
     if (!ev.enabled) continue;
-    if (ev.moduleSub === 9300 && !cfg.redRecruitEnabled) continue;
     const startTs = parseDateTimeToSec(ev.startDate);
     const endTs = parseDateTimeToSec(ev.endDate);
     if (startTs > 0 && now < startTs) continue;
