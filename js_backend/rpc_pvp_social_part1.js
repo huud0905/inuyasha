@@ -18,6 +18,7 @@ import {
   spend_currency,
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
+import * as mp from "./multiplayer_store.js";
 
 function _isPlainObject(val) {
   return val !== null && typeof val === "object" && !Array.isArray(val);
@@ -112,17 +113,21 @@ export function _slot_hero_models(slots) {
   return models;
 }
 
-export function _round32g_rank_strings(row) {
-  row.ServerName = "Hòa Bình S1";
-  row.Zone = "Hòa Bình S1";
-  row.Guild = "";
-  row.GuildName = "";
+export function _round32g_rank_strings(row, fallbackServerId = 1) {
+  const sName = row.ServerName || mp.getServerName(row.ServerId ?? fallbackServerId);
+  row.ServerName = sName;
+  row.Zone = row.Zone || sName;
+  row.Guild = String(row.Guild ?? row.GuildName ?? "");
+  row.GuildName = String(row.GuildName ?? row.Guild ?? "");
   row.Name = String(row.Name || "");
   return row;
 }
 
 export function _build_self_rank_row(conn, player_id, rank, ctx) {
   const player = _fetch_player(conn, player_id);
+  const sid = _safe_int(player.server_id, 1);
+  const sName = mp.getServerName(sid);
+  const gName = mp.getPlayerGuildName(conn, player_id, sid);
   const build_slot_info = ctx && ctx.build_slot_info;
   const slots = typeof build_slot_info === "function" ? build_slot_info(conn, player_id) : [];
   const hero_models = _slot_hero_models(slots);
@@ -137,10 +142,15 @@ export function _build_self_rank_row(conn, player_id, rank, ctx) {
     HeadImageId: head_id,
     FashionModelId: _safe_int(player.fashion_model_id, 0),
     StarId: _safe_int(player.star_id, 0),
+    ServerId: sid,
+    ServerName: sName,
+    Zone: sName,
+    Guild: gName,
+    GuildName: gName,
     SlotHeroModelIdList: hero_models,
     IfAllowRank: 0,
     IsSelf: 1,
-  });
+  }, sid);
 }
 
 export function _normalize_fixtures() {
@@ -245,24 +255,51 @@ export function _default_pvp_state() {
 
 export function _build_arena_view(conn, player_id, state, ctx) {
   const player = _fetch_player(conn, player_id);
+  const sid = _safe_int(player.server_id, 1);
   const my_rank = _safe_int(state.Rank, 7);
   const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
 
-  const rank_list = [];
-  for (const opp of state.opponents || []) {
-    const row = _round32g_rank_strings(structuredClone(opp));
-    let opp_rank = _safe_int(row.Rank, 999);
-    if (opp_rank === my_rank && String(row.PlayerId) !== String(player_id)) {
-      opp_rank += 1;
-      row.Rank = opp_rank;
+  // Merge real players on the same server first, then pad with stored/bot opponents
+  const realPeers = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: player_id, limit: 25 });
+  const mergedMap = new Map();
+  const usedRanks = new Set([my_rank]);
+  let nextRank = 1;
+  const allocRank = (preferred) => {
+    let r = _safe_int(preferred, 0);
+    if (r > 0 && !usedRanks.has(r)) {
+      usedRanks.add(r);
+      return r;
     }
-    row.IfAllowRank = opp_rank < my_rank ? 1 : 0;
-    if (row.IsSelf === undefined) {
-      row.IsSelf = 0;
-    }
-    rank_list.push(row);
+    while (usedRanks.has(nextRank)) nextRank += 1;
+    usedRanks.add(nextRank);
+    return nextRank++;
+  };
+
+  for (const peer of realPeers) {
+    const pid = String(peer.PlayerId);
+    const peerPvp = load_feature_state(conn, pid, "pvp", () => null);
+    const preferredRank = peerPvp && _safe_int(peerPvp.Rank, 0) > 0 ? _safe_int(peerPvp.Rank, 0) : 0;
+    const assigned = allocRank(preferredRank);
+    mergedMap.set(pid, {
+      ...peer,
+      Rank: assigned,
+      IfAllowRank: assigned < my_rank ? 1 : 0,
+      IsSelf: 0,
+    });
   }
 
+  for (const opp of state.opponents || []) {
+    const pid = String(opp.PlayerId || "");
+    if (!pid || pid === String(player_id) || mergedMap.has(pid)) continue;
+    const row = _round32g_rank_strings(structuredClone(opp), sid);
+    const assigned = allocRank(_safe_int(row.Rank, 0));
+    row.Rank = assigned;
+    row.IfAllowRank = assigned < my_rank ? 1 : 0;
+    row.IsSelf = 0;
+    mergedMap.set(pid, row);
+  }
+
+  const rank_list = Array.from(mergedMap.values());
   rank_list.push(self_row);
   rank_list.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
 
@@ -306,8 +343,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     let opp_rank = _safe_int(_arg(data, 1), 0);
     const my_rank = _safe_int(state.Rank, 7);
 
+    const arena_before = _build_arena_view(conn, player_id, state, ctx);
     let target_opp = null;
-    for (const opp of state.opponents || []) {
+    for (const opp of arena_before.RankList || []) {
+      if (String(opp.PlayerId) === String(player_id)) continue;
       if (opp_id !== null && opp_id !== undefined && String(opp.PlayerId) === String(opp_id)) {
         target_opp = opp;
         break;
@@ -322,12 +361,34 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       opp_rank = _safe_int(target_opp.Rank, my_rank);
     }
 
+    const target_pid = target_opp ? String(target_opp.PlayerId) : String(opp_id || "");
+    const fight_payload = mp.buildRealOpponentFightInfo(
+      conn,
+      player_id,
+      target_pid,
+      ctx,
+      target_opp?.HeadImageId ?? 12011005,
+      target_opp?.FAP ?? 30000,
+      "pvp"
+    );
+
     if (opp_rank > 0 && opp_rank < my_rank) {
       state.Rank = opp_rank;
-      if (target_opp !== null) {
-        target_opp.Rank = my_rank;
+      for (const opp of state.opponents || []) {
+        if (String(opp.PlayerId) === target_pid || _safe_int(opp.Rank) === opp_rank) {
+          opp.Rank = my_rank;
+        }
+      }
+      if (target_pid && !mp.isBotPlayerId(target_pid)) {
+        const peerState = load_feature_state(conn, target_pid, "pvp", _default_pvp_state);
+        peerState.Rank = my_rank;
+        save_feature_state(conn, target_pid, "pvp", peerState);
       }
       state.HistoryMaxRank = Math.min(_safe_int(state.HistoryMaxRank, my_rank), opp_rank);
+    }
+
+    if (target_pid && target_pid !== String(player_id)) {
+      mp.recordEnemyAttack(conn, player_id, target_pid, "pvp");
     }
 
     save_feature_state(conn, player_id, "pvp", state);
@@ -347,8 +408,9 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       ...arena_view,
       FightResult: 1,
       IsWin: 1,
+      IsWinFight: 1,
       Win: true,
-      FightInfo: { IsWin: 1, Win: true, FightResult: 1 },
+      FightInfo: { ...fight_payload, IsWin: 1, Win: true, FightResult: 1 },
       BaseGetGameResourceList: [reward_group],
     };
     return ok(result, av);
@@ -436,15 +498,35 @@ export function _default_leaderboard_state() {
   return { praised_types: [] };
 }
 
-export function _build_leaderboard_rows(conn, player_id, rank_type, ctx) {
-  const rows = _normalize_fixtures();
+export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer = false } = {}) {
+  const player = _fetch_player(conn, player_id);
+  const sid = _safe_int(player.server_id, 1);
+  const realRows = mp.listRealPlayers(conn, {
+    serverId: crossServer ? null : sid,
+    excludePlayerId: player_id,
+    limit: 40,
+  });
   const pvp_state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
   const my_rank = _safe_int(pvp_state.Rank, 7);
   const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
 
-  const combined = [...rows, self_row];
+  const seen = new Set([String(player_id)]);
+  const combined = [self_row];
+  for (const r of realRows) {
+    const pid = String(r.PlayerId);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    combined.push(r);
+  }
+  for (const fx of _normalize_fixtures()) {
+    const pid = String(fx.PlayerId);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    combined.push(fx);
+  }
+
   if (rank_type === 2) {
-    combined.sort((a, b) => _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0));
+    combined.sort((a, b) => _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
   } else if (rank_type === 3) {
     combined.sort((a, b) => _safe_int(a.Rank, 999) - _safe_int(b.Rank, 999));
   } else {
@@ -597,7 +679,7 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvpinter.getpvpintertoprank") {
-    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx);
+    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true });
     return ok({ PVPinterTopRank: rows });
   }
 

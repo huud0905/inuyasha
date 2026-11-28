@@ -19,6 +19,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as bot_players_engine from "./bot_players_engine.js";
+import * as mp from "./multiplayer_store.js";
 
 export const PLAYER_LV_RELATION_DATA = [
   [1, 0, 6, 10, 0, 10, 5, 0, 0, "", 0, 1],
@@ -695,6 +696,10 @@ export function getPlayerFullInit(conn, playerId) {
     : 0;
   const now = nowTs();
 
+  const { guild: playerGuild } = mp.getPlayerGuild(conn, playerId, pDict.server_id);
+  const playerGuildId = playerGuild ? String(playerGuild.Id || EMPTY_ENTITY_ID) : EMPTY_ENTITY_ID;
+  const playerGuildName = playerGuild ? String(playerGuild.Name || "") : "";
+
   const playerInfo = {
     PlayerId: pDict.player_id,
     PlayerName: pDict.player_name,
@@ -724,8 +729,8 @@ export function getPlayerFullInit(conn, playerId) {
     StepCountList: guides,
     Session: "",
     LastLoginTime: pDict.last_login_time,
-    GuildId: EMPTY_ENTITY_ID,
-    GuildName: "",
+    GuildId: playerGuildId,
+    GuildName: playerGuildName,
     XYCurCount: pDict.xy_cur_count,
     TowerCount: pDict.tower_count,
     ActivityName: "",
@@ -1566,7 +1571,18 @@ function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
   };
 }
 
+function resolveChatHostPort(serverOrigin) {
+  try {
+    const u = new URL(serverOrigin || "http://127.0.0.1:8089");
+    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    return `${u.hostname}:${port}`;
+  } catch {
+    return "127.0.0.1:8089";
+  }
+}
+
 function buildServerlistResponse(serverOrigin, accountId, handoffToken, history) {
+  const chatUrl = resolveChatHostPort(serverOrigin);
   return {
     statusCode: 200,
     data: {
@@ -1574,16 +1590,14 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history)
       Message: "Thành công",
       Data: {
         ServerHistory: history,
-        Server: [
-          {
-            ServerID: 1,
-            ServerName: "S1 - Khuyển Dạ Xoa",
-            ServerUrl: serverOrigin,
-            ChatServerUrl: "",
-            ServerState: 1,
-            ServerHeat: 3,
-          },
-        ],
+        Server: mp.SERVERS.map((s) => ({
+          ServerID: s.ServerID,
+          ServerName: s.ServerName,
+          ServerUrl: serverOrigin,
+          ChatServerUrl: chatUrl,
+          ServerState: s.ServerState,
+          ServerHeat: s.ServerHeat,
+        })),
         Resource: {},
         UserInfo: {
           UserID: accountId,
@@ -1603,19 +1617,24 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
   if (cands.length > 0) {
     const resList = await turso.executeBatch(
       cands.map((cand) => ({
-        sql: `SELECT a.account_id, p.player_id
+        sql: `SELECT a.account_id, p.server_id
               FROM accounts a
-              LEFT JOIN players p ON p.account_id = a.account_id AND p.server_id = 1
+              LEFT JOIN players p ON p.account_id = a.account_id
               WHERE a.handoff_token = ? OR a.account_id = ? OR a.account_key = ?
-              LIMIT 1`,
+              ORDER BY p.last_login_time DESC`,
         params: [cand, cand, cand],
       }))
     );
-    const matched = resList.find((r) => r?.rows?.length)?.rows?.[0];
-    if (matched) {
-      accountId = matched.account_id;
-      if (matched.player_id) {
-        history = [1];
+    const matchedRows = resList.find((r) => r?.rows?.length)?.rows || [];
+    if (matchedRows.length > 0) {
+      accountId = matchedRows[0].account_id;
+      const seen = new Set();
+      for (const r of matchedRows) {
+        const sid = Number(r.server_id || 0);
+        if (sid > 0 && !seen.has(sid)) {
+          seen.add(sid);
+          history.push(sid);
+        }
       }
     }
   }
@@ -1642,14 +1661,15 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     }
     if (accRow) {
       accountId = accRow.account_id;
-      if (
-        cur
-          .execute("SELECT player_id FROM players WHERE account_id = ? AND server_id = 1", [
-            accountId,
-          ])
-          .fetchone()
-      ) {
-        history = [1];
+      const rows = cur
+        .execute(
+          "SELECT DISTINCT server_id FROM players WHERE account_id = ? ORDER BY last_login_time DESC",
+          [accountId]
+        )
+        .fetchall();
+      for (const r of rows) {
+        const sid = Number(r.server_id || 0);
+        if (sid > 0 && !history.includes(sid)) history.push(sid);
       }
     }
   } finally {

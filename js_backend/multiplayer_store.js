@@ -1,0 +1,733 @@
+/**
+ * Shared multiplayer & multi-server persistence layer built on top of the existing
+ * `player_feature_state` table (zero schema migration required; automatically synced
+ * between Durable Object SQLite, local SQLite, and Turso).
+ */
+
+import { nowTs, uuid4 } from "./runtime_env.js";
+import * as bot_players_engine from "./bot_players_engine.js";
+import * as rpc_economy_shops from "./rpc_economy_shops.js";
+
+export const SERVERS = [
+  { ServerID: 1, ServerName: "S1 - Khuyển Dạ Xoa", ShortName: "S1", ServerState: 1, ServerHeat: 3 },
+  { ServerID: 2, ServerName: "S2 - Sát Sinh Hoàn", ShortName: "S2", ServerState: 1, ServerHeat: 2 },
+];
+
+export const GLOBAL_SCOPE = "__global__";
+export const CHAT_SCOPE = "__chat__";
+
+export function serverScope(serverId) {
+  const sid = safeInt(serverId, 1);
+  return `__server_${sid > 0 ? sid : 1}__`;
+}
+
+export function inboxScope(playerId) {
+  return `__inbox_${String(playerId || "").trim()}__`;
+}
+
+export function getServerMeta(serverId) {
+  const sid = safeInt(serverId, 1);
+  return SERVERS.find((s) => s.ServerID === sid) || SERVERS[0];
+}
+
+export function getServerName(serverId) {
+  return getServerMeta(serverId).ServerName;
+}
+
+export function safeInt(val, fallback = 0) {
+  if (val === null || val === undefined || val === "" || typeof val === "object") return fallback;
+  if (typeof val === "boolean") return val ? 1 : 0;
+  const n = Number(val);
+  if (Number.isFinite(n)) return Math.trunc(n);
+  const p = parseInt(String(val), 10);
+  return Number.isFinite(p) ? p : fallback;
+}
+
+export function loadSharedState(conn, scope, feature, defaultFactory) {
+  if (!conn) return typeof defaultFactory === "function" ? defaultFactory() : {};
+  try {
+    const row = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [
+        scope,
+        feature,
+      ])
+      .fetchone();
+    if (row && row.data_json) {
+      const parsed = JSON.parse(row.data_json);
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch {
+    // fallback to default
+  }
+  return typeof defaultFactory === "function" ? defaultFactory() : {};
+}
+
+export function saveSharedState(conn, scope, feature, state) {
+  if (!conn) return;
+  conn.execute(
+    "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+    [scope, feature, JSON.stringify(state)]
+  );
+}
+
+export function getPlayerRow(conn, playerId) {
+  if (!conn || !playerId) return null;
+  try {
+    return (
+      conn.execute("SELECT * FROM players WHERE player_id = ?", [String(playerId)]).fetchone() ||
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function getPlayerServerId(conn, playerId) {
+  const row = getPlayerRow(conn, playerId);
+  return safeInt(row?.server_id, 1);
+}
+
+export function isBotPlayerId(playerId) {
+  const s = String(playerId || "");
+  return (
+    !s ||
+    s.startsWith("npc_") ||
+    s.startsWith("gddh_npc_") ||
+    s.startsWith("25000000-0000-0000-0000-") ||
+    s.startsWith("bot-") ||
+    s.startsWith("bot_")
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shared Guilds (per-server)
+// ---------------------------------------------------------------------------
+
+function defaultGuildRegistry(serverId) {
+  const now = nowTs();
+  const sName = getServerMeta(serverId).ShortName;
+  const defaultGuildId = `guild-default-s${safeInt(serverId, 1)}`;
+  return {
+    guilds: {
+      [defaultGuildId]: {
+        Id: defaultGuildId,
+        GuildId: defaultGuildId,
+        ServerId: safeInt(serverId, 1),
+        Name: `Khuyển Dạ Xoa ${sName}`,
+        Lv: 3,
+        Exp: 1200,
+        Fund: 5000,
+        MemberCount: 1,
+        MaxMemberCount: 30,
+        LeaderId: "25000000-0000-0000-0000-000000000002",
+        LeaderName: "Sesshomaru",
+        Declaration: `Chào mừng chiến binh ${sName} gia nhập Bang Hội!`,
+        Notice: "Đoàn kết là sức mạnh! Tham gia Boss Bang mỗi ngày.",
+        AutoApply: 1,
+        IsAutoApply: 1,
+        FAPLimit: 0,
+        FapLimit: 0,
+        Rank: 1,
+        Members: [],
+        ApplyList: [],
+        BuildLog: [
+          {
+            PlayerName: "Sesshomaru",
+            BuildType: 1,
+            FundAdd: 100,
+            CreateTime: now - 600,
+          },
+        ],
+        Boss: {
+          BossModelId: 12011005,
+          BossLv: 1,
+          BossHp: 500000,
+          BossMaxHp: 500000,
+          InspireBuffOpenState: 0,
+          InspireBuffOpenTime: 0,
+          InspireNum: 0,
+          DamageByPlayer: {},
+        },
+      },
+    },
+    memberToGuild: {},
+  };
+}
+
+export function loadGuildRegistry(conn, serverId) {
+  const sid = safeInt(serverId, 1);
+  const reg = loadSharedState(conn, serverScope(sid), "shared_guilds", () =>
+    defaultGuildRegistry(sid)
+  );
+  if (!reg.guilds || typeof reg.guilds !== "object") reg.guilds = defaultGuildRegistry(sid).guilds;
+  if (!reg.memberToGuild || typeof reg.memberToGuild !== "object") reg.memberToGuild = {};
+  return reg;
+}
+
+export function saveGuildRegistry(conn, serverId, reg) {
+  saveSharedState(conn, serverScope(safeInt(serverId, 1)), "shared_guilds", reg);
+}
+
+export function getPlayerGuild(conn, playerId, serverId = null) {
+  const sid = serverId ?? getPlayerServerId(conn, playerId);
+  const reg = loadGuildRegistry(conn, sid);
+  const gid = reg.memberToGuild[String(playerId)];
+  if (!gid || !reg.guilds[gid]) return { reg, guild: null, serverId: sid };
+  return { reg, guild: reg.guilds[gid], serverId: sid };
+}
+
+export function getPlayerGuildName(conn, playerId, serverId = null) {
+  const { guild } = getPlayerGuild(conn, playerId, serverId);
+  return guild ? String(guild.Name || "") : "";
+}
+
+export function getPlayerGuildId(conn, playerId, serverId = null) {
+  const { guild } = getPlayerGuild(conn, playerId, serverId);
+  return guild ? String(guild.Id || "") : "";
+}
+
+// ---------------------------------------------------------------------------
+// Real Player Roster (Same-Server & Cross-Server)
+// ---------------------------------------------------------------------------
+
+export function getSlotHeroModelList(conn, playerId) {
+  if (!conn || !playerId) return [];
+  try {
+    const rows = conn
+      .execute(
+        `SELECT slot_id, hero_id, hero_model_id FROM player_slots
+         WHERE player_id = ? AND COALESCE(hero_model_id, 0) > 0
+         ORDER BY slot_id ASC LIMIT 6`,
+        [String(playerId)]
+      )
+      .fetchall();
+    return rows.map((r, idx) => ({
+      Id: String(r.hero_id || `slot_${idx + 1}`),
+      HeroModelId: safeInt(r.hero_model_id, 12010001),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function listRealPlayers(conn, { serverId = null, excludePlayerId = null, limit = 50 } = {}) {
+  if (!conn) return [];
+  let rows = [];
+  try {
+    if (serverId !== null && serverId !== undefined) {
+      rows = conn
+        .execute(
+          `SELECT * FROM players
+           WHERE is_new_player = 0 AND server_id = ?
+           ORDER BY CASE WHEN player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+          [safeInt(serverId, 1), safeInt(limit, 50)]
+        )
+        .fetchall();
+    } else {
+      rows = conn
+        .execute(
+          `SELECT * FROM players
+           WHERE is_new_player = 0
+           ORDER BY CASE WHEN player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+          [safeInt(limit, 50)]
+        )
+        .fetchall();
+    }
+  } catch {
+    return [];
+  }
+
+  const guildCache = new Map();
+  const getReg = (sid) => {
+    if (!guildCache.has(sid)) guildCache.set(sid, loadGuildRegistry(conn, sid));
+    return guildCache.get(sid);
+  };
+
+  const out = [];
+  for (const r of rows) {
+    const pid = String(r.player_id || "");
+    if (!pid || (excludePlayerId && pid === String(excludePlayerId))) continue;
+    const sid = safeInt(r.server_id, 1);
+    const sName = getServerName(sid);
+    const reg = getReg(sid);
+    const gid = reg.memberToGuild[pid];
+    const gName = gid && reg.guilds[gid] ? String(reg.guilds[gid].Name || "") : "";
+    const slotModels = getSlotHeroModelList(conn, pid);
+    const headId = safeInt(r.head_image_id, slotModels[0]?.HeroModelId || 12010004);
+    out.push({
+      Id: pid,
+      PlayerId: pid,
+      Name: String(r.player_name || `Chiến Binh ${pid.slice(0, 4)}`),
+      Lv: Math.max(1, safeInt(r.lv, 1)),
+      FAP: Math.max(1000, safeInt(r.fap, 1000)),
+      VIP: safeInt(r.vip, 0),
+      Vip: safeInt(r.vip, 0),
+      HeadImageId: headId,
+      FashionModelId: safeInt(r.fashion_model_id, 0),
+      StarId: safeInt(r.star_id, 0),
+      ServerId: sid,
+      ServerName: sName,
+      Zone: sName,
+      Guild: gName,
+      GuildName: gName,
+      GuildId: gid || "",
+      SlotHeroModelIdList:
+        slotModels.length > 0 ? slotModels : [{ Id: `${pid}_s1`, HeroModelId: headId }],
+      LastLoginTime: safeInt(r.last_login_time, nowTs()),
+      IsOnline: nowTs() - safeInt(r.last_login_time, 0) < 900 ? 1 : 0,
+      IsBot: isBotPlayerId(pid) ? 1 : 0,
+    });
+  }
+  return out;
+}
+
+export function buildRealOpponentFightInfo(
+  conn,
+  playerId,
+  targetId,
+  ctx,
+  fallbackModel = 12011005,
+  fallbackFap = 30000,
+  mode = "pvp"
+) {
+  const baseFight = rpc_economy_shops._round32g_fight_info(conn, playerId, ctx, {
+    enemy_model: safeInt(fallbackModel, 12011005),
+    enemy_hp: Math.max(3000, Math.trunc(safeInt(fallbackFap, 30000) / 8)),
+    pvp: true,
+    mode,
+  });
+
+  if (conn && targetId) {
+    try {
+      const targetSlots = bot_players_engine._read_target_slots(conn, String(targetId));
+      if (Array.isArray(targetSlots) && targetSlots.length > 0) {
+        const models = ctx?.HERO_MODELS || {};
+        const enemyFighters = [];
+        for (let i = 0; i < Math.min(6, targetSlots.length); i++) {
+          const ts = targetSlots[i];
+          const mid = safeInt(ts.hero_model_id, 12011005);
+          const f = bot_players_engine._fighter_from_slot(ts, 7 + i, models);
+          if (f) {
+            f.HP = Math.max(1, safeInt(f.HP, 5000));
+            f.MaxHP = f.HP;
+            f.TotalHp = f.HP;
+            f.AP = Math.max(1, safeInt(f.AP, 500));
+            f.DEF = Math.max(0, safeInt(f.DEF, 200));
+            f.FSP = Math.max(1, safeInt(f.FSP, 200));
+            f.Lv = Math.max(1, safeInt(f.Lv, 1));
+            f.HeroModelId = mid;
+            enemyFighters.push(f);
+          }
+        }
+        if (enemyFighters.length > 0) {
+          const padded = Array.from({ length: 12 }, () => ({}));
+          const myHeros = Array.isArray(baseFight.ClientHeros) ? baseFight.ClientHeros : [];
+          for (let i = 0; i < 6; i++) {
+            if (myHeros[i] && Object.keys(myHeros[i]).length > 0) padded[i] = myHeros[i];
+          }
+          for (let i = 0; i < enemyFighters.length; i++) {
+            padded[6 + i] = enemyFighters[i];
+          }
+          baseFight.EnemyList = enemyFighters;
+          baseFight.ClientHeros = padded;
+        }
+      }
+    } catch {
+      // keep safe baseFight
+    }
+  }
+  return baseFight;
+}
+
+// ---------------------------------------------------------------------------
+// Shared Server Notices
+// ---------------------------------------------------------------------------
+
+export function getServerNotices(conn, serverId = 1) {
+  const sid = safeInt(serverId, 1);
+  const custom = loadSharedState(conn, GLOBAL_SCOPE, "server_notices", () => ({ list: [] }));
+  const now = nowTs();
+  const defaults = [
+    {
+      Id: 1,
+      NoticeId: 1,
+      Title: "Khai Mở Liên Server S1 & S2",
+      Content:
+        "Chào mừng đến với Khuyển Dạ Xoa! Đã mở cụm S1 - Khuyển Dạ Xoa và S2 - Sát Sinh Hoàn với đầy đủ Khiêu Chiến Liên Server, Bang Hội chung và Chat Trực Tuyến.",
+      Type: 1,
+      Sort: 1,
+      BeginTime: now - 86400,
+      EndTime: now + 86400 * 365,
+      CreateTime: now - 3600,
+      ServerId: sid,
+    },
+    {
+      Id: 2,
+      NoticeId: 2,
+      Title: "Quyết Đấu & Võ Đạo Hội Liên Server",
+      Content:
+        "Thách đấu trực tiếp đội hình của người chơi thật ở cả S1 và S2 trong Đấu Trường, Liên Server (PVPInter) và Đấu Võ (GDDH).",
+      Type: 2,
+      Sort: 2,
+      BeginTime: now - 86400,
+      EndTime: now + 86400 * 365,
+      CreateTime: now - 1800,
+      ServerId: sid,
+    },
+  ];
+  const extra = Array.isArray(custom.list) ? custom.list : [];
+  return [...extra, ...defaults];
+}
+
+// ---------------------------------------------------------------------------
+// Shared Enemy Tracking (Real PvP / Rob / GDDH attacks)
+// ---------------------------------------------------------------------------
+
+export function loadPlayerEnemies(conn, playerId) {
+  const state = loadSharedState(conn, inboxScope(playerId), "enemies", () => ({ list: [] }));
+  const raw = Array.isArray(state.list) ? state.list : [];
+  return raw.map((e) => {
+    const live = getPlayerRow(conn, e.PlayerId);
+    if (!live) return e;
+    const sid = safeInt(live.server_id, 1);
+    return {
+      ...e,
+      Name: String(live.player_name || e.Name || "Đối thủ"),
+      Lv: Math.max(1, safeInt(live.lv, e.Lv || 1)),
+      FAP: Math.max(1000, safeInt(live.fap, e.FAP || 1000)),
+      HeadImageId: safeInt(live.head_image_id, e.HeadImageId || 12010004),
+      FashionModelId: safeInt(live.fashion_model_id, e.FashionModelId || 0),
+      VIP: safeInt(live.vip, 0),
+      Vip: safeInt(live.vip, 0),
+      GuildName: getPlayerGuildName(conn, e.PlayerId, sid),
+      ServerName: getServerName(sid),
+      IsOnline: nowTs() - safeInt(live.last_login_time, 0) < 900 ? 1 : 0,
+    };
+  });
+}
+
+export function recordEnemyAttack(conn, attackerId, defenderId, source = "pvp") {
+  if (!conn || !attackerId || !defenderId || String(attackerId) === String(defenderId)) return;
+  if (isBotPlayerId(defenderId)) return;
+  const attacker = getPlayerRow(conn, attackerId);
+  if (!attacker) return;
+  const state = loadSharedState(conn, inboxScope(defenderId), "enemies", () => ({ list: [] }));
+  const list = Array.isArray(state.list) ? state.list : [];
+  const filtered = list.filter((e) => String(e.PlayerId) !== String(attackerId));
+  const sid = safeInt(attacker.server_id, 1);
+  filtered.unshift({
+    PlayerId: String(attackerId),
+    Name: String(attacker.player_name || "Đối thủ"),
+    Lv: Math.max(1, safeInt(attacker.lv, 1)),
+    FAP: Math.max(1000, safeInt(attacker.fap, 1000)),
+    HeadImageId: safeInt(attacker.head_image_id, 12010004),
+    FashionModelId: safeInt(attacker.fashion_model_id, 0),
+    VIP: safeInt(attacker.vip, 0),
+    Vip: safeInt(attacker.vip, 0),
+    GuildName: getPlayerGuildName(conn, attackerId, sid),
+    ServerName: getServerName(sid),
+    IsOnline: 1,
+    LastLoginTime: nowTs(),
+    AttackTime: nowTs(),
+    Source: source,
+  });
+  state.list = filtered.slice(0, 30);
+  saveSharedState(conn, inboxScope(defenderId), "enemies", state);
+}
+
+export function addManualEnemy(conn, playerId, targetId) {
+  if (!conn || !playerId || !targetId || String(playerId) === String(targetId)) return;
+  const target = getPlayerRow(conn, targetId);
+  const state = loadSharedState(conn, inboxScope(playerId), "enemies", () => ({ list: [] }));
+  const list = Array.isArray(state.list) ? state.list : [];
+  if (list.some((e) => String(e.PlayerId) === String(targetId))) return;
+  const sid = target ? safeInt(target.server_id, 1) : 1;
+  list.unshift({
+    PlayerId: String(targetId),
+    Name: target ? String(target.player_name || `Enemy_${targetId}`) : `Enemy_${targetId}`,
+    Lv: target ? Math.max(1, safeInt(target.lv, 1)) : 35,
+    FAP: target ? Math.max(1000, safeInt(target.fap, 1000)) : 30000,
+    HeadImageId: target ? safeInt(target.head_image_id, 12010004) : 12010004,
+    FashionModelId: target ? safeInt(target.fashion_model_id, 0) : 0,
+    GuildName: target ? getPlayerGuildName(conn, targetId, sid) : "",
+    ServerName: getServerName(sid),
+    IsOnline: 1,
+    LastLoginTime: nowTs(),
+  });
+  state.list = list.slice(0, 30);
+  saveSharedState(conn, inboxScope(playerId), "enemies", state);
+}
+
+export function deleteEnemy(conn, playerId, targetId) {
+  if (!conn || !playerId) return;
+  const state = loadSharedState(conn, inboxScope(playerId), "enemies", () => ({ list: [] }));
+  state.list = (state.list || []).filter((e) => String(e.PlayerId) !== String(targetId));
+  saveSharedState(conn, inboxScope(playerId), "enemies", state);
+}
+
+// ---------------------------------------------------------------------------
+// Shared Friend Inbox (Applies, Messages, Stamina Gifts, Bidirectional Friends)
+// ---------------------------------------------------------------------------
+
+export function loadFriendInbox(conn, playerId) {
+  const st = loadSharedState(conn, inboxScope(playerId), "friend_inbox", () => ({
+    friendIds: [],
+    applies: [],
+    messages: [],
+    staGifts: [],
+    nextId: 1000,
+  }));
+  if (!Array.isArray(st.friendIds)) st.friendIds = [];
+  if (!Array.isArray(st.applies)) st.applies = [];
+  if (!Array.isArray(st.messages)) st.messages = [];
+  if (!Array.isArray(st.staGifts)) st.staGifts = [];
+  if (!Number.isFinite(st.nextId)) st.nextId = 1000;
+  return st;
+}
+
+export function saveFriendInbox(conn, playerId, state) {
+  saveSharedState(conn, inboxScope(playerId), "friend_inbox", state);
+}
+
+export function toSocialPlayerCard(conn, pid) {
+  const row = getPlayerRow(conn, pid);
+  if (!row) return null;
+  const sid = safeInt(row.server_id, 1);
+  return {
+    Id: String(pid),
+    PlayerId: String(pid),
+    Name: String(row.player_name || `Player_${pid}`),
+    Lv: Math.max(1, safeInt(row.lv, 1)),
+    FAP: Math.max(1000, safeInt(row.fap, 1000)),
+    HeadImageId: safeInt(row.head_image_id, 12010004),
+    FashionModelId: safeInt(row.fashion_model_id, 0),
+    VIP: safeInt(row.vip, 0),
+    Vip: safeInt(row.vip, 0),
+    IsOnline: nowTs() - safeInt(row.last_login_time, 0) < 900 ? 1 : 0,
+    LastLoginTime: safeInt(row.last_login_time, nowTs()),
+    IsSendSTA: 0,
+    IsGetSTA: 0,
+    IsReceiveSTA: 0,
+    CanSendSTA: 1,
+    CanGetSTA: 1,
+    GuildName: getPlayerGuildName(conn, pid, sid),
+    ServerName: getServerName(sid),
+  };
+}
+
+export function deliverFriendApply(conn, fromPlayerId, toPlayerId, text = "") {
+  if (!conn || !fromPlayerId || !toPlayerId || String(fromPlayerId) === String(toPlayerId)) return;
+  if (isBotPlayerId(toPlayerId)) return;
+  const sender = toSocialPlayerCard(conn, fromPlayerId);
+  if (!sender) return;
+  const inbox = loadFriendInbox(conn, toPlayerId);
+  if (inbox.friendIds.includes(String(fromPlayerId))) return;
+  inbox.applies = inbox.applies.filter((a) => String(a.SendPlayerId) !== String(fromPlayerId));
+  inbox.nextId += 1;
+  inbox.applies.unshift({
+    Id: inbox.nextId,
+    Type: 1,
+    SendPlayerId: String(fromPlayerId),
+    SendPlayerName: sender.Name,
+    SendPlayerLv: sender.Lv,
+    SendPlayerFAP: sender.FAP,
+    HeadImageId: sender.HeadImageId,
+    FashionModelId: sender.FashionModelId,
+    Subject: "Lời mời kết bạn",
+    Content: text || "Xin chào, kết bạn cùng phiêu lưu nhé!",
+    SendTime: nowTs(),
+  });
+  inbox.applies = inbox.applies.slice(0, 30);
+  saveFriendInbox(conn, toPlayerId, inbox);
+}
+
+export function linkFriendsBidirectional(conn, playerA, playerB) {
+  if (!conn || !playerA || !playerB || String(playerA) === String(playerB)) return;
+  for (const [owner, peer] of [
+    [String(playerA), String(playerB)],
+    [String(playerB), String(playerA)],
+  ]) {
+    if (isBotPlayerId(owner)) continue;
+    const inbox = loadFriendInbox(conn, owner);
+    if (!inbox.friendIds.includes(peer)) inbox.friendIds.push(peer);
+    inbox.applies = inbox.applies.filter((a) => String(a.SendPlayerId) !== peer);
+    saveFriendInbox(conn, owner, inbox);
+  }
+}
+
+export function unlinkFriendsBidirectional(conn, playerA, playerB) {
+  if (!conn || !playerA || !playerB) return;
+  for (const [owner, peer] of [
+    [String(playerA), String(playerB)],
+    [String(playerB), String(playerA)],
+  ]) {
+    if (isBotPlayerId(owner)) continue;
+    const inbox = loadFriendInbox(conn, owner);
+    inbox.friendIds = inbox.friendIds.filter((id) => id !== peer);
+    saveFriendInbox(conn, owner, inbox);
+  }
+}
+
+export function deliverFriendMessage(conn, fromPlayerId, toPlayerId, text) {
+  if (!conn || !fromPlayerId || !toPlayerId || isBotPlayerId(toPlayerId)) return;
+  const sender = toSocialPlayerCard(conn, fromPlayerId);
+  if (!sender) return;
+  const inbox = loadFriendInbox(conn, toPlayerId);
+  inbox.nextId += 1;
+  inbox.messages.unshift({
+    Id: inbox.nextId,
+    Type: 2,
+    SendPlayerId: String(fromPlayerId),
+    SendPlayerName: sender.Name,
+    SendPlayerLv: sender.Lv,
+    SendPlayerFAP: sender.FAP,
+    HeadImageId: sender.HeadImageId,
+    FashionModelId: sender.FashionModelId,
+    Subject: "Tin nhắn hảo hữu",
+    Content: String(text || ""),
+    SendTime: nowTs(),
+  });
+  inbox.messages = inbox.messages.slice(0, 50);
+  saveFriendInbox(conn, toPlayerId, inbox);
+}
+
+export function deliverFriendSta(conn, fromPlayerId, toPlayerId, amount = 5) {
+  if (!conn || !fromPlayerId || !toPlayerId || isBotPlayerId(toPlayerId)) return;
+  const sender = toSocialPlayerCard(conn, fromPlayerId);
+  if (!sender) return;
+  const inbox = loadFriendInbox(conn, toPlayerId);
+  const existing = inbox.staGifts.find(
+    (g) => String(g.PlayerId) === String(fromPlayerId) && safeInt(g.IsGet, 0) === 0
+  );
+  if (existing) return;
+  inbox.nextId += 1;
+  inbox.staGifts.unshift({
+    Id: inbox.nextId,
+    PlayerId: String(fromPlayerId),
+    Name: sender.Name,
+    Lv: sender.Lv,
+    FAP: sender.FAP,
+    HeadImageId: sender.HeadImageId,
+    FashionModelId: sender.FashionModelId,
+    SendTime: nowTs(),
+    STA: safeInt(amount, 5),
+    IsGet: 0,
+  });
+  inbox.staGifts = inbox.staGifts.slice(0, 30);
+  saveFriendInbox(conn, toPlayerId, inbox);
+}
+
+// ---------------------------------------------------------------------------
+// Shared Server RedBags, Auctions, Team Rooms
+// ---------------------------------------------------------------------------
+
+export function loadSharedRedBags(conn, serverId) {
+  const sid = safeInt(serverId, 1);
+  return loadSharedState(conn, serverScope(sid), "shared_redbags", () => ({
+    RedBagList: [
+      {
+        Id: `rb-s${sid}-001`,
+        SenderId: "25000000-0000-0000-0000-000000000002",
+        SenderName: "Sesshomaru",
+        TotalDiamond: 100,
+        RemainCount: 10,
+        ClaimedBy: [],
+        Msg: `Chào mừng chiến binh ${getServerMeta(sid).ShortName}!`,
+        CreateTime: nowTs() - 60,
+      },
+    ],
+  }));
+}
+
+export function saveSharedRedBags(conn, serverId, state) {
+  saveSharedState(conn, serverScope(safeInt(serverId, 1)), "shared_redbags", state);
+}
+
+export function loadSharedAuction(conn, serverId) {
+  const sid = safeInt(serverId, 1);
+  const now = nowTs();
+  return loadSharedState(conn, serverScope(sid), "shared_auction", () => ({
+    items: [
+      {
+        Id: `auction-s${sid}-001`,
+        AuctionId: 1,
+        GoodsModelId: 16050016,
+        ResourceTypeSub: 1605,
+        Num: 5,
+        CurrPrice: 100,
+        BuyoutPrice: 500,
+        StepPrice: 20,
+        BidderId: "",
+        BidderName: "",
+        EndTime: now + 86400,
+      },
+      {
+        Id: `auction-s${sid}-002`,
+        AuctionId: 2,
+        GoodsModelId: 16050002,
+        ResourceTypeSub: 1605,
+        Num: 2,
+        CurrPrice: 200,
+        BuyoutPrice: 800,
+        StepPrice: 50,
+        BidderId: "",
+        BidderName: "",
+        EndTime: now + 86400,
+      },
+    ],
+  }));
+}
+
+export function saveSharedAuction(conn, serverId, state) {
+  saveSharedState(conn, serverScope(safeInt(serverId, 1)), "shared_auction", state);
+}
+
+export function loadSharedTeams(conn, serverId) {
+  const sid = safeInt(serverId, 1);
+  return loadSharedState(conn, serverScope(sid), "shared_teams", () => ({
+    rooms: [],
+  }));
+}
+
+export function saveSharedTeams(conn, serverId, state) {
+  saveSharedState(conn, serverScope(safeInt(serverId, 1)), "shared_teams", state);
+}
+
+// ---------------------------------------------------------------------------
+// Shared Chat History Persistence
+// ---------------------------------------------------------------------------
+
+export function loadChatHistory(conn) {
+  const st = loadSharedState(conn, CHAT_SCOPE, "chat_history", () => ({
+    world: [],
+    guild: {},
+    private: {},
+  }));
+  if (!Array.isArray(st.world)) st.world = [];
+  if (!st.guild || typeof st.guild !== "object") st.guild = {};
+  if (!st.private || typeof st.private !== "object") st.private = {};
+  return st;
+}
+
+export function appendChatHistory(conn, msgData) {
+  if (!conn || !msgData) return;
+  const st = loadChatHistory(conn);
+  const ch = safeInt(msgData.ChannelType, 1);
+  if (ch === 1) {
+    st.world.push(msgData);
+    if (st.world.length > 30) st.world = st.world.slice(-30);
+  } else if (ch === 2 && msgData.UnionId) {
+    const gid = String(msgData.UnionId);
+    if (!Array.isArray(st.guild[gid])) st.guild[gid] = [];
+    st.guild[gid].push(msgData);
+    if (st.guild[gid].length > 30) st.guild[gid] = st.guild[gid].slice(-30);
+  } else if (ch === 3) {
+    for (const pid of [String(msgData.FromId || ""), String(msgData.ToPlayerId || "")]) {
+      if (!pid) continue;
+      if (!Array.isArray(st.private[pid])) st.private[pid] = [];
+      st.private[pid].push(msgData);
+      if (st.private[pid].length > 30) st.private[pid] = st.private[pid].slice(-30);
+    }
+  }
+  saveSharedState(conn, CHAT_SCOPE, "chat_history", st);
+}

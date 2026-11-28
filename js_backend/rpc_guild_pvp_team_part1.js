@@ -2,6 +2,7 @@ import { nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
+import * as mp from "./multiplayer_store.js";
 import {
   MOCK_GUILD,
   err,
@@ -193,11 +194,13 @@ export function _default_auction_state() {
 }
 
 export function _handle_auction(conn, player_id, method, args, ctx) {
-  const state = load_feature_state(conn, player_id, "guild_auction", _default_auction_state);
+  const sid = mp.getPlayerServerId(conn, player_id);
+  const shared = mp.loadSharedAuction(conn, sid);
+  const state = load_feature_state(conn, player_id, "guild_auction", () => ({ in_auction: false }));
   if (method === "getauctioninfo") {
     return ok({
-      AuctionInfo: state.items,
-      AuctionList: state.items,
+      AuctionInfo: shared.items,
+      AuctionList: shared.items,
       IsOpen: 1,
       EndTime: _now() + 3600,
     });
@@ -205,25 +208,25 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
   if (method === "getinauction") {
     state.in_auction = true;
     save_feature_state(conn, player_id, "guild_auction", state);
-    return ok({ AuctionInfo: state.items, AuctionList: state.items, IsInAuction: 1 });
+    return ok({ AuctionInfo: shared.items, AuctionList: shared.items, IsInAuction: 1 });
   }
   if (method === "auction") {
-    const target_id = _str_arg(args, 0, "auction-001");
+    const target_id = _str_arg(args, 0, shared.items[0]?.Id || "auction-001");
     const bid_price = _int_arg(args, 1, 0);
     const player = _get_player_snapshot(conn, player_id);
-    const item = state.items.find(
+    const item = shared.items.find(
       (it) => pythonString(it.Id) === target_id || pythonString(it.AuctionId) === target_id,
-    ) ?? state.items[0];
+    ) ?? shared.items[0];
     const new_price = bid_price > item.CurrPrice ? bid_price : item.CurrPrice + item.StepPrice;
     const [ok_spend, spent_avatar] = spend_currency(conn, player_id, "diamond", new_price);
     item.CurrPrice = new_price;
     item.BidderId = player_id;
     item.BidderName = player.Name;
-    save_feature_state(conn, player_id, "guild_auction", state);
+    mp.saveSharedAuction(conn, sid, shared);
     return ok({
       AuctionItem: item,
-      AuctionInfo: state.items,
-      AuctionList: state.items,
+      AuctionInfo: shared.items,
+      AuctionList: shared.items,
     }, ok_spend ? { ...spent_avatar } : {});
   }
   if (method === "exitauction") {
@@ -236,38 +239,18 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
 
 export function _handle_friend_search(conn, player_id, args) {
   const query = _str_arg(args, 0, "").trim().toLowerCase();
-  const candidates = rank_fixtures();
-  const matched = query
-    ? candidates.filter((player) => (
-      pythonString(get(player, "Name", "")).toLowerCase().includes(query)
-      || pythonString(get(player, "PlayerId", "")).toLowerCase() === query
-    ))
-    : candidates.slice(0, 3);
-
-  if (matched.length === 0 && conn != null && query) {
-    try {
-      const rows = conn.execute(
-        "SELECT * FROM players WHERE player_id != ? LIMIT 10", [player_id],
-      ).fetchall();
-      for (const row of rows) {
-        const pid = pythonString(get(row, "player_id", ""));
-        const pname = pythonString(row.name || row.player_name || "");
-        if (pname.toLowerCase().includes(query) || pid.toLowerCase() === query) {
-          matched.push({
-            Id: pid,
-            PlayerId: pid,
-            Name: pname || "Player",
-            HeadImageId: integer(row.head_image_id || 12010001),
-            Lv: integer(row.lv || row.level || 1),
-            FAP: integer(row.fap || 1000),
-            Guild: "",
-            GuildName: "",
-            FashionModelId: 0,
-          });
-        }
-      }
-    } catch {
-      // Keep any matches collected before the database or conversion error.
+  const realPlayers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 30 });
+  const candidates = [...realPlayers, ...rank_fixtures()];
+  const seen = new Set([String(player_id)]);
+  const matched = [];
+  for (const player of candidates) {
+    const pid = pythonString(get(player, "PlayerId", ""));
+    if (!pid || seen.has(pid)) continue;
+    const pname = pythonString(get(player, "Name", "")).toLowerCase();
+    if (!query || pname.includes(query) || pid.toLowerCase().includes(query)) {
+      seen.add(pid);
+      matched.push(player);
+      if (matched.length >= 15) break;
     }
   }
   return ok(matched);
@@ -285,15 +268,21 @@ export function _handle_friend_message(conn, player_id, method, args, ctx) {
   if (method === "sendfriendsta") {
     for (const tid of target_ids) {
       if (!state.sent_ids.includes(tid)) state.sent_ids.push(tid);
+      mp.deliverFriendSta(conn, player_id, tid, 5);
     }
     save_feature_state(conn, player_id, "friend_sta", state);
     return ok({ SendIds: target_ids, SentList: state.sent_ids });
   }
   if (method === "receivefriendsta") {
+    const inbox = mp.loadFriendInbox(conn, player_id);
     const gain_count = Math.max(1, target_ids.length);
     for (const tid of target_ids) {
       if (!state.received_ids.includes(tid)) state.received_ids.push(tid);
+      for (const g of inbox.staGifts) {
+        if (String(g.PlayerId) === String(tid) || String(g.Id) === String(tid)) g.IsGet = 1;
+      }
     }
+    mp.saveFriendInbox(conn, player_id, inbox);
     save_feature_state(conn, player_id, "friend_sta", state);
     const avatar = _safe_grant(
       conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1114, Num: 5 * gain_count }] }], ctx,
@@ -398,54 +387,118 @@ export function _default_guild_state() {
 }
 
 export function _handle_guild(conn, player_id, method, args, ctx) {
+  const sid = mp.getPlayerServerId(conn, player_id);
+  const reg = mp.loadGuildRegistry(conn, sid);
   const state = load_feature_state(conn, player_id, "guild_state", _default_guild_state);
-  const guild = state.guild;
   const player = _get_player_snapshot(conn, player_id);
+  let gid = reg.memberToGuild[String(player_id)];
+  let guild = (gid && reg.guilds[gid]) || Object.values(reg.guilds)[0] || state.guild;
 
   if (method === "createguild") {
     const name = _str_arg(args, 0, MOCK_GUILD.Name).trim() || MOCK_GUILD.Name;
     const declaration = _str_arg(args, 1, MOCK_GUILD.Declaration);
-    guild.Id = uuid4();
-    guild.Name = name;
-    guild.LeaderName = player.Name;
-    guild.Declaration = declaration;
-    guild.MemberCount = 1;
-    guild.Lv = 1;
+    const newId = uuid4();
+    const newGuild = {
+      Id: newId,
+      GuildId: newId,
+      ServerId: sid,
+      Name: name,
+      Lv: 1,
+      Exp: 0,
+      Fund: 1000,
+      GuildFundTotal: 1000,
+      GuildFundWeek: 1000,
+      LeaderId: String(player_id),
+      LeaderName: player.Name,
+      Declaration: declaration,
+      Notice: "Đoàn kết là sức mạnh!",
+      AutoApply: 1,
+      IsAutoApply: 1,
+      FAPLimit: 0,
+      FapLimit: 0,
+      MemberCount: 1,
+      MaxMemberCount: 30,
+      Members: [{
+        PlayerId: String(player_id),
+        Name: player.Name,
+        Lv: player.Lv,
+        FAP: player.FAP,
+        HeadImageId: player.HeadImageId,
+        Post: 1,
+        Contribution: 0,
+        JoinTime: _now(),
+      }],
+      ApplyList: [],
+      BuildLog: [{
+        PlayerName: player.Name,
+        BuildType: 1,
+        FundAdd: 100,
+        CreateTime: _now(),
+      }],
+      Boss: {
+        BossModelId: 12015019,
+        BossLv: 1,
+        BossHp: 500000,
+        BossMaxHp: 500000,
+        InspireBuffOpenState: 0,
+        InspireBuffOpenTime: 0,
+        InspireNum: 0,
+        DamageByPlayer: {},
+      },
+    };
+    reg.guilds[newId] = newGuild;
+    reg.memberToGuild[String(player_id)] = newId;
+    mp.saveGuildRegistry(conn, sid, reg);
+    state.guild = newGuild;
     state.joined = true;
     save_feature_state(conn, player_id, "guild_state", state);
-    return ok({ GuildInfo: guild, PlayerGuildInfo: { GuildId: guild.Id, Post: 1 } });
+    return ok({ GuildInfo: newGuild, PlayerGuildInfo: { GuildId: newId, Post: 1 } }, { GuildId: newId, GuildName: name });
   }
 
   if (method === "alterautoapply") {
     const is_auto = _int_arg(args, 0, 1);
     guild.IsAutoApply = is_auto;
-    save_feature_state(conn, player_id, "guild_state", state);
+    guild.AutoApply = is_auto;
+    mp.saveGuildRegistry(conn, sid, reg);
     return ok({ IsAutoApply: is_auto, GuildInfo: guild });
   }
 
   if (method === "alterfaplimit") {
     const fap_limit = Math.max(0, _int_arg(args, 0, 0));
     guild.FapLimit = fap_limit;
-    save_feature_state(conn, player_id, "guild_state", state);
+    guild.FAPLimit = fap_limit;
+    mp.saveGuildRegistry(conn, sid, reg);
     return ok({ FapLimit: fap_limit, GuildInfo: guild });
   }
 
   if (method === "getapplylist") {
-    return ok({ ApplyList: state.apply_list });
+    return ok({ ApplyList: Array.isArray(guild.ApplyList) ? guild.ApplyList : [] });
   }
 
   if (method === "getguildbuildlog") {
+    const buildLog = Array.isArray(guild.BuildLog) ? guild.BuildLog : state.build_log;
     return ok({
-      BuildLog: state.build_log,
-      GuildBuildLog: state.build_log,
-      GlobalGuildBuildingLog: state.build_log,
+      BuildLog: buildLog,
+      GuildBuildLog: buildLog,
+      GlobalGuildBuildingLog: buildLog,
     });
   }
 
   if (method === "getguildshare") {
-    const saved_shares = state.share_heroes ?? [];
-    const raw_shares = saved_shares.length > 0
-      ? saved_shares
+    const realMembers = (Array.isArray(guild.Members) ? guild.Members : [])
+      .map((m) => mp.toSocialPlayerCard(conn, m.PlayerId))
+      .filter(Boolean)
+      .map((p) => ({
+        PlayerId: p.PlayerId,
+        PlayerName: p.Name,
+        HeroId: `${p.PlayerId}_h1`,
+        HeroModelId: p.HeadImageId,
+        Lv: p.Lv,
+        FAP: p.FAP,
+        HireCost: 1000,
+      }));
+    const raw_shares = realMembers.length > 0
+      ? realMembers
       : rank_fixtures().slice(0, 4).map(guildShareFixture);
     const normalized_shares = raw_shares.map((entry, idx) => ({
       ...entry,
@@ -468,33 +521,41 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   if (method === "guildbuild") {
     const build_type = _int_arg(args, 0, 1);
     const fund_gain = 100 * Math.max(1, build_type);
-    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", 0)) + fund_gain;
+    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", get(guild, "Fund", 0))) + fund_gain;
     guild.GuildFundWeek = integer(get(guild, "GuildFundWeek", 0)) + fund_gain;
+    guild.Fund = guild.GuildFundTotal;
     state.build_count = integer(get(state, "build_count", 0)) + 1;
-    state.build_log.unshift({
+    if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
+    guild.BuildLog.unshift({
       PlayerName: player.Name,
       BuildType: build_type,
       FundAdd: fund_gain,
       CreateTime: _now(),
     });
-    state.build_log = state.build_log.slice(0, 20);
+    guild.BuildLog = guild.BuildLog.slice(0, 30);
+    guild.RandNum = integer(get(guild, "RandNum", 0)) + 1;
+    mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild_state", state);
 
     const build_reward = [{ ResourceTypeSub: 1116, Num: 50 * Math.max(1, build_type) }];
     const avatar = _safe_grant(conn, player_id, [{ PlayerAttr: build_reward }], ctx);
-    guild.RandNum = integer(get(guild, "RandNum", 0)) + 1;
     return ok({
       GuildInfo: guild,
       RandNum: guild.RandNum,
       BaseGetGameResourceList: build_reward,
-      BuildLog: state.build_log,
+      BuildLog: guild.BuildLog,
       BuildCount: state.build_count,
     }, avatar);
   }
 
   if (method === "guildcancelapply") {
     const guild_id = _str_arg(args, 0, guild.Id);
-    state.applied_ids = state.applied_ids.filter((gid) => gid !== guild_id);
+    const targetG = reg.guilds[guild_id];
+    if (targetG && Array.isArray(targetG.ApplyList)) {
+      targetG.ApplyList = targetG.ApplyList.filter((a) => String(a.PlayerId) !== String(player_id));
+      mp.saveGuildRegistry(conn, sid, reg);
+    }
+    state.applied_ids = (state.applied_ids || []).filter((id) => id !== guild_id);
     save_feature_state(conn, player_id, "guild_state", state);
     return ok({ GuildId: guild_id, AppliedIds: state.applied_ids });
   }
@@ -502,9 +563,11 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   if (method === "guildcontribute") {
     const contrib_type = _int_arg(args, 0, 1);
     const fund_gain = 50 * Math.max(1, contrib_type);
-    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", 0)) + fund_gain;
+    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", get(guild, "Fund", 0))) + fund_gain;
     guild.GuildFundWeek = integer(get(guild, "GuildFundWeek", 0)) + fund_gain;
+    guild.Fund = guild.GuildFundTotal;
     state.contribute_count = integer(get(state, "contribute_count", 0)) + 1;
+    mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild_state", state);
     const avatar = _safe_grant(
       conn, player_id,
@@ -517,28 +580,45 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   if (method === "manageapply") {
     const target_id = _str_arg(args, 0, "");
     const accept = _int_arg(args, 1, 1);
-    const before_len = state.apply_list.length;
-    state.apply_list = state.apply_list.filter(
+    if (!Array.isArray(guild.ApplyList)) guild.ApplyList = [];
+    if (!Array.isArray(guild.Members)) guild.Members = [];
+    const applicant = guild.ApplyList.find(
+      (item) => pythonString(item.PlayerId) === target_id || pythonString(item.Id) === target_id,
+    );
+    guild.ApplyList = guild.ApplyList.filter(
       (item) => pythonString(item.PlayerId) !== target_id && pythonString(item.Id) !== target_id,
     );
-    if (accept === 1 && state.apply_list.length < before_len) {
-      guild.MemberCount = integer(get(guild, "MemberCount", 1)) + 1;
+    if (accept === 1 && applicant) {
+      if (!guild.Members.some((m) => String(m.PlayerId) === String(applicant.PlayerId))) {
+        guild.Members.push({
+          PlayerId: String(applicant.PlayerId),
+          Name: applicant.Name || "Thành viên",
+          Lv: integer(applicant.Lv || 1),
+          FAP: integer(applicant.FAP || 1000),
+          HeadImageId: integer(applicant.HeadImageId || 12010004),
+          Post: 4,
+          Contribution: 0,
+          JoinTime: _now(),
+        });
+      }
+      guild.MemberCount = Math.max(1, guild.Members.length);
+      reg.memberToGuild[String(applicant.PlayerId)] = String(guild.Id);
     }
-    save_feature_state(conn, player_id, "guild_state", state);
-    return ok({ ApplyList: state.apply_list, GuildInfo: guild });
+    mp.saveGuildRegistry(conn, sid, reg);
+    return ok({ ApplyList: guild.ApplyList, GuildInfo: guild });
   }
 
   if (method === "updatedeclaration") {
     const declaration = _str_arg(args, 0, MOCK_GUILD.Declaration);
     guild.Declaration = declaration;
-    save_feature_state(conn, player_id, "guild_state", state);
+    mp.saveGuildRegistry(conn, sid, reg);
     return ok({ Declaration: declaration, GuildInfo: guild });
   }
 
   if (method === "updatenotice") {
     const notice = _str_arg(args, 0, "");
     guild.Notice = notice;
-    save_feature_state(conn, player_id, "guild_state", state);
+    mp.saveGuildRegistry(conn, sid, reg);
     return ok({ Notice: notice, GuildInfo: guild });
   }
 
@@ -620,15 +700,77 @@ function rankBundle(ranks) {
 }
 
 export function _handle_guild_boss(conn, player_id, method, args, ctx) {
+  const sid = mp.getPlayerServerId(conn, player_id);
+  const { reg, guild: sharedGuild } = mp.getPlayerGuild(conn, player_id, sid);
+  const activeGuild = sharedGuild || Object.values(reg.guilds || {})[0] || null;
   const state = load_feature_state(conn, player_id, "guild_boss", _default_guild_boss_state);
   const fi = state.FightInfo;
   if (![12015019, 12015020, 12015021].includes(integer(get(fi, "BossModelId", 0)))) {
     fi.BossModelId = 12015019;
   }
+  // Sync Boss HP / Lv with shared guild boss state
+  if (activeGuild) {
+    if (!activeGuild.Boss || typeof activeGuild.Boss !== "object") {
+      activeGuild.Boss = {
+        BossModelId: 12015019,
+        BossLv: 1,
+        BossHp: 500000,
+        BossMaxHp: 500000,
+        InspireBuffOpenState: 0,
+        InspireBuffOpenTime: 0,
+        InspireNum: 0,
+        DamageByPlayer: {},
+      };
+    }
+    fi.BossLv = integer(activeGuild.Boss.BossLv || 1);
+    fi.BossHp = integer(activeGuild.Boss.BossHp ?? 500000);
+    fi.BossMaxHp = integer(activeGuild.Boss.BossMaxHp || 500000);
+    if (!activeGuild.Boss.DamageByPlayer || typeof activeGuild.Boss.DamageByPlayer !== "object") {
+      activeGuild.Boss.DamageByPlayer = {};
+    }
+  }
   const player = _get_player_snapshot(conn, player_id);
 
+  const buildSharedBossRanks = () => {
+    const [baseRanks, baseMyRank] = _guild_boss_ranks(player, state.TotalDamage);
+    if (!activeGuild || !activeGuild.Boss?.DamageByPlayer) return [baseRanks, baseMyRank];
+    const dmgMap = activeGuild.Boss.DamageByPlayer;
+    const byId = new Map();
+    for (const [pid, dmg] of Object.entries(dmgMap)) {
+      const card = mp.toSocialPlayerCard(conn, pid);
+      byId.set(String(pid), {
+        PlayerId: String(pid),
+        Name: card ? card.Name : (String(pid) === String(player_id) ? player.Name : `Player_${pid.slice(0, 4)}`),
+        HeadImageId: card ? card.HeadImageId : player.HeadImageId,
+        Lv: card ? card.Lv : player.Lv,
+        Damage: integer(dmg),
+        Rank: 1,
+      });
+    }
+    if (!byId.has(String(player_id))) {
+      byId.set(String(player_id), {
+        PlayerId: String(player_id),
+        Name: player.Name,
+        HeadImageId: player.HeadImageId,
+        Lv: player.Lv,
+        Damage: integer(state.TotalDamage),
+        Rank: 1,
+      });
+    }
+    for (const r of baseRanks) {
+      if (!byId.has(String(r.PlayerId))) byId.set(String(r.PlayerId), r);
+    }
+    const merged = Array.from(byId.values()).sort((a, b) => b.Damage - a.Damage);
+    let myRank = 1;
+    merged.forEach((r, idx) => {
+      r.Rank = idx + 1;
+      if (String(r.PlayerId) === String(player_id)) myRank = r.Rank;
+    });
+    return [merged, myRank];
+  };
+
   if (method === "getguildboss") {
-    const [ranks, my_rank] = _guild_boss_ranks(player, state.TotalDamage);
+    const [ranks, my_rank] = buildSharedBossRanks();
     return ok({
       FightInfo: fi,
       MyRank: my_rank,
@@ -661,6 +803,13 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     if (fi.BossHp === 0) {
       fi.BossLv = integer(get(fi, "BossLv", 1)) + 1;
       fi.BossHp = fi.BossMaxHp;
+    }
+    if (activeGuild && activeGuild.Boss) {
+      activeGuild.Boss.BossLv = fi.BossLv;
+      activeGuild.Boss.BossHp = fi.BossHp;
+      activeGuild.Boss.DamageByPlayer[String(player_id)] =
+        integer(activeGuild.Boss.DamageByPlayer[String(player_id)] || 0) + damage;
+      mp.saveGuildRegistry(conn, sid, reg);
     }
     save_feature_state(conn, player_id, "guild_boss", state);
 
@@ -706,7 +855,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
   }
 
   if (method === "getranklist") {
-    const [ranks, my_rank] = _guild_boss_ranks(player, state.TotalDamage);
+    const [ranks, my_rank] = buildSharedBossRanks();
     return ok({ FightInfo: fi, MyRank: my_rank, Rank: rankBundle(ranks) });
   }
 
@@ -753,7 +902,13 @@ export function _normalize_pvp_inter_info(info) {
 export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   const state = load_feature_state(conn, player_id, "pvp_inter", _default_pvp_inter_state);
   const info = _normalize_pvp_inter_info(state.PVPinterInfo);
-  const opponents = rank_fixtures();
+  // Cross-server matchmaking: real players across ALL servers (S1 + S2) first, padded with bots
+  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 25 });
+  const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
+  const opponents = [...realPeers];
+  for (const fx of rank_fixtures()) {
+    if (!seen.has(String(fx.PlayerId))) opponents.push(fx);
+  }
 
   if (method === "getpvpinterinfo") {
     return ok({ PVPinterFightLog: state.PVPinterFightLog, PVPinterInfo: info });
@@ -769,16 +924,30 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   }
 
   if (method === "fightformatch") {
-    const remainder = _int_arg(args, 0, 0) % opponents.length;
+    const remainder = _int_arg(args, 0, Math.floor(Math.random() * Math.max(1, opponents.length))) % opponents.length;
     const index = remainder < 0 ? remainder + opponents.length : remainder;
     const target = { ...opponents[index] };
-    if (!Object.hasOwn(target, "Zone")) target.Zone = get(target, "ServerName", "S1");
+    if (!Object.hasOwn(target, "ServerName") || !target.ServerName) {
+      target.ServerName = mp.getServerName(target.ServerId ?? 1);
+    }
+    if (!Object.hasOwn(target, "Zone") || !target.Zone) target.Zone = target.ServerName;
     if (info.FightCount > 0) info.FightCount -= 1;
     info.TotalCount = integer(get(info, "TotalCount", 0)) + 1;
     info.WinCount = integer(get(info, "WinCount", 0)) + 1;
     info.Score = integer(get(info, "Score", 1000)) + 20;
     info.Rate = info.Score;
     info.Rank = Math.max(1, integer(get(info, "Rank", 12)) - 1);
+
+    const fightPayload = mp.buildRealOpponentFightInfo(
+      conn,
+      player_id,
+      target.PlayerId,
+      ctx,
+      target.HeadImageId ?? 12011005,
+      target.FAP ?? 30000,
+      "pvp_inter"
+    );
+    mp.recordEnemyAttack(conn, player_id, target.PlayerId, "pvp_inter");
 
     state.PVPinterFightLog.unshift({
       Id: uuid4(),
@@ -795,7 +964,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     const avatar = _safe_grant(
       conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1115, Num: 20 }] }], ctx,
     );
-    return ok({ PVPinterInfo: info, TargetInfo: target }, avatar);
+    return ok({ PVPinterInfo: info, TargetInfo: target, FightInfo: fightPayload }, avatar);
   }
 
   if (method === "fightforuping") {

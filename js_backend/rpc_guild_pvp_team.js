@@ -2,6 +2,7 @@ import * as part1 from "./rpc_guild_pvp_team_part1.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
+import * as mp from "./multiplayer_store.js";
 import {
     err,
     grant_reward_list,
@@ -190,12 +191,17 @@ function _default_redbag_state() {
 }
 
 function _handle_redbag(conn, player_id, method, args, ctx) {
-    const state = load_feature_state(conn, player_id, "redbag", _default_redbag_state);
-    const bags = state.RedBagList;
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const shared = mp.loadSharedRedBags(conn, sid);
+    const bags = Array.isArray(shared.RedBagList) ? shared.RedBagList : (shared.RedBagList = []);
     const player = _get_player_snapshot(conn, player_id);
+    const viewBags = () => bags.map((b) => ({
+        ...b,
+        Received: Array.isArray(b.ClaimedBy) && b.ClaimedBy.includes(String(player_id)) ? 1 : 0,
+    }));
 
     if (method === "getredbag") {
-        return ok({ RedBagList: bags });
+        return ok({ RedBagList: viewBags() });
     }
 
     if (method === "sendredbag") {
@@ -204,37 +210,40 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
         const msg = _str_arg(args, 2, "Chúc mừng!");
         const entry = {
             Id: uuid4(),
+            SenderId: String(player_id),
             SenderName: player.Name,
             TotalDiamond: amount,
             RemainCount: count,
-            Received: 0,
+            ClaimedBy: [],
             Msg: msg,
+            CreateTime: nowTs(),
         };
         bags.unshift(entry);
-        save_feature_state(conn, player_id, "redbag", state);
-        return ok({ RedBag: entry, RedBagList: bags });
+        if (bags.length > 30) shared.RedBagList = bags.slice(0, 30);
+        mp.saveSharedRedBags(conn, sid, shared);
+        return ok({ RedBag: { ...entry, Received: 0 }, RedBagList: viewBags() });
     }
 
     if (method === "receiveredbag") {
         const bag_id = _str_arg(args, 0, bags.length > 0 ? bags[0].Id : "rb-001");
         const bag = bags.find((entry) => String(entry.Id) === bag_id) ?? bags[0];
-        let gain = 20;
+        let gain = 0;
         if (bag != null) {
+            if (!Array.isArray(bag.ClaimedBy)) bag.ClaimedBy = [];
             const remaining = Number(bag.RemainCount ?? 0);
-            if ((bag.Received ?? 0) === 0 && remaining > 0) {
+            if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0) {
                 bag.RemainCount = remaining - 1;
-                bag.Received = 1;
-            } else {
-                gain = 0;
+                bag.ClaimedBy.push(String(player_id));
+                gain = Math.max(10, Math.floor(Number(bag.TotalDiamond ?? 100) / Math.max(1, remaining + bag.ClaimedBy.length - 1)));
             }
         }
-        save_feature_state(conn, player_id, "redbag", state);
+        mp.saveSharedRedBags(conn, sid, shared);
         const avatar = gain > 0
             ? _safe_grant(conn, player_id, [
                 { PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain }] },
             ], ctx)
             : {};
-        return ok({ RedBagId: bag_id, Diamond: gain, RedBagList: bags }, avatar);
+        return ok({ RedBagId: bag_id, Diamond: gain, RedBagList: viewBags() }, avatar);
     }
     return null;
 }
@@ -727,9 +736,17 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
             });
 
         case "getteamsinfo": {
-            const teams = state.TeamsInfo.length > 0
-                ? state.TeamsInfo
-                : [_make_team_member(fixtures[0])];
+            const sid = mp.getPlayerServerId(conn, player_id);
+            const sharedTeams = mp.loadSharedTeams(conn, sid);
+            const activeMembers = [];
+            for (const room of sharedTeams.rooms || []) {
+                if (Array.isArray(room.Members) && room.Members.length > 0) {
+                    activeMembers.push(room.Members[0]);
+                }
+            }
+            const teams = activeMembers.length > 0
+                ? activeMembers
+                : (state.TeamsInfo.length > 0 ? state.TeamsInfo : [_make_team_member(fixtures[0])]);
             return ok({ TeamsInfo: teams, Teams: teams });
         }
 
@@ -737,21 +754,47 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
             return ok({ InviteInfo: state.InviteInfo, TeamcopyInfo: state.TeamcopyInfo });
 
         case "creatteams": {
+            const sid = mp.getPlayerServerId(conn, player_id);
+            const sharedTeams = mp.loadSharedTeams(conn, sid);
             const copy_id = _int_arg(args, 0, 1);
+            const leader = _make_team_member(player);
             state.IsInTeam = 1;
             state.FightInfo.NodeId = copy_id;
-            state.TeamsInfo = [_make_team_member(player)];
+            state.TeamsInfo = [leader];
+            sharedTeams.rooms = (sharedTeams.rooms || []).filter((r) => String(r.LeaderId) !== String(player_id));
+            sharedTeams.rooms.unshift({
+                RoomId: uuid4(),
+                LeaderId: String(player_id),
+                NodeId: copy_id,
+                Members: [leader],
+                CreatedAt: nowTs(),
+            });
+            sharedTeams.rooms = sharedTeams.rooms.slice(0, 20);
+            mp.saveSharedTeams(conn, sid, sharedTeams);
             save_feature_state(conn, player_id, "teambattle", state);
             return ok({ TeamsInfo: state.TeamsInfo, TeamcopyInfo: state.TeamcopyInfo });
         }
 
-        case "interteam":
+        case "interteam": {
+            const sid = mp.getPlayerServerId(conn, player_id);
+            const sharedTeams = mp.loadSharedTeams(conn, sid);
+            const target_leader = _str_arg(args, 0, "");
+            const room = (sharedTeams.rooms || []).find(
+                (r) => String(r.LeaderId) === target_leader || String(r.RoomId) === target_leader
+            ) || (sharedTeams.rooms || [])[0];
             state.IsInTeam = 1;
-            if (state.TeamsInfo.length === 0) {
+            if (room) {
+                if (!room.Members.some((m) => String(m.PlayerId) === String(player_id))) {
+                    room.Members.push(_make_team_member(player, 0));
+                }
+                state.TeamsInfo = [...room.Members];
+                mp.saveSharedTeams(conn, sid, sharedTeams);
+            } else if (state.TeamsInfo.length === 0) {
                 state.TeamsInfo = [_make_team_member(fixtures[0]), _make_team_member(player, 0)];
             }
             save_feature_state(conn, player_id, "teambattle", state);
-            return ok({ InviteInfo: state.InviteInfo, TeamcopyInfo: state.TeamcopyInfo });
+            return ok({ InviteInfo: state.InviteInfo, TeamcopyInfo: state.TeamcopyInfo, TeamsInfo: state.TeamsInfo });
+        }
 
         case "fightformatch":
             state.IsInTeam = 1;

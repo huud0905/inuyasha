@@ -1646,6 +1646,133 @@ export function installHostExtensions(vm) {
     return 0;
   });
 
+  // Real-time WebSocket bridge for ChatMng.lua (SocketManager / SocketListener)
+  const chatSockets = new Map();
+  let nextChatSockId = 1;
+
+  function resolveChatWsUrl(host, port) {
+    const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
+    if (apiBase) {
+      try {
+        const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');
+        const proto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${proto}//${u.host}/api/chat`;
+      } catch {
+        // fall through
+      }
+    }
+    const cleanHost = String(host || globalThis.location?.hostname || '127.0.0.1').trim();
+    const numPort = Number(port || 0);
+    const isHttps = numPort === 443 || globalThis.location?.protocol === 'https:';
+    const proto = isHttps ? 'wss:' : 'ws:';
+    const portSuffix = numPort && numPort !== 80 && numPort !== 443 ? `:${numPort}` : '';
+    return `${proto}//${cleanHost}${portSuffix}/api/chat`;
+  }
+
+  function openChatSocket(entry, isReconnect) {
+    if (typeof globalThis.WebSocket !== 'function') {
+      entry.events.push([3, 'WebSocket unavailable']);
+      return false;
+    }
+    try {
+      if (entry.ws) {
+        try { entry.ws.close(); } catch {}
+      }
+      const ws = new globalThis.WebSocket(entry.url);
+      entry.ws = ws;
+      ws.onopen = () => {
+        entry.open = true;
+        entry.events.push([isReconnect ? 6 : 1, '']);
+        while (entry.sendQueue.length > 0 && ws.readyState === 1) {
+          const msg = entry.sendQueue.shift();
+          try { ws.send(msg); } catch {}
+        }
+      };
+      ws.onmessage = (ev) => {
+        const text = typeof ev.data === 'string' ? ev.data : '';
+        if (text) entry.events.push([2, text]);
+      };
+      ws.onerror = () => {
+        entry.events.push([isReconnect ? 7 : 3, 'socket error']);
+      };
+      ws.onclose = () => {
+        entry.open = false;
+        if (!entry.destroyed) entry.events.push([4, '']);
+      };
+      return true;
+    } catch (err) {
+      entry.events.push([3, String(err?.message || err)]);
+      return false;
+    }
+  }
+
+  register('__host_ws_connect', (state) => {
+    const host = readLuaString(state, 1);
+    const port = lua.lua_isnoneornil(state, 2) ? 0 : Number(lua.lua_tonumber(state, 2));
+    const id = nextChatSockId++;
+    const entry = {
+      id,
+      url: resolveChatWsUrl(host, port),
+      ws: null,
+      open: false,
+      destroyed: false,
+      sendQueue: [],
+      events: [],
+    };
+    chatSockets.set(id, entry);
+    const ok = openChatSocket(entry, false);
+    lua.lua_pushnumber(state, ok ? id : 0);
+    return 1;
+  });
+
+  register('__host_ws_reconnect', (state) => {
+    const id = Number(lua.lua_tonumber(state, 1));
+    const entry = chatSockets.get(id);
+    if (!entry || entry.destroyed) {
+      lua.lua_pushboolean(state, false);
+      return 1;
+    }
+    const ok = openChatSocket(entry, true);
+    lua.lua_pushboolean(state, ok);
+    return 1;
+  });
+
+  register('__host_ws_send', (state) => {
+    const id = Number(lua.lua_tonumber(state, 1));
+    const msg = readLuaString(state, 2);
+    const entry = chatSockets.get(id);
+    if (!entry || entry.destroyed) return 0;
+    if (entry.ws && entry.ws.readyState === 1) {
+      try { entry.ws.send(msg); } catch {}
+    } else if (entry.sendQueue.length < 64) {
+      entry.sendQueue.push(msg);
+    }
+    return 0;
+  });
+
+  register('__host_ws_close', (state) => {
+    const id = Number(lua.lua_tonumber(state, 1));
+    const entry = chatSockets.get(id);
+    if (entry) {
+      entry.destroyed = true;
+      entry.events.length = 0;
+      entry.sendQueue.length = 0;
+      try { entry.ws?.close(); } catch {}
+      chatSockets.delete(id);
+    }
+    return 0;
+  });
+
+  register('__host_ws_poll', (state) => {
+    const id = Number(lua.lua_tonumber(state, 1));
+    const entry = chatSockets.get(id);
+    if (!entry || entry.events.length === 0) return 0;
+    const [evCode, payload] = entry.events.shift();
+    lua.lua_pushnumber(state, evCode);
+    lua.lua_pushstring(state, to_luastring(String(payload ?? '')));
+    return 2;
+  });
+
   for (const [name, invoke] of Object.entries(audioBindings)) {
     register(`__host_audio_${name}`, (state) => {
       const result = invoke(state);
@@ -2420,8 +2547,70 @@ cc.Handler.WEBSOCKET_ERROR = cc.Handler.WEBSOCKET_ERROR or 3
 cc.WebSocket = cc.WebSocket or make_ext_class("cc.WebSocket")
 WebSocket = cc.WebSocket
 
-SocketManager = SocketManager or make_ext_class("SocketManager")
-SocketListener = SocketListener or make_ext_class("SocketListener")
+__active_chat_sockets = __active_chat_sockets or {}
+SocketListener = {}
+SocketListener.__index = SocketListener
+function SocketListener:new()
+  return setmetatable({ _func = nil }, self)
+end
+function SocketListener:setFuncID(fn)
+  self._func = fn
+end
+
+SocketManager = {}
+SocketManager.__index = SocketManager
+function SocketManager:create()
+  return setmetatable({ _wsId = 0, _listener = nil }, self)
+end
+function SocketManager:init(ip, port, extra, listener)
+  self._listener = listener
+  if type(__host_ws_connect) ~= "function" then return false end
+  local id = __host_ws_connect(tostring(ip or ""), tonumber(port) or 0)
+  if id and id > 0 then
+    self._wsId = id
+    __active_chat_sockets[id] = self
+    return true
+  end
+  return false
+end
+function SocketManager:addMessageToSendQueue(msg)
+  if self._wsId and self._wsId > 0 and type(__host_ws_send) == "function" then
+    __host_ws_send(self._wsId, tostring(msg or ""))
+  end
+end
+function SocketManager:reconnect()
+  if self._wsId and self._wsId > 0 and type(__host_ws_reconnect) == "function" then
+    __host_ws_reconnect(self._wsId)
+  end
+end
+function SocketManager:destroy()
+  if self._wsId and self._wsId > 0 then
+    __active_chat_sockets[self._wsId] = nil
+    if type(__host_ws_close) == "function" then
+      __host_ws_close(self._wsId)
+    end
+    self._wsId = 0
+  end
+  self._listener = nil
+end
+
+local function _pump_chat_sockets()
+  if type(__host_ws_poll) ~= "function" or not next(__active_chat_sockets) then return end
+  for id, mgr in pairs(__active_chat_sockets) do
+    local listener = mgr and mgr._listener
+    local fn = listener and listener._func
+    if type(fn) == "function" then
+      for _ = 1, 16 do
+        local ev, payload = __host_ws_poll(id)
+        if not ev then break end
+        local ok, err = pcall(fn, ev, payload)
+        if not ok then
+          __host_log("[ChatSocket Error]", tostring(err))
+        end
+      end
+    end
+  end
+end
 CZlibCompress = CZlibCompress or make_ext_class("CZlibCompress", {
   compressFileAndBase64 = function(...) return "" end
 })
@@ -7346,6 +7535,7 @@ local round23c_tick_depth = 0
 local round23c_tick_buffers = {}
 
 function __host_tick(dt)
+  _pump_chat_sockets()
   local depth = round23c_tick_depth + 1
   local scratch = round23c_tick_buffers[depth]
   if not scratch then

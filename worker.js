@@ -22,6 +22,7 @@ import {
   handleServerlistTursoRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
+import * as mp from "./js_backend/multiplayer_store.js";
 
 let _sqlJsPromise = null;
 function getSqlJs() {
@@ -190,6 +191,175 @@ export class InuYashaGameDO {
     this._initialized = false;
     this._tursoHydrated = false;
     this._tursoError = null;
+    this._chatClients = new Map();
+  }
+
+  _normalizeUnionId(raw, playerId, serverId) {
+    const val = raw && typeof raw === "object" ? String(raw.Id || raw.GuildId || "") : String(raw || "");
+    if (val && val !== "00000000-0000-0000-0000-000000000000") return val;
+    if (playerId) return mp.getPlayerGuildId(this.conn, playerId, serverId) || "";
+    return "";
+  }
+
+  _handleChatUpgrade(request) {
+    const upgradeHeader = request.headers.get("Upgrade") || "";
+    if (upgradeHeader.toLowerCase() !== "websocket") {
+      return jsonResponse({ ok: true, online: this._chatClients.size, endpoint: "/api/chat" });
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    server.accept();
+
+    const meta = {
+      playerId: "",
+      name: "Chiến Binh",
+      unionId: "",
+      serverId: 1,
+      lv: 1,
+      vip: 0,
+      extraMsg: "",
+    };
+    this._chatClients.set(server, meta);
+
+    const safeSend = (ws, obj) => {
+      try {
+        ws.send(typeof obj === "string" ? obj : JSON.stringify(obj));
+      } catch {
+        this._chatClients.delete(ws);
+      }
+    };
+
+    const persistChat = (msgData) => {
+      try {
+        const turso = this._getTursoClient();
+        const recConn = turso && this._tursoHydrated ? new TursoWriteRecorderConn(this.conn) : this.conn;
+        mp.appendChatHistory(recConn, msgData);
+        if (turso && recConn instanceof TursoWriteRecorderConn) {
+          const writes = recConn.drainWrites();
+          if (writes.length > 0 && this.ctx?.waitUntil) {
+            this.ctx.waitUntil(turso.executeBatch(writes).catch(() => {}));
+          }
+        }
+      } catch {
+        // ignore persistence error to keep live chat responsive
+      }
+    };
+
+    server.addEventListener("message", (event) => {
+      const raw = typeof event.data === "string" ? event.data.trim() : "";
+      if (!raw) return; // heartbeat
+      let packet;
+      try {
+        packet = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      const cmdType = Number(packet?.CommandType || 0);
+      const cmd = packet?.Command && typeof packet.Command === "object" ? packet.Command : {};
+
+      if (cmdType === 1) {
+        // Login
+        meta.playerId = String(cmd.Id || meta.playerId || "");
+        meta.name = String(cmd.Name || meta.name || "Chiến Binh");
+        meta.serverId = mp.safeInt(cmd.ServerId, 1);
+        meta.lv = mp.safeInt(cmd.Lv, 1);
+        meta.vip = mp.safeInt(cmd.Vip, 0);
+        meta.extraMsg = String(cmd.ExtraMsg || "");
+        meta.unionId = this._normalizeUnionId(cmd.UnionId, meta.playerId, meta.serverId);
+
+        // Replay recent persisted chat history so user immediately sees World / Guild / Private messages
+        try {
+          const hist = mp.loadChatHistory(this.conn);
+          const replay = [];
+          for (const m of (hist.world || []).slice(-15)) replay.push(m);
+          if (meta.unionId && Array.isArray(hist.guild?.[meta.unionId])) {
+            for (const m of hist.guild[meta.unionId].slice(-10)) replay.push(m);
+          }
+          if (meta.playerId && Array.isArray(hist.private?.[meta.playerId])) {
+            for (const m of hist.private[meta.playerId].slice(-10)) replay.push(m);
+          }
+          replay.sort((a, b) => Number(a.Time || 0) - Number(b.Time || 0));
+          for (const item of replay) {
+            safeSend(server, { Code: 0, CommandType: 3, Data: item });
+          }
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      if (cmdType === 4) {
+        // UpdatePlayerInfo
+        if (cmd.Name) meta.name = String(cmd.Name);
+        if (cmd.ExtraMsg !== undefined) meta.extraMsg = String(cmd.ExtraMsg || "");
+        if (cmd.Lv !== undefined) meta.lv = mp.safeInt(cmd.Lv, meta.lv);
+        if (cmd.Vip !== undefined) meta.vip = mp.safeInt(cmd.Vip, meta.vip);
+        meta.unionId = this._normalizeUnionId(cmd.UnionId, meta.playerId, meta.serverId);
+        return;
+      }
+
+      if (cmdType === 2) {
+        // Logout
+        this._chatClients.delete(server);
+        try { server.close(1000, "logout"); } catch {}
+        return;
+      }
+
+      if (cmdType === 3) {
+        // SendMessage
+        const channel = mp.safeInt(cmd.ChannelType, 1);
+        const text = String(cmd.Message || "").trim().slice(0, 500);
+        if (!text) return;
+        const toPlayerId = String(cmd.ToPlayerId || "");
+        if (channel === 3 && toPlayerId && toPlayerId === meta.playerId) {
+          safeSend(server, { Code: -1, CommandType: 3, Message: "CantSendMessageToSelf" });
+          return;
+        }
+        const unionId = meta.unionId || this._normalizeUnionId("", meta.playerId, meta.serverId);
+        if (channel === 2 && !unionId) {
+          safeSend(server, { Code: -1, CommandType: 3, Message: "UnionIdError" });
+          return;
+        }
+        const msgData = {
+          ChannelType: channel,
+          Message: text,
+          FromId: meta.playerId,
+          FromName: meta.name,
+          ToPlayerId: toPlayerId,
+          UnionId: unionId,
+          ServerId: meta.serverId,
+          ServerName: mp.getServerName(meta.serverId),
+          ExtraMsg: meta.extraMsg,
+          Time: Math.floor(Date.now() / 1000),
+        };
+        persistChat(msgData);
+        const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+
+        for (const [ws, targetMeta] of this._chatClients.entries()) {
+          if (channel === 1) {
+            safeSend(ws, envelope);
+          } else if (channel === 2) {
+            const targetUnion = targetMeta.unionId || this._normalizeUnionId("", targetMeta.playerId, targetMeta.serverId);
+            if (targetUnion && targetUnion === unionId) {
+              safeSend(ws, envelope);
+            }
+          } else if (channel === 3) {
+            if (targetMeta.playerId === meta.playerId || (toPlayerId && targetMeta.playerId === toPlayerId)) {
+              safeSend(ws, envelope);
+            }
+          }
+        }
+      }
+    });
+
+    server.addEventListener("close", () => {
+      this._chatClients.delete(server);
+    });
+    server.addEventListener("error", () => {
+      this._chatClients.delete(server);
+    });
+
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   _getTursoClient() {
@@ -289,6 +459,11 @@ export class InuYashaGameDO {
 
       const url = new URL(request.url);
       const pathLower = url.pathname.toLowerCase();
+
+      if (pathLower === "/api/chat" || pathLower === "/chat") {
+        return this._handleChatUpgrade(request);
+      }
+
       const bodyStr = request.method === "POST" ? await request.text() : "";
 
       const turso = this._getTursoClient();
@@ -347,7 +522,9 @@ export class InuYashaGameDO {
           has_token: Boolean(this.env?.TURSO_AUTH_TOKEN),
           token_len: String(this.env?.TURSO_AUTH_TOKEN || "").trim().length,
           turso_error: this._tursoError || undefined,
-          version: "r36",
+          chat_online: this._chatClients.size,
+          servers: mp.SERVERS.length,
+          version: "r37",
         });
       }
 
@@ -580,6 +757,8 @@ export default {
     const pathLower = url.pathname.toLowerCase();
     const isApi =
       pathLower === "/api/health" ||
+      pathLower === "/api/chat" ||
+      pathLower === "/chat" ||
       pathLower === "/api/rpc" ||
       pathLower === "/client.aspx" ||
       pathLower.endsWith("/client.aspx") ||

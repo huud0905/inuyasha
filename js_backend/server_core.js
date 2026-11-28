@@ -4,6 +4,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as bot_players_engine from "./bot_players_engine.js";
+import * as mp from "./multiplayer_store.js";
 import {
   saveGuideInfo,
   getPlayerFullInit,
@@ -407,10 +408,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
         );
       }
 
+      const req_server_id = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
       let p_row = queryOne(
         conn,
-        "SELECT * FROM players WHERE account_id = ? AND server_id = 1",
-        [acc_id]
+        "SELECT * FROM players WHERE account_id = ? AND server_id = ?",
+        [acc_id, req_server_id]
       );
       const now = nowTs();
 
@@ -419,17 +421,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runExec(
           conn,
           `INSERT INTO players (player_id, account_id, server_id, is_new_player, last_login_time)
-           VALUES (?, ?, 1, 1, ?)`,
-          [p_id, acc_id, now]
+           VALUES (?, ?, ?, 1, ?)`,
+          [p_id, acc_id, req_server_id, now]
         );
         p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [p_id]);
+      } else {
+        runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
       }
 
       const new_sess = uuid4();
       runExec(
         conn,
-        "INSERT INTO sessions VALUES (?, ?, 1, ?, ?, ?)",
-        [new_sess, acc_id, p_row.player_id, now, now + 86400 * 7]
+        "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+        [new_sess, acc_id, req_server_id, p_row.player_id, now, now + 86400 * 7]
       );
 
       temp_unlimited_config.ensure_player_unlimited(conn, p_row.player_id);
@@ -2025,9 +2029,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const pinfo = player_id ? (getPlayerFullInit(conn, player_id).PlayerInfo || {}) : {};
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse(pinfo);
-    } else if (["notice.getnoticelist", "enemy.getenemylist"].includes(key)) {
+    } else if (key === "notice.getnoticelist") {
+      const sid = player_id ? mp.getPlayerServerId(conn, player_id) : Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse([]);
+      rpcResponseObj = formatRpcResponse(mp.getServerNotices(conn, sid));
     } else {
       const p_name_row = player_id
         ? queryOne(conn, "SELECT player_name FROM players WHERE player_id = ?", [player_id])

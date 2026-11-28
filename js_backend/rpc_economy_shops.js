@@ -104,32 +104,43 @@ export function _round32g_fight_info(
             boss = false, mode = "default", stage_id = 1,
         } = enemy_model);
     }
+    if (typeof enemy_hp === "boolean") {
+        pvp = enemy_hp;
+        enemy_hp = 3000;
+    }
+    enemy_model = _round32g_int(enemy_model, 12010001);
+    enemy_hp = Math.max(1, _round32g_int(enemy_hp, 3000));
 
     const models = ctx?.HERO_MODELS ?? {};
     function fighter(modelId, hp, ap, defense, speed, slotId, level, isEnemy = false,
         step = 0, rebornStep = 0, prop = {}) {
+        const safeHp = Math.max(1, _round32g_int(hp, 3000));
+        const safeAp = Math.max(1, _round32g_int(ap, 200));
+        const safeDef = Math.max(0, _round32g_int(defense, 100));
+        const safeFsp = Math.max(1, _round32g_int(speed, 150));
+        const safeLv = Math.max(1, _round32g_int(level, 1));
         const model = models[modelId] ?? {};
-        const isBoss = boss && isEnemy;
+        const isBoss = Boolean(boss && isEnemy);
         const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
         return {
             ...stats,
             HIT: _round32g_int(prop.HIT, 10000),
             CRI: _round32g_int(prop.CRI, 500),
             CRId: _round32g_int(get(prop, "CRId", prop.CRID)),
-            HeroModelId: modelId,
+            HeroModelId: _round32g_int(modelId, 12010001),
             NpcName: isEnemy ? String(model.name || "") : "",
             NAId: integer(model.NAID || 1001129),
             RAId: integer(model.RAID || 1002129),
             LargePic: model.largePic || "hero_beikongzhidecunminnan",
             Quality: integer(model.quality || 6),
             RaceId: integer(model.raceID || 1),
-            Lv: level,
-            HP: hp,
-            MaxHP: hp,
-            TotalHp: hp,
-            AP: ap,
-            DEF: defense,
-            FSP: speed,
+            Lv: safeLv,
+            HP: safeHp,
+            MaxHP: safeHp,
+            TotalHp: safeHp,
+            AP: safeAp,
+            DEF: safeDef,
+            FSP: safeFsp,
             SlotId: slotId,
             RP: _round32g_int(prop.RP, 50),
             BuffList: [],

@@ -23,16 +23,24 @@ import {
   MOCK_GUILD,
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
+import * as mp from "./multiplayer_store.js";
 
 /**
  * Safe integer conversion.
  */
 function _safe_int(val, defaultVal = 0) {
-  try {
-    return parseInt(val, 10);
-  } catch (e) {
+  if (val === null || val === undefined || val === "" || typeof val === "object") {
     return defaultVal;
   }
+  if (typeof val === "boolean") {
+    return val ? 1 : 0;
+  }
+  const n = Number(val);
+  if (Number.isFinite(n)) {
+    return Math.trunc(n);
+  }
+  const parsed = parseInt(String(val), 10);
+  return Number.isFinite(parsed) ? parsed : defaultVal;
 }
 
 /**
@@ -482,9 +490,40 @@ function _guild_list_from_mock(applied_ids) {
   return guilds;
 }
 
+function _shared_guild_list(conn, serverId, appliedIds) {
+  const reg = mp.loadGuildRegistry(conn, serverId);
+  const appliedSet = new Set((appliedIds || []).map((x) => String(x)));
+  const list = Object.values(reg.guilds || {}).map((g, idx) => {
+    const gid = String(g.Id ?? g.GuildId ?? `guild-${idx + 1}`);
+    const members = Array.isArray(g.Members) ? g.Members : [];
+    const memberCount = Math.max(1, members.length || _safe_int(g.MemberCount, 1));
+    return {
+      ...g,
+      Id: gid,
+      GuildId: gid,
+      Name: String(g.Name || `Bang ${idx + 1}`),
+      GuildName: String(g.Name || `Bang ${idx + 1}`),
+      Lv: Math.max(1, _safe_int(g.Lv, 1)),
+      MemberCount: memberCount,
+      MaxMemberCount: _safe_int(g.MaxMemberCount, 30),
+      LeaderName: String(g.LeaderName || "Bang Chủ"),
+      Notice: String(g.Notice || "Chào mừng gia nhập bang hội!"),
+      Declaration: String(g.Declaration || "Đoàn kết là sức mạnh!"),
+      IsApply: appliedSet.has(gid) ? 1 : 0,
+      FAP: _safe_int(g.FAP, 100000),
+      Rank: idx + 1,
+    };
+  });
+  list.sort((a, b) => _safe_int(b.Lv, 1) - _safe_int(a.Lv, 1) || _safe_int(b.Fund, 0) - _safe_int(a.Fund, 0));
+  list.forEach((g, i) => { g.Rank = i + 1; });
+  return { reg, list };
+}
+
 export function _handle_guild(conn, player_id, key, data, ctx) {
   const state = load_feature_state(conn, player_id, "guild", _default_guild_state);
-  const guilds = _guild_list_from_mock(state.AppliedIds || []);
+  const sid = mp.getPlayerServerId(conn, player_id);
+  const { reg, list: guilds } = _shared_guild_list(conn, sid, state.AppliedIds || []);
+  const joinedGid = reg.memberToGuild[String(player_id)] || state.JoinedGuildId || null;
 
   if (key === "guild.getapplyguildinfo" || key === "guild.getapplyguildinfofornotfull") {
     let filtered = guilds;
@@ -499,7 +538,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
       ApplyGuildListInfo: [],
       TotalPage: 1,
       GuildInfo: filtered,
-      IsHaveGuild: state.JoinedGuildId ? 1 : 0,
+      IsHaveGuild: joinedGid ? 1 : 0,
     });
   }
 
@@ -508,7 +547,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
     let matched = guilds;
     if (query_name) {
       matched = guilds.filter(g =>
-        query_name.includes(String(g.Name ?? g.GuildName ?? "").toLowerCase())
+        String(g.Name ?? g.GuildName ?? "").toLowerCase().includes(query_name)
       );
     }
     return ok({
@@ -516,7 +555,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
       ApplyGuildListInfo: [],
       TotalPage: 1,
       GuildInfo: matched,
-      IsHaveGuild: state.JoinedGuildId ? 1 : 0,
+      IsHaveGuild: joinedGid ? 1 : 0,
     });
   }
 
@@ -526,29 +565,70 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
 
   if (key === "guild.guildapply") {
     let guild_id = _arg(data, 0);
-    if (guild_id === undefined && guilds.length > 0) {
+    if ((guild_id === undefined || guild_id === null || guild_id === "") && guilds.length > 0) {
       guild_id = guilds[0].Id;
     }
+    const gidStr = String(guild_id || "");
+    const targetGuild = reg.guilds[gidStr] || Object.values(reg.guilds)[0];
     const applied = state.AppliedIds || (state.AppliedIds = []);
-    if (guild_id !== undefined && !applied.some(x => String(x) === String(guild_id))) {
-      applied.push(guild_id);
+    if (gidStr && !applied.some(x => String(x) === gidStr)) {
+      applied.push(gidStr);
     }
-    if (state.JoinedGuildId === null && guild_id !== undefined) {
-      state.JoinedGuildId = guild_id;
+    if (targetGuild) {
+      const pCard = mp.toSocialPlayerCard(conn, player_id) || {
+        PlayerId: String(player_id),
+        Name: `Player_${player_id}`,
+        Lv: 1,
+        FAP: 1000,
+        HeadImageId: 12010004,
+      };
+      if (!Array.isArray(targetGuild.Members)) targetGuild.Members = [];
+      if (!Array.isArray(targetGuild.ApplyList)) targetGuild.ApplyList = [];
+      if (_safe_int(targetGuild.IsAutoApply ?? targetGuild.AutoApply, 1) === 1) {
+        if (!targetGuild.Members.some((m) => String(m.PlayerId) === String(player_id))) {
+          targetGuild.Members.push({
+            PlayerId: String(player_id),
+            Name: pCard.Name,
+            Lv: pCard.Lv,
+            FAP: pCard.FAP,
+            HeadImageId: pCard.HeadImageId,
+            Post: 4,
+            Contribution: 0,
+            JoinTime: nowTs(),
+          });
+        }
+        targetGuild.MemberCount = Math.max(1, targetGuild.Members.length);
+        reg.memberToGuild[String(player_id)] = String(targetGuild.Id);
+        state.JoinedGuildId = String(targetGuild.Id);
+      } else if (!targetGuild.ApplyList.some((a) => String(a.PlayerId) === String(player_id))) {
+        targetGuild.ApplyList.unshift({
+          Id: String(player_id),
+          PlayerId: String(player_id),
+          Name: pCard.Name,
+          Lv: pCard.Lv,
+          FAP: pCard.FAP,
+          HeadImageId: pCard.HeadImageId,
+          ApplyTime: nowTs(),
+        });
+      }
+      mp.saveGuildRegistry(conn, sid, reg);
     }
     save_feature_state(conn, player_id, "guild", state);
-    return ok({ GuildId: guild_id, IsApply: 1, AppliedIds: JSON.parse(JSON.stringify(applied)) });
+    return ok({ GuildId: targetGuild ? targetGuild.Id : guild_id, IsApply: 1, AppliedIds: JSON.parse(JSON.stringify(applied)) });
   }
 
   if (key === "guild.getguildinfo") {
-    const primary = guilds[0] || {};
-    const members = primary.Members || primary.GuildMemberInfo || [];
+    const primary = (joinedGid && reg.guilds[String(joinedGid)]) || guilds[0] || {};
+    const members = (Array.isArray(primary.Members) ? primary.Members : []).map((m) => {
+      const live = mp.toSocialPlayerCard(conn, m.PlayerId);
+      return live ? { ...m, Name: live.Name, Lv: live.Lv, FAP: live.FAP, HeadImageId: live.HeadImageId, IsOnline: live.IsOnline } : m;
+    });
     return ok({
-      GuildInfo: primary,
+      GuildInfo: { ...primary, MemberCount: Math.max(1, members.length || _safe_int(primary.MemberCount, 1)) },
       GuildMemberInfo: members,
       MemberList: members,
       GuildId: primary.Id ?? primary.GuildId ?? 1,
-      IsHaveGuild: state.JoinedGuildId ? 1 : 0,
+      IsHaveGuild: joinedGid ? 1 : 0,
     });
   }
 
@@ -673,32 +753,73 @@ function _find_social_person(state, target_id) {
 
 export function _handle_friend_social(conn, player_id, key, data, ctx) {
   const state = load_feature_state(conn, player_id, "social", _default_social_state);
+  const inbox = mp.loadFriendInbox(conn, player_id);
   const friends = state.friends || (state.friends = []);
   const recommends = state.recommends || (state.recommends = []);
   const messages = state.messages || (state.messages = []);
   const sta_messages = state.sta_messages || (state.sta_messages = []);
-  const enemies = state.enemies || (state.enemies = []);
+
+  // Merge real bidirectional friends from shared inbox
+  const mergedFriendsMap = new Map();
+  for (const realFid of inbox.friendIds) {
+    const card = mp.toSocialPlayerCard(conn, realFid);
+    if (card) {
+      const localMatch = friends.find((f) => String(f.PlayerId) === String(realFid));
+      if (localMatch) {
+        card.IsSendSTA = _safe_int(localMatch.IsSendSTA, 0);
+        card.IsGetSTA = _safe_int(localMatch.IsGetSTA, 0);
+        card.IsReceiveSTA = _safe_int(localMatch.IsReceiveSTA, 0);
+        card.CanSendSTA = card.IsSendSTA ? 0 : 1;
+        card.CanGetSTA = card.IsGetSTA ? 0 : 1;
+      }
+      mergedFriendsMap.set(String(realFid), card);
+    }
+  }
+  for (const f of friends) {
+    const pid = String(f.PlayerId);
+    if (!mergedFriendsMap.has(pid)) mergedFriendsMap.set(pid, JSON.parse(JSON.stringify(f)));
+  }
+  const mergedFriends = Array.from(mergedFriendsMap.values());
+
+  // Merge real incoming friend applies + real messages + real STA gifts
+  const mergedMessages = [
+    ...inbox.applies.map((a) => ({ ...a })),
+    ...inbox.messages.map((m) => ({ ...m })),
+    ...messages.map((m) => ({ ...m })),
+  ];
+  const mergedSta = [
+    ...inbox.staGifts.map((s) => ({ ...s })),
+    ...sta_messages.map((s) => ({ ...s })),
+  ];
 
   // --- Friend list & discovery ---
   if (key === "friend.getfriendlist" || key === "friend.getallfriendinfo" || key === "friend.getfriendinfo") {
-    return ok(JSON.parse(JSON.stringify(friends)));
+    return ok(mergedFriends);
   }
 
   if (key === "friend.getrecommendfriends" || key === "friend.getrecommendfriendlist" || key === "friend.recommendfriends") {
-    const friend_ids = new Set(friends.map(f => String(f.PlayerId)));
-    let recs = recommends.filter(r => !friend_ids.has(String(r.PlayerId))).map(r => JSON.parse(JSON.stringify(r)));
-    if (recs.length === 0) {
-      recs = _normalize_fixtures()
-        .filter(f => !friend_ids.has(String(f.PlayerId)))
-        .map(_fixture_to_social_player);
+    const friend_ids = new Set(mergedFriends.map(f => String(f.PlayerId)));
+    friend_ids.add(String(player_id));
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const realCandidates = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: player_id, limit: 15 })
+      .filter((p) => !friend_ids.has(String(p.PlayerId)));
+    const seen = new Set(realCandidates.map((p) => String(p.PlayerId)));
+    const recs = [...realCandidates];
+    for (const r of [...recommends, ..._normalize_fixtures().map(_fixture_to_social_player)]) {
+      const pid = String(r.PlayerId);
+      if (friend_ids.has(pid) || seen.has(pid)) continue;
+      seen.add(pid);
+      recs.push(JSON.parse(JSON.stringify(r)));
     }
-    return ok(recs);
+    return ok(recs.slice(0, 15));
   }
 
   if (key === "friend.searchfriend" || key === "friend.findfriend") {
     const keyword = String(_arg(data, 0, "") || "").trim().toLowerCase();
+    const realAll = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 50 });
     const pool = [
-      ...friends,
+      ...realAll,
+      ...mergedFriends,
       ...recommends,
       ..._normalize_fixtures().map(_fixture_to_social_player),
     ];
@@ -718,13 +839,14 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   if (key === "friend.deletefriend" || key === "friend.removefriend") {
     const target_id = String(_arg(data, 0, ""));
     state.friends = friends.filter(f => String(f.PlayerId) !== target_id);
+    mp.unlinkFriendsBidirectional(conn, player_id, target_id);
     save_feature_state(conn, player_id, "social", state);
     return ok({ PlayerId: target_id });
   }
 
   // --- Friend apply & response ---
   if (key === "friend.getfriendapplylist" || key === "friend.getapplylist") {
-    const applies = messages.filter(m => _safe_int(m.Type) === 1).map(m => JSON.parse(JSON.stringify(m)));
+    const applies = mergedMessages.filter(m => _safe_int(m.Type) === 1);
     return ok(applies);
   }
 
@@ -738,9 +860,13 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     state.messages = messages.filter(m =>
       !(_safe_int(m.Type) === 1 && String(m.SendPlayerId) === target_id)
     );
+    inbox.applies = inbox.applies.filter(m => String(m.SendPlayerId) !== target_id);
+    mp.saveFriendInbox(conn, player_id, inbox);
+
     if (is_agree && target_id) {
+      mp.linkFriendsBidirectional(conn, player_id, target_id);
       if (!friends.some(f => String(f.PlayerId) === target_id)) {
-        const person = _find_social_person(state, target_id) || {
+        const person = mp.toSocialPlayerCard(conn, target_id) || _find_social_person(state, target_id) || {
           PlayerId: target_id,
           Name: `Player_${target_id}`,
           Lv: 30,
@@ -772,6 +898,9 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     if (target_id && !applied.includes(target_id)) {
       applied.push(target_id);
     }
+    if (target_id) {
+      mp.deliverFriendApply(conn, player_id, target_id, msg_text);
+    }
     if (msg_text) {
       const sent = state.sent_messages || (state.sent_messages = []);
       sent.push({ ToPlayerId: target_id, Content: msg_text, SendTime: nowTs() });
@@ -790,6 +919,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         break;
       }
     }
+    if (target_id) mp.deliverFriendSta(conn, player_id, target_id, 5);
     save_feature_state(conn, player_id, "social", state);
     return ok({ PlayerId: target_id, IsSendSTA: 1 });
   }
@@ -807,6 +937,15 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         }
       }
     }
+    for (const m of inbox.staGifts) {
+      if (!target_id || String(m.PlayerId) === target_id || String(m.Id) === target_id) {
+        if (_safe_int(m.IsGet) === 0) {
+          m.IsGet = 1;
+          gained += _safe_int(m.STA, 5);
+        }
+      }
+    }
+    mp.saveFriendInbox(conn, player_id, inbox);
     for (const m of sta_messages) {
       if (!target_id || String(m.PlayerId) === target_id || String(m.Id) === target_id) {
         if (_safe_int(m.IsGet) === 0) {
@@ -821,12 +960,17 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
 
   if (key === "friend.onekeysendsta" || key === "friend.onekeygivesta" ||
       key === "friend.batchsendfriendsta" || key === "friendmessage.batchsendfriendsta") {
+    for (const f of mergedFriends) {
+      f.IsSendSTA = 1;
+      f.CanSendSTA = 0;
+      mp.deliverFriendSta(conn, player_id, f.PlayerId, 5);
+    }
     for (const f of friends) {
       f.IsSendSTA = 1;
       f.CanSendSTA = 0;
     }
     save_feature_state(conn, player_id, "social", state);
-    return ok(JSON.parse(JSON.stringify(friends)));
+    return ok(mergedFriends);
   }
 
   if (key === "friend.onekeyreceivesta" || key === "friend.onekeygetsta") {
@@ -839,16 +983,24 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         total_sta += 2;
       }
     }
-    for (const m of sta_messages) {
-      m.IsGet = 1;
+    for (const m of inbox.staGifts) {
+      if (_safe_int(m.IsGet) === 0) {
+        m.IsGet = 1;
+        total_sta += _safe_int(m.STA, 5);
+      }
     }
+    mp.saveFriendInbox(conn, player_id, inbox);
+    for (const m of sta_messages) m.IsGet = 1;
     save_feature_state(conn, player_id, "social", state);
-    return ok({ GetSTA: total_sta, FriendList: JSON.parse(JSON.stringify(friends)) });
+    return ok({ GetSTA: total_sta, FriendList: mergedFriends });
   }
 
   if (key === "friend.onekeysendandgetsta" || key === "friend.sendandgetsta" ||
       key === "friend.batchreceiveandsendsta" || key === "friendmessage.batchreceiveandsendsta") {
     let total_sta = 0;
+    for (const f of mergedFriends) {
+      mp.deliverFriendSta(conn, player_id, f.PlayerId, 5);
+    }
     for (const f of friends) {
       f.IsSendSTA = 1;
       f.CanSendSTA = 0;
@@ -859,11 +1011,16 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         total_sta += 2;
       }
     }
-    for (const m of sta_messages) {
-      m.IsGet = 1;
+    for (const m of inbox.staGifts) {
+      if (_safe_int(m.IsGet) === 0) {
+        m.IsGet = 1;
+        total_sta += _safe_int(m.STA, 5);
+      }
     }
+    mp.saveFriendInbox(conn, player_id, inbox);
+    for (const m of sta_messages) m.IsGet = 1;
     save_feature_state(conn, player_id, "social", state);
-    return ok({ GetSTA: total_sta, FriendList: JSON.parse(JSON.stringify(friends)) });
+    return ok({ GetSTA: total_sta, FriendList: mergedFriends });
   }
 
   // --- Friend messages ---
@@ -871,7 +1028,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     const page = Math.max(0, _safe_int(_arg(data, 0), 0));
     const page_size = Math.max(1, _safe_int(_arg(data, 1), 10));
     const start = page * page_size;
-    return ok(JSON.parse(JSON.stringify(messages.slice(start, start + page_size))));
+    return ok(mergedMessages.slice(start, start + page_size));
   }
 
   if (key === "friendmessage.sendfriendmessage") {
@@ -879,24 +1036,28 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     const text = String(_arg(data, 1, "") || "");
     const sent = state.sent_messages || (state.sent_messages = []);
     sent.push({ ToPlayerId: target_id, Content: text, SendTime: nowTs() });
+    if (target_id) mp.deliverFriendMessage(conn, player_id, target_id, text);
     save_feature_state(conn, player_id, "social", state);
     return ok({ PlayerId: target_id });
   }
 
   if (key === "friendmessage.getfriendstamessages") {
     return ok({
-      STAData: JSON.parse(JSON.stringify(sta_messages)),
-      STADrawLeftCount: sta_messages.length,
+      STAData: mergedSta,
+      STADrawLeftCount: mergedSta.filter((m) => _safe_int(m.IsGet, 0) === 0).length,
     });
   }
 
   if (key === "friendmessage.getstamessage" || key === "friendmessage.getfriendstamessage") {
-    return ok(JSON.parse(JSON.stringify(sta_messages)));
+    return ok(mergedSta);
   }
 
   if (key === "friendmessage.deletemessage" || key === "friendmessage.deletefriendmessage") {
     const msg_id = _safe_int(_arg(data, 0), -1);
     state.messages = messages.filter(m => _safe_int(m.Id) !== msg_id);
+    inbox.messages = inbox.messages.filter(m => _safe_int(m.Id) !== msg_id);
+    inbox.applies = inbox.applies.filter(m => _safe_int(m.Id) !== msg_id);
+    mp.saveFriendInbox(conn, player_id, inbox);
     save_feature_state(conn, player_id, "social", state);
     return ok({ Id: msg_id });
   }
@@ -904,63 +1065,53 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   if (key === "friendmessage.onekeyagree" || key === "friendmessage.onekeyrefuse" ||
       key === "friend.batchfriendapply" || key === "friendmessage.batchfriendapply") {
     const agree = key !== "friendmessage.onekeyrefuse";
-    const remaining = [];
-    for (const m of messages) {
-      if (_safe_int(m.Type) === 1) {
-        if (agree) {
-          const tid = String(m.SendPlayerId);
-          if (!friends.some(f => String(f.PlayerId) === tid)) {
-            friends.push(_find_social_person(state, tid) || {
-              PlayerId: tid,
-              Name: m.SendPlayerName || `Player_${tid}`,
-              Lv: _safe_int(m.SendPlayerLv, 30),
-              FAP: _safe_int(m.SendPlayerFAP, 30000),
-              HeadImageId: _safe_int(m.HeadImageId, 12010001),
-              FashionModelId: _safe_int(m.FashionModelId, 0),
-              IsOnline: 1,
-              IsSendSTA: 0,
-              IsGetSTA: 0,
-              IsReceiveSTA: 0,
-              CanSendSTA: 1,
-              CanGetSTA: 1,
-            });
-          }
+    const allApplies = [
+      ...inbox.applies,
+      ...messages.filter((m) => _safe_int(m.Type) === 1),
+    ];
+    for (const m of allApplies) {
+      if (agree) {
+        const tid = String(m.SendPlayerId);
+        mp.linkFriendsBidirectional(conn, player_id, tid);
+        if (!friends.some(f => String(f.PlayerId) === tid)) {
+          friends.push(mp.toSocialPlayerCard(conn, tid) || _find_social_person(state, tid) || {
+            PlayerId: tid,
+            Name: m.SendPlayerName || `Player_${tid}`,
+            Lv: _safe_int(m.SendPlayerLv, 30),
+            FAP: _safe_int(m.SendPlayerFAP, 30000),
+            HeadImageId: _safe_int(m.HeadImageId, 12010001),
+            FashionModelId: _safe_int(m.FashionModelId, 0),
+            IsOnline: 1,
+            IsSendSTA: 0,
+            IsGetSTA: 0,
+            IsReceiveSTA: 0,
+            CanSendSTA: 1,
+            CanGetSTA: 1,
+          });
         }
-      } else {
-        remaining.push(m);
       }
     }
-    state.messages = remaining;
+    inbox.applies = [];
+    mp.saveFriendInbox(conn, player_id, inbox);
+    state.messages = messages.filter((m) => _safe_int(m.Type) !== 1);
     save_feature_state(conn, player_id, "social", state);
     return ok({ IsAgree: agree ? 1 : 0 });
   }
 
-  // --- Enemy list ---
+  // --- Shared Enemy list (populated by real PvP / Cross-Server / GDDH attacks) ---
   if (key === "enemy.getenemylist" || key === "enemy.getenemyinfo") {
-    return ok(JSON.parse(JSON.stringify(enemies)));
+    return ok(mp.loadPlayerEnemies(conn, player_id));
   }
 
   if (key === "enemy.deleteenemy") {
     const target_id = String(_arg(data, 0, ""));
-    state.enemies = enemies.filter(e => String(e.PlayerId) !== target_id);
-    save_feature_state(conn, player_id, "social", state);
+    mp.deleteEnemy(conn, player_id, target_id);
     return ok({ PlayerId: target_id });
   }
 
   if (key === "enemy.addenemy") {
     const target_id = String(_arg(data, 0, ""));
-    if (target_id && !enemies.some(e => String(e.PlayerId) === target_id)) {
-      const person = _find_social_person(state, target_id) || {
-        PlayerId: target_id,
-        Name: `Enemy_${target_id}`,
-        Lv: 40,
-        FAP: 50000,
-        HeadImageId: 12010001,
-        FashionModelId: 0,
-      };
-      enemies.push(person);
-      save_feature_state(conn, player_id, "social", state);
-    }
+    if (target_id) mp.addManualEnemy(conn, player_id, target_id);
     return ok({ PlayerId: target_id });
   }
 
@@ -1009,10 +1160,24 @@ function _round32g_gddh_default(now) {
 }
 
 function _round32g_gddh_rows(conn, player_id, state, ctx) {
+  // Cross-server GDDH: pull REAL players across ALL servers (S1 + S2) first, then pad with bots
+  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 15 });
   const fixtures = _normalize_fixtures();
-  const targets = fixtures
-    .filter(row => String(row.PlayerId) !== String(player_id))
-    .slice(0, 3);
+  const seen = new Set([String(player_id)]);
+  const pool = [];
+  for (const p of realPeers) {
+    const pid = String(p.PlayerId);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    pool.push(p);
+  }
+  for (const fx of fixtures) {
+    const pid = String(fx.PlayerId);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    pool.push(fx);
+  }
+  const targets = pool.slice(0, 6);
   while (targets.length < 3) {
     const rank = targets.length + 1;
     targets.push(_round32g_rank_strings({
@@ -1029,11 +1194,13 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
     const row = targets[rank];
     row.Rank = rank + 1;
     row.GroupId = state.GroupId;
-    row.Integral = 200 - (rank + 1) * 10;
+    row.Integral = Math.max(100, 300 - (rank + 1) * 15);
     row.HeadImageId = _safe_int(row.HeadImageId, 12010001);
     row.FashionModelId = _safe_int(row.FashionModelId, 0);
     row.Lv = _safe_int(row.Lv, 35);
     row.FAP = _safe_int(row.FAP, 10000);
+    row.ServerName = row.ServerName || mp.getServerName(row.ServerId ?? 1);
+    row.Zone = row.Zone || row.ServerName;
   }
   const own = _build_self_rank_row(conn, player_id, state.Rank, ctx);
   own.GroupId = state.GroupId;
@@ -1048,12 +1215,13 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
     }
     groups[labels[group - 1]] = rows.sort((a, b) => a.Rank - b.Rank);
   }
+  const { guild: myGuild } = mp.getPlayerGuild(conn, player_id);
   groups.GuildInfo = [{
     IsSelfGuild: 1,
     Rank: 1,
-    GuildName: "Khuyển Dạ Xoa",
+    GuildName: myGuild ? myGuild.Name : "Khuyển Dạ Xoa",
     Integral: 500,
-    LV: 3,
+    LV: myGuild ? myGuild.Lv : 3,
   }];
   return [targets, groups];
 }
@@ -1177,7 +1345,16 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     save_feature_state(conn, player_id, "gddh", state);
     const [, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx);
     const label = ["One", "Two", "Three", "Four"][state.GroupId - 1];
-    const fight = rpc_economy_shops._round32g_fight_info(conn, player_id, ctx, target.HeadImageId, true);
+    const fight = mp.buildRealOpponentFightInfo(
+      conn,
+      player_id,
+      target_id,
+      ctx,
+      _safe_int(target.HeadImageId, 12011005),
+      _safe_int(target.FAP, 30000),
+      "gddh"
+    );
+    mp.recordEnemyAttack(conn, player_id, target_id, "gddh");
     return ok({
       FightInfo: { ...fight, IsWin: 1 },
       IsWinFight: 1,
