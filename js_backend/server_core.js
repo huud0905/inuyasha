@@ -611,21 +611,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
         },
         ChapterList: ch_list,
       });
-    } else if (["battle.getnodelist", "nightmare.getnodelist"].includes(key)) {
-      let valid_nodes = null;
-      let chapter_first_node = {};
-      if (key === "battle.getnodelist") {
-        repairPlayerBattleProgress(conn, player_id);
-        const [gValidNodes, , gChapterFirstNode] = loadBattleNodeGraph();
-        valid_nodes = gValidNodes;
-        chapter_first_node = gChapterFirstNode;
-      }
+    } else if (key === "battle.getnodelist") {
+      repairPlayerBattleProgress(conn, player_id);
+      const [valid_nodes, , chapter_first_node] = loadBattleNodeGraph();
       const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
-      const mode_filter = key === "battle.getnodelist" ? " AND mode = 'battle'" : "";
 
       const rows = queryAll(
         conn,
-        `SELECT * FROM player_battle_nodes WHERE player_id = ? AND chapter_id = ?${mode_filter} ORDER BY node_id ASC`,
+        `SELECT * FROM player_battle_nodes WHERE player_id = ? AND chapter_id = ? AND mode = 'battle' ORDER BY node_id ASC`,
         [player_id, ch_id]
       );
 

@@ -523,12 +523,14 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
 
     node.Flag = 2;
     node.FightCount += 1;
-    const maxStar = Math.max(1, _round32g_int(models.get(nodeId)?.starCount, 3));
-    const requestedStar = _round32g_int(_round32g_arg(data, 2));
+    const chapterMaxStars = _round32g_int(model?.starCount, chapterNodes.length * 6);
+    const defaultNodeMax = Math.max(6, Math.round(chapterMaxStars / Math.max(1, chapterNodes.length)));
+    const maxStar = Math.max(1, _round32g_int(models.get(nodeId)?.starCount, defaultNodeMax));
+    const requestedStar = _round32g_int(_round32g_arg(data, 2), maxStar);
     const previousStar = _round32g_int(node.StarCount);
-    const earned = Math.min(maxStar, previousStar + 1, requestedStar > 0 ? requestedStar : maxStar);
+    const earned = Math.min(maxStar, Math.max(1, requestedStar > 0 ? requestedStar : maxStar));
     node.StarCount = Math.max(previousStar, earned);
-    chapter.StarCount = chapterNodes.reduce((sum, id) => sum + (nodes[id]?.StarCount ?? 0), 0);
+    chapter.StarCount = chapterNodes.reduce((sum, id) => sum + _round32g_int(nodes[id]?.StarCount, 0), 0);
     chapter.IfPass = chapterNodes.every((id) => nodes[id]?.Flag === 2);
 
     // NightmareDataCache treats any present BossId, including zero, as a boss.
