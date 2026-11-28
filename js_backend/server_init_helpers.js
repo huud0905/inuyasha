@@ -914,7 +914,15 @@ export function getPlayerFullInit(conn, playerId) {
       { SubModuleId: 1300, OrderNum: 4, IfOpen: 1 },
       { SubModuleId: 1400, OrderNum: 5, IfOpen: 1 },
       { SubModuleId: 2702, OrderNum: 6, IfOpen: 1 },
-      { SubModuleId: 6400, OrderNum: 7, IfOpen: 0 },
+      { SubModuleId: 2717, OrderNum: 7, IfOpen: 1 },  // DailyShareFaceBook (VN)
+      { SubModuleId: 7400, OrderNum: 8, IfOpen: 1 },  // Pet (Sủng Vật - VN)
+      { SubModuleId: 7500, OrderNum: 9, IfOpen: 1 },  // PetOut (Khiêu chiến Sủng Vật - VN)
+      { SubModuleId: 2714, OrderNum: 10, IfOpen: 0 }, // DailyShareWX (China-only WeChat)
+      { SubModuleId: 2715, OrderNum: 11, IfOpen: 0 }, // DailyShareWB (China-only Weibo)
+      { SubModuleId: 4100, OrderNum: 12, IfOpen: 0 }, // Barrage (disabled in VN APK)
+      { SubModuleId: 5900, OrderNum: 13, IfOpen: 0 }, // NewYearsInterFace (CN New Year)
+      { SubModuleId: 6400, OrderNum: 14, IfOpen: 0 }, // CommonHoliday
+      { SubModuleId: 9600, OrderNum: 15, IfOpen: 0 }, // CartoonSwitch (disabled in VN APK)
     ],
     TaskInfo: [],
     RedDotInfo: computeRedDotInfo(conn, playerId),
