@@ -443,7 +443,14 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
   if (key === "pvp.getpvptopranklist") {
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
-    return ok({ RankList: arena_view.RankList });
+    const topRankList = [1, 2, 3, 4, 5].map((step) => ({
+      Step: step,
+      RankList: arena_view.RankList,
+    }));
+    return ok({
+      RankList: arena_view.RankList,
+      TopRankList: topRankList,
+    });
   }
 
   if (key === "pvpshop.pvpshopbuy") {

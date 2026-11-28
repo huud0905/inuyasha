@@ -4489,8 +4489,16 @@ do
         rawset(self, "_sliderProgressNode", bar)
         NodeMethods.addChild(self, bar, 2)
       end
-      if w > 0 and h > 0 then
-        bar:setPosition(w * 0.5, h * 0.5)
+      if bar._texture ~= progTex then
+        bar:loadTexture(progTex)
+      end
+      local pw, ph = image_size(progTex)
+      local bw = (w > 0) and w or (pw or 0)
+      local bh = (h > 0) and h or (ph or 0)
+      if bw > 0 and bh > 0 then
+        bar:setContentSize(bw, bh)
+        bar:setAnchorPoint(0.5, 0.5)
+        bar:setPosition(bw * 0.5, bh * 0.5)
       end
       bar:setPercent(pct)
     end
@@ -5275,9 +5283,23 @@ do
   rawset(ccui, "ListView", ListViewClass)
 end
 
+do
+  local SpriteBatchNodeClass = make_ext_class("cc.SpriteBatchNode", {
+    _init = function(self, first, second)
+      local arg = (first == rawget(cc, "SpriteBatchNode")) and second or first
+      local tex = extract_tex(arg)
+      if tex and tex ~= "" then
+        rawset(self, "_batchTexture", tex)
+      end
+    end,
+  })
+  SpriteBatchNodeClass.createWithTexture = SpriteBatchNodeClass.create
+  rawset(cc, "SpriteBatchNode", SpriteBatchNodeClass)
+end
+
 local class_list = {
   cc and cc.Node, cc and cc.Scene, cc and cc.Layer, cc and cc.LayerColor, cc and cc.LayerGradient,
-  cc and cc.Sprite, cc and cc.Scale9Sprite, cc and cc.Label, cc and cc.LabelTTF, cc and cc.LabelBMFont,
+  cc and cc.Sprite, cc and cc.SpriteBatchNode, cc and cc.Scale9Sprite, cc and cc.Label, cc and cc.LabelTTF, cc and cc.LabelBMFont,
   cc and cc.Menu, cc and cc.MenuItem, cc and cc.MenuItemImage, cc and cc.MenuItemLabel, cc and cc.MenuItemSprite,
   cc and cc.DrawNode, cc and cc.ClippingNode, cc and cc.ParallaxNode, cc and cc.ProgressTimer,
   cc and cc.ParticleSystem, cc and cc.ParticleSystemQuad,
@@ -5341,7 +5363,7 @@ local function wrap_class(cls)
           register_node(inst)
           local cn = rawget(inst, "_className") or rawget(cls, "_className") or ""
           if string.find(cn, "Sprite") or string.find(cn, "Button") or string.find(cn, "ImageView")
-            or string.find(cn, "Scale9") or string.find(cn, "MenuItem") then
+            or string.find(cn, "Scale9") or string.find(cn, "MenuItem") or string.find(cn, "LoadingBar") then
             local tex = rawget(inst, "_texture")
             if tex and (inst._w or 0) == 0 and (inst._h or 0) == 0 then
               local w, h = image_size(tex)

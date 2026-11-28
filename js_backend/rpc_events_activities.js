@@ -36,6 +36,7 @@ const _HANDLED = new Set([
   "timedinfo.getchargedaysinfo", "timedinfo.drawchargedaysreward",
   "timedinfo.getchargesingleinfo", "timedinfo.drawsinglechargereward",
   "timedinfo.getchargetotalinfo", "timedinfo.drawchargetotalreward",
+  "timedinfo.getusetotalinfo", "timedinfo.drawusetotalreward",
   "timedinfo.getacumulatedaysrewardinfo", "timedinfo.drawacumulatedaysreward",
   "timedluckdrawinfo.getinfo", "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
   "timedmoneytree.shaketree", "timedmoneytree.drawreward",
@@ -513,29 +514,55 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("successtargetinfo.")) {
     const feature = "success_target";
     let state = _state(conn, player_id, feature, {
-      Tasks: _success_tasks(), TotalClaimed: false, Tokens: 0,
+      Tasks: _success_tasks(), TotalClaimed: false, Tokens: 0, ClaimedMap: {},
     });
     let tasks = state.Tasks;
-    if (!Array.isArray(tasks)) tasks = [];
+    if (!Array.isArray(tasks) || tasks.length < 10) {
+      tasks = _success_tasks();
+      state.Tasks = tasks;
+    }
+    if (!state.ClaimedMap || typeof state.ClaimedMap !== "object") {
+      state.ClaimedMap = {};
+    }
+    const pLv = _player_level(conn, player_id);
     if (key.endsWith(".getinfo")) {
-      const doneCount = tasks.filter((t) => _int(t.Status, 0) >= 1).length;
-      const targetList = tasks.map((t, idx) => ({
-        ...t,
-        TargetId: _int(t.TargetId ?? t.Id, idx + 1),
-      }));
+      const targetList = tasks.map((t, idx) => {
+        const tid = _int(t.TargetId ?? t.Id, idx + 1);
+        const claimedSeqs = Array.isArray(state.ClaimedMap[String(tid)])
+          ? state.ClaimedMap[String(tid)].map((n) => _int(n, 0)).filter((n) => n > 0)
+          : [];
+        let reachedNum = _int(t.Num, 0);
+        if (tid === 2) reachedNum = Math.max(reachedNum, pLv);
+        else if (tid === 3) reachedNum = Math.max(reachedNum, 1);
+        else if (tid === 1) reachedNum = Math.max(reachedNum, 1);
+        const baseSeq = _int(t.Sequence, reachedNum > 0 ? 1 : 0);
+        const seq = Math.max(baseSeq, claimedSeqs.length > 0 ? Math.max(...claimedSeqs) : 0);
+        return {
+          ...t,
+          TargetId: tid,
+          Sequence: seq,
+          ReachedNum: reachedNum,
+          DrawNums: claimedSeqs.join(","),
+          SequenceInfo: (t.SequenceInfo && typeof t.SequenceInfo === "object") ? t.SequenceInfo : {},
+        };
+      });
+      const doneCount = targetList.filter((t) => _int(t.Sequence, 0) > 0).length;
       return ok({
         SuccessTargetInfo: targetList,
         TargetList: targetList,
         TotalTargetCount: Math.max(1, targetList.length),
         FinishTargetCount: doneCount,
+        IfDraw: 1,
         Day: 1,
         DrawDay: [],
+        EndDate: nowTs() + 86400 * 7,
         EndTime: nowTs() + 86400 * 7,
         IsDrawTotal: state.TotalClaimed ? 1 : 0,
       });
     }
     if (key.endsWith(".getexchangeinfo")) {
       return ok({
+        ActivityList: { "1": [] },
         ExchangeInfo: [
           { Id: 1, NeedNum: 5, Num: state.Tokens ?? 0, GoodsModelId: 16050001 },
         ],
@@ -558,19 +585,28 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const resources = [_reward_entry(1501, count, 16050001)];
       return _claim_res(feature, state, resources);
     }
-    const task_id = _int(item.Id ?? _arg(args, 0, 1), 1);
-    const task = tasks.find((row) => _int(row.Id) === task_id) ?? null;
-    if (!task || _int(task.Status) !== 1) {
+    const target_id = _int(item.TargetId ?? item.Id ?? _arg(args, 0, 1), 1);
+    const seq_id = _int(item.Sequence ?? _arg(args, 1, 1), 1);
+    const claimedList = Array.isArray(state.ClaimedMap[String(target_id)])
+      ? state.ClaimedMap[String(target_id)]
+      : [];
+    if (claimedList.includes(seq_id)) {
       return err(_UNAVAILABLE);
     }
-    task.Status = 2;
-    const resources = task.ResourceList ?? (
-      apk_full_parity_engine.resolve_success_target_reward(task_id, 1) ?? _defaults()
+    claimedList.push(seq_id);
+    state.ClaimedMap[String(target_id)] = claimedList;
+    const task = tasks.find((row) => _int(row.TargetId ?? row.Id) === target_id) ?? null;
+    if (task) task.Status = 2;
+    const resources = (
+      apk_full_parity_engine.resolve_success_target_reward(target_id, seq_id) ??
+      task?.ResourceList ??
+      _defaults()
     );
     state.Tokens = _int(state.Tokens) + 1;
-    return _claim_res(feature, state, resources,
-      { Integral: state.Integral, XhzwRewardInfo: tasks },
-    );
+    return _claim_res(feature, state, resources, {
+      TargetId: target_id,
+      Sequence: seq_id,
+    });
   }
 
   // Trial diamond activity.
@@ -722,6 +758,30 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err(_UNAVAILABLE);
       }
       state.TotalClaimed.push(tier.Id);
+      return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
+    }
+    if (key.endsWith(".getusetotalinfo")) {
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      const useTotal = _int(state.UseNum, 0);
+      const list = totalTiers.map((t) => ({
+        Id: t.Id,
+        Status: state.UseClaimed.includes(t.Id) ? 2 : (useTotal >= t.Id ? 1 : 0),
+        ResourceList: t.res,
+      }));
+      return ok({
+        HLHKUse: end_time,
+        UseTotalReward: useTotal,
+        UseTotalDrawNums: list,
+      });
+    }
+    if (key.endsWith(".drawusetotalreward")) {
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
+      const tier = totalTiers.find((t) => t.Id === tierId);
+      if (!tier || state.UseClaimed.includes(tier.Id) || _int(state.UseNum, 0) < tier.Id) {
+        return err(_UNAVAILABLE);
+      }
+      state.UseClaimed.push(tier.Id);
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {

@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129a';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129a';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129b';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129b';
 import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
@@ -2544,7 +2544,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261129a');
+    const res = await fetch('public/res/res_index.json?v=20261129b');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -2734,7 +2734,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129a');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129b');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
