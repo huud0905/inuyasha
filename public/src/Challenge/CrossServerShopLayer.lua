@@ -69,28 +69,43 @@ function CrossServerShopLayer:createList()
         local tempData = splitStrBySep(v.outResource, ",")
         local useData = splitStrBySep(v.useResource, ",")
 
-        local goods = goodTemple[tonumber(tempData[2])]
+        local resType = tonumber(tempData[1]) or 0
+        local resModelId = tonumber(tempData[2]) or 0
+        local goods = goodTemple[resModelId]
+            or (HeroModel and HeroModel.items and HeroModel.items[resModelId])
+            or (EquipModel and EquipModel.items and EquipModel.items[resModelId])
+            or (TreasureModel and TreasureModel.items and TreasureModel.items[resModelId])
+            or (TreasureDebrisModel and TreasureDebrisModel.items and TreasureDebrisModel.items[resModelId])
+            or (HeroDebrisModel and HeroDebrisModel.items and HeroDebrisModel.items[resModelId])
+        local itemName = (goods and goods.name)
+            or (Utility and Utility.getGoodsName and Utility.getGoodsName(resType, resModelId))
+            or (ResourcetypeSubName and ResourcetypeSubName[resType])
+            or (resType == 1128 and "Đá Cảm Ngộ")
+            or TR("Vật phẩm")
+        local itemQuality = (goods and goods.quality) or 5
 
         --头像
-        local card = createCardNode({resourceTypeSub = tonumber(tempData[1]), modelId = tonumber(tempData[2]), cardShowAttrs = {CardShowAttr.eBorder}, isTouch = true})
+        local card = createCardNode({resourceTypeSub = resType, modelId = resModelId, num = tonumber(tempData[3]) or 1, cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum}, isTouch = true})
         bgSprite:addChild(card)
         card:setPosition(cc.p(60,65))
 
         --名字
         local namelabel = ui.newLabel({
-        text = goods.name,
+        text = itemName,
         font = _FONT_PANGWA,
         size = 24,
         needOutLine = true
         })
         namelabel:setPosition(cc.p(120, 95))
-        namelabel:setColor(GetColorByQuality(goods.quality, 1))
+        namelabel:setColor(GetColorByQuality(itemQuality, 1))
         namelabel:setAnchorPoint(cc.p(0, 0.5))
         bgSprite:addChild(namelabel)
 
         --需求
+        local reqLv = tonumber(v.needPVPInteLv) or 1
+        local reqLvCfg = PvpinterLvRelation.items[reqLv] or PvpinterLvRelation.items[1]
         local xuqiuLabel = ui.newLabel({
-        text = TR("{000000}需求:")..PvpinterLvRelation.items[v.needPVPInteLv].name,
+        text = TR("{000000}需求:")..(reqLvCfg and reqLvCfg.name or ""),
         font = _FONT_DEFAULT,
         size = 23,
         })
@@ -98,8 +113,8 @@ function CrossServerShopLayer:createList()
         xuqiuLabel:setAnchorPoint(cc.p(0, 0.5))
         bgSprite:addChild(xuqiuLabel)
 
-        if self.mLevel < v.needPVPInteLv then
-            xuqiuLabel:setString(TR("{000000}需求:").."{ff0000}"..PvpinterLvRelation.items[v.needPVPInteLv].name)
+        if (tonumber(self.mLevel) or 1) < reqLv then
+            xuqiuLabel:setString(TR("{000000}需求:").."{ff0000}"..(reqLvCfg and reqLvCfg.name or ""))
         end
 
         --消耗

@@ -1912,7 +1912,7 @@ end,
 }
 
 local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.ePet)
-if isOpen then
+if false and isOpen then -- Sủng Vật nằm trong Đội giống bản VN, không tách nút riêng ngoài sảnh chính
     table.insert(bottomBtnInfos,{
     normalImage = "sy_125.png",
     muduleId = ModuleSub.ePet,

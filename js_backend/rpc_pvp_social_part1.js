@@ -704,7 +704,12 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvpinter.getpvpintertoprank") {
-    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true });
+    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true }).map((r) => {
+      const pState = load_feature_state(conn, String(r.PlayerId || ""), "pvp_inter", () => null);
+      const lv = Math.max(1, Math.min(8, _safe_int(pState?.PVPinterInfo?.Lv, 1)));
+      const rate = _safe_int(pState?.PVPinterInfo?.Rate, 120);
+      return { ...r, PVPInterLv: lv, Rate: rate, Score: rate };
+    });
     return ok({ PVPinterTopRank: rows });
   }
 

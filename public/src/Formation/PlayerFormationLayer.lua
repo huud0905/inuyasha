@@ -789,34 +789,50 @@ function PlayerFormationLayer:createSmallHeroList()
     local embattleHeight = self.mIsMyself and 170 or 100
 
     local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePet)
-    if (not NetworkResData:moduleIsOpenInServer(ModuleSub.ePet) or not isOpen) or self.mIsMyself then
+    if not NetworkResData:moduleIsOpenInServer(ModuleSub.ePet) or not isOpen then
         embattleHeight = 70
     else
-    --创建上阵宠物
+    --创建上阵宠物 (nằm trong Đội giống bản VN)
     local combatPet  = require("Common.CardNode").new({
     isBigCard = false,
     isTouchEnabled = true,
     onClickCallback = function(cardNode, data)
-    local petdata
     if self.mIsMyself then
-        local combat = NetworkResData:getPlayerInfo(true).CombatPet
-        if  combat and combat[1] then
-            petdata = NetworkResData:getPet(combat[1])
-        end
+        require("Pet.PetMainScene")
+        game.replaceScene(require("Pet.PetMainScene").new({ petIdx = 1 }))
+        return
+    end
+    local petdata = self.mCombatPet
+    if petdata then
+        local PetInforLayer = require("Pet.PetInforLayer").new({data = petdata})
+        self:addChild(PetInforLayer)
     else
-    petdata = self.mCombatPet
-end
-if petdata then
-    local PetInforLayer = require("Pet.PetInforLayer").new({data = petdata})
-    self:addChild(PetInforLayer)
-else
-ui.showFlashView({parent = self, text = TR("暂无上阵宠物")})
-end
+        ui.showFlashView({parent = self, text = TR("暂无上阵宠物")})
+    end
 end,
 })
-combatPet:setEmpty({},"cw_24.png")
-combatPet:setPosition(cc.p(self.mSmallHeroBgSize.width / 2, self.mSmallHeroBgSize.height - embattleHeight + 50  ))
-self.mSmallHeroListBgSprite:addChild(combatPet)
+    local ownCombatPet = nil
+    if self.mIsMyself then
+        local pInfo = NetworkResData:getPlayerInfo(true)
+        local combat = pInfo and pInfo.CombatPet
+        if combat and combat[1] then
+            ownCombatPet = NetworkResData:getPet(combat[1])
+        end
+    else
+        ownCombatPet = self.mCombatPet
+    end
+    if ownCombatPet and (ownCombatPet.ModelId or ownCombatPet.PetModelId) then
+        combatPet:setCardData({
+            resourceTypeSub = ResourcetypeSub.ePet,
+            modelId = ownCombatPet.ModelId or ownCombatPet.PetModelId,
+            instanceData = ownCombatPet,
+            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel},
+        })
+    else
+        combatPet:setEmpty({},"cw_24.png")
+    end
+    combatPet:setPosition(cc.p(self.mSmallHeroBgSize.width / 2, self.mSmallHeroBgSize.height - embattleHeight + 50  ))
+    self.mSmallHeroListBgSprite:addChild(combatPet)
 end
 
 -- 创建主将头像SliderTableView列表

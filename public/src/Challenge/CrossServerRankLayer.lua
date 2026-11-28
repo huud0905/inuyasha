@@ -130,13 +130,19 @@ function CrossServerRankLayer:refreshListItem( lvItem,index )
             tempCard:setPosition(cc.p(self.mCellSize.width * 0.22, self.mCellSize.height * 0.5))
 
             -- 段位框
-            tempSprite = ui.newSprite(string.format("kfpw_%02d.png",tempData.PVPInterLv - 12))
+            local danLv = tonumber(tempData.PVPInterLv) or 1
+            if danLv == 100 then danLv = 8
+            elseif danLv > 20 then danLv = danLv - 20 end
+            if danLv < 1 or danLv > 8 or not PvpinterLvRelation.items[danLv] then danLv = 1 end
+            local lvCfg = PvpinterLvRelation.items[danLv]
+            local frameImg = (lvCfg and lvCfg.rankHeadFrame) or string.format("kfpw_%02d.png", danLv + 8)
+            tempSprite = ui.newSprite(frameImg)
             tempSprite:setPosition(cc.p(tempCard:getContentSize().width / 2,tempCard:getContentSize().height / 2 + 10))
             tempCard:addChild(tempSprite)
 
             -- 段位
             tempLabel = ui.newLabel({
-            text = PvpinterLvRelation.items[tempData.PVPInterLv].name,
+            text = (lvCfg and lvCfg.name) or "",
             font = _FONT_PANGWA,
             color = ColorList.ccGold,
             size = 24,

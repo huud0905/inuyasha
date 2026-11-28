@@ -56,6 +56,14 @@ function CrossServerRewardLayer:createList()
     self.mBgSprite:addChild(tempListView)
 
     local bgImage = {
+    [1] = {bg = "kfpw_28.png", hero = "kfpw_1.png"},
+    [2] = {bg = "kfpw_29.png", hero = "kfpw_2.png"},
+    [3] = {bg = "kfpw_30.png", hero = "kfpw_3.png"},
+    [4] = {bg = "kfpw_31.png", hero = "kfpw_4.png"},
+    [5] = {bg = "kfpw_32.png", hero = "kfpw_5.png"},
+    [6] = {bg = "kfpw_33.png", hero = "kfpw_6.png"},
+    [7] = {bg = "kfpw_34.png", hero = "kfpw_7.png"},
+    [8] = {bg = "kfpw_35.png", hero = "kfpw_8.png"},
     [21] = {bg = "kfpw_28.png", hero = "kfpw_1.png"},
     [22] = {bg = "kfpw_29.png", hero = "kfpw_2.png"},
     [23] = {bg = "kfpw_30.png", hero = "kfpw_3.png"},
@@ -80,12 +88,13 @@ for i, v in ipairs(tempData) do
     local cell = ccui.Layout:create()
     cell:setContentSize(cellSize)
 
-    local bgSprite = cc.Sprite:create(bgImage[v.Lv].bg)
+    local bgCfg = bgImage[v.Lv] or bgImage[1]
+    local bgSprite = cc.Sprite:create(bgCfg.bg)
     bgSprite:setPosition(cc.p(360,75))
     cell:addChild(bgSprite)
 
     --头衔头像
-    local tempHeroImage = cc.Sprite:create(bgImage[v.Lv].hero)
+    local tempHeroImage = cc.Sprite:create(bgCfg.hero)
     tempHeroImage:setPosition(cc.p(120, 75))
     tempHeroImage:setScale(0.5)
     bgSprite:addChild(tempHeroImage)
@@ -118,7 +127,8 @@ for i, v in ipairs(tempData) do
     listview:setBounceEnabled(true)
     cell:addChild(listview)
 
-    local tempGood = splitStrBySep(v.rankRewards,"||")
+    local rewardStr = v.rankRewards or v.lvUpRewardsFirst or v.victoryRewards or ""
+    local tempGood = rewardStr ~= "" and splitStrBySep(rewardStr,"||") or {}
 
     for j,v2 in ipairs(tempGood) do
         local data = splitStrBySep(v2,",")
