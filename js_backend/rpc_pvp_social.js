@@ -1337,14 +1337,6 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const target_id = String(_arg(data, 0));
     const target = targets.find(row => String(row.PlayerId) === target_id);
     if (!target) return err("Unknown challenger");
-    state.RankCount -= 1;
-    state.Integral += 10;
-    state.Rank = Math.min(state.Rank, target.Rank);
-    state.HistortRank = Math.min(state.HistortRank, state.Rank);
-    state.LastRecoveTime = now;
-    save_feature_state(conn, player_id, "gddh", state);
-    const [, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx);
-    const label = ["One", "Two", "Three", "Four"][state.GroupId - 1];
     const fight = mp.buildRealOpponentFightInfo(
       conn,
       player_id,
@@ -1352,12 +1344,29 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       ctx,
       _safe_int(target.HeadImageId, 12011005),
       _safe_int(target.FAP, 30000),
-      "gddh"
+      "gddh",
+      target
     );
+    const isWin = fight.IsWinFight === 1;
+    const winInt = isWin ? 1 : 0;
+    const addIntegral = isWin ? 10 : 5;
+    state.RankCount -= 1;
+    state.Integral += addIntegral;
+    if (isWin) {
+      state.Rank = Math.min(state.Rank, target.Rank);
+      state.HistortRank = Math.min(state.HistortRank, state.Rank);
+    }
+    state.LastRecoveTime = now;
+    save_feature_state(conn, player_id, "gddh", state);
+    const [, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx);
+    const label = ["One", "Two", "Three", "Four"][state.GroupId - 1];
     mp.recordEnemyAttack(conn, player_id, target_id, "gddh");
     return ok({
-      FightInfo: { ...fight, IsWin: 1 },
-      IsWinFight: 1,
+      FightInfo: fight,
+      IsWin: winInt,
+      IsWinFight: winInt,
+      FightResult: winInt,
+      AddIntegral: addIntegral,
       IntegralRewardIdList: state.ReceiveIdList,
       RankCount: state.RankCount,
       Rank: state.Rank,

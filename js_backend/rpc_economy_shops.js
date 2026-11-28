@@ -94,6 +94,179 @@ const fighterStats = (
     "DAMADDR DAMCUTR RADAMADDR RADAMCUTR RBDAMADDR RBDAMCUTR RCDAMADDR RCDAMCUTR"
 ).split(" ");
 
+export function _build_fighter_object(
+    models, modelId, hp, ap, defense, speed, slotId, level,
+    { isEnemy = false, boss = false, step = 0, rebornStep = 0, prop = {}, npcName = null, heroId = null } = {},
+) {
+    const safeHp = Math.max(1, _round32g_int(hp, 3000));
+    const safeAp = Math.max(1, _round32g_int(ap, 200));
+    const safeDef = Math.max(0, _round32g_int(defense, 100));
+    const safeFsp = Math.max(1, _round32g_int(speed, 150));
+    const safeLv = Math.max(1, _round32g_int(level, 1));
+    const mid = _round32g_int(modelId, 12010001);
+    const model = models[mid] ?? models[String(mid)] ?? {};
+    const isBoss = Boolean(boss && isEnemy);
+    const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
+    const resolvedName = npcName !== null && npcName !== undefined
+        ? String(npcName)
+        : (isEnemy ? String(model.name || "") : "");
+    return {
+        ...(heroId ? { Id: String(heroId) } : {}),
+        ...stats,
+        HIT: _round32g_int(prop.HIT, 10000),
+        CRI: _round32g_int(prop.CRI, 500),
+        CRId: _round32g_int(get(prop, "CRId", prop.CRID)),
+        HeroModelId: mid,
+        NpcName: resolvedName,
+        NAId: integer(model.NAID || 1001129),
+        RAId: integer(model.RAID || 1002129),
+        LargePic: model.largePic || "hero_beikongzhidecunminnan",
+        Quality: integer(model.quality || 6),
+        RaceId: integer(model.raceID || 1),
+        Lv: safeLv,
+        HP: safeHp,
+        MaxHP: safeHp,
+        TotalHp: safeHp,
+        AP: safeAp,
+        DEF: safeDef,
+        FSP: safeFsp,
+        SlotId: slotId,
+        RP: _round32g_int(prop.RP, 50),
+        BuffList: [],
+        Step: step,
+        RebornStep: rebornStep,
+        IsBoss: isBoss,
+        BodyTypeR: isBoss ? 14000 : 10000,
+    };
+}
+
+export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
+    const models = ctx?.HERO_MODELS ?? {};
+    const slots6 = Array.from({ length: 6 }, emptyObject);
+    if (!conn || !targetId) {
+        return { slots6, fighters: [], fsp: 0, fap: 0, hasRealTeam: false, playerName: "" };
+    }
+    const pid = String(targetId);
+
+    let playerRow = null;
+    try {
+        playerRow = conn.execute(
+            "SELECT player_id, player_name, lv, fap, head_image_id FROM players WHERE player_id = ?",
+            [pid],
+        ).fetchone();
+    } catch {
+        playerRow = null;
+    }
+    if (!playerRow) {
+        return { slots6, fighters: [], fsp: 0, fap: 0, hasRealTeam: false, playerName: "" };
+    }
+
+    const playerName = String(playerRow.player_name || "");
+    const buildSlots = ctx?.build_slot_info;
+    let slots = (typeof buildSlots === "function" ? buildSlots(conn, pid) : null) ?? [];
+    if (!Array.isArray(slots) || slots.length === 0) {
+        try {
+            const rawSlots = conn.execute(
+                `SELECT s.slot_id, s.hero_id, s.hero_model_id, s.fsp, s.hp, s.ap, s.def, s.fap,
+                        h.lv, h.step
+                 FROM player_slots AS s
+                 LEFT JOIN player_heroes AS h ON h.id = s.hero_id
+                 WHERE s.player_id = ? AND COALESCE(s.hero_model_id, 0) > 0
+                 ORDER BY s.slot_id ASC LIMIT 6`,
+                [pid],
+            ).fetchall();
+            slots = rawSlots.map((r) => ({
+                SlotId: _round32g_int(r.slot_id, 1),
+                HeroId: r.hero_id || "",
+                HeroModelId: _round32g_int(r.hero_model_id, 0),
+                ModelId: _round32g_int(r.hero_model_id, 0),
+                Lv: _round32g_int(r.lv, _round32g_int(playerRow.lv, 1)),
+                Step: _round32g_int(r.step, 0),
+                RebornStep: 0,
+                FAP: _round32g_int(r.fap, 0),
+                Property: {
+                    HP: _round32g_int(r.hp, 0),
+                    AP: _round32g_int(r.ap, 0),
+                    DEF: _round32g_int(r.def, 0),
+                    FSP: _round32g_int(r.fsp, 200),
+                },
+            }));
+        } catch {
+            slots = [];
+        }
+    }
+
+    const heroById = new Map();
+    try {
+        const rows = conn.execute("SELECT * FROM player_heroes WHERE player_id = ?", [pid]).fetchall();
+        for (const row of rows) heroById.set(row.id, row);
+    } catch {
+        // Fallback to slot data if hero rows unavailable.
+    }
+
+    const slotProps = load_feature_state(conn, pid, "slot_props", emptyObject);
+    const slotForm = load_feature_state(conn, pid, "slot_formation", () =>
+        Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`Formation${index + 1}`, index + 1])));
+    const slotToPos = new Map();
+    if (isRecord(slotForm)) {
+        for (let pos = 1; pos <= 6; pos += 1) {
+            const slotId = _round32g_int(slotForm[`Formation${pos}`], pos);
+            if (slotId >= 1 && slotId <= 6 && !slotToPos.has(slotId)) slotToPos.set(slotId, pos);
+        }
+    }
+
+    const fighters = [];
+    let slotFapSum = 0;
+    for (const slot of slots) {
+        const index = _round32g_int(slot.SlotId);
+        const modelId = _round32g_int(slot.HeroModelId || slot.ModelId);
+        if (index < 1 || index > 6 || modelId <= 0) continue;
+        const row = heroById.get(slot.HeroId);
+        const hasRow = row != null && Object.keys(row).length > 0;
+        const override = isRecord(slotProps) ? (slotProps[index] ?? slotProps[String(index)]) : null;
+        const prop = { ...(isRecord(slot.Property) ? slot.Property : {}), ...(isRecord(override) ? override : {}) };
+        const pos = slotToPos.get(index) ?? index;
+        const battleSlotId = isEnemy ? 6 + pos : pos;
+        const model = models[modelId] ?? models[String(modelId)] ?? {};
+        const isLead = index === 1 || integer(model.ifLead || 0) === 1;
+        const lv = _round32g_int(hasRow ? row.lv : slot.Lv, _round32g_int(playerRow.lv, 1));
+        const step = _round32g_int(hasRow ? row.step : slot.Step, 0);
+        const rebornStep = _round32g_int(hasRow ? row.reborn_step : slot.RebornStep, 0);
+        const fObj = _build_fighter_object(
+            models, modelId,
+            Math.max(1, _round32g_int(prop.HP, 5000)),
+            Math.max(1, _round32g_int(prop.AP, 1200)),
+            _round32g_int(prop.DEF, 300),
+            _round32g_int(prop.FSP, 500),
+            battleSlotId, lv,
+            {
+                isEnemy,
+                boss: false,
+                step,
+                rebornStep,
+                prop,
+                npcName: isEnemy ? (isLead && playerName ? playerName : "") : "",
+                heroId: slot.HeroId || `${pid}_s${index}`,
+            },
+        );
+        slots6[pos - 1] = fObj;
+        fighters.push(fObj);
+        slotFapSum += _round32g_int(slot.FAP, 0);
+    }
+
+    const fsp = fighters.reduce((sum, h) => sum + _round32g_int(h.FSP, 0), 0);
+    const dbFap = _round32g_int(playerRow.fap, 0);
+    const fap = dbFap > 0 ? dbFap : slotFapSum;
+    return {
+        slots6,
+        fighters,
+        fsp,
+        fap,
+        hasRealTeam: fighters.length > 0,
+        playerName,
+    };
+}
+
 export function _round32g_fight_info(
     conn, player_id, ctx, enemy_model = 12010001, enemy_hp = 3000,
     pvp = false, boss = false, mode = "default", stage_id = 1,
@@ -114,82 +287,17 @@ export function _round32g_fight_info(
     const models = ctx?.HERO_MODELS ?? {};
     function fighter(modelId, hp, ap, defense, speed, slotId, level, isEnemy = false,
         step = 0, rebornStep = 0, prop = {}) {
-        const safeHp = Math.max(1, _round32g_int(hp, 3000));
-        const safeAp = Math.max(1, _round32g_int(ap, 200));
-        const safeDef = Math.max(0, _round32g_int(defense, 100));
-        const safeFsp = Math.max(1, _round32g_int(speed, 150));
-        const safeLv = Math.max(1, _round32g_int(level, 1));
-        const model = models[modelId] ?? {};
-        const isBoss = Boolean(boss && isEnemy);
-        const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
-        return {
-            ...stats,
-            HIT: _round32g_int(prop.HIT, 10000),
-            CRI: _round32g_int(prop.CRI, 500),
-            CRId: _round32g_int(get(prop, "CRId", prop.CRID)),
-            HeroModelId: _round32g_int(modelId, 12010001),
-            NpcName: isEnemy ? String(model.name || "") : "",
-            NAId: integer(model.NAID || 1001129),
-            RAId: integer(model.RAID || 1002129),
-            LargePic: model.largePic || "hero_beikongzhidecunminnan",
-            Quality: integer(model.quality || 6),
-            RaceId: integer(model.raceID || 1),
-            Lv: safeLv,
-            HP: safeHp,
-            MaxHP: safeHp,
-            TotalHp: safeHp,
-            AP: safeAp,
-            DEF: safeDef,
-            FSP: safeFsp,
-            SlotId: slotId,
-            RP: _round32g_int(prop.RP, 50),
-            BuffList: [],
-            Step: step,
-            RebornStep: rebornStep,
-            IsBoss: isBoss,
-            BodyTypeR: isBoss ? 14000 : 10000,
-        };
+        return _build_fighter_object(models, modelId, hp, ap, defense, speed, slotId, level, {
+            isEnemy, boss, step, rebornStep, prop,
+        });
     }
 
-    const buildSlots = ctx?.build_slot_info;
-    const slots = (typeof buildSlots === "function" ? buildSlots(conn, player_id) : null) ?? [];
-    const heroById = new Map();
-    try {
-        const rows = conn.execute("SELECT * FROM player_heroes WHERE player_id = ?", [player_id]).fetchall();
-        for (const row of rows) heroById.set(row.id, row);
-    } catch {
-        // Slot data supplies the fallback when hero rows are unavailable.
-    }
-
-    const slotProps = load_feature_state(conn, player_id, "slot_props", emptyObject);
-    const slotForm = load_feature_state(conn, player_id, "slot_formation", () =>
-        Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`Formation${index + 1}`, index + 1])));
-    const slotToPos = new Map();
-    if (isRecord(slotForm)) {
-        for (let pos = 1; pos <= 6; pos += 1) {
-            const slotId = _round32g_int(slotForm[`Formation${pos}`], pos);
-            if (slotId >= 1 && slotId <= 6 && !slotToPos.has(slotId)) slotToPos.set(slotId, pos);
-        }
-    }
-
+    const myTeam = buildTeamSideFighters(conn, player_id, ctx, false);
     const heroes = Array.from({ length: 12 }, emptyObject);
-    for (const slot of slots) {
-        const index = _round32g_int(slot.SlotId);
-        const modelId = _round32g_int(slot.HeroModelId || slot.ModelId);
-        if (index < 1 || index > 6 || modelId <= 0) continue;
-        const row = heroById.get(slot.HeroId);
-        const hasRow = row != null && Object.keys(row).length > 0;
-        const override = isRecord(slotProps) ? slotProps[index] : null;
-        const prop = { ...slot.Property, ...(isRecord(override) ? override : {}) };
-        const pos = slotToPos.get(index) ?? index;
-        heroes[pos - 1] = fighter(
-            modelId, Math.max(1, _round32g_int(prop.HP, 5000)),
-            Math.max(1, _round32g_int(prop.AP, 1200)),
-            _round32g_int(prop.DEF, 300), _round32g_int(prop.FSP, 500), pos,
-            _round32g_int(hasRow ? row.lv : slot.Lv, 35), false,
-            _round32g_int(hasRow ? row.step : slot.Step),
-            _round32g_int(hasRow ? row.reborn_step : 0), prop,
-        );
+    for (let i = 0; i < 6; i += 1) {
+        if (myTeam.slots6[i] && Object.keys(myTeam.slots6[i]).length > 0) {
+            heroes[i] = myTeam.slots6[i];
+        }
     }
     if (!heroes.slice(0, 6).some((hero) => Object.keys(hero).length > 0)) {
         heroes[0] = fighter(12011005, 5000, 1200, 300, 500, 1, 35);
@@ -228,7 +336,7 @@ export function _round32g_fight_info(
             TeamData: [
                 {
                     Fsp: heroes.slice(0, 6).reduce((sum, hero) => sum + (hero.FSP ?? 0), 0),
-                    Fap: slots.reduce((sum, slot) => sum + (slot.FAP ?? 0), 0) || 2469,
+                    Fap: myTeam.fap || 2469,
                 },
                 { Fsp: enemyFsp, Fap: enemyFap },
             ],

@@ -91,6 +91,7 @@ export function isBotPlayerId(playerId) {
   const s = String(playerId || "");
   return (
     !s ||
+    s === "00000000-0000-4000-8000-000000010001" ||
     s.startsWith("npc_") ||
     s.startsWith("gddh_npc_") ||
     s.startsWith("25000000-0000-0000-0000-") ||
@@ -219,7 +220,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
         .execute(
           `SELECT * FROM players
            WHERE is_new_player = 0 AND server_id = ?
-           ORDER BY CASE WHEN player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+           ORDER BY CASE WHEN player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
           [safeInt(serverId, 1), safeInt(limit, 50)]
         )
         .fetchall();
@@ -228,7 +229,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
         .execute(
           `SELECT * FROM players
            WHERE is_new_player = 0
-           ORDER BY CASE WHEN player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+           ORDER BY CASE WHEN player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
           [safeInt(limit, 50)]
         )
         .fetchall();
@@ -288,56 +289,126 @@ export function buildRealOpponentFightInfo(
   ctx,
   fallbackModel = 12011005,
   fallbackFap = 30000,
-  mode = "pvp"
+  mode = "pvp",
+  targetMeta = null
 ) {
-  const baseFight = rpc_economy_shops._round32g_fight_info(conn, playerId, ctx, {
-    enemy_model: safeInt(fallbackModel, 12011005),
-    enemy_hp: Math.max(3000, Math.trunc(safeInt(fallbackFap, 30000) / 8)),
-    pvp: true,
-    mode,
-  });
-
-  if (conn && targetId) {
-    try {
-      const targetSlots = bot_players_engine._read_target_slots(conn, String(targetId));
-      if (Array.isArray(targetSlots) && targetSlots.length > 0) {
-        const models = ctx?.HERO_MODELS || {};
-        const enemyFighters = [];
-        for (let i = 0; i < Math.min(6, targetSlots.length); i++) {
-          const ts = targetSlots[i];
-          const mid = safeInt(ts.hero_model_id, 12011005);
-          const model = models[mid] || models[String(mid)] || {};
-          const f = bot_players_engine._build_hero_fight_object(ts, model, 7 + i, 2);
-          if (f) {
-            f.HP = Math.max(1, safeInt(f.HP, 5000));
-            f.MaxHP = f.HP;
-            f.TotalHp = f.HP;
-            f.AP = Math.max(1, safeInt(f.AP, 500));
-            f.DEF = Math.max(0, safeInt(f.DEF, 200));
-            f.FSP = Math.max(1, safeInt(f.FSP, 200));
-            f.Lv = Math.max(1, safeInt(f.Lv, 1));
-            f.HeroModelId = mid;
-            enemyFighters.push(f);
-          }
-        }
-        if (enemyFighters.length > 0) {
-          const padded = Array.from({ length: 12 }, () => ({}));
-          const myHeros = Array.isArray(baseFight.ClientHeros) ? baseFight.ClientHeros : [];
-          for (let i = 0; i < 6; i++) {
-            if (myHeros[i] && Object.keys(myHeros[i]).length > 0) padded[i] = myHeros[i];
-          }
-          for (let i = 0; i < enemyFighters.length; i++) {
-            padded[6 + i] = enemyFighters[i];
-          }
-          baseFight.EnemyList = enemyFighters;
-          baseFight.ClientHeros = padded;
-        }
-      }
-    } catch {
-      // keep safe baseFight
-    }
+  const models = ctx?.HERO_MODELS || {};
+  const myTeam = rpc_economy_shops.buildTeamSideFighters(conn, playerId, ctx, false);
+  const mySlots6 = myTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
+  if (!mySlots6.some((h) => Object.keys(h).length > 0)) {
+    mySlots6[0] = rpc_economy_shops._build_fighter_object(
+      models,
+      12011005,
+      5000,
+      1200,
+      300,
+      500,
+      1,
+      35,
+      { isEnemy: false }
+    );
   }
-  return baseFight;
+  const myFsp =
+    myTeam.fsp > 0
+      ? myTeam.fsp
+      : mySlots6.reduce((sum, h) => sum + safeInt(h?.FSP, 0), 0);
+  const myFap =
+    myTeam.fap > 0
+      ? myTeam.fap
+      : mySlots6.reduce(
+          (sum, h) =>
+            sum +
+            (Object.keys(h).length > 0
+              ? Math.trunc(safeInt(h.HP, 0) + safeInt(h.AP, 0) * 10 + safeInt(h.DEF, 0) * 10)
+              : 0),
+          0
+        ) || 2469;
+
+  // Build opponent side directly from that target account's real formation, stats, and positions
+  const enemyTeam =
+    conn && targetId
+      ? rpc_economy_shops.buildTeamSideFighters(conn, String(targetId), ctx, true)
+      : { slots6: Array.from({ length: 6 }, () => ({})), fighters: [], fsp: 0, fap: 0, hasRealTeam: false };
+
+  let enemySlots6 = enemyTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
+  let enemyFighters = enemyTeam.fighters;
+  let enemyFsp = enemyTeam.fsp;
+  let enemyFap = enemyTeam.fap;
+
+  // Only if the targetId does not exist in DB (e.g. a static fixture), build from that fixture's own hero list
+  if (!enemyTeam.hasRealTeam) {
+    const rawList = Array.isArray(targetMeta?.SlotHeroModelIdList) ? targetMeta.SlotHeroModelIdList : [];
+    const fixtureModels = rawList
+      .map((entry) =>
+        typeof entry === "object" && entry !== null
+          ? safeInt(entry.HeroModelId ?? entry.ModelId, 0)
+          : safeInt(entry, 0)
+      )
+      .filter((mid) => mid > 0)
+      .slice(0, 6);
+    if (fixtureModels.length === 0) {
+      fixtureModels.push(safeInt(fallbackModel, 12011005));
+    }
+    const targetLv = Math.max(1, safeInt(targetMeta?.Lv, 30));
+    const totalFap = Math.max(3000, safeInt(targetMeta?.FAP, fallbackFap));
+    const perHeroFap = Math.max(1000, Math.trunc(totalFap / fixtureModels.length));
+    const perHp = Math.max(1500, Math.trunc(perHeroFap * 0.45));
+    const perAp = Math.max(150, Math.trunc(perHeroFap * 0.04));
+    const perDef = Math.max(60, Math.trunc(perHeroFap * 0.015));
+    const perFsp = Math.max(100, 120 + targetLv * 8);
+    const targetName = String(targetMeta?.Name || "");
+
+    enemySlots6 = Array.from({ length: 6 }, () => ({}));
+    enemyFighters = [];
+    for (let i = 0; i < fixtureModels.length; i++) {
+      const f = rpc_economy_shops._build_fighter_object(
+        models,
+        fixtureModels[i],
+        perHp,
+        perAp,
+        perDef,
+        perFsp,
+        7 + i,
+        targetLv,
+        {
+          isEnemy: true,
+          step: Math.min(8, Math.floor(targetLv / 10)),
+          npcName: i === 0 && targetName ? targetName : "",
+          heroId: `${targetId || "opp"}_h${i + 1}`,
+        }
+      );
+      enemySlots6[i] = f;
+      enemyFighters.push(f);
+    }
+    enemyFsp = enemyFighters.reduce((sum, f) => sum + safeInt(f.FSP, 0), 0);
+    enemyFap = totalFap;
+  }
+
+  const heroes12 = [...mySlots6, ...enemySlots6];
+  const isWin = myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
+  const winInt = isWin ? 1 : 0;
+
+  return {
+    FightResult: winInt,
+    IsWin: winInt,
+    IsWinFight: winInt,
+    Win: isWin,
+    Star: isWin ? 3 : 0,
+    EnemyList: enemyFighters,
+    ClientHeros: heroes12,
+    FightObjs: [
+      {
+        Heros: heroes12,
+        TeamData: [
+          { Fsp: myFsp, Fap: myFap },
+          { Fsp: enemyFsp, Fap: enemyFap },
+        ],
+        RandNum: Math.floor(Math.random() * 2147483647) + 1,
+        IsPVP: true,
+        Pets: [],
+      },
+    ],
+  };
 }
 
 // ---------------------------------------------------------------------------

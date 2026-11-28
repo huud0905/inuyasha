@@ -924,19 +924,15 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   }
 
   if (method === "fightformatch") {
-    const remainder = _int_arg(args, 0, Math.floor(Math.random() * Math.max(1, opponents.length))) % opponents.length;
-    const index = remainder < 0 ? remainder + opponents.length : remainder;
-    const target = { ...opponents[index] };
+    const realHumans = realPeers.filter((p) => !mp.isBotPlayerId(p.PlayerId));
+    const matchPool = realHumans.length > 0 ? realHumans : opponents;
+    const remainder = _int_arg(args, 0, Math.floor(Math.random() * Math.max(1, matchPool.length))) % matchPool.length;
+    const index = remainder < 0 ? remainder + matchPool.length : remainder;
+    const target = { ...matchPool[index] };
     if (!Object.hasOwn(target, "ServerName") || !target.ServerName) {
       target.ServerName = mp.getServerName(target.ServerId ?? 1);
     }
     if (!Object.hasOwn(target, "Zone") || !target.Zone) target.Zone = target.ServerName;
-    if (info.FightCount > 0) info.FightCount -= 1;
-    info.TotalCount = integer(get(info, "TotalCount", 0)) + 1;
-    info.WinCount = integer(get(info, "WinCount", 0)) + 1;
-    info.Score = integer(get(info, "Score", 1000)) + 20;
-    info.Rate = info.Score;
-    info.Rank = Math.max(1, integer(get(info, "Rank", 12)) - 1);
 
     const fightPayload = mp.buildRealOpponentFightInfo(
       conn,
@@ -945,8 +941,22 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       ctx,
       target.HeadImageId ?? 12011005,
       target.FAP ?? 30000,
-      "pvp_inter"
+      "pvp_inter",
+      target
     );
+    const isWin = fightPayload.IsWinFight === 1;
+    const winInt = isWin ? 1 : 0;
+    const scoreDelta = isWin ? 20 : -5;
+
+    if (info.FightCount > 0) info.FightCount -= 1;
+    info.TotalCount = integer(get(info, "TotalCount", 0)) + 1;
+    if (isWin) {
+      info.WinCount = integer(get(info, "WinCount", 0)) + 1;
+      info.Rank = Math.max(1, integer(get(info, "Rank", 12)) - 1);
+    }
+    info.Score = Math.max(0, integer(get(info, "Score", 1000)) + scoreDelta);
+    info.Rate = info.Score;
+
     mp.recordEnemyAttack(conn, player_id, target.PlayerId, "pvp_inter");
 
     state.PVPinterFightLog.unshift({
@@ -954,27 +964,63 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       TargetId: target.PlayerId,
       TargetName: target.Name,
       TargetServer: target.ServerName,
-      IsWin: 1,
-      ScoreChange: 20,
+      IsWin: winInt,
+      ScoreChange: scoreDelta,
       FightTime: _now(),
     });
     state.PVPinterFightLog = state.PVPinterFightLog.slice(0, 20);
     save_feature_state(conn, player_id, "pvp_inter", state);
 
     const avatar = _safe_grant(
-      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1115, Num: 20 }] }], ctx,
+      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1115, Num: isWin ? 20 : 10 }] }], ctx,
     );
-    return ok({ PVPinterInfo: info, TargetInfo: target, FightInfo: fightPayload }, avatar);
+    return ok({
+      IsWin: winInt,
+      IsWinFight: winInt,
+      FightResult: winInt,
+      PVPinterInfo: info,
+      TargetInfo: target,
+      FightInfo: fightPayload,
+    }, avatar);
   }
 
   if (method === "fightforuping") {
-    info.Dan = integer(get(info, "Dan", 1)) + 1;
-    info.Level = integer(get(info, "Level", 1)) + 1;
-    info.Lv = info.Level;
-    info.UpingWinCount = integer(get(info, "UpingWinCount", 0)) + 1;
+    const reqTargetId = _str_arg(args, 0, "");
+    const realHumans = realPeers.filter((p) => !mp.isBotPlayerId(p.PlayerId));
+    const matchPool = realHumans.length > 0 ? realHumans : opponents;
+    const matched =
+      (reqTargetId && opponents.find((o) => String(o.PlayerId) === reqTargetId)) ||
+      matchPool[0];
+    const target = { ...matched };
+    if (!Object.hasOwn(target, "ServerName") || !target.ServerName) {
+      target.ServerName = mp.getServerName(target.ServerId ?? 1);
+    }
+    if (!Object.hasOwn(target, "Zone") || !target.Zone) target.Zone = target.ServerName;
+
+    const fightPayload = mp.buildRealOpponentFightInfo(
+      conn,
+      player_id,
+      target.PlayerId,
+      ctx,
+      target.HeadImageId ?? 12011005,
+      target.FAP ?? 30000,
+      "pvp_inter",
+      target
+    );
+    const isWin = fightPayload.IsWinFight === 1;
+    const winInt = isWin ? 1 : 0;
+
+    if (isWin) {
+      info.Dan = integer(get(info, "Dan", 1)) + 1;
+      info.Level = integer(get(info, "Level", 1)) + 1;
+      info.Lv = info.Level;
+      info.UpingWinCount = integer(get(info, "UpingWinCount", 0)) + 1;
+    } else {
+      info.UpingFailCount = integer(get(info, "UpingFailCount", 0)) + 1;
+    }
     const uping_info = {
-      IsSucess: 2,
-      Status: 2,
+      IsSucess: isWin ? 2 : 1,
+      Status: isWin ? 2 : 1,
       Dan: info.Dan,
       Level: info.Level,
       Lv: info.Lv,
@@ -982,7 +1028,16 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       FailCount: get(info, "UpingFailCount", 0),
     };
     save_feature_state(conn, player_id, "pvp_inter", state);
-    return ok({ IsSucess: 2, PVPinterInfo: info, PVPinterUpingInfo: [uping_info] });
+    return ok({
+      IsSucess: isWin ? 2 : 1,
+      IsWin: winInt,
+      IsWinFight: winInt,
+      FightResult: winInt,
+      TargetInfo: target,
+      FightInfo: fightPayload,
+      PVPinterInfo: info,
+      PVPinterUpingInfo: [uping_info],
+    });
   }
 
   if (method === "getpvpinterfightlog") {

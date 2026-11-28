@@ -358,15 +358,24 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
     const arena_before = _build_arena_view(conn, player_id, state, ctx);
     let target_opp = null;
-    for (const opp of arena_before.RankList || []) {
-      if (String(opp.PlayerId) === String(player_id)) continue;
-      if (opp_id !== null && opp_id !== undefined && String(opp.PlayerId) === String(opp_id)) {
-        target_opp = opp;
-        break;
+    // Always match by exact PlayerId first across the entire RankList,
+    // and only fall back to Rank if PlayerId was omitted or not found.
+    if (opp_id !== null && opp_id !== undefined && String(opp_id) !== "") {
+      for (const opp of arena_before.RankList || []) {
+        if (String(opp.PlayerId) === String(player_id)) continue;
+        if (String(opp.PlayerId) === String(opp_id)) {
+          target_opp = opp;
+          break;
+        }
       }
-      if (opp_rank > 0 && _safe_int(opp.Rank) === opp_rank) {
-        target_opp = opp;
-        break;
+    }
+    if (!target_opp && opp_rank > 0) {
+      for (const opp of arena_before.RankList || []) {
+        if (String(opp.PlayerId) === String(player_id)) continue;
+        if (_safe_int(opp.Rank) === opp_rank) {
+          target_opp = opp;
+          break;
+        }
       }
     }
 
@@ -382,10 +391,13 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       ctx,
       target_opp?.HeadImageId ?? 12011005,
       target_opp?.FAP ?? 30000,
-      "pvp"
+      "pvp",
+      target_opp
     );
+    const isWin = fight_payload.IsWinFight === 1;
+    const winInt = isWin ? 1 : 0;
 
-    if (opp_rank > 0 && opp_rank < my_rank) {
+    if (isWin && opp_rank > 0 && opp_rank < my_rank) {
       state.Rank = opp_rank;
       for (const opp of state.opponents || []) {
         if (String(opp.PlayerId) === target_pid || _safe_int(opp.Rank) === opp_rank) {
@@ -408,22 +420,22 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
     const reward_group = {
       PlayerAttr: [
-        { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
-        { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+        { ResourceTypeSub: 1112, ModelId: 0, Num: isWin ? 1500 : 500, Count: isWin ? 1500 : 500 },
+        { ResourceTypeSub: 1115, ModelId: 0, Num: isWin ? 250 : 100, Count: isWin ? 250 : 100 },
       ],
-      Goods: [
-        { ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 },
-      ],
+      Goods: isWin
+        ? [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }]
+        : [],
     };
     const av = grant_reward_list(conn, player_id, [reward_group], ctx);
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
     const result = {
       ...arena_view,
-      FightResult: 1,
-      IsWin: 1,
-      IsWinFight: 1,
-      Win: true,
-      FightInfo: { ...fight_payload, IsWin: 1, Win: true, FightResult: 1 },
+      FightResult: winInt,
+      IsWin: winInt,
+      IsWinFight: winInt,
+      Win: isWin,
+      FightInfo: fight_payload,
       BaseGetGameResourceList: [reward_group],
     };
     return ok(result, av);
