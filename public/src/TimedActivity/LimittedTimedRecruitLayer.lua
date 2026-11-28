@@ -492,9 +492,35 @@ function LimittedTimedRecruitLayer:newFigureNode(dataset)
             })
         end)
 
-        local heroSprite = ui.newSprite(dataset[i].pic..".png")
-        heroSprite:setPosition(cc.p(bgSprite:getContentSize().width / 2,bgSprite:getContentSize().height / 2))
-        bgSprite:addChild(heroSprite)
+        local picName = dataset[i].pic
+        if not picName or picName == "" then
+            local fallbackPics = {
+                [12011004] = "xshd_100",
+                [12012004] = "xshd_98",
+                [12013005] = "xshd_99",
+                [12011002] = "xshd_101",
+                [12012003] = "xshd_103",
+                [12013003] = "xshd_102",
+            }
+            picName = fallbackPics[dataset[i].modelId]
+        end
+        if picName and picName ~= "" then
+            local heroSprite = ui.newSprite(picName..".png")
+            heroSprite:setPosition(cc.p(bgSprite:getContentSize().width / 2,bgSprite:getContentSize().height / 2))
+            bgSprite:addChild(heroSprite)
+        elseif dataset[i].modelId and figure and figure.createFigure then
+            local bgSize = bgSprite:getContentSize()
+            local clipCard = ccui.Layout:create()
+            clipCard:setContentSize(bgSize)
+            clipCard:setClippingEnabled(true)
+            bgSprite:addChild(clipCard)
+            figure.createFigure({
+                heroModelID = dataset[i].modelId,
+                parent      = clipCard,
+                position    = cc.p(bgSize.width / 2, bgSize.height * 0.14),
+                scale       = 0.45,
+            })
+        end
 
         bgSprite:runAction(cc.Sequence:create(cc.DelayTime:create(0.1 * i),cc.EaseIn:create(cc.MoveTo:create(0.15,v.point),1)))
     end
