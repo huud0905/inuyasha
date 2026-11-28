@@ -7,81 +7,117 @@
   <title>InuYasha — Bảng Quản Trị Hệ Thống</title>
   <style>
     :root {
-      --bg: #0c0a12;
-      --bg-card: #151220;
-      --bg-card-2: #1c182a;
-      --border: #2c2640;
+      --bg: #08070d;
+      --bg-card: rgba(20, 17, 32, 0.88);
+      --bg-card-2: rgba(28, 24, 45, 0.92);
+      --bg-input: #0d0b16;
+      --border: rgba(139, 118, 196, 0.18);
+      --border-strong: rgba(245, 196, 81, 0.35);
       --accent: #e63946;
       --accent-2: #f4a261;
       --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.14);
       --green: #2ec4b6;
       --blue: #4ea8de;
-      --text: #f3effa;
-      --muted: #9b93b0;
-      --danger: #ef476f;
-      --radius: 12px;
+      --text: #f5f2fc;
+      --muted: #9a91b3;
+      --danger: #ff4d6d;
+      --radius: 14px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0c0a14; }
+    ::-webkit-scrollbar-thumb { background: #2f2847; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #463c68; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #231428 0%, var(--bg) 55%);
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 85% -10%, rgba(230, 57, 70, 0.16), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 10% 10%, rgba(245, 196, 81, 0.10), transparent 55%),
+        radial-gradient(circle at 50% 100%, #161026 0%, var(--bg) 70%);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: var(--gold); text-decoration: none; }
+    code {
+      background: rgba(245, 196, 81, 0.1);
+      color: #ffd97d;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid rgba(245, 196, 81, 0.18);
+    }
     button, input, select, textarea {
       font-family: inherit;
       font-size: 14px;
     }
+
     /* Auth Screen */
     #login-screen {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
     }
     .login-box {
       width: 100%;
-      max-width: 420px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      max-width: 440px;
+      background: linear-gradient(165deg, rgba(28, 23, 46, 0.95), rgba(16, 13, 27, 0.97));
+      border: 1px solid rgba(245, 196, 81, 0.25);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 40px rgba(230, 57, 70, 0.12);
+      backdrop-filter: blur(16px);
     }
     .login-box h1 {
-      margin: 0 0 6px;
-      font-size: 22px;
-      color: var(--gold);
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #ffd97d, #f5c451, #f4a261);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
       display: flex;
       align-items: center;
       gap: 10px;
     }
-    .login-box p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
-    .field { margin-bottom: 14px; }
+    .login-box p { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .field { margin-bottom: 15px; }
     .field label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       margin-bottom: 6px;
-      font-weight: 600;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.6px;
     }
     input[type="text"], input[type="password"], input[type="number"], select, textarea {
       width: 100%;
-      background: #0f0d18;
+      background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 9px 12px;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
-    textarea { min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.14);
+      background: #120f1e;
+    }
+    input[type="range"] {
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    textarea { min-height: 84px; resize: vertical; }
 
     .btn {
       display: inline-flex;
@@ -89,22 +125,41 @@
       justify-content: center;
       gap: 6px;
       padding: 9px 16px;
-      border-radius: 8px;
-      border: 1px solid transparent;
+      border-radius: 9px;
+      border: 1px solid var(--border);
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.08s, opacity 0.15s, background 0.15s;
+      transition: transform 0.1s, filter 0.15s, box-shadow 0.15s, background 0.15s;
       background: var(--bg-card-2);
       color: var(--text);
-      border-color: var(--border);
+      white-space: nowrap;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, #d62828, #e63946); border-color: #f0545e; color: #fff; }
-    .btn-gold { background: linear-gradient(135deg, #d99b26, #f5c451); border-color: #ffd875; color: #191205; }
-    .btn-green { background: #1e8f84; border-color: #2ec4b6; color: #fff; }
-    .btn-danger { background: #7f1d2e; border-color: #ef476f; color: #ffd9e0; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; }
+    .btn:hover { filter: brightness(1.1); border-color: rgba(255,255,255,0.2); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #c9184a, #e63946);
+      border-color: rgba(255, 117, 143, 0.5);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(230, 57, 70, 0.28);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #d99b26, #f5c451);
+      border-color: rgba(255, 224, 130, 0.6);
+      color: #191205;
+      box-shadow: 0 4px 16px rgba(245, 196, 81, 0.22);
+    }
+    .btn-green {
+      background: linear-gradient(135deg, #178075, #2ec4b6);
+      border-color: rgba(46, 196, 182, 0.5);
+      color: #fff;
+    }
+    .btn-danger {
+      background: rgba(158, 27, 50, 0.55);
+      border-color: rgba(255, 77, 109, 0.45);
+      color: #ffd9e0;
+    }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-xs { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
     .btn-block { width: 100%; }
 
     /* Main Layout */
@@ -113,10 +168,10 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(15, 12, 24, 0.92);
-      backdrop-filter: blur(10px);
+      background: rgba(12, 10, 20, 0.82);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      padding: 12px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -129,33 +184,35 @@
       gap: 10px;
       font-weight: 800;
       font-size: 17px;
+      letter-spacing: 0.3px;
       color: var(--gold);
     }
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: #231e36;
+      background: rgba(38, 32, 58, 0.8);
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .badge.ok { background: rgba(46, 196, 182, 0.14); border-color: rgba(46, 196, 182, 0.45); color: var(--green); }
-    .badge.warn { background: rgba(245, 196, 81, 0.15); border-color: rgba(245, 196, 81, 0.45); color: var(--gold); }
-    .badge.err { background: rgba(239, 71, 111, 0.16); border-color: rgba(239, 71, 111, 0.5); color: var(--danger); }
+    .badge.ok { background: rgba(46, 196, 182, 0.14); border-color: rgba(46, 196, 182, 0.45); color: #5ce1d4; }
+    .badge.warn { background: rgba(245, 196, 81, 0.14); border-color: rgba(245, 196, 81, 0.45); color: var(--gold); }
+    .badge.err { background: rgba(255, 77, 109, 0.16); border-color: rgba(255, 77, 109, 0.48); color: #ff758f; }
 
     .layout {
       display: grid;
-      grid-template-columns: 230px 1fr;
-      min-height: calc(100vh - 58px);
+      grid-template-columns: 244px 1fr;
+      min-height: calc(100vh - 59px);
     }
     .sidebar {
-      background: rgba(19, 16, 29, 0.9);
+      background: rgba(14, 12, 23, 0.78);
+      backdrop-filter: blur(10px);
       border-right: 1px solid var(--border);
-      padding: 16px 12px;
+      padding: 18px 12px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -173,68 +230,98 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      transition: all 0.15s;
+      transition: all 0.16s ease;
     }
-    .nav-btn:hover { background: var(--bg-card-2); color: var(--text); }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); transform: translateX(2px); }
     .nav-btn.active {
       background: linear-gradient(90deg, rgba(230, 57, 70, 0.22), rgba(245, 196, 81, 0.08));
-      border-color: rgba(230, 57, 70, 0.45);
+      border-color: rgba(245, 196, 81, 0.35);
       color: var(--gold);
+      box-shadow: inset 3px 0 0 var(--accent);
     }
     .main {
-      padding: 22px;
-      max-width: 1320px;
+      padding: 24px 26px;
+      max-width: 1380px;
       width: 100%;
     }
-    .tab-pane { display: none; }
+    .tab-pane { display: none; animation: fadeSlide 0.18s ease-out; }
     .tab-pane.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
 
     .card {
       background: var(--bg-card);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
     }
     .card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 14px;
-      padding-bottom: 10px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
     .card-header h2, .card-header h3 {
       margin: 0;
       font-size: 16px;
+      font-weight: 700;
       color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .stat-card {
-      background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(155deg, rgba(31, 26, 51, 0.92), rgba(18, 15, 29, 0.95));
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s, border-color 0.15s;
     }
-    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .stat-value { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--text); }
-    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .stat-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      opacity: 0.65;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+    .stat-value { font-size: 28px; font-weight: 800; margin-top: 8px; color: var(--text); letter-spacing: -0.5px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 5px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
+      padding: 10px 9px;
+      border-bottom: 1px solid rgba(139, 118, 196, 0.12);
       text-align: left;
       vertical-align: middle;
     }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-    tr:hover td { background: rgba(255,255,255,0.02); }
-    .table-wrap { overflow-x: auto; }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.55px;
+      background: rgba(15, 12, 24, 0.6);
+    }
+    tr:hover td { background: rgba(245, 196, 81, 0.03); }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(139, 118, 196, 0.12); }
 
     .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .switch {
@@ -247,11 +334,13 @@
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute; cursor: pointer; inset: 0;
-      background: #2f2a42; border-radius: 24px; transition: 0.2s;
+      background: #2e2942; border-radius: 24px; transition: 0.2s;
+      border: 1px solid rgba(255,255,255,0.08);
     }
     .slider:before {
       position: absolute; content: ""; height: 18px; width: 18px;
-      left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
+      left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.2s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
     }
     .switch input:checked + .slider { background: var(--green); }
     .switch input:checked + .slider:before { transform: translateX(20px); }
@@ -272,41 +361,44 @@
       cursor: pointer; font-weight: 700; padding: 0 2px;
     }
     .catalog-results {
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       margin-top: 8px;
-      background: #0f0d18;
+      background: var(--bg-input);
     }
     .catalog-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 7px 10px;
+      padding: 8px 11px;
       border-bottom: 1px solid #1e1a2d;
       font-size: 13px;
     }
+    .catalog-item:hover { background: rgba(255,255,255,0.03); }
     .catalog-item:last-child { border-bottom: none; }
 
     .toast-wrap {
       position: fixed;
-      right: 18px;
-      bottom: 18px;
+      right: 20px;
+      bottom: 20px;
       z-index: 999;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .toast {
-      background: #1b172c;
+      background: rgba(24, 20, 38, 0.96);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--gold);
       color: var(--text);
-      padding: 11px 16px;
-      border-radius: 10px;
+      padding: 12px 16px;
+      border-radius: 11px;
       font-size: 13px;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
-      max-width: 380px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 390px;
+      animation: fadeSlide 0.2s ease-out;
     }
     .toast.err { border-color: var(--danger); color: #ffd4de; }
     .toast.ok { border-color: var(--green); }
@@ -316,7 +408,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.72);
+      background: rgba(5, 4, 10, 0.76);
+      backdrop-filter: blur(6px);
       z-index: 100;
       align-items: center;
       justify-content: center;
@@ -328,20 +421,22 @@
       max-width: 580px;
       max-height: 90vh;
       overflow-y: auto;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
+      background: #171424;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
     }
     pre.code-box {
-      background: #0b0912;
+      background: #090810;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 14px;
       overflow-x: auto;
       font-size: 12px;
-      color: #c8f5e9;
-      max-height: 260px;
+      color: #b7f4e4;
+      max-height: 270px;
+      line-height: 1.5;
     }
     @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
@@ -353,6 +448,7 @@
         padding: 8px;
       }
       .nav-btn { white-space: nowrap; width: auto; padding: 8px 12px; }
+      .nav-btn.active { box-shadow: inset 0 -2px 0 var(--accent); }
       .main { padding: 14px; }
     }
   </style>
@@ -443,29 +539,37 @@
         <section class="tab-pane" id="tab-events">
           <div class="card">
             <div class="card-header">
-              <h2>🎉 Quản Lý Sự Kiện Hạn Giờ (TimedActivityOpenInfo)</h2>
+              <h2>🎉 Quản Lý Sự Kiện Hạn Giờ</h2>
               <div class="row-flex">
-                <select id="event-preset-select" style="width:260px;"></select>
-                <button class="btn btn-sm btn-gold" id="btn-add-preset">+ Thêm Từ Mẫu APK</button>
-                <button class="btn btn-sm" id="btn-add-custom-event">+ Thêm Tự Do</button>
+                <select id="event-preset-select" style="width:290px;"></select>
+                <button class="btn btn-sm btn-gold" id="btn-add-preset">+ Thêm Từ Mẫu</button>
+                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu">⚡ Bộ Khuyến Nghị</button>
+                <button class="btn btn-sm" id="btn-add-custom-event">+ Tự Tạo</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Sự Kiện</button>
               </div>
             </div>
-            <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">
-              Client APK đọc trực tiếp danh sách này qua <code>Avatar.TimedActivityOpenInfo</code>. Mọi thay đổi có hiệu lực ngay (giờ Việt Nam UTC+7).
-            </p>
+            <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;padding:10px 14px;background:rgba(245,196,81,0.06);border:1px solid rgba(245,196,81,0.18);border-radius:10px;">
+              <div style="font-size:13px;color:var(--muted);">
+                💡 <strong style="color:var(--text);">Cách dùng:</strong> Chọn sự kiện ở ô bên trên → bấm <strong style="color:var(--gold);">+ Thêm Từ Mẫu</strong> → chọn thời gian → bấm <strong style="color:#ff758f;">💾 Lưu Sự Kiện</strong>.
+              </div>
+              <label class="row-flex" style="font-size:12px;color:var(--muted);cursor:pointer;gap:6px;">
+                <input type="checkbox" id="toggle-ev-advanced"> Hiện mã kỹ thuật (Nâng cao)
+              </label>
+            </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Bật</th>
-                    <th>ModuleSub</th>
-                    <th>ActivityId</th>
-                    <th>EnumId</th>
+                    <th>Trạng Thái</th>
                     <th>Tên Sự Kiện</th>
-                    <th>Bắt đầu (UTC+7)</th>
-                    <th>Kết thúc (UTC+7)</th>
-                    <th>Thứ tự</th>
+                    <th class="ev-adv-col" style="display:none;">ModuleSub</th>
+                    <th class="ev-adv-col" style="display:none;">ActivityId</th>
+                    <th class="ev-adv-col" style="display:none;">EnumId</th>
+                    <th>Bắt Đầu (UTC+7)</th>
+                    <th>Kết Thúc (UTC+7)</th>
+                    <th>Gia Hạn Nhanh</th>
+                    <th>Thứ Tự</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -602,17 +706,23 @@
         <section class="tab-pane" id="tab-modules">
           <div class="card">
             <div class="card-header">
-              <h2>🧩 Bật / Tắt Tính Năng Client (ModulesInfo)</h2>
+              <h2>🧩 Bật / Tắt Tính Năng Trong Game</h2>
               <div class="row-flex">
-                <input type="number" id="new-mod-id" placeholder="Thêm SubModuleId..." style="width:170px;">
-                <button class="btn btn-sm" id="btn-add-mod">+ Thêm ID</button>
+                <input type="text" id="mod-search" placeholder="🔍 Tìm tên tính năng..." style="width:190px;">
+                <select id="mod-filter" style="width:130px;">
+                  <option value="all">Tất cả</option>
+                  <option value="on">Đang bật</option>
+                  <option value="off">Đang tắt</option>
+                </select>
+                <input type="number" id="new-mod-id" placeholder="Thêm ID..." style="width:115px;">
+                <button class="btn btn-sm" id="btn-add-mod">+ Thêm</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-modules">💾 Lưu Tính Năng</button>
               </div>
             </div>
-            <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">
-              Kiểm soát <code>ModulesInfo</code> gửi về lúc đăng nhập (<code>Player.GetInitData</code>). Người chơi tải lại trang / đăng nhập lại để áp dụng.
+            <p style="margin:0 0 16px;color:var(--muted);font-size:13px;">
+              Bật hoặc tắt các tính năng/menu hiển thị trong game. Sau khi bấm <strong style="color:#ff758f;">💾 Lưu Tính Năng</strong>, người chơi tải lại trang là có hiệu lực.
             </p>
-            <div class="grid-3" id="modules-grid"></div>
+            <div id="modules-grid"></div>
           </div>
         </section>
 
@@ -978,30 +1088,91 @@
       }
 
       // ---- EVENTS ----
+      function parseVnDateMs(str) {
+        if (!str) return 0;
+        const s = String(str).trim().replace(" ", "T");
+        const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(s);
+        const ms = Date.parse(hasTz ? s : `${s}+07:00`);
+        return Number.isFinite(ms) ? ms : 0;
+      }
+
+      function eventStatusBadge(ev) {
+        if (!ev.enabled) return '<span class="badge">Đang tắt</span>';
+        const now = Date.now();
+        const st = parseVnDateMs(ev.startDate);
+        const en = parseVnDateMs(ev.endDate);
+        if (st > 0 && now < st) return '<span class="badge warn">Sắp mở</span>';
+        if (en > 0 && now > en) return '<span class="badge err">Hết hạn</span>';
+        return '<span class="badge ok">Đang chạy</span>';
+      }
+
       function renderEvents() {
         const presets = DASH.eventPresets || [];
-        $("event-preset-select").innerHTML = presets
-          .map((p, idx) => `<option value="${idx}">[${p.moduleSub}] ${esc(p.name)}</option>`)
+        const groups = new Map();
+        presets.forEach((p, idx) => {
+          const cat = p.category || "Khác";
+          if (!groups.has(cat)) groups.set(cat, []);
+          groups.get(cat).push({ p, idx });
+        });
+        $("event-preset-select").innerHTML = Array.from(groups.entries())
+          .map(
+            ([cat, items]) =>
+              `<optgroup label="${esc(cat)}">${items
+                .map(({ p, idx }) => `<option value="${idx}">[${p.moduleSub}] ${esc(p.name)}</option>`)
+                .join("")}</optgroup>`
+          )
           .join("");
+
+        const showAdv = $("toggle-ev-advanced") && $("toggle-ev-advanced").checked;
+        document.querySelectorAll(".ev-adv-col").forEach((th) => {
+          th.style.display = showAdv ? "" : "none";
+        });
 
         const list = DASH.events || [];
         $("events-tbody").innerHTML = list
           .map(
             (ev, idx) => `<tr data-idx="${idx}">
             <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
-            <td><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:82px;"></td>
-            <td><input type="number" class="ev-aid" value="${ev.activityId}" style="width:82px;"></td>
-            <td><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:74px;"></td>
-            <td><input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:160px;"></td>
-            <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:155px;"></td>
-            <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:155px;"></td>
-            <td><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:58px;"></td>
+            <td>${eventStatusBadge(ev)}</td>
+            <td>
+              <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
+            </td>
+            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
+            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
+            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
+            <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:152px;"></td>
+            <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:152px;"></td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="7">+7d</button>
+              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="30">+30d</button>
+              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="0">2099</button>
+            </td>
+            <td><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
             <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
           </tr>`
           )
           .join("");
 
         $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
+
+        document.querySelectorAll(".ev-ext").forEach((b) => {
+          b.addEventListener("click", () => {
+            DASH.events = collectEventsFromDom();
+            const ev = DASH.events[Number(b.dataset.idx)];
+            if (!ev) return;
+            const days = Number(b.dataset.days);
+            if (days === 0) {
+              ev.endDate = "2099-12-31 23:59:59";
+            } else {
+              const now = new Date();
+              ev.startDate = fmtDateLocal(now);
+              ev.endDate = fmtDateLocal(new Date(now.getTime() + days * 86400 * 1000));
+            }
+            ev.enabled = true;
+            renderEvents();
+          });
+        });
 
         document.querySelectorAll(".ev-del").forEach((b) => {
           b.addEventListener("click", () => {
@@ -1011,6 +1182,41 @@
           });
         });
       }
+
+      if ($("toggle-ev-advanced")) {
+        $("toggle-ev-advanced").addEventListener("change", () => {
+          DASH.events = collectEventsFromDom();
+          renderEvents();
+        });
+      }
+
+      $("btn-add-recommended").addEventListener("click", () => {
+        DASH.events = collectEventsFromDom();
+        const recommendedSubs = [9300, 4409, 4412, 4426, 4427, 4432, 4700, 4420];
+        const presets = DASH.eventPresets || [];
+        const now = new Date();
+        const end = new Date(now.getTime() + 30 * 86400 * 1000);
+        let added = 0;
+        for (const sub of recommendedSubs) {
+          if (DASH.events.some((e) => Number(e.moduleSub) === sub)) continue;
+          const p = presets.find((x) => Number(x.moduleSub) === sub);
+          if (!p) continue;
+          DASH.events.push({
+            id: `evt-${p.moduleSub}-${Date.now()}-${added}`,
+            moduleSub: p.moduleSub,
+            activityId: p.activityId,
+            activityEnumId: p.activityEnumId,
+            name: p.name,
+            startDate: fmtDateLocal(now),
+            endDate: fmtDateLocal(end),
+            xssx: DASH.events.length + 1,
+            enabled: true,
+          });
+          added++;
+        }
+        renderEvents();
+        toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu Sự Kiện)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
+      });
 
       function collectEventsFromDom() {
         return Array.from(document.querySelectorAll("#events-tbody tr")).map((tr, i) => ({
@@ -1322,19 +1528,106 @@
       });
 
       // ---- MODULES ----
-      function renderModules() {
-        $("modules-grid").innerHTML = (DASH.modules || [])
-          .map(
-            (m) => `<div class="stat-card mod-row" data-id="${m.SubModuleId}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div>
-                <div style="font-weight:700;font-size:14px;">${esc(m.Name || "Module " + m.SubModuleId)}</div>
-                <div style="font-size:12px;color:var(--muted);">SubModuleId: ${m.SubModuleId}</div>
-              </div>
-              <label class="switch"><input type="checkbox" class="mod-en" ${m.IfOpen ? "checked" : ""}><span class="slider"></span></label>
-            </div>`
-          )
-          .join("");
+      const MODULE_GROUPS = [
+        {
+          id: "core",
+          title: "🎮 Tính năng cốt lõi (Khuyên luôn bật)",
+          desc: "Các menu chính để người chơi đi ải, đội hình, chiêu mộ, túi đồ, shop và đấu liên server.",
+          ids: new Set([1000, 1100, 1200, 1300, 1400, 3300, 6100]),
+        },
+        {
+          id: "welfare",
+          title: "🎁 Phúc lợi & Hoạt động hàng ngày",
+          desc: "Điểm danh, nhận thể lực miễn phí, Chiêu Tài Miêu, VIP, Quỹ Trưởng Thành, Giftcode, Nạp đầu.",
+          ids: new Set([2702, 2703, 2704, 2706, 2711, 2712, 2716, 3100, 3700]),
+        },
+        {
+          id: "events",
+          title: "🎉 Cụm Sự Kiện & Tính Năng Mở Rộng",
+          desc: "Mở khóa giao diện Lễ Hội (6300), Hoạt Động Chung (6400), Thú Cưng (Pet) và Bảng Xếp Hạng.",
+          ids: new Set([6701, 6300, 6400, 7400, 7500]),
+        },
+        {
+          id: "legacy",
+          title: "🔧 Tính năng cũ / Bản Trung Quốc (Mặc định tắt)",
+          desc: "Các nút chia sẻ mạng xã hội CN/cũ hoặc giao diện thử nghiệm, thường không cần bật.",
+          ids: new Set([2714, 2715, 2717, 4100, 5900, 9600]),
+          collapsed: true,
+        },
+      ];
+
+      function renderModCard(m) {
+        const on = Boolean(m.IfOpen);
+        return `<div class="stat-card mod-row" data-id="${m.SubModuleId}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:14px;line-height:1.35;">${esc(m.Name || "Module " + m.SubModuleId)}</div>
+            <div class="row-flex" style="gap:6px;margin-top:6px;">
+              <span class="badge ${on ? "ok" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>
+              <span style="font-size:11px;color:var(--muted);">ID: ${m.SubModuleId}</span>
+            </div>
+          </div>
+          <label class="switch"><input type="checkbox" class="mod-en" data-id="${m.SubModuleId}" ${on ? "checked" : ""}><span class="slider"></span></label>
+        </div>`;
       }
+
+      function renderModules() {
+        const q = ($("mod-search") ? $("mod-search").value : "").trim().toLowerCase();
+        const flt = $("mod-filter") ? $("mod-filter").value : "all";
+        const all = DASH.modules || [];
+
+        const matches = (m) => {
+          if (flt === "on" && !m.IfOpen) return false;
+          if (flt === "off" && m.IfOpen) return false;
+          if (q && !String(m.Name || "").toLowerCase().includes(q) && !String(m.SubModuleId).includes(q)) return false;
+          return true;
+        };
+
+        const assigned = new Set();
+        const sections = [];
+
+        for (const g of MODULE_GROUPS) {
+          const items = all.filter((m) => g.ids.has(m.SubModuleId) && matches(m));
+          all.filter((m) => g.ids.has(m.SubModuleId)).forEach((m) => assigned.add(m.SubModuleId));
+          if (items.length === 0) continue;
+
+          const gridHtml = `<div class="grid-3">${items.map(renderModCard).join("")}</div>`;
+          if (g.collapsed && !q && flt === "all") {
+            sections.push(`<details style="margin-top:16px;background:rgba(15,12,24,0.55);border:1px solid var(--border);border-radius:12px;padding:14px 16px;">
+              <summary style="cursor:pointer;font-weight:700;color:var(--muted);font-size:14px;">${g.title} (${items.length} mục — bấm để mở)</summary>
+              <p style="margin:8px 0 12px;font-size:12px;color:var(--muted);">${g.desc}</p>
+              ${gridHtml}
+            </details>`);
+          } else {
+            sections.push(`<div style="margin-bottom:20px;">
+              <div style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:4px;">${g.title}</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${g.desc}</div>
+              ${gridHtml}
+            </div>`);
+          }
+        }
+
+        const others = all.filter((m) => !assigned.has(m.SubModuleId) && matches(m));
+        if (others.length > 0) {
+          sections.push(`<div style="margin-bottom:14px;">
+            <div style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:8px;">📦 Tính năng thêm thủ công</div>
+            <div class="grid-3">${others.map(renderModCard).join("")}</div>
+          </div>`);
+        }
+
+        $("modules-grid").innerHTML = sections.join("") || `<div style="color:var(--muted);font-size:13px;">Không có tính năng nào khớp bộ lọc.</div>`;
+
+        document.querySelectorAll(".mod-en").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const id = Number(chk.dataset.id);
+            const item = (DASH.modules || []).find((m) => m.SubModuleId === id);
+            if (item) item.IfOpen = chk.checked ? 1 : 0;
+            renderModules();
+          });
+        });
+      }
+
+      if ($("mod-search")) $("mod-search").addEventListener("input", renderModules);
+      if ($("mod-filter")) $("mod-filter").addEventListener("change", renderModules);
 
       $("btn-add-mod").addEventListener("click", () => {
         const id = Number($("new-mod-id").value);
@@ -1347,9 +1640,9 @@
       });
 
       $("btn-save-modules").addEventListener("click", async () => {
-        const mods = Array.from(document.querySelectorAll(".mod-row")).map((el) => ({
-          SubModuleId: Number(el.dataset.id),
-          IfOpen: el.querySelector(".mod-en").checked ? 1 : 0,
+        const mods = (DASH.modules || []).map((m) => ({
+          SubModuleId: Number(m.SubModuleId),
+          IfOpen: m.IfOpen ? 1 : 0,
         }));
         try {
           const res = await api("modules", { method: "POST", body: { modules: mods } });

@@ -2447,6 +2447,8 @@ local optional_data_fields = {
   onCloseCallback = true, parent = true, leftArrowBt = true,
   rightArrowBt = true, stateCheck = true, mbtnDuanZao = true, guideLayer = true,
   scheduleHandle = true, refreshHandle = true, timerHandle = true, flag = true,
+  needCredit = true, myCredit = true, drawStatus = true, isShowReward = true,
+  rewardDesc = true, rewardBtn = true, rewardEffect = true, scheID = true,
 }
 
 local function make_ext_class(name, extra)
