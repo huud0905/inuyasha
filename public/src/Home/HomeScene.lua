@@ -2458,7 +2458,7 @@ game.replaceScene(require("ExtraActivity.ExtraActivityScene").new(),"CCTransitio
 end,
 },  -- 精彩活动
 {
-normalImage = player.HasDrawSuccessReward and player.HasDrawSuccessReward == 0 and  "sy_94.png" or "sy_23.png",
+normalImage = "sy_23.png",
 muduleId = ModuleSub.eSuccessReward,  -- 开服礼包
 textureResType = ccui.TextureResType.plistType,
 texturePlist = cacheTextureList.naviBtnImg.plistFileDay,

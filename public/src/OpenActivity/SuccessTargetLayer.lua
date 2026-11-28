@@ -216,7 +216,7 @@ end
 
 --创建右边奖励列表的背景图
 function SuccessTargetLayer:changeBgImage(imageStr)
-    if self.awardListBg then
+    if type(self.awardListBg) == "table" then
         local texture = cc.Director:getInstance():getTextureCache():addImage(imageStr)
         self.awardListBg:setTexture(texture)
     else
