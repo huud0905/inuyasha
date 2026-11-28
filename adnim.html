@@ -438,6 +438,26 @@
       max-height: 270px;
       line-height: 1.5;
     }
+    body:not(.adv-mode) .adv-only { display: none !important; }
+    .adv-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    body.adv-mode .adv-toggle-pill {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245,196,81,0.12);
+    }
     @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
       .sidebar {
@@ -458,15 +478,18 @@
   <div id="login-screen">
     <div class="login-box">
       <h1>⚔️ InuYasha Admin</h1>
-      <p>Trung tâm quản trị cấu hình server, sự kiện, thư thưởng & người chơi (Cloudflare Workers + Turso).</p>
+      <p>Trung tâm quản trị sự kiện, giftcode, phát quà & người chơi.</p>
       <div class="field">
-        <label>Backend API URL</label>
-        <input type="text" id="login-api-url" placeholder="https://inuyasha-web.huud09052009.workers.dev">
-      </div>
-      <div class="field">
-        <label>Mã bảo mật Admin (ADMIN_SECRET)</label>
+        <label>Mật khẩu quản trị</label>
         <input type="password" id="login-secret" placeholder="Nhập mã quản trị...">
       </div>
+      <details style="margin-bottom:14px;font-size:12px;color:var(--muted);">
+        <summary style="cursor:pointer;">⚙️ Cài đặt kết nối nâng cao</summary>
+        <div class="field" style="margin-top:8px;margin-bottom:0;">
+          <label>Backend API URL</label>
+          <input type="text" id="login-api-url" placeholder="https://inuyasha-web.huud09052009.workers.dev">
+        </div>
+      </details>
       <div id="login-error" style="color:var(--danger);font-size:13px;margin-bottom:12px;display:none;"></div>
       <button class="btn btn-primary btn-block" id="btn-login">Đăng nhập quản trị</button>
     </div>
@@ -476,11 +499,14 @@
   <div id="app">
     <header class="topbar">
       <div class="brand">
-        <span>⚔️ INUYASHA CONTROL PANEL</span>
-        <span class="badge ok" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn" id="hdr-ver">r55</span>
+        <span>⚔️ INUYASHA ADMIN</span>
+        <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
+        <span class="badge warn adv-only" id="hdr-ver">r68</span>
       </div>
       <div class="row-flex">
+        <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
+          <input type="checkbox" id="toggle-adv-global" style="margin:0;"> Hiện mã kỹ thuật (Nâng cao)
+        </label>
         <span class="badge" id="hdr-online">Online Chat: 0</span>
         <button class="btn btn-sm" id="btn-refresh">🔄 Làm mới</button>
         <a class="btn btn-sm" href="./" target="_blank">🎮 Mở Game</a>
@@ -544,7 +570,7 @@
                 <select id="event-preset-select" style="width:290px;"></select>
                 <button class="btn btn-sm btn-gold" id="btn-add-preset">+ Thêm Từ Mẫu</button>
                 <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu">⚡ Bộ Khuyến Nghị</button>
-                <button class="btn btn-sm" id="btn-add-custom-event">+ Tự Tạo</button>
+                <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Sự Kiện</button>
               </div>
             </div>
@@ -552,9 +578,6 @@
               <div style="font-size:13px;color:var(--muted);">
                 💡 <strong style="color:var(--text);">Cách dùng:</strong> Chọn sự kiện ở ô bên trên → bấm <strong style="color:var(--gold);">+ Thêm Từ Mẫu</strong> → chọn thời gian → bấm <strong style="color:#ff758f;">💾 Lưu Sự Kiện</strong>.
               </div>
-              <label class="row-flex" style="font-size:12px;color:var(--muted);cursor:pointer;gap:6px;">
-                <input type="checkbox" id="toggle-ev-advanced"> Hiện mã kỹ thuật (Nâng cao)
-              </label>
             </div>
             <div class="table-wrap">
               <table>
@@ -563,13 +586,13 @@
                     <th>Bật</th>
                     <th>Trạng Thái</th>
                     <th>Tên Sự Kiện</th>
-                    <th class="ev-adv-col" style="display:none;">ModuleSub</th>
-                    <th class="ev-adv-col" style="display:none;">ActivityId</th>
-                    <th class="ev-adv-col" style="display:none;">EnumId</th>
+                    <th class="adv-only">ModuleSub</th>
+                    <th class="adv-only">ActivityId</th>
+                    <th class="adv-only">EnumId</th>
                     <th>Bắt Đầu (UTC+7)</th>
                     <th>Kết Thúc (UTC+7)</th>
                     <th>Gia Hạn Nhanh</th>
-                    <th>Thứ Tự</th>
+                    <th class="adv-only">Thứ Tự</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -578,7 +601,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card adv-only">
             <div class="card-header">
               <h3>🔍 Dữ Liệu Client Đang Nhận (TimedActivityOpenInfo Live)</h3>
             </div>
@@ -611,13 +634,13 @@
                 <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ THÊM TIỀN TỆ / TÀI NGUYÊN</div>
                 <div class="row-flex">
                   <select id="rw-curr-type" style="flex:1;min-width:150px;">
-                    <option value="1111">💎 Kim Cương (1111)</option>
-                    <option value="1112">🪙 Vàng (1112)</option>
-                    <option value="1117">✨ EXP Tướng (1117)</option>
-                    <option value="1113">🍖 Thể Lực VIT (1113)</option>
-                    <option value="1114">⚡ Hoạt Lực STA (1114)</option>
-                    <option value="1115">🔮 Tướng Hồn (1115)</option>
-                    <option value="1116">⚔️ Xu Quyết Đấu (1116)</option>
+                    <option value="1111">💎 Kim Cương</option>
+                    <option value="1112">🪙 Vàng</option>
+                    <option value="1117">✨ EXP Tướng</option>
+                    <option value="1113">🍖 Thể Lực</option>
+                    <option value="1114">⚡ Hoạt Lực</option>
+                    <option value="1115">🔮 Tướng Hồn</option>
+                    <option value="1116">⚔️ Xu Quyết Đấu</option>
                   </select>
                   <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:120px;">
                   <button class="btn btn-sm btn-green" id="btn-add-curr">Thêm</button>
@@ -625,15 +648,16 @@
               </div>
 
               <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
-                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & THÊM TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
+                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & THÊM THEO TÊN (TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT)</div>
                 <div class="row-flex">
                   <select id="cat-kind" style="width:125px;">
+                    <option value="all">Tất cả</option>
                     <option value="hero">Tướng</option>
                     <option value="goods">Vật Phẩm</option>
                     <option value="equip">Trang Bị</option>
                     <option value="treasure">Bảo Vật</option>
                   </select>
-                  <input type="text" id="cat-search" placeholder="Nhập tên hoặc ID..." style="flex:1;">
+                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: InuYasha, Sesshomaru, Đá Đột Phá)..." style="flex:1;">
                   <input type="number" id="cat-qty" value="1" min="1" style="width:72px;" title="Số lượng">
                   <button class="btn btn-sm" id="btn-cat-search">Tìm</button>
                 </div>
@@ -692,7 +716,7 @@
         <section class="tab-pane" id="tab-notices">
           <div class="card">
             <div class="card-header">
-              <h2>📢 Quản Lý Thông Báo Trong Game (Notice.GetNoticeList)</h2>
+              <h2>📢 Quản Lý Thông Báo Trong Game <span class="adv-only" style="font-size:13px;color:var(--muted);">(Notice.GetNoticeList)</span></h2>
               <div class="row-flex">
                 <button class="btn btn-sm btn-gold" id="btn-add-notice">+ Thêm Thông Báo</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-notices">💾 Lưu Thông Báo</button>
@@ -714,8 +738,8 @@
                   <option value="on">Đang bật</option>
                   <option value="off">Đang tắt</option>
                 </select>
-                <input type="number" id="new-mod-id" placeholder="Thêm ID..." style="width:115px;">
-                <button class="btn btn-sm" id="btn-add-mod">+ Thêm</button>
+                <input type="number" class="adv-only" id="new-mod-id" placeholder="Thêm ID..." style="width:115px;">
+                <button class="btn btn-sm adv-only" id="btn-add-mod">+ Thêm</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-modules">💾 Lưu Tính Năng</button>
               </div>
             </div>
@@ -776,15 +800,15 @@
                   </div>
                   <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;">
                     <div>
-                      <strong>Mở Chiêu Mộ Tướng Đỏ (9300)</strong>
+                      <strong>Mở Chiêu Mộ Tướng Đỏ <span class="adv-only">(9300)</span></strong>
                       <div style="font-size:12px;color:var(--muted);">Bật/tắt nhanh sự kiện Chiêu Mộ Thần Tướng</div>
                     </div>
                     <label class="switch"><input type="checkbox" id="sys-red-recruit"><span class="slider"></span></label>
                   </div>
                   <div class="row-flex" style="justify-content:space-between;">
                     <div>
-                      <strong style="color:var(--danger);">Chế Độ Bảo Trì (Maintenance Mode)</strong>
-                      <div style="font-size:12px;color:var(--muted);">Chặn toàn bộ RPC người chơi và hiển thị thông báo bảo trì</div>
+                      <strong style="color:var(--danger);">Chế Độ Bảo Trì</strong>
+                      <div style="font-size:12px;color:var(--muted);">Tạm khóa vào game và hiển thị thông báo bảo trì cho người chơi</div>
                     </div>
                     <label class="switch"><input type="checkbox" id="sys-maint"><span class="slider"></span></label>
                   </div>
@@ -800,7 +824,7 @@
                   <div class="field">
                     <label>Hệ số Độ Khó Ải Chương (0.25x – 3.0x): <strong id="lbl-diff-mult" style="color:var(--gold);">1.00x</strong></label>
                     <input type="range" id="sys-diff-mult" min="0.25" max="3" step="0.05" value="1" style="width:100%;">
-                    <div style="font-size:12px;color:var(--muted);">1.0x = đường cong chuẩn r52. Giảm xuống 0.7x để dễ hơn, tăng lên 1.3x để khó hơn.</div>
+                    <div style="font-size:12px;color:var(--muted);">1.0x = mặc định cân bằng. Giảm xuống 0.7x để dễ hơn, tăng lên 1.3x để khó hơn.</div>
                   </div>
                   <div class="field">
                     <label>Hệ số Vàng Rơi Ải Chương (Sự kiện x2/x3 Vàng): <strong id="lbl-gold-mult" style="color:var(--gold);">1.0x</strong></label>
@@ -841,23 +865,35 @@
                 <input type="text" id="gc-end" value="2099-12-31 23:59:59">
               </div>
             </div>
+
             <div class="card" style="background:#0f0d18;border-color:var(--border);margin-top:8px;">
-              <div class="card-header">
-                <h3>🎁 Danh sách phần quà của Code này</h3>
-                <div class="row-flex">
-                  <select id="gc-quick-preset" style="width:auto;">
-                    <option value="1111:0:500">💎 500 Kim Cương</option>
-                    <option value="1112:0:500000">🪙 500.000 Bạc</option>
-                    <option value="1113:0:100">⚡ 100 Thể Lực</option>
-                    <option value="1114:0:50">🔥 50 Hoạt Lực</option>
-                    <option value="1605:16050001:10">💊 10 Đan Đột Phá</option>
-                    <option value="1605:16050002:10">📜 10 Thẻ Chiêu Mộ</option>
-                    <option value="1115:0:5000">👻 5.000 Tướng Hồn</option>
-                  </select>
-                  <button class="btn btn-sm btn-gold" id="btn-gc-add-preset">+ Thêm Quà Nhanh</button>
-                  <button class="btn btn-sm" id="btn-gc-add-custom">+ Thêm Quà Tự Nhập</button>
-                </div>
+              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">⚡ THÊM NHANH QUÀ PHỔ BIẾN</div>
+              <div class="row-flex" style="margin-bottom:12px;">
+                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1111" data-mid="0" data-num="500" data-name="Kim Cương">+ 💎 500 Kim Cương</button>
+                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1112" data-mid="0" data-num="500000" data-name="Vàng">+ 🪙 500K Vàng</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1113" data-mid="0" data-num="100" data-name="Thể Lực (VIT)">+ 🍖 100 Thể Lực</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá">+ 💊 10 Đá Đột Phá</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ">+ 📜 10 Thẻ Chiêu Mộ</button>
+                <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
               </div>
+
+              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">🔍 TÌM & THÊM TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ THEO TÊN</div>
+              <div class="row-flex" style="margin-bottom:8px;">
+                <select id="gc-cat-kind" style="width:125px;">
+                  <option value="all">Tất cả</option>
+                  <option value="hero">Tướng</option>
+                  <option value="goods">Vật Phẩm</option>
+                  <option value="equip">Trang Bị</option>
+                  <option value="treasure">Bảo Vật</option>
+                  <option value="currency">Tiền Tệ</option>
+                </select>
+                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: InuYasha, Sesshomaru, Đá Đột Phá, Kim Cương)..." style="flex:1;">
+                <input type="number" id="gc-cat-qty" value="1" min="1" style="width:86px;" title="Số lượng">
+                <button class="btn btn-sm btn-green" id="btn-gc-cat-search">Tìm</button>
+              </div>
+              <div class="catalog-results" id="gc-cat-results" style="display:none;margin-bottom:12px;"></div>
+
+              <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">🎁 PHẦN QUÀ ĐÃ CHỌN CHO CODE NÀY:</div>
               <div id="gc-rewards-list"></div>
             </div>
             <div class="row-flex" style="margin-top:12px;">
@@ -867,23 +903,25 @@
 
           <div class="card">
             <div class="card-header">
-              <h3>📋 Danh Sách Giftcode Đang Có (Turso Live)</h3>
+              <h3>📋 Danh Sách Giftcode Đang Có</h3>
               <button class="btn btn-sm btn-gold" id="btn-gc-save-all">💾 Lưu Trạng Thái</button>
             </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Bật</th>
-                  <th>Mã Code</th>
-                  <th>Mô Tả</th>
-                  <th>Phần Quà</th>
-                  <th>Đã Dùng / Tối Đa</th>
-                  <th>Hạn Dùng</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="gc-tbody"></tbody>
-            </table>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bật</th>
+                    <th>Mã Code</th>
+                    <th>Mô Tả</th>
+                    <th>Phần Quà</th>
+                    <th>Đã Dùng / Tối Đa</th>
+                    <th>Hạn Dùng</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="gc-tbody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </main>
@@ -932,6 +970,55 @@
       let rwCart = [];
 
       const $ = (id) => document.getElementById(id);
+
+      const CURR_LABELS = {
+        1111: "💎 Kim Cương",
+        1112: "🪙 Vàng",
+        1113: "🍖 Thể Lực",
+        1114: "⚡ Hoạt Lực",
+        1115: "🔮 Tướng Hồn",
+        1116: "⚔️ Xu Quyết Đấu",
+        1117: "✨ EXP Tướng",
+      };
+
+      function rewardIcon(rts) {
+        const n = Number(rts) || 0;
+        if (n === 1111) return "💎";
+        if (n === 1112) return "🪙";
+        if (n === 1113) return "🍖";
+        if (n === 1114) return "⚡";
+        if (n === 1115) return "🔮";
+        if (n === 1116) return "⚔️";
+        if (n === 1117) return "✨";
+        if (n === 1201) return "🦸";
+        if (n >= 1300 && n < 1400) return "🗡️";
+        if (n >= 1400 && n < 1500) return "📜";
+        return "🎒";
+      }
+
+      function rewardDisplayName(r) {
+        if (r && (r.Name || r.name || r.label)) return r.Name || r.name || r.label;
+        const rts = Number(r?.ResourceTypeSub) || 0;
+        const mid = Number(r?.ModelId) || 0;
+        if (CURR_LABELS[rts]) return CURR_LABELS[rts];
+        return mid > 0 ? `Vật phẩm #${mid}` : `Tài nguyên #${rts}`;
+      }
+
+      function applyAdvMode(on) {
+        document.body.classList.toggle("adv-mode", Boolean(on));
+        const chk = $("toggle-adv-global");
+        if (chk) chk.checked = Boolean(on);
+        try { localStorage.setItem("inu_admin_adv", on ? "1" : "0"); } catch {}
+      }
+      applyAdvMode((() => { try { return localStorage.getItem("inu_admin_adv") === "1"; } catch { return false; } })());
+      $("toggle-adv-global")?.addEventListener("change", (e) => {
+        applyAdvMode(e.target.checked);
+        if (DASH) {
+          renderEvents();
+          renderGiftcodes();
+          renderGcDraftRewards();
+        }
+      });
 
       function toast(msg, type = "ok") {
         const el = document.createElement("div");
@@ -1047,10 +1134,10 @@
 
         // Overview stats
         $("overview-stats").innerHTML = [
-          ["Tài khoản", fmtNum(st.totalAccounts), "Đăng ký trên Turso"],
+          ["Tài khoản", fmtNum(st.totalAccounts), "Đã đăng ký"],
           ["Nhân vật thật", fmtNum(st.totalPlayers), `S1: ${st.s1Players || 0} • S2: ${st.s2Players || 0}`],
-          ["Sự kiện đang mở", `${st.activeEventsCount || 0} / ${st.totalEventsCount || 0}`, "TimedActivityOpenInfo"],
-          ["Thông báo & Quà SV", `${st.noticesCount || 0} TB • ${st.campaignsCount || 0} Quà`, `Phiên bản ${st.version}`],
+          ["Sự kiện đang mở", `${st.activeEventsCount || 0} / ${st.totalEventsCount || 0}`, "Đang chạy trong game"],
+          ["Giftcode & Quà SV", `${st.giftcodesCount || 0} Code • ${st.campaignsCount || 0} Quà`, `${st.noticesCount || 0} Thông báo`],
         ]
           .map(
             ([label, val, sub]) => `
@@ -1114,19 +1201,15 @@
           if (!groups.has(cat)) groups.set(cat, []);
           groups.get(cat).push({ p, idx });
         });
+        const showAdv = document.body.classList.contains("adv-mode");
         $("event-preset-select").innerHTML = Array.from(groups.entries())
           .map(
             ([cat, items]) =>
               `<optgroup label="${esc(cat)}">${items
-                .map(({ p, idx }) => `<option value="${idx}">[${p.moduleSub}] ${esc(p.name)}</option>`)
+                .map(({ p, idx }) => `<option value="${idx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
                 .join("")}</optgroup>`
           )
           .join("");
-
-        const showAdv = $("toggle-ev-advanced") && $("toggle-ev-advanced").checked;
-        document.querySelectorAll(".ev-adv-col").forEach((th) => {
-          th.style.display = showAdv ? "" : "none";
-        });
 
         const list = DASH.events || [];
         $("events-tbody").innerHTML = list
@@ -1136,11 +1219,11 @@
             <td>${eventStatusBadge(ev)}</td>
             <td>
               <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
-              <div style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
+              <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
             </td>
-            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
-            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
-            <td class="ev-adv-col" style="display:${showAdv ? "" : "none"};"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
+            <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
+            <td class="adv-only"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
+            <td class="adv-only"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
             <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:152px;"></td>
             <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:152px;"></td>
             <td style="white-space:nowrap;">
@@ -1148,7 +1231,7 @@
               <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="30">+30d</button>
               <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="0">2099</button>
             </td>
-            <td><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
+            <td class="adv-only"><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
             <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
           </tr>`
           )
@@ -1344,7 +1427,7 @@
           box.innerHTML = res.items
             .map(
               (it) => `<div class="catalog-item">
-                <span><strong>${esc(it.name)}</strong> <span style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
+                <span>${esc(it.icon || rewardIcon(it.rts))} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
                 <button class="btn btn-sm btn-green cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Chọn</button>
               </div>`
             )
@@ -1356,7 +1439,8 @@
                 ResourceTypeSub: Number(b.dataset.rts),
                 ModelId: Number(b.dataset.id),
                 Count: qty,
-                label: `${b.dataset.name} (#${b.dataset.id})`,
+                Name: b.dataset.name,
+                label: `${rewardIcon(b.dataset.rts)} ${b.dataset.name}`,
               });
               renderRwCart();
             });
@@ -1366,8 +1450,15 @@
         }
       }
       $("btn-cat-search").addEventListener("click", doCatalogSearch);
+      $("cat-kind").addEventListener("change", () => { if ($("cat-search").value.trim()) doCatalogSearch(); });
+      let _catTimer = null;
+      $("cat-search").addEventListener("input", () => {
+        clearTimeout(_catTimer);
+        if (!$("cat-search").value.trim()) { $("cat-results").style.display = "none"; return; }
+        _catTimer = setTimeout(doCatalogSearch, 220);
+      });
       $("cat-search").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") doCatalogSearch();
+        if (e.key === "Enter") { clearTimeout(_catTimer); doCatalogSearch(); }
       });
 
       $("btn-send-reward").addEventListener("click", async () => {
@@ -1424,7 +1515,7 @@
                 <button class="btn btn-sm btn-danger camp-del" data-id="${esc(c.Id)}">Xóa</button>
               </div>
               <div style="font-size:12px;color:var(--muted);margin:4px 0;">${esc(c.Content)}</div>
-              <div style="font-size:11px;color:var(--green);">Quà: ${(c.ResourceList || []).map((r) => `Type ${r.ResourceTypeSub}${r.ModelId ? ` #${r.ModelId}` : ""} x${fmtNum(r.Count)}`).join(", ")}</div>
+              <div style="font-size:11px;color:var(--green);">Quà: ${(c.ResourceList || []).map((r) => `${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ×${fmtNum(r.Count ?? r.Num)}`).join(", ")}</div>
             </div>`
           )
           .join("");
@@ -1563,7 +1654,7 @@
             <div style="font-weight:700;font-size:14px;line-height:1.35;">${esc(m.Name || "Module " + m.SubModuleId)}</div>
             <div class="row-flex" style="gap:6px;margin-top:6px;">
               <span class="badge ${on ? "ok" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>
-              <span style="font-size:11px;color:var(--muted);">ID: ${m.SubModuleId}</span>
+              <span class="adv-only" style="font-size:11px;color:var(--muted);">ID: ${m.SubModuleId}</span>
             </div>
           </div>
           <label class="switch"><input type="checkbox" class="mod-en" data-id="${m.SubModuleId}" ${on ? "checked" : ""}><span class="slider"></span></label>
@@ -1659,7 +1750,7 @@
         $("players-tbody").innerHTML = (players || [])
           .map(
             (p) => `<tr>
-            <td><strong>${esc(p.player_name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+            <td><strong>${esc(p.player_name)}</strong><div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
             <td><span class="badge">S${p.server_id}</span></td>
             <td>Lv.${p.lv} • VIP ${p.vip}</td>
             <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
@@ -1786,8 +1877,8 @@
 
       // ---- GIFTCODES ----
       let gcDraftRewards = [
-        { ResourceTypeSub: 1111, ModelId: 0, Num: 500 },
-        { ResourceTypeSub: 1112, ModelId: 0, Num: 200000 },
+        { ResourceTypeSub: 1111, ModelId: 0, Num: 500, Name: "Kim Cương" },
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 200000, Name: "Vàng" },
       ];
 
       function renderGcDraftRewards() {
@@ -1796,18 +1887,29 @@
         box.innerHTML = gcDraftRewards
           .map(
             (r, idx) => `
-          <div class="row-flex" style="margin-bottom:8px;align-items:center;">
-            <div style="width:150px;"><label style="font-size:11px;color:var(--muted);">Loại (RTS)</label><input type="number" class="gc-r-rts" data-i="${idx}" value="${r.ResourceTypeSub}"></div>
-            <div style="width:170px;"><label style="font-size:11px;color:var(--muted);">ModelId (0 nếu tiền tệ)</label><input type="number" class="gc-r-mid" data-i="${idx}" value="${r.ModelId}"></div>
-            <div style="width:150px;"><label style="font-size:11px;color:var(--muted);">Số lượng</label><input type="number" class="gc-r-num" data-i="${idx}" value="${r.Num}"></div>
-            <button class="btn btn-sm btn-danger gc-r-del" data-i="${idx}" style="margin-top:16px;">Xóa</button>
+          <div class="row-flex" style="margin-bottom:8px;align-items:center;padding:8px 10px;background:#161224;border:1px solid var(--border);border-radius:8px;">
+            <div style="flex:1;min-width:170px;">
+              <strong>${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))}</strong>
+              <span class="adv-only" style="font-size:11px;color:var(--muted);margin-left:6px;">(RTS: ${r.ResourceTypeSub}${r.ModelId ? ` • ID: ${r.ModelId}` : ""})</span>
+            </div>
+            <div class="adv-only" style="width:105px;"><input type="number" class="gc-r-rts" data-i="${idx}" value="${r.ResourceTypeSub}" title="ResourceTypeSub"></div>
+            <div class="adv-only" style="width:125px;"><input type="number" class="gc-r-mid" data-i="${idx}" value="${r.ModelId}" title="ModelId"></div>
+            <div style="width:125px;display:flex;align-items:center;gap:6px;">
+              <span style="font-size:12px;color:var(--muted);">SL:</span>
+              <input type="number" class="gc-r-num" data-i="${idx}" value="${r.Num ?? r.Count ?? 1}" min="1">
+            </div>
+            <button class="btn btn-sm btn-danger gc-r-del" data-i="${idx}">×</button>
           </div>`
           )
-          .join("") || '<div style="color:var(--muted);font-size:13px;">Chưa có phần quà nào.</div>';
+          .join("") || '<div style="color:var(--muted);font-size:13px;">Chưa có phần quà nào. Hãy bấm nút thêm nhanh hoặc tìm tên Tướng / Vật phẩm ở trên!</div>';
 
         box.querySelectorAll(".gc-r-rts").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].ResourceTypeSub = Number(el.value) || 1111; }));
         box.querySelectorAll(".gc-r-mid").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].ModelId = Number(el.value) || 0; }));
-        box.querySelectorAll(".gc-r-num").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].Num = Math.max(1, Number(el.value) || 1); }));
+        box.querySelectorAll(".gc-r-num").forEach((el) => el.addEventListener("input", () => {
+          const v = Math.max(1, Number(el.value) || 1);
+          gcDraftRewards[Number(el.dataset.i)].Num = v;
+          gcDraftRewards[Number(el.dataset.i)].Count = v;
+        }));
         box.querySelectorAll(".gc-r-del").forEach((el) => el.addEventListener("click", () => { gcDraftRewards.splice(Number(el.dataset.i), 1); renderGcDraftRewards(); }));
       }
       renderGcDraftRewards();
@@ -1818,14 +1920,78 @@
         for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
         $("gc-code").value = s;
       });
-      $("btn-gc-add-preset")?.addEventListener("click", () => {
-        const [rts, mid, num] = $("gc-quick-preset").value.split(":").map(Number);
-        gcDraftRewards.push({ ResourceTypeSub: rts, ModelId: mid, Num: num });
-        renderGcDraftRewards();
+      document.querySelectorAll(".gc-quick-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rts = Number(btn.dataset.rts);
+          const mid = Number(btn.dataset.mid);
+          const num = Number(btn.dataset.num);
+          const name = btn.dataset.name;
+          const existing = gcDraftRewards.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
+          if (existing) {
+            existing.Num = (Number(existing.Num ?? existing.Count) || 0) + num;
+            existing.Count = existing.Num;
+          } else {
+            gcDraftRewards.push({ ResourceTypeSub: rts, ModelId: mid, Num: num, Count: num, Name: name });
+          }
+          renderGcDraftRewards();
+        });
       });
       $("btn-gc-add-custom")?.addEventListener("click", () => {
-        gcDraftRewards.push({ ResourceTypeSub: 1605, ModelId: 16050001, Num: 1 });
+        gcDraftRewards.push({ ResourceTypeSub: 1605, ModelId: 16050001, Num: 1, Count: 1, Name: "Đá Đột Phá" });
         renderGcDraftRewards();
+      });
+
+      async function doGcCatalogSearch() {
+        const kind = $("gc-cat-kind")?.value || "all";
+        const q = ($("gc-cat-search")?.value || "").trim();
+        const box = $("gc-cat-results");
+        if (!box) return;
+        try {
+          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
+          box.style.display = "block";
+          if (!res.items || res.items.length === 0) {
+            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả khớp "${esc(q)}".</div>`;
+            return;
+          }
+          box.innerHTML = res.items
+            .map(
+              (it) => `<div class="catalog-item">
+                <span>${esc(it.icon || rewardIcon(it.rts))} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
+                <button class="btn btn-sm btn-green gc-cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Thêm</button>
+              </div>`
+            )
+            .join("");
+          box.querySelectorAll(".gc-cat-pick").forEach((b) => {
+            b.addEventListener("click", () => {
+              const qty = Math.max(1, Number($("gc-cat-qty").value) || 1);
+              const rts = Number(b.dataset.rts);
+              const mid = Number(b.dataset.id);
+              const name = b.dataset.name;
+              const existing = gcDraftRewards.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
+              if (existing) {
+                existing.Num = (Number(existing.Num ?? existing.Count) || 0) + qty;
+                existing.Count = existing.Num;
+              } else {
+                gcDraftRewards.push({ ResourceTypeSub: rts, ModelId: mid, Num: qty, Count: qty, Name: name });
+              }
+              renderGcDraftRewards();
+              toast(`Đã thêm ${name} ×${fmtNum(qty)} vào Giftcode!`);
+            });
+          });
+        } catch (e) {
+          toast("Lỗi tìm kiếm: " + e.message, "err");
+        }
+      }
+      $("btn-gc-cat-search")?.addEventListener("click", doGcCatalogSearch);
+      $("gc-cat-kind")?.addEventListener("change", () => { if ($("gc-cat-search").value.trim()) doGcCatalogSearch(); });
+      let _gcCatTimer = null;
+      $("gc-cat-search")?.addEventListener("input", () => {
+        clearTimeout(_gcCatTimer);
+        if (!$("gc-cat-search").value.trim()) { $("gc-cat-results").style.display = "none"; return; }
+        _gcCatTimer = setTimeout(doGcCatalogSearch, 220);
+      });
+      $("gc-cat-search")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { clearTimeout(_gcCatTimer); doGcCatalogSearch(); }
       });
 
       function renderGiftcodes() {
@@ -1834,12 +2000,18 @@
         const list = DASH?.giftcodes || [];
         tb.innerHTML = list
           .map((g, i) => {
-            const rwText = (g.rewards || []).map((r) => `${r.ResourceTypeSub}:${r.ModelId}×${fmtNum(r.Num)}`).join(", ");
+            const rwHtml = (g.rewards || [])
+              .map((r) => {
+                const qty = fmtNum(r.Num ?? r.Count ?? 1);
+                const advTag = `<span class="adv-only" style="color:var(--muted);"> (${r.ResourceTypeSub}${r.ModelId ? ":" + r.ModelId : ""})</span>`;
+                return `<span class="badge" style="margin:2px;">${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ×${qty}${advTag}</span>`;
+              })
+              .join(" ");
             return `<tr>
               <td><label class="switch"><input type="checkbox" class="gc-en" data-i="${i}" ${g.enabled ? "checked" : ""}><span class="slider"></span></label></td>
               <td><strong style="color:var(--gold);letter-spacing:0.6px;">${esc(g.code)}</strong></td>
               <td>${esc(g.name)}</td>
-              <td style="font-size:12px;color:var(--muted);">${esc(rwText)}</td>
+              <td style="font-size:12px;">${rwHtml}</td>
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
               <td><button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button></td>

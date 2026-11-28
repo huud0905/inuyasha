@@ -394,6 +394,59 @@ export function saveGlobalRewardCampaigns(conn, list) {
   return list;
 }
 
+const CURRENCY_CATALOG = [
+  { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 20 },
+  { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 19 },
+  { id: 0, rts: 1113, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 18 },
+  { id: 0, rts: 1114, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 17 },
+  { id: 0, rts: 1115, name: "Tướng Hồn", kind: "currency", badge: "Tiền tệ", quality: 16 },
+  { id: 0, rts: 1116, name: "Xu Quyết Đấu", kind: "currency", badge: "Tiền tệ", quality: 15 },
+  { id: 0, rts: 1117, name: "EXP Tướng", kind: "currency", badge: "Tiền tệ", quality: 14 },
+];
+
+const CURRENCY_NAME_MAP = new Map(CURRENCY_CATALOG.map((c) => [c.rts, c.name]));
+
+function normText(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .trim();
+}
+
+let _modelNameIndex = null;
+function getModelNameIndex() {
+  if (_modelNameIndex) return _modelNameIndex;
+  const idx = new Map();
+  for (const file of ["HeroModel.json", "GoodsModel.json", "EquipModel.json", "TreasureModel.json"]) {
+    const items = loadItems(file) || {};
+    const list = Array.isArray(items) ? items : Object.values(items);
+    for (const row of list) {
+      if (!row || typeof row !== "object") continue;
+      const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
+      if (id > 0 && !idx.has(id)) {
+        const name = String(row.name || row.Name || "").trim();
+        if (name) idx.set(id, name);
+      }
+    }
+  }
+  _modelNameIndex = idx;
+  return idx;
+}
+
+export function resolveResourceName(rts, mid = 0) {
+  const r = mp.safeInt(rts, 0);
+  const m = mp.safeInt(mid, 0);
+  if (r < 1200 && CURRENCY_NAME_MAP.has(r)) return CURRENCY_NAME_MAP.get(r);
+  if (m > 0) {
+    const found = getModelNameIndex().get(m);
+    if (found) return found;
+  }
+  return CURRENCY_NAME_MAP.get(r) || (m > 0 ? `Vật phẩm #${m}` : `Tài nguyên #${r}`);
+}
+
 export function normalizeResourceList(items) {
   const out = [];
   for (const r of Array.isArray(items) ? items : []) {
@@ -401,7 +454,8 @@ export function normalizeResourceList(items) {
     const mid = mp.safeInt(r.ModelId ?? r.modelId, 0);
     const cnt = Math.max(1, mp.safeInt(r.Count ?? r.Num ?? r.count, 1));
     if (rts > 0 && cnt > 0) {
-      out.push({ ResourceTypeSub: rts, ModelId: mid, Count: cnt });
+      const name = String(r.Name || r.name || r.label || "").trim() || resolveResourceName(rts, mid);
+      out.push({ ResourceTypeSub: rts, ModelId: mid, Count: cnt, Num: cnt, Name: name });
     }
   }
   return out;
@@ -642,34 +696,59 @@ export function updatePlayerStats(conn, payload, ctx = {}) {
 // Catalog Search (Heroes, Goods, Equips, Treasures from CONFIG_BUNDLE)
 // ---------------------------------------------------------------------------
 
-export function searchCatalog(kind = "hero", query = "", limit = 40) {
-  const q = String(query || "").trim().toLowerCase();
+export function searchCatalog(kind = "all", query = "", limit = 40) {
+  const rawQ = String(query || "").trim();
+  const qNorm = normText(rawQ);
+  const k = String(kind || "all").toLowerCase();
   const map = {
-    hero: { file: "HeroModel.json", rts: 1201 },
-    goods: { file: "GoodsModel.json", rts: 1605 },
-    equip: { file: "EquipModel.json", rts: 1301 },
-    treasure: { file: "TreasureModel.json", rts: 1401 },
+    hero: { file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1 },
+    goods: { file: "GoodsModel.json", rts: 1605, badge: "Vật phẩm", icon: "🎒", priority: 2 },
+    equip: { file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 3 },
+    treasure: { file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 4 },
   };
-  const spec = map[String(kind || "hero").toLowerCase()] || map.hero;
-  const items = loadItems(spec.file) || {};
-  const list = Array.isArray(items) ? items : Object.values(items);
-  const out = [];
-  for (const row of list) {
-    if (!row || typeof row !== "object") continue;
-    const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
-    if (id <= 0) continue;
-    const name = String(row.name || row.Name || `#${id}`).trim();
-    if (q && !name.toLowerCase().includes(q) && !String(id).includes(q)) continue;
-    const rts = mp.safeInt(row.typeID, spec.rts) || spec.rts;
-    out.push({
-      id,
-      name,
-      rts,
-      quality: mp.safeInt(row.quality ?? row.colorLV, 0),
-    });
-    if (out.length >= limit) break;
+  const targets = k === "all" ? Object.entries(map) : (map[k] ? [[k, map[k]]] : []);
+  const scored = [];
+
+  if (k === "all" || k === "currency") {
+    for (const c of CURRENCY_CATALOG) {
+      const n = normText(c.name);
+      if (qNorm && !n.includes(qNorm) && !String(c.rts).includes(rawQ)) continue;
+      const score = !qNorm ? 10 : n === qNorm ? 1000 : n.startsWith(qNorm) ? 600 : 250;
+      scored.push({
+        score,
+        item: { id: 0, name: c.name, rts: c.rts, quality: c.quality, kind: "currency", badge: c.badge, icon: "💎" },
+      });
+    }
   }
-  return out;
+
+  for (const [kindKey, spec] of targets) {
+    const items = loadItems(spec.file) || {};
+    const list = Array.isArray(items) ? items : Object.values(items);
+    for (const row of list) {
+      if (!row || typeof row !== "object") continue;
+      const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
+      if (id <= 0) continue;
+      const name = String(row.name || row.Name || `#${id}`).trim();
+      const n = normText(name);
+      if (qNorm && !n.includes(qNorm) && !String(id).includes(rawQ)) continue;
+      const rts = mp.safeInt(row.typeID, spec.rts) || spec.rts;
+      const quality = mp.safeInt(row.quality ?? row.colorLV, 0);
+      let score = quality + (5 - spec.priority) * 5;
+      if (qNorm) {
+        if (n === qNorm) score += 1000;
+        else if (n.startsWith(qNorm)) score += 500;
+        else if (n.includes(qNorm)) score += 200;
+        else score += 50;
+      }
+      scored.push({
+        score,
+        item: { id, name, rts, quality, kind: kindKey, badge: spec.badge, icon: spec.icon },
+      });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || b.item.quality - a.item.quality || a.item.id - b.item.id);
+  return scored.slice(0, limit).map((s) => s.item);
 }
 
 export function getAdminDashboard(conn, runtimeInfo = {}) {

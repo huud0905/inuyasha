@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r67",
+          version: "r68",
         });
       }
 
@@ -548,7 +548,7 @@ export class InuYashaGameDO {
             data: admin_engine.getAdminDashboard(conn, {
               chatOnline: this._chatClients.size,
               dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-              version: "r67",
+              version: "r68",
             }),
           });
         }
@@ -606,7 +606,7 @@ export class InuYashaGameDO {
           return jsonResponse({ ok: true, result: res });
         }
         if (sub === "catalog" && request.method === "GET") {
-          const kind = url.searchParams.get("kind") || "hero";
+          const kind = url.searchParams.get("kind") || "all";
           const q = url.searchParams.get("q") || "";
           return jsonResponse({ ok: true, items: admin_engine.searchCatalog(kind, q, 50) });
         }
@@ -928,7 +928,7 @@ export default {
       }
       // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v18");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v19");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
