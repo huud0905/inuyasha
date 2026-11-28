@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128b';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128p';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129a';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129a';
 import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
@@ -1855,17 +1855,25 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
 
   applyRound27ChildLayout(display, node, parentMeta);
   display._buildParent = parentMeta?.display ?? null;
+  display._ownVisuals = [...display.children];
   display._cocosChildStart = display.children.length;
   display._cocosChildren = null;
   if (Array.isArray(node.children) && node.children.length > 0) {
     display._cocosChildren = new Map();
-    for (const child of [...node.children].sort(compareSceneZ)) {
+    const sorted = [...node.children].sort(compareSceneZ);
+    let behindIdx = 0;
+    for (const child of sorted) {
       const childDisplay = buildPixiNode(child, depth + 1, currentMeta, vmHost);
       if (childDisplay) {
-        display.addChild(childDisplay);
+        if (renderSceneZ(child) < 0) {
+          display.addChildAt(childDisplay, behindIdx++);
+        } else {
+          display.addChild(childDisplay);
+        }
         display._cocosChildren.set(child.nodeId, childDisplay);
       }
     }
+    display._cocosChildStart = behindIdx + display._ownVisuals.length;
   }
 
   if (usesSceneStencil(node)) {
@@ -2280,20 +2288,44 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
   }
 
   const children = new Map();
-  let index = display._cocosChildStart;
-  for (const child of [...next].sort(compareSceneZ)) {
-    let existing = current?.get(child.nodeId);
-    if (existing) {
-      existing = updatePixiTree(child, depth, meta, display, existing, state);
-      if (display.children[index] !== existing) display.setChildIndex(existing, index);
-    } else {
-      existing = buildPixiNode(child, depth, meta, state.vm);
-      display.addChildAt(existing, index);
-      state.spinesDirty = true;
+  const sorted = [...next].sort(compareSceneZ);
+  const behind = [];
+  const front = [];
+  for (const child of sorted) {
+    if (renderSceneZ(child) < 0) behind.push(child);
+    else front.push(child);
+  }
+  const ownVisuals = Array.isArray(display._ownVisuals)
+    ? display._ownVisuals.filter((v) => v && !v.destroyed && v.parent === display)
+    : [];
+  const mountGroup = (group, startIdx) => {
+    let idx = startIdx;
+    for (const child of group) {
+      let existing = current?.get(child.nodeId);
+      if (existing) {
+        existing = updatePixiTree(child, depth, meta, display, existing, state);
+        if (display.children[idx] !== existing) {
+          display.setChildIndex(existing, Math.min(idx, Math.max(0, display.children.length - 1)));
+        }
+      } else {
+        existing = buildPixiNode(child, depth, meta, state.vm);
+        display.addChildAt(existing, Math.min(idx, display.children.length));
+        state.spinesDirty = true;
+      }
+      children.set(child.nodeId, existing);
+      idx++;
     }
-    children.set(child.nodeId, existing);
+    return idx;
+  };
+  let index = mountGroup(behind, 0);
+  for (const own of ownVisuals) {
+    if (display.children[index] !== own) {
+      display.setChildIndex(own, Math.min(index, Math.max(0, display.children.length - 1)));
+    }
     index++;
   }
+  display._cocosChildStart = index;
+  mountGroup(front, index);
   display._cocosChildren = children;
 }
 
@@ -2512,7 +2544,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261128q');
+    const res = await fetch('public/res/res_index.json?v=20261129a');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -2702,7 +2734,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261128ae');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129a');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

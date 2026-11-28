@@ -251,8 +251,13 @@ function BagScene:loadPropsData()
     local goodsData = {}
     --道具表里面派出战纹
     for i,v in pairs(clone(NetworkResData:getGoodsList(false)["Props"])) do
-        if math.floor(v.GoodsModelId / 10000) ~= ResourcetypeSub.eWarfareArms then
-            table.insert(goodsData, v)
+        local gmid = tonumber(v.GoodsModelId) or 0
+        if gmid > 0 and math.floor(gmid / 10000) ~= ResourcetypeSub.eWarfareArms then
+            local hasModel = (GoodsModel and GoodsModel.items and GoodsModel.items[gmid])
+                or (GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[gmid])
+            if hasModel then
+                table.insert(goodsData, v)
+            end
         end
     end
 

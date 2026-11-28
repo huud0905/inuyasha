@@ -2390,6 +2390,7 @@ local optional_data_fields = {
   breakInfoLabel = true, slotInfoLabel = true,
   bg = true, bar = true, mainString = true, spriteTable = true,
   curBt = true, curBtnRoadBox = true, mListView1 = true, mListView2 = true, updateButtonFunc = true,
+  showNodeView = true, awardShowNode = true, awardListBg = true,
   model = true, markLabel = true, propNode = true, ifLead = true, equipIdFinally = true,
   needEquipColor = true, callFunc = true, guideCallback = true, popup = true, plusSprite = true,
   onEnter = true, onExit = true,
@@ -3186,7 +3187,7 @@ function NodeMethods:ignoreAnchorPointForPosition(value)
 end
 function NodeMethods:isIgnoreAnchorPointForPosition() return self._ignoreAnchor == true end
 function NodeMethods:getTexture()
-  local path = self._texture
+  local path = self._texture or self._batchTexture
   local w, h = image_size(path)
   return {
     _texture = path, _w = w or self._w or 64, _h = h or self._h or 64,
@@ -4394,15 +4395,77 @@ do
     return self
   end
 
+  local function sync_checkbox_visual(self)
+    local crossTex = rawget(self, "_frontCrossTexture")
+    local cross = rawget(self, "_crossSprite")
+    if crossTex and crossTex ~= "" then
+      if type(cross) ~= "table" then
+        cross = cc.Sprite:create(crossTex)
+        rawset(self, "_crossSprite", cross)
+        NodeMethods.addChild(self, cross, 5)
+      else
+        cross:setTexture(crossTex)
+      end
+      local w = self._w or 0
+      local h = self._h or 0
+      if w == 0 or h == 0 then
+        local iw, ih = image_size(self._texture or crossTex)
+        w, h = iw or 48, ih or 48
+      end
+      cross:setPosition(w * 0.5, h * 0.5)
+      cross:setVisible(self._selected == true)
+    elseif type(cross) == "table" then
+      cross:setVisible(false)
+    end
+  end
+
+  local function set_checkbox_selected(self, selected)
+    self._selected = not not selected
+    sync_checkbox_visual(self)
+    return self
+  end
+
   local CheckBoxClass = widget_class("ccui.CheckBox", {
-    _init = function(self, normal, ...)
+    _init = function(self, normal, selectedBg, frontCross, ...)
       self._selected = false
-      if normal == rawget(ccui, "CheckBox") then normal = ... end
+      self._interactive = true
+      if normal == rawget(ccui, "CheckBox") then normal, selectedBg, frontCross = selectedBg, frontCross, ... end
       if normal ~= nil then load_widget_texture(self, normal) end
+      if frontCross ~= nil then
+        self._frontCrossTexture = extract_tex(frontCross)
+        sync_checkbox_visual(self)
+      end
     end,
-    loadTextures = load_widget_texture,
-    setSelected = NodeMethods.setSelectedState,
-    setSelectedState = NodeMethods.setSelectedState,
+    loadTextures = function(self, normal, selectedBg, frontCross)
+      if normal ~= nil then load_widget_texture(self, normal) end
+      if frontCross ~= nil then self._frontCrossTexture = extract_tex(frontCross) end
+      sync_checkbox_visual(self)
+      return self
+    end,
+    loadTextureBackGround = function(self, texture)
+      load_widget_texture(self, texture)
+      sync_checkbox_visual(self)
+      return self
+    end,
+    loadTextureBackGroundSelected = function(self, texture)
+      self._bgSelectedTexture = extract_tex(texture)
+      return self
+    end,
+    loadTextureBackGroundDisabled = function(self, texture)
+      self._bgDisabledTexture = extract_tex(texture)
+      return self
+    end,
+    loadTextureFrontCross = function(self, texture)
+      self._frontCrossTexture = extract_tex(texture)
+      sync_checkbox_visual(self)
+      return self
+    end,
+    loadTextureFrontCrossDisabled = function(self, texture)
+      self._frontCrossDisabledTexture = extract_tex(texture)
+      return self
+    end,
+    setSelected = set_checkbox_selected,
+    setSelectedState = set_checkbox_selected,
     isSelected = NodeMethods.getSelectedState,
     getSelectedState = NodeMethods.getSelectedState,
     addEventListener = NodeMethods.addEventListener,
@@ -4410,8 +4473,50 @@ do
   })
   rawset(ccui, "CheckBox", CheckBoxClass)
 
+  local function sync_slider_visual(self)
+    local pct = self._maxPercent > 0 and ((self._percent or 0) * 100 / self._maxPercent) or 0
+    local w = self._w or 0
+    local h = self._h or 0
+    if (w == 0 or h == 0) and self._texture then
+      local iw, ih = image_size(self._texture)
+      w, h = iw or 0, ih or 0
+    end
+    local progTex = rawget(self, "_sliderProgressTexture")
+    if progTex and progTex ~= "" then
+      local bar = rawget(self, "_sliderProgressNode")
+      if type(bar) ~= "table" then
+        bar = ccui.LoadingBar:create(progTex)
+        rawset(self, "_sliderProgressNode", bar)
+        NodeMethods.addChild(self, bar, 2)
+      end
+      if w > 0 and h > 0 then
+        bar:setPosition(w * 0.5, h * 0.5)
+      end
+      bar:setPercent(pct)
+    end
+    local ballTex = rawget(self, "_sliderBallTexture")
+    if ballTex and ballTex ~= "" then
+      local ball = rawget(self, "_sliderBallNode")
+      if type(ball) ~= "table" then
+        ball = cc.Sprite:create(ballTex)
+        rawset(self, "_sliderBallNode", ball)
+        NodeMethods.addChild(self, ball, 4)
+      end
+      if w > 0 then
+        ball:setPosition(w * (pct / 100), h * 0.5)
+      end
+    end
+  end
+
   local function set_slider_percent(self, percent)
     self._percent = math.max(0, math.min(self._maxPercent, tonumber(percent) or 0))
+    sync_slider_visual(self)
+    return self
+  end
+
+  local function load_slider_progress(self, texture)
+    self._sliderProgressTexture = extract_tex(texture)
+    sync_slider_visual(self)
     return self
   end
 
@@ -4421,16 +4526,20 @@ do
       self._percent, self._maxPercent = 0, 100
       if type(ball) == "string" then self._sliderBallTexture = extract_tex(ball) end
       if bar ~= nil then load_widget_texture(self, bar) end
+      sync_slider_visual(self)
     end,
-    loadBarTexture = load_widget_texture,
-    loadProgressBarTextures = function(self, texture)
-      self._sliderProgressTexture = extract_tex(texture)
+    loadBarTexture = function(self, texture)
+      load_widget_texture(self, texture)
+      sync_slider_visual(self)
       return self
     end,
+    loadProgressBarTexture = load_slider_progress,
+    loadProgressBarTextures = load_slider_progress,
     loadSlidBallTextures = function(self, normal, pressed, disabled)
       self._sliderBallTexture = extract_tex(normal)
       self._sliderBallPressedTexture = extract_tex(pressed)
       self._sliderBallDisabledTexture = extract_tex(disabled)
+      sync_slider_visual(self)
       return self
     end,
     setPercent = set_slider_percent,
@@ -5094,6 +5203,14 @@ do
   function list_methods:getItem(index)
     local items = rawget(self, "_listItems") or scroll_methods.getChildren(self)
     return items[(tonumber(index) or 0) + 1]
+  end
+
+  function list_methods:getIndex(item)
+    local items = rawget(self, "_listItems") or scroll_methods.getChildren(self)
+    for i, existing in ipairs(items) do
+      if existing == item then return i - 1 end
+    end
+    return -1
   end
 
   function list_methods:removeItem(index)
@@ -8663,6 +8780,7 @@ function __host_dispatch_pointer(pointerId, phaseNum, x, y)
         end
 
         local hasWidgetCb = rawget(node, "_touchFn") or rawget(node, "_clickFn") or rawget(node, "_tapFn")
+          or (rawget(node, "_className") == "ccui.CheckBox" and rawget(node, "_eventFn"))
         if hasWidgetCb and not pointer_clipped_by_ancestor(node, x, y) and pointer_point_in_widget(node, x, y) then
           node._touchBegan = curPt
           node._touchMove = curPt
@@ -8802,6 +8920,19 @@ function __host_dispatch_pointer(pointerId, phaseNum, x, y)
                 local ok, err = pcall(tapFn, node)
                 if not ok then
                   __host_log("[Tap Fn Error]", tostring(err), debug and debug.traceback and debug.traceback() or "")
+                end
+              end
+              if rawget(node, "_className") == "ccui.CheckBox" then
+                local nextSel = not (node._selected == true)
+                node:setSelected(nextSel)
+                local cbFn = rawget(node, "_eventFn")
+                if type(cbFn) == "function" then
+                  handled = true
+                  local evType = nextSel and 0 or 1
+                  local ok, err = pcall(cbFn, node, evType)
+                  if not ok then
+                    __host_log("[CheckBox Event Error]", tostring(err), debug and debug.traceback and debug.traceback() or "")
+                  end
                 end
               end
             end

@@ -547,7 +547,7 @@ function HeroUpdateScene:createUpdateInfor()
     {text = TR("防御:"), pos = cc.p(size.width * 0.10, size.height * 0.55), color = ColorList.ccWhite},
     }
 
-    for i, v in pairs(lableInforList) do
+    for i, v in ipairs(lableInforList) do
         local inforLable = ui.newLabel({
         text = v.text,
         font = _FONT_PANGWA,
@@ -580,7 +580,7 @@ function HeroUpdateScene:createUpdateInfor()
     {text = "", pos = cc.p(size.width * 0.65, size.height * 0.65), color = ColorList.ccGreen},
     {text = "", pos = cc.p(size.width * 0.65, size.height * 0.55), color = ColorList.ccGreen},
     }
-    for i, v in pairs(tempInfor) do
+    for i, v in ipairs(tempInfor) do
         local inforLable = ui.newLabel({
         text = v.text,
         font = _FONT_DEFAULT ,
@@ -615,7 +615,7 @@ function HeroUpdateScene:createUpdateInfor()
     {text = "0", pos = cc.p(size.width * 0.66, size.height * 0.4), color = ColorList.ccBlack},
     {text = TR("消耗:"), pos = cc.p(size.width * 0.26, size.height * 0.4), color = ColorList.ccBlack, size = 24},
     }
-    for i, v in pairs(lableList) do
+    for i, v in ipairs(lableList) do
         local inforLable = ui.newLabel({
         text = v.text,
         font = _FONT_DEFAULT ,

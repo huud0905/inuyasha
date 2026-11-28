@@ -208,6 +208,7 @@ for index = #vipIntroItem, 1, -1 do
     lvItem:addChild(tempLabel)
 end
 lvItem:setContentSize(cc.size(tempSize.width - 30, tatalHeight))
+tempListView:forceDoLayout()
 end
 
 -- 创建Vip福利信息(页面右上部分)

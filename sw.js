@@ -1,5 +1,5 @@
-const ASSETS_CACHE = "inu-assets-v2";
-const CODE_CACHE = "inu-code-v2";
+const ASSETS_CACHE = "inu-assets-v3";
+const CODE_CACHE = "inu-code-v3";
 
 function isApiPath(pathname) {
   const p = pathname.toLowerCase();

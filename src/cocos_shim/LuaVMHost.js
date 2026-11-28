@@ -653,6 +653,23 @@ wrap_texture_creator(ccui.ImageView)
 wrap_texture_creator(ccui.Scale9Sprite)
 wrap_texture_creator(ccui.Button)
 
+cc.SpriteBatchNode = cc.SpriteBatchNode or {}
+do
+  local orig_batch_create = cc.SpriteBatchNode.create
+  local function batch_creator(first, ...)
+    local inst = (type(orig_batch_create) == "function") and orig_batch_create(first, ...) or (cc.Node and cc.Node.create and cc.Node.create() or {})
+    if type(inst) ~= "table" then inst = {} end
+    local arg1 = strip_self(first, ...)
+    local tex = extract_tex(arg1)
+    if tex and tex ~= "" then
+      rawset(inst, "_batchTexture", tex)
+    end
+    return inst
+  end
+  cc.SpriteBatchNode.create = batch_creator
+  cc.SpriteBatchNode.createWithTexture = batch_creator
+end
+
 cc.MenuItemImage = cc.MenuItemImage or {}
 if not cc.MenuItemImage.create then
   cc.MenuItemImage.create = function() return cc.Node and cc.Node.create and cc.Node.create() or {} end

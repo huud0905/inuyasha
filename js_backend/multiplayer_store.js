@@ -570,8 +570,8 @@ export function toSocialPlayerCard(conn, pid) {
     IsSendSTA: 0,
     IsGetSTA: 0,
     IsReceiveSTA: 0,
-    CanSendSTA: 1,
-    CanGetSTA: 1,
+    CanSendSTA: true,
+    CanGetSTA: true,
     GuildName: getPlayerGuildName(conn, pid, sid),
     ServerName: getServerName(sid),
   };

@@ -647,10 +647,26 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "timed_charge";
     let state = _state(conn, player_id, feature, {
       ChargeDays: 0, ChargeNum: 0, DaysClaimed: [],
-      SingleClaimed: false, TotalClaimed: [],
+      SingleClaimedIds: [], TotalClaimed: [],
     });
+    if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
+    if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
+    const singleTiers = [
+      { Id: 60, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 120 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 }] },
+      { Id: 300, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 350 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 150000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 15 }] },
+      { Id: 680, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 300000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 5 }] },
+      { Id: 1280, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 600000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }] },
+      { Id: 3280, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 25 }] },
+    ];
+    const totalTiers = [
+      { Id: 100, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 80000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 10 }] },
+      { Id: 500, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 250000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 5 }] },
+      { Id: 1500, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 600000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 12 }] },
+      { Id: 3000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 25 }] },
+      { Id: 6000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 50 }] },
+    ];
     if (key.endsWith(".getchargedaysinfo")) {
-      return ok({ ChargeDays: state.ChargeDays, RewardList: [] });
+      return ok({ ChargeDays: state.ChargeDays, EndTime: end_time, RewardList: [] });
     }
     if (key.endsWith(".drawchargedaysreward")) {
       const tier = _int(item.Stat ?? _arg(args, 0, 1), 1);
@@ -661,25 +677,52 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, [_reward_entry(1111, 10 * tier)], { Stat: tier });
     }
     if (key.endsWith(".getchargesingleinfo")) {
-      return ok({ ChargeNum: state.ChargeNum, RewardList: [] });
+      const maxSingle = _int(state.ChargeNum, 0);
+      const list = singleTiers.map((t) => ({
+        Id: t.Id,
+        Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= t.Id ? 1 : 0),
+        ResourceList: t.res,
+      }));
+      return ok({
+        HLHKSingleRecharge: end_time,
+        ChargeMaxSingleReward: maxSingle,
+        ChargeSingleDrawNums: list,
+        ChargeNum: maxSingle,
+        RewardList: list,
+      });
     }
     if (key.endsWith(".drawsinglechargereward")) {
-      if (state.SingleClaimed || state.ChargeNum < 1) {
+      const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
+      const tier = singleTiers.find((t) => t.Id === tierId);
+      if (!tier || state.SingleClaimedIds.includes(tier.Id) || _int(state.ChargeNum, 0) < tier.Id) {
         return err(_UNAVAILABLE);
       }
-      state.SingleClaimed = true;
-      return _claim_res(feature, state, [_reward_entry(1111, 10)]);
+      state.SingleClaimedIds.push(tier.Id);
+      return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getchargetotalinfo")) {
-      return ok({ ChargeNum: state.ChargeNum, RewardList: [] });
+      const totalCharge = _int(state.ChargeNum, 0);
+      const list = totalTiers.map((t) => ({
+        Id: t.Id,
+        Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= t.Id ? 1 : 0),
+        ResourceList: t.res,
+      }));
+      return ok({
+        HLHKTotalRecharge: end_time,
+        ChargeTotalReward: totalCharge,
+        ChargeTotalDrawNums: list,
+        ChargeNum: totalCharge,
+        RewardList: list,
+      });
     }
     if (key.endsWith(".drawchargetotalreward")) {
-      const tier = _int(item.Id ?? _arg(args, 0, 1), 1);
-      if (state.TotalClaimed.includes(tier)) {
+      const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
+      const tier = totalTiers.find((t) => t.Id === tierId);
+      if (!tier || state.TotalClaimed.includes(tier.Id) || _int(state.ChargeNum, 0) < tier.Id) {
         return err(_UNAVAILABLE);
       }
-      state.TotalClaimed.push(tier);
-      return _claim_res(feature, state, [_reward_entry(1111, 20 * tier)]);
+      state.TotalClaimed.push(tier.Id);
+      return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
       const enumId = _int(_arg(args, 0, 1), 1);

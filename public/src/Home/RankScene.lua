@@ -230,7 +230,7 @@ end
 
 -- 显示战力
 FAPLab:setString(string.format(TR("战力:%d"),data.FAP))
-goodTimesLab:setString(":"..tostring(data.PraiseNum or ""))
+goodTimesLab:setString(":"..tostring(data.PraiseNum or 0))
 end
 
 -- 创建Ellipse 列表,默认选中第一名

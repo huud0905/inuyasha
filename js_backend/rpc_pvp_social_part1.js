@@ -554,12 +554,38 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
     combined.sort((a, b) => _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
   } else if (rank_type === 3) {
     combined.sort((a, b) => _safe_int(a.Rank, 999) - _safe_int(b.Rank, 999));
+  } else if (rank_type === 4) {
+    // Hero power ranking (Tướng): sort by highest single hero power / hero count
+    const heroScoreMap = new Map();
+    for (const row of combined) {
+      const pid = String(row.PlayerId || "");
+      let score = Math.floor(_safe_int(row.FAP, 0) / Math.max(1, (row.SlotHeroModelIdList || []).length));
+      if (pid && !mp.isBotPlayerId(pid)) {
+        try {
+          const hRow = conn.execute(
+            "SELECT COUNT(*) AS cnt, COALESCE(MAX(hp + ap * 4 + def * 3), 0) AS top_p FROM player_heroes WHERE player_id = ?",
+            [pid]
+          ).fetchone();
+          if (hRow) {
+            const cnt = _safe_int(Array.isArray(hRow) ? hRow[0] : hRow.cnt, 0);
+            const topP = _safe_int(Array.isArray(hRow) ? hRow[1] : hRow.top_p, 0);
+            score = topP + cnt * 500;
+          }
+        } catch (_e) {}
+      }
+      heroScoreMap.set(pid, score);
+    }
+    combined.sort((a, b) => (heroScoreMap.get(String(b.PlayerId)) || 0) - (heroScoreMap.get(String(a.PlayerId)) || 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
   } else {
     combined.sort((a, b) => _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
   }
 
   for (let i = 0; i < combined.length; i++) {
     combined[i].Rank = i + 1;
+    combined[i].Id = String(combined[i].Id || combined[i].PlayerId || "");
+    if (combined[i].PraiseNum === undefined || combined[i].PraiseNum === null) {
+      combined[i].PraiseNum = Math.max(1, 25 - i * 2);
+    }
   }
   return combined;
 }
@@ -664,7 +690,7 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
     const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
     const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx);
     const praisedList = (lb_state.praised_types || []).map((x) => String(x));
-    const is_praised = praisedList.includes(String(rank_type)) ? 1 : 0;
+    const is_praised = praisedList.includes(String(rank_type));
     return ok({ RankList: rows, IsPraise: is_praised });
   }
 
@@ -686,7 +712,7 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
     const av = grant_reward_list(conn, player_id, [reward_group], ctx);
     return ok(
       {
-        IsPraise: 1,
+        IsPraise: true,
         Rank: rank,
         BaseGetGameResourceList: [reward_group],
       },
@@ -699,7 +725,16 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
     key === "pvpinter.getslotformations" ||
     key === "slot.slotformations"
   ) {
-    const target_id = _arg(data, 0, player_id);
+    let target_id = _arg(data, 0, player_id);
+    if (key === "leaderboard.formation" && Array.isArray(data) && data.length >= 2) {
+      const rank_type = _safe_int(_arg(data, 0), 1);
+      const rank_idx = Math.max(1, _safe_int(_arg(data, 1), 1));
+      const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx);
+      const targetRow = rows[rank_idx - 1] || rows[0];
+      if (targetRow && targetRow.PlayerId) {
+        target_id = targetRow.PlayerId;
+      }
+    }
     return ok(_build_remote_formation(conn, player_id, target_id, ctx));
   }
 

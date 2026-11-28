@@ -497,6 +497,8 @@ function _shared_guild_list(conn, serverId, appliedIds) {
     const gid = String(g.Id ?? g.GuildId ?? `guild-${idx + 1}`);
     const members = Array.isArray(g.Members) ? g.Members : [];
     const memberCount = Math.max(1, members.length || _safe_int(g.MemberCount, 1));
+    const fundTotal = _safe_int(g.GuildFundTotal ?? g.Fund, 10000);
+    const fundWeek = _safe_int(g.GuildFundWeek ?? g.Fund, Math.floor(fundTotal / 2));
     return {
       ...g,
       Id: gid,
@@ -510,12 +512,18 @@ function _shared_guild_list(conn, serverId, appliedIds) {
       Notice: String(g.Notice || "Chào mừng gia nhập bang hội!"),
       Declaration: String(g.Declaration || "Đoàn kết là sức mạnh!"),
       IsApply: appliedSet.has(gid) ? 1 : 0,
+      IsAutoApply: _safe_int(g.IsAutoApply ?? g.AutoApply, 1),
+      FapLimit: _safe_int(g.FapLimit, 0),
       FAP: _safe_int(g.FAP, 100000),
+      Fund: fundTotal,
+      GuildFundTotal: fundTotal,
+      GuildFundWeek: fundWeek,
       Rank: idx + 1,
+      RandNum: idx + 1,
     };
   });
   list.sort((a, b) => _safe_int(b.Lv, 1) - _safe_int(a.Lv, 1) || _safe_int(b.Fund, 0) - _safe_int(a.Fund, 0));
-  list.forEach((g, i) => { g.Rank = i + 1; });
+  list.forEach((g, i) => { g.Rank = i + 1; g.RandNum = i + 1; });
   return { reg, list };
 }
 
@@ -663,8 +671,8 @@ function _fixture_to_social_player(row) {
     IsSendSTA: 0,
     IsGetSTA: 0,
     IsReceiveSTA: 0,
-    CanSendSTA: 1,
-    CanGetSTA: 1,
+    CanSendSTA: true,
+    CanGetSTA: true,
     GuildName: "Khuyển Dạ Xoa",
   };
 }
@@ -714,6 +722,7 @@ function _default_social_state() {
     Id: 100 + idx,
     PlayerId: f.PlayerId,
     Name: f.Name,
+    PlayerName: f.Name,
     Lv: f.Lv,
     FAP: f.FAP,
     HeadImageId: f.HeadImageId,
@@ -769,17 +778,27 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         card.IsSendSTA = _safe_int(localMatch.IsSendSTA, 0);
         card.IsGetSTA = _safe_int(localMatch.IsGetSTA, 0);
         card.IsReceiveSTA = _safe_int(localMatch.IsReceiveSTA, 0);
-        card.CanSendSTA = card.IsSendSTA ? 0 : 1;
-        card.CanGetSTA = card.IsGetSTA ? 0 : 1;
+        card.CanSendSTA = !card.IsSendSTA;
+        card.CanGetSTA = !card.IsGetSTA;
       }
       mergedFriendsMap.set(String(realFid), card);
     }
   }
   for (const f of friends) {
     const pid = String(f.PlayerId);
-    if (!mergedFriendsMap.has(pid)) mergedFriendsMap.set(pid, JSON.parse(JSON.stringify(f)));
+    if (!mergedFriendsMap.has(pid)) {
+      const cloneF = JSON.parse(JSON.stringify(f));
+      const sent = _safe_int(cloneF.IsSendSTA, 0) !== 0 || cloneF.CanSendSTA === false || cloneF.CanSendSTA === 0;
+      cloneF.CanSendSTA = !sent;
+      cloneF.CanGetSTA = !(_safe_int(cloneF.IsGetSTA, 0) !== 0 || cloneF.CanGetSTA === false || cloneF.CanGetSTA === 0);
+      mergedFriendsMap.set(pid, cloneF);
+    }
   }
-  const mergedFriends = Array.from(mergedFriendsMap.values());
+  const mergedFriends = Array.from(mergedFriendsMap.values()).map((f) => ({
+    ...f,
+    CanSendSTA: Boolean(f.CanSendSTA && !_safe_int(f.IsSendSTA, 0)),
+    CanGetSTA: Boolean(f.CanGetSTA && !_safe_int(f.IsGetSTA, 0)),
+  }));
 
   // Merge real incoming friend applies + real messages + real STA gifts
   const mergedMessages = [
@@ -788,8 +807,8 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     ...messages.map((m) => ({ ...m })),
   ];
   const mergedSta = [
-    ...inbox.staGifts.map((s) => ({ ...s })),
-    ...sta_messages.map((s) => ({ ...s })),
+    ...inbox.staGifts.map((s) => ({ ...s, PlayerName: s.PlayerName || s.Name || "Hảo hữu", Name: s.Name || s.PlayerName || "Hảo hữu" })),
+    ...sta_messages.map((s) => ({ ...s, PlayerName: s.PlayerName || s.Name || "Hảo hữu", Name: s.Name || s.PlayerName || "Hảo hữu" })),
   ];
 
   // --- Friend list & discovery ---
@@ -1213,7 +1232,12 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
     if (group === own.GroupId) {
       rows.push(own);
     }
-    groups[labels[group - 1]] = rows.sort((a, b) => a.Rank - b.Rank);
+    rows.sort((a, b) => _safe_int(b.Integral, 0) - _safe_int(a.Integral, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+    rows.forEach((r, idx) => { r.Rank = idx + 1; });
+    if (group === own.GroupId) {
+      state.Rank = own.Rank;
+    }
+    groups[labels[group - 1]] = rows;
   }
   const { guild: myGuild } = mp.getPlayerGuild(conn, player_id);
   groups.GuildInfo = [{
