@@ -247,14 +247,14 @@ end,
 },
 }
 
---[[local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.ePVPInter)
+local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.ePVPInter)
 if isOpen then
     table.insert(self.mListItemInfo,{
     -- 跨服战
     normalImage = "tz_7.png",
     title = TR("跨服战"),
     intro = TR("参加跨服排位赛获得积分兑换奖品"),
-    moduleId = ModuleSub.ePVPInter,
+    muduleId = ModuleSub.ePVPInter,
     clickAction = function()
     local isOpen,retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePVPInter)
     if not isOpen then
@@ -281,7 +281,6 @@ end
 end
 })
 end
---]]
 -- 更具开放等级自动排序
 table.sort(self.mListItemInfo, function(item1, item2)
 local openLv1 = ModuleSubModel.items[item1.muduleId or -1] and ModuleSubModel.items[item1.muduleId or -1].openLv or 1000

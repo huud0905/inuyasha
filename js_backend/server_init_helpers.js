@@ -275,9 +275,20 @@ export function createSchemaTables(conn) {
   `);
 }
 
-export function initDbSchema(conn) {
-  createSchemaTables(conn);
+export function ensureFullPlayerLvRelation(conn) {
   const cursor = conn.cursor();
+  let curCount = 0;
+  let curMaxLv = 0;
+  try {
+    const row = cursor
+      .execute("SELECT COUNT(*) AS cnt, COALESCE(MAX(lv), 0) AS max_lv FROM player_lv_relation")
+      .fetchone();
+    curCount = Number(row?.cnt ?? 0);
+    curMaxLv = Number(row?.max_lv ?? 0);
+  } catch {
+    curCount = 0;
+    curMaxLv = 0;
+  }
 
   let plvItems = [];
   try {
@@ -307,6 +318,11 @@ export function initDbSchema(conn) {
     plvSeed = PLAYER_LV_RELATION_DATA;
   }
 
+  const targetMaxLv = plvSeed.reduce((mx, row) => Math.max(mx, row[0]), 0);
+  if (curCount >= plvSeed.length && curMaxLv >= targetMaxLv) {
+    return 0;
+  }
+
   cursor.executemany(
     `
     INSERT OR REPLACE INTO player_lv_relation (
@@ -317,6 +333,13 @@ export function initDbSchema(conn) {
     `,
     plvSeed
   );
+  return plvSeed.length;
+}
+
+export function initDbSchema(conn) {
+  createSchemaTables(conn);
+  const cursor = conn.cursor();
+  ensureFullPlayerLvRelation(conn);
 
   const accRow = cursor
     .execute("SELECT account_id FROM accounts WHERE account_key = ?", ["test@inuyasha.vn"])
@@ -915,14 +938,15 @@ export function getPlayerFullInit(conn, playerId) {
       { SubModuleId: 1400, OrderNum: 5, IfOpen: 1 },
       { SubModuleId: 2702, OrderNum: 6, IfOpen: 1 },
       { SubModuleId: 2717, OrderNum: 7, IfOpen: 1 },  // DailyShareFaceBook (VN)
-      { SubModuleId: 7400, OrderNum: 8, IfOpen: 1 },  // Pet (Sủng Vật - VN)
-      { SubModuleId: 7500, OrderNum: 9, IfOpen: 1 },  // PetOut (Khiêu chiến Sủng Vật - VN)
-      { SubModuleId: 2714, OrderNum: 10, IfOpen: 0 }, // DailyShareWX (China-only WeChat)
-      { SubModuleId: 2715, OrderNum: 11, IfOpen: 0 }, // DailyShareWB (China-only Weibo)
-      { SubModuleId: 4100, OrderNum: 12, IfOpen: 0 }, // Barrage (disabled in VN APK)
-      { SubModuleId: 5900, OrderNum: 13, IfOpen: 0 }, // NewYearsInterFace (CN New Year)
-      { SubModuleId: 6400, OrderNum: 14, IfOpen: 0 }, // CommonHoliday
-      { SubModuleId: 9600, OrderNum: 15, IfOpen: 0 }, // CartoonSwitch (disabled in VN APK)
+      { SubModuleId: 6100, OrderNum: 8, IfOpen: 1 },  // PVPInter (Đấu Liên Server)
+      { SubModuleId: 7400, OrderNum: 9, IfOpen: 0 },  // Pet (hidden on Home bar like VN server)
+      { SubModuleId: 7500, OrderNum: 10, IfOpen: 0 }, // PetOut
+      { SubModuleId: 2714, OrderNum: 11, IfOpen: 0 }, // DailyShareWX (China-only WeChat)
+      { SubModuleId: 2715, OrderNum: 12, IfOpen: 0 }, // DailyShareWB (China-only Weibo)
+      { SubModuleId: 4100, OrderNum: 13, IfOpen: 0 }, // Barrage (disabled in VN APK)
+      { SubModuleId: 5900, OrderNum: 14, IfOpen: 0 }, // NewYearsInterFace (CN New Year)
+      { SubModuleId: 6400, OrderNum: 15, IfOpen: 0 }, // CommonHoliday
+      { SubModuleId: 9600, OrderNum: 16, IfOpen: 0 }, // CartoonSwitch (disabled in VN APK)
     ],
     TaskInfo: [],
     RedDotInfo: computeRedDotInfo(conn, playerId),

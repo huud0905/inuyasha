@@ -15,6 +15,7 @@ import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import { getBaseSchemaBytes } from "./js_backend/base_schema_bytes.js";
 import {
   createSchemaTables,
+  ensureFullPlayerLvRelation,
   initDbSchema,
   handleSdkRequest,
   handleSdkTursoRequest,
@@ -422,7 +423,7 @@ export class InuYashaGameDO {
 
     const turso = this._getTursoClient();
     if (turso && !this._tursoHydrated) {
-      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v8");
+      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v9");
       if (alreadyHydrated) {
         this._tursoHydrated = true;
         this._tursoError = null;
@@ -450,15 +451,21 @@ export class InuYashaGameDO {
             );
           }
         }
+        const rec = new TursoWriteRecorderConn(this.conn);
         if (!hasAccounts) {
-          const rec = new TursoWriteRecorderConn(this.conn);
           initDbSchema(rec);
-          const writes = rec.drainWrites();
-          if (writes.length > 0) {
-            await turso.executeBatch(writes);
+        } else {
+          // Ensure player_lv_relation has all 100 levels (1..100) in both DO SQLite and Turso
+          ensureFullPlayerLvRelation(rec);
+        }
+        const writes = rec.drainWrites();
+        if (writes.length > 0) {
+          const CHUNK_SIZE = 30;
+          for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
+            await turso.executeBatch(writes.slice(i, i + CHUNK_SIZE));
           }
         }
-        await this.ctx.storage.put("turso_hydrated_v8", true);
+        await this.ctx.storage.put("turso_hydrated_v9", true);
         this._tursoHydrated = true;
         this._tursoError = null;
         this._initialized = true;
@@ -581,7 +588,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r43",
+          version: "r44",
         });
       }
 
@@ -841,7 +848,7 @@ export default {
       // RPC & Health run on single-instance native SQLite Durable Object + awaited Turso write sync:
       // ~1ms CPU (never hits 10ms Free Plan 503), ~150ms latency, 100% strongly consistent.
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-v8");
+        const id = env.GAME_DO.idFromName("inuyasha-v9");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
