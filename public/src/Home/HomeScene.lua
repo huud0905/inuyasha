@@ -2400,7 +2400,7 @@ function HomeScene:createTopLayer()
     local player = NetworkResData:getPlayerInfo()
 
 
-    local isShowFirstCharge = true
+    local isShowFirstCharge = NetworkResData:moduleIsOpenInServer(ModuleSub.eFirstRecharge)
     if  player.IfCharge == 1 and player.IsZhiZunFirstCharge == 0 then
         isShowFirstCharge = false
     end
@@ -2826,25 +2826,6 @@ end,
 --         self:addChild(self.mModalLayer)
 --     end,
 -- },
---  FaceBook分享界面
-{
-normalImage = "sy_1001.png",
-muduleId = ModuleSub.eDailyShareFaceBook,
-clickAction = function()
-local serverInfo = LocalData:getLoginServer()
-local playerInfo = NetworkResData:getPlayerInfo()
-local shareInfo = {
-Type = "SocialEvent",
-ServerID = tostring(serverInfo.ServerID),
-ServerName = serverInfo.ServerName,
-PlayerID = playerInfo.PlayerId,
-PlayerName = playerInfo.PlayerName,
-PlayerLevel = tostring(playerInfo.Lv),
-IsNewPlayer = "0"
-}
-IPlatform:getInstance():cpInfo(json.encode(shareInfo))
-end,
-},
 }
 
 for index, btnInfo in pairs(self.mTopBtnInfos) do
