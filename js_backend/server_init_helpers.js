@@ -8,6 +8,7 @@ import {
   EQUIP_MODELS,
   hashPw,
   hashPwAsync,
+  hashPwFastAsync,
   verifyPw,
   verifyPwAsync,
   loadItems,
@@ -1296,7 +1297,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
     }
     const accId = uuid4();
-    const [salt, pwhash] = await hashPwAsync(pwd);
+    const [salt, pwhash] = await hashPwFastAsync(pwd);
     const token = uuid4();
     const now = nowTs();
     await turso.executeBatch([
@@ -1329,12 +1330,22 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     }
     const token = uuid4();
     const now = nowTs();
-    await turso.executeBatch([
-      {
-        sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-        params: [token, now, row.account_id],
-      },
-    ]);
+    if (!String(row.pw_hash || "").startsWith("v2:")) {
+      const [, fastHash] = await hashPwFastAsync(pwd, row.pw_salt);
+      await turso.executeBatch([
+        {
+          sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ?, pw_hash = ? WHERE account_id = ?",
+          params: [token, now, fastHash, row.account_id],
+        },
+      ]);
+    } else {
+      await turso.executeBatch([
+        {
+          sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+          params: [token, now, row.account_id],
+        },
+      ]);
+    }
     return {
       statusCode: 200,
       data: {

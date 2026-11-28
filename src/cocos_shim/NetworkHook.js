@@ -584,6 +584,23 @@ export class NetworkHook {
     return text;
   }
 
+  async fetchWithRetry(url, init, retries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const res = await fetch(url, init);
+        if (res.ok || ![502, 503, 504, 520, 522, 524].includes(res.status) || attempt === retries) {
+          return res;
+        }
+      } catch (err) {
+        lastErr = err;
+        if (attempt === retries) throw err;
+      }
+      await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
+    }
+    throw lastErr || new Error('Network request failed');
+  }
+
   async backendEndpointForHttp(url, body) {
     const address = String(url || '');
     const sdkMatch = address.match(/\/sdk\/([^?#]+)/i);
@@ -592,13 +609,13 @@ export class NetworkHook {
       const qIdx = address.indexOf('?');
       const query = qIdx !== -1 ? address.slice(qIdx) : '';
       const targetUrl = (globalThis.__INU_API_BASE__ || "") + `/api/sdk/${action}${query}`;
-      const res = await fetch(targetUrl, { method: 'GET', cache: 'no-store' });
+      const res = await this.fetchWithRetry(targetUrl, { method: 'GET', cache: 'no-store' });
       if (!res.ok) throw new Error(`Backend SDK HTTP status ${res.status}`);
       return await res.text();
     }
 
     if (address.toLowerCase().includes('serverlist_client.ashx')) {
-      const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/serverlist", {
+      const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/serverlist", {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
         body: String(body || ''),

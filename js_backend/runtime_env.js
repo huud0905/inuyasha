@@ -254,7 +254,10 @@ function pbkdf2Sha256Sync(passwordBytes, saltBytes, iterations = 100000, keyLen 
   return dk;
 }
 
-export async function hashPwAsync(password, saltHex = null) {
+const _verifiedPwCache = new Map();
+const _MD5_HEX_RE = /^[0-9a-f]{32}$/i;
+
+export async function hashPwAsync(password, saltHex = null, iterations = 100000) {
   let saltBytes;
   let actualSaltHex = saltHex;
   if (actualSaltHex === null || actualSaltHex === undefined) {
@@ -274,29 +277,61 @@ export async function hashPwAsync(password, saltHex = null) {
       ["deriveBits"]
     );
     const bits = await globalThis.crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations: 100000 },
+      { name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations },
       key,
       256
     );
     return [actualSaltHex, bytesToHex(new Uint8Array(bits))];
   }
   if (_nodeCrypto?.pbkdf2Sync) {
-    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), 100000, 32, "sha256");
+    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), iterations, 32, "sha256");
     return [actualSaltHex, buf.toString("hex")];
   }
-  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, 100000, 32);
+  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, iterations, 32);
   return [actualSaltHex, bytesToHex(dk)];
 }
 
-export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
-  const [, calc] = await hashPwAsync(inputPwd, saltHex);
-  if (calc === storedHash) return true;
-  const md5Input = md5Hex(inputPwd);
-  const [, md5Calc] = await hashPwAsync(md5Input, saltHex);
-  return md5Calc === storedHash;
+export async function hashPwFastAsync(password, saltHex = null) {
+  const [salt, hex] = await hashPwAsync(password, saltHex, 10000);
+  return [salt, `v2:${hex}`];
 }
 
-export function hashPw(password, saltHex = null) {
+export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
+  const pwdStr = String(inputPwd ?? "");
+  const stored = String(storedHash ?? "");
+  const cacheKey = `${saltHex}:${stored}:${pwdStr}`;
+  if (_verifiedPwCache.has(cacheKey)) return true;
+
+  const isV2 = stored.startsWith("v2:");
+  const targetHex = isV2 ? stored.slice(3) : stored;
+  const iterations = isV2 ? 10000 : 100000;
+
+  const [, calc] = await hashPwAsync(pwdStr, saltHex, iterations);
+  if (calc === targetHex) {
+    if (_verifiedPwCache.size >= 64) {
+      const oldest = _verifiedPwCache.keys().next().value;
+      if (oldest !== undefined) _verifiedPwCache.delete(oldest);
+    }
+    _verifiedPwCache.set(cacheKey, true);
+    return true;
+  }
+  // Skip redundant 2nd PBKDF2 when client already sent a 32-char MD5 hex hash
+  if (_MD5_HEX_RE.test(pwdStr)) return false;
+
+  const md5Input = md5Hex(pwdStr);
+  const [, md5Calc] = await hashPwAsync(md5Input, saltHex, iterations);
+  if (md5Calc === targetHex) {
+    if (_verifiedPwCache.size >= 64) {
+      const oldest = _verifiedPwCache.keys().next().value;
+      if (oldest !== undefined) _verifiedPwCache.delete(oldest);
+    }
+    _verifiedPwCache.set(cacheKey, true);
+    return true;
+  }
+  return false;
+}
+
+export function hashPw(password, saltHex = null, iterations = 100000) {
   let saltBytes;
   let actualSaltHex = saltHex;
   if (actualSaltHex === null || actualSaltHex === undefined) {
@@ -308,19 +343,25 @@ export function hashPw(password, saltHex = null) {
   }
   const passBytes = utf8Bytes(password);
   if (_nodeCrypto?.pbkdf2Sync) {
-    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), 100000, 32, "sha256");
+    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), iterations, 32, "sha256");
     return [actualSaltHex, buf.toString("hex")];
   }
-  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, 100000, 32);
+  const dk = pbkdf2Sha256Sync(passBytes, saltBytes, iterations, 32);
   return [actualSaltHex, bytesToHex(dk)];
 }
 
 export function verifyPw(inputPwd, saltHex, storedHash) {
-  const [, calc] = hashPw(inputPwd, saltHex);
-  if (calc === storedHash) return true;
-  const md5Input = md5Hex(inputPwd);
-  const [, md5Calc] = hashPw(md5Input, saltHex);
-  return md5Calc === storedHash;
+  const pwdStr = String(inputPwd ?? "");
+  const stored = String(storedHash ?? "");
+  const isV2 = stored.startsWith("v2:");
+  const targetHex = isV2 ? stored.slice(3) : stored;
+  const iterations = isV2 ? 10000 : 100000;
+  const [, calc] = hashPw(pwdStr, saltHex, iterations);
+  if (calc === targetHex) return true;
+  if (_MD5_HEX_RE.test(pwdStr)) return false;
+  const md5Input = md5Hex(pwdStr);
+  const [, md5Calc] = hashPw(md5Input, saltHex, iterations);
+  return md5Calc === targetHex;
 }
 
 // ---------------------------------------------------------------------------

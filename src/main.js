@@ -4,7 +4,7 @@ import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128b';
 import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128b';
 import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
-import { NetworkHook } from './cocos_shim/NetworkHook.js';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
 import {
   getOrCreateSpineNode,
   preloadSpine,
