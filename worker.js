@@ -530,7 +530,18 @@ export class InuYashaGameDO {
         if (turso && activeConn instanceof TursoWriteRecorderConn) {
           const writes = activeConn.drainWrites();
           if (writes.length > 0) {
-            await turso.executeBatch(writes);
+            const CHUNK_SIZE = 30;
+            try {
+              for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
+                await turso.executeBatch(writes.slice(i, i + CHUNK_SIZE));
+              }
+              this._tursoError = null;
+            } catch (flushErr) {
+              // Primary state is already durably committed in Durable Object SQLite;
+              // never fail the player's RPC with HTTP 500 on transient Turso mirror hiccups.
+              this._tursoError = String(flushErr?.message || flushErr);
+              console.error("[worker.js DO] Turso flush warning:", flushErr);
+            }
           }
         }
       };
@@ -570,7 +581,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r40",
+          version: "r41",
         });
       }
 

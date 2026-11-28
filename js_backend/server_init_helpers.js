@@ -1013,65 +1013,108 @@ export function repairPlayerBattleProgress(conn, playerId) {
   const validIds = new Set(Object.keys(validNodes).map((k) => Math.trunc(Number(k))));
   const cur = conn.cursor();
 
-  const existing = cur
-    .execute("SELECT node_id FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle'", [
+  const existingNodes = cur
+    .execute(
+      "SELECT chapter_id, node_id, flag, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle'",
+      [playerId]
+    )
+    .fetchall();
+  const existingChapters = cur
+    .execute("SELECT chapter_id, if_pass, star_count FROM player_chapters WHERE player_id = ?", [
       playerId,
     ])
     .fetchall();
-  for (const row of existing) {
-    if (!validIds.has(Math.trunc(Number(row.node_id)))) {
+
+  const nodeMap = new Map();
+  for (const row of existingNodes) {
+    const nid = Math.trunc(Number(row.node_id));
+    if (!validIds.has(nid)) {
       cur.execute(
         "DELETE FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
         [playerId, row.node_id]
       );
+      continue;
     }
+    nodeMap.set(nid, {
+      chapter_id: Math.trunc(Number(row.chapter_id)),
+      flag: Math.trunc(Number(row.flag ?? 0)),
+      star_count: Math.trunc(Number(row.star_count ?? 0)),
+    });
   }
 
-  const clearedRows = cur
-    .execute(
-      "SELECT chapter_id, node_id FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND flag = 2",
-      [playerId]
-    )
-    .fetchall();
+  const chapterMap = new Map();
+  for (const row of existingChapters) {
+    chapterMap.set(Math.trunc(Number(row.chapter_id)), {
+      if_pass: Math.trunc(Number(row.if_pass ?? 0)),
+      star_count: Math.trunc(Number(row.star_count ?? 0)),
+    });
+  }
 
-  for (const row of clearedRows) {
-    const chId = Math.trunc(Number(row.chapter_id));
-    const nodeId = Math.trunc(Number(row.node_id));
-    if (!validNodes[nodeId]) continue;
-
+  for (const [nodeId, info] of Array.from(nodeMap.entries())) {
+    if (info.flag !== 2 || !validNodes[nodeId]) continue;
+    const chId = info.chapter_id;
     const nodeStar = Math.max(1, Math.trunc(Number(validNodes[nodeId].starCount ?? 1)));
-    cur.execute(
-      "UPDATE player_battle_nodes SET star_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ? AND flag = 2",
-      [nodeStar, playerId, chId, nodeId]
-    );
+
+    if (info.star_count !== nodeStar) {
+      cur.execute(
+        "UPDATE player_battle_nodes SET star_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ? AND flag = 2",
+        [nodeStar, playerId, chId, nodeId]
+      );
+      info.star_count = nodeStar;
+    }
 
     if (nodeId === chapterLastNode[chId]) {
-      cur.execute(
-        "INSERT INTO player_chapters (player_id, chapter_id, if_pass) VALUES (?, ?, 1) ON CONFLICT(player_id, chapter_id) DO UPDATE SET if_pass = 1",
-        [playerId, chId]
-      );
+      const chInfo = chapterMap.get(chId);
+      if (!chInfo || chInfo.if_pass !== 1) {
+        cur.execute(
+          "INSERT INTO player_chapters (player_id, chapter_id, if_pass) VALUES (?, ?, 1) ON CONFLICT(player_id, chapter_id) DO UPDATE SET if_pass = 1",
+          [playerId, chId]
+        );
+        chapterMap.set(chId, { if_pass: 1, star_count: chInfo ? chInfo.star_count : 0 });
+      }
       const nxt = nextNodeMap[nodeId];
-      if (nxt !== undefined && nxt !== null) {
+      if (nxt !== undefined && nxt !== null && validNodes[nxt]) {
         const nxtCh = Math.trunc(Number(validNodes[nxt].chapterModelID));
-        cur.execute(
-          "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag) VALUES (?, 'battle', ?, ?, 1) ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)",
-          [playerId, nxtCh, nxt]
-        );
-        cur.execute(
-          "INSERT INTO player_chapters (player_id, chapter_id) VALUES (?, ?) ON CONFLICT(player_id, chapter_id) DO NOTHING",
-          [playerId, nxtCh]
-        );
+        const nxtInfo = nodeMap.get(nxt);
+        if (!nxtInfo || nxtInfo.flag < 1) {
+          cur.execute(
+            "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag) VALUES (?, 'battle', ?, ?, 1) ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)",
+            [playerId, nxtCh, nxt]
+          );
+          nodeMap.set(nxt, {
+            chapter_id: nxtCh,
+            flag: Math.max(1, nxtInfo ? nxtInfo.flag : 0),
+            star_count: nxtInfo ? nxtInfo.star_count : 0,
+          });
+        }
+        if (!chapterMap.has(nxtCh)) {
+          cur.execute(
+            "INSERT INTO player_chapters (player_id, chapter_id) VALUES (?, ?) ON CONFLICT(player_id, chapter_id) DO NOTHING",
+            [playerId, nxtCh]
+          );
+          chapterMap.set(nxtCh, { if_pass: 0, star_count: 0 });
+        }
       }
     }
   }
 
-  for (const [chIdStr, nodeIds] of Object.entries(chapterNodes)) {
-    const chId = Math.trunc(Number(chIdStr));
-    const placeholders = nodeIds.map(() => "?").join(", ");
-    cur.execute(
-      `UPDATE player_chapters SET star_count = COALESCE((SELECT SUM(star_count) FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id IN (${placeholders})), 0) WHERE player_id = ? AND chapter_id = ?`,
-      [playerId, chId, ...nodeIds, playerId, chId]
-    );
+  for (const [chId, chInfo] of chapterMap.entries()) {
+    const nodeIds = chapterNodes[chId];
+    if (!Array.isArray(nodeIds) || nodeIds.length === 0) continue;
+    let totalStars = 0;
+    for (const nid of nodeIds) {
+      const n = nodeMap.get(nid);
+      if (n && n.chapter_id === chId) {
+        totalStars += n.star_count;
+      }
+    }
+    if (totalStars !== chInfo.star_count) {
+      cur.execute(
+        "UPDATE player_chapters SET star_count = ? WHERE player_id = ? AND chapter_id = ?",
+        [totalStars, playerId, chId]
+      );
+      chInfo.star_count = totalStars;
+    }
   }
 }
 

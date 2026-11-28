@@ -225,8 +225,20 @@ export function _seed_pvp_shop() {
   return shop_items;
 }
 
+function _next_arena_reward_window(now) {
+  const DAY = 86400;
+  const TARGET_OFFSET_UTC = 15 * 3600; // 22:00 UTC+7
+  const dayStart = Math.floor(now / DAY) * DAY;
+  let start = dayStart + TARGET_OFFSET_UTC;
+  if (start <= now) start += DAY;
+  // End < Start prevents the client lockout check (currTime >= Start && currTime <= End)
+  // from ever blocking Arena challenges while keeping the countdown to 22:00 working.
+  return { RewardTimeStart: start, RewardTimeEnd: start - 1 };
+}
+
 export function _default_pvp_state() {
   const now = nowTs();
+  const rewardWindow = _next_arena_reward_window(now);
   const opponents = _normalize_fixtures();
   const used_ranks = new Set();
   for (const opp of opponents) {
@@ -246,8 +258,8 @@ export function _default_pvp_state() {
     HistoryMaxRank: 7,
     HistoryMaxStep: 1,
     RefreshDate: now,
-    RewardTimeStart: now,
-    RewardTimeEnd: now + 86400,
+    RewardTimeStart: rewardWindow.RewardTimeStart,
+    RewardTimeEnd: rewardWindow.RewardTimeEnd,
     PVPShopInfo: _seed_pvp_shop(),
     opponents,
   };
@@ -304,13 +316,14 @@ export function _build_arena_view(conn, player_id, state, ctx) {
   rank_list.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
 
   const now = nowTs();
+  const rewardWindow = _next_arena_reward_window(now);
   return {
     Rank: my_rank,
     HistoryMaxStep: _safe_int(state.HistoryMaxStep, 1),
     HistoryMaxRank: _safe_int(state.HistoryMaxRank, my_rank),
     RefreshDate: _safe_int(state.RefreshDate, now),
-    RewardTimeStart: _safe_int(state.RewardTimeStart, now),
-    RewardTimeEnd: _safe_int(state.RewardTimeEnd, now + 86400),
+    RewardTimeStart: rewardWindow.RewardTimeStart,
+    RewardTimeEnd: rewardWindow.RewardTimeEnd,
     PVPShopInfo: structuredClone(state.PVPShopInfo || []),
     PVPCoin: _safe_int(player.pvp_coin, 0),
     CurrentReward: structuredClone(_PVP_CURRENT_REWARD),
