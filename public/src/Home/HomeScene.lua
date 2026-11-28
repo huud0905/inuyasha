@@ -2400,7 +2400,7 @@ function HomeScene:createTopLayer()
     local player = NetworkResData:getPlayerInfo()
 
 
-    local isShowFirstCharge = NetworkResData:moduleIsOpenInServer(ModuleSub.eFirstRecharge)
+    local isShowFirstCharge = true
     if  player.IfCharge == 1 and player.IsZhiZunFirstCharge == 0 then
         isShowFirstCharge = false
     end

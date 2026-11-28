@@ -28,7 +28,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 2702, OrderNum: 6, IfOpen: 1, Name: "Phúc Lợi / Điểm Danh" },
   { SubModuleId: 3300, OrderNum: 7, IfOpen: 1, Name: "Nạp Tiền" },
   { SubModuleId: 6100, OrderNum: 8, IfOpen: 1, Name: "Đấu Liên Server (PVPInter)" },
-  { SubModuleId: 3100, OrderNum: 9, IfOpen: 0, Name: "Nạp Lần Đầu (FirstRecharge)" },
+  { SubModuleId: 3100, OrderNum: 9, IfOpen: 1, Name: "Nạp Lần Đầu (FirstRecharge)" },
   { SubModuleId: 3700, OrderNum: 10, IfOpen: 0, Name: "Quà Online (OnlineReward)" },
   { SubModuleId: 6701, OrderNum: 11, IfOpen: 0, Name: "Bảng Xếp Hạng (LeaderBoard)" },
   { SubModuleId: 6300, OrderNum: 12, IfOpen: 0, Name: "Vui Noel / Lễ Hội (Festival)" },
