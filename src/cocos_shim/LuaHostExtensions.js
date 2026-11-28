@@ -1692,7 +1692,25 @@ export function installHostExtensions(vm) {
       };
       ws.onmessage = (ev) => {
         const text = typeof ev.data === 'string' ? ev.data : '';
-        if (text) entry.events.push([2, text]);
+        if (!text) return;
+        try {
+          const pkt = JSON.parse(text);
+          if (pkt && pkt.CommandType === 3 && pkt.Data && typeof pkt.Data === 'object') {
+            const d = pkt.Data;
+            const key = String(
+              d.MsgId ||
+              `${d.ChannelType ?? ''}|${d.FromId ?? d.From?.Id ?? ''}|${d.Time ?? ''}|${String(d.Message ?? '').slice(0, 64)}`
+            );
+            if (!entry.seenMsgIds) entry.seenMsgIds = new Set();
+            if (entry.seenMsgIds.has(key)) return;
+            entry.seenMsgIds.add(key);
+            if (entry.seenMsgIds.size > 200) {
+              const first = entry.seenMsgIds.values().next().value;
+              if (first !== undefined) entry.seenMsgIds.delete(first);
+            }
+          }
+        } catch {}
+        entry.events.push([2, text]);
       };
       ws.onerror = () => {
         entry.events.push([isReconnect ? 7 : 3, 'socket error']);

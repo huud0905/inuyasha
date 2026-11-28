@@ -307,13 +307,13 @@ export function _round32g_fight_info(
     let enemyWave;
     if (enemy_model === 12010001 || mode !== "default") {
         enemyWave = apk_full_parity_engine.build_mode_enemy_wave(
-            mode, stage_id, models, leadLv, boss ? 1 : 4, boss, 0,
+            mode, stage_id, models, leadLv, boss ? 1 : 6, boss, 0,
             boss && enemy_hp !== 3000 ? enemy_hp : 0,
         );
     } else if (boss) {
         enemyWave = [fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true)];
     } else {
-        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(mode, stage_id, models, leadLv, 4, false);
+        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(mode, stage_id, models, leadLv, 6, false);
         if (enemyWave.length > 0) {
             enemyWave[0] = fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true);
         }

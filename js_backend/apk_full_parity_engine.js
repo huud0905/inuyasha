@@ -363,7 +363,8 @@ export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
         const row = _node_row("NightmareNodeModel.json", sid);
         const pic = _valid_enemy_pic(row.pic, models);
         if (pic) return pic;
-        const chapter = _node_row("NightmareChapterModel.json", sid);
+        const chId = _int(row.chapterModelID, sid >= 1100 ? Math.floor(sid / 100) : sid);
+        const chapter = _node_row("NightmareChapterModel.json", chId);
         const pic2 = _valid_enemy_pic(chapter.namePic, models);
         return pic2 || _deterministic_pick(normal_pool, sid, pool);
     }
@@ -381,12 +382,81 @@ export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
     return _deterministic_pick(boss_pool.length > 0 ? boss_pool : normal_pool, Math.abs(sid), pool);
 }
 
+function _parse_fap_str(raw) {
+    if (raw === null || raw === undefined || raw === "") return 0;
+    if (typeof raw === "number") return Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 0;
+    const s = String(raw).trim().toUpperCase();
+    const m = /^(\d+(?:\.\d+)?)\s*([KM]?)$/.exec(s);
+    if (!m) return _int(raw, 0);
+    const val = Number(m[1]);
+    const mult = m[2] === "M" ? 1000000 : (m[2] === "K" ? 1000 : 1);
+    return Number.isFinite(val) ? Math.max(0, Math.trunc(val * mult)) : 0;
+}
+
+function _balanced_pve_stats_for_lv(lv, mult = 1.0) {
+    const L = Math.max(1, Number(lv) || 1);
+    const d = L - 1;
+    const scale = (1 + 0.16 * d + 0.0055 * d * d) * Math.pow(1.044, d) * Math.max(0.1, Number(mult) || 1.0);
+    return {
+        hp: Math.max(220, Math.trunc(320 * scale)),
+        ap: Math.max(25, Math.trunc(30 * scale)),
+        def: Math.max(8, Math.trunc(10 * scale)),
+        fsp: Math.max(140, Math.trunc(140 + d * 12)),
+    };
+}
+
+function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap) {
+    const sid = _int(stage_id, 1);
+    let lv = Math.max(1, _int(base_lv, 30));
+    let targetTeamFap = _parse_fap_str(propose_fap);
+    let mult = 1.0;
+    let isBossStage = false;
+
+    if (mode_lower === "nightmare") {
+        const nodeRow = _node_row("NightmareNodeModel.json", sid);
+        const chId = _int(nodeRow.chapterModelID, sid >= 1100 ? Math.floor(sid / 100) : sid);
+        const chRow = _node_row("NightmareChapterModel.json", chId);
+        const needLv = Math.max(48, _int(chRow.needLV, 48));
+        const nodeOrd = Math.max(0, Math.min(9, (sid % 100) - 11));
+        lv = Math.min(90, Math.round(needLv + nodeOrd * 0.2));
+        mult = 1.55 * (1 + nodeOrd * 0.025);
+        isBossStage = _int(nodeRow.rimType, 0) > 0;
+    } else if (mode_lower === "elite") {
+        const row = _node_row("ElitebattleNodeModel.json", sid);
+        const fapParsed = _parse_fap_str(row.proposeFAP);
+        if (fapParsed > 0) targetTeamFap = Math.trunc(fapParsed * 0.85);
+        const linkedNode = _int(row.needBattleNodeModelID, 0);
+        const linkedCh = linkedNode >= 1100 ? Math.floor(linkedNode / 100) : Math.max(12, sid + 1);
+        const chNum = Math.max(2, linkedCh - 10);
+        lv = Math.max(_int(row.needLV, 1), Math.min(90, chNum <= 20 ? Math.round(1 + (chNum - 1) * 1.55) : chNum + 11));
+        mult = 1.25;
+        isBossStage = true;
+    } else if (mode_lower === "bdd") {
+        const row = _node_row("BddNodeModel.json", sid);
+        const floor = _int(row.floorModelID, sid >= 1100 ? Math.floor(sid / 100) : 11);
+        const floorIdx = Math.max(0, floor - 11);
+        lv = Math.min(90, 25 + floorIdx * 3);
+        mult = 1.1;
+        isBossStage = (sid % 10) >= 3;
+    } else if (mode_lower === "teambattle") {
+        const stageIdx = Math.max(0, sid - 1);
+        lv = Math.max(lv, Math.min(90, 28 + stageIdx * 3));
+        mult = 1.15;
+        isBossStage = true;
+    } else if (mode_lower === "tower" || mode_lower === "xxbz" || mode_lower === "crusade") {
+        const stageIdx = Math.max(0, (sid % 100) - 1);
+        lv = Math.max(20, Math.min(90, lv + Math.floor(stageIdx * 0.8)));
+        mult = 1.05;
+    }
+    return { lv, targetTeamFap, mult, isBossStage };
+}
+
 export function build_mode_enemy_wave(
     mode,
     stage_id,
     hero_models = null,
     base_lv = 30,
-    enemy_count = 4,
+    enemy_count = 6,
     is_boss = false,
     propose_fap = 0,
     enemy_hp_override = 0
@@ -395,7 +465,11 @@ export function build_mode_enemy_wave(
     const pool = _non_protagonist_pool(models);
     const use_pool = pool.length > 0 ? pool : [..._FALLBACK_ENEMY_IDS];
     const mode_lower = String(mode ?? "").toLowerCase();
-    const count = Math.min(6, Math.max(1, _int(enemy_count, 4)));
+    // Keep 1-unit boss only when explicitly requested as a single-boss encounter (e.g. BossBattle);
+    // all standard PvE stage waves use a full 6-unit enemy formation.
+    const count = (is_boss && _int(enemy_count, 6) === 1)
+        ? 1
+        : Math.min(6, Math.max(6, _int(enemy_count, 6)));
     const lead = pick_authentic_enemy_model(mode_lower, stage_id, models);
     const distinct = [lead];
 
@@ -429,25 +503,41 @@ export function build_mode_enemy_wave(
         distinct.push(distinct[distinct.length - 1] ?? _FALLBACK_ENEMY_IDS[0]);
     }
 
-    const lv = Math.max(1, _int(base_lv, 30));
+    const bossIdx = count >= 2 ? 1 : 0;
+    if (bossIdx === 1 && distinct.length >= 2) {
+        const tmp = distinct[0];
+        distinct[0] = distinct[1];
+        distinct[1] = tmp;
+    }
+
+    const bal = _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap);
+    const lv = bal.lv;
+    const step = Math.min(12, Math.floor(lv / 7));
+    const baseStats = _balanced_pve_stats_for_lv(lv, bal.mult);
     const wave = [];
     for (let idx = 0; idx < Math.min(count, distinct.length); idx++) {
         const mid = distinct[idx];
         const model = _model_for(models, mid);
-        const init_hp = _int(model.initHP, 700);
-        const init_ap = _int(model.initAP, 100);
-        const init_def = _int(model.initDEF, 33);
-        const init_fsp = _int(model.initFSP, 200);
-        const level_scale = Math.max(0, lv - 1);
-        let hp = Math.max(1, init_hp + level_scale * Math.max(1, Math.floor(init_hp / 12)));
-        let ap = Math.max(1, init_ap + level_scale * Math.max(1, Math.floor(init_ap / 12)));
-        const defense = Math.max(0, init_def + level_scale * Math.max(0, Math.floor(init_def / 12)));
-        const fsp = Math.max(0, init_fsp);
-        if (_int(propose_fap) > 0) {
-            ap = Math.max(ap, Math.floor(_int(propose_fap) / Math.max(1, count * 10)));
-            hp = Math.max(hp, ap * 12);
+        const isUnitBoss = Boolean((is_boss || bal.isBossStage) && idx === bossIdx);
+        let hp, ap, defense;
+        if (bal.targetTeamFap > 0) {
+            const unitFap = bal.targetTeamFap / Math.max(1, count);
+            hp = Math.max(250, Math.trunc(unitFap * 0.45));
+            ap = Math.max(25, Math.trunc((unitFap * 0.41) / 10));
+            defense = Math.max(10, Math.trunc((unitFap * 0.14) / 10));
+        } else {
+            hp = baseStats.hp;
+            ap = baseStats.ap;
+            defense = baseStats.def;
         }
-        if (idx === 0 && _int(enemy_hp_override) > 0) {
+        const hp_m = isUnitBoss ? 1.32 : (idx < 3 ? 1.06 : 0.94);
+        const ap_m = isUnitBoss ? 1.15 : (idx >= 3 ? 1.05 : 0.95);
+        const def_m = isUnitBoss ? 1.12 : (idx < 3 ? 1.06 : 0.94);
+        hp = Math.max(220, Math.trunc(hp * hp_m));
+        ap = Math.max(25, Math.trunc(ap * ap_m));
+        defense = Math.max(8, Math.trunc(defense * def_m));
+        const fsp = Math.max(_int(model.initFSP, 200), baseStats.fsp);
+        if (idx === bossIdx && _int(enemy_hp_override) > 0) {
             hp = Math.max(1, _int(enemy_hp_override));
         }
         wave.push({
@@ -491,10 +581,10 @@ export function build_mode_enemy_wave(
             RP: 50,
             CRI: 500,
             BuffList: [],
-            Step: 0,
+            Step: step,
             RebornStep: 0,
-            IsBoss: Boolean(is_boss && idx === 0),
-            BodyTypeR: (is_boss && idx === 0) ? 14000 : 10000,
+            IsBoss: isUnitBoss,
+            BodyTypeR: isUnitBoss ? 14000 : 10000,
         });
     }
     return wave;

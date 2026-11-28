@@ -421,9 +421,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(tasks)) tasks = [];
     if (key.endsWith(".getinfo")) {
       const doneCount = tasks.filter((t) => _int(t.Status, 0) >= 1).length;
+      const targetList = tasks.map((t, idx) => ({
+        ...t,
+        TargetId: _int(t.TargetId ?? t.Id, idx + 1),
+      }));
       return ok({
-        SuccessTargetInfo: tasks,
-        TotalTargetCount: Math.max(1, tasks.length),
+        SuccessTargetInfo: targetList,
+        TargetList: targetList,
+        TotalTargetCount: Math.max(1, targetList.length),
         FinishTargetCount: doneCount,
         Day: 1,
         DrawDay: [],

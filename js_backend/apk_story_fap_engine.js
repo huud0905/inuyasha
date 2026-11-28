@@ -212,6 +212,34 @@ function _sampleUnique(pool, count, nextRand) {
     return chosen;
 }
 
+export function compute_story_stage_level(ch_id, node_id = 0) {
+    const chIdInt = _int(ch_id, 11);
+    const ch_num = Math.max(1, chIdInt - 10);
+    const chapters = _rows("BattleChapterModel.json");
+    const chRow = chapters[String(chIdInt)] ?? {};
+    const needLv = Math.max(1, _int(_fieldD(chRow, ["needLV", "needLv", "NeedLV"], 1), 1));
+    // Smooth progression: Ch1..20 climb Lv 1..31, Ch21..70 align with BattleChapterModel.needLV (Lv 32..80)
+    const baseLv = ch_num <= 20
+        ? Math.round(1 + (ch_num - 1) * 1.55)
+        : Math.max(needLv, ch_num + 11);
+    const nodeOrd = node_id > 0 ? Math.max(0, Math.min(9, (_int(node_id) % 100) - 11)) : 0;
+    return Math.max(1, Math.min(90, Math.round(baseLv + nodeOrd * 0.15)));
+}
+
+export function compute_balanced_pve_unit_stats(stage_lv, mult = 1.0) {
+    const L = Math.max(1, Number(stage_lv) || 1);
+    const d = L - 1;
+    // Smooth 6-enemy balance curve:
+    // Lv1 ~4.3k FAP, Lv10 ~18k, Lv20 ~59k, Lv30 ~155k, Lv40 ~361k, Lv50 ~785k, Lv60 ~1.62M, Lv70 ~3.22M, Lv80 ~6.22M
+    const scale = (1 + 0.16 * d + 0.0055 * d * d) * Math.pow(1.044, d) * Math.max(0.1, Number(mult) || 1.0);
+    return {
+        hp: Math.max(220, Math.trunc(320 * scale)),
+        ap: Math.max(25, Math.trunc(30 * scale)),
+        def: Math.max(8, Math.trunc(10 * scale)),
+        fsp: Math.max(120, Math.trunc(140 + d * 12)),
+    };
+}
+
 export function build_story_enemy_wave(
     ch_id,
     node_id,
@@ -314,13 +342,8 @@ export function build_story_enemy_wave(
     }
 
     const nextRand = _makeSeededRng(chIdInt * 100003 + nodeIdInt * 997);
-    const positions = (nodeIdInt === 1111 || nodeIdInt === 1112 || (ch_num <= 2 && !is_boss_node))
-        ? [6, 7, 8]
-        : (
-            nodeIdInt === 1114
-                ? [6, 7, 8, 9]
-                : (is_boss_node ? [6, 7, 8, 9, 11] : [6, 7, 9, 11])
-        );
+    // Always fill all 6 enemy slots [6..11] (full 6-unit formation)
+    const positions = [6, 7, 8, 9, 10, 11];
     const count = positions.length;
     const unique_pool = Array.from(new Set(pool));
     let chosen;
@@ -335,51 +358,47 @@ export function build_story_enemy_wave(
 
     if (boss_hmid !== null) {
         const boss_pos = chosen.indexOf(boss_hmid);
+        const center_index = positions.indexOf(7);
         if (boss_pos !== -1) {
-            if (is_boss_node && positions.includes(7)) {
-                const center_index = positions.indexOf(7);
-                const tmp = chosen[boss_pos];
-                chosen[boss_pos] = chosen[center_index];
-                chosen[center_index] = tmp;
-            }
+            const tmp = chosen[boss_pos];
+            chosen[boss_pos] = chosen[center_index];
+            chosen[center_index] = tmp;
         } else {
-            const target_idx = (is_boss_node && positions.includes(7)) ? positions.indexOf(7) : 0;
-            chosen[target_idx] = boss_hmid;
+            chosen[center_index] = boss_hmid;
         }
     }
 
+    const stage_lv = compute_story_stage_level(chIdInt, nodeIdInt);
     const node_ord = Math.max(1, (nodeIdInt % 100) - 10);
-    const progress = (ch_num - 1) + (node_ord - 1) * 0.1;
-    const base_hp = Math.trunc(260 + progress * 90);
-    const base_ap = Math.trunc(55 + progress * 12);
-    const base_def = Math.trunc(15 + progress * 3);
+    const node_mult = 1.0 + Math.min(0.18, (node_ord - 1) * 0.02);
     const eff_star = Math.max(1, Math.min(3, _int(star_lv, 1)));
     let diff_mult;
     if (eff_star === 1) {
         diff_mult = 1.0;
     } else if (eff_star === 2) {
         diff_mult = Math.max(
-            1.08,
-            Math.min(1.35, _float(_orFallback(_fieldD(node_row, ["commonNPCAttrR"], 11500), 11500)) / 10000.0)
+            1.10,
+            Math.min(1.30, _float(_orFallback(_fieldD(node_row, ["commonNPCAttrR"], 11500), 11500)) / 10000.0)
         );
     } else {
         diff_mult = Math.max(
-            1.22,
-            Math.min(1.60, _float(_orFallback(_fieldD(node_row, ["hardNPCAttrR"], 13500), 13500)) / 10000.0)
+            1.25,
+            Math.min(1.55, _float(_orFallback(_fieldD(node_row, ["hardNPCAttrR"], 13500), 13500)) / 10000.0)
         );
     }
+    const baseStats = compute_balanced_pve_unit_stats(stage_lv, node_mult * diff_mult);
 
     const wave = [];
     for (let i = 0; i < positions.length; i++) {
         const slot_idx = positions[i];
         const hmid = chosen[i];
         const boss = Boolean(is_boss_node && slot_idx === 7);
-        const hp_m = (boss && rim_type === 2) ? 1.30 : (boss ? 1.20 : 1.0);
-        const ap_m = (boss && rim_type === 2) ? 1.15 : (boss ? 1.08 : 1.0);
-        const def_m = boss ? 1.10 : 1.0;
-        const hp = Math.max(180, Math.trunc(base_hp * diff_mult * hp_m));
-        const ap = Math.max(45, Math.trunc(base_ap * diff_mult * ap_m));
-        const defense = Math.max(12, Math.trunc(base_def * diff_mult * def_m));
+        const hp_m = (boss && rim_type === 2) ? 1.35 : (boss ? 1.22 : (i < 3 ? 1.06 : 0.94));
+        const ap_m = (boss && rim_type === 2) ? 1.15 : (boss ? 1.08 : (i >= 3 ? 1.05 : 0.95));
+        const def_m = boss ? 1.12 : (i < 3 ? 1.06 : 0.94);
+        const hp = Math.max(220, Math.trunc(baseStats.hp * hp_m));
+        const ap = Math.max(25, Math.trunc(baseStats.ap * ap_m));
+        const defense = Math.max(8, Math.trunc(baseStats.def * def_m));
         wave.push([slot_idx, hmid, hp, ap, defense, boss]);
     }
     return wave;

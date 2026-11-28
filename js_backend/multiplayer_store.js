@@ -461,7 +461,10 @@ export function getServerNotices(conn, serverId = 1) {
 
 export function loadPlayerEnemies(conn, playerId) {
   const state = loadSharedState(conn, inboxScope(playerId), "enemies", () => ({ list: [] }));
-  const raw = Array.isArray(state.list) ? state.list : [];
+  // Enemy.GetEnemyList is the client's Chat Blacklist (ChatLayer:isEnemy).
+  // Filter out legacy auto-recorded PvP entries (which had Source = "pvp"/"pvpinter"/"gddh")
+  // so players who fought in PvP never silently block each other's World/Guild/Private chat.
+  const raw = (Array.isArray(state.list) ? state.list : []).filter((e) => e && !e.Source);
   return raw.map((e) => {
     const live = getPlayerRow(conn, e.PlayerId);
     if (!live) return e;
@@ -483,39 +486,16 @@ export function loadPlayerEnemies(conn, playerId) {
 }
 
 export function recordEnemyAttack(conn, attackerId, defenderId, source = "pvp") {
-  if (!conn || !attackerId || !defenderId || String(attackerId) === String(defenderId)) return;
-  if (isBotPlayerId(defenderId)) return;
-  const attacker = getPlayerRow(conn, attackerId);
-  if (!attacker) return;
-  const state = loadSharedState(conn, inboxScope(defenderId), "enemies", () => ({ list: [] }));
-  const list = Array.isArray(state.list) ? state.list : [];
-  const filtered = list.filter((e) => String(e.PlayerId) !== String(attackerId));
-  const sid = safeInt(attacker.server_id, 1);
-  filtered.unshift({
-    PlayerId: String(attackerId),
-    Name: String(attacker.player_name || "Đối thủ"),
-    Lv: Math.max(1, safeInt(attacker.lv, 1)),
-    FAP: Math.max(1000, safeInt(attacker.fap, 1000)),
-    HeadImageId: safeInt(attacker.head_image_id, 12010004),
-    FashionModelId: safeInt(attacker.fashion_model_id, 0),
-    VIP: safeInt(attacker.vip, 0),
-    Vip: safeInt(attacker.vip, 0),
-    GuildName: getPlayerGuildName(conn, attackerId, sid),
-    ServerName: getServerName(sid),
-    IsOnline: 1,
-    LastLoginTime: nowTs(),
-    AttackTime: nowTs(),
-    Source: source,
-  });
-  state.list = filtered.slice(0, 30);
-  saveSharedState(conn, inboxScope(defenderId), "enemies", state);
+  // No-op: Enemy.GetEnemyList is used exclusively by ChatLayer.lua as the chat blacklist.
+  // PvP battle history is already stored in Arena/Cross-Server/GDDH fight logs.
+  void conn; void attackerId; void defenderId; void source;
 }
 
 export function addManualEnemy(conn, playerId, targetId) {
   if (!conn || !playerId || !targetId || String(playerId) === String(targetId)) return;
   const target = getPlayerRow(conn, targetId);
   const state = loadSharedState(conn, inboxScope(playerId), "enemies", () => ({ list: [] }));
-  const list = Array.isArray(state.list) ? state.list : [];
+  const list = (Array.isArray(state.list) ? state.list : []).filter((e) => e && !e.Source);
   if (list.some((e) => String(e.PlayerId) === String(targetId))) return;
   const sid = target ? safeInt(target.server_id, 1) : 1;
   list.unshift({
@@ -529,6 +509,7 @@ export function addManualEnemy(conn, playerId, targetId) {
     ServerName: getServerName(sid),
     IsOnline: 1,
     LastLoginTime: nowTs(),
+    Manual: true,
   });
   state.list = list.slice(0, 30);
   saveSharedState(conn, inboxScope(playerId), "enemies", state);

@@ -810,13 +810,15 @@ export function handleRpcRequest(conn, rawBodyStr) {
         ally_hps.push(5000);
       }
 
+      const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
+      const stage_step = Math.min(12, Math.floor(stage_lv / 7));
       const wave = apk_story_fap_engine.build_story_enemy_wave(
         ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv
       );
 
       let enemy_fap = 0;
       for (const [idx, emid, ehp, eap, edf, is_b] of wave) {
-        heros[idx] = _fighter(emid, ehp, eap, edf, 50, 0, is_b, false, 0, Math.max(1, ch_id - 10));
+        heros[idx] = _fighter(emid, ehp, eap, edf, 50, 500, is_b, false, stage_step, stage_lv);
         enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
       }
 
@@ -828,7 +830,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               Heros: heros,
               TeamData: [
                 { Fsp: ally_fsp, Fap: ally_fap },
-                { Fsp: 100, Fap: Math.max(400, enemy_fap) },
+                { Fsp: Math.max(100, Math.trunc(6 * (120 + stage_lv * 10))), Fap: Math.max(400, enemy_fap) },
               ],
               RandNum: 12345,
               IsPVP: false,

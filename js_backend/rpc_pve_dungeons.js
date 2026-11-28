@@ -175,7 +175,7 @@ function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null) {
                 node_id + offset * 7,
                 models,
                 target_lv,
-                4,
+                6,
                 false,
             );
             wave_models = (Array.isArray(wave) ? wave : [])
