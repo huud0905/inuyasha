@@ -72,7 +72,7 @@ function parseRpcRoutingMeta(rpcMeta) {
     "player.login_for_test",
     "login.login",
   ].includes(protoLower);
-  const needsAllCombatants = /^(arena|pvp|rob|treasure)\./i.test(protoLower);
+  const needsAllCombatants = /^(arena|pvp|pvpinter|gddh|rob|treasure|friend|guild|teambattle)\./i.test(protoLower);
 
   const loginCands = [];
   if (isPlayerLogin) {
@@ -634,7 +634,7 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r35",
+        version: "r49",
       });
     }
 
@@ -725,11 +725,19 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
       }
       queries.push({ table: "players", sql: 'SELECT * FROM "players"', params: [] });
       for (const table of PRIVATE_PLAYER_TABLES) {
-        queries.push({
-          table,
-          sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
-          params: playerWhereParams,
-        });
+        if (table === "player_feature_state") {
+          queries.push({
+            table,
+            sql: `SELECT * FROM "player_feature_state" WHERE ${playerWhereSql} OR player_id LIKE '__%'`,
+            params: playerWhereParams,
+          });
+        } else {
+          queries.push({
+            table,
+            sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
+            params: playerWhereParams,
+          });
+        }
       }
       for (const table of COMBAT_SHARED_TABLES) {
         queries.push(
@@ -846,19 +854,16 @@ export default {
         pathLower.endsWith("serverlist_client.ashx") ||
         pathLower.startsWith("/quicksdkserverlist");
 
-      // Fast path: SDK & Serverlist run direct Turso HTTP (~0.2ms CPU, zero DO hop).
-      if ((isSdk || isServerlist) && env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
+      // Use Turso stateless directly for all HTTP APIs (/api/rpc, /api/sdk/*, /api/serverlist*, /api/health)
+      // so zero Durable Object SQLite rows_written are consumed.
+      if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN && pathLower !== "/api/chat" && pathLower !== "/chat") {
         return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
       }
-      // RPC & Health run on single-instance native SQLite Durable Object + awaited Turso write sync:
-      // ~1ms CPU (never hits 10ms Free Plan 503), ~150ms latency, 100% strongly consistent.
+      // WebSocket chat (/api/chat) still uses DO for real-time socket fan-out
       if (env && env.GAME_DO) {
         const id = env.GAME_DO.idFromName("inuyasha-v13");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
-      }
-      if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
-        return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
       }
       return jsonResponse(
         { Status: -1, Msg: "Missing database configuration", Message: "Missing database configuration" },
