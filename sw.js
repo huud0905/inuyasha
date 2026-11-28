@@ -1,5 +1,5 @@
-const ASSETS_CACHE = "inu-assets-v1";
-const CODE_CACHE = "inu-code-v1";
+const ASSETS_CACHE = "inu-assets-v2";
+const CODE_CACHE = "inu-code-v2";
 
 function isApiPath(pathname) {
   const p = pathname.toLowerCase();
@@ -15,8 +15,7 @@ function isApiPath(pathname) {
 function isImmutableAssetPath(pathname) {
   return (
     pathname.startsWith("/public/res/") ||
-    pathname.startsWith("/public/libs/") ||
-    pathname.startsWith("/public/src/")
+    pathname.startsWith("/public/libs/")
   );
 }
 

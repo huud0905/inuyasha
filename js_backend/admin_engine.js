@@ -749,6 +749,37 @@ export function saveGiftCodes(conn, list) {
   return normalized;
 }
 
+function toRewardGroups(list) {
+  const playerAttrs = [];
+  const goods = [];
+  const equips = [];
+  const heroes = [];
+  const treasures = [];
+  for (const r of list || []) {
+    const rts = mp.safeInt(r.ResourceTypeSub, 1111);
+    const mid = mp.safeInt(r.ModelId ?? r.GoodsModelId, 0);
+    const num = Math.max(1, mp.safeInt(r.Num ?? r.Count, 1));
+    if (rts < 1200) {
+      playerAttrs.push({ ResourceTypeSub: rts, Num: num });
+    } else if (rts === 1201) {
+      heroes.push({ HeroModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts >= 1300 && rts < 1400) {
+      equips.push({ EquipModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts >= 1400 && rts < 1500) {
+      treasures.push({ TreasureModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else {
+      goods.push({ GoodsModelId: mid, ResourceTypeSub: rts, Num: num });
+    }
+  }
+  const group = {};
+  if (playerAttrs.length) group.PlayerAttr = playerAttrs;
+  if (goods.length) group.Goods = goods;
+  if (equips.length) group.Equip = equips;
+  if (heroes.length) group.Hero = heroes;
+  if (treasures.length) group.Treasure = treasures;
+  return [group];
+}
+
 export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   const code = String(rawCode || "").trim().toUpperCase();
   if (!code) return { ok: false, errCode: -8901, error: "Mã Giftcode không được để trống!" };
@@ -764,9 +795,10 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (gc.usedBy.includes(pid)) return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
   if (!gc.rewards || gc.rewards.length === 0) return { ok: false, errCode: -8903, error: "Giftcode chưa cấu hình phần quà!" };
 
-  const avatar = grant_reward_list(conn, pid, [{ ResourceList: gc.rewards }], ctx);
+  const groups = toRewardGroups(gc.rewards);
+  const avatar = grant_reward_list(conn, pid, groups, ctx);
   gc.usedCount += 1;
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
-  return { ok: true, giftcode: gc, avatar };
+  return { ok: true, giftcode: gc, groups, avatar };
 }
