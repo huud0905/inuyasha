@@ -226,37 +226,50 @@ export function compute_story_stage_level(ch_id, node_id = 0) {
     return Math.max(1, Math.min(90, Math.round(baseLv + nodeOrd * 0.15)));
 }
 
+// Fixed PvE chapter power curve (2★ Normal 6-unit team baseline, Ch1..Ch69).
+// Calibrated so upgrading your team genuinely makes stages easier (no rubber-banding to ally_fap).
+const _STORY_FAP_ANCHORS = [
+    [1, 2900],
+    [5, 11000],
+    [10, 29000],
+    [15, 78000],
+    [20, 165000],
+    [25, 300000],
+    [30, 490000],
+    [35, 765000],
+    [40, 1150000],
+    [45, 1650000],
+    [50, 2240000],
+    [55, 2900000],
+    [60, 3650000],
+    [69, 5300000],
+];
+
 export function compute_chapter_baseline_fap(ch_num, is_nightmare = false) {
     const c = Math.max(1, _int(ch_num, 1));
     if (is_nightmare) {
         return Math.trunc(220000 * Math.pow(1.052, c - 1));
     }
-    return Math.trunc(3000 * (1 + 0.35 * (c - 1) + 0.032 * (c - 1) * (c - 1)) * Math.pow(1.036, c - 1));
+    const last = _STORY_FAP_ANCHORS[_STORY_FAP_ANCHORS.length - 1];
+    if (c >= last[0]) {
+        return Math.trunc(last[1] * Math.pow(1.045, c - last[0]));
+    }
+    for (let i = 0; i < _STORY_FAP_ANCHORS.length - 1; i++) {
+        const [c0, v0] = _STORY_FAP_ANCHORS[i];
+        const [c1, v1] = _STORY_FAP_ANCHORS[i + 1];
+        if (c >= c0 && c <= c1) {
+            const t = (c - c0) / (c1 - c0);
+            // Log-linear interpolation gives a smooth percentage growth rate between anchors
+            return Math.trunc(v0 * Math.pow(v1 / v0, t));
+        }
+    }
+    return 2900;
 }
 
 export function compute_target_enemy_team_fap(ch_num, ally_fap = 0, is_nightmare = false) {
     const c = Math.max(1, _int(ch_num, 1));
-    const base = compute_chapter_baseline_fap(c, is_nightmare);
-    const safeAlly = _int(ally_fap, 0) > 0 ? _int(ally_fap, 0) : base;
-
-    if (c <= 20) {
-        // First 20 chapters: ~42% -> 50% of current team power, capped by chapter ceiling
-        const ratio = 0.42 + ((c - 1) / 19) * 0.08;
-        const scaled = Math.trunc(safeAlly * ratio);
-        const ceil = Math.trunc(base * 1.4);
-        return Math.max(1800, Math.min(scaled, ceil));
-    }
-
-    // Chapters 21+: starts at ~60%, climbs smoothly through 70% (Ch25) -> 83% (Ch30) -> 112% (Ch40) -> 147%+ (Ch50+)
-    // Blended with a gentle chapter floor & ceiling so players can't sweep endlessly without upgrading,
-    // while revisiting earlier chapters stays easy.
-    const over = c - 20;
-    const ratio = 0.58 + over * 0.022 + over * over * 0.00025;
-    const scaled = Math.trunc(safeAlly * ratio);
-    const floorWeight = Math.min(0.85, 0.20 + (over / 18) * 0.65);
-    const floor = Math.trunc(base * floorWeight);
-    const ceil = Math.trunc(base * 1.45);
-    return Math.max(1800, Math.min(ceil, Math.max(scaled, floor)));
+    // Pure chapter progression curve — never rubber-bands upward when player upgrades!
+    return Math.max(1800, compute_chapter_baseline_fap(c, is_nightmare));
 }
 
 export function compute_balanced_pve_unit_stats(stage_lv, mult = 1.0) {
@@ -269,6 +282,93 @@ export function compute_balanced_pve_unit_stats(stage_lv, mult = 1.0) {
         def: Math.max(6, Math.trunc(8 * scale)),
         fsp: Math.max(120, Math.trunc(130 + d * 10)),
     };
+}
+
+let _cachedHeroRoles = null;
+function _getHeroRoleInfo(hero_models) {
+    if (_cachedHeroRoles) return _cachedHeroRoles;
+    const attackRows = _rows("AttackModel.json");
+    const buffRows = _rows("BuffModel.json");
+
+    const ccBuffIds = new Set();
+    for (const [bid, bRow] of Object.entries(buffRows)) {
+        if (!_isPlainObject(bRow)) continue;
+        const attr = _int(_fieldD(bRow, ["addAttrEnum", "AddAttrEnum"], 0));
+        if (attr === 501 || attr === 502 || attr === 503) {
+            ccBuffIds.add(String(bid));
+        }
+    }
+    // Include wrapper buffs (typeEnum == 6) that apply a CC sub-buff via addValue
+    for (const [bid, bRow] of Object.entries(buffRows)) {
+        if (!_isPlainObject(bRow)) continue;
+        const addVal = String(_int(_fieldD(bRow, ["addValue", "AddValue"], 0)));
+        if (ccBuffIds.has(addVal)) {
+            ccBuffIds.add(String(bid));
+        }
+    }
+
+    const roles = new Map();
+    const entries = hero_models instanceof Map
+        ? Array.from(hero_models.entries())
+        : (_isPlainObject(hero_models) ? Object.entries(hero_models) : []);
+
+    for (const [rawId, row] of entries) {
+        if (!_isPlainObject(row)) continue;
+        const hmid = _int(rawId, _int(_fieldD(row, ["ID", "Id", "id"], 0)));
+        if (hmid <= 0) continue;
+        const offDef = _int(_fieldD(row, ["offAndDefType", "OffAndDefType"], 1), 1);
+        const raid = String(_int(_fieldD(row, ["RAID", "RAId"], 0)));
+        const naid = String(_int(_fieldD(row, ["NAID", "NAId"], 0)));
+        const raRow = attackRows[raid] || {};
+        const naRow = attackRows[naid] || {};
+        const effectCode = String(_fieldD(raRow, ["effectCode"], "") || "");
+        const targetEnum = _int(_fieldD(raRow, ["targetEnum"], 0));
+        const isHealer = effectCode === "common_zhiliao"
+            || targetEnum === 11 || targetEnum === 12 || targetEnum === 13 || targetEnum === 14
+            || String(_fieldD(naRow, ["effectCode"], "") || "") === "common_zhiliao";
+
+        const rawBuffs = `${_fieldD(raRow, ["buffList"], "") || ""},${_fieldD(naRow, ["buffList"], "") || ""}`;
+        const isCC = rawBuffs.split(/[,|]/).some((tok) => ccBuffIds.has(tok.trim()));
+
+        roles.set(hmid, {
+            isTank: offDef === 2,
+            isDps: offDef === 1,
+            isSupport: offDef === 3,
+            isHealer,
+            isCC,
+            quality: _int(_fieldD(row, ["quality", "Quality"], 6), 6),
+        });
+    }
+    _cachedHeroRoles = roles;
+    return roles;
+}
+
+function _computeStorySteps(ch_num, node_tier) {
+    let minionStep, eliteStep, bossStep;
+    if (ch_num <= 10) {
+        minionStep = 0;
+        eliteStep = 1;
+        bossStep = ch_num >= 6 ? 2 : 1;
+    } else if (ch_num <= 25) {
+        minionStep = ch_num >= 18 ? 2 : 1;
+        eliteStep = ch_num >= 18 ? 3 : 2;
+        bossStep = ch_num >= 18 ? 4 : 3;
+    } else if (ch_num <= 45) {
+        minionStep = ch_num >= 36 ? 4 : 3;
+        eliteStep = ch_num >= 36 ? 5 : 4;
+        bossStep = ch_num >= 36 ? 6 : 5;
+    } else {
+        minionStep = ch_num >= 58 ? 6 : 5;
+        eliteStep = ch_num >= 58 ? 7 : 6;
+        bossStep = ch_num >= 58 ? 8 : 7;
+    }
+    if (node_tier === "normal") {
+        return { leader: Math.max(0, eliteStep - 1), front: minionStep, back: minionStep };
+    }
+    if (node_tier === "elite") {
+        return { leader: eliteStep, front: minionStep, back: minionStep };
+    }
+    return { leader: bossStep, front: Math.max(minionStep, eliteStep - 1), back: minionStep };
 }
 
 export function build_story_enemy_wave(
@@ -315,22 +415,33 @@ export function build_story_enemy_wave(
     }
     const last_ch_node = chapter_nodes.length > 0 ? Math.max(...chapter_nodes) : -1;
     const rim_type = _int(_fieldD(node_row, ["rimType", "RimType"], 0));
-    const is_boss_node = (
-        rim_type === 1 || rim_type === 2 || boss_hmid !== null || nodeIdInt === last_ch_node
-    );
+
+    // Classify node tier: boss (chapter finale / rimType 2) > elite (rimType 1 / named hero node) > normal
+    let node_tier = "normal";
+    if (rim_type === 2 || nodeIdInt === last_ch_node) {
+        node_tier = "boss";
+    } else if (rim_type === 1 || boss_hmid !== null) {
+        node_tier = "elite";
+    }
+    const is_boss_node = (node_tier === "boss" || node_tier === "elite");
 
     const ch_num = Math.max(1, chIdInt - 10);
     let low_quality, high_quality;
-    if (ch_num <= 4) {
+    if (ch_num <= 5) {
         low_quality = 3; high_quality = 6;
-    } else if (ch_num <= 10) {
+    } else if (ch_num <= 12) {
         low_quality = 6; high_quality = 10;
-    } else if (ch_num <= 22) {
-        low_quality = 10; high_quality = 13;
-    } else if (ch_num <= 40) {
+    } else if (ch_num <= 25) {
+        low_quality = 8; high_quality = 13;
+    } else if (ch_num <= 45) {
         low_quality = 10; high_quality = 15;
     } else {
-        low_quality = 13; high_quality = 18;
+        low_quality = 12; high_quality = 18;
+    }
+    // Normal road nodes use slightly softer hero quality tier than Elite/Boss nodes
+    if (node_tier === "normal" && high_quality >= 13) {
+        low_quality = Math.max(6, low_quality - 2);
+        high_quality = Math.max(low_quality, high_quality - 2);
     }
 
     const heroEntries = hero_models instanceof Map
@@ -357,89 +468,151 @@ export function build_story_enemy_wave(
         }
     }
 
-    if (pool.length === 0) {
+    if (pool.length < 6) {
         for (const [raw_hmid, row] of heroEntries) {
             if (!_isPlainObject(row)) continue;
             const hmid = _int(raw_hmid, _int(_fieldD(row, ["ID", "Id", "id"], 0)));
             const special_type = _int(_fieldD(row, ["specialType", "SpecialType"], 0));
             const race_id = _int(_fieldD(row, ["raceID", "RaceID", "raceId"], 0));
-            if (hmid > 0 && special_type === 0 && race_id > 0) {
+            const large_pic = Boolean(_fieldD(row, ["largePic", "LargePic"], ""));
+            if (hmid > 0 && special_type === 0 && race_id > 0 && large_pic) {
                 pool.push(hmid);
             }
         }
     }
 
-    if (pool.length === 0) {
+    const unique_pool = Array.from(new Set(pool));
+    if (unique_pool.length === 0) {
         return [];
     }
 
+    const roleMap = _getHeroRoleInfo(hero_models);
     const nextRand = _makeSeededRng(chIdInt * 100003 + nodeIdInt * 997);
-    // Always fill all 6 enemy slots [6..11] (full 6-unit formation)
     const positions = [6, 7, 8, 9, 10, 11];
     const count = positions.length;
-    const unique_pool = Array.from(new Set(pool));
-    let chosen;
-    if (unique_pool.length >= count) {
-        chosen = _sampleUnique(unique_pool, count, nextRand);
-    } else {
-        chosen = [];
-        for (let i = 0; i < count; i++) {
-            chosen.push(unique_pool[i % unique_pool.length]);
-        }
-    }
 
-    if (boss_hmid !== null) {
-        const boss_pos = chosen.indexOf(boss_hmid);
-        const center_index = positions.indexOf(7);
-        if (boss_pos !== -1) {
-            const tmp = chosen[boss_pos];
-            chosen[boss_pos] = chosen[center_index];
-            chosen[center_index] = tmp;
-        } else {
-            chosen[center_index] = boss_hmid;
-        }
-    }
+    const maxCC = (node_tier === "normal" && ch_num <= 15) ? 0 : 1;
+    const maxHealers = node_tier === "normal" ? 0 : 1;
 
-    const stage_lv = compute_story_stage_level(chIdInt, nodeIdInt);
+    const used = new Set();
+    let ccCount = 0;
+    let healerCount = 0;
+
+    const recordPick = (hmid) => {
+        used.add(hmid);
+        const info = roleMap.get(hmid);
+        if (info?.isCC) ccCount++;
+        if (info?.isHealer) healerCount++;
+        return hmid;
+    };
+
+    const pickOne = (preferredList, allowExceedLimits = false) => {
+        const filterValid = (list, strict) => list.filter((id) => {
+            if (used.has(id)) return false;
+            if (!strict) return true;
+            const info = roleMap.get(id);
+            if (info?.isCC && ccCount >= maxCC) return false;
+            if (info?.isHealer && healerCount >= maxHealers) return false;
+            return true;
+        });
+
+        let cands = filterValid(preferredList, true);
+        if (cands.length === 0) cands = filterValid(unique_pool, true);
+        if (cands.length === 0 && allowExceedLimits) cands = filterValid(preferredList, false);
+        if (cands.length === 0) cands = filterValid(unique_pool, false);
+        if (cands.length === 0) return unique_pool[Math.floor(nextRand() * unique_pool.length)];
+        return recordPick(cands[Math.floor(nextRand() * cands.length)]);
+    };
+
+    const tanks = unique_pool.filter((id) => roleMap.get(id)?.isTank);
+    const dpsList = unique_pool.filter((id) => roleMap.get(id)?.isDps);
+    const supports = unique_pool.filter((id) => roleMap.get(id)?.isSupport);
+
+    // Role-based 6-unit formation:
+    // Slot 7 (center front): Boss / Elite / Captain
+    // Slots 6, 8 (front flanks): Tanks / Vanguard
+    // Slots 9, 10, 11 (backline): DPS + Support (capped at <=1 CC and <=1 Healer across entire team)
+    const leaderId = boss_hmid !== null
+        ? recordPick(boss_hmid)
+        : pickOne(dpsList.length > 0 ? dpsList : unique_pool, true);
+    const frontLeft = pickOne(tanks.length > 0 ? tanks : unique_pool, true);
+    const frontRight = pickOne(tanks.length > 0 ? tanks : unique_pool, true);
+    const back1 = pickOne(dpsList.length > 0 ? dpsList : unique_pool, true);
+    const back2 = pickOne(
+        node_tier === "normal"
+            ? (dpsList.length > 0 ? dpsList : unique_pool)
+            : (supports.length > 0 ? supports : unique_pool),
+        true
+    );
+    const back3 = pickOne(dpsList.length > 0 ? dpsList : unique_pool, true);
+
+    const chosen = [frontLeft, leaderId, frontRight, back1, back2, back3];
+
     const node_ord = Math.max(1, (nodeIdInt % 100) - 10);
-    const node_mult = 1.0 + Math.min(0.12, (node_ord - 1) * 0.015);
+    const node_prog_mult = 1.0 + Math.min(0.08, (node_ord - 1) * 0.01);
+    const tier_mult = node_tier === "boss" ? 1.08 : (node_tier === "elite" ? 1.00 : 0.90);
     const eff_star = Math.max(1, Math.min(3, _int(star_lv, 1)));
-    let diff_mult;
-    if (eff_star === 1) {
-        diff_mult = 1.0;
-    } else if (eff_star === 2) {
-        diff_mult = 1.12;
-    } else {
-        diff_mult = 1.25;
-    }
+    const diff_mult = eff_star === 1 ? 0.85 : (eff_star === 2 ? 1.00 : 1.18);
 
-    let ally_total_fap = _int(ally_fap_override, 0);
-    if (ally_total_fap <= 0) {
-        const sumHp = Array.isArray(ally_hps) ? ally_hps.reduce((s, v) => s + Math.max(0, Number(v) || 0), 0) : 0;
-        const sumAp = Array.isArray(ally_aps) ? ally_aps.reduce((s, v) => s + Math.max(0, Number(v) || 0), 0) : 0;
-        if (sumHp > 0 || sumAp > 0) {
-            ally_total_fap = Math.trunc(sumHp + sumAp * 13);
-        }
-    }
-    const targetTeamFap = Math.trunc(compute_target_enemy_team_fap(ch_num, ally_total_fap, false) * node_mult * diff_mult);
+    const targetTeamFap = Math.trunc(
+        compute_target_enemy_team_fap(ch_num, 0, false) * node_prog_mult * tier_mult * diff_mult
+    );
     const unitFap = targetTeamFap / count;
-    // Balanced 6-unit split: 58% HP, 30% AP (x10), 12% DEF (x10) so 6 enemies don't burst-wipe the player
-    const base_hp = Math.max(200, Math.trunc(unitFap * 0.58));
-    const base_ap = Math.max(18, Math.trunc((unitFap * 0.30) / 10));
-    const base_def = Math.max(6, Math.trunc((unitFap * 0.12) / 10));
 
+    // Realistic PvE stat conversion: AP ~55-60% of old formula so enemies don't burst-wipe players
+    const base_hp = Math.max(220, Math.trunc(unitFap * 0.44));
+    const base_ap = Math.max(16, Math.trunc((unitFap * 0.175) / 10));
+    const base_def = Math.max(5, Math.trunc((unitFap * 0.085) / 10));
+
+    const steps = _computeStorySteps(ch_num, node_tier);
     const wave = [];
     for (let i = 0; i < positions.length; i++) {
         const slot_idx = positions[i];
         const hmid = chosen[i];
-        const boss = Boolean(is_boss_node && slot_idx === 7);
-        const hp_m = (boss && rim_type === 2) ? 1.28 : (boss ? 1.18 : (i < 3 ? 1.04 : 0.94));
-        const ap_m = (boss && rim_type === 2) ? 1.12 : (boss ? 1.06 : (i >= 3 ? 1.04 : 0.94));
-        const def_m = boss ? 1.10 : (i < 3 ? 1.05 : 0.95);
-        const hp = Math.max(200, Math.trunc(base_hp * hp_m));
-        const ap = Math.max(18, Math.trunc(base_ap * ap_m));
-        const defense = Math.max(6, Math.trunc(base_def * def_m));
-        wave.push([slot_idx, hmid, hp, ap, defense, boss]);
+        const isCenter = (slot_idx === 7);
+        const isFrontFlank = (slot_idx === 6 || slot_idx === 8);
+        const bossFlag = Boolean(is_boss_node && isCenter);
+
+        let hp_m, ap_m, def_m, unit_step, unit_rp, unit_cri;
+        if (node_tier === "boss") {
+            if (isCenter) {
+                hp_m = 1.65; ap_m = 1.22; def_m = 1.15;
+                unit_step = steps.leader; unit_rp = 50; unit_cri = 550;
+            } else if (isFrontFlank) {
+                hp_m = 1.05; ap_m = 0.85; def_m = 1.18;
+                unit_step = steps.front; unit_rp = 25; unit_cri = 350;
+            } else {
+                hp_m = 0.85; ap_m = 1.00; def_m = 0.92;
+                unit_step = steps.back; unit_rp = 25; unit_cri = 450;
+            }
+        } else if (node_tier === "elite") {
+            if (isCenter) {
+                hp_m = 1.35; ap_m = 1.15; def_m = 1.10;
+                unit_step = steps.leader; unit_rp = 50; unit_cri = 500;
+            } else if (isFrontFlank) {
+                hp_m = 1.05; ap_m = 0.82; def_m = 1.15;
+                unit_step = steps.front; unit_rp = 25; unit_cri = 300;
+            } else {
+                hp_m = 0.82; ap_m = 1.02; def_m = 0.90;
+                unit_step = steps.back; unit_rp = 25; unit_cri = 400;
+            }
+        } else {
+            if (isCenter) {
+                hp_m = 1.15; ap_m = 1.05; def_m = 1.05;
+                unit_step = steps.leader; unit_rp = 25; unit_cri = 350;
+            } else if (isFrontFlank) {
+                hp_m = 0.95; ap_m = 0.80; def_m = 1.08;
+                unit_step = steps.front; unit_rp = 0; unit_cri = 250;
+            } else {
+                hp_m = 0.75; ap_m = 0.95; def_m = 0.88;
+                unit_step = steps.back; unit_rp = 0; unit_cri = 300;
+            }
+        }
+
+        const hp = Math.max(220, Math.trunc(base_hp * hp_m));
+        const ap = Math.max(16, Math.trunc(base_ap * ap_m));
+        const defense = Math.max(5, Math.trunc(base_def * def_m));
+        wave.push([slot_idx, hmid, hp, ap, defense, bossFlag, unit_step, unit_rp, unit_cri]);
     }
     return wave;
 }

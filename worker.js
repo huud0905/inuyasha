@@ -511,7 +511,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r51",
+          version: "r52",
         });
       }
 

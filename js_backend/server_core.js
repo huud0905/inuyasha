@@ -811,16 +811,28 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
-      const stage_step = Math.min(12, Math.floor(stage_lv / 7));
+      const fallback_step = Math.min(8, Math.floor(stage_lv / 10));
       const wave = apk_story_fap_engine.build_story_enemy_wave(
         ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv, ally_fap
       );
 
       let enemy_fap = 0;
-      for (const [idx, emid, ehp, eap, edf, is_b] of wave) {
-        heros[idx] = _fighter(emid, ehp, eap, edf, 50, 500, is_b, false, stage_step, stage_lv);
+      for (const entry of wave) {
+        const [idx, emid, ehp, eap, edf, is_b, u_step, u_rp, u_cri] = entry;
+        const step = Number.isFinite(u_step) ? u_step : fallback_step;
+        const rp = Number.isFinite(u_rp) ? u_rp : (is_b ? 50 : 25);
+        const cri = Number.isFinite(u_cri) ? u_cri : 400;
+        heros[idx] = _fighter(emid, ehp, eap, edf, rp, cri, is_b, false, step, stage_lv);
         enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
       }
+
+      const raw_enemy_fsp = Math.max(100, Math.trunc(6 * (110 + stage_lv * 9)));
+      const eff_star = Math.max(1, Math.min(3, Number(star_lv) || 1));
+      const enemy_fsp = eff_star === 1
+        ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.75)))
+        : (eff_star === 2
+          ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.90)))
+          : raw_enemy_fsp);
 
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse({
@@ -830,7 +842,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               Heros: heros,
               TeamData: [
                 { Fsp: ally_fsp, Fap: ally_fap },
-                { Fsp: Math.max(100, Math.trunc(6 * (120 + stage_lv * 10))), Fap: Math.max(400, enemy_fap) },
+                { Fsp: enemy_fsp, Fap: Math.max(400, enemy_fap) },
               ],
               RandNum: 12345,
               IsPVP: false,
