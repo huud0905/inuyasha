@@ -397,18 +397,23 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
   // Bag
   if (key === "bag.bagexpand") {
-    const state = _state(conn, playerId, "bag", () => ({}));
-    const row = _player_dict(conn, playerId);
-    let current = _int(state.BagExpandNum ?? row.bag_expand_num ?? 0);
-    const price = Math.max(0, _int(arg(dataList, 0, 1), 1));
+    const bagId = _int(arg(dataList, 0, 5), 5);
+    const baseSizes = { 1: 40, 2: 200, 3: 200, 4: 100, 5: 100, 6: 100, 7: 20, 8: 30 };
+    const baseSize = baseSizes[bagId] ?? 100;
+    const state = _state(conn, playerId, "bag", () => ({ Expands: {} }));
+    if (!state.Expands || typeof state.Expands !== "object") state.Expands = {};
+    const expandNum = _int(state.Expands[String(bagId)] ?? 0);
+    const price = Math.min(20, expandNum + 1) * 10;
     const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
-    if (okSpend) {
-      current += 1;
-      state.BagExpandNum = current;
-      _save(conn, playerId, "bag", state);
-      Object.assign(curAvatar, spendAvatar);
+    if (!okSpend) {
+      return err(_UNAVAILABLE);
     }
-    return ok({ BagExpandNum: current, Value: { BagExpandNum: current } }, curAvatar);
+    const newExpandNum = expandNum + 1;
+    state.Expands[String(bagId)] = newExpandNum;
+    _save(conn, playerId, "bag", state);
+    Object.assign(curAvatar, spendAvatar);
+    const newSize = baseSize + newExpandNum * 5;
+    return ok({ BagModelId: bagId, Size: newSize, ExpandNum: newExpandNum }, curAvatar);
   }
 
   // Call equip

@@ -912,6 +912,19 @@ export function getPlayerFullInit(conn, playerId) {
   const bagSizes = [
     [1, 40], [2, 200], [3, 200], [4, 100], [5, 100], [6, 100], [7, 20], [8, 30],
   ];
+  let bagExpands = {};
+  const bagRow = conn
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+      [playerId, "bag"]
+    )
+    .fetchone();
+  if (bagRow && bagRow[0]) {
+    const bagRaw = safeParseJson(bagRow[0], null);
+    if (bagRaw && typeof bagRaw === "object" && bagRaw.Expands && typeof bagRaw.Expands === "object") {
+      bagExpands = bagRaw.Expands;
+    }
+  }
 
   return {
     PlayerInfo: playerInfo,
@@ -926,11 +939,16 @@ export function getPlayerFullInit(conn, playerId) {
     TreasureDebrisInfo: treasureDebris,
     OpencontestState: [],
     MateInfo: mateInfo,
-    BagInfo: bagSizes.map(([bid, sz]) => ({
-      BagModelId: bid,
-      Size: temp_unlimited_config.is_unlimited() ? temp_unlimited_config.UNLIMITED_BAG_SIZE : sz,
-      ExpandNum: 0,
-    })),
+    BagInfo: bagSizes.map(([bid, sz]) => {
+      const expandNum = Math.max(0, safeInt(bagExpands[String(bid)], 0));
+      return {
+        BagModelId: bid,
+        Size: temp_unlimited_config.is_unlimited()
+          ? temp_unlimited_config.UNLIMITED_BAG_SIZE
+          : sz + expandNum * 5,
+        ExpandNum: expandNum,
+      };
+    }),
     ModulesInfo: admin_engine.getEffectiveModulesInfo(conn),
     TaskInfo: [],
     RedDotInfo: computeRedDotInfo(conn, playerId),
