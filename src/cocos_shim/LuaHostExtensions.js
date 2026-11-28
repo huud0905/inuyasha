@@ -1310,9 +1310,12 @@ export function installHostExtensions(vm) {
   const audioBufferCache = new Map();
   const effectSources = new Map();
   const lastEffectPlayMs = new Map();
+  const isMusicEffectUrl = (url) => /(?:^|\/)music_[^/]+\.(?:mp3|ogg|wav)$/i.test(String(url || ''));
   let ctx;
   let musicGain;
   let effectsGain;
+  let activeMusicSource = null;
+  let userGestureSeen = false;
   let musicVolume = 1;
   let effectsVolume = 1;
   let musicToken = 0;
@@ -1345,8 +1348,9 @@ export function installHostExtensions(vm) {
     return null;
   }
 
-  function getAudioContext() {
+  function getAudioContext(allowCreate = false) {
     if (ctx) return ctx;
+    if (!allowCreate && !userGestureSeen) return null;
     const browser = globalThis.window;
     const AudioContext = browser?.AudioContext || browser?.webkitAudioContext;
     if (!AudioContext) return null;
@@ -1429,6 +1433,11 @@ export function installHostExtensions(vm) {
 
     let source;
     try {
+      if (voice.token !== undefined && activeMusicSource) {
+        try { activeMusicSource.onended = null; activeMusicSource.stop(); } catch { /* already ended */ }
+        try { activeMusicSource.disconnect(); } catch { /* ignore */ }
+        activeMusicSource = null;
+      }
       source = ctx.createBufferSource();
       source.buffer = buffer;
       source.loop = voice.loop;
@@ -1437,15 +1446,18 @@ export function installHostExtensions(vm) {
         ? voice.offset % buffer.duration
         : Math.min(voice.offset, buffer.duration);
       source.onended = () => {
+        if (activeMusicSource === source) activeMusicSource = null;
         if (voice.source !== source) return;
         voice.source = null;
         source.disconnect();
         finishVoice(voice);
       };
       voice.source = source;
+      if (voice.token !== undefined) activeMusicSource = source;
       voice.startedAt = ctx.currentTime - offset;
       source.start(0, offset);
     } catch {
+      if (activeMusicSource === source) activeMusicSource = null;
       voice.source = null;
       source?.disconnect();
       finishVoice(voice);
@@ -1455,35 +1467,58 @@ export function installHostExtensions(vm) {
   function stopVoice(voice, preserveOffset = false) {
     const source = voice?.source;
     if (!source) return;
-    if (preserveOffset) voice.offset = Math.max(0, ctx.currentTime - voice.startedAt);
+    if (activeMusicSource === source) activeMusicSource = null;
+    if (preserveOffset && ctx) voice.offset = Math.max(0, ctx.currentTime - voice.startedAt);
     voice.source = null;
     source.onended = null;
     try { source.stop(); } catch { /* already ended */ }
     source.disconnect();
   }
 
+  function stopMusicEffects() {
+    for (const [handle, voice] of [...effectSources.entries()]) {
+      if (isMusicEffectUrl(voice.url)) {
+        effectSources.delete(handle);
+        stopVoice(voice);
+      }
+    }
+  }
+
   function stopMusic(releaseData = false) {
+    stopMusicEffects();
     const previous = pendingMusic;
     musicToken += 1;
     pendingMusic = null;
     musicPaused = false;
     stopVoice(previous);
+    if (activeMusicSource) {
+      try { activeMusicSource.onended = null; activeMusicSource.stop(); } catch { /* already ended */ }
+      try { activeMusicSource.disconnect(); } catch { /* ignore */ }
+      activeMusicSource = null;
+    }
     if (releaseData && previous) audioBufferCache.delete(previous.url);
   }
 
   function playMusic(path, loop) {
     const url = resolveAudioURL(path);
-    if (!url || !getAudioContext()) return;
+    if (!url) return;
     stopMusic();
     pendingMusic = { url, loop, token: musicToken, offset: 0 };
-    void startVoice(pendingMusic, musicGain);
+    if (getAudioContext()) {
+      void startVoice(pendingMusic, musicGain);
+    }
   }
 
   function playEffect(path, loop) {
     const url = resolveAudioURL(path);
-    if (!url || !getAudioContext()) return 0;
+    if (!url) return 0;
+    const isMusicJingle = isMusicEffectUrl(url);
+    if (isMusicJingle) {
+      stopMusicEffects();
+    }
+    if (!getAudioContext()) return 0;
     const nowMs = performance.now();
-    if (!loop) {
+    if (!loop && !isMusicJingle) {
       const lastMs = lastEffectPlayMs.get(url) || 0;
       if (nowMs - lastMs < 35) return 0;
       lastEffectPlayMs.set(url, nowMs);
@@ -1501,17 +1536,26 @@ export function installHostExtensions(vm) {
     stopVoice(voice);
   }
 
+  const unlockEvents = ['pointerdown', 'touchstart', 'keydown', 'mousedown'];
   async function unlockAudio() {
-    const context = getAudioContext();
+    userGestureSeen = true;
+    const context = getAudioContext(true);
     if (!context) return;
     try {
       if (context.state !== 'running') await context.resume();
     } catch {
       return;
     }
-    void startVoice(pendingMusic, musicGain);
+    if (context.state === 'running') {
+      for (const ev of unlockEvents) {
+        globalThis.window?.removeEventListener(ev, unlockAudio, { capture: true });
+      }
+    }
+    if (pendingMusic && !musicPaused) {
+      void startVoice(pendingMusic, musicGain);
+    }
     const nowMs = performance.now();
-    for (const [handle, voice] of effectSources.entries()) {
+    for (const [handle, voice] of [...effectSources.entries()]) {
       if (!voice.loop && voice.requestedAt && (nowMs - voice.requestedAt > 400)) {
         effectSources.delete(handle);
         continue;
@@ -1520,7 +1564,7 @@ export function installHostExtensions(vm) {
     }
   }
 
-  for (const event of ['pointerdown', 'touchstart', 'keydown', 'mousedown']) {
+  for (const event of unlockEvents) {
     globalThis.window?.addEventListener(event, unlockAudio, { capture: true, passive: true });
   }
 
@@ -1534,8 +1578,11 @@ export function installHostExtensions(vm) {
       stopVoice(pendingMusic, true);
     },
     resume_music: () => {
+      stopMusicEffects();
       musicPaused = false;
-      void startVoice(pendingMusic, musicGain);
+      if (getAudioContext()) {
+        void startVoice(pendingMusic, musicGain);
+      }
     },
     is_music_playing: () => Boolean(pendingMusic?.source && !musicPaused && ctx?.state === 'running'),
     set_music_volume: (state) => {
@@ -1546,7 +1593,7 @@ export function installHostExtensions(vm) {
     play_effect: (state) => playEffect(readLuaString(state, 1), lua.lua_toboolean(state, 2)),
     stop_effect: (state) => stopEffect(lua.lua_tonumber(state, 1)),
     stop_all_effects: () => {
-      for (const handle of effectSources.keys()) stopEffect(handle);
+      for (const handle of [...effectSources.keys()]) stopEffect(handle);
     },
     set_effects_volume: (state) => {
       effectsVolume = clampVolume(lua.lua_tonumber(state, 1));
