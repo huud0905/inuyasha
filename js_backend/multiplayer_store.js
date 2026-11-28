@@ -306,7 +306,8 @@ export function buildRealOpponentFightInfo(
         for (let i = 0; i < Math.min(6, targetSlots.length); i++) {
           const ts = targetSlots[i];
           const mid = safeInt(ts.hero_model_id, 12011005);
-          const f = bot_players_engine._fighter_from_slot(ts, 7 + i, models);
+          const model = models[mid] || models[String(mid)] || {};
+          const f = bot_players_engine._build_hero_fight_object(ts, model, 7 + i, 2);
           if (f) {
             f.HP = Math.max(1, safeInt(f.HP, 5000));
             f.MaxHP = f.HP;
