@@ -947,7 +947,7 @@ end
 function SuccessTargetLayer:createItemBt( btInfo,day,idVec )
     -- body
 
-    if not self.showNodeView then
+    if type(self.showNodeView) ~= "table" then
         self.showNodeView = cc.Node:create()
         self.mBgSprite:addChild(self.showNodeView)
     else
@@ -1277,9 +1277,9 @@ end
 --创建详细的奖励列表 ,, 建立新列表  或 合并 lastListView
 function SuccessTargetLayer:createAwardList(awardInfo,lastListView)
     --创建奖励的显示节点
-    if self.awardShowNode and not lastListView then
+    if type(self.awardShowNode) == "table" and not lastListView then
         self.awardShowNode:removeAllChildren()
-    elseif not self.awardShowNode then
+    elseif type(self.awardShowNode) ~= "table" then
     self.awardShowNode = cc.Node:create()
     self.showNodeView:addChild(self.awardShowNode)
 end

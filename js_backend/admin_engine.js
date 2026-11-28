@@ -243,7 +243,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
     out[key].push({
       ActivityId: ev.activityId,
       Name: ev.name,
-      EndDate: ev.endDate,
+      EndDate: endTs || (now + 7 * 86400),
       Xssx: ev.xssx || 1,
       ExtraInfo: { ActivityEnumId: ev.activityEnumId },
     });

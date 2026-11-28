@@ -34,6 +34,7 @@ const _HANDLED = new Set([
   "timedinfo.getchargedaysinfo", "timedinfo.drawchargedaysreward",
   "timedinfo.getchargesingleinfo", "timedinfo.drawsinglechargereward",
   "timedinfo.getchargetotalinfo", "timedinfo.drawchargetotalreward",
+  "timedinfo.getacumulatedaysrewardinfo", "timedinfo.drawacumulatedaysreward",
   "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
   "timedmoneytree.shaketree", "timedmoneytree.drawreward",
   "timedrecruitinfo.gettimedrecruitinfo", "timedrecruitinfo.recruit", "timedrecruitinfo.drawcreditreward", "timedrecruitinfo.drawgoldhero",
@@ -514,19 +515,35 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Prayer tree.
   if (key.startsWith("timedhopetreeinfo.")) {
     const feature = "hope_tree";
-    let state = _state(conn, player_id, feature, { Num: 0, Claimed: false });
-    const reward_list = [_reward_entry(1111, 10)];
+    let state = _state(conn, player_id, feature, { Num: 1, ClaimedDays: [] });
+    if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
+    const treeRewards = [
+      { Days: 1, ResourceList: "1111,0,200||1112,0,50000", grant: [_reward_entry(1111, 200), _reward_entry(1112, 50000)] },
+      { Days: 2, ResourceList: "1111,0,300||1605,16050001,5", grant: [_reward_entry(1111, 300), _reward_entry(1605, 5, 16050001)] },
+      { Days: 3, ResourceList: "1111,0,500||1112,0,100000", grant: [_reward_entry(1111, 500), _reward_entry(1112, 100000)] },
+      { Days: 4, ResourceList: "1111,0,800||1605,16050002,5", grant: [_reward_entry(1111, 800), _reward_entry(1605, 5, 16050002)] },
+      { Days: 5, ResourceList: "1111,0,1000||1112,0,200000", grant: [_reward_entry(1111, 1000), _reward_entry(1112, 200000)] },
+    ];
+    const buildList = () => treeRewards
+      .filter((r) => !state.ClaimedDays.includes(r.Days))
+      .map((r) => ({
+        Days: r.Days,
+        CanDraw: _int(state.Num) >= 1 ? 1 : 0,
+        ResourceList: r.ResourceList,
+      }));
     if (key.endsWith(".getinfo")) {
       return ok({
         EndTime: end_time, NeedNum: 1, Num: state.Num,
-        RewardList: reward_list, RewardNum: 10,
+        RewardList: buildList(), RewardNum: 10,
       });
     }
-    if (state.Claimed || _int(state.Num) < 1) {
+    const day = _int(item.Days ?? _arg(args, 0, 1), 1);
+    const entry = treeRewards.find((r) => r.Days === day);
+    if (!entry || state.ClaimedDays.includes(day) || _int(state.Num) < 1) {
       return err(_UNAVAILABLE);
     }
-    state.Claimed = true;
-    return _claim_res(feature, state, reward_list, { RewardList: reward_list });
+    state.ClaimedDays.push(day);
+    return _claim_res(feature, state, entry.grant, { RewardList: buildList() });
   }
 
   // Recharge milestone fixture state.
@@ -567,6 +584,45 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }
       state.TotalClaimed.push(tier);
       return _claim_res(feature, state, [_reward_entry(1111, 20 * tier)]);
+    }
+    if (key.endsWith(".getacumulatedaysrewardinfo")) {
+      const enumId = _int(_arg(args, 0, 1), 1);
+      if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
+      const loginDays = Math.max(1, _int(state.AccumDays, 1));
+      const tiers = [
+        { Day: 1, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }] },
+        { Day: 2, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 }] },
+        { Day: 3, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
+        { Day: 5, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 5 }] },
+        { Day: 7, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 200000 }] },
+      ];
+      return ok([{
+        ActivityId: enumId,
+        EndTime: end_time,
+        Days: loginDays,
+        DrawInfo: tiers.map((t) => ({
+          Day: t.Day,
+          Status: state.AccumClaimed.includes(t.Day) ? 2 : (loginDays >= t.Day ? 1 : 0),
+          ResourceList: t.res,
+        })),
+      }]);
+    }
+    if (key.endsWith(".drawacumulatedaysreward")) {
+      const day = _int(_arg(args, 0, 1), 1);
+      if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
+      const loginDays = Math.max(1, _int(state.AccumDays, 1));
+      if (state.AccumClaimed.includes(day) || loginDays < day) {
+        return err(_UNAVAILABLE);
+      }
+      state.AccumClaimed.push(day);
+      const rewardMap = {
+        1: [_reward_entry(1111, 200), _reward_entry(1112, 50000)],
+        2: [_reward_entry(1111, 300), _reward_entry(1605, 5, 16050001)],
+        3: [_reward_entry(1111, 500), _reward_entry(1112, 100000)],
+        5: [_reward_entry(1111, 800), _reward_entry(1605, 5, 16050002)],
+        7: [_reward_entry(1111, 1200), _reward_entry(1112, 200000)],
+      };
+      return _claim_res(feature, state, rewardMap[day] || [_reward_entry(1111, 200)]);
     }
   }
 
