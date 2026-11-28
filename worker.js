@@ -55,58 +55,6 @@ const PLAYER_SCOPED_TABLES = [
   ...PRIVATE_PLAYER_TABLES,
 ];
 
-const _warmPlayerCache = new Map();
-const WARM_PLAYER_TTL_MS = 60000;
-const MAX_WARM_CACHE_KEYS = 24;
-
-let _warmCombatantsCache = null;
-const WARM_COMBATANTS_TTL_MS = 30000;
-
-function getWarmPlayerBytes(...keys) {
-  const now = Date.now();
-  for (const key of keys) {
-    if (!key) continue;
-    const entry = _warmPlayerCache.get(key);
-    if (!entry) continue;
-    if (now - entry.syncedAt > WARM_PLAYER_TTL_MS) {
-      for (const k of entry.keys) _warmPlayerCache.delete(k);
-      continue;
-    }
-    return entry.bytes;
-  }
-  return null;
-}
-
-function setWarmPlayerBytes(keys, bytes) {
-  const uniqueKeys = Array.from(new Set((keys || []).map((k) => String(k || "").trim()).filter(Boolean)));
-  if (uniqueKeys.length === 0 || !bytes) return;
-  while (_warmPlayerCache.size + uniqueKeys.length > MAX_WARM_CACHE_KEYS) {
-    const oldestKey = _warmPlayerCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    const oldEntry = _warmPlayerCache.get(oldestKey);
-    if (oldEntry?.keys) {
-      for (const k of oldEntry.keys) _warmPlayerCache.delete(k);
-    } else {
-      _warmPlayerCache.delete(oldestKey);
-    }
-  }
-  const entry = { bytes, syncedAt: Date.now(), keys: new Set(uniqueKeys) };
-  for (const k of uniqueKeys) {
-    _warmPlayerCache.set(k, entry);
-  }
-}
-
-function invalidateWarmCache(keys) {
-  for (const key of keys || []) {
-    if (!key) continue;
-    const entry = _warmPlayerCache.get(key);
-    if (entry?.keys) {
-      for (const k of entry.keys) _warmPlayerCache.delete(k);
-    }
-    _warmPlayerCache.delete(key);
-  }
-}
-
 function parseRpcRoutingMeta(rpcMeta) {
   const rpcSid = String(rpcMeta?.Session || rpcMeta?.SessionId || "").trim();
   const rpcPlayerId = String(rpcMeta?.PlayerId || "").trim();
@@ -409,7 +357,7 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r34",
+        version: "r35",
       });
     }
 
@@ -468,127 +416,87 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
     } = parseRpcRoutingMeta(rpcMeta);
 
     const SQL = await getSqlJs();
-    const warmBytes =
-      !isPlayerLogin && !needsAllCombatants ? getWarmPlayerBytes(rpcPlayerId, rpcSid) : null;
 
-    let baseConn;
-    let cacheStatus = "MISS";
-    if (warmBytes) {
-      cacheStatus = "HIT";
-      memDb = new SQL.Database(warmBytes);
-      baseConn = new SqlJsConnection(memDb);
+    const queries = [];
+    const playerWhereSql = rpcPlayerId
+      ? "player_id = ?"
+      : "player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)";
+    const playerWhereParams = rpcPlayerId ? [rpcPlayerId] : [rpcSid];
+
+    if (isPlayerLogin && loginCands.length > 0) {
+      const ph = loginCands.map(() => "?").join(", ");
+      const accWhere = `handoff_token IN (${ph}) OR account_id IN (${ph}) OR account_key IN (${ph})`;
+      const accParams = [...loginCands, ...loginCands, ...loginCands];
+      queries.push(
+        { table: "accounts", sql: `SELECT * FROM "accounts" WHERE ${accWhere}`, params: accParams },
+        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+      );
+      for (const table of PLAYER_SCOPED_TABLES) {
+        queries.push({
+          table,
+          sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM players WHERE account_id IN (SELECT account_id FROM accounts WHERE ${accWhere}))`,
+          params: accParams,
+        });
+      }
+    } else if (rpcPlayerId || rpcSid) {
+      if (rpcSid) {
+        queries.push({
+          table: "sessions",
+          sql: 'SELECT * FROM "sessions" WHERE session_id = ?',
+          params: [rpcSid],
+        });
+      }
+      queries.push({ table: "players", sql: 'SELECT * FROM "players"', params: [] });
+      for (const table of PRIVATE_PLAYER_TABLES) {
+        queries.push({
+          table,
+          sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
+          params: playerWhereParams,
+        });
+      }
+      for (const table of COMBAT_SHARED_TABLES) {
+        queries.push(
+          needsAllCombatants
+            ? { table, sql: `SELECT * FROM "${table}"`, params: [] }
+            : {
+                table,
+                sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
+                params: playerWhereParams,
+              }
+        );
+      }
     } else {
-      const now = Date.now();
-      const hasFreshCombatants =
-        needsAllCombatants &&
-        _warmCombatantsCache &&
-        now - _warmCombatantsCache.syncedAt <= WARM_COMBATANTS_TTL_MS;
-
-      const queries = [];
-      const playerWhereSql = rpcPlayerId
-        ? "player_id = ?"
-        : "player_id IN (SELECT player_id FROM sessions WHERE session_id = ?)";
-      const playerWhereParams = rpcPlayerId ? [rpcPlayerId] : [rpcSid];
-
-      if (isPlayerLogin && loginCands.length > 0) {
-        const ph = loginCands.map(() => "?").join(", ");
-        const accWhere = `handoff_token IN (${ph}) OR account_id IN (${ph}) OR account_key IN (${ph})`;
-        const accParams = [...loginCands, ...loginCands, ...loginCands];
-        queries.push(
-          { table: "accounts", sql: `SELECT * FROM "accounts" WHERE ${accWhere}`, params: accParams },
-          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-        );
-        for (const table of PLAYER_SCOPED_TABLES) {
-          queries.push({
-            table,
-            sql: `SELECT * FROM "${table}" WHERE player_id IN (SELECT player_id FROM players WHERE account_id IN (SELECT account_id FROM accounts WHERE ${accWhere}))`,
-            params: accParams,
-          });
-        }
-      } else if (rpcPlayerId || rpcSid) {
-        if (rpcSid) {
-          queries.push({
-            table: "sessions",
-            sql: 'SELECT * FROM "sessions" WHERE session_id = ?',
-            params: [rpcSid],
-          });
-        }
-        if (!hasFreshCombatants) {
-          queries.push({ table: "players", sql: 'SELECT * FROM "players"', params: [] });
-        }
-        for (const table of PRIVATE_PLAYER_TABLES) {
-          queries.push({
-            table,
-            sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
-            params: playerWhereParams,
-          });
-        }
-        for (const table of COMBAT_SHARED_TABLES) {
-          queries.push(
-            needsAllCombatants && !hasFreshCombatants
-              ? { table, sql: `SELECT * FROM "${table}"`, params: [] }
-              : {
-                  table,
-                  sql: `SELECT * FROM "${table}" WHERE ${playerWhereSql}`,
-                  params: playerWhereParams,
-                }
-          );
-        }
-      } else {
-        queries.push(
-          { table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] },
-          { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
-          { table: "players", sql: 'SELECT * FROM "players"', params: [] }
-        );
-        for (const table of PLAYER_SCOPED_TABLES) {
-          queries.push({ table, sql: `SELECT * FROM "${table}"`, params: [] });
-        }
+      queries.push(
+        { table: "accounts", sql: 'SELECT * FROM "accounts"', params: [] },
+        { table: "sessions", sql: 'SELECT * FROM "sessions"', params: [] },
+        { table: "players", sql: 'SELECT * FROM "players"', params: [] }
+      );
+      for (const table of PLAYER_SCOPED_TABLES) {
+        queries.push({ table, sql: `SELECT * FROM "${table}"`, params: [] });
       }
+    }
 
-      const resList = await turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params })));
+    const resList = await turso.executeBatch(queries.map((q) => ({ sql: q.sql, params: q.params })));
 
-      memDb = new SQL.Database(getBaseSchemaBytes());
-      baseConn = new SqlJsConnection(memDb);
+    memDb = new SQL.Database(getBaseSchemaBytes());
+    const baseConn = new SqlJsConnection(memDb);
 
-      if (hasFreshCombatants) {
-        cacheStatus = "HIT-COMBAT";
-        insertTableRows(baseConn, "players", _warmCombatantsCache.playersData);
-        for (const table of COMBAT_SHARED_TABLES) {
-          insertTableRows(baseConn, table, _warmCombatantsCache.shared[table]);
-        }
+    let hasAccounts = false;
+    for (let i = 0; i < queries.length; i++) {
+      const table = queries[i].table;
+      const tableData = resList[i] || { cols: [], rows: [] };
+      if (table === "accounts" && tableData.rows.length > 0) {
+        hasAccounts = true;
       }
+      insertTableRows(baseConn, table, tableData);
+    }
 
-      let hasAccounts = false;
-      let freshPlayersData = null;
-      const freshShared = {};
-      for (let i = 0; i < queries.length; i++) {
-        const table = queries[i].table;
-        const tableData = resList[i] || { cols: [], rows: [] };
-        if (table === "accounts" && tableData.rows.length > 0) {
-          hasAccounts = true;
-        }
-        if (needsAllCombatants && !hasFreshCombatants) {
-          if (table === "players") freshPlayersData = tableData;
-          if (COMBAT_SHARED_TABLES.includes(table)) freshShared[table] = tableData;
-        }
-        insertTableRows(baseConn, table, tableData);
-      }
-
-      if (needsAllCombatants && !hasFreshCombatants && freshPlayersData) {
-        _warmCombatantsCache = {
-          playersData: freshPlayersData,
-          shared: freshShared,
-          syncedAt: Date.now(),
-        };
-      }
-
-      if (!rpcSid && !rpcPlayerId && !(isPlayerLogin && loginCands.length > 0) && !hasAccounts) {
-        const initRec = new TursoWriteRecorderConn(baseConn);
-        initDbSchema(initRec);
-        const initWrites = initRec.drainWrites();
-        if (initWrites.length > 0) {
-          await turso.executeBatch(initWrites);
-        }
+    if (!rpcSid && !rpcPlayerId && !(isPlayerLogin && loginCands.length > 0) && !hasAccounts) {
+      const initRec = new TursoWriteRecorderConn(baseConn);
+      initDbSchema(initRec);
+      const initWrites = initRec.drainWrites();
+      if (initWrites.length > 0) {
+        await turso.executeBatch(initWrites);
       }
     }
 
@@ -608,52 +516,13 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
     const result = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
 
     const writes = recConn.drainWrites();
-    if (
-      writes.length > 0 &&
-      writes.some((w) => /\b(players|player_heroes|player_slots|player_equips|player_treasures)\b/i.test(w.sql))
-    ) {
-      _warmCombatantsCache = null;
-    }
-
-    const resSid = String(
-      result?.data?.Value?.Session ||
-        result?.data?.ReturnValue?.Session ||
-        result?.data?.Data?.Session ||
-        result?.data?.Session ||
-        ""
-    ).trim();
-    const resPlayerId = String(
-      result?.data?.Value?.PlayerId ||
-        result?.data?.ReturnValue?.PlayerId ||
-        result?.data?.Data?.PlayerId ||
-        ""
-    ).trim();
-    const cacheKeys = [rpcSid, rpcPlayerId, resSid, resPlayerId].filter(Boolean);
-
-    if (cacheKeys.length > 0 && !needsAllCombatants) {
-      setWarmPlayerBytes(cacheKeys, memDb.export());
-    } else if (cacheKeys.length > 0 && needsAllCombatants && writes.length > 0) {
-      invalidateWarmCache(cacheKeys);
-    }
-
     if (writes.length > 0) {
-      if (!isPlayerLogin && ctx && typeof ctx.waitUntil === "function") {
-        ctx.waitUntil(
-          turso.executeBatch(writes).catch((err) => {
-            console.error("[worker.js] Async Turso write failed:", err);
-            invalidateWarmCache(cacheKeys);
-          })
-        );
-      } else {
-        await turso.executeBatch(writes);
-      }
+      await turso.executeBatch(writes);
     }
 
-    return jsonResponse(result.data, result.statusCode, { "X-Inu-Cache": cacheStatus });
+    return jsonResponse(result.data, result.statusCode, { "X-Inu-Cache": "STRONG" });
   } catch (err) {
     _sqlJsPromise = null;
-    _warmPlayerCache.clear();
-    _warmCombatantsCache = null;
     console.error("[worker.js Turso stateless] Error:", err);
     return jsonResponse(
       { Status: -1, Msg: String(err?.stack || err?.message || err), Message: String(err?.message || err) },
