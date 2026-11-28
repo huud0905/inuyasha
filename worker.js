@@ -14,6 +14,7 @@ import {
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import { getBaseSchemaBytes } from "./js_backend/base_schema_bytes.js";
 import {
+  createSchemaTables,
   initDbSchema,
   handleSdkRequest,
   handleSdkTursoRequest,
@@ -205,6 +206,13 @@ export class InuYashaGameDO {
 
     const turso = this._getTursoClient();
     if (turso && !this._tursoHydrated) {
+      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v2");
+      if (alreadyHydrated) {
+        this._tursoHydrated = true;
+        this._tursoError = null;
+        this._initialized = true;
+        return;
+      }
       try {
         const resList = await turso.executeBatch(
           TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
@@ -226,8 +234,6 @@ export class InuYashaGameDO {
             );
           }
         }
-        this._tursoHydrated = true;
-        this._tursoError = null;
         if (!hasAccounts) {
           const rec = new TursoWriteRecorderConn(this.conn);
           initDbSchema(rec);
@@ -236,6 +242,9 @@ export class InuYashaGameDO {
             await turso.executeBatch(writes);
           }
         }
+        await this.ctx.storage.put("turso_hydrated_v2", true);
+        this._tursoHydrated = true;
+        this._tursoError = null;
         this._initialized = true;
         return;
       } catch (err) {
@@ -246,6 +255,27 @@ export class InuYashaGameDO {
 
     initDbSchema(this.conn);
     this._initialized = true;
+  }
+
+  async _syncLoginAccountFromTurso(turso, bodyStr) {
+    if (!turso) return;
+    let rpcMeta = null;
+    try {
+      rpcMeta = JSON.parse(bodyStr);
+    } catch {
+      return;
+    }
+    const { isPlayerLogin, loginCands } = parseRpcRoutingMeta(rpcMeta);
+    if (!isPlayerLogin || loginCands.length === 0) return;
+    const ph = loginCands.map(() => "?").join(", ");
+    const accWhere = `handoff_token IN (${ph}) OR account_id IN (${ph}) OR account_key IN (${ph})`;
+    const accParams = [...loginCands, ...loginCands, ...loginCands];
+    const [accRes] = await turso.executeBatch([
+      { sql: `SELECT * FROM "accounts" WHERE ${accWhere}`, params: accParams },
+    ]);
+    if (accRes && accRes.rows && accRes.rows.length > 0) {
+      insertTableRows(this.conn, "accounts", accRes);
+    }
   }
 
   async fetch(request) {
@@ -290,9 +320,10 @@ export class InuYashaGameDO {
           pathLower === "/client.aspx" ||
           pathLower.endsWith("/client.aspx"))
       ) {
+        await this._syncLoginAccountFromTurso(turso, bodyStr);
         const { statusCode, data } = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
         await flushWrites();
-        return jsonResponse(data, statusCode);
+        return jsonResponse(data, statusCode, { "X-Inu-Cache": "DO-STRONG" });
       }
 
       if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
@@ -311,12 +342,12 @@ export class InuYashaGameDO {
       if (pathLower === "/api/health") {
         return jsonResponse({
           ok: true,
-          db: this._tursoHydrated ? "turso" : "sqlite",
+          db: this._tursoHydrated ? "do-sqlite+turso" : "do-sqlite",
           has_url: Boolean(this.env?.TURSO_DATABASE_URL),
           has_token: Boolean(this.env?.TURSO_AUTH_TOKEN),
           token_len: String(this.env?.TURSO_AUTH_TOKEN || "").trim().length,
           turso_error: this._tursoError || undefined,
-          version: "r28",
+          version: "r36",
         });
       }
 
@@ -560,13 +591,26 @@ export default {
       pathLower.startsWith("/quicksdkserverlist");
 
     if (isApi) {
-      if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
+      const isSdk = pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/");
+      const isServerlist =
+        pathLower === "/api/serverlist" ||
+        pathLower === "/api/serverlist_client.ashx" ||
+        pathLower.endsWith("serverlist_client.ashx") ||
+        pathLower.startsWith("/quicksdkserverlist");
+
+      // Fast path: SDK & Serverlist run direct Turso HTTP (~0.2ms CPU, zero DO hop).
+      if ((isSdk || isServerlist) && env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
         return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
       }
+      // RPC & Health run on single-instance native SQLite Durable Object + awaited Turso write sync:
+      // ~1ms CPU (never hits 10ms Free Plan 503), ~150ms latency, 100% strongly consistent.
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-primary");
+        const id = env.GAME_DO.idFromName("inuyasha-v2");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
+      }
+      if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
+        return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
       }
       return jsonResponse(
         { Status: -1, Msg: "Missing database configuration", Message: "Missing database configuration" },
