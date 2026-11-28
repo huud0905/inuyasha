@@ -291,29 +291,22 @@ export function compute_balanced_pve_unit_stats(stage_lv, mult = 1.0) {
     };
 }
 
+// Precomputed from HeroModel + AttackModel + BuffModel (avoids requiring unbundled AttackModel/BuffModel in Cloudflare Workers)
+const _STORY_HEALER_HERO_IDS = new Set([
+    12012009, 12013006, 12011012, 12011021, 12012017, 12012019, 12013018, 12011030,
+    12012024, 12012032, 12013026, 12013029, 12011034, 12011037, 12012034, 12012036,
+    12013034, 12013036, 12013041, 12011045, 12013044, 12012046, 12011050, 12011052,
+    12012051, 12015023,
+]);
+const _STORY_CC_HERO_IDS = new Set([
+    12011005, 12011008, 12012004, 12011011, 12011020, 12012017, 12012020, 12013016,
+    12013017, 12011039, 12013040, 12012044, 12012046, 12013047, 12011051,
+    12011003, 12013004, 12015022,
+]);
+
 let _cachedHeroRoles = null;
 function _getHeroRoleInfo(hero_models) {
     if (_cachedHeroRoles) return _cachedHeroRoles;
-    const attackRows = _rows("AttackModel.json");
-    const buffRows = _rows("BuffModel.json");
-
-    const ccBuffIds = new Set();
-    for (const [bid, bRow] of Object.entries(buffRows)) {
-        if (!_isPlainObject(bRow)) continue;
-        const attr = _int(_fieldD(bRow, ["addAttrEnum", "AddAttrEnum"], 0));
-        if (attr === 501 || attr === 502 || attr === 503) {
-            ccBuffIds.add(String(bid));
-        }
-    }
-    // Include wrapper buffs (typeEnum == 6) that apply a CC sub-buff via addValue
-    for (const [bid, bRow] of Object.entries(buffRows)) {
-        if (!_isPlainObject(bRow)) continue;
-        const addVal = String(_int(_fieldD(bRow, ["addValue", "AddValue"], 0)));
-        if (ccBuffIds.has(addVal)) {
-            ccBuffIds.add(String(bid));
-        }
-    }
-
     const roles = new Map();
     const entries = hero_models instanceof Map
         ? Array.from(hero_models.entries())
@@ -324,25 +317,12 @@ function _getHeroRoleInfo(hero_models) {
         const hmid = _int(rawId, _int(_fieldD(row, ["ID", "Id", "id"], 0)));
         if (hmid <= 0) continue;
         const offDef = _int(_fieldD(row, ["offAndDefType", "OffAndDefType"], 1), 1);
-        const raid = String(_int(_fieldD(row, ["RAID", "RAId"], 0)));
-        const naid = String(_int(_fieldD(row, ["NAID", "NAId"], 0)));
-        const raRow = attackRows[raid] || {};
-        const naRow = attackRows[naid] || {};
-        const effectCode = String(_fieldD(raRow, ["effectCode"], "") || "");
-        const targetEnum = _int(_fieldD(raRow, ["targetEnum"], 0));
-        const isHealer = effectCode === "common_zhiliao"
-            || targetEnum === 11 || targetEnum === 12 || targetEnum === 13 || targetEnum === 14
-            || String(_fieldD(naRow, ["effectCode"], "") || "") === "common_zhiliao";
-
-        const rawBuffs = `${_fieldD(raRow, ["buffList"], "") || ""},${_fieldD(naRow, ["buffList"], "") || ""}`;
-        const isCC = rawBuffs.split(/[,|]/).some((tok) => ccBuffIds.has(tok.trim()));
-
         roles.set(hmid, {
             isTank: offDef === 2,
             isDps: offDef === 1,
             isSupport: offDef === 3,
-            isHealer,
-            isCC,
+            isHealer: _STORY_HEALER_HERO_IDS.has(hmid),
+            isCC: _STORY_CC_HERO_IDS.has(hmid),
             quality: _int(_fieldD(row, ["quality", "Quality"], 6), 6),
         });
     }
