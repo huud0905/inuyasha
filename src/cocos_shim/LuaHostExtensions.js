@@ -1192,7 +1192,8 @@ export function installHostExtensions(vm) {
         const isMultiPartSubAnim = (name === 'a' || name === 'b');
         if (!isMultiPartSubAnim) {
           const dajiEvents = events.filter((ev) => typeof ev.stringValue === 'string' && ev.stringValue.startsWith('daji'));
-          if (dajiEvents.length > 0) {
+          const isIndexedDaji = dajiEvents.some((ev) => /^daji[1-9]\d*$/.test(ev.stringValue));
+          if (dajiEvents.length > 0 && !isIndexedDaji) {
             const sum = dajiEvents.reduce((acc, ev) => {
               const v = ev.stringValue === 'daji' ? 1 : parseFloat(ev.stringValue.slice(4));
               return acc + (Number.isFinite(v) ? v : 0);

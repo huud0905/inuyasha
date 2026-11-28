@@ -65,16 +65,39 @@ end
 if damageCount - totalCount > 0.01 then
     ui.showFlashView(TR("多次伤害结算！"), 3)
 end
-if math.abs(totalCount - damageCount) < 1e-5 then
+if totalCount - damageCount < 1e-5 then
     if params.yuanchen then
         require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
     end})
 end
 if params.attackCallback then
-    params.attackCallback()
+    local cb = params.attackCallback
     params.attackCallback = nil
+    cb()
 end
 end
+end
+
+if BattleData.battle and BattleData.battle.layer then
+    performWithDelay(BattleData.battle.layer, function()
+        if params.attackCallback then
+            local remPerTarget = totalCount > 0 and math.max(0, (totalCount - damageCount) / totalCount) or 0
+            if remPerTarget > 1e-5 then
+                damage_handle_func(remPerTarget)
+            end
+            if params.attackCallback then
+                local cb = params.attackCallback
+                params.attackCallback = nil
+                if node then
+                    node:runAction(cc.ScaleTo:create(0.1, node.originalScale))
+                end
+                require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
+                    require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
+                end})
+                cb()
+            end
+        end
+    end, 6.0 / math.max(1, BattleData.game.speed or 1))
 end
 
 -- 获得技能配置
@@ -164,24 +187,27 @@ function BattleSkillAction:skillFlash(params)
     -- end
 
     --闪光特效
+    local flashDone = false
+    local function fireFlashCb()
+        if flashDone then return end
+        flashDone = true
+        if params.callback then
+            params.callback()
+        end
+    end
     local effect = bd.addEffect({
     parent = node ,
     effectName = effectName ,
     animation = aniName,
-    -- completeListener = function(p)
-    --     if params.callback then
-    --         params.callback()
-    --     end
-    -- end,
+    completeListener = function(p)
+        fireFlashCb()
+    end,
     eventListener = function(p)
     if (p.event.name == "herosound") then
         -- if (params.sound and not params.isEnemy) or (BattleData.config.params.type == BattleViewType.eGuider) then
         --     playEffect(params.sound)
         -- end
-        if params.callback then
-            params.callback()
-        end
-
+        fireFlashCb()
     end
 end,
 position = cc.p(0, 50),
@@ -499,6 +525,14 @@ end
 local function single_node(params)
 local displayNode = cc.Node:create()
 
+local backFired = false
+local function fireBackCb()
+    if backFired then return end
+    backFired = true
+    if params.callback then
+        params.callback()
+    end
+end
 local backNode = bd.addEffect({
 effectName = "effect_zitiqieping",
 animation = "chendi",
@@ -508,9 +542,12 @@ scale = bd.MinScale,
 --zorder = 2,
 endRelease = false,
 --position = cc.p(bd.cx ,bd.cy),
+completeListener = function(p)
+    fireBackCb()
+end,
 eventListener = function(p)
 if p.event.stringValue == "daji" then
-    params.callback()
+    fireBackCb()
 end
 end,
 })

@@ -158,7 +158,8 @@ function BattleStateAction:excute(params)
         local callbackCount = #params.data
         for i , v in pairs(params.data) do
             if (v.posId == bd.BattleTeamPet) or (v.posId == bd.BattleEnemyPet) then
-                if params.callback then
+                callbackCount = callbackCount - 1
+                if callbackCount == 0 and params.callback then
                     params.callback()
                 end
             else
@@ -437,25 +438,25 @@ function BattleStateAction:addStateList(params)
     local oldShader = nil
     if params.dType == DisplayBuffType.eAP then
         --攻击
-        displayNode = self:buff_gongji(params)
+        displayNode = self:buff_gongji({posId = params.posId})
     elseif params.dType == DisplayBuffType.eDEF then
     --防御
-    displayNode = self:buff_fangyu(params)
+    displayNode = self:buff_fangyu({posId = params.posId})
 elseif params.dType == DisplayBuffType.eBanAct then
 --晕眩
-displayNode = self:buff_yunxuan({posId = params.posId , callback = params.callback})
+displayNode = self:buff_yunxuan({posId = params.posId})
 elseif params.dType == DisplayBuffType.eBanRA then
 --沉默
-displayNode = self:buff_chenmo({posId = params.posId , callback = params.callback})
+displayNode = self:buff_chenmo({posId = params.posId})
 elseif params.dType == DisplayBuffType.eHPDOT then
 --中毒
-displayNode = self:buff_zhongdu({posId = params.posId , callback = params.callback})
+displayNode = self:buff_zhongdu({posId = params.posId})
 elseif params.dType == DisplayBuffType.eBanNA then
 --麻痹
-oldShader = self:buff_mabi({posId = params.posId , callback = params.callback})
+oldShader = self:buff_mabi({posId = params.posId})
 elseif params.dType == DisplayBuffType.eShield then
 --护盾
-displayNode = self:buff_wudi({posId = params.posId , callback = params.callback})
+displayNode = self:buff_wudi({posId = params.posId})
 end
 
 node.stateList[params.dType] = {

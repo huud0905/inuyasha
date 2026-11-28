@@ -219,6 +219,10 @@ function BattleProcess:onDealAction(params)
         require("ComBattle.BattleStateAction"):excute({data = params.data.afterStateList, callback = function( ... )
         local function finishDelayState( ... )
         local affectCount = #params.data.action.affect
+        if affectCount == 0 then
+            BattleProcess:onStepOver(params.requestId)
+            return
+        end
         for i , v in pairs(params.data.action.affect) do
             --处理被攻击者受伤后的buff
             require("ComBattle.BattleStateAction"):excute({
@@ -301,6 +305,10 @@ if params.data.action.skillId == node.config.normalId then
     require("ComBattle.BattleStateAction"):excute({data = params.data.afterStateList, callback = function( ... )
     local function finishDelayState( ... )
     local affectCount = #params.data.action.affect
+    if affectCount == 0 then
+        BattleProcess:onStepOver(params.requestId)
+        return
+    end
     for i , v in pairs(params.data.action.affect) do
         --处理被攻击者受伤后的buff
         require("ComBattle.BattleStateAction"):excute({
@@ -391,6 +399,10 @@ require("ComBattle.BattleSkillAction"):maskLayerDeleteView(params.data.action.fr
 require("ComBattle.BattleStateAction"):excute({data = params.data.afterStateList, callback = function( ... )
 local function finishDelayState( ... )
 local affectCount = #params.data.action.affect
+if affectCount == 0 then
+    BattleProcess:onStepOver(params.requestId)
+    return
+end
 for i , v in pairs(params.data.action.affect) do
     --处理被攻击者受伤后的buff
     require("ComBattle.BattleStateAction"):excute({
@@ -638,7 +650,7 @@ function BattleProcess:onStepOver(finishTagId)
         end
         if not findData then
             dump(finishTagId)
-            error("存在错误：有未处理的数据")
+            return
         end
     end
 

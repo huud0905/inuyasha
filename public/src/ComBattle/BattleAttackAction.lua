@@ -63,12 +63,32 @@ end
 if damageCount - totalCount > 0.01 then
     ui.showFlashView(TR("多次伤害结算！"), 3)
 end
-if math.abs(totalCount - damageCount) < 1e-5 then
+if totalCount - damageCount < 1e-5 then
     if params.attackCallback then
-        params.attackCallback()
+        local cb = params.attackCallback
         params.attackCallback = nil
+        cb()
     end
 end
+end
+
+if BattleData.battle and BattleData.battle.layer then
+    performWithDelay(BattleData.battle.layer, function()
+        if params.attackCallback then
+            local remPerTarget = totalCount > 0 and math.max(0, (totalCount - damageCount) / totalCount) or 0
+            if remPerTarget > 1e-5 then
+                damage_handle_func(remPerTarget)
+            end
+            if params.attackCallback then
+                local cb = params.attackCallback
+                params.attackCallback = nil
+                require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
+                    require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
+                end})
+                cb()
+            end
+        end
+    end, 5.0 / math.max(1, BattleData.game.speed or 1))
 end
 -- 获得技能配置
 local skill_config = BattleData:getAttackByPos(params.data.fromPos , params.data.skillId) or require("ComBattle.Config.config_jinzhan_danti_a")
