@@ -504,6 +504,7 @@ function LimittedTimedRecruitLayer:newFigureNode(dataset)
                 [12015023] = "xshd_114",
                 [12015022] = "xshd_115",
                 [12011003] = "xshd_117",
+                [12012003] = "xshd_118",
                 [12013004] = "xshd_119",
             }
             picName = fallbackPics[dataset[i].modelId]

@@ -288,7 +288,8 @@ function resolveCocosTexture(rawName) {
 
   // Bước 3: Chỉ sau khi đã ghép assetUrl mới kiểm tra texCache/BaseTextureCache và PIXI.Texture.from
   if (resolvedPath) {
-    return getOrCreateTextureFromUrl(`public/res/${resolvedPath}`);
+    const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png') ? '?v=20261129d' : '';
+    return getOrCreateTextureFromUrl(`public/res/${resolvedPath}${bust}`);
   }
 
   const hasIndexData =
@@ -2544,7 +2545,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261129b');
+    const res = await fetch('public/res/res_index.json?v=20261129d');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -2734,7 +2735,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129b');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129d');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
