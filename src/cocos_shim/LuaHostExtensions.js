@@ -5504,8 +5504,17 @@ function IPlatform:closeWebView(id)
     _webViewNodes[id] = nil
   end
 end
-if cc and cc.Layer then cc.Layer.jumpBt = false end
-if cc and cc.Node then cc.Node.jumpBt = false end
+for _, cls in ipairs({ cc and cc.Layer, cc and cc.LayerColor, cc and cc.Node }) do
+  if type(cls) == "table" and type(cls.__index) == "function" then
+    local origIdx = cls.__index
+    cls.__index = function(tbl, key)
+      local raw = rawget(cls, key)
+      if raw ~= nil then return raw end
+      return origIdx(tbl, key)
+    end
+    rawset(cls, "jumpBt", false)
+  end
+end
 function IPlatform:advertise(...) end
 function IPlatform:getConfigItem(key)
   local values = {

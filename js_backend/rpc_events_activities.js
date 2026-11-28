@@ -426,6 +426,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         TotalTargetCount: Math.max(1, tasks.length),
         FinishTargetCount: doneCount,
         Day: 1,
+        DrawDay: [],
         EndTime: nowTs() + 86400 * 7,
         IsDrawTotal: state.TotalClaimed ? 1 : 0,
       });

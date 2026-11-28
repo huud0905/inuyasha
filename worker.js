@@ -201,6 +201,50 @@ export class InuYashaGameDO {
     return "";
   }
 
+  _normalizeChatMsgData(raw) {
+    const d = raw && typeof raw === "object" ? { ...raw } : {};
+    const fromId = String(d.From?.Id || d.FromId || "");
+    const fromName = String(d.From?.Name || d.FromName || "Chiến Binh");
+    const lv = mp.safeInt(d.From?.Lv ?? d.Lv, 1);
+    const vip = mp.safeInt(d.From?.Vip ?? d.Vip, 0);
+    const unionId = String(d.From?.UnionId || d.UnionId || "");
+    let extraMsg = String(d.From?.ExtraMsg || d.ExtraMsg || "").trim();
+    if (!extraMsg.startsWith("{")) {
+      extraMsg = JSON.stringify({
+        name: fromName,
+        image: 12010004,
+        quality: 13,
+        fashionId: 0,
+        PVPInterLv: 0,
+        vip,
+        lv,
+        userId: fromId,
+        ap: 10000,
+      });
+    }
+    const toPlayerId = String(d.To?.Id || d.ToPlayerId || "");
+    return {
+      ...d,
+      ChannelType: mp.safeInt(d.ChannelType, 1),
+      Message: String(d.Message || ""),
+      From: {
+        Id: fromId,
+        Name: fromName,
+        UnionId: unionId,
+        Lv: lv,
+        Vip: vip,
+        ExtraMsg: extraMsg,
+      },
+      ...(toPlayerId ? { To: { Id: toPlayerId, Name: String(d.To?.Name || "") } } : {}),
+      FromId: fromId,
+      FromName: fromName,
+      ToPlayerId: toPlayerId,
+      UnionId: unionId,
+      ExtraMsg: extraMsg,
+      Time: mp.safeInt(d.Time, Math.floor(Date.now() / 1000)),
+    };
+  }
+
   _handleChatUpgrade(request) {
     const upgradeHeader = request.headers.get("Upgrade") || "";
     if (upgradeHeader.toLowerCase() !== "websocket") {
@@ -280,7 +324,7 @@ export class InuYashaGameDO {
           }
           replay.sort((a, b) => Number(a.Time || 0) - Number(b.Time || 0));
           for (const item of replay) {
-            safeSend(server, { Code: 0, CommandType: 3, Data: item });
+            safeSend(server, { Code: 0, CommandType: 3, Data: this._normalizeChatMsgData(item) });
           }
         } catch {
           // ignore
@@ -320,18 +364,20 @@ export class InuYashaGameDO {
           safeSend(server, { Code: -1, CommandType: 3, Message: "UnionIdError" });
           return;
         }
-        const msgData = {
+        const msgData = this._normalizeChatMsgData({
           ChannelType: channel,
           Message: text,
           FromId: meta.playerId,
           FromName: meta.name,
           ToPlayerId: toPlayerId,
           UnionId: unionId,
+          Lv: meta.lv,
+          Vip: meta.vip,
           ServerId: meta.serverId,
           ServerName: mp.getServerName(meta.serverId),
           ExtraMsg: meta.extraMsg,
           Time: Math.floor(Date.now() / 1000),
-        };
+        });
         persistChat(msgData);
         const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
 
