@@ -1107,6 +1107,40 @@ export function handleRpcRequest(conn, rawBodyStr) {
       rpcResponseObj = formatRpcResponse(chapters);
     } else if (key === "battle.hiautofight") {
       rpcResponseObj = _settle_battle_fight(conn, player_id, data, 0);
+    } else if (key === "battle.resetcount") {
+      const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
+      const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
+      const cur_nd = queryOne(
+        conn,
+        "SELECT flag, star_count, reset_fight_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
+        [player_id, ch_id, node_id]
+      );
+      const flag = cur_nd ? safeInt(cur_nd.flag, 2) : 2;
+      const star_count = cur_nd ? safeInt(cur_nd.star_count, 0) : 0;
+      const new_reset = (cur_nd ? safeInt(cur_nd.reset_fight_count, 0) : 0) + 1;
+      if (cur_nd) {
+        runExec(
+          conn,
+          "UPDATE player_battle_nodes SET fight_count = 0, reset_fight_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
+          [new_reset, player_id, ch_id, node_id]
+        );
+      } else {
+        runExec(
+          conn,
+          "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count, reset_fight_count) VALUES (?, 'battle', ?, ?, ?, 0, ?, ?)",
+          [player_id, ch_id, node_id, flag, star_count, new_reset]
+        );
+      }
+      conn.commit();
+      rpcResponseObj = formatRpcResponse({
+        NodeModelId: node_id,
+        Flag: flag,
+        FightCount: 0,
+        StarCount: star_count,
+        FightTime: 0,
+        ResetFightCount: new_reset,
+        ResetFightTime: nowTs(),
+      });
     } else if (key === "battle.confight") {
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
