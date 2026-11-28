@@ -40,7 +40,12 @@ export const DEFAULT_MODULES = [
 ];
 
 export const EVENT_PRESETS = [
-  { moduleSub: 9300, activityId: 81, activityEnumId: 81, name: "Chiêu Mộ Thần Tướng" },
+  { moduleSub: 9300, activityId: 81, activityEnumId: 81, name: "Chiêu Mộ Thần Tướng A (InuYasha / Sesshomaru / Naraku)" },
+  { moduleSub: 9300, activityId: 82, activityEnumId: 82, name: "Chiêu Mộ Thần Tướng B (Inu no Taishou / Midoriko / Takemaru)" },
+  { moduleSub: 9300, activityId: 83, activityEnumId: 83, name: "Chiêu Mộ Thần Tướng D (Tứ Đấu Thần / Inu Kimi)" },
+  { moduleSub: 9300, activityId: 84, activityEnumId: 84, name: "Chiêu Mộ Thần Tướng I (InuYasha / Inu no Taishou / Kikyo)" },
+  { moduleSub: 9300, activityId: 85, activityEnumId: 85, name: "Chiêu Mộ Thần Tướng S (Sesshomaru / Midoriko / Kanade Hime)" },
+  { moduleSub: 9300, activityId: 86, activityEnumId: 86, name: "Chiêu Mộ Thần Tướng N (Naraku / Takemaru / Kaguya)" },
   { moduleSub: 4401, activityId: 4401, activityEnumId: 1, name: "Hạn Giờ - Nạp Đơn" },
   { moduleSub: 4402, activityId: 4402, activityEnumId: 2, name: "Hạn Giờ - Tích Nạp" },
   { moduleSub: 4403, activityId: 4403, activityEnumId: 3, name: "Hạn Giờ - Tích Tiêu" },
@@ -198,6 +203,16 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
 export function getCachedTimedActivityOpenInfo() {
   if (_liveTimedActivities) return _liveTimedActivities;
   return getActiveTimedActivityOpenInfo(null);
+}
+
+export function getActiveTimedRecruitEnumId(conn) {
+  const active = getActiveTimedActivityOpenInfo(conn);
+  const list = active && Array.isArray(active["9300"]) ? active["9300"] : [];
+  if (list.length > 0) {
+    const eid = mp.safeInt(list[0]?.ExtraInfo?.ActivityEnumId ?? list[0]?.ActivityId, 81);
+    if (eid >= 81 && eid <= 86) return eid;
+  }
+  return 81;
 }
 
 export function getAdminModules(conn) {

@@ -3,6 +3,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import {
   ok,
   err,
@@ -611,9 +612,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return _claim_res(feature, state, [_reward_entry(1112, amount)]);
   }
 
-  // Timed recruit (KM Tướng).
+  // Timed recruit (KM Tướng) — dynamically reads active ActivityEnumId (81..86) from adnim.html.
   if (key.startsWith("timedrecruitinfo.")) {
-    const feature = "timed_recruit";
+    const activeEnumId = admin_engine.getActiveTimedRecruitEnumId(conn);
+    const feature = activeEnumId === 81 ? "timed_recruit" : `timed_recruit_${activeEnumId}`;
     let state = _state(conn, player_id, feature, {
       Credit: 0, Interval: 9, CooledTime: 0,
       CreditClaimedList: [], GoldDraws: 0, BlessNum: 0,
@@ -643,7 +645,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     function build_recruit_info() {
       const [b_num, b_r] = _bless_values();
       return {
-        ActivityEnumId: 81,
+        ActivityEnumId: activeEnumId,
         MyRank: 1,
         MyCredit: _int(state.Credit, 0),
         OutputHighHeroIntervalNum: _int(state.Interval, 9),
@@ -787,7 +789,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     if (key === "timedrecruitinfo.drawcreditreward") {
       const credit_val = _int(item.Credit ?? _arg(args, 0, 1), 1);
-      const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(81, credit_val) ?? [_reward_entry(1116, 10)];
+      const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(activeEnumId, credit_val) ?? [_reward_entry(1116, 10)];
       if (!state.CreditClaimedList) state.CreditClaimedList = [];
       if (!state.CreditClaimedList.includes(credit_val)) {
         state.CreditClaimedList.push(credit_val);
