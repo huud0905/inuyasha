@@ -251,7 +251,7 @@ local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.ePVPInter)
 if isOpen then
     table.insert(self.mListItemInfo,{
     -- 跨服战
-    normalImage = "tz_7.png",
+    normalImage = "tz_7_kf.png",
     title = TR("跨服战"),
     intro = TR("参加跨服排位赛获得积分兑换奖品"),
     muduleId = ModuleSub.ePVPInter,

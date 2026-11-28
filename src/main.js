@@ -2512,7 +2512,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json');
+    const res = await fetch('public/res/res_index.json?v=20261128q');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -2702,7 +2702,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261128p');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261128q');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
