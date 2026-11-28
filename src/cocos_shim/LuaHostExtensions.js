@@ -2427,7 +2427,7 @@ local optional_data_fields = {
   boxShadow = true, canDraw = true, boxData = true, box = true,
   onCloseCallback = true, parent = true, leftArrowBt = true,
   rightArrowBt = true, stateCheck = true, mbtnDuanZao = true, guideLayer = true,
-  scheduleHandle = true, refreshHandle = true, timerHandle = true,
+  scheduleHandle = true, refreshHandle = true, timerHandle = true, flag = true,
 }
 
 local function make_ext_class(name, extra)
@@ -6223,6 +6223,14 @@ do
     if minX > maxX then minX, maxX = maxX, minX end
     if minY > maxY then minY, maxY = maxY, minY end
     return x >= minX and x <= maxX and y >= minY and y <= maxY
+  end
+  cc.rectIntersectsRect = cc.rectIntersectsRect or function(rect1, rect2)
+    if not rect1 or not rect2 then return false end
+    local r1x, r1y = tonumber(rect1.x) or 0, tonumber(rect1.y) or 0
+    local r1w, r1h = tonumber(rect1.width) or 0, tonumber(rect1.height) or 0
+    local r2x, r2y = tonumber(rect2.x) or 0, tonumber(rect2.y) or 0
+    local r2w, r2h = tonumber(rect2.width) or 0, tonumber(rect2.height) or 0
+    return not (r1x > r2x + r2w or r1x + r1w < r2x or r1y > r2y + r2h or r1y + r1h < r2y)
   end
   cc.c3b = cc.c3b or function(r, g, b) return { r = r, g = g, b = b } end
   cc.c4b = cc.c4b or function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
