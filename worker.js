@@ -422,7 +422,7 @@ export class InuYashaGameDO {
 
     const turso = this._getTursoClient();
     if (turso && !this._tursoHydrated) {
-      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v2");
+      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v3");
       if (alreadyHydrated) {
         this._tursoHydrated = true;
         this._tursoError = null;
@@ -458,7 +458,7 @@ export class InuYashaGameDO {
             await turso.executeBatch(writes);
           }
         }
-        await this.ctx.storage.put("turso_hydrated_v2", true);
+        await this.ctx.storage.put("turso_hydrated_v3", true);
         this._tursoHydrated = true;
         this._tursoError = null;
         this._initialized = true;
@@ -570,7 +570,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r37",
+          version: "r38",
         });
       }
 
@@ -830,7 +830,7 @@ export default {
       // RPC & Health run on single-instance native SQLite Durable Object + awaited Turso write sync:
       // ~1ms CPU (never hits 10ms Free Plan 503), ~150ms latency, 100% strongly consistent.
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-v2");
+        const id = env.GAME_DO.idFromName("inuyasha-v3");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
