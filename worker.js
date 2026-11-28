@@ -802,7 +802,7 @@ export default {
       }
       // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v2");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v3");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
