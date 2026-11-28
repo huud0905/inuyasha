@@ -984,7 +984,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "smashing_eggs";
     let state = _state(conn, player_id, feature, { Draws: 0, Records: [] });
     if (key.endsWith(".getrewardlist")) {
-      return ok([...Array(5)].map((_, i) => ({ Id: i + 1, ResourceList: [_reward_entry(1111, 10 * (i + 1))] })));
+      return ok({
+        EndDate: end_time,
+        TimedSmashingReward: [
+          { Id: 1, OutResource: "1111,0,100" },
+          { Id: 2, OutResource: "1111,0,300" },
+          { Id: 3, OutResource: "1605,16050001,10" },
+          { Id: 4, OutResource: "1605,16050002,5" },
+          { Id: 5, OutResource: "1112,0,200000" },
+        ],
+      });
     }
     if (key.endsWith(".getsmashingrecord")) {
       return ok({ TimedSmashingRecord: state.Records });

@@ -490,6 +490,19 @@ export class TursoHttpClient {
   }
 }
 
+export function isWriteQuery(sql) {
+  const clean = stripSqlStringsAndComments(sql).trim().toUpperCase();
+  return (
+    clean.startsWith("INSERT") ||
+    clean.startsWith("UPDATE") ||
+    clean.startsWith("DELETE") ||
+    clean.startsWith("REPLACE") ||
+    clean.startsWith("CREATE") ||
+    clean.startsWith("DROP") ||
+    clean.startsWith("ALTER")
+  );
+}
+
 export class TursoWriteRecorderConn {
   constructor(backingConn) {
     this._backing = backingConn;
@@ -499,9 +512,7 @@ export class TursoWriteRecorderConn {
   _recordIfWrite(sql, params) {
     const trimmed = String(sql || "").trim();
     if (!trimmed) return;
-    const upper = trimmed.toUpperCase();
-    if (upper.startsWith("PRAGMA")) return;
-    if (!isReturningQuery(trimmed)) {
+    if (isWriteQuery(trimmed)) {
       this._pendingWrites.push({ sql: trimmed, params: normalizeParams(params) });
     }
   }
@@ -515,7 +526,7 @@ export class TursoWriteRecorderConn {
   executemany(sql, seqOfParams) {
     const cur = this._backing.executemany(sql, seqOfParams);
     const trimmed = String(sql || "").trim();
-    if (trimmed && !isReturningQuery(trimmed)) {
+    if (trimmed && isWriteQuery(trimmed)) {
       for (const p of seqOfParams || []) {
         this._pendingWrites.push({ sql: trimmed, params: normalizeParams(p) });
       }
