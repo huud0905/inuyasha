@@ -6,7 +6,6 @@
 import initSqlJs from "./js_backend/sql-wasm-browser.js";
 import sqlWasmModule from "./js_backend/sql-wasm-browser.wasm";
 import {
-  CloudflareSqlStorageConn,
   SqlJsConnection,
   TursoHttpClient,
   TursoWriteRecorderConn,
@@ -14,12 +13,8 @@ import {
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import { getBaseSchemaBytes } from "./js_backend/base_schema_bytes.js";
 import {
-  createSchemaTables,
-  ensureFullPlayerLvRelation,
   initDbSchema,
-  handleSdkRequest,
   handleSdkTursoRequest,
-  handleServerlistRequest,
   handleServerlistTursoRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
@@ -168,37 +163,17 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const TURSO_TABLES = [
-  "accounts",
-  "sessions",
-  "players",
-  "player_heroes",
-  "player_slots",
-  "player_equips",
-  "player_treasures",
-  "player_goods",
-  "player_guides",
-  "player_battle_nodes",
-  "player_chapters",
-  "player_feature_state",
-  "player_lv_relation",
-];
-
 export class InuYashaGameDO {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
-    this.conn = new CloudflareSqlStorageConn(ctx.storage.sql);
-    this._initialized = false;
-    this._tursoHydrated = false;
-    this._tursoError = null;
     this._chatClients = new Map();
+    this._chatHistory = { world: [], guild: {}, private: {} };
   }
 
-  _normalizeUnionId(raw, playerId, serverId) {
+  _normalizeUnionId(raw) {
     const val = raw && typeof raw === "object" ? String(raw.Id || raw.GuildId || "") : String(raw || "");
     if (val && val !== "00000000-0000-0000-0000-000000000000") return val;
-    if (playerId) return mp.getPlayerGuildId(this.conn, playerId, serverId) || "";
     return "";
   }
 
@@ -280,18 +255,22 @@ export class InuYashaGameDO {
     };
 
     const persistChat = (msgData) => {
-      try {
-        const turso = this._getTursoClient();
-        const recConn = turso && this._tursoHydrated ? new TursoWriteRecorderConn(this.conn) : this.conn;
-        mp.appendChatHistory(recConn, msgData);
-        if (turso && recConn instanceof TursoWriteRecorderConn) {
-          const writes = recConn.drainWrites();
-          if (writes.length > 0 && this.ctx?.waitUntil) {
-            this.ctx.waitUntil(turso.executeBatch(writes).catch(() => {}));
-          }
+      const ch = mp.safeInt(msgData.ChannelType, 1);
+      if (ch === 1) {
+        this._chatHistory.world.push(msgData);
+        if (this._chatHistory.world.length > 30) this._chatHistory.world = this._chatHistory.world.slice(-30);
+      } else if (ch === 2 && msgData.UnionId) {
+        const gid = String(msgData.UnionId);
+        if (!Array.isArray(this._chatHistory.guild[gid])) this._chatHistory.guild[gid] = [];
+        this._chatHistory.guild[gid].push(msgData);
+        if (this._chatHistory.guild[gid].length > 30) this._chatHistory.guild[gid] = this._chatHistory.guild[gid].slice(-30);
+      } else if (ch === 3) {
+        for (const pid of [String(msgData.FromId || ""), String(msgData.ToPlayerId || "")]) {
+          if (!pid) continue;
+          if (!Array.isArray(this._chatHistory.private[pid])) this._chatHistory.private[pid] = [];
+          this._chatHistory.private[pid].push(msgData);
+          if (this._chatHistory.private[pid].length > 30) this._chatHistory.private[pid] = this._chatHistory.private[pid].slice(-30);
         }
-      } catch {
-        // ignore persistence error to keep live chat responsive
       }
     };
 
@@ -315,11 +294,11 @@ export class InuYashaGameDO {
         meta.lv = mp.safeInt(cmd.Lv, 1);
         meta.vip = mp.safeInt(cmd.Vip, 0);
         meta.extraMsg = String(cmd.ExtraMsg || "");
-        meta.unionId = this._normalizeUnionId(cmd.UnionId, meta.playerId, meta.serverId);
+        meta.unionId = this._normalizeUnionId(cmd.UnionId);
 
-        // Replay recent persisted chat history so user immediately sees World / Guild / Private messages
+        // Replay recent in-memory chat history
         try {
-          const hist = mp.loadChatHistory(this.conn);
+          const hist = this._chatHistory;
           const replay = [];
           for (const m of (hist.world || []).slice(-15)) replay.push(m);
           if (meta.unionId && Array.isArray(hist.guild?.[meta.unionId])) {
@@ -344,7 +323,7 @@ export class InuYashaGameDO {
         if (cmd.ExtraMsg !== undefined) meta.extraMsg = String(cmd.ExtraMsg || "");
         if (cmd.Lv !== undefined) meta.lv = mp.safeInt(cmd.Lv, meta.lv);
         if (cmd.Vip !== undefined) meta.vip = mp.safeInt(cmd.Vip, meta.vip);
-        meta.unionId = this._normalizeUnionId(cmd.UnionId, meta.playerId, meta.serverId);
+        meta.unionId = this._normalizeUnionId(cmd.UnionId);
         return;
       }
 
@@ -365,7 +344,7 @@ export class InuYashaGameDO {
           safeSend(server, { Code: -1, CommandType: 3, Message: "CantSendMessageToSelf" });
           return;
         }
-        const unionId = meta.unionId || this._normalizeUnionId("", meta.playerId, meta.serverId);
+        const unionId = meta.unionId;
         if (channel === 2 && !unionId) {
           safeSend(server, { Code: -1, CommandType: 3, Message: "UnionIdError" });
           return;
@@ -391,7 +370,7 @@ export class InuYashaGameDO {
           if (channel === 1) {
             safeSend(ws, envelope);
           } else if (channel === 2) {
-            const targetUnion = targetMeta.unionId || this._normalizeUnionId("", targetMeta.playerId, targetMeta.serverId);
+            const targetUnion = targetMeta.unionId;
             if (targetUnion && targetUnion === unionId) {
               safeSend(ws, envelope);
             }
@@ -414,212 +393,21 @@ export class InuYashaGameDO {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  _getTursoClient() {
-    const url = this.env?.TURSO_DATABASE_URL;
-    const token = this.env?.TURSO_AUTH_TOKEN;
-    if (!url || !token) return null;
-    const client = new TursoHttpClient(url, token);
-    return client.isConfigured() ? client : null;
-  }
-
-  async _ensureInit() {
-    if (this._initialized) return;
-    createSchemaTables(this.conn);
-
-    const turso = this._getTursoClient();
-    if (turso && !this._tursoHydrated) {
-      const alreadyHydrated = await this.ctx.storage.get("turso_hydrated_v13");
-      if (alreadyHydrated) {
-        this._tursoHydrated = true;
-        this._tursoError = null;
-        this._initialized = true;
-        return;
-      }
-      try {
-        const resList = await turso.executeBatch(
-          TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-        );
-        let hasAccounts = false;
-        for (let i = 0; i < TURSO_TABLES.length; i++) {
-          const table = TURSO_TABLES[i];
-          const { cols, rows } = resList[i] || { cols: [], rows: [] };
-          if (table === "accounts" && rows.length > 0) hasAccounts = true;
-          if (!cols || cols.length === 0) continue;
-          this.conn.execute(`DELETE FROM "${table}"`);
-          if (rows.length > 0) {
-            const colList = cols.map((c) => `"${c}"`).join(", ");
-            const placeholders = cols.map(() => "?").join(", ");
-            const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-            this.conn.executemany(
-              insertSql,
-              rows.map((r) => cols.map((c) => r[c]))
-            );
-          }
-        }
-        const rec = new TursoWriteRecorderConn(this.conn);
-        if (!hasAccounts) {
-          initDbSchema(rec);
-        } else {
-          // Ensure player_lv_relation has all 100 levels (1..100) in both DO SQLite and Turso
-          ensureFullPlayerLvRelation(rec);
-        }
-        const writes = rec.drainWrites();
-        if (writes.length > 0) {
-          const CHUNK_SIZE = 30;
-          for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
-            await turso.executeBatch(writes.slice(i, i + CHUNK_SIZE));
-          }
-        }
-        await this.ctx.storage.put("turso_hydrated_v13", true);
-        this._tursoHydrated = true;
-        this._tursoError = null;
-        this._initialized = true;
-        return;
-      } catch (err) {
-        this._tursoError = String(err?.message || err);
-        console.error("[worker.js] Turso hydration failed, falling back to DO SQLite:", err);
-      }
-    }
-
-    initDbSchema(this.conn);
-    this._initialized = true;
-  }
-
-  async _syncLoginAccountFromTurso(turso, bodyStr) {
-    if (!turso) return;
-    let rpcMeta = null;
-    try {
-      rpcMeta = JSON.parse(bodyStr);
-    } catch {
-      return;
-    }
-    const { isPlayerLogin, loginCands } = parseRpcRoutingMeta(rpcMeta);
-    if (!isPlayerLogin || loginCands.length === 0) return;
-    const ph = loginCands.map(() => "?").join(", ");
-    const accWhere = `handoff_token IN (${ph}) OR account_id IN (${ph}) OR account_key IN (${ph})`;
-    const accParams = [...loginCands, ...loginCands, ...loginCands];
-    const [accRes] = await turso.executeBatch([
-      { sql: `SELECT * FROM "accounts" WHERE ${accWhere}`, params: accParams },
-    ]);
-    if (accRes && accRes.rows && accRes.rows.length > 0) {
-      insertTableRows(this.conn, "accounts", accRes);
-    }
-  }
-
   async fetch(request) {
     try {
       setRuntimeEnv(this.env);
-      await this._ensureInit();
-
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 200, headers: corsHeaders() });
       }
-
       const url = new URL(request.url);
       const pathLower = url.pathname.toLowerCase();
-
       if (pathLower === "/api/chat" || pathLower === "/chat") {
         return this._handleChatUpgrade(request);
       }
-
-      const bodyStr = request.method === "POST" ? await request.text() : "";
-
-      const turso = this._getTursoClient();
-      const activeConn = turso && this._tursoHydrated ? new TursoWriteRecorderConn(this.conn) : this.conn;
-      const nonClosingDb = {
-        getConnection: () => ({
-          execute: (sql, params) => activeConn.execute(sql, params),
-          executemany: (sql, seq) => activeConn.executemany(sql, seq),
-          exec: (sql) => activeConn.exec(sql),
-          cursor: () => activeConn.cursor(),
-          commit: () => activeConn.commit(),
-          rollback: () => activeConn.rollback(),
-          close: () => {},
-        }),
-      };
-
-      const flushWrites = async () => {
-        if (turso && activeConn instanceof TursoWriteRecorderConn) {
-          const writes = activeConn.drainWrites();
-          if (writes.length > 0) {
-            const CHUNK_SIZE = 30;
-            try {
-              for (let i = 0; i < writes.length; i += CHUNK_SIZE) {
-                await turso.executeBatch(writes.slice(i, i + CHUNK_SIZE));
-              }
-              this._tursoError = null;
-            } catch (flushErr) {
-              // Primary state is already durably committed in Durable Object SQLite;
-              // never fail the player's RPC with HTTP 500 on transient Turso mirror hiccups.
-              this._tursoError = String(flushErr?.message || flushErr);
-              console.error("[worker.js DO] Turso flush warning:", flushErr);
-            }
-          }
-        }
-      };
-
-      if (
-        request.method === "POST" &&
-        (pathLower === "/api/rpc" ||
-          pathLower === "/client.aspx" ||
-          pathLower.endsWith("/client.aspx"))
-      ) {
-        await this._syncLoginAccountFromTurso(turso, bodyStr);
-        const { statusCode, data } = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
-        await flushWrites();
-        return jsonResponse(data, statusCode, { "X-Inu-Cache": "DO-STRONG" });
-      }
-
-      if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
-        const parts = pathLower.split("/").filter(Boolean);
-        const action = parts[parts.length - 1] || "";
-        const { statusCode, data } = await handleSdkRequest(
-          nonClosingDb,
-          action,
-          queryToDict(url.searchParams),
-          bodyStr
-        );
-        await flushWrites();
-        return jsonResponse(data, statusCode);
-      }
-
-      if (pathLower === "/api/health") {
-        return jsonResponse({
-          ok: true,
-          db: this._tursoHydrated ? "do-sqlite+turso" : "do-sqlite",
-          has_url: Boolean(this.env?.TURSO_DATABASE_URL),
-          has_token: Boolean(this.env?.TURSO_AUTH_TOKEN),
-          token_len: String(this.env?.TURSO_AUTH_TOKEN || "").trim().length,
-          turso_error: this._tursoError || undefined,
-          chat_online: this._chatClients.size,
-          servers: mp.SERVERS.length,
-          version: "r48",
-        });
-      }
-
-      if (
-        pathLower === "/api/serverlist" ||
-        pathLower === "/api/serverlist_client.ashx" ||
-        pathLower.endsWith("serverlist_client.ashx") ||
-        pathLower.startsWith("/quicksdkserverlist")
-      ) {
-        const { statusCode, data } = handleServerlistRequest(
-          nonClosingDb,
-          bodyStr,
-          resolveOrigin(request),
-          queryToDict(url.searchParams)
-        );
-        await flushWrites();
-        return jsonResponse(data, statusCode);
-      }
-
       return new Response("Not Found", { status: 404, headers: corsHeaders() });
     } catch (err) {
       console.error("[worker.js DO] Error:", err);
-      return jsonResponse(
-        { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) },
-        500
-      );
+      return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
     }
   }
 }
