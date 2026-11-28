@@ -420,9 +420,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!res.ok) {
       return err(res.error || "Giftcode không hợp lệ", null, res.errCode || -8901);
     }
-    const entries = res.giftcode.rewards.map((r) => _reward_entry(r.ResourceTypeSub, r.Num, r.ModelId));
-    const groups = _groups(entries);
-    return ok({ BaseGetGameResourceList: groups }, res.avatar || {});
+    return ok({ BaseGetGameResourceList: res.displayGroups || res.groups || [] }, res.avatar || {});
   }
 
   // Returning-player activities.

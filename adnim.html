@@ -593,7 +593,10 @@
             <!-- Reward Center Sender -->
             <div class="card">
               <div class="card-header">
-                <h2>🎁 Phát Quà Qua Trung Tâm Nhận Thưởng (Reward Center)</h2>
+                <h2>🎁 Phát Quà Qua Trung Tâm Nhận Thưởng</h2>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 12px;background:rgba(46,196,182,0.08);border:1px solid rgba(46,196,182,0.25);border-radius:8px;">
+                📬 <strong>Nhận quà ở đâu?</strong> Khi phát xong, người chơi vào game sẽ tự hiện nút <strong>Lĩnh Thưởng</strong> ở góc trên sảnh chính (kèm chấm đỏ) để bấm nhận quà. Thư thông báo (cột bên phải) nằm trong <strong>Hệ Thống → Thư</strong>.
               </div>
               <div class="field">
                 <label>Người nhận</label>
@@ -626,20 +629,23 @@
               </div>
 
               <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
-                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & THÊM THEO TÊN (TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT)</div>
+                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
                 <div class="row-flex">
-                  <select id="cat-kind" style="width:125px;">
+                  <select id="cat-kind" style="width:142px;">
                     <option value="all">Tất cả</option>
-                    <option value="hero">Tướng</option>
-                    <option value="goods">Vật Phẩm</option>
-                    <option value="equip">Trang Bị</option>
-                    <option value="treasure">Bảo Vật</option>
+                    <option value="hero">🦸 Tướng</option>
+                    <option value="hero_debris">🧩 Mảnh Tướng</option>
+                    <option value="goods">🎒 Vật Phẩm</option>
+                    <option value="equip">⚔️ Trang Bị</option>
+                    <option value="treasure">📜 Bảo Vật</option>
+                    <option value="currency">💎 Tiền Tệ</option>
                   </select>
-                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: InuYasha, Sesshomaru, Đá Đột Phá)..." style="flex:1;">
+                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
+                  <button class="btn btn-sm" id="btn-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
                   <input type="number" id="cat-qty" value="1" min="1" style="width:72px;" title="Số lượng">
-                  <button class="btn btn-sm" id="btn-cat-search">Tìm</button>
+                  <button class="btn btn-sm btn-green" id="btn-cat-search">Tìm</button>
                 </div>
-                <div class="catalog-results" id="cat-results" style="display:none;"></div>
+                <div class="catalog-results" id="cat-results" style="display:none;max-height:300px;"></div>
               </div>
 
               <div class="field">
@@ -858,21 +864,23 @@
                 <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
               </div>
 
-              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">🔍 TÌM & THÊM TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ THEO TÊN</div>
+              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">🔍 TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ</div>
               <div class="row-flex" style="margin-bottom:8px;">
-                <select id="gc-cat-kind" style="width:125px;">
+                <select id="gc-cat-kind" style="width:142px;">
                   <option value="all">Tất cả</option>
-                  <option value="hero">Tướng</option>
-                  <option value="goods">Vật Phẩm</option>
-                  <option value="equip">Trang Bị</option>
-                  <option value="treasure">Bảo Vật</option>
-                  <option value="currency">Tiền Tệ</option>
+                  <option value="hero">🦸 Tướng</option>
+                  <option value="hero_debris">🧩 Mảnh Tướng</option>
+                  <option value="goods">🎒 Vật Phẩm</option>
+                  <option value="equip">⚔️ Trang Bị</option>
+                  <option value="treasure">📜 Bảo Vật</option>
+                  <option value="currency">💎 Tiền Tệ</option>
                 </select>
-                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: InuYasha, Sesshomaru, Đá Đột Phá, Kim Cương)..." style="flex:1;">
+                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
+                <button class="btn btn-sm" id="btn-gc-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
                 <input type="number" id="gc-cat-qty" value="1" min="1" style="width:86px;" title="Số lượng">
                 <button class="btn btn-sm btn-green" id="btn-gc-cat-search">Tìm</button>
               </div>
-              <div class="catalog-results" id="gc-cat-results" style="display:none;margin-bottom:12px;"></div>
+              <div class="catalog-results" id="gc-cat-results" style="display:none;max-height:300px;margin-bottom:12px;"></div>
 
               <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">🎁 PHẦN QUÀ ĐÃ CHỌN CHO CODE NÀY:</div>
               <div id="gc-rewards-list"></div>
@@ -946,6 +954,7 @@
         if (n === 1116) return "⚔️";
         if (n === 1117) return "✨";
         if (n === 1201) return "🦸";
+        if (n === 1501) return "🧩";
         if (n >= 1300 && n < 1400) return "🗡️";
         if (n >= 1400 && n < 1500) return "📜";
         return "🎒";
@@ -1491,11 +1500,23 @@
         }
       }
       $("btn-cat-search").addEventListener("click", doCatalogSearch);
-      $("cat-kind").addEventListener("change", () => { if ($("cat-search").value.trim()) doCatalogSearch(); });
+      $("btn-cat-browse")?.addEventListener("click", () => {
+        const box = $("cat-results");
+        if (box.style.display === "block" && !$("cat-search").value.trim()) {
+          box.style.display = "none";
+          $("btn-cat-browse").textContent = "▾ Xem tất cả";
+        } else {
+          doCatalogSearch();
+          $("btn-cat-browse").textContent = "▴ Thu gọn";
+        }
+      });
+      $("cat-kind").addEventListener("change", () => {
+        doCatalogSearch();
+        if ($("btn-cat-browse")) $("btn-cat-browse").textContent = "▴ Thu gọn";
+      });
       let _catTimer = null;
       $("cat-search").addEventListener("input", () => {
         clearTimeout(_catTimer);
-        if (!$("cat-search").value.trim()) { $("cat-results").style.display = "none"; return; }
         _catTimer = setTimeout(doCatalogSearch, 220);
       });
       $("cat-search").addEventListener("keydown", (e) => {
@@ -2042,11 +2063,23 @@
         }
       }
       $("btn-gc-cat-search")?.addEventListener("click", doGcCatalogSearch);
-      $("gc-cat-kind")?.addEventListener("change", () => { if ($("gc-cat-search").value.trim()) doGcCatalogSearch(); });
+      $("btn-gc-cat-browse")?.addEventListener("click", () => {
+        const box = $("gc-cat-results");
+        if (box.style.display === "block" && !$("gc-cat-search").value.trim()) {
+          box.style.display = "none";
+          $("btn-gc-cat-browse").textContent = "▾ Xem tất cả";
+        } else {
+          doGcCatalogSearch();
+          $("btn-gc-cat-browse").textContent = "▴ Thu gọn";
+        }
+      });
+      $("gc-cat-kind")?.addEventListener("change", () => {
+        doGcCatalogSearch();
+        if ($("btn-gc-cat-browse")) $("btn-gc-cat-browse").textContent = "▴ Thu gọn";
+      });
       let _gcCatTimer = null;
       $("gc-cat-search")?.addEventListener("input", () => {
         clearTimeout(_gcCatTimer);
-        if (!$("gc-cat-search").value.trim()) { $("gc-cat-results").style.display = "none"; return; }
         _gcCatTimer = setTimeout(doGcCatalogSearch, 220);
       });
       $("gc-cat-search")?.addEventListener("keydown", (e) => {

@@ -34,7 +34,8 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 2716, OrderNum: 12, IfOpen: 1, Name: "HĐ Đặc Sắc - Giftcode" },
   { SubModuleId: 3300, OrderNum: 13, IfOpen: 1, Name: "Nạp Tiền" },
   { SubModuleId: 6100, OrderNum: 14, IfOpen: 1, Name: "Đấu Liên Server (PVPInter)" },
-  { SubModuleId: 3100, OrderNum: 15, IfOpen: 1, Name: "Nạp Lần Đầu (FirstRecharge)" },
+  { SubModuleId: 2400, OrderNum: 15, IfOpen: 1, Name: "Trung Tâm Lĩnh Thưởng (Nhận Quà Admin)" },
+  { SubModuleId: 3100, OrderNum: 16, IfOpen: 1, Name: "Nạp Lần Đầu (FirstRecharge)" },
   { SubModuleId: 3700, OrderNum: 16, IfOpen: 0, Name: "Quà Online (OnlineReward)" },
   { SubModuleId: 6701, OrderNum: 17, IfOpen: 0, Name: "Bảng Xếp Hạng (LeaderBoard)" },
   { SubModuleId: 6300, OrderNum: 18, IfOpen: 0, Name: "Vui Noel / Lễ Hội (Festival)" },
@@ -735,15 +736,20 @@ export function listRealPlayers(conn, search = "") {
 // Catalog Search (Heroes, Goods, Equips, Treasures from CONFIG_BUNDLE)
 // ---------------------------------------------------------------------------
 
-export function searchCatalog(kind = "all", query = "", limit = 40) {
+export function searchCatalog(kind = "all", query = "", limit = 250) {
   const rawQ = String(query || "").trim();
   const qNorm = normText(rawQ);
   const k = String(kind || "all").toLowerCase();
+  const isHeroDebrisRow = (row, id) => {
+    const t = mp.safeInt(row.typeID, 0);
+    return t === 1501 || (id >= 15010000 && id < 15020000);
+  };
   const map = {
     hero: { file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1 },
-    goods: { file: "GoodsModel.json", rts: 1605, badge: "Vật phẩm", icon: "🎒", priority: 2 },
-    equip: { file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 3 },
-    treasure: { file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 4 },
+    hero_debris: { file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 2, filter: isHeroDebrisRow },
+    goods: { file: "GoodsModel.json", rts: 1605, badge: "Vật phẩm", icon: "🎒", priority: 3, filter: (row, id) => !isHeroDebrisRow(row, id) },
+    equip: { file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 4 },
+    treasure: { file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 5 },
   };
   const targets = k === "all" ? Object.entries(map) : (map[k] ? [[k, map[k]]] : []);
   const scored = [];
@@ -752,7 +758,7 @@ export function searchCatalog(kind = "all", query = "", limit = 40) {
     for (const c of CURRENCY_CATALOG) {
       const n = normText(c.name);
       if (qNorm && !n.includes(qNorm) && !String(c.rts).includes(rawQ)) continue;
-      const score = !qNorm ? 10 : n === qNorm ? 1000 : n.startsWith(qNorm) ? 600 : 250;
+      const score = !qNorm ? 100 + c.quality : n === qNorm ? 1000 : n.startsWith(qNorm) ? 600 : 250;
       scored.push({
         score,
         item: { id: 0, name: c.name, rts: c.rts, quality: c.quality, kind: "currency", badge: c.badge, icon: "💎" },
@@ -767,12 +773,13 @@ export function searchCatalog(kind = "all", query = "", limit = 40) {
       if (!row || typeof row !== "object") continue;
       const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
       if (id <= 0) continue;
+      if (spec.filter && !spec.filter(row, id)) continue;
       const name = String(row.name || row.Name || `#${id}`).trim();
       const n = normText(name);
       if (qNorm && !n.includes(qNorm) && !String(id).includes(rawQ)) continue;
       const rts = mp.safeInt(row.typeID, spec.rts) || spec.rts;
       const quality = mp.safeInt(row.quality ?? row.colorLV, 0);
-      let score = quality + (5 - spec.priority) * 5;
+      let score = quality + (6 - spec.priority) * 5;
       if (qNorm) {
         if (n === qNorm) score += 1000;
         else if (n.startsWith(qNorm)) score += 500;
@@ -955,8 +962,19 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
 
   const groups = toRewardGroups(gc.rewards);
   const avatar = grant_reward_list(conn, pid, groups, ctx);
+  const displayGroup = { ...(groups[0] || {}) };
+  if (Array.isArray(avatar?.HeroInfo) && avatar.HeroInfo.length > 0) {
+    displayGroup.Hero = avatar.HeroInfo;
+  }
+  if (Array.isArray(avatar?.EquipInfo) && avatar.EquipInfo.length > 0) {
+    displayGroup.Equip = avatar.EquipInfo;
+  }
+  if (Array.isArray(avatar?.TreasureInfo) && avatar.TreasureInfo.length > 0) {
+    displayGroup.Treasure = avatar.TreasureInfo;
+  }
+  const displayGroups = Object.keys(displayGroup).length > 0 ? [displayGroup] : [];
   gc.usedCount += 1;
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
-  return { ok: true, giftcode: gc, groups, avatar };
+  return { ok: true, giftcode: gc, groups, displayGroups, avatar };
 }
