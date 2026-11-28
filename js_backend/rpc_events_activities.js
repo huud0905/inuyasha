@@ -14,11 +14,13 @@ import {
 } from "./rpc_common.js";
 
 const _HANDLED = new Set([
+  "activegift.activegift",
   "cardinfo.getinfo", "cardinfo.activity", "cardinfo.drawbuyreward",
   "cardinfo.drawdailyreward", "daydayfund.invest",
   "globalopencontestrank.getrank", "globalopencontestrank.getactiverank",
   "globalopencontestrank.drawreward", "globalwechatdate.getinfo",
   "limitthebounty.getinfo", "limitthebounty.receivedreward",
+  "lvplan.getlvplaninfo", "lvplan.openlvplan", "lvplan.receivelvplan",
   "monthsigninfo.getinfo", "monthsigninfo.drawreward",
   "oldplayer.getinfo", "oldplayer.receivedailyreward",
   "oldplayer.receivebackreward", "oldplayernewserver.getinfo",
@@ -44,6 +46,7 @@ const _HANDLED = new Set([
   "timedxssbinfo.callequip", "timedxssbinfo.receivereward",
   "timesmiaosha.getinfo", "timesmiaosha.receive", "timespike.getinfo",
   "timespike.receivedreward", "traderinfo.buygoods",
+  "vipwelfare.getvipwelfare", "vipwelfare.drawvipwelfare",
   "traderinfo.refreshtgoodslist", "wechat.getinfo",
   "wechatgiftbagrecord.getwechatgiftbag", "wechatinfo.getinfo",
   "xhzw.receiverewardforonekey", "xhzw.refreshxhzwrewardlist",
@@ -313,18 +316,112 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("monthsigninfo.")) {
     const feature = "month_sign";
     let state = _state(conn, player_id, feature, { ClaimedDays: [] });
+    if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
+    const unlockedDays = Math.min(31, Math.max(1, state.ClaimedDays.length + 1));
+    const rewardForDay = (id) => {
+      if (id % 5 === 0) return { str: `1111,0,${100 + id * 10}`, entry: _reward_entry(1111, 100 + id * 10) };
+      if (id % 3 === 0) return { str: "1605,16050001,5", entry: _reward_entry(1605, 5, 16050001) };
+      if (id % 2 === 0) return { str: `1112,0,${20000 + id * 2000}`, entry: _reward_entry(1112, 20000 + id * 2000) };
+      return { str: "1111,0,100", entry: _reward_entry(1111, 100) };
+    };
     if (key.endsWith(".getinfo")) {
       return ok([...Array(31)].map((_, i) => {
         const id = i + 1;
-        return { Id: id, Status: state.ClaimedDays.includes(id) ? 2 : id === 1 ? 1 : 0 };
+        const canDraw = state.ClaimedDays.includes(id) ? 2 : (id <= unlockedDays ? 1 : 0);
+        return {
+          Id: id,
+          CanDraw: canDraw,
+          ResourceList: rewardForDay(id).str,
+          NeedVip: 0,
+          Multiple: 1,
+        };
       }));
     }
-    const day_id = _int(item.Id ?? _arg(args, 0, 1), 1);
+    let day_id = _int(item.Id ?? _arg(args, 0, 0), 0);
+    if (day_id < 1 || day_id > 31) {
+      day_id = [...Array(31)].map((_, i) => i + 1).find((d) => d <= unlockedDays && !state.ClaimedDays.includes(d)) || 0;
+    }
     if (day_id < 1 || day_id > 31 || state.ClaimedDays.includes(day_id)) {
       return err(_UNAVAILABLE);
     }
     state.ClaimedDays.push(day_id);
-    return _claim_res(feature, state, [_reward_entry(1112, 1000)]);
+    return _claim_res(feature, state, [rewardForDay(day_id).entry]);
+  }
+
+  // VIP Daily Welfare (VipWelfareLayer).
+  if (key.startsWith("vipwelfare.")) {
+    const feature = "vip_welfare";
+    const today = Math.floor(now / 86400);
+    let state = _state(conn, player_id, feature, { LastDay: -1 });
+    const row = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const vip = Math.max(0, _int(row?.vip ?? row?.[0], 0));
+    const diamondCount = 100 + vip * 50;
+    const goldCount = 50000 * (vip + 1);
+    const resList = [
+      { ResourceTypeSub: 1111, ModelId: 0, Count: diamondCount },
+      { ResourceTypeSub: 1112, ModelId: 0, Count: goldCount },
+      { ResourceTypeSub: 1605, ModelId: 16050001, Count: 2 + vip },
+    ];
+    if (key.endsWith(".getvipwelfare")) {
+      return ok({
+        CanDraw: state.LastDay !== today,
+        ResourceList: resList,
+      });
+    }
+    if (state.LastDay === today) {
+      return err(_UNAVAILABLE);
+    }
+    state.LastDay = today;
+    return _claim_res(feature, state, [
+      _reward_entry(1111, diamondCount),
+      _reward_entry(1112, goldCount),
+      _reward_entry(1605, 2 + vip, 16050001),
+    ]);
+  }
+
+  // Level Plan (Quỹ Đầu Tư - LevelPlanLayer).
+  if (key.startsWith("lvplan.")) {
+    const feature = "lv_plan";
+    let state = _state(conn, player_id, feature, { Opened: true, Claimed: [] });
+    if (!Array.isArray(state.Claimed)) state.Claimed = [];
+    const lvPlanRewards = {
+      10: 200, 15: 300, 20: 350, 25: 400, 30: 450,
+      35: 500, 40: 550, 45: 600, 50: 650, 55: 888,
+    };
+    const lv = _player_level(conn, player_id);
+    if (key.endsWith(".getlvplaninfo")) {
+      const canList = state.Opened
+        ? Object.keys(lvPlanRewards).map(Number).filter((reqLv) => lv >= reqLv && !state.Claimed.includes(reqLv))
+        : [];
+      return ok({
+        IfOpenLvPlan: state.Opened ? 1 : 0,
+        CanRewardLvList: canList,
+        RewardLvList: state.Claimed,
+      });
+    }
+    if (key.endsWith(".openlvplan")) {
+      state.Opened = true;
+      _save(conn, player_id, feature, state);
+      return ok({ IfOpenLvPlan: 1 });
+    }
+    const targetLv = _int(item.LV ?? _arg(args, 0, 0), 0);
+    const amount = lvPlanRewards[targetLv];
+    if (!amount || !state.Opened || lv < targetLv || state.Claimed.includes(targetLv)) {
+      return err(_UNAVAILABLE);
+    }
+    state.Claimed.push(targetLv);
+    return _claim_res(feature, state, [_reward_entry(1111, amount)]);
+  }
+
+  // Giftcode redemption (CDKExchangeLayer -> ActiveGift.ActiveGift) linked with adnim.html.
+  if (key === "activegift.activegift") {
+    const code = String(item.Code ?? _arg(args, 0, "")).trim();
+    const res = admin_engine.redeemGiftCode(conn, player_id, code, ctx);
+    if (!res.ok) {
+      return err(_UNAVAILABLE, res.error || "Giftcode không hợp lệ");
+    }
+    const groups = _groups(res.giftcode.rewards);
+    return ok({ BaseGetGameResourceList: groups }, res.avatar || {});
   }
 
   // Returning-player activities.

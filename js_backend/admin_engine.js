@@ -641,6 +641,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
   const modules = getAdminModules(conn);
   const systemConfig = getSystemConfig(conn);
   const campaigns = getGlobalRewardCampaigns(conn);
+  const giftcodes = getGiftCodes(conn);
 
   return {
     stats: {
@@ -653,6 +654,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       totalEventsCount: events.length,
       noticesCount: notices.length,
       campaignsCount: campaigns.length,
+      giftcodesCount: giftcodes.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
       version: runtimeInfo.version || "r55",
       serverTime: nowTs(),
@@ -664,7 +666,107 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
     modules,
     notices,
     campaigns,
+    giftcodes,
     players,
     servers: mp.SERVERS,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Giftcodes (CDKExchangeLayer -> ActiveGift.ActiveGift)
+// ---------------------------------------------------------------------------
+
+function defaultGiftCodes() {
+  return [
+    {
+      id: "gc-tanthu",
+      code: "TANTHU",
+      name: "Quà Tân Thủ InuYasha",
+      rewards: [
+        { ResourceTypeSub: 1111, ModelId: 0, Num: 500 },
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 200000 },
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 5 },
+      ],
+      maxUses: 0,
+      usedCount: 0,
+      usedBy: [],
+      endDate: "2099-12-31 23:59:59",
+      enabled: true,
+    },
+    {
+      id: "gc-inuyasha",
+      code: "INUYASHA",
+      name: "Giftcode Khuyển Dạ Xoa",
+      rewards: [
+        { ResourceTypeSub: 1111, ModelId: 0, Num: 1000 },
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 500000 },
+      ],
+      maxUses: 0,
+      usedCount: 0,
+      usedBy: [],
+      endDate: "2099-12-31 23:59:59",
+      enabled: true,
+    },
+  ];
+}
+
+function normalizeGiftCodeItem(g, idx = 0) {
+  const code = String(g?.code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  return {
+    id: String(g?.id || `gc-${Date.now()}-${idx}`),
+    code,
+    name: String(g?.name || code || "Giftcode").trim(),
+    rewards: normalizeResourceList(g?.rewards || []),
+    maxUses: Math.max(0, mp.safeInt(g?.maxUses, 0)),
+    usedCount: Math.max(0, mp.safeInt(g?.usedCount, 0)),
+    usedBy: Array.isArray(g?.usedBy) ? g.usedBy.map((x) => String(x)) : [],
+    endDate: String(g?.endDate || "2099-12-31 23:59:59").trim(),
+    enabled: g?.enabled !== false,
+  };
+}
+
+export function getGiftCodes(conn) {
+  if (!conn) return defaultGiftCodes();
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", () => defaultGiftCodes());
+  const list = Array.isArray(raw) ? raw : [];
+  return list.map(normalizeGiftCodeItem).filter((g) => g.code);
+}
+
+export function saveGiftCodes(conn, list) {
+  const prevById = new Map(getGiftCodes(conn).map((g) => [g.id, g]));
+  const normalized = (Array.isArray(list) ? list : [])
+    .map((item, idx) => {
+      const n = normalizeGiftCodeItem(item, idx);
+      const old = prevById.get(n.id);
+      if (old && n.usedBy.length === 0 && old.usedBy.length > 0) {
+        n.usedBy = old.usedBy;
+        n.usedCount = Math.max(n.usedCount, old.usedCount);
+      }
+      return n;
+    })
+    .filter((g) => g.code);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", normalized);
+  return normalized;
+}
+
+export function redeemGiftCode(conn, playerId, rawCode, ctx) {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (!code) return { ok: false, error: "Mã Giftcode không được để trống!" };
+  const list = getGiftCodes(conn);
+  const idx = list.findIndex((g) => g.code === code);
+  if (idx < 0) return { ok: false, error: "Mã Giftcode không tồn tại!" };
+  const gc = list[idx];
+  if (!gc.enabled) return { ok: false, error: "Mã Giftcode đang tạm khóa!" };
+  const endTs = parseDateTimeToSec(gc.endDate);
+  if (endTs > 0 && nowTs() > endTs) return { ok: false, error: "Mã Giftcode đã hết hạn!" };
+  if (gc.maxUses > 0 && gc.usedCount >= gc.maxUses) return { ok: false, error: "Mã Giftcode đã hết lượt sử dụng!" };
+  const pid = String(playerId);
+  if (gc.usedBy.includes(pid)) return { ok: false, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+  if (!gc.rewards || gc.rewards.length === 0) return { ok: false, error: "Giftcode chưa cấu hình phần quà!" };
+
+  const avatar = grant_reward_list(conn, pid, [{ ResourceList: gc.rewards }], ctx);
+  gc.usedCount += 1;
+  gc.usedBy.push(pid);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
+  return { ok: true, giftcode: gc, avatar };
 }

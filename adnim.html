@@ -397,6 +397,7 @@
         <button class="nav-btn active" data-tab="overview">📊 Tổng Quan</button>
         <button class="nav-btn" data-tab="events">🎉 Sự Kiện (Timed)</button>
         <button class="nav-btn" data-tab="rewards">🎁 Thư & Phát Quà</button>
+        <button class="nav-btn" data-tab="giftcodes">🎫 Giftcode</button>
         <button class="nav-btn" data-tab="notices">📢 Thông Báo & Loa</button>
         <button class="nav-btn" data-tab="modules">🧩 Bật/Tắt Tính Năng</button>
         <button class="nav-btn" data-tab="players">👥 Người Chơi</button>
@@ -704,6 +705,77 @@
             </div>
           </div>
         </section>
+
+        <!-- TAB: GIFTCODES -->
+        <section class="tab-pane" id="tab-giftcodes">
+          <div class="card">
+            <div class="card-header">
+              <h3>🎫 Tạo Giftcode Mới (Liên kết trực tiếp Đổi Quà trong game)</h3>
+              <button class="btn btn-sm" id="btn-gc-random">🎲 Random Code</button>
+            </div>
+            <div class="grid-4">
+              <div class="field">
+                <label>Mã Code (Tự soạn, tự viết hoa)</label>
+                <input type="text" id="gc-code" placeholder="VD: INUYASHA2026">
+              </div>
+              <div class="field">
+                <label>Tên / Mô tả Code</label>
+                <input type="text" id="gc-name" placeholder="VD: Quà Tri Ân">
+              </div>
+              <div class="field">
+                <label>Số lượt tối đa (0 = Không giới hạn)</label>
+                <input type="number" id="gc-maxuses" value="0" min="0">
+              </div>
+              <div class="field">
+                <label>Hạn sử dụng (UTC+7)</label>
+                <input type="text" id="gc-end" value="2099-12-31 23:59:59">
+              </div>
+            </div>
+            <div class="card" style="background:#0f0d18;border-color:var(--border);margin-top:8px;">
+              <div class="card-header">
+                <h3>🎁 Danh sách phần quà của Code này</h3>
+                <div class="row-flex">
+                  <select id="gc-quick-preset" style="width:auto;">
+                    <option value="1111:0:500">💎 500 Kim Cương</option>
+                    <option value="1112:0:500000">🪙 500.000 Bạc</option>
+                    <option value="1113:0:100">⚡ 100 Thể Lực</option>
+                    <option value="1114:0:50">🔥 50 Hoạt Lực</option>
+                    <option value="1605:16050001:10">💊 10 Đan Đột Phá</option>
+                    <option value="1605:16050002:10">📜 10 Thẻ Chiêu Mộ</option>
+                    <option value="1115:0:5000">👻 5.000 Tướng Hồn</option>
+                  </select>
+                  <button class="btn btn-sm btn-gold" id="btn-gc-add-preset">+ Thêm Quà Nhanh</button>
+                  <button class="btn btn-sm" id="btn-gc-add-custom">+ Thêm Quà Tự Nhập</button>
+                </div>
+              </div>
+              <div id="gc-rewards-list"></div>
+            </div>
+            <div class="row-flex" style="margin-top:12px;">
+              <button class="btn btn-primary" id="btn-gc-create">💾 Tạo & Lưu Giftcode</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>📋 Danh Sách Giftcode Đang Có (Turso Live)</h3>
+              <button class="btn btn-sm btn-gold" id="btn-gc-save-all">💾 Lưu Trạng Thái</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Bật</th>
+                  <th>Mã Code</th>
+                  <th>Mô Tả</th>
+                  <th>Phần Quà</th>
+                  <th>Đã Dùng / Tối Đa</th>
+                  <th>Hạn Dùng</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="gc-tbody"></tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -898,6 +970,7 @@
         renderEvents();
         renderTargetSelectors();
         renderCampaigns();
+        renderGiftcodes();
         renderNotices();
         renderModules();
         renderPlayers(DASH.players || []);
@@ -1416,6 +1489,118 @@
         } catch (e) {
           toast("Lỗi lưu cấu hình: " + e.message, "err");
         }
+      });
+
+      // ---- GIFTCODES ----
+      let gcDraftRewards = [
+        { ResourceTypeSub: 1111, ModelId: 0, Num: 500 },
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 200000 },
+      ];
+
+      function renderGcDraftRewards() {
+        const box = $("gc-rewards-list");
+        if (!box) return;
+        box.innerHTML = gcDraftRewards
+          .map(
+            (r, idx) => `
+          <div class="row-flex" style="margin-bottom:8px;align-items:center;">
+            <div style="width:150px;"><label style="font-size:11px;color:var(--muted);">Loại (RTS)</label><input type="number" class="gc-r-rts" data-i="${idx}" value="${r.ResourceTypeSub}"></div>
+            <div style="width:170px;"><label style="font-size:11px;color:var(--muted);">ModelId (0 nếu tiền tệ)</label><input type="number" class="gc-r-mid" data-i="${idx}" value="${r.ModelId}"></div>
+            <div style="width:150px;"><label style="font-size:11px;color:var(--muted);">Số lượng</label><input type="number" class="gc-r-num" data-i="${idx}" value="${r.Num}"></div>
+            <button class="btn btn-sm btn-danger gc-r-del" data-i="${idx}" style="margin-top:16px;">Xóa</button>
+          </div>`
+          )
+          .join("") || '<div style="color:var(--muted);font-size:13px;">Chưa có phần quà nào.</div>';
+
+        box.querySelectorAll(".gc-r-rts").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].ResourceTypeSub = Number(el.value) || 1111; }));
+        box.querySelectorAll(".gc-r-mid").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].ModelId = Number(el.value) || 0; }));
+        box.querySelectorAll(".gc-r-num").forEach((el) => el.addEventListener("input", () => { gcDraftRewards[Number(el.dataset.i)].Num = Math.max(1, Number(el.value) || 1); }));
+        box.querySelectorAll(".gc-r-del").forEach((el) => el.addEventListener("click", () => { gcDraftRewards.splice(Number(el.dataset.i), 1); renderGcDraftRewards(); }));
+      }
+      renderGcDraftRewards();
+
+      $("btn-gc-random")?.addEventListener("click", () => {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let s = "INU";
+        for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+        $("gc-code").value = s;
+      });
+      $("btn-gc-add-preset")?.addEventListener("click", () => {
+        const [rts, mid, num] = $("gc-quick-preset").value.split(":").map(Number);
+        gcDraftRewards.push({ ResourceTypeSub: rts, ModelId: mid, Num: num });
+        renderGcDraftRewards();
+      });
+      $("btn-gc-add-custom")?.addEventListener("click", () => {
+        gcDraftRewards.push({ ResourceTypeSub: 1605, ModelId: 16050001, Num: 1 });
+        renderGcDraftRewards();
+      });
+
+      function renderGiftcodes() {
+        const tb = $("gc-tbody");
+        if (!tb) return;
+        const list = DASH?.giftcodes || [];
+        tb.innerHTML = list
+          .map((g, i) => {
+            const rwText = (g.rewards || []).map((r) => `${r.ResourceTypeSub}:${r.ModelId}×${fmtNum(r.Num)}`).join(", ");
+            return `<tr>
+              <td><label class="switch"><input type="checkbox" class="gc-en" data-i="${i}" ${g.enabled ? "checked" : ""}><span class="slider"></span></label></td>
+              <td><strong style="color:var(--gold);letter-spacing:0.6px;">${esc(g.code)}</strong></td>
+              <td>${esc(g.name)}</td>
+              <td style="font-size:12px;color:var(--muted);">${esc(rwText)}</td>
+              <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
+              <td style="font-size:12px;">${esc(g.endDate)}</td>
+              <td><button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button></td>
+            </tr>`;
+          })
+          .join("") || '<tr><td colspan="7" style="color:var(--muted);">Chưa có Giftcode nào.</td></tr>';
+
+        tb.querySelectorAll(".gc-en").forEach((el) => {
+          el.addEventListener("change", () => { DASH.giftcodes[Number(el.dataset.i)].enabled = el.checked; });
+        });
+        tb.querySelectorAll(".gc-del").forEach((el) => {
+          el.addEventListener("click", async () => {
+            DASH.giftcodes.splice(Number(el.dataset.i), 1);
+            await saveGiftcodesToServer();
+          });
+        });
+      }
+
+      async function saveGiftcodesToServer() {
+        const res = await api("giftcodes", { method: "POST", body: { giftcodes: DASH.giftcodes || [] } });
+        DASH.giftcodes = res.giftcodes || [];
+        renderGiftcodes();
+        toast("Đã lưu danh sách Giftcode vào Turso!");
+      }
+
+      $("btn-gc-create")?.addEventListener("click", async () => {
+        try {
+          const code = $("gc-code").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+          if (!code) return toast("Vui lòng nhập Mã Code!", "err");
+          if (gcDraftRewards.length === 0) return toast("Vui lòng thêm ít nhất 1 phần quà!", "err");
+          const list = [...(DASH?.giftcodes || [])];
+          if (list.some((g) => g.code === code)) return toast("Mã Code này đã tồn tại!", "err");
+          list.unshift({
+            id: `gc-${Date.now()}`,
+            code,
+            name: $("gc-name").value.trim() || `Giftcode ${code}`,
+            rewards: gcDraftRewards.map((r) => ({ ...r })),
+            maxUses: Math.max(0, Number($("gc-maxuses").value) || 0),
+            usedCount: 0,
+            usedBy: [],
+            endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
+            enabled: true,
+          });
+          DASH.giftcodes = list;
+          await saveGiftcodesToServer();
+          $("gc-code").value = "";
+          $("gc-name").value = "";
+        } catch (e) {
+          toast("Lỗi tạo Giftcode: " + e.message, "err");
+        }
+      });
+
+      $("btn-gc-save-all")?.addEventListener("click", async () => {
+        try { await saveGiftcodesToServer(); } catch (e) { toast("Lỗi lưu: " + e.message, "err"); }
       });
 
       // Auto-login if key already in sessionStorage
