@@ -1548,8 +1548,10 @@ export function installHostExtensions(vm) {
     stopVoice(voice);
   }
 
-  const unlockEvents = ['pointerdown', 'touchstart', 'keydown', 'mousedown'];
+  const unlockEvents = ['click', 'touchend', 'keydown'];
   async function unlockAudio() {
+    const ua = globalThis.navigator?.userActivation;
+    if (ua && !ua.hasBeenActive && !ua.isActive) return;
     userGestureSeen = true;
     const context = getAudioContext(true);
     if (!context) return;
