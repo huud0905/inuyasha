@@ -122,7 +122,7 @@ export function installHostExtensions(vm) {
     '_rendererScaleX', '_rendererScaleY', '_rendererOpacity',
     '_rotSkewY', '_timeScale', '_inverted', '_eventListeners', 'swallow',
     '_cascadeOpacity', '_charMapFile', '_charMapW', '_charMapH', '_charMapStart', '_attachmentTextures',
-    '_mixes', '__host_default_camera'
+    '_mixes', '_capInsets', '__host_default_camera'
   ]) K[key] = str(key);
 
   const KRef = {};
@@ -314,6 +314,18 @@ export function installHostExtensions(vm) {
     optionalNumber(item, 'rendererScaleX', '_rendererScaleX');
     optionalNumber(item, 'rendererScaleY', '_rendererScaleY');
     optionalNumber(item, 'rendererOpacity', '_rendererOpacity');
+    graphRawGet(node, '_capInsets');
+    if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+      const ciIdx = lua.lua_absindex(L, -1);
+      graphRawGet(ciIdx, 'x'); const ciX = graphNumber(-1, 0); graphPop();
+      graphRawGet(ciIdx, 'y'); const ciY = graphNumber(-1, 0); graphPop();
+      graphRawGet(ciIdx, 'width'); const ciW = graphNumber(-1, 0); graphPop();
+      graphRawGet(ciIdx, 'height'); const ciH = graphNumber(-1, 0); graphPop();
+      if (ciW > 0 && ciH > 0) {
+        item.capInsets = { x: ciX, y: ciY, width: ciW, height: ciH };
+      }
+    }
+    graphPop();
     optionalString(item, 'skelPath', '_skelPath');
     if (item.skelPath || baseClass === 'sp.SkeletonAnimation') {
       optionalString(item, 'atlasPath', '_atlasPath');
@@ -3926,6 +3938,7 @@ local scale9_extra = {
   setPreferredSize = function(self, w, h) self:setContentSize(w, h); return self end,
   getPreferredSize = function(self) return self:getContentSize() end,
   setCapInsets = function(self, rect) self._capInsets = rect; return self end,
+  setBackGroundImageCapInsets = function(self, rect) self._capInsets = rect; return self end,
   getCapInsets = function(self) return self._capInsets or { x = 0, y = 0, width = 0, height = 0 } end,
   setInsetLeft = function(self, value) self._insetLeft = tonumber(value) or 0; return self end,
   setInsetRight = function(self, value) self._insetRight = tonumber(value) or 0; return self end,
@@ -8655,6 +8668,15 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
   item.rendererScaleX = tonumber(rawget(node, "_rendererScaleX"))
   item.rendererScaleY = tonumber(rawget(node, "_rendererScaleY"))
   item.rendererOpacity = tonumber(rawget(node, "_rendererOpacity"))
+  local capInsets = rawget(node, "_capInsets")
+  if type(capInsets) == "table" and (tonumber(capInsets.width) or 0) > 0 and (tonumber(capInsets.height) or 0) > 0 then
+    item.capInsets = {
+      x = tonumber(capInsets.x) or 0,
+      y = tonumber(capInsets.y) or 0,
+      width = tonumber(capInsets.width) or 0,
+      height = tonumber(capInsets.height) or 0,
+    }
+  end
   if item.skelPath or item.baseClass == "sp.SkeletonAnimation" then
     item.loop = rawget(node, "_loop") == true
     item.skin = rawget(node, "_skin")

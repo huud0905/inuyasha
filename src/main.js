@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261128b';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128d';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261128e';
 import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
@@ -1558,22 +1558,62 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
     const texture = resolveCocosTexture(rawTex);
     if (texture && texture !== PIXI.Texture.EMPTY) {
       const isProgress = /loadingbar|progresstimer/i.test(nodeType);
-      const isScale9 = (/scale9/i.test(nodeType) || Boolean(node.isEditBox)) && nodeW > 0 && nodeH > 0;
-      const canSlice = isScale9 && !isProgress && texture.valid && !texture.rotate &&
-        texture.width >= 12 && texture.height >= 12;
+      const isScale9 = (/scale9/i.test(nodeType) || Boolean(node.isEditBox) || Boolean(node.capInsets)) && nodeW > 0 && nodeH > 0;
+      const canSlice = isScale9 && !isProgress && !texture.rotate;
       if (canSlice) {
-        const inset = Math.min(12, Math.max(2, Math.floor(Math.min(texture.width, texture.height) / 3)));
-        const plane = new PIXI.NineSlicePlane(texture, inset, inset, inset, inset);
-        plane.x = ignoreAnchor ? 0 : -nodeW * ax;
-        plane.y = ignoreAnchor ? -nodeH : -nodeH * (1 - ay);
-        plane.width = nodeW;
-        plane.height = nodeH;
-        if (node.color != null && canTintSceneTexture(node)) {
-          plane.tint = parseNodeColor(node.color, 0xffffff);
-        }
         display = new PIXI.Container();
-        display.addChild(plane);
-        display._tintTarget = plane;
+        const mountNineSlice = () => {
+          if (display.destroyed || !texture.valid) return;
+          const texW = texture.width || 0;
+          const texH = texture.height || 0;
+          if (texW < 4 || texH < 4) return;
+
+          let left, top, right, bottom;
+          const ci = node.capInsets;
+          if (ci && Number(ci.width) > 0 && Number(ci.height) > 0) {
+            left = Math.max(0, Math.round(Number(ci.x) || 0));
+            top = Math.max(0, Math.round(Number(ci.y) || 0));
+            right = Math.max(0, Math.round(texW - ((Number(ci.x) || 0) + Number(ci.width))));
+            bottom = Math.max(0, Math.round(texH - ((Number(ci.y) || 0) + Number(ci.height))));
+            const maxX = Math.max(0, Math.min(texW - 1, Math.floor(nodeW)));
+            const maxY = Math.max(0, Math.min(texH - 1, Math.floor(nodeH)));
+            if (left + right > maxX && left + right > 0) {
+              const s = maxX / (left + right);
+              left = Math.floor(left * s);
+              right = Math.floor(right * s);
+            }
+            if (top + bottom > maxY && top + bottom > 0) {
+              const s = maxY / (top + bottom);
+              top = Math.floor(top * s);
+              bottom = Math.floor(bottom * s);
+            }
+          } else {
+            const inset = Math.min(12, Math.max(2, Math.floor(Math.min(texW, texH) / 3)));
+            left = right = Math.min(inset, Math.floor(nodeW / 2));
+            top = bottom = Math.min(inset, Math.floor(nodeH / 2));
+          }
+
+          if (display._nineSlicePlane && !display._nineSlicePlane.destroyed) {
+            display.removeChild(display._nineSlicePlane);
+            display._nineSlicePlane.destroy();
+          }
+          const plane = new PIXI.NineSlicePlane(texture, left, top, right, bottom);
+          plane.x = ignoreAnchor ? 0 : -nodeW * ax;
+          plane.y = ignoreAnchor ? -nodeH : -nodeH * (1 - ay);
+          plane.width = nodeW;
+          plane.height = nodeH;
+          if (node.color != null && canTintSceneTexture(node)) {
+            plane.tint = parseNodeColor(node.color, 0xffffff);
+          }
+          display.addChildAt(plane, 0);
+          display._nineSlicePlane = plane;
+          display._tintTarget = plane;
+        };
+        if (texture.valid) {
+          mountNineSlice();
+        } else {
+          texture.baseTexture?.once('loaded', mountNineSlice);
+        }
       } else {
         const sprite = new PIXI.Sprite(texture);
         const rendererFlipX = Boolean(node.flipX) !== ((node.rendererScaleX ?? 1) < 0);
@@ -1942,6 +1982,7 @@ function sameDisplayStructure(display, node) {
     sameGraphRecord(previous.fontColor, node.fontColor, colorFields) &&
     sameGraphRecord(previous.titleColor, node.titleColor, colorFields) &&
     sameGraphRecord(previous.clipRect, node.clipRect, rectFields) &&
+    sameGraphRecord(previous.capInsets, node.capInsets, rectFields) &&
     sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields);
 }
 
