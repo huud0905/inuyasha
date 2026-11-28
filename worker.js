@@ -511,7 +511,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r50",
+          version: "r51",
         });
       }
 
@@ -802,7 +802,7 @@ export default {
       }
       // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v1");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v2");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

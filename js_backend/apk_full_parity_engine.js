@@ -405,48 +405,74 @@ function _balanced_pve_stats_for_lv(lv, mult = 1.0) {
     };
 }
 
-function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap) {
+function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap, ally_fap = 0) {
     const sid = _int(stage_id, 1);
     let lv = Math.max(1, _int(base_lv, 30));
     let targetTeamFap = _parse_fap_str(propose_fap);
     let mult = 1.0;
     let isBossStage = false;
+    const safeAlly = _int(ally_fap, 0);
 
     if (mode_lower === "nightmare") {
         const nodeRow = _node_row("NightmareNodeModel.json", sid);
         const chId = _int(nodeRow.chapterModelID, sid >= 1100 ? Math.floor(sid / 100) : sid);
         const chRow = _node_row("NightmareChapterModel.json", chId);
+        const chNum = Math.max(1, chId - 10);
         const needLv = Math.max(48, _int(chRow.needLV, 48));
         const nodeOrd = Math.max(0, Math.min(9, (sid % 100) - 11));
         lv = Math.min(90, Math.round(needLv + nodeOrd * 0.2));
-        mult = 1.55 * (1 + nodeOrd * 0.025);
+        const baseFap = Math.trunc(220000 * Math.pow(1.052, chNum - 1));
+        const nodeMult = 1 + nodeOrd * 0.015;
+        if (chNum <= 20) {
+            const ratio = 0.44 + ((chNum - 1) / 19) * 0.08; // 44% .. 52%
+            const scaled = safeAlly > 0 ? Math.trunc(safeAlly * ratio) : Math.trunc(baseFap * 0.85);
+            targetTeamFap = Math.max(120000, Math.min(scaled, Math.trunc(baseFap * 1.4))) * nodeMult;
+        } else {
+            const over = chNum - 20;
+            const ratio = 0.60 + over * 0.022 + over * over * 0.00025;
+            const scaled = safeAlly > 0 ? Math.trunc(safeAlly * ratio) : baseFap;
+            const floorWeight = Math.min(0.85, 0.22 + (over / 18) * 0.63);
+            targetTeamFap = Math.min(Math.trunc(baseFap * 1.45), Math.max(scaled, Math.trunc(baseFap * floorWeight))) * nodeMult;
+        }
+        targetTeamFap = Math.trunc(targetTeamFap);
         isBossStage = _int(nodeRow.rimType, 0) > 0;
     } else if (mode_lower === "elite") {
         const row = _node_row("ElitebattleNodeModel.json", sid);
         const fapParsed = _parse_fap_str(row.proposeFAP);
-        if (fapParsed > 0) targetTeamFap = Math.trunc(fapParsed * 0.85);
+        if (fapParsed > 0) targetTeamFap = Math.trunc(fapParsed * 0.65);
         const linkedNode = _int(row.needBattleNodeModelID, 0);
         const linkedCh = linkedNode >= 1100 ? Math.floor(linkedNode / 100) : Math.max(12, sid + 1);
         const chNum = Math.max(2, linkedCh - 10);
         lv = Math.max(_int(row.needLV, 1), Math.min(90, chNum <= 20 ? Math.round(1 + (chNum - 1) * 1.55) : chNum + 11));
-        mult = 1.25;
         isBossStage = true;
     } else if (mode_lower === "bdd") {
         const row = _node_row("BddNodeModel.json", sid);
         const floor = _int(row.floorModelID, sid >= 1100 ? Math.floor(sid / 100) : 11);
         const floorIdx = Math.max(0, floor - 11);
         lv = Math.min(90, 25 + floorIdx * 3);
-        mult = 1.1;
+        const baseFap = Math.trunc(35000 * Math.pow(1.16, floorIdx));
+        if (safeAlly > 0) {
+            const ratio = 0.48 + floorIdx * 0.035;
+            targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.45), Math.trunc(safeAlly * ratio)));
+        } else {
+            targetTeamFap = baseFap;
+        }
         isBossStage = (sid % 10) >= 3;
     } else if (mode_lower === "teambattle") {
         const stageIdx = Math.max(0, sid - 1);
         lv = Math.max(lv, Math.min(90, 28 + stageIdx * 3));
-        mult = 1.15;
+        const baseFap = Math.trunc(55000 * Math.pow(1.15, stageIdx));
+        if (safeAlly > 0) {
+            const ratio = 0.50 + stageIdx * 0.04;
+            targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.5), Math.trunc(safeAlly * ratio)));
+        } else {
+            targetTeamFap = baseFap;
+        }
         isBossStage = true;
     } else if (mode_lower === "tower" || mode_lower === "xxbz" || mode_lower === "crusade") {
         const stageIdx = Math.max(0, (sid % 100) - 1);
         lv = Math.max(20, Math.min(90, lv + Math.floor(stageIdx * 0.8)));
-        mult = 1.05;
+        mult = 0.75;
     }
     return { lv, targetTeamFap, mult, isBossStage };
 }
@@ -459,7 +485,8 @@ export function build_mode_enemy_wave(
     enemy_count = 6,
     is_boss = false,
     propose_fap = 0,
-    enemy_hp_override = 0
+    enemy_hp_override = 0,
+    ally_fap = 0
 ) {
     const models = _hero_models(hero_models);
     const pool = _non_protagonist_pool(models);
@@ -510,7 +537,7 @@ export function build_mode_enemy_wave(
         distinct[1] = tmp;
     }
 
-    const bal = _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap);
+    const bal = _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap, ally_fap);
     const lv = bal.lv;
     const step = Math.min(12, Math.floor(lv / 7));
     const baseStats = _balanced_pve_stats_for_lv(lv, bal.mult);
@@ -522,20 +549,20 @@ export function build_mode_enemy_wave(
         let hp, ap, defense;
         if (bal.targetTeamFap > 0) {
             const unitFap = bal.targetTeamFap / Math.max(1, count);
-            hp = Math.max(250, Math.trunc(unitFap * 0.45));
-            ap = Math.max(25, Math.trunc((unitFap * 0.41) / 10));
-            defense = Math.max(10, Math.trunc((unitFap * 0.14) / 10));
+            hp = Math.max(200, Math.trunc(unitFap * 0.58));
+            ap = Math.max(18, Math.trunc((unitFap * 0.30) / 10));
+            defense = Math.max(6, Math.trunc((unitFap * 0.12) / 10));
         } else {
             hp = baseStats.hp;
             ap = baseStats.ap;
             defense = baseStats.def;
         }
-        const hp_m = isUnitBoss ? 1.32 : (idx < 3 ? 1.06 : 0.94);
-        const ap_m = isUnitBoss ? 1.15 : (idx >= 3 ? 1.05 : 0.95);
-        const def_m = isUnitBoss ? 1.12 : (idx < 3 ? 1.06 : 0.94);
-        hp = Math.max(220, Math.trunc(hp * hp_m));
-        ap = Math.max(25, Math.trunc(ap * ap_m));
-        defense = Math.max(8, Math.trunc(defense * def_m));
+        const hp_m = isUnitBoss ? 1.25 : (idx < 3 ? 1.04 : 0.94);
+        const ap_m = isUnitBoss ? 1.10 : (idx >= 3 ? 1.04 : 0.94);
+        const def_m = isUnitBoss ? 1.10 : (idx < 3 ? 1.05 : 0.95);
+        hp = Math.max(200, Math.trunc(hp * hp_m));
+        ap = Math.max(18, Math.trunc(ap * ap_m));
+        defense = Math.max(6, Math.trunc(defense * def_m));
         const fsp = Math.max(_int(model.initFSP, 200), baseStats.fsp);
         if (idx === bossIdx && _int(enemy_hp_override) > 0) {
             hp = Math.max(1, _int(enemy_hp_override));

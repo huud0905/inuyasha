@@ -813,7 +813,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
       const stage_step = Math.min(12, Math.floor(stage_lv / 7));
       const wave = apk_story_fap_engine.build_story_enemy_wave(
-        ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv
+        ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv, ally_fap
       );
 
       let enemy_fap = 0;

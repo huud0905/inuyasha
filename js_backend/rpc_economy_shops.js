@@ -304,16 +304,18 @@ export function _round32g_fight_info(
     }
 
     const leadLv = boss ? 35 : 30;
+    const allyFap = myTeam.fap || 0;
     let enemyWave;
     if (enemy_model === 12010001 || mode !== "default") {
         enemyWave = apk_full_parity_engine.build_mode_enemy_wave(
             mode, stage_id, models, leadLv, boss ? 1 : 6, boss, 0,
             boss && enemy_hp !== 3000 ? enemy_hp : 0,
+            allyFap,
         );
     } else if (boss) {
         enemyWave = [fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true)];
     } else {
-        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(mode, stage_id, models, leadLv, 6, false);
+        enemyWave = apk_full_parity_engine.build_mode_enemy_wave(mode, stage_id, models, leadLv, 6, false, 0, 0, allyFap);
         if (enemyWave.length > 0) {
             enemyWave[0] = fighter(enemy_model, enemy_hp, 200, 100, 150, 7, leadLv, true);
         }

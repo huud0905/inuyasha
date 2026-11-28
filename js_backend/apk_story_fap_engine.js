@@ -226,17 +226,48 @@ export function compute_story_stage_level(ch_id, node_id = 0) {
     return Math.max(1, Math.min(90, Math.round(baseLv + nodeOrd * 0.15)));
 }
 
+export function compute_chapter_baseline_fap(ch_num, is_nightmare = false) {
+    const c = Math.max(1, _int(ch_num, 1));
+    if (is_nightmare) {
+        return Math.trunc(220000 * Math.pow(1.052, c - 1));
+    }
+    return Math.trunc(3000 * (1 + 0.35 * (c - 1) + 0.032 * (c - 1) * (c - 1)) * Math.pow(1.036, c - 1));
+}
+
+export function compute_target_enemy_team_fap(ch_num, ally_fap = 0, is_nightmare = false) {
+    const c = Math.max(1, _int(ch_num, 1));
+    const base = compute_chapter_baseline_fap(c, is_nightmare);
+    const safeAlly = _int(ally_fap, 0) > 0 ? _int(ally_fap, 0) : base;
+
+    if (c <= 20) {
+        // First 20 chapters: ~42% -> 50% of current team power, capped by chapter ceiling
+        const ratio = 0.42 + ((c - 1) / 19) * 0.08;
+        const scaled = Math.trunc(safeAlly * ratio);
+        const ceil = Math.trunc(base * 1.4);
+        return Math.max(1800, Math.min(scaled, ceil));
+    }
+
+    // Chapters 21+: starts at ~60%, climbs smoothly through 70% (Ch25) -> 83% (Ch30) -> 112% (Ch40) -> 147%+ (Ch50+)
+    // Blended with a gentle chapter floor & ceiling so players can't sweep endlessly without upgrading,
+    // while revisiting earlier chapters stays easy.
+    const over = c - 20;
+    const ratio = 0.58 + over * 0.022 + over * over * 0.00025;
+    const scaled = Math.trunc(safeAlly * ratio);
+    const floorWeight = Math.min(0.85, 0.20 + (over / 18) * 0.65);
+    const floor = Math.trunc(base * floorWeight);
+    const ceil = Math.trunc(base * 1.45);
+    return Math.max(1800, Math.min(ceil, Math.max(scaled, floor)));
+}
+
 export function compute_balanced_pve_unit_stats(stage_lv, mult = 1.0) {
     const L = Math.max(1, Number(stage_lv) || 1);
     const d = L - 1;
-    // Smooth 6-enemy balance curve:
-    // Lv1 ~4.3k FAP, Lv10 ~18k, Lv20 ~59k, Lv30 ~155k, Lv40 ~361k, Lv50 ~785k, Lv60 ~1.62M, Lv70 ~3.22M, Lv80 ~6.22M
-    const scale = (1 + 0.16 * d + 0.0055 * d * d) * Math.pow(1.044, d) * Math.max(0.1, Number(mult) || 1.0);
+    const scale = (1 + 0.14 * d + 0.004 * d * d) * Math.pow(1.038, d) * Math.max(0.1, Number(mult) || 1.0);
     return {
-        hp: Math.max(220, Math.trunc(320 * scale)),
-        ap: Math.max(25, Math.trunc(30 * scale)),
-        def: Math.max(8, Math.trunc(10 * scale)),
-        fsp: Math.max(120, Math.trunc(140 + d * 12)),
+        hp: Math.max(220, Math.trunc(340 * scale)),
+        ap: Math.max(20, Math.trunc(20 * scale)),
+        def: Math.max(6, Math.trunc(8 * scale)),
+        fsp: Math.max(120, Math.trunc(130 + d * 10)),
     };
 }
 
@@ -246,7 +277,8 @@ export function build_story_enemy_wave(
     ally_aps,
     ally_hps,
     hero_models,
-    star_lv = 1
+    star_lv = 1,
+    ally_fap_override = 0
 ) {
     const nodes = _rows("BattleNodeModel.json");
     const chapters = _rows("BattleChapterModel.json");
@@ -370,35 +402,43 @@ export function build_story_enemy_wave(
 
     const stage_lv = compute_story_stage_level(chIdInt, nodeIdInt);
     const node_ord = Math.max(1, (nodeIdInt % 100) - 10);
-    const node_mult = 1.0 + Math.min(0.18, (node_ord - 1) * 0.02);
+    const node_mult = 1.0 + Math.min(0.12, (node_ord - 1) * 0.015);
     const eff_star = Math.max(1, Math.min(3, _int(star_lv, 1)));
     let diff_mult;
     if (eff_star === 1) {
         diff_mult = 1.0;
     } else if (eff_star === 2) {
-        diff_mult = Math.max(
-            1.10,
-            Math.min(1.30, _float(_orFallback(_fieldD(node_row, ["commonNPCAttrR"], 11500), 11500)) / 10000.0)
-        );
+        diff_mult = 1.12;
     } else {
-        diff_mult = Math.max(
-            1.25,
-            Math.min(1.55, _float(_orFallback(_fieldD(node_row, ["hardNPCAttrR"], 13500), 13500)) / 10000.0)
-        );
+        diff_mult = 1.25;
     }
-    const baseStats = compute_balanced_pve_unit_stats(stage_lv, node_mult * diff_mult);
+
+    let ally_total_fap = _int(ally_fap_override, 0);
+    if (ally_total_fap <= 0) {
+        const sumHp = Array.isArray(ally_hps) ? ally_hps.reduce((s, v) => s + Math.max(0, Number(v) || 0), 0) : 0;
+        const sumAp = Array.isArray(ally_aps) ? ally_aps.reduce((s, v) => s + Math.max(0, Number(v) || 0), 0) : 0;
+        if (sumHp > 0 || sumAp > 0) {
+            ally_total_fap = Math.trunc(sumHp + sumAp * 13);
+        }
+    }
+    const targetTeamFap = Math.trunc(compute_target_enemy_team_fap(ch_num, ally_total_fap, false) * node_mult * diff_mult);
+    const unitFap = targetTeamFap / count;
+    // Balanced 6-unit split: 58% HP, 30% AP (x10), 12% DEF (x10) so 6 enemies don't burst-wipe the player
+    const base_hp = Math.max(200, Math.trunc(unitFap * 0.58));
+    const base_ap = Math.max(18, Math.trunc((unitFap * 0.30) / 10));
+    const base_def = Math.max(6, Math.trunc((unitFap * 0.12) / 10));
 
     const wave = [];
     for (let i = 0; i < positions.length; i++) {
         const slot_idx = positions[i];
         const hmid = chosen[i];
         const boss = Boolean(is_boss_node && slot_idx === 7);
-        const hp_m = (boss && rim_type === 2) ? 1.35 : (boss ? 1.22 : (i < 3 ? 1.06 : 0.94));
-        const ap_m = (boss && rim_type === 2) ? 1.15 : (boss ? 1.08 : (i >= 3 ? 1.05 : 0.95));
-        const def_m = boss ? 1.12 : (i < 3 ? 1.06 : 0.94);
-        const hp = Math.max(220, Math.trunc(baseStats.hp * hp_m));
-        const ap = Math.max(25, Math.trunc(baseStats.ap * ap_m));
-        const defense = Math.max(8, Math.trunc(baseStats.def * def_m));
+        const hp_m = (boss && rim_type === 2) ? 1.28 : (boss ? 1.18 : (i < 3 ? 1.04 : 0.94));
+        const ap_m = (boss && rim_type === 2) ? 1.12 : (boss ? 1.06 : (i >= 3 ? 1.04 : 0.94));
+        const def_m = boss ? 1.10 : (i < 3 ? 1.05 : 0.95);
+        const hp = Math.max(200, Math.trunc(base_hp * hp_m));
+        const ap = Math.max(18, Math.trunc(base_ap * ap_m));
+        const defense = Math.max(6, Math.trunc(base_def * def_m));
         wave.push([slot_idx, hmid, hp, ap, defense, boss]);
     }
     return wave;
