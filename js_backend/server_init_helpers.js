@@ -744,7 +744,7 @@ export function getPlayerFullInit(conn, playerId) {
     STANextRecoverTime: now + 900,
     VipEXP: 0,
     PVPInterLv: 0,
-    IfDisableSendMsg: 0,
+    IfDisableSendMsg: false,
     RedBagFund: 0,
     Contribution: 0,
     GDDHCoin: unlimitedVal,
