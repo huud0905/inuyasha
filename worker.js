@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r68",
+          version: "r69",
         });
       }
 
@@ -548,7 +548,7 @@ export class InuYashaGameDO {
             data: admin_engine.getAdminDashboard(conn, {
               chatOnline: this._chatClients.size,
               dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-              version: "r68",
+              version: "r69",
             }),
           });
         }
@@ -601,9 +601,17 @@ export class InuYashaGameDO {
           return jsonResponse({ ok: true, players: admin_engine.listRealPlayers(conn, q) });
         }
         if (sub === "player/update" && request.method === "POST") {
-          const res = admin_engine.updatePlayerStats(conn, body, rewardCtx);
+          return jsonResponse({ ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
+        }
+        if (sub === "player/ban" && request.method === "POST") {
+          const res = admin_engine.setPlayerBan(conn, body);
           await flushWrites();
-          return jsonResponse({ ok: true, result: res });
+          return jsonResponse({ ok: true, result: res, players: admin_engine.listRealPlayers(conn, "") });
+        }
+        if (sub === "player/delete" && request.method === "POST") {
+          const res = admin_engine.deletePlayerAdmin(conn, body);
+          await flushWrites();
+          return jsonResponse({ ok: true, result: res, players: admin_engine.listRealPlayers(conn, "") });
         }
         if (sub === "catalog" && request.method === "GET") {
           const kind = url.searchParams.get("kind") || "all";
@@ -928,7 +936,7 @@ export default {
       }
       // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v19");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v20");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

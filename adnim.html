@@ -561,45 +561,23 @@
           </div>
         </section>
 
-        <!-- TAB 2: EVENTS -->
+        <!-- TAB 2: EVENTS (GROUPED BY LOBBY ICON) -->
         <section class="tab-pane" id="tab-events">
           <div class="card">
             <div class="card-header">
-              <h2>🎉 Quản Lý Sự Kiện Hạn Giờ</h2>
+              <h2>🎉 Quản Lý Sự Kiện Theo Icon Sảnh</h2>
               <div class="row-flex">
-                <select id="event-preset-select" style="width:290px;"></select>
-                <button class="btn btn-sm btn-gold" id="btn-add-preset">+ Thêm Từ Mẫu</button>
-                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu">⚡ Bộ Khuyến Nghị</button>
-                <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo</button>
-                <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Sự Kiện</button>
+                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu">⚡ Mở Bộ Khuyến Nghị</button>
+                <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo Mã</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Tất Cả Sự Kiện</button>
               </div>
             </div>
-            <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;padding:10px 14px;background:rgba(245,196,81,0.06);border:1px solid rgba(245,196,81,0.18);border-radius:10px;">
-              <div style="font-size:13px;color:var(--muted);">
-                💡 <strong style="color:var(--text);">Cách dùng:</strong> Chọn sự kiện ở ô bên trên → bấm <strong style="color:var(--gold);">+ Thêm Từ Mẫu</strong> → chọn thời gian → bấm <strong style="color:#ff758f;">💾 Lưu Sự Kiện</strong>.
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Bật</th>
-                    <th>Trạng Thái</th>
-                    <th>Tên Sự Kiện</th>
-                    <th class="adv-only">ModuleSub</th>
-                    <th class="adv-only">ActivityId</th>
-                    <th class="adv-only">EnumId</th>
-                    <th>Bắt Đầu (UTC+7)</th>
-                    <th>Kết Thúc (UTC+7)</th>
-                    <th>Gia Hạn Nhanh</th>
-                    <th class="adv-only">Thứ Tự</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="events-tbody"></tbody>
-              </table>
+            <div style="font-size:13px;color:var(--muted);padding:10px 14px;background:rgba(245,196,81,0.06);border:1px solid rgba(245,196,81,0.18);border-radius:10px;">
+              💡 Sự kiện được chia theo đúng từng <strong style="color:var(--text);">Icon ngoài sảnh game</strong> (KM Tướng, Giờ Vàng, Lễ Hội, Hoạt Động Chung). Chọn sự kiện trong từng nhóm → bấm <strong style="color:var(--gold);">+ Thêm</strong> → bấm <strong style="color:#ff758f;">💾 Lưu Tất Cả Sự Kiện</strong>.
             </div>
           </div>
+
+          <div id="event-icon-groups"></div>
 
           <div class="card adv-only">
             <div class="card-header">
@@ -756,9 +734,12 @@
             <div class="card-header">
               <h2>👥 Danh Sách Người Chơi Thật (S1 & S2)</h2>
               <div class="row-flex">
-                <input type="text" id="player-search" placeholder="Tìm theo tên hoặc Player ID..." style="width:240px;">
+                <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật..." style="width:240px;">
                 <button class="btn btn-sm" id="btn-search-players">Tìm</button>
               </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 12px;background:rgba(239,71,111,0.07);border:1px solid rgba(239,71,111,0.22);border-radius:8px;">
+              🛡️ Chỉ hỗ trợ <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).
             </div>
             <div class="table-wrap">
               <table>
@@ -925,32 +906,6 @@
           </div>
         </section>
       </main>
-    </div>
-  </div>
-
-  <!-- EDIT PLAYER MODAL -->
-  <div class="modal-backdrop" id="player-modal">
-    <div class="modal">
-      <div class="card-header">
-        <h3 id="pm-title">Chỉnh sửa người chơi</h3>
-        <button class="btn btn-sm" id="pm-close">✕</button>
-      </div>
-      <input type="hidden" id="pm-pid">
-      <div class="grid-3">
-        <div class="field"><label>Cấp độ (Lv)</label><input type="number" id="pm-lv"></div>
-        <div class="field"><label>VIP</label><input type="number" id="pm-vip"></div>
-        <div class="field"><label>Kim Cương</label><input type="number" id="pm-diamond"></div>
-        <div class="field"><label>Vàng</label><input type="number" id="pm-gold"></div>
-        <div class="field"><label>EXP Tướng</label><input type="number" id="pm-hexp"></div>
-        <div class="field"><label>Tướng Hồn</label><input type="number" id="pm-hcoin"></div>
-        <div class="field"><label>Xu PvP</label><input type="number" id="pm-pcoin"></div>
-        <div class="field"><label>Thể Lực (VIT)</label><input type="number" id="pm-vit"></div>
-        <div class="field"><label>Hoạt Lực (STA)</label><input type="number" id="pm-sta"></div>
-      </div>
-      <div class="row-flex" style="justify-content:flex-end;margin-top:12px;">
-        <button class="btn" id="pm-cancel">Hủy</button>
-        <button class="btn btn-primary" id="pm-save">💾 Lưu Thay Đổi</button>
-      </div>
     </div>
   </div>
 
@@ -1193,53 +1148,160 @@
         return '<span class="badge ok">Đang chạy</span>';
       }
 
+      const EVENT_ICON_GROUPS = [
+        {
+          id: "km_tuong",
+          title: "⚔️ Icon KM Tướng (Chiêu Mộ Thần Tướng)",
+          desc: "Hiển thị ở nút KM Tướng ngoài sảnh chính. Chọn đợt Chiêu Mộ Thần Tướng A, B, D, I, S hoặc N.",
+          match: (sub) => Number(sub) === 9300,
+        },
+        {
+          id: "gio_vang",
+          title: "⏳ Icon Giờ Vàng (Sự Kiện Hạn Giờ)",
+          desc: "Tất cả sự kiện Hạn Giờ: Nạp đơn, Tích nạp, Tích tiêu, Cây Ước Nguyện, Vòng Quay Bảo Khố, Đập Trứng Vàng, Đăng Nhập Tích Lũy, Phúc lợi x2, Đua Top...",
+          match: (sub) => Number(sub) >= 4400 && Number(sub) < 4500,
+        },
+        {
+          id: "le_hoi",
+          title: "🎄 Icon Lễ Hội (Vui Noel / Dịp Lễ)",
+          desc: "Các sự kiện thuộc nút Lễ Hội ngoài sảnh (cần bật tính năng Lễ Hội trong tab Bật/Tắt Tính Năng).",
+          match: (sub) => Number(sub) >= 6300 && Number(sub) < 6400,
+        },
+        {
+          id: "dac_biet",
+          title: "🏮 Icon Hoạt Động Chung & Sự Kiện Riêng",
+          desc: "Nhiệm Vụ Hạn Giờ, Giờ Vàng Giá Sốc, Treo Thưởng Hạn Giờ và cụm Hoạt Động Chung.",
+          match: (sub) => {
+            const n = Number(sub);
+            return n !== 9300 && !(n >= 4400 && n < 4500) && !(n >= 6300 && n < 6400);
+          },
+        },
+      ];
+
       function renderEvents() {
         const presets = DASH.eventPresets || [];
-        const groups = new Map();
-        presets.forEach((p, idx) => {
-          const cat = p.category || "Khác";
-          if (!groups.has(cat)) groups.set(cat, []);
-          groups.get(cat).push({ p, idx });
-        });
         const showAdv = document.body.classList.contains("adv-mode");
-        $("event-preset-select").innerHTML = Array.from(groups.entries())
-          .map(
-            ([cat, items]) =>
-              `<optgroup label="${esc(cat)}">${items
-                .map(({ p, idx }) => `<option value="${idx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
-                .join("")}</optgroup>`
-          )
-          .join("");
-
         const list = DASH.events || [];
-        $("events-tbody").innerHTML = list
-          .map(
-            (ev, idx) => `<tr data-idx="${idx}">
-            <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
-            <td>${eventStatusBadge(ev)}</td>
-            <td>
-              <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
-              <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
-            </td>
-            <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
-            <td class="adv-only"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
-            <td class="adv-only"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
-            <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:152px;"></td>
-            <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:152px;"></td>
-            <td style="white-space:nowrap;">
-              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="7">+7d</button>
-              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="30">+30d</button>
-              <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="0">2099</button>
-            </td>
-            <td class="adv-only"><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
-            <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
-          </tr>`
-          )
-          .join("");
+        const container = $("event-icon-groups");
+        if (!container) return;
+
+        container.innerHTML = EVENT_ICON_GROUPS.map((grp) => {
+          const grpPresets = presets
+            .map((p, pIdx) => ({ p, pIdx }))
+            .filter(({ p }) => grp.match(p.moduleSub));
+          const grpEvents = list
+            .map((ev, idx) => ({ ev, idx }))
+            .filter(({ ev }) => grp.match(ev.moduleSub));
+          const activeCount = grpEvents.filter(({ ev }) => ev.enabled).length;
+
+          const subGroups = new Map();
+          grpPresets.forEach((item) => {
+            const c = item.p.category || grp.title;
+            if (!subGroups.has(c)) subGroups.set(c, []);
+            subGroups.get(c).push(item);
+          });
+          const optionsHtml =
+            subGroups.size > 1
+              ? Array.from(subGroups.entries())
+                  .map(
+                    ([cat, items]) =>
+                      `<optgroup label="${esc(cat)}">${items
+                        .map(({ p, pIdx }) => `<option value="${pIdx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
+                        .join("")}</optgroup>`
+                  )
+                  .join("")
+              : grpPresets
+                  .map(({ p, pIdx }) => `<option value="${pIdx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
+                  .join("");
+
+          const rowsHtml = grpEvents
+            .map(
+              ({ ev, idx }) => `<tr class="ev-row" data-idx="${idx}">
+                <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
+                <td>${eventStatusBadge(ev)}</td>
+                <td>
+                  <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
+                  <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
+                </td>
+                <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
+                <td class="adv-only"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
+                <td class="adv-only"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
+                <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:152px;"></td>
+                <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:152px;"></td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="7">+7d</button>
+                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="30">+30d</button>
+                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="0">2099</button>
+                </td>
+                <td class="adv-only"><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
+                <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
+              </tr>`
+            )
+            .join("");
+
+          return `<div class="card">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">${grp.title} <span class="badge ${activeCount > 0 ? "ok" : ""}" style="margin-left:6px;">${activeCount} đang mở</span></h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${grp.desc}</div>
+              </div>
+              <div class="row-flex">
+                <select class="grp-preset-sel" data-grp="${grp.id}" style="width:280px;">${optionsHtml}</select>
+                <button class="btn btn-sm btn-gold grp-add-btn" data-grp="${grp.id}">+ Thêm</button>
+              </div>
+            </div>
+            ${
+              grpEvents.length === 0
+                ? `<div style="font-size:13px;color:var(--muted);padding:8px 4px;">Chưa có sự kiện nào trong mục này. Chọn ở ô trên rồi bấm <strong>+ Thêm</strong>.</div>`
+                : `<div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Bật</th>
+                          <th>Trạng Thái</th>
+                          <th>Tên Sự Kiện</th>
+                          <th class="adv-only">ModuleSub</th>
+                          <th class="adv-only">ActivityId</th>
+                          <th class="adv-only">EnumId</th>
+                          <th>Bắt Đầu (UTC+7)</th>
+                          <th>Kết Thúc (UTC+7)</th>
+                          <th>Gia Hạn Nhanh</th>
+                          <th class="adv-only">Thứ Tự</th>
+                          <th></th>
+                        </tr>
+                      </thead>
+                      <tbody>${rowsHtml}</tbody>
+                    </table>
+                  </div>`
+            }
+          </div>`;
+        }).join("");
 
         $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
 
-        document.querySelectorAll(".ev-ext").forEach((b) => {
+        container.querySelectorAll(".grp-add-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            DASH.events = collectEventsFromDom();
+            const sel = container.querySelector(`.grp-preset-sel[data-grp="${btn.dataset.grp}"]`);
+            const preset = (DASH.eventPresets || [])[Number(sel?.value)] || {};
+            const now = new Date();
+            const end = new Date(now.getTime() + 7 * 86400 * 1000);
+            DASH.events.push({
+              id: `evt-${preset.moduleSub}-${Date.now()}`,
+              moduleSub: preset.moduleSub || 4401,
+              activityId: preset.activityId || 4401,
+              activityEnumId: preset.activityEnumId || 1,
+              name: preset.name || "Sự Kiện Mới",
+              startDate: fmtDateLocal(now),
+              endDate: fmtDateLocal(end),
+              xssx: DASH.events.length + 1,
+              enabled: true,
+            });
+            renderEvents();
+          });
+        });
+
+        container.querySelectorAll(".ev-ext").forEach((b) => {
           b.addEventListener("click", () => {
             DASH.events = collectEventsFromDom();
             const ev = DASH.events[Number(b.dataset.idx)];
@@ -1257,7 +1319,7 @@
           });
         });
 
-        document.querySelectorAll(".ev-del").forEach((b) => {
+        container.querySelectorAll(".ev-del").forEach((b) => {
           b.addEventListener("click", () => {
             DASH.events = collectEventsFromDom();
             DASH.events.splice(Number(b.dataset.idx), 1);
@@ -1266,16 +1328,9 @@
         });
       }
 
-      if ($("toggle-ev-advanced")) {
-        $("toggle-ev-advanced").addEventListener("change", () => {
-          DASH.events = collectEventsFromDom();
-          renderEvents();
-        });
-      }
-
       $("btn-add-recommended").addEventListener("click", () => {
         DASH.events = collectEventsFromDom();
-        const recommendedSubs = [9300, 4409, 4412, 4426, 4427, 4432, 4700, 4420];
+        const recommendedSubs = [9300, 4409, 4412, 4426, 4427];
         const presets = DASH.eventPresets || [];
         const now = new Date();
         const end = new Date(now.getTime() + 30 * 86400 * 1000);
@@ -1298,46 +1353,32 @@
           added++;
         }
         renderEvents();
-        toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu Sự Kiện)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
+        toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu Tất Cả Sự Kiện)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
       });
 
       function collectEventsFromDom() {
-        return Array.from(document.querySelectorAll("#events-tbody tr")).map((tr, i) => ({
-          id: (DASH.events[i] && DASH.events[i].id) || `evt-${Date.now()}-${i}`,
-          enabled: tr.querySelector(".ev-en").checked,
-          moduleSub: Number(tr.querySelector(".ev-mod").value) || 9300,
-          activityId: Number(tr.querySelector(".ev-aid").value) || 81,
-          activityEnumId: Number(tr.querySelector(".ev-eid").value) || 81,
-          name: tr.querySelector(".ev-name").value.trim(),
-          startDate: tr.querySelector(".ev-start").value.trim(),
-          endDate: tr.querySelector(".ev-end").value.trim(),
-          xssx: Number(tr.querySelector(".ev-xssx").value) || i + 1,
-        }));
+        const rows = Array.from(document.querySelectorAll("#event-icon-groups tr.ev-row"));
+        rows.sort((a, b) => Number(a.dataset.idx) - Number(b.dataset.idx));
+        return rows.map((tr, i) => {
+          const origIdx = Number(tr.dataset.idx);
+          return {
+            id: (DASH.events[origIdx] && DASH.events[origIdx].id) || `evt-${Date.now()}-${i}`,
+            enabled: tr.querySelector(".ev-en").checked,
+            moduleSub: Number(tr.querySelector(".ev-mod").value) || 9300,
+            activityId: Number(tr.querySelector(".ev-aid").value) || 81,
+            activityEnumId: Number(tr.querySelector(".ev-eid").value) || 81,
+            name: tr.querySelector(".ev-name").value.trim(),
+            startDate: tr.querySelector(".ev-start").value.trim(),
+            endDate: tr.querySelector(".ev-end").value.trim(),
+            xssx: Number(tr.querySelector(".ev-xssx").value) || i + 1,
+          };
+        });
       }
 
       function fmtDateLocal(d) {
         const p = (n) => String(n).padStart(2, "0");
         return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`;
       }
-
-      $("btn-add-preset").addEventListener("click", () => {
-        DASH.events = collectEventsFromDom();
-        const preset = (DASH.eventPresets || [])[Number($("event-preset-select").value)] || {};
-        const now = new Date();
-        const end = new Date(now.getTime() + 7 * 86400 * 1000);
-        DASH.events.push({
-          id: `evt-${preset.moduleSub}-${Date.now()}`,
-          moduleSub: preset.moduleSub || 4401,
-          activityId: preset.activityId || 4401,
-          activityEnumId: preset.activityEnumId || 1,
-          name: preset.name || "Sự Kiện Mới",
-          startDate: fmtDateLocal(now),
-          endDate: fmtDateLocal(end),
-          xssx: DASH.events.length + 1,
-          enabled: true,
-        });
-        renderEvents();
-      });
 
       $("btn-add-custom-event").addEventListener("click", () => {
         DASH.events = collectEventsFromDom();
@@ -1745,40 +1786,89 @@
         }
       });
 
-      // ---- PLAYERS ----
+      // ---- PLAYERS (MODERATION ONLY: BAN / UNBAN / DELETE) ----
       function renderPlayers(players) {
         $("players-tbody").innerHTML = (players || [])
-          .map(
-            (p) => `<tr>
-            <td><strong>${esc(p.player_name)}</strong><div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
-            <td><span class="badge">S${p.server_id}</span></td>
-            <td>Lv.${p.lv} • VIP ${p.vip}</td>
-            <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
-            <td>Ch.${p.max_chapter}</td>
-            <td>${p.hero_count}</td>
-            <td>${fmtNum(p.diamond)}</td>
-            <td>${fmtNum(p.gold)}</td>
-            <td><button class="btn btn-sm btn-gold btn-edit-player" data-pid="${esc(p.player_id)}">Sửa</button></td>
-          </tr>`
-          )
+          .map((p) => {
+            const nameHtml = p.player_name
+              ? `<strong>${esc(p.player_name)}</strong>`
+              : `<span style="color:var(--muted);font-style:italic;">(Chưa đặt tên)</span>`;
+            const banBadge = p.banned
+              ? ` <span class="badge err" title="${esc(p.ban_reason || "Bị cấm")}">🚫 Đang bị cấm</span>`
+              : "";
+            const banReason = p.banned && p.ban_reason
+              ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">Lý do: ${esc(p.ban_reason)}</div>`
+              : "";
+            return `<tr>
+              <td>${nameHtml}${banBadge}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+              <td><span class="badge">S${p.server_id}</span></td>
+              <td>Lv.${p.lv} • VIP ${p.vip}</td>
+              <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
+              <td>Ch.${p.max_chapter}</td>
+              <td>${p.hero_count}</td>
+              <td>${fmtNum(p.diamond)}</td>
+              <td>${fmtNum(p.gold)}</td>
+              <td style="white-space:nowrap;">
+                ${
+                  p.banned
+                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">✅ Mở cấm</button>`
+                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">🚫 Cấm chơi</button>`
+                }
+                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">🗑️ Xóa</button>
+              </td>
+            </tr>`;
+          })
           .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
 
-        document.querySelectorAll(".btn-edit-player").forEach((b) => {
-          b.addEventListener("click", () => {
-            const p = (DASH.players || []).find((x) => x.player_id === b.dataset.pid);
-            if (!p) return;
-            $("pm-title").textContent = `Chỉnh sửa: ${p.player_name} (S${p.server_id})`;
-            $("pm-pid").value = p.player_id;
-            $("pm-lv").value = p.lv;
-            $("pm-vip").value = p.vip;
-            $("pm-diamond").value = p.diamond;
-            $("pm-gold").value = p.gold;
-            $("pm-hexp").value = p.hero_exp;
-            $("pm-hcoin").value = p.hero_coin;
-            $("pm-pcoin").value = p.pvp_coin;
-            $("pm-vit").value = p.vit;
-            $("pm-sta").value = p.sta;
-            $("player-modal").classList.add("open");
+        document.querySelectorAll(".btn-ban-player").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const reason = prompt(`Nhập lý do cấm người chơi "${b.dataset.name}":`, "Vi phạm quy định máy chủ");
+            if (reason === null) return;
+            try {
+              const res = await api("player/ban", {
+                method: "POST",
+                body: { player_id: b.dataset.pid, banned: true, reason },
+              });
+              DASH.players = res.players || DASH.players;
+              renderPlayers(DASH.players);
+              toast(`Đã cấm người chơi "${b.dataset.name}"!`);
+            } catch (e) {
+              toast("Lỗi cấm người chơi: " + e.message, "err");
+            }
+          });
+        });
+
+        document.querySelectorAll(".btn-unban-player").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm(`Mở cấm cho người chơi "${b.dataset.name}"?`)) return;
+            try {
+              const res = await api("player/ban", {
+                method: "POST",
+                body: { player_id: b.dataset.pid, banned: false },
+              });
+              DASH.players = res.players || DASH.players;
+              renderPlayers(DASH.players);
+              toast(`Đã mở cấm cho "${b.dataset.name}"!`);
+            } catch (e) {
+              toast("Lỗi mở cấm: " + e.message, "err");
+            }
+          });
+        });
+
+        document.querySelectorAll(".btn-del-player").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm(`XÓA VĨNH VIỄN nhân vật "${b.dataset.name}" và toàn bộ dữ liệu của nhân vật này? Thao tác này không thể hoàn tác!`)) return;
+            try {
+              const res = await api("player/delete", {
+                method: "POST",
+                body: { player_id: b.dataset.pid },
+              });
+              DASH.players = res.players || DASH.players;
+              renderAll();
+              toast(`Đã xóa nhân vật "${b.dataset.name}" khỏi hệ thống!`);
+            } catch (e) {
+              toast("Lỗi xóa nhân vật: " + e.message, "err");
+            }
           });
         });
       }
@@ -1795,37 +1885,6 @@
       $("btn-search-players").addEventListener("click", searchPlayers);
       $("player-search").addEventListener("keydown", (e) => {
         if (e.key === "Enter") searchPlayers();
-      });
-
-      const closeModal = () => $("player-modal").classList.remove("open");
-      $("pm-close").addEventListener("click", closeModal);
-      $("pm-cancel").addEventListener("click", closeModal);
-
-      $("pm-save").addEventListener("click", async () => {
-        try {
-          await api("player/update", {
-            method: "POST",
-            body: {
-              player_id: $("pm-pid").value,
-              lv: Number($("pm-lv").value),
-              vip: Number($("pm-vip").value),
-              diamond: Number($("pm-diamond").value),
-              gold: Number($("pm-gold").value),
-              hero_exp: Number($("pm-hexp").value),
-              hero_coin: Number($("pm-hcoin").value),
-              pvp_coin: Number($("pm-pcoin").value),
-              vit: Number($("pm-vit").value),
-              sta: Number($("pm-sta").value),
-            },
-          });
-          closeModal();
-          const res = await api("dashboard");
-          DASH = res.data;
-          renderAll();
-          toast("Đã cập nhật dữ liệu người chơi vào Turso!");
-        } catch (e) {
-          toast("Lỗi cập nhật: " + e.message, "err");
-        }
       });
 
       // ---- SYSTEM CONFIG ----

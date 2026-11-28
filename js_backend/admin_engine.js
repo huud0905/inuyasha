@@ -618,11 +618,77 @@ export function sendSystemEmail(conn, payload) {
 }
 
 // ---------------------------------------------------------------------------
-// Players Inspection & Direct Grant / Edit
+// Players Moderation (Inspect, Ban/Unban, Delete — NO stat editing allowed)
 // ---------------------------------------------------------------------------
+
+export function getBannedPlayers(conn) {
+  if (!conn) return {};
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", () => ({}));
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+
+export function getBanInfo(conn, playerId) {
+  const pid = String(playerId || "").trim();
+  if (!pid || !conn) return null;
+  const map = getBannedPlayers(conn);
+  return map[pid] || null;
+}
+
+export function setPlayerBan(conn, payload = {}) {
+  const pid = String(payload.player_id || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const banned = Boolean(payload.banned);
+  const reason = String(payload.reason || "").trim().slice(0, 200);
+  const map = { ...getBannedPlayers(conn) };
+  if (banned) {
+    map[pid] = {
+      bannedAt: nowTs(),
+      reason: reason || "Vi phạm quy định máy chủ",
+      player_name: String(pRow.player_name || ""),
+    };
+    conn.execute("DELETE FROM sessions WHERE player_id = ?", [pid]);
+  } else {
+    delete map[pid];
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", map);
+  return { ok: true, player_id: pid, banned, reason: map[pid]?.reason || "" };
+}
+
+export function deletePlayerAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không thể xóa Bot hệ thống!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const tables = [
+    "player_heroes",
+    "player_slots",
+    "player_equips",
+    "player_treasures",
+    "player_goods",
+    "player_guides",
+    "player_battle_nodes",
+    "player_chapters",
+    "player_feature_state",
+    "sessions",
+    "players",
+  ];
+  for (const tbl of tables) {
+    conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+  }
+  const map = { ...getBannedPlayers(conn) };
+  if (map[pid]) {
+    delete map[pid];
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", map);
+  }
+  return { ok: true, player_id: pid, deleted: true };
+}
 
 export function listRealPlayers(conn, search = "") {
   const q = String(search || "").trim().toLowerCase();
+  const banMap = getBannedPlayers(conn);
   const rows = conn
     .execute(
       `SELECT p.player_id, p.player_name, p.server_id, p.lv, p.vip, p.fap, p.diamond, p.gold,
@@ -640,6 +706,7 @@ export function listRealPlayers(conn, search = "") {
     if (mp.isBotPlayerId(pid)) continue;
     const name = String(r.player_name || "");
     if (q && !name.toLowerCase().includes(q) && !pid.toLowerCase().includes(q)) continue;
+    const ban = banMap[pid] || null;
     out.push({
       player_id: pid,
       player_name: name,
@@ -657,39 +724,11 @@ export function listRealPlayers(conn, search = "") {
       star_count: mp.safeInt(r.star_count, 0),
       max_chapter: Math.max(1, mp.safeInt(r.max_ch, 11) - 10),
       hero_count: mp.safeInt(r.hero_cnt, 0),
+      banned: Boolean(ban),
+      ban_reason: ban?.reason || "",
     });
   }
   return out;
-}
-
-export function updatePlayerStats(conn, payload, ctx = {}) {
-  const pid = String(payload.player_id || "").trim();
-  const pRow = mp.getPlayerRow(conn, pid);
-  if (!pRow) throw new Error("Không tìm thấy người chơi!");
-
-  const allowed = ["lv", "vip", "diamond", "gold", "hero_exp", "hero_coin", "pvp_coin", "vit", "sta"];
-  const sets = [];
-  const params = [];
-  for (const col of allowed) {
-    if (payload[col] !== undefined && payload[col] !== null && payload[col] !== "") {
-      sets.push(`${col} = ?`);
-      params.push(Math.max(0, mp.safeInt(payload[col], 0)));
-    }
-  }
-  if (sets.length > 0) {
-    params.push(pid);
-    conn.execute(`UPDATE players SET ${sets.join(", ")} WHERE player_id = ?`, params);
-  }
-
-  let granted = null;
-  if (Array.isArray(payload.directResources) && payload.directResources.length > 0) {
-    const normalized = normalizeResourceList(payload.directResources);
-    if (normalized.length > 0) {
-      granted = grant_reward_list(conn, pid, toRewardGroups(normalized), ctx);
-    }
-  }
-
-  return { ok: true, player_id: pid, updatedFields: sets.length, granted: Boolean(granted) };
 }
 
 // ---------------------------------------------------------------------------

@@ -375,6 +375,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
       };
     }
 
+    if (player_id) {
+      const ban = admin_engine.getBanInfo(conn, player_id);
+      if (ban) {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1, `Tài khoản đã bị cấm chơi${ban.reason ? `: ${ban.reason}` : "!"}`),
+        };
+      }
+    }
+
     const key = `${module_name}.${method_name}`.toLowerCase();
     let rpcResponseObj = null;
 
@@ -443,6 +453,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
         );
         p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [p_id]);
       } else {
+        const loginBan = admin_engine.getBanInfo(conn, p_row.player_id);
+        if (loginBan) {
+          return {
+            statusCode: 200,
+            data: formatRpcResponse({}, null, -1, `Tài khoản đã bị cấm chơi${loginBan.reason ? `: ${loginBan.reason}` : "!"}`),
+          };
+        }
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
       }
 
