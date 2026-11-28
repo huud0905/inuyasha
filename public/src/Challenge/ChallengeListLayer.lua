@@ -378,6 +378,7 @@ function ChallengeListLayer:createListView()
         })
         rightArrow:setVisible(true)
         self.mBgSprite:addChild(rightArrow, 20)
+        schedule(self.mListView, updateArrows, 0.12)
     end
 end
 

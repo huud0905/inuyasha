@@ -20,15 +20,25 @@ local LVCHA
 selfData.mTotalUpGrade = 0
 
 local DanType = {
-eBronze     = 21,    -- 青铜
-eSliver     = 22,    -- 白银
-eGold       = 23,    -- 黄金
-ePt         = 24,    -- 铂金
-eDiamond    = 25,    -- 钻石
-eMaster     = 26,    -- 大师
-eKing       = 27,    -- 王者
-eMostKing   = 100,    -- 最强王者
+eBronze     = 1,    -- Bán Yêu
+eSliver     = 2,    -- Ngoan Yêu
+eGold       = 3,    -- Cường Yêu
+ePt         = 4,    -- Yêu Tướng
+eDiamond    = 5,    -- Yêu Vương
+eMaster     = 6,    -- Đại Yêu
+eKing       = 7,    -- Tu Ảnh
+eMostKing   = 8,    -- Amaterasu
 }
+
+local function normalizeDan(rawDan)
+    local d = tonumber(rawDan) or 1
+    if d == 100 then d = 8
+    elseif d > 20 then d = d - 20 end
+    if d < 1 then d = 1 end
+    if d > 8 then d = 8 end
+    if not PvpinterLvRelation.items[d] then d = 1 end
+    return d
+end
 
 local DanImgType = {
 eBox = 1,           -- 段位框
@@ -42,10 +52,11 @@ end)
 
 -- 根据段位和图片类型获取文件名
 function CrossServerBattleScene:getFileNameByDanType( type , dan)
+    local d = normalizeDan(dan)
     if type == DanImgType.eBox then
-        return PvpinterLvRelation.items[dan].rankHeadFrame
+        return PvpinterLvRelation.items[d].rankHeadFrame
     elseif type == DanImgType.eMark then
-    return string.format("kfpw_%d.png",dan == 100 and 8 or dan - 20 )
+    return string.format("kfpw_%d.png", d)
 elseif type == DanImgType.eTitle then
 --return string.format("kfpw_%d.png",dan == 100 and 31 or dan + 3)
 end
@@ -55,10 +66,11 @@ end
 -- 积分转换为胜点
 function CrossServerBattleScene:rateConvertToVictor( rate,lv )
     -- body
-    local needRating = PvpinterLvRelation.items[lv].needRating
+    local d = normalizeDan(lv)
+    local needRating = PvpinterLvRelation.items[d].needRating
     local k = PvpinterConfig.items[1].exchangeRate
 
-    return math.floor(0.5 + (rate - needRating) / k)
+    return math.max(0, math.floor(0.5 + ((tonumber(rate) or 0) - needRating) / k))
 end
 
 function CrossServerBattleScene:ctor(canLookCSBSecond)
@@ -123,11 +135,11 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
     local PVPinterSeasonInfo = selfData.mCrossServerInfo.PVPinterSeasonInfo
 
     -- 段位
-    local dan = PVPinterInfo and PVPinterInfo.Lv or DanType.eKing
+    local dan = normalizeDan(PVPinterInfo and PVPinterInfo.Lv or DanType.eBronze)
 
-    if dan == 0 or dan == DanType.eBronze then
+    if dan <= DanType.eBronze then
         LVCHA = PvpinterLvRelation.items[dan].needRating
-    elseif dan < DanType.eMaster then
+    elseif dan < DanType.eMaster and PvpinterLvRelation.items[dan - 1] then
     LVCHA = PvpinterLvRelation.items[dan].needRating - PvpinterLvRelation.items[dan - 1].needRating
 else
 LVCHA = PvpinterLvRelation.items[dan].needRating
@@ -302,7 +314,8 @@ rewardListView:setPosition(cc.p(120 * Adapter.MinScale,20 * Adapter.MinScale))
 rewardListView:setScale(Adapter.MinScale)
 self.mNodeRoot:addChild(rewardListView)
 
-for i,v in ipairs(AnalysisStrResList(PvpinterLvRelation.items[PVPinterInfo.Lv].rankRewards)) do
+local rewardStr = PvpinterLvRelation.items[dan].rankRewards or PvpinterLvRelation.items[dan].victoryRewards or ""
+for i,v in ipairs(AnalysisStrResList(rewardStr) or {}) do
     local tempCard = require("Common.CardNode").new({
     isBigCard = false,
     nameOutlineColor = ColorList.ccOutline,
@@ -319,7 +332,8 @@ for i,v in ipairs(AnalysisStrResList(PvpinterLvRelation.items[PVPinterInfo.Lv].r
     rewardListView:pushBackCustomItem(tempCard)
 end
 
---[[for i,v in ipairs(AnalysisStrResList(PvpinterLvRelation.items[PVPinterInfo.Lv].rankRewards)) do
+--[[local rewardStr = PvpinterLvRelation.items[dan].rankRewards or PvpinterLvRelation.items[dan].victoryRewards or ""
+for i,v in ipairs(AnalysisStrResList(rewardStr) or {}) do
 local dynamicPosX = (i - 1) * 140 * Adapter.MinScale
 local iconSprite = ui.newSprite(Ctrl.getItemImage({type = v.resourcetypeSub,modelId = v.modelId,size = "icon"}))
 iconSprite:setPosition(cc.p(135 * Adapter.MinScale + dynamicPosX,downY))
@@ -1097,7 +1111,7 @@ function CrossServerBattleScene:createPromotionBattleView( ... )
         rootNode:addChild(nameLabel)
 
         local danLab = ui.newLabel({
-        text = "lv"..tostring(tempData.Lv)..TR("段位:")..PvpinterLvRelation.items[tempData.PVPInterLv].name,
+        text = "lv"..tostring(tempData.Lv)..TR("段位:")..PvpinterLvRelation.items[normalizeDan(tempData.PVPInterLv)].name,
         size = 20,
         font = _FONT_PANGWA,
         needOutLine = true,
@@ -1175,7 +1189,7 @@ rewardBgSprite:setPosition(cc.p(250,65))
 rewardNode:addChild(rewardBgSprite)
 
 local PVPinterInfo = selfData.mCrossServerInfo.PVPinterInfo
-local upgradeData = PvpinterLvRelation.items[PVPinterInfo.Lv + 1]
+local upgradeData = PvpinterLvRelation.items[normalizeDan((PVPinterInfo.Lv or 1) + 1)]
 
 local upgradeLab = ui.newLabel({
 text = string.format(TR("胜利%s%d%s场晋级%s"),ColorList.gold,needVictorNum,ColorList.white,upgradeData.name),
@@ -1217,7 +1231,7 @@ rewardLab:align(display.LEFT_CENTER,10,50)
 rewardNode:addChild(rewardLab)
 
 -- 判断是否是赛季第一次晋级到下一个段位
-if PVPinterInfo.Lv + 1 > PVPinterInfo.HistoryMaxLv then
+if (PVPinterInfo.Lv or 1) + 1 > (PVPinterInfo.HistoryMaxLv or 1) then
     local rewardListView = ccui.ListView:create()
     rewardListView:setDirection(ccui.ScrollViewDir.horizontal)
     rewardListView:setBounceEnabled(true)
@@ -1319,6 +1333,9 @@ function CrossServerBattleScene:updateCrossSeverInfo( val,isUp )
 
     -- 每次进行战斗要求返回此次战报,避免重新拉取
     if val.PVPinterFightLog then
+        if not selfData.mBattleRecordList then
+            selfData.mBattleRecordList = {}
+        end
         table.insert(selfData.mBattleRecordList,1,val.PVPinterFightLog)
         if #selfData.mBattleRecordList > 10 then
             if selfData.mBattleRecordList[11] then

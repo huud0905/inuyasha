@@ -865,14 +865,15 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
 export function _default_pvp_inter_state() {
   return {
     PVPinterInfo: {
-      Score: 1000,
-      Rate: 1000,
+      Score: 120,
+      Rate: 120,
       Rank: 12,
       Dan: 1,
       Level: 1,
       Lv: 1,
-      FightCount: 5,
-      MaxFightCount: 5,
+      HistoryMaxLv: 1,
+      FightCount: 10,
+      MaxFightCount: 10,
       BuyFightCount: 0,
       BuyCount: 0,
       WinCount: 0,
@@ -886,17 +887,35 @@ export function _default_pvp_inter_state() {
 
 export function _normalize_pvp_inter_info(info) {
   if (!Object.hasOwn(info, "Level")) info.Level = 1;
-  info.Lv = integer(get(info, "Lv", info.Level));
-  info.Level = info.Lv;
+  let lv = integer(get(info, "Lv", info.Level));
+  if (lv > 20 && lv !== 100) lv -= 20;
+  if (lv === 100) lv = 8;
+  lv = Math.max(1, Math.min(8, lv || 1));
+  info.Lv = lv;
+  info.Level = lv;
+  info.Dan = lv;
+  info.HistoryMaxLv = Math.max(lv, integer(get(info, "HistoryMaxLv", lv)));
 
-  if (!Object.hasOwn(info, "Score")) info.Score = 1000;
+  if (!Object.hasOwn(info, "Score")) info.Score = 120;
   info.Rate = integer(get(info, "Rate", info.Score));
   info.Score = info.Rate;
+
+  if (!Object.hasOwn(info, "FightCount")) info.FightCount = 10;
+  info.MaxFightCount = Math.max(10, integer(get(info, "MaxFightCount", 10)));
 
   if (!Object.hasOwn(info, "BuyFightCount")) info.BuyFightCount = 0;
   info.BuyCount = integer(get(info, "BuyCount", info.BuyFightCount));
   info.BuyFightCount = info.BuyCount;
   return info;
+}
+
+function _pvp_inter_season_info() {
+  const now = _now();
+  return {
+    SeasonId: 1,
+    BeginDate: now - 86400,
+    EndDate: now + 7 * 86400,
+  };
 }
 
 export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
@@ -911,7 +930,14 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   }
 
   if (method === "getpvpinterinfo") {
-    return ok({ PVPinterFightLog: state.PVPinterFightLog, PVPinterInfo: info });
+    return ok({
+      IsOpen: true,
+      OpenDay: 0,
+      Rank: integer(get(info, "Rank", 12)),
+      PVPinterSeasonInfo: _pvp_inter_season_info(),
+      PVPinterFightLog: state.PVPinterFightLog,
+      PVPinterInfo: info,
+    });
   }
 
   if (method === "buyfightcount") {
@@ -948,26 +974,38 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     const winInt = isWin ? 1 : 0;
     const scoreDelta = isWin ? 20 : -5;
 
+    const beforeRate = integer(get(info, "Rate", 120));
+    const beforeLv = integer(get(info, "Lv", 1));
     if (info.FightCount > 0) info.FightCount -= 1;
     info.TotalCount = integer(get(info, "TotalCount", 0)) + 1;
     if (isWin) {
       info.WinCount = integer(get(info, "WinCount", 0)) + 1;
       info.Rank = Math.max(1, integer(get(info, "Rank", 12)) - 1);
     }
-    info.Score = Math.max(0, integer(get(info, "Score", 1000)) + scoreDelta);
+    info.Score = Math.max(100, beforeRate + scoreDelta);
     info.Rate = info.Score;
 
     mp.recordEnemyAttack(conn, player_id, target.PlayerId, "pvp_inter");
 
-    state.PVPinterFightLog.unshift({
+    const logEntry = {
       Id: uuid4(),
       TargetId: target.PlayerId,
       TargetName: target.Name,
+      TargetHeadImageId: integer(target.HeadImageId ?? 12011005),
+      TargetFAP: integer(target.FAP ?? 30000),
       TargetServer: target.ServerName,
+      IfWin: isWin,
       IsWin: winInt,
+      IsUp: false,
+      BeforeRate: beforeRate,
+      BeforeLv: beforeLv,
+      AfterRate: info.Rate,
+      AfterLv: info.Lv,
       ScoreChange: scoreDelta,
+      Crdate: _now(),
       FightTime: _now(),
-    });
+    };
+    state.PVPinterFightLog.unshift(logEntry);
     state.PVPinterFightLog = state.PVPinterFightLog.slice(0, 20);
     save_feature_state(conn, player_id, "pvp_inter", state);
 
@@ -979,6 +1017,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       IsWinFight: winInt,
       FightResult: winInt,
       PVPinterInfo: info,
+      PVPinterFightLog: logEntry,
       TargetInfo: target,
       FightInfo: fightPayload,
     }, avatar);
