@@ -2628,6 +2628,17 @@ MD5 = {
     return str
   end
 }
+md5Core = md5Core or {
+  sum = function(str)
+    local hex = MD5.sumhexa(str)
+    return (string.gsub(hex, "..", function(pair)
+      return string.char(tonumber(pair, 16) or 0)
+    end))
+  end,
+  sumhexa = function(str)
+    return MD5.sumhexa(str)
+  end,
+}
 
 CommunicationDataEncodeClass = CommunicationDataEncodeClass or {}
 CommunicationDataEncodeClass.__index = CommunicationDataEncodeClass
