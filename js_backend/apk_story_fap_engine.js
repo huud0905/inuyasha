@@ -218,15 +218,17 @@ export function compute_story_stage_level(ch_id, node_id = 0) {
     const chapters = _rows("BattleChapterModel.json");
     const chRow = chapters[String(chIdInt)] ?? {};
     const needLv = Math.max(1, _int(_fieldD(chRow, ["needLV", "needLv", "NeedLV"], 1), 1));
-    // Smooth progression: Ch1..20 climb Lv 1..31, Ch21..70 align with BattleChapterModel.needLV (Lv 32..80)
+    // Smooth progression: Ch1..20 climb Lv 1..31, Ch21..70 align with BattleChapterModel.needLV (Lv 32..80), Ch71+ climb smoothly to Lv 100
     const baseLv = ch_num <= 20
         ? Math.round(1 + (ch_num - 1) * 1.55)
-        : Math.max(needLv, ch_num + 11);
+        : (ch_num <= 70
+            ? Math.max(needLv, ch_num + 11)
+            : Math.min(100, 81 + Math.floor((ch_num - 70) * 0.5)));
     const nodeOrd = node_id > 0 ? Math.max(0, Math.min(9, (_int(node_id) % 100) - 11)) : 0;
-    return Math.max(1, Math.min(90, Math.round(baseLv + nodeOrd * 0.15)));
+    return Math.max(1, Math.min(100, Math.round(baseLv + nodeOrd * 0.15)));
 }
 
-// Fixed PvE chapter power curve (2★ Normal 6-unit team baseline, Ch1..Ch69).
+// Fixed PvE chapter power curve (2★ Normal 6-unit team baseline, Ch1..Ch69 + infinite scaling Ch70+).
 // Calibrated so upgrading your team genuinely makes stages easier (no rubber-banding to ally_fap).
 const _STORY_FAP_ANCHORS = [
     [1, 2900],
@@ -248,11 +250,16 @@ const _STORY_FAP_ANCHORS = [
 export function compute_chapter_baseline_fap(ch_num, is_nightmare = false) {
     const c = Math.max(1, _int(ch_num, 1));
     if (is_nightmare) {
-        return Math.trunc(220000 * Math.pow(1.052, c - 1));
+        return Math.min(1800000000, Math.trunc(220000 * Math.pow(1.052, Math.min(180, c - 1))));
     }
     const last = _STORY_FAP_ANCHORS[_STORY_FAP_ANCHORS.length - 1];
     if (c >= last[0]) {
-        return Math.trunc(last[1] * Math.pow(1.045, c - last[0]));
+        const over = c - last[0];
+        // Smooth infinite growth: ~4.0%/ch up to Ch100, then ~2.5%/ch forever (capped safely below 32-bit signed max)
+        const stage1 = Math.min(31, over);
+        const stage2 = Math.max(0, over - 31);
+        const val = last[1] * Math.pow(1.040, stage1) * Math.pow(1.025, Math.min(250, stage2));
+        return Math.min(1800000000, Math.trunc(val));
     }
     for (let i = 0; i < _STORY_FAP_ANCHORS.length - 1; i++) {
         const [c0, v0] = _STORY_FAP_ANCHORS[i];
@@ -357,10 +364,15 @@ function _computeStorySteps(ch_num, node_tier) {
         minionStep = ch_num >= 36 ? 4 : 3;
         eliteStep = ch_num >= 36 ? 5 : 4;
         bossStep = ch_num >= 36 ? 6 : 5;
-    } else {
+    } else if (ch_num <= 69) {
         minionStep = ch_num >= 58 ? 6 : 5;
         eliteStep = ch_num >= 58 ? 7 : 6;
         bossStep = ch_num >= 58 ? 8 : 7;
+    } else {
+        const extra = Math.min(2, Math.floor((ch_num - 65) / 15));
+        minionStep = 6 + extra;
+        eliteStep = 7 + extra;
+        bossStep = 8 + extra;
     }
     if (node_tier === "normal") {
         return { leader: Math.max(0, eliteStep - 1), front: minionStep, back: minionStep };
@@ -382,7 +394,15 @@ export function build_story_enemy_wave(
 ) {
     const nodes = _rows("BattleNodeModel.json");
     const chapters = _rows("BattleChapterModel.json");
-    const node_row = nodes[String(node_id)] ?? {};
+    const chIdInt = _int(ch_id);
+    const nodeIdInt = _int(node_id);
+    let node_row = nodes[String(nodeIdInt)];
+    if (!node_row && chIdInt >= 81) {
+        const tplChId = 31 + ((chIdInt - 81) % 50);
+        const ord = Math.max(11, Math.min(20, nodeIdInt % 100));
+        node_row = nodes[String(tplChId * 100 + ord)] ?? {};
+    }
+    node_row = node_row ?? {};
     const pic_val = String(_orFallback(_fieldD(node_row, ["pic", "Pic"], "0"), "0")).trim();
     const pic_num = /^\d+$/.test(pic_val) ? Number.parseInt(pic_val, 10) : 0;
     let boss_hmid = null;
@@ -395,8 +415,6 @@ export function build_story_enemy_wave(
         }
     }
 
-    const chIdInt = _int(ch_id);
-    const nodeIdInt = _int(node_id);
     const chapter_nodes = [];
     for (const [key, row] of Object.entries(nodes)) {
         if (!_isPlainObject(row)) continue;
@@ -407,10 +425,14 @@ export function build_story_enemy_wave(
         }
     }
     if (chapter_nodes.length === 0) {
-        const chapter = chapters[String(ch_id)] ?? {};
-        const last_value = _fieldD(chapter, ["lastNodeModelID", "lastNodeModelId"], 0);
-        if (_int(last_value) > 0) {
-            chapter_nodes.push(_int(last_value));
+        if (chIdInt >= 81) {
+            chapter_nodes.push(chIdInt * 100 + 20);
+        } else {
+            const chapter = chapters[String(ch_id)] ?? {};
+            const last_value = _fieldD(chapter, ["lastNodeModelID", "lastNodeModelId"], 0);
+            if (_int(last_value) > 0) {
+                chapter_nodes.push(_int(last_value));
+            }
         }
     }
     const last_ch_node = chapter_nodes.length > 0 ? Math.max(...chapter_nodes) : -1;
@@ -1125,11 +1147,17 @@ export function recalc_player_slots_apk(
 }
 
 export function resolve_battle_node_rewards(node_id, is_first_clear) {
-    const node_row = _rows("BattleNodeModel.json")[String(node_id)] ?? {};
-    const gained_gold = _int(_fieldD(node_row, ["dropGold"], 80), 80);
-    const gained_hexp = _int(_fieldD(node_row, ["dropHeroExp"], 50), 50);
+    const nid = _int(node_id, 1111);
+    const chId = Math.floor(nid / 100);
+    const ord = nid % 100;
+    const isInfinite = chId >= 81 && ord >= 11 && ord <= 20;
+    const rewardNodeId = isInfinite ? (71 + ((chId - 81) % 10)) * 100 + ord : nid;
+    const node_row = _rows("BattleNodeModel.json")[String(rewardNodeId)] ?? {};
+    const infScale = isInfinite ? (1 + Math.min(5.0, (chId - 80) * 0.03)) : 1.0;
+    const gained_gold = Math.trunc(_int(_fieldD(node_row, ["dropGold"], 80), 80) * infScale);
+    const gained_hexp = Math.trunc(_int(_fieldD(node_row, ["dropHeroExp"], 50), 50) * infScale);
     const reward = {};
-    for (const row of _rows_for_node("BattleNodeDropRelation.json", node_id)) {
+    for (const row of _rows_for_node("BattleNodeDropRelation.json", rewardNodeId)) {
         const drop_odds = _int(_fieldD(row, ["dropOdds"], 0));
         if (drop_odds === 0) {
             if (!is_first_clear) continue;
@@ -1148,10 +1176,28 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
 }
 
 export function get_unlocked_road_boxes_for_node(ch_id, node_id) {
-    const chapter = _rows("BattleChapterModel.json")[String(ch_id)] ?? {};
-    const road_rows = _rows("BattleRoadBoxRelation.json");
-    const result = [];
+    const chInt = _int(ch_id, 11);
     const targetNodeId = _int(node_id);
+    const road_rows = _rows("BattleRoadBoxRelation.json");
+    if (chInt >= 81) {
+        const tplChId = 31 + ((chInt - 81) % 50);
+        const tplChapter = _rows("BattleChapterModel.json")[String(tplChId)] ?? {};
+        const targetOrd = targetNodeId % 100;
+        const result = [];
+        for (const suffix of ["a", "b", "c"]) {
+            const upper = suffix.toUpperCase();
+            const tplBoxId = _fieldD(tplChapter, [`roadBox${upper}ID`, `roadBox${upper}Id`], null);
+            if (tplBoxId === null || tplBoxId === undefined) continue;
+            const road = road_rows[String(tplBoxId)] ?? {};
+            const needId = _int(_fieldD(road, ["needNodeModelID", "needNodeModelId"], -1));
+            if (needId > 0 && (needId % 100) === targetOrd) {
+                result.push(suffix);
+            }
+        }
+        return result;
+    }
+    const chapter = _rows("BattleChapterModel.json")[String(chInt)] ?? {};
+    const result = [];
     for (const suffix of ["a", "b", "c"]) {
         const upper = suffix.toUpperCase();
         const box_id = _fieldD(chapter, [`roadBox${upper}ID`, `roadBox${upper}Id`], null);
@@ -1165,7 +1211,16 @@ export function get_unlocked_road_boxes_for_node(ch_id, node_id) {
 }
 
 function _box_reward(filename, box_id) {
-    const row = _rows(filename)[String(box_id)] ?? {};
+    const bid = _int(box_id, 0);
+    let lookupId = bid;
+    let infMult = 1.0;
+    if (bid >= 811) {
+        const chId = Math.floor(bid / 10);
+        const slot = Math.max(1, Math.min(3, bid % 10));
+        lookupId = (71 + ((chId - 81) % 10)) * 10 + slot;
+        infMult = 1.0 + Math.min(3.0, (chId - 80) * 0.02);
+    }
+    const row = _rows(filename)[String(lookupId)] ?? {};
     const output = _fieldD(row, ["outputResource", "OutputResource"], "");
     let reward = output ? parse_resource_str(output) : {};
     if (!reward || Object.keys(reward).length === 0) {
@@ -1174,6 +1229,14 @@ function _box_reward(filename, box_id) {
                 { ResourceTypeSub: 1111, Num: 20 },
                 { ResourceTypeSub: 1112, Num: 5000 },
             ],
+        };
+    } else if (infMult > 1.0 && Array.isArray(reward.PlayerAttr)) {
+        reward = {
+            ...reward,
+            PlayerAttr: reward.PlayerAttr.map((p) => ({
+                ...p,
+                Num: Math.max(1, Math.trunc((Number(p.Num) || 0) * infMult)),
+            })),
         };
     }
     return reward;

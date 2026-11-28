@@ -997,7 +997,17 @@ end
 --创建所有的战斗节点
 local curNodeInfo = self.mBattleNodeList[#self.mBattleNodeList]
 local allNodeInfo = BattleNodeModelInOrder[self.mChapter.ChapterModelId]
-for k,v in pairs(allNodeInfo) do
+if not allNodeInfo and not self.mNightmare and self.mChapter.ChapterModelId >= 81 then
+    allNodeInfo = {}
+    for ord = 11, 20 do
+        local n = BattleNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
+        if n then
+            table.insert(allNodeInfo, n)
+        end
+    end
+    BattleNodeModelInOrder[self.mChapter.ChapterModelId] = allNodeInfo
+end
+for k,v in pairs(allNodeInfo or {}) do
     if curNodeInfo.NodeModelId < v.ID then
         local d = {}
         d.ModelData = clone(v)

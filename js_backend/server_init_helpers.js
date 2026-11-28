@@ -965,10 +965,18 @@ export function getPlayerFullInit(conn, playerId) {
 }
 
 export function chapterBoxIds(chId, isRoad = false) {
+  const chInt = Math.trunc(Number(chId));
+  if (chInt >= 81) {
+    return {
+      [chInt * 10 + 1]: "a",
+      [chInt * 10 + 2]: "b",
+      [chInt * 10 + 3]: "c",
+    };
+  }
   let chapter = {};
   try {
     const items = loadItems("BattleChapterModel.json") || {};
-    chapter = items[String(chId)] || items[chId] || {};
+    chapter = items[String(chInt)] || items[chInt] || {};
   } catch {
     return {};
   }
@@ -1029,6 +1037,10 @@ export function loadBattleNodeGraph() {
   for (let i = 0; i < orderedIds.length - 1; i++) {
     nextNodeMap[orderedIds[i]] = orderedIds[i + 1];
   }
+  // Link last APK node (8020 = Chapter 70-10) seamlessly into infinite Chapter 71-1 (8111)
+  if (orderedIds.length > 0) {
+    nextNodeMap[orderedIds[orderedIds.length - 1]] = 8111;
+  }
 
   _BATTLE_NODE_GRAPH_CACHE = [
     validNodes,
@@ -1040,9 +1052,76 @@ export function loadBattleNodeGraph() {
   return _BATTLE_NODE_GRAPH_CACHE;
 }
 
+export function isValidStoryNodeId(nodeId) {
+  const nid = Math.trunc(Number(nodeId));
+  if (!Number.isFinite(nid) || nid <= 0) return false;
+  const [validNodes] = loadBattleNodeGraph();
+  if (nid in validNodes) return true;
+  const chId = Math.floor(nid / 100);
+  const ord = nid % 100;
+  return chId >= 81 && ord >= 11 && ord <= 20;
+}
+
+export function getStoryNodeRow(nodeId) {
+  const nid = Math.trunc(Number(nodeId));
+  const [validNodes] = loadBattleNodeGraph();
+  if (nid in validNodes) return validNodes[nid];
+  const chId = Math.floor(nid / 100);
+  const ord = nid % 100;
+  if (chId >= 81 && ord >= 11 && ord <= 20) {
+    const tplChId = 31 + ((chId - 81) % 50);
+    const tplNode = validNodes[tplChId * 100 + ord] || {};
+    return {
+      ...tplNode,
+      ID: nid,
+      name: `${chId - 10}-${ord - 10}`,
+      chapterModelID: chId,
+      starCount: 3,
+      guideType: 0,
+    };
+  }
+  return null;
+}
+
+export function getNextStoryNodeId(nodeId) {
+  const nid = Math.trunc(Number(nodeId));
+  const [, nextNodeMap] = loadBattleNodeGraph();
+  if (nid in nextNodeMap) return nextNodeMap[nid];
+  const chId = Math.floor(nid / 100);
+  const ord = nid % 100;
+  if (chId >= 81 && ord >= 11 && ord <= 20) {
+    return ord < 20 ? nid + 1 : (chId + 1) * 100 + 11;
+  }
+  return null;
+}
+
+export function getChapterFirstNodeId(chId) {
+  const cid = Math.trunc(Number(chId));
+  const [, , chapterFirstNode] = loadBattleNodeGraph();
+  if (chapterFirstNode[cid] !== undefined) return chapterFirstNode[cid];
+  return cid * 100 + 11;
+}
+
+export function getChapterLastNodeId(chId) {
+  const cid = Math.trunc(Number(chId));
+  const [, , , chapterLastNode] = loadBattleNodeGraph();
+  if (chapterLastNode[cid] !== undefined) return chapterLastNode[cid];
+  return cid * 100 + 20;
+}
+
+export function getChapterNodeIds(chId) {
+  const cid = Math.trunc(Number(chId));
+  const [, , , , chapterNodes] = loadBattleNodeGraph();
+  if (Array.isArray(chapterNodes[cid]) && chapterNodes[cid].length > 0) {
+    return chapterNodes[cid];
+  }
+  if (cid >= 81) {
+    return Array.from({ length: 10 }, (_, idx) => cid * 100 + 11 + idx);
+  }
+  return [];
+}
+
 export function repairPlayerBattleProgress(conn, playerId) {
-  const [validNodes, nextNodeMap, , chapterLastNode, chapterNodes] = loadBattleNodeGraph();
-  const validIds = new Set(Object.keys(validNodes).map((k) => Math.trunc(Number(k))));
   const cur = conn.cursor();
 
   const existingNodes = cur
@@ -1060,7 +1139,7 @@ export function repairPlayerBattleProgress(conn, playerId) {
   const nodeMap = new Map();
   for (const row of existingNodes) {
     const nid = Math.trunc(Number(row.node_id));
-    if (!validIds.has(nid)) {
+    if (!isValidStoryNodeId(nid)) {
       cur.execute(
         "DELETE FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
         [playerId, row.node_id]
@@ -1083,9 +1162,10 @@ export function repairPlayerBattleProgress(conn, playerId) {
   }
 
   for (const [nodeId, info] of Array.from(nodeMap.entries())) {
-    if (info.flag !== 2 || !validNodes[nodeId]) continue;
+    const nodeRow = getStoryNodeRow(nodeId);
+    if (info.flag !== 2 || !nodeRow) continue;
     const chId = info.chapter_id;
-    const nodeStar = Math.max(1, Math.trunc(Number(validNodes[nodeId].starCount ?? 1)));
+    const nodeStar = Math.max(1, Math.trunc(Number(nodeRow.starCount ?? 1)));
 
     if (info.star_count !== nodeStar) {
       cur.execute(
@@ -1095,7 +1175,7 @@ export function repairPlayerBattleProgress(conn, playerId) {
       info.star_count = nodeStar;
     }
 
-    if (nodeId === chapterLastNode[chId]) {
+    if (nodeId === getChapterLastNodeId(chId)) {
       const chInfo = chapterMap.get(chId);
       if (!chInfo || chInfo.if_pass !== 1) {
         cur.execute(
@@ -1104,9 +1184,10 @@ export function repairPlayerBattleProgress(conn, playerId) {
         );
         chapterMap.set(chId, { if_pass: 1, star_count: chInfo ? chInfo.star_count : 0 });
       }
-      const nxt = nextNodeMap[nodeId];
-      if (nxt !== undefined && nxt !== null && validNodes[nxt]) {
-        const nxtCh = Math.trunc(Number(validNodes[nxt].chapterModelID));
+      const nxt = getNextStoryNodeId(nodeId);
+      const nxtRow = nxt !== null ? getStoryNodeRow(nxt) : null;
+      if (nxt !== null && nxtRow) {
+        const nxtCh = Math.trunc(Number(nxtRow.chapterModelID));
         const nxtInfo = nodeMap.get(nxt);
         if (!nxtInfo || nxtInfo.flag < 1) {
           cur.execute(
@@ -1131,7 +1212,7 @@ export function repairPlayerBattleProgress(conn, playerId) {
   }
 
   for (const [chId, chInfo] of chapterMap.entries()) {
-    const nodeIds = chapterNodes[chId];
+    const nodeIds = getChapterNodeIds(chId);
     if (!Array.isArray(nodeIds) || nodeIds.length === 0) continue;
     let totalStars = 0;
     for (const nid of nodeIds) {

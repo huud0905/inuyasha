@@ -16,6 +16,11 @@ import {
   chapterBoxIds,
   resolveBoxSuffix,
   loadBattleNodeGraph,
+  isValidStoryNodeId,
+  getStoryNodeRow,
+  getNextStoryNodeId,
+  getChapterFirstNodeId,
+  getChapterLastNodeId,
   repairPlayerBattleProgress,
   getChapterDict,
   upsertPlayerGoods,
@@ -77,8 +82,8 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     is_win = Boolean(raw_win);
   }
 
-  const [validNodes, nextNodeMap, , chapterLastNode] = loadBattleNodeGraph();
-  const node_star = Math.max(1, Number(validNodes[node_id]?.starCount ?? 1));
+  const nodeRow = getStoryNodeRow(node_id);
+  const node_star = Math.max(1, Number(nodeRow?.starCount ?? 3));
 
   const p_stats = queryOne(
     conn,
@@ -138,10 +143,11 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     [player_id, ch_id, node_id, new_node_star, new_node_star]
   );
 
-  const next_node = nextNodeMap[node_id];
+  const next_node = getNextStoryNodeId(node_id);
+  const next_node_row = next_node !== null ? getStoryNodeRow(next_node) : null;
   let next_ch = ch_id;
-  if (next_node !== undefined && next_node !== null && validNodes[next_node]) {
-    next_ch = Number(validNodes[next_node].chapterModelID);
+  if (next_node !== null && next_node_row) {
+    next_ch = Number(next_node_row.chapterModelID);
     runExec(
       conn,
       `INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag)
@@ -165,7 +171,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   );
   const ch_stars = Number(ch_stars_row?.stars ?? 0);
 
-  if (node_id === chapterLastNode[ch_id]) {
+  if (node_id === getChapterLastNodeId(ch_id)) {
     runExec(
       conn,
       "UPDATE player_chapters SET star_count = ?, if_pass = 1 WHERE player_id = ? AND chapter_id = ?",
@@ -613,7 +619,6 @@ export function handleRpcRequest(conn, rawBodyStr) {
       });
     } else if (key === "battle.getnodelist") {
       repairPlayerBattleProgress(conn, player_id);
-      const [valid_nodes, , chapter_first_node] = loadBattleNodeGraph();
       const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
 
       const rows = queryAll(
@@ -623,7 +628,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       );
 
       let nodes = rows
-        .filter((r) => valid_nodes === null || r.node_id in valid_nodes)
+        .filter((r) => isValidStoryNodeId(r.node_id))
         .map((r) => ({
           NodeModelId: Number(r.node_id),
           Flag: Number(r.flag),
@@ -635,7 +640,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }));
 
       if (nodes.length === 0) {
-        const first_nid = chapter_first_node[ch_id] || ch_id * 100 + 11;
+        const first_nid = getChapterFirstNodeId(ch_id);
         nodes = [
           {
             NodeModelId: first_nid,
@@ -811,7 +816,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
-      const fallback_step = Math.min(8, Math.floor(stage_lv / 10));
+      const fighter_lv = Math.max(1, Math.min(100, stage_lv));
+      const fallback_step = Math.min(10, Math.floor(stage_lv / 10));
       const wave = apk_story_fap_engine.build_story_enemy_wave(
         ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv, ally_fap
       );
@@ -822,7 +828,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const step = Number.isFinite(u_step) ? u_step : fallback_step;
         const rp = Number.isFinite(u_rp) ? u_rp : (is_b ? 50 : 25);
         const cri = Number.isFinite(u_cri) ? u_cri : 400;
-        heros[idx] = _fighter(emid, ehp, eap, edf, rp, cri, is_b, false, step, stage_lv);
+        heros[idx] = _fighter(emid, ehp, eap, edf, rp, cri, is_b, false, step, fighter_lv);
         enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
       }
 
