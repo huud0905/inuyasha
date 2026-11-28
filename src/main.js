@@ -2053,6 +2053,8 @@ function cleanupRtMask(display) {
     }
     display._rtMask = null;
   }
+  display._rtMaskRenderedOnce = false;
+  display._lastRtKey = null;
 }
 
 function updateActiveRtMasks(renderer, stage) {
@@ -2080,10 +2082,14 @@ function updateActiveRtMasks(renderer, stage) {
       continue;
     }
     if (!display.worldVisible || !isStencilReady(stencil)) continue;
+    const isAnimatedSpineStencil = Boolean(
+      stencil._sceneSpine ||
+      (Array.isArray(stencil.children) && stencil.children.some((c) => Boolean(c?._sceneSpine)))
+    );
     const wt = stencil.worldTransform;
     const threshold = display._rtMaskThreshold ?? 0.1;
     const rtKey = `${wt.a.toFixed(3)},${wt.b.toFixed(3)},${wt.c.toFixed(3)},${wt.d.toFixed(3)},${wt.tx.toFixed(1)},${wt.ty.toFixed(1)},${(stencil.worldAlpha ?? 1).toFixed(2)},${threshold},${stageKey},${stencil.children?.length ?? 0}`;
-    if (display._rtMaskRenderedOnce && display._lastRtKey === rtKey) continue;
+    if (!isAnimatedSpineStencil && display._rtMaskRenderedOnce && display._lastRtKey === rtKey) continue;
     display._lastRtKey = rtKey;
     display._rtMaskRenderedOnce = true;
 
