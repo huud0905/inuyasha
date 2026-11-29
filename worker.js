@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r85",
+          version: "r86",
         });
       }
 
@@ -546,7 +546,7 @@ export class InuYashaGameDO {
           const dash = admin_engine.getAdminDashboard(conn, {
             chatOnline: this._chatClients.size,
             dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-            version: "r85",
+            version: "r86",
           });
           dash.chatHistory = (this._chatHistory.world || []).slice(-60);
           return jsonResponse({ ok: true, data: dash });
@@ -980,7 +980,7 @@ export default {
         pathLower.startsWith("/public/src/")
       ) {
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      } else if (pathLower === "/sw.js" || pathLower === "/adnim.html") {
+      } else if (pathLower === "/sw.js" || pathLower === "/adnim.html" || pathLower === "/manifest.json") {
         headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       }
       return new Response(assetRes.body, { status: assetRes.status, headers });
