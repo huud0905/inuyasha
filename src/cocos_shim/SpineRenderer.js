@@ -257,7 +257,14 @@ export function preloadSpine(skelPath, atlasPathRaw = '') {
   return loadSpineData(skelPath, atlasPathRaw);
 }
 
-const SPINE_MESH_INTERVAL = 1 / 30;
+const isMobileDevice =
+  typeof window !== 'undefined' &&
+  (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+    /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+const SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 20) : (1 / 30);
+const CULL_MARGIN = 420;
+const STAGE_W = 1136;
+const STAGE_H = 640;
 
 function isSpineEffectivelyVisible(container, stage) {
   if (!stage || container.worldVisible === false) return false;
@@ -268,29 +275,66 @@ function isSpineEffectivelyVisible(container, stage) {
   return false;
 }
 
+function isSpineInViewport(container) {
+  const wt = container.worldTransform;
+  if (!wt) return true;
+  const tx = wt.tx;
+  const ty = wt.ty;
+  if (!Number.isFinite(tx) || !Number.isFinite(ty)) return true;
+  // Never cull before first transform pass (default identity at 0,0)
+  if (tx === 0 && ty === 0 && !container._hasTransformedOnce) return true;
+  container._hasTransformedOnce = true;
+  return (
+    tx >= -CULL_MARGIN &&
+    tx <= STAGE_W + CULL_MARGIN &&
+    ty >= -CULL_MARGIN &&
+    ty <= STAGE_H + CULL_MARGIN
+  );
+}
+
 function updateSpineContainer(container, dt, stage) {
+  const data = container._spineData;
   if (!isSpineEffectivelyVisible(container, stage)) {
     container._meshAccum = 0;
+    container._stateAccum = 0;
     container._needsMeshSync = true;
     return;
   }
-  const data = container._spineData;
   if (!data || !data.skeleton || !data.state) return;
 
-  const scaledDt = dt * (container._timeScale ?? 1);
-  const { skeleton, state } = data;
-  state.update(scaledDt);
-  state.apply(skeleton);
+  const inView = isSpineInViewport(container);
+  if (!inView) {
+    if (data.meshContainer) data.meshContainer.visible = false;
+    // Still advance lightweight state time slowly so off-screen timers/completions don't freeze
+    container._stateAccum = (container._stateAccum || 0) + dt * (container._timeScale ?? 1);
+    if (container._stateAccum >= 0.25) {
+      data.state.update(container._stateAccum);
+      container._stateAccum = 0;
+    }
+    container._needsMeshSync = true;
+    return;
+  }
+  if (data.meshContainer && !data.meshContainer.visible) {
+    data.meshContainer.visible = true;
+    container._needsMeshSync = true;
+  }
 
-  const elapsed = container._meshAccum + dt;
+  const scaledDt = dt * (container._timeScale ?? 1);
+  const elapsed = (container._meshAccum || 0) + dt;
+  const pendingStateDt = (container._stateAccum || 0) + scaledDt;
   if (!container._needsMeshSync && elapsed < SPINE_MESH_INTERVAL) {
     container._meshAccum = elapsed;
+    container._stateAccum = pendingStateDt;
     return;
   }
 
+  const { skeleton, state } = data;
+  state.update(pendingStateDt);
+  state.apply(skeleton);
   skeleton.updateWorldTransform();
   updateSpineMeshes(container, data);
   container._meshAccum = elapsed % SPINE_MESH_INTERVAL;
+  container._stateAccum = 0;
   container._needsMeshSync = false;
 }
 

@@ -2,7 +2,7 @@
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129c';
 import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129f';
-import './cocos_shim/CocosCoreShim.js?v=20261128b';
+import './cocos_shim/CocosCoreShim.js?v=20261129i';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
 import {
@@ -11,7 +11,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261128b';
+} from './cocos_shim/SpineRenderer.js?v=20261129i';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -2884,21 +2884,37 @@ async function start() {
       lastBgTickMs: 0,
       lastFgTickMs: 0,
     });
-    // Keep thermals low: 30 Hz Lua scene-graph sync (instant on tap) and capped FPS (40 mobile / 60 desktop).
+    // Thermal-optimized mobile defaults: 30 FPS on mobile (60 desktop), adaptive scene-graph sync
+    // (24 Hz active / 12 Hz idle on mobile, instant wake on tap), and full pause when backgrounded on mobile.
     const isMobileDevice =
       Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    const targetFps = isMobileDevice ? 40 : 60;
-    const graphSyncIntervalMs = 1000 / 30;
+    const perfPref = (typeof localStorage !== 'undefined' && localStorage.getItem('inu_perf_mode')) || '';
+    const isEcoMobile = isMobileDevice && perfPref !== 'high';
+    const targetFps = isEcoMobile ? 30 : (isMobileDevice ? 40 : 60);
+    const activeGraphSyncMs = isEcoMobile ? (1000 / 24) : (1000 / 30);
+    const idleGraphSyncMs = isEcoMobile ? (1000 / 15) : (1000 / 30);
     const graphSyncTickBudgetMs = 10;
+    let lastInteractionMs = performance.now();
+    let inActiveBattle = false;
     let deferredGraphSync = false;
+    window.__INU_PERF__ = {
+      isMobileDevice,
+      isEcoMobile,
+      targetFps,
+      resolution: director._app.renderer?.resolution ?? 1,
+    };
     const syncState = { vm, spinesDirty: false };
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
     ticker.maxFPS = targetFps;
     if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
-    const wakeGraphSync = () => { lastGraphSync = -Infinity; };
+    const wakeGraphSync = () => {
+      lastInteractionMs = performance.now();
+      lastGraphSync = -Infinity;
+    };
     window.addEventListener('pointerdown', wakeGraphSync, { passive: true, capture: true });
     window.addEventListener('touchstart', wakeGraphSync, { passive: true, capture: true });
+    window.addEventListener('pointermove', () => { lastInteractionMs = performance.now(); }, { passive: true, capture: true });
 
     function stepLuaSimulation(totalDtSec, isBackground) {
       if (isTicking || typeof vm.tick !== 'function' ||
@@ -2947,6 +2963,16 @@ async function start() {
     let fallbackTimer = null;
 
     function syncBackgroundRunner() {
+      // On mobile, let the device cool down completely when backgrounded instead of ticking Lua in a Web Worker.
+      if (isEcoMobile) {
+        if (bgWorker) bgWorker.postMessage('stop');
+        if (fallbackTimer !== null) {
+          window.clearInterval(fallbackTimer);
+          fallbackTimer = null;
+          bgStats.fallbackTimerActive = false;
+        }
+        return;
+      }
       if (bgWorker) {
         bgWorker.postMessage(document.hidden ? 'start' : 'stop');
       } else if (fallbackTimer !== null && !document.hidden) {
@@ -2959,8 +2985,16 @@ async function start() {
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
+      if (document.hidden) {
+        if (isEcoMobile && director._app?.stop) {
+          try { director._app.stop(); } catch { /* ignore */ }
+        }
+      } else {
+        if (isEcoMobile && director._app?.start) {
+          try { director._app.start(); } catch { /* ignore */ }
+        }
         lastTickPerfMs = performance.now();
+        lastInteractionMs = lastTickPerfMs;
         lastGraphSync = -Infinity;
       }
       syncBackgroundRunner();
@@ -2975,7 +3009,7 @@ async function start() {
       fallbackTimer = window.setInterval(runBackgroundTick, 60);
     }
 
-    try {
+    if (!isEcoMobile) try {
       bgWorkerUrl = URL.createObjectURL(new Blob(
         [
           'var tid=null;onmessage=function(e){' +
@@ -3052,14 +3086,22 @@ async function start() {
         }
 
         const now = performance.now();
+        const graphSyncIntervalMs =
+          inActiveBattle || (now - lastInteractionMs) < 1500
+            ? activeGraphSyncMs
+            : idleGraphSyncMs;
         const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
         const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
+        let didSyncGraph = false;
         if (dueForSync && withinBudget) {
           deferredGraphSync = false;
           lastGraphSync = now;
+          didSyncGraph = true;
 
           const sceneGraph = vm.getSceneGraph();
           if (sceneGraph && sceneGraph.nodeId) {
+            const sceneName = String(sceneGraph.name || sceneGraph.className || '');
+            inActiveBattle = /battle|fight/i.test(sceneName);
             const stage = director._app.stage;
             const root = displayById.get(sceneGraph.nodeId);
             syncState.spinesDirty = false;
@@ -3081,7 +3123,9 @@ async function start() {
               }
             }
             if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
-            cancelHiddenScrollPresses(vm, stage);
+            if (scrollPresses.size > 0 || wheelRelease.size > 0) {
+              cancelHiddenScrollPresses(vm, stage);
+            }
             syncEditBoxOverlay(sceneGraph, vm);
           }
         } else if (dueForSync) {
@@ -3093,7 +3137,9 @@ async function start() {
           director._app.stage,
           Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1)
         );
-        updateActiveRtMasks(director._app.renderer, director._app.stage);
+        if (didSyncGraph && activeRtMasks.size > 0) {
+          updateActiveRtMasks(director._app.renderer, director._app.stage);
+        }
       } catch (e) {
         if (!loggedRenderError) {
           loggedRenderError = true;

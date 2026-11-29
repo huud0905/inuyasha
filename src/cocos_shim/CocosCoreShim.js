@@ -925,7 +925,12 @@
                 Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
                 /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
             );
-            const cappedResolution = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+            // Native game art is 1136x640; capping mobile to 1.0x cuts GPU fill-rate by 36% (major thermal win on iOS/Safari).
+            const perfPref = (typeof localStorage !== 'undefined' && localStorage.getItem('inu_perf_mode')) || '';
+            const maxRes = isMobile
+                ? (perfPref === 'high' ? 1.25 : 1.0)
+                : (perfPref === 'eco' ? 1.0 : 1.5);
+            const cappedResolution = Math.min(window.devicePixelRatio || 1, maxRes);
 
             this._app = new PIXI.Application({
                 view: canvas,
