@@ -1189,7 +1189,7 @@ export function perform_treasure_loot(
           PlayerAttr: [
             { ResourceTypeSub: 1112, Num: goldGain },
             { ResourceTypeSub: 1101, Num: expGain },
-            { ResourceTypeSub: 1114, Num: 0 },
+            { ResourceTypeSub: 1103, Num: 0 },
           ],
         },
       ],

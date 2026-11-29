@@ -111,8 +111,6 @@ function _parse_res_full(res_str) {
         let rtype = _int(fields[0], -1);
         const model_id = _int(fields[1]);
         const amount = _int(fields[2]);
-        if (rtype === 1102) rtype = 1113;
-        else if (rtype === 1103) rtype = 1114;
         if (1101 <= rtype && rtype <= 1199) {
             result.PlayerAttr.push({ ResourceTypeSub: rtype, Num: amount });
         } else if (rtype === 1201) {

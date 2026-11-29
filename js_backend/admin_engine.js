@@ -448,11 +448,11 @@ export function saveGlobalRewardCampaigns(conn, list) {
 const CURRENCY_CATALOG = [
   { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 20 },
   { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 19 },
-  { id: 0, rts: 1113, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 18 },
-  { id: 0, rts: 1114, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 17 },
-  { id: 0, rts: 1115, name: "Tướng Hồn", kind: "currency", badge: "Tiền tệ", quality: 16 },
-  { id: 0, rts: 1116, name: "Xu Quyết Đấu", kind: "currency", badge: "Tiền tệ", quality: 15 },
-  { id: 0, rts: 1117, name: "EXP Tướng", kind: "currency", badge: "Tiền tệ", quality: 14 },
+  { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 18 },
+  { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 17 },
+  { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 16 },
+  { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 15 },
+  { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 14 },
 ];
 
 const CURRENCY_NAME_MAP = new Map(CURRENCY_CATALOG.map((c) => [c.rts, c.name]));

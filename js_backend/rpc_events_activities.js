@@ -847,7 +847,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err(_UNAVAILABLE);
     }
     state.Claims = _int(state.Claims, 0) + 1;
-    return _claim_res(feature, state, [_reward_entry(1113, 60), _reward_entry(1114, 20)]);
+    return _claim_res(feature, state, [_reward_entry(1102, 60), _reward_entry(1103, 20)]);
   }
 
   if (key.startsWith("timedluckdrawinfo.")) {

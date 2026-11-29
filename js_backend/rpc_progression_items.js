@@ -264,7 +264,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const attr_id = _int(arg(data, 0, 1111), 1111);
     const amount = Math.max(0, _int(arg(data, 1, 1000), 1000));
     const ids = key.endsWith("test_addall")
-      ? [1111, 1112, 1113, 1114, 1115, 1116, 1117]
+      ? [1102, 1103, 1111, 1112, 1115, 1116, 1117]
       : [attr_id];
     const groups = [{ PlayerAttr: ids.map((id) => ({ ResourceTypeSub: id, Num: amount })) }];
     const updated = grant_reward_list(conn, player_id, groups, ctx);

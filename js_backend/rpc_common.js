@@ -70,13 +70,14 @@ const CURRENCY_AVATAR_KEYS = {
 };
 
 const ATTR_COLUMNS = new Map([
+  [1102, "vit"],
+  [1103, "sta"],
   [1111, "diamond"],
   [1112, "gold"],
-  [1117, "hero_exp"],
-  [1116, "hero_coin"],
-  [1113, "vit"],
-  [1114, "sta"],
+  [1114, "credit"],
   [1115, "pvp_coin"],
+  [1116, "hero_coin"],
+  [1117, "hero_exp"],
 ]);
 
 const ATTR_AVATAR_KEYS = { ...CURRENCY_AVATAR_KEYS, hero_exp: ["HeroEXP"] };

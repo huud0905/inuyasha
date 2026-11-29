@@ -636,11 +636,11 @@
                   <select id="rw-curr-type" style="flex:1;min-width:150px;">
                     <option value="1111">💎 Kim Cương</option>
                     <option value="1112">🪙 Vàng</option>
-                    <option value="1117">✨ EXP Tướng</option>
-                    <option value="1113">🍖 Thể Lực</option>
-                    <option value="1114">⚡ Hoạt Lực</option>
-                    <option value="1115">🔮 Tướng Hồn</option>
-                    <option value="1116">⚔️ Xu Quyết Đấu</option>
+                    <option value="1117">✨ Đá Hồn (EXP Tướng)</option>
+                    <option value="1102">🍖 Thể Lực</option>
+                    <option value="1103">⚡ Hoạt Lực</option>
+                    <option value="1115">⚔️ Danh Vọng (PVP)</option>
+                    <option value="1116">🔮 Mảnh Hồn</option>
                   </select>
                   <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:120px;">
                   <button class="btn btn-sm btn-green" id="btn-add-curr">Thêm</button>
@@ -877,7 +877,7 @@
               <div class="row-flex" style="margin-bottom:12px;">
                 <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1111" data-mid="0" data-num="500" data-name="Kim Cương">+ 💎 500 Kim Cương</button>
                 <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1112" data-mid="0" data-num="500000" data-name="Vàng">+ 🪙 500K Vàng</button>
-                <button class="btn btn-sm gc-quick-btn" data-rts="1113" data-mid="0" data-num="100" data-name="Thể Lực (VIT)">+ 🍖 100 Thể Lực</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1102" data-mid="0" data-num="100" data-name="Thể Lực (VIT)">+ 🍖 100 Thể Lực</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá">+ 💊 10 Đá Đột Phá</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ">+ 📜 10 Thẻ Chiêu Mộ</button>
                 <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
@@ -954,23 +954,23 @@
       const $ = (id) => document.getElementById(id);
 
       const CURR_LABELS = {
+        1102: "🍖 Thể Lực",
+        1103: "⚡ Hoạt Lực",
         1111: "💎 Kim Cương",
         1112: "🪙 Vàng",
-        1113: "🍖 Thể Lực",
-        1114: "⚡ Hoạt Lực",
-        1115: "🔮 Tướng Hồn",
-        1116: "⚔️ Xu Quyết Đấu",
-        1117: "✨ EXP Tướng",
+        1115: "⚔️ Danh Vọng (PVP)",
+        1116: "🔮 Mảnh Hồn",
+        1117: "✨ Đá Hồn (EXP Tướng)",
       };
 
       function rewardIcon(rts) {
         const n = Number(rts) || 0;
+        if (n === 1102) return "🍖";
+        if (n === 1103) return "⚡";
         if (n === 1111) return "💎";
         if (n === 1112) return "🪙";
-        if (n === 1113) return "🍖";
-        if (n === 1114) return "⚡";
-        if (n === 1115) return "🔮";
-        if (n === 1116) return "⚔️";
+        if (n === 1115) return "⚔️";
+        if (n === 1116) return "🔮";
         if (n === 1117) return "✨";
         if (n === 1201) return "🦸";
         if (n === 1501) return "🧩";

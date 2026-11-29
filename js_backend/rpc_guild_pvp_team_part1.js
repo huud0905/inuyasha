@@ -285,7 +285,7 @@ export function _handle_friend_message(conn, player_id, method, args, ctx) {
     mp.saveFriendInbox(conn, player_id, inbox);
     save_feature_state(conn, player_id, "friend_sta", state);
     const avatar = _safe_grant(
-      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1114, Num: 5 * gain_count }] }], ctx,
+      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, Num: 5 * gain_count }] }], ctx,
     );
     return ok({
       ReceiveIds: target_ids,

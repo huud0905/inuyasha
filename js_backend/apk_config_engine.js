@@ -108,10 +108,7 @@ export function parse_resource_str(res_str) {
     const entry = { Num: num };
     let kind = null;
 
-    if (rtype === 1102) rtype = 1113;
-    else if (rtype === 1103) rtype = 1114;
-
-    if ([1101, 1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118].includes(rtype)) {
+    if (rtype >= 1101 && rtype <= 1199) {
       kind = "PlayerAttr";
       entry.ResourceTypeSub = rtype;
     } else if (rtype === 1201) {
@@ -1775,12 +1772,12 @@ export function resolve_goods_use_rewards(model_id, count) {
   if (model_id === 16030006) {
     rewards = merge_reward_dict(
       rewards,
-      parse_resource_str(`1113,0,${25 * count}`)
+      parse_resource_str(`1102,0,${25 * count}`)
     );
   } else if (model_id === 16030008) {
     rewards = merge_reward_dict(
       rewards,
-      parse_resource_str(`1114,0,${10 * count}`)
+      parse_resource_str(`1103,0,${10 * count}`)
     );
   }
   return rewards;
