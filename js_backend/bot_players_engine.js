@@ -741,8 +741,10 @@ export function _build_hero_fight_object(slot, model, slotId, teamSide) {
     defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
   }
   const isProtagonistModel = heroModelId >= 12010001 && heroModelId <= 12010010;
+  const rawModelName = String(model.name || "");
+  const cleanModelName = /^\d*(Nam|Nữ)Chính/i.test(rawModelName) ? "" : rawModelName;
   const enemyNpcName = teamSide === 1 && isProtagonistModel
-    ? String(slot.npc_name || model.name || "Đối Thủ")
+    ? String(slot.npc_name || cleanModelName || "Đối Thủ")
     : "";
   return {
     Id: String(slot.hero_id || slot.HeroId || slot.id || `fight-hero-${teamSide}-${slotId}`),
@@ -856,6 +858,12 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
     ownHeroes.push(_build_hero_fight_object(slot, models[modelId] || {}, slotId, 0));
   }
 
+  const lootTargetNameRow = conn
+    .execute("SELECT player_name FROM players WHERE player_id = ?", [targetId])
+    .fetchone();
+  const lootTargetDisplayName = String(
+    (lootTargetNameRow && (lootTargetNameRow.player_name ?? lootTargetNameRow[0])) || "Đối Thủ",
+  );
   const targetSlots = _read_target_slots(conn, targetId);
   let enemyHeroes = [];
   for (let idx = 0; idx < targetSlots.length; idx += 1) {
@@ -864,6 +872,7 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
     if (modelId <= 0) {
       continue;
     }
+    if (!slot.npc_name) slot.npc_name = lootTargetDisplayName;
     enemyHeroes.push(_build_hero_fight_object(slot, models[modelId] || {}, 6 + idx + 1, 1));
   }
 
@@ -1132,10 +1141,12 @@ export function perform_treasure_loot(
   let selectedDebris;
   if (shardIds.includes(reqDebrisId)) {
     selectedDebris = reqDebrisId;
+  } else if (reqDebrisId >= 15030000 && reqDebrisId < 15050000) {
+    selectedDebris = reqDebrisId;
   } else if (shardIds.length > 0) {
     selectedDebris = shardIds[0];
   } else {
-    selectedDebris = Math.trunc(Number(debrisId || 15040101));
+    selectedDebris = 15040101;
   }
 
   const goldGain = 5000 * runs;
@@ -1275,13 +1286,11 @@ export function perform_treasure_loot(
     bonusGoods["16050020"] = _grant_loot_bonus_goods(conn, playerId, 16050020, 20, ctx);
     const expTmid = Math.trunc(Number(treasureId) / 10000) === 1401 ? 14010803 : 14020803;
     bonusTreasures.push(_grant_loot_treasure(conn, playerId, expTmid));
-    const onekeyChoices = lootedIds
-      .map((sid) => ({ ResourceTypeSub: _debris_rts(sid), ModelId: sid, Num: 1 }))
-      .concat([
-        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 50 },
-        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 20 },
-        { ResourceTypeSub: Math.trunc(expTmid / 10000), ModelId: expTmid, Num: 1 },
-      ]);
+    const onekeyChoices = lootedIds.map((sid) => ({
+      ResourceTypeSub: _debris_rts(sid),
+      ModelId: sid,
+      Num: 1,
+    }));
     const lootInfo = {};
     for (let i = 0; i < lootedIds.length; i += 1) {
       lootInfo[String(i + 1)] = lootedIds[i];

@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r82",
+          version: "r83",
         });
       }
 
@@ -546,7 +546,7 @@ export class InuYashaGameDO {
           const dash = admin_engine.getAdminDashboard(conn, {
             chatOnline: this._chatClients.size,
             dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-            version: "r82",
+            version: "r83",
           });
           dash.chatHistory = (this._chatHistory.world || []).slice(-60);
           return jsonResponse({ ok: true, data: dash });
@@ -938,7 +938,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v25");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v26");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

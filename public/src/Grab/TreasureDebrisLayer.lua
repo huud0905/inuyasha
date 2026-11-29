@@ -97,8 +97,8 @@ function TreasureDebrisLayer:createFragmentNode(self, target, treasureDebris)
     --能否合成
     self.canCompose = true
 
-    for i, v in pairs(treasureModel.debrisModelIds) do
-
+    for i = 1, count do
+        local v = treasureModel.debrisModelIds[i]
         local tempData = {}
         tempData.TreasureDebrisModelId = v
         tempData.Num = 0
@@ -110,7 +110,7 @@ function TreasureDebrisLayer:createFragmentNode(self, target, treasureDebris)
                 break
             end
         end
-        table.insert(newTreasureDebris, tempData)
+        newTreasureDebris[i] = tempData
     end
 
     --    local newTreasureDebris = {}
@@ -134,7 +134,7 @@ function TreasureDebrisLayer:createFragmentNode(self, target, treasureDebris)
         local x = math.sin(math.rad(i * rad)) * r + originX
         local y = math.cos(math.rad(i * rad)) * r + originY
         --当前碎片modelID
-        local debrisID = treasureModel.debrisModelIds[i]
+        local debrisID = (newTreasureDebris[i] and newTreasureDebris[i].TreasureDebrisModelId) or treasureModel.debrisModelIds[i]
 
         --创建card
         local cardNode = require("Common.CardNode").new({
