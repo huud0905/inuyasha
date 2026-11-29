@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="InuYasha">
   <meta name="format-detection" content="telephone=no">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="manifest" href="manifest.json?v=20261129k">
+  <link rel="manifest" href="manifest.json?v=20261129r">
   <link rel="apple-touch-icon" sizes="180x180" href="public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="public/res/ui/icon.png">
   <script>
@@ -741,10 +741,9 @@
           if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
           return;
         }
-        // Show on mobile (iOS & Android) automatically, or on desktop when native install prompt is ready
-        var shouldShow = Boolean(deferredPrompt) || isMobile;
-        if (pill) pill.classList.toggle("show", shouldShow);
-        if (rotateInstallBtn) rotateInstallBtn.classList.toggle("show", shouldShow);
+        // Show install pill whenever running in browser tab (not yet installed as standalone PWA)
+        if (pill) pill.classList.add("show");
+        if (rotateInstallBtn) rotateInstallBtn.classList.add("show");
       };
 
       var svgShare =
@@ -795,14 +794,26 @@
             "</div>"
           );
         }
+        if (isAndroid) {
+          return (
+            '<div class="pwa-steps">' +
+            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Chạm nút <b>Menu</b> ' +
+            svgMenu +
+            " ở góc trên bên phải trình duyệt Chrome / Edge.</div></div>" +
+            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b> ' +
+            svgPlus +
+            " → bấm <b>Cài đặt</b>.</div></div>" +
+            "</div>"
+          );
+        }
         return (
           '<div class="pwa-steps">' +
-          '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Chạm nút <b>Menu</b> ' +
+          '<div class="pwa-step"><span class="pwa-step-num">1</span><div><b>Trên máy tính (Chrome / Edge):</b> Bấm biểu tượng cài đặt ở góc phải thanh địa chỉ hoặc <b>Menu</b> ' +
           svgMenu +
-          " ở góc trên bên phải trình duyệt.</div></div>" +
-          '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b> ' +
-          svgPlus +
-          " → bấm <b>Cài đặt</b>.</div></div>" +
+          " → <b>Cài đặt InuYasha</b> để tạo icon ngoài Desktop.</div></div>" +
+          '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>Trên điện thoại (iOS / Android):</b> Mở link game bằng <b>Safari</b> (iPhone) chọn <b>Chia sẻ</b> ' +
+          svgShare +
+          " → <b>Thêm vào MH chính</b>, hoặc <b>Chrome</b> (Android) bấm <b>Cài ngay</b> 1 chạm.</div></div>" +
           "</div>"
         );
       };
