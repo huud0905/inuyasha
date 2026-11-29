@@ -797,7 +797,7 @@
             '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>Cách 2 (Cài bằng hồ sơ iOS):</b> Nếu bấm tải hồ sơ bên dưới → chọn <b>Cho phép</b> → mở <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div></div>' +
             "</div>" +
             '<div style="margin-bottom:12px;">' +
-            '<a href="/inuyasha.mobileconfig" class="pwa-btn-primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;width:100%;justify-content:center;">Tải hồ sơ cài nhanh iOS (.mobileconfig)</a>' +
+            '<a href="' + (window.__INU_API_BASE__ || "") + '/inuyasha.mobileconfig" class="pwa-btn-primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;width:100%;justify-content:center;">Tải hồ sơ cài nhanh iOS (.mobileconfig)</a>' +
             "</div>"
           );
         }
@@ -863,7 +863,7 @@
             // Trigger native iOS Web Clip profile download immediately + show quick 2-step guide
             try {
               var a = document.createElement("a");
-              a.href = "/inuyasha.mobileconfig";
+              a.href = (window.__INU_API_BASE__ || "") + "/inuyasha.mobileconfig";
               a.style.display = "none";
               document.body.appendChild(a);
               a.click();
