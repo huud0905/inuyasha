@@ -3069,9 +3069,35 @@ function HomeScene:setTopBtnAttr()
         end
     end
     if btnInfo.muduleId == ModuleSub.eTimedRecruit then
-        local activityList = NetworkResData:getTimedActivityOpenInfo(true, true)
+        local activityList = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
         local activityInfo = activityList[ModuleSub.eTimedRecruit]
         if not activityInfo or not next(activityInfo) then
+            needVisible = false
+        end
+    elseif btnInfo.muduleId == ModuleSub.eTimedActivity then
+        local activityList = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
+        local hasAny = false
+        for k, v in pairs(activityList) do
+            local kn = tonumber(k) or 0
+            if kn >= 4401 and kn <= 4499 and type(v) == "table" and next(v) then
+                hasAny = true
+                break
+            end
+        end
+        if not hasAny then
+            needVisible = false
+        end
+    elseif btnInfo.muduleId == ModuleSub.eFestivalActivity then
+        local activityList = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
+        local hasAny = false
+        for k, v in pairs(activityList) do
+            local kn = tonumber(k) or 0
+            if kn >= 6301 and kn <= 6399 and type(v) == "table" and next(v) then
+                hasAny = true
+                break
+            end
+        end
+        if not hasAny then
             needVisible = false
         end
     end

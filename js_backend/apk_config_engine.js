@@ -120,7 +120,7 @@ export function parse_resource_str(res_str) {
     } else if (rtype >= 1401 && rtype <= 1402) {
       kind = "Treasure";
       Object.assign(entry, { TreasureModelId: mid, ModelId: mid });
-    } else if (rtype === 1501 || (rtype >= 1600 && rtype <= 1699)) {
+    } else if (rtype >= 1500 && rtype <= 1699) {
       kind = "Goods";
       Object.assign(entry, {
         ResourceTypeSub: rtype,
@@ -478,7 +478,13 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
     10
   ) || 0;
 
-  let cooled_tick = 0;
+  let cooled_tick = temp_unlimited_config.is_unlimited()
+    ? 0
+    : banner === 2
+      ? parseInt(state.CooledType2 || 0, 10)
+      : banner === 3
+        ? parseInt(state.CooledType3 || 0, 10)
+        : 0;
   const hero_ids = [];
   const reward_entry = {};
   const avatar = {};

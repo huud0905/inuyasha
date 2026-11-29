@@ -7232,9 +7232,19 @@ local function round22g_sample_interval(name, args, state, node, t)
       b = math.floor(math.max(0, math.min(255, state.start_c.b + (tb - state.start_c.b) * t))),
     })
   elseif name == "OrbitCamera" then
-    if state.start_sx == nil then state.start_sx = node._sx or 1 end
+    if state.start_sx == nil then
+      local base = tonumber(node._orbitBaseSx)
+      if not base or math.abs(base) < 0.01 then
+        base = tonumber(node._sx) or 1
+        if math.abs(base) < 0.01 then base = 1 end
+        node._orbitBaseSx = base
+      end
+      state.start_sx = base
+    end
     local angleZ = (tonumber(args[4]) or 0) + (tonumber(args[5]) or 0) * t
-    node:setScaleX(state.start_sx * math.cos(math.rad(angleZ)))
+    local c = math.cos(math.rad(angleZ))
+    if math.abs(c) < 0.001 then c = (c < 0) and -0.001 or 0.001 end
+    node:setScaleX(state.start_sx * c)
   elseif name == "Animate" then
     local anim = type(args[1]) == "table" and args[1] or {}
     local frames = type(anim.frames) == "table" and anim.frames or {}

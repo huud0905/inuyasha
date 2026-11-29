@@ -375,9 +375,12 @@ game.replaceRootScene(require("Login.StartGameScene").new(), "CCtransitionCrossF
 LoadingWait:ends()--add
 return
 else
-local hintStr = ServerMessage[response.Status]
+local customMsg = (response.Status == -1 and type(response.Msg) == "string" and response.Msg ~= "") and response.Msg
+    or (response.Status == -1 and type(response.Message) == "string" and response.Message ~= "" and response.Message)
+    or nil
+local hintStr = customMsg or ServerMessage[response.Status]
 if hintStr then
-    if response.Status == -1 or response.Status == -2 then
+    if not customMsg and (response.Status == -1 or response.Status == -2) then
         hintStr = string.format(TR("%s, 请尝试其他服务器或联系客服"),  hintStr)
     end
 else

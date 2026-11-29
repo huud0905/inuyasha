@@ -369,6 +369,10 @@ function MonthlySignLayer:requestSign(callback)
     LoadingWait:ends()
     if ret and ret.Status == 0 then
         Ctrl.showRewardList(ret.Value)
+        local running = display.getRunningScene()
+        if running and type(running.refreshPlayerAttrs) == "function" then
+            pcall(function() running:refreshPlayerAttrs() end)
+        end
         local _ = callback and callback()
     end
 end)

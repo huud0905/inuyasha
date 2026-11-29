@@ -52,11 +52,11 @@ export const MOCK_GUILD = {
 
 const RANK_OPPONENTS = [
   ["Kagome", 12011005, 40, 15840, "East Village"],
-  ["Sango", 12011004, 38, 14920, "Demon Slayers"],
+  ["Sango", 12011007, 38, 14920, "Demon Slayers"],
   ["Kikyo", 12011003, 41, 14210, "Sacred Shrine"],
-  ["Miroku", 12011002, 36, 13675, "East Village"],
+  ["Miroku", 12011006, 36, 13675, "East Village"],
   ["Shippo", 12011009, 35, 12860, ""],
-  ["Inuyasha", 12010001, 34, 11750, ""],
+  ["Inuyasha", 12011004, 34, 11750, ""],
 ];
 
 const CURRENCY_AVATAR_KEYS = {

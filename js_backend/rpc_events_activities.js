@@ -178,40 +178,60 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   const item = _item(args);
   const [now, end_time] = _event_time();
 
-  // Monthly cards.
+  // Monthly cards (RechargeScene -> CardInfo.GetInfo / Activity / DrawBuyReward / DrawDailyReward).
   if (key.startsWith("cardinfo.")) {
     const feature = "event_card";
+    const today = Math.floor(now / 86400);
     let state = _state(conn, player_id, feature, {
-      BuyClaimed: false, DailyDay: -1, LastActivity: 0,
+      Cards: {
+        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+      },
     });
-    if (key === "cardinfo.getinfo") {
-      return ok({
-        Val: {
-          BuyClaimed: Boolean(state.BuyClaimed),
-          DailyClaimed: state.DailyDay === Math.floor(now / 86400),
-          EndTime: end_time,
-        },
-        "1": { Id: 1, Type: 1, Price: 300, DayReward: 30 },
-        "2": { Id: 2, Type: 2, Price: 30, DayReward: 30 },
-      });
+    if (!state.Cards || typeof state.Cards !== "object") {
+      state.Cards = {
+        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+      };
     }
+    const buildCardList = () =>
+      [1, 2].map((cid) => {
+        const c = state.Cards[String(cid)] || { CardId: cid, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 };
+        const exp = _int(c.ExpireTime, 0);
+        const active = exp > now;
+        return {
+          CardId: cid,
+          ExpireTime: exp,
+          CanDrawBuyReward: active && !Boolean(c.BuyClaimed),
+          CanDrawTodayReward: active && _int(c.DailyDay, -1) !== today,
+        };
+      });
+
+    if (key === "cardinfo.getinfo") {
+      return ok(buildCardList());
+    }
+    const cardId = _int(item.CardId ?? item.monthCardId ?? _arg(args, 0, 1), 1);
+    const cardKey = String(cardId === 2 ? 2 : 1);
+    const card = (state.Cards[cardKey] ??= { CardId: Number(cardKey), ExpireTime: 0, BuyClaimed: false, DailyDay: -1 });
+
     if (key === "cardinfo.activity") {
-      state.LastActivity = now;
+      card.ExpireTime = Math.max(_int(card.ExpireTime, 0), now) + 30 * 86400;
+      card.BuyClaimed = false;
       _save(conn, player_id, feature, state);
-      return ok({ Activity: { EndTime: end_time } });
+      return ok(buildCardList());
     }
     if (key === "cardinfo.drawbuyreward") {
-      if (state.BuyClaimed) {
-        return err(_UNAVAILABLE);
+      if (_int(card.ExpireTime, 0) <= now || card.BuyClaimed) {
+        return err("Chưa kích hoạt hoặc đã nhận thưởng thẻ tháng");
       }
-      state.BuyClaimed = true;
-      return _claim_res(feature, state, _defaults());
+      card.BuyClaimed = true;
+      return _claim_res(feature, state, [_reward_entry(1111, cardId === 2 ? 600 : 300)], { CardInfo: buildCardList() });
     }
-    if (state.DailyDay === Math.floor(now / 86400)) {
-      return err(_UNAVAILABLE);
+    if (_int(card.ExpireTime, 0) <= now || _int(card.DailyDay, -1) === today) {
+      return err("Chưa kích hoạt hoặc hôm nay đã nhận thưởng thẻ tháng");
     }
-    state.DailyDay = Math.floor(now / 86400);
-    return _claim_res(feature, state, [_reward_entry(1111, 30)]);
+    card.DailyDay = today;
+    return _claim_res(feature, state, [_reward_entry(1111, cardId === 2 ? 120 : 100)], { CardInfo: buildCardList() });
   }
 
   // Day-day fund investment.
@@ -525,18 +545,41 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.ClaimedMap = {};
     }
     const pLv = _player_level(conn, player_id);
+    const chRow = conn.execute(
+      "SELECT COALESCE(MAX(chapter_id), 10) FROM player_chapters WHERE player_id = ? AND chapter_id >= 11 AND chapter_id < 100 AND star_count > 0",
+      [player_id]
+    ).fetchone();
+    const maxClearedCh = Math.max(0, _int(chRow?.[0], 10) - 10);
+    const recRow = conn.execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'hero_recruit'",
+      [player_id]
+    ).fetchone();
+    let totalRecruitPulls = 0;
+    if (recRow?.[0]) {
+      try { totalRecruitPulls = _int(JSON.parse(recRow[0]).TotalPulls, 0); } catch { /* ignore */ }
+    }
+    const computeProgress = (tid, taskObj) => {
+      let reachedNum = _int(taskObj?.Num, 0);
+      if (tid === 1) reachedNum = Math.max(reachedNum, maxClearedCh);
+      else if (tid === 2) reachedNum = Math.max(reachedNum, pLv);
+      else if (tid === 3) reachedNum = Math.max(reachedNum, 1);
+      else if (tid === 4) reachedNum = Math.max(reachedNum, totalRecruitPulls);
+      const conds = apk_full_parity_engine.get_success_target_conditions(tid);
+      let maxSeq = 0;
+      for (const c of conds) {
+        if (reachedNum >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
+      }
+      return { reachedNum, maxSeq };
+    };
+
     if (key.endsWith(".getinfo")) {
       const targetList = tasks.map((t, idx) => {
         const tid = _int(t.TargetId ?? t.Id, idx + 1);
         const claimedSeqs = Array.isArray(state.ClaimedMap[String(tid)])
           ? state.ClaimedMap[String(tid)].map((n) => _int(n, 0)).filter((n) => n > 0)
           : [];
-        let reachedNum = _int(t.Num, 0);
-        if (tid === 2) reachedNum = Math.max(reachedNum, pLv);
-        else if (tid === 3) reachedNum = Math.max(reachedNum, 1);
-        else if (tid === 1) reachedNum = Math.max(reachedNum, 1);
-        const baseSeq = _int(t.Sequence, reachedNum > 0 ? 1 : 0);
-        const seq = Math.max(baseSeq, claimedSeqs.length > 0 ? Math.max(...claimedSeqs) : 0);
+        const { reachedNum, maxSeq } = computeProgress(tid, t);
+        const seq = Math.max(maxSeq, claimedSeqs.length > 0 ? Math.max(...claimedSeqs) : 0);
         return {
           ...t,
           TargetId: tid,
@@ -593,9 +636,13 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (claimedList.includes(seq_id)) {
       return err(_UNAVAILABLE);
     }
+    const task = tasks.find((row) => _int(row.TargetId ?? row.Id) === target_id) ?? null;
+    const { maxSeq } = computeProgress(target_id, task);
+    if (seq_id > maxSeq) {
+      return err("Chưa đạt điều kiện nhận thưởng!");
+    }
     claimedList.push(seq_id);
     state.ClaimedMap[String(target_id)] = claimedList;
-    const task = tasks.find((row) => _int(row.TargetId ?? row.Id) === target_id) ?? null;
     if (task) task.Status = 2;
     const resources = (
       apk_full_parity_engine.resolve_success_target_reward(target_id, seq_id) ??

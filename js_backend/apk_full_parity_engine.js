@@ -951,6 +951,21 @@ function _target_reward_rows() {
     return flattened;
 }
 
+export function get_success_target_conditions(target_id) {
+    target_id = _int(target_id);
+    const out = [];
+    for (const [key, row] of _target_reward_rows()) {
+        const row_target = _int(_field(row, "targetID", "targetId", "ID", key), -1);
+        if (row_target !== target_id) continue;
+        const seq = _int(_field(row, "sequence", "Sequence", "num", 1), 1);
+        const cond1 = _int(_field(row, "completeCondition1", "CompleteCondition1", "needNum", 1), 1);
+        const cond2 = _int(_field(row, "completeCondition2", "CompleteCondition2", 0), 0);
+        out.push({ sequence: seq, cond1, cond2 });
+    }
+    out.sort((a, b) => a.sequence - b.sequence);
+    return out;
+}
+
 export function resolve_success_target_reward(target_id, sequence = 1) {
     target_id = _int(target_id);
     sequence = _int(sequence, 1);

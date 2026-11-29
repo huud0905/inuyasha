@@ -740,6 +740,10 @@ export function _build_hero_fight_object(slot, model, slotId, teamSide) {
   if (defense <= 0) {
     defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
   }
+  const isProtagonistModel = heroModelId >= 12010001 && heroModelId <= 12010010;
+  const enemyNpcName = teamSide === 1 && isProtagonistModel
+    ? String(slot.npc_name || model.name || "Đối Thủ")
+    : "";
   return {
     Id: String(slot.hero_id || slot.HeroId || slot.id || `fight-hero-${teamSide}-${slotId}`),
     HIT: 10000,
@@ -765,7 +769,7 @@ export function _build_hero_fight_object(slot, model, slotId, teamSide) {
     RCDAMADDR: 0,
     RCDAMCUTR: 0,
     HeroModelId: heroModelId,
-    NpcName: "",
+    NpcName: enemyNpcName,
     NAId: _model_value(model, "NAID", "NAId", { default: 1001129 }),
     RAId: _model_value(model, "RAID", "RAId", { default: 1002129 }),
     LargePic: String(model.largePic || model.LargePic || "hero_beikongzhidecunminnan"),
@@ -880,10 +884,14 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
       }
     }
     if (enemyHeroes.length === 0) {
-      const sortedIds = Object.keys(models)
-        .map((k) => Number(k))
-        .sort((a, b) => a - b)
-        .slice(0, 4);
+      const preferredNonMain = [12011005, 12011007, 12011006, 12011009].filter((id) => Boolean(models[id]));
+      const sortedIds = preferredNonMain.length >= 3
+        ? preferredNonMain
+        : Object.keys(models)
+            .map((k) => Number(k))
+            .filter((k) => k > 12010010)
+            .sort((a, b) => a - b)
+            .slice(0, 4);
       enemyHeroes = sortedIds.map((hid, idx) =>
         _build_hero_fight_object(
           {

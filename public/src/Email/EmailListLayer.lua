@@ -452,7 +452,7 @@ self.mEmailHelper:showEmailDetails(emailData)
 end)
 
 if tag == EmailTag.eSystem then
-    newOptionButton(TR("删除"), function()
+    newOptionButton("Xóa", function()
     self:requestDeleteSystemEmail({emailData.Id},function (  )
     for i,v in ipairs(self.mEmailData[tag].data) do
         if v.Id == emailData.Id then

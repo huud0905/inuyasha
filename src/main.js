@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129c';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129c';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129f';
 import './cocos_shim/CocosCoreShim.js?v=20261128b';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
@@ -791,25 +791,62 @@ function resolveTextBoxAnchorAndOffset(node) {
 
 const activeEditBoxInputs = new Map();
 
-function collectEditBoxNodes(node, editBoxes = []) {
+function collectEditBoxNodes(node, editBoxes = [], path = []) {
   if (!node || typeof node !== 'object' || node.visible === false ||
       node.subtreeOmitted === true) return editBoxes;
+  const nextPath = path.concat([node]);
   if (node.isEditBox === true && node.nodeId) {
-    editBoxes.push(node);
+    editBoxes.push({ node, path: nextPath });
   }
   if (Array.isArray(node.children)) {
     for (const child of node.children) {
-      collectEditBoxNodes(child, editBoxes);
+      collectEditBoxNodes(child, editBoxes, nextPath);
     }
   }
   return editBoxes;
+}
+
+function filterTopmostEditBoxes(entries) {
+  if (entries.length <= 1) return entries.map((e) => e.node);
+  // If multiple EditBox-bearing modals are open as sibling subtrees (e.g. RegisterLayer over AccoutLoginLayer),
+  // hide underlying modal EditBoxes so they never render above the topmost modal.
+  let top = entries[entries.length - 1];
+  return entries
+    .filter((entry) => {
+      if (entry === top) return true;
+      // Find lowest common ancestor with topmost EditBox
+      const minLen = Math.min(entry.path.length, top.path.length);
+      let lcaIdx = 0;
+      while (lcaIdx < minLen && entry.path[lcaIdx] === top.path[lcaIdx]) lcaIdx++;
+      const parentA = entry.path[lcaIdx];
+      const parentB = top.path[lcaIdx];
+      // If both diverge directly at the EditBox nodes themselves (same modal), keep both!
+      if (parentA === entry.node && parentB === top.node) return true;
+      // If they diverge at sibling container layers where parentB has a higher child/z order (modal on top of modal),
+      // hide the lower modal's EditBox!
+      const lca = entry.path[lcaIdx - 1];
+      if (lca && Array.isArray(lca.children) && parentA && parentB) {
+        const idxA = lca.children.indexOf(parentA);
+        const idxB = lca.children.indexOf(parentB);
+        const zA = Number(parentA.zOrder || 0);
+        const zB = Number(parentB.zOrder || 0);
+        const bAboveA = zB > zA || (zB === zA && idxB > idxA);
+        if (bAboveA && Array.isArray(parentB.children) && parentB.children.length > 0 &&
+            Array.isArray(parentA.children) && parentA.children.length > 0) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .map((e) => e.node);
 }
 
 function syncEditBoxOverlay(sceneGraph, vmHost) {
   const overlay = getOrCreateEditBoxOverlayContainer();
   if (!overlay) return;
 
-  const currentEditBoxes = collectEditBoxNodes(sceneGraph);
+  const rawEntries = collectEditBoxNodes(sceneGraph);
+  const currentEditBoxes = filterTopmostEditBoxes(rawEntries);
   if (currentEditBoxes.length === 0 && activeEditBoxInputs.size === 0) return;
   if (currentEditBoxes.length > 0) calculateWorldPos(sceneGraph);
   const currentIds = new Set(currentEditBoxes.map((n) => n.nodeId));
@@ -2713,7 +2750,7 @@ async function start() {
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261128y');
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261129f');
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -2750,7 +2787,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129d');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129f');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

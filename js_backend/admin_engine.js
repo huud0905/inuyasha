@@ -381,11 +381,38 @@ export function getAdminModules(conn) {
 }
 
 export function getEffectiveModulesInfo(conn) {
-  return getAdminModules(conn).map((m) => ({
+  const active = getActiveTimedActivityOpenInfo(conn);
+  const activeKeys = active && typeof active === "object"
+    ? Object.keys(active).filter((k) => Array.isArray(active[k]) && active[k].length > 0)
+    : [];
+  const hasTimed44xx = activeKeys.some((k) => {
+    const n = mp.safeInt(k, 0);
+    return n >= 4401 && n <= 4499;
+  });
+  const hasFest63xx = activeKeys.some((k) => {
+    const n = mp.safeInt(k, 0);
+    return n >= 6301 && n <= 6399;
+  });
+
+  const list = getAdminModules(conn).map((m) => ({
     SubModuleId: m.SubModuleId,
     OrderNum: m.OrderNum,
     IfOpen: m.IfOpen,
   }));
+
+  const setModuleOpen = (subId, openVal) => {
+    const existing = list.find((m) => mp.safeInt(m.SubModuleId, 0) === subId);
+    if (existing) {
+      existing.IfOpen = openVal ? 1 : 0;
+    } else {
+      list.push({ SubModuleId: subId, OrderNum: list.length + 1, IfOpen: openVal ? 1 : 0 });
+    }
+  };
+  // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx events are enabled in Admin
+  setModuleOpen(4400, hasTimed44xx);
+  setModuleOpen(6300, hasFest63xx);
+
+  return list;
 }
 
 export function saveAdminModules(conn, modules) {
