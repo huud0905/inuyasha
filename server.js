@@ -23,6 +23,7 @@ import {
   handleServerlistRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
+import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -427,6 +428,11 @@ async function main() {
             db: turso ? "sqlite+turso-sync" : "sqlite",
             version: "r28",
           });
+        }
+
+        if (pathLower === "/api/live-sync") {
+          const payload = admin_engine.getLiveSyncPayload(db.getConnection(), "poll");
+          return sendJson(res, { ok: true, ...payload });
         }
 
         if (

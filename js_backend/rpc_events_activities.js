@@ -1020,9 +1020,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return _claim_res(feature, state, [_reward_entry(1112, amount)]);
   }
 
-  // Timed recruit (KM Tướng) — dynamically reads active ActivityEnumId (81..86) from adnim.html.
+  // Timed recruit (KM Tướng) — supports multiple concurrent ActivityEnumId (81..86) from adnim.html.
   if (key.startsWith("timedrecruitinfo.")) {
-    const activeEnumId = admin_engine.getActiveTimedRecruitEnumId(conn);
+    const requestedEnumId = _int(
+      item.ActivityEnumId ??
+        (key === "timedrecruitinfo.gettimedrecruitinfo" ? _arg(args, 0, 0) : _arg(args, 1, 0)),
+      0
+    );
+    const activeEnumId = admin_engine.getActiveTimedRecruitEnumId(conn, requestedEnumId);
     const feature = activeEnumId === 81 ? "timed_recruit" : `timed_recruit_${activeEnumId}`;
     let state = _state(conn, player_id, feature, {
       Credit: 0, Interval: 9, CooledTime: 0,
@@ -1052,7 +1057,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     function build_recruit_info() {
       const [b_num, b_r] = _bless_values();
-      const recruitEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [9300] }, now + 86400 * 30);
+      const recruitEnd = admin_engine.getActiveEventEndTime(
+        conn,
+        { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
+        now + 86400 * 30
+      );
       return {
         ActivityEnumId: activeEnumId,
         MyRank: 1,

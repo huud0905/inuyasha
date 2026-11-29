@@ -467,6 +467,22 @@ export class InuYashaGameDO {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  _broadcastLiveUpdate(conn, reason = "sync") {
+    admin_engine.bumpLiveSyncVersion();
+    const payload = admin_engine.getLiveSyncPayload(conn, reason);
+    const envelope = JSON.stringify({ Code: 0, CommandType: 99, Data: payload });
+    let sent = 0;
+    for (const [ws] of this._chatClients.entries()) {
+      try {
+        ws.send(envelope);
+        sent++;
+      } catch {
+        // ignore closed sockets
+      }
+    }
+    return sent;
+  }
+
   async fetch(request) {
     try {
       setRuntimeEnv(this.env);
@@ -519,6 +535,11 @@ export class InuYashaGameDO {
         });
       }
 
+      if (pathLower === "/api/live-sync" && request.method === "GET") {
+        const payload = admin_engine.getLiveSyncPayload(conn, "poll");
+        return jsonResponse({ ok: true, ...payload });
+      }
+
       if (pathLower.startsWith("/api/admin/")) {
         const expectedSecret = String(this.env?.ADMIN_SECRET || "").trim();
         if (!expectedSecret) {
@@ -554,28 +575,33 @@ export class InuYashaGameDO {
         if (sub === "system" && request.method === "POST") {
           const saved = admin_engine.saveSystemConfig(conn, body);
           await flushWrites();
-          return jsonResponse({ ok: true, systemConfig: saved });
+          const pushed = this._broadcastLiveUpdate(conn, "system");
+          return jsonResponse({ ok: true, systemConfig: saved, pushedOnline: pushed });
         }
         if (sub === "events" && request.method === "POST") {
           const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
           const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
           await flushWrites();
-          return jsonResponse({ ok: true, events: saved, activeTimedActivityOpenInfo: active });
+          const pushed = this._broadcastLiveUpdate(conn, "events");
+          return jsonResponse({ ok: true, events: saved, activeTimedActivityOpenInfo: active, pushedOnline: pushed });
         }
         if (sub === "modules" && request.method === "POST") {
           const saved = admin_engine.saveAdminModules(conn, body.modules ?? []);
           await flushWrites();
-          return jsonResponse({ ok: true, modules: saved });
+          const pushed = this._broadcastLiveUpdate(conn, "modules");
+          return jsonResponse({ ok: true, modules: saved, pushedOnline: pushed });
         }
         if (sub === "notices" && request.method === "POST") {
           const saved = admin_engine.saveAdminNotices(conn, body.notices ?? body.list ?? []);
           await flushWrites();
-          return jsonResponse({ ok: true, notices: saved });
+          const pushed = this._broadcastLiveUpdate(conn, "notices");
+          return jsonResponse({ ok: true, notices: saved, pushedOnline: pushed });
         }
         if (sub === "reward/send" && request.method === "POST") {
           const res = admin_engine.sendRewardMail(conn, body);
           await flushWrites();
-          return jsonResponse({ ok: true, result: res, campaigns: admin_engine.getGlobalRewardCampaigns(conn) });
+          const pushed = this._broadcastLiveUpdate(conn, "reward");
+          return jsonResponse({ ok: true, result: res, campaigns: admin_engine.getGlobalRewardCampaigns(conn), pushedOnline: pushed });
         }
         if (sub === "reward/delete" && request.method === "POST") {
           const campaigns = admin_engine.deleteGlobalRewardCampaign(conn, body.id);
@@ -585,7 +611,8 @@ export class InuYashaGameDO {
         if (sub === "email/send" && request.method === "POST") {
           const res = admin_engine.sendSystemEmail(conn, body);
           await flushWrites();
-          return jsonResponse({ ok: true, result: res });
+          const pushed = this._broadcastLiveUpdate(conn, "email");
+          return jsonResponse({ ok: true, result: res, pushedOnline: pushed });
         }
         if (sub === "giftcodes" && request.method === "GET") {
           return jsonResponse({ ok: true, giftcodes: admin_engine.getGiftCodes(conn) });
@@ -920,6 +947,7 @@ export default {
     const pathLower = url.pathname.toLowerCase();
     const isApi =
       pathLower === "/api/health" ||
+      pathLower === "/api/live-sync" ||
       pathLower.startsWith("/api/admin/") ||
       pathLower === "/api/chat" ||
       pathLower === "/chat" ||

@@ -125,6 +125,21 @@ export const EVENT_PRESETS = [
 // In-memory fast cache synchronized per-process/DO when config is loaded or updated
 let _liveSysConfig = { ...DEFAULT_SYSTEM_CONFIG };
 let _liveTimedActivities = null;
+let _liveModulesInfo = null;
+let _liveSyncVersion = Math.floor(Date.now() / 1000);
+
+export function bumpLiveSyncVersion() {
+  _liveSyncVersion = Math.max(_liveSyncVersion + 1, Math.floor(Date.now() / 1000));
+  return _liveSyncVersion;
+}
+
+export function getLiveSyncVersion() {
+  return _liveSyncVersion;
+}
+
+export function getCachedModulesInfo() {
+  return _liveModulesInfo;
+}
 
 function defaultEventsList() {
   return [
@@ -298,22 +313,44 @@ export function getCachedTimedActivityOpenInfo() {
   return getActiveTimedActivityOpenInfo(null);
 }
 
-export function getActiveTimedRecruitEnumId(conn) {
+export function getActiveTimedRecruitEnumId(conn, preferredEnumId = 0) {
   const active = getActiveTimedActivityOpenInfo(conn);
   const list = active && Array.isArray(active["9300"]) ? active["9300"] : [];
+  const pref = mp.safeInt(preferredEnumId, 0);
+  if (pref >= 81 && pref <= 86) {
+    if (list.length === 0) return pref;
+    const matched = list.find(
+      (it) => mp.safeInt(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === pref
+    );
+    if (matched) return pref;
+  }
   if (list.length > 0) {
     const eid = mp.safeInt(list[0]?.ExtraInfo?.ActivityEnumId ?? list[0]?.ActivityId, 81);
     if (eid >= 81 && eid <= 86) return eid;
   }
-  return 81;
+  return pref >= 81 && pref <= 86 ? pref : 81;
 }
 
 export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
   const now = nowTs();
   const fallback = fallbackTs ?? (now + 30 * 86400);
   const reqActId = mp.safeInt(opts?.activityId, 0);
+  const reqEnumId = mp.safeInt(opts?.activityEnumId, 0);
   const moduleSubs = Array.isArray(opts?.moduleSubs) ? opts.moduleSubs.map((m) => String(m)) : [];
   const active = getActiveTimedActivityOpenInfo(conn, now);
+
+  if (reqEnumId > 0 && active && typeof active === "object") {
+    for (const [mKey, arr] of Object.entries(active)) {
+      if (moduleSubs.length > 0 && !moduleSubs.includes(String(mKey))) continue;
+      if (!Array.isArray(arr)) continue;
+      for (const item of arr) {
+        const eid = mp.safeInt(item?.ExtraInfo?.ActivityEnumId ?? item?.ActivityId, 0);
+        if (eid === reqEnumId && mp.safeInt(item?.EndDate, 0) > 0) {
+          return mp.safeInt(item.EndDate, fallback);
+        }
+      }
+    }
+  }
 
   if (reqActId > 0 && active && typeof active === "object") {
     for (const [mKey, arr] of Object.entries(active)) {
@@ -393,6 +430,11 @@ export function getEffectiveModulesInfo(conn) {
     const n = mp.safeInt(k, 0);
     return n >= 6301 && n <= 6399;
   });
+  const hasHoliday64xx = activeKeys.some((k) => {
+    const n = mp.safeInt(k, 0);
+    return n >= 6401 && n <= 6499;
+  });
+  const hasRecruit9300 = activeKeys.includes("9300");
 
   const list = getAdminModules(conn).map((m) => ({
     SubModuleId: m.SubModuleId,
@@ -408,11 +450,28 @@ export function getEffectiveModulesInfo(conn) {
       list.push({ SubModuleId: subId, OrderNum: list.length + 1, IfOpen: openVal ? 1 : 0 });
     }
   };
-  // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx events are enabled in Admin
+  // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx / 64xx events are enabled in Admin
   setModuleOpen(4400, hasTimed44xx);
   setModuleOpen(6300, hasFest63xx);
+  setModuleOpen(6400, hasHoliday64xx);
+  setModuleOpen(9300, hasRecruit9300);
 
+  _liveModulesInfo = list;
   return list;
+}
+
+export function getLiveSyncPayload(conn, reason = "sync") {
+  const TimedActivityOpenInfo = getActiveTimedActivityOpenInfo(conn);
+  const ModulesInfo = getEffectiveModulesInfo(conn);
+  const SystemConfig = getSystemConfig(conn);
+  return {
+    Version: _liveSyncVersion,
+    Reason: reason,
+    TimeTick: nowTs(),
+    TimedActivityOpenInfo,
+    ModulesInfo,
+    SystemConfig,
+  };
 }
 
 export function saveAdminModules(conn, modules) {

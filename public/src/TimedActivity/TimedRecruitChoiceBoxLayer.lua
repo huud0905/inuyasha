@@ -30,6 +30,7 @@ function TimedRecruitChoiceBoxLayer:ctor(params)
     self.data = params.data
     self.recruit = params.recruit
     self.mCallBack = params.callBack
+    self.mActivityEnumId = params.activityEnumId or (params.data and params.data.ActivityEnumId) or 81
 
     local texiao = ui.newEffect({
     parent        = self,
@@ -363,7 +364,8 @@ end
 --- 请求领取抽到的神将选择包
 function TimedRecruitChoiceBoxLayer:requestDrawGoldHero(heroID)
     LoadingWait:begin(self)
-    HttpRequest("TimedRecruitInfo", "DrawGoldHero", {heroID}, function(result)
+    local actId = self.mActivityEnumId or (self.data and self.data.ActivityEnumId) or 81
+    HttpRequest("TimedRecruitInfo", "DrawGoldHero", {heroID, actId}, function(result)
     LoadingWait:ends()
     if result and result.Status == 0 then
         self:handleDrawGoldHero(true, result.Value, self.mCallBack)

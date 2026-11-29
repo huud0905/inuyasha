@@ -1669,6 +1669,62 @@ export function installHostExtensions(vm) {
   // Real-time WebSocket bridge for ChatMng.lua (SocketManager / SocketListener)
   const chatSockets = new Map();
   let nextChatSockId = 1;
+  let lastLiveSyncSig = '';
+
+  function resolveLiveSyncUrl() {
+    const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
+    if (apiBase) {
+      try {
+        const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');
+        return `${u.protocol}//${u.host}/api/live-sync`;
+      } catch {}
+    }
+    if (globalThis.location?.origin) return `${globalThis.location.origin}/api/live-sync`;
+    return '/api/live-sync';
+  }
+
+  function dispatchLiveSync(data, fromPush = false) {
+    if (!data || typeof data !== 'object') return;
+    let sig = '';
+    try {
+      sig = JSON.stringify({
+        t: data.TimedActivityOpenInfo || null,
+        m: data.ModulesInfo || null,
+        s: data.SystemConfig || null,
+      });
+    } catch {
+      sig = String(Date.now());
+    }
+    const forceReason = fromPush && (data.Reason === 'reward' || data.Reason === 'email' || data.Reason === 'notices');
+    if (!forceReason && sig === lastLiveSyncSig) return;
+    const isInitialBaseline = lastLiveSyncSig === '' && !fromPush;
+    lastLiveSyncSig = sig;
+    if (isInitialBaseline) return;
+    try {
+      pushGlobalCall('__host_on_live_sync', [JSON.stringify(data)], 0);
+    } catch (err) {
+      console.warn('[LuaHostExtensions] live sync callback failed:', err);
+    }
+  }
+
+  if (typeof globalThis.setInterval === 'function' && typeof globalThis.fetch === 'function') {
+    if (globalThis.__inuLiveSyncTimer) {
+      try { clearInterval(globalThis.__inuLiveSyncTimer); } catch {}
+    }
+    const pollLiveSync = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch(resolveLiveSyncUrl(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.ok) dispatchLiveSync(json, false);
+      } catch {
+        // ignore transient network errors
+      }
+    };
+    setTimeout(pollLiveSync, 5000);
+    globalThis.__inuLiveSyncTimer = setInterval(pollLiveSync, 20000);
+  }
 
   function resolveChatWsUrl(host, port) {
     const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
@@ -1713,6 +1769,10 @@ export function installHostExtensions(vm) {
         if (!text) return;
         try {
           const pkt = JSON.parse(text);
+          if (pkt && pkt.CommandType === 99 && pkt.Data && typeof pkt.Data === 'object') {
+            dispatchLiveSync(pkt.Data, true);
+            return;
+          }
           if (pkt && pkt.CommandType === 3 && pkt.Data && typeof pkt.Data === 'object') {
             const d = pkt.Data;
             const key = String(
@@ -9432,6 +9492,49 @@ function serialize(node, depth, parallaxParentPos, omitted)
     end
   end
   return result
+end
+
+function __host_on_live_sync(jsonStr)
+  if type(jsonStr) ~= "string" or jsonStr == "" then return end
+  local okDec, data = pcall(function()
+    local dec = (cjson and cjson.decode) or (json and json.decode)
+    if dec then return dec(jsonStr) end
+    return nil
+  end)
+  if not okDec or type(data) ~= "table" then return end
+  if NetworkResData then
+    if type(data.TimedActivityOpenInfo) == "table" and NetworkResData.updateTimedActivityOpenInfo then
+      pcall(function() NetworkResData:updateTimedActivityOpenInfo(data.TimedActivityOpenInfo) end)
+    end
+    if type(data.ModulesInfo) == "table" and NetworkResData.updateModuleInfo then
+      pcall(function() NetworkResData:updateModuleInfo(data.ModulesInfo) end)
+    end
+    if (data.Reason == "reward" or data.Reason == "email") and NetworkResData.updateRedDotInfo then
+      pcall(function()
+        if data.Reason == "reward" and ModuleSub and ModuleSub.eRewardCenter then
+          NetworkResData:updateRedDotInfo({ [tostring(ModuleSub.eRewardCenter)] = 1 })
+        elseif data.Reason == "email" and ModuleSub and ModuleSub.eEmail then
+          NetworkResData:updateRedDotInfo({ [tostring(ModuleSub.eEmail)] = 1 })
+        end
+      end)
+    end
+  end
+  if Notification and Notification.postNotification then
+    pcall(function() Notification:postNotification("EVENT_LIVE_ADMIN_SYNC", data) end)
+  end
+  if data.Reason and data.Reason ~= "poll" and ui and ui.showFlashView then
+    pcall(function()
+      if data.Reason == "events" then
+        ui.showFlashView("Sự kiện mới vừa được cập nhật!")
+      elseif data.Reason == "modules" then
+        ui.showFlashView("Tính năng hệ thống vừa được cập nhật!")
+      elseif data.Reason == "reward" then
+        ui.showFlashView("Bạn vừa nhận được thư phần thưởng mới!")
+      elseif data.Reason == "email" then
+        ui.showFlashView("Bạn có thư hệ thống mới!")
+      end
+    end)
+  end
 end
 
 function __host_get_scene_graph_json()

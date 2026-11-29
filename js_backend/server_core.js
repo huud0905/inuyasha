@@ -60,6 +60,12 @@ export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thàn
   if (!av.TimedActivityOpenInfo) {
     av.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
   }
+  if (!av.ModulesInfo) {
+    const cachedMods = admin_engine.getCachedModulesInfo();
+    if (Array.isArray(cachedMods) && cachedMods.length > 0) {
+      av.ModulesInfo = cachedMods;
+    }
+  }
   return {
     Status: status,
     Msg: msg,
@@ -365,9 +371,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       saveGuideInfo(conn, player_id, guide_info);
     }
 
-    // Refresh live admin config & active timed events per RPC from DB RAM
+    // Refresh live admin config, active timed events & modules per RPC from DB RAM
     const liveSysCfg = admin_engine.getSystemConfig(conn);
     admin_engine.getActiveTimedActivityOpenInfo(conn);
+    admin_engine.getEffectiveModulesInfo(conn);
     if (liveSysCfg.maintenanceMode) {
       return {
         statusCode: 200,

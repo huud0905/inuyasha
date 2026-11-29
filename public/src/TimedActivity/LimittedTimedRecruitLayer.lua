@@ -25,6 +25,8 @@ end)
 local timeTextColor = cc.c3b(90, 230, 230)
 
 function LimittedTimedRecruitLayer:ctor(params)
+    self.mSelectedEnumId = params and params.activityEnumId or nil
+    self.mSelectedActivityItem = params and params.activityItem or nil
     self.handler = {}
     self.model = {
     list         = nil,
@@ -57,13 +59,37 @@ function LimittedTimedRecruitLayer:loadActivityData( ... )
     self.activityId = ModuleSub.eTimedRecruit
 
     local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true)
-    local _,v = next(activityInfo[ModuleSub.eTimedRecruit] or {})
+    local recruitList = activityInfo and activityInfo[ModuleSub.eTimedRecruit] or {}
+    local v = self.mSelectedActivityItem
+    if not v and self.mSelectedEnumId then
+        for _, item in pairs(recruitList) do
+            local eid = (item.ExtraInfo and tonumber(item.ExtraInfo.ActivityEnumId)) or tonumber(item.ActivityId)
+            if eid == tonumber(self.mSelectedEnumId) then
+                v = item
+                break
+            end
+        end
+    end
+    if not v then
+        local _, firstV = next(recruitList)
+        v = firstV
+    end
+    v = v or {
+        ActivityId = self.mSelectedEnumId or 81,
+        Name = TR("限时神将"),
+        ExtraInfo = { ActivityEnumId = self.mSelectedEnumId or 81 },
+        EndDate = 0,
+        Xssx = 1,
+    }
+    local resolvedEnumId = (v.ExtraInfo and tonumber(v.ExtraInfo.ActivityEnumId)) or tonumber(self.mSelectedEnumId) or tonumber(v.ActivityId) or 81
+    self.activityEnumId = resolvedEnumId
+    self.ActivityEnumId = resolvedEnumId
 
     self.mActivityInfo = {
     id              = ModuleSub.eTimedRecruit,
     enumId          = v.ActivityId,
     name            = v.Name,
-    extraInfo       = v.ExtraInfo,
+    extraInfo       = v.ExtraInfo or { ActivityEnumId = resolvedEnumId },
     endDate         = v.EndDate,
     order           = v.Xssx,
     player          = NetworkResData:getPlayerInfo(),
@@ -866,9 +892,11 @@ end
 
 -- 请求基本信息
 function LimittedTimedRecruitLayer:requestSync()
+    local targetEnumId = self.activityEnumId or self.mSelectedEnumId or 81
     self:newRequest({
     module   = "TimedRecruitInfo",
     method   = "GetTimedRecruitInfo",
+    data     = {targetEnumId},
     callback = self.handleSync,
     context  = self,
     })
@@ -944,13 +972,14 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
     self:setBtnStatus(content)
 
     if content["DrawGoldHero"] and content["DrawGoldHero"] == 0 then
-        local activityId = content["ActivityEnumId"]
+        local activityId = content["ActivityEnumId"] or self.activityEnumId or self.mSelectedEnumId or 81
         local config = TimedRecruitModel.items[activityId]
         local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
-        outid       = config.goldHeroModelID,
-        recruit     = type,
-        data        = self.mBaseData,
-        callBack    = function(recruit)
+        outid          = config.goldHeroModelID,
+        activityEnumId = activityId,
+        recruit        = type,
+        data           = self.mBaseData,
+        callBack       = function(recruit)
         self:requestRecruit(recruit)
     end,
     })
@@ -967,7 +996,7 @@ function LimittedTimedRecruitLayer:requestRecruit(recruitType)
     if self.isShowReward == true then
         ui.showFlashView(TR("请先领取宝箱后再进行抽取"))
     else
-    local actId = self.activityEnumId or self.ActivityEnumId or 81
+    local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
     local needDiamond = nil
     if recruitType == 3 then
         needDiamond = TimedRecruitModel.items[actId].recruitPrice
@@ -980,7 +1009,7 @@ if recruitType > 1 then
         self:newRequest({
         module   = "TimedRecruitInfo",
         method   = "Recruit",
-        data     = {recruitType},
+        data     = {recruitType, actId},
         callback = self.handleRecruit,
         context  = self,
         })
@@ -990,7 +1019,7 @@ self.lastRequestTimes = times or 1
 self:newRequest({
 module   = "TimedRecruitInfo",
 method   = "Recruit",
-data     = {recruitType},
+data     = {recruitType, actId},
 callback = self.handleRecruit,
 context  = self,
 })
@@ -1026,10 +1055,11 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
         )
     else
     -- 显示神将页面
-    local activityId = self.ActivityEnumId
+    local activityId = self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
     local config = TimedRecruitModel.items[activityId]
     local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
     outid = config.goldHeroModelID,
+    activityEnumId = activityId,
     recruit = rType or self.lastRecruitType or 3,
     data = self.mBaseData,
     callBack = function(recruit)
@@ -1046,7 +1076,8 @@ end
 -- 请求领取积分奖励
 function LimittedTimedRecruitLayer:requestCreditReward(credit)
     LoadingWait:begin(self)
-    HttpRequest("TimedRecruitInfo", "DrawCreditReward", {credit}, function(result)
+    local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
+    HttpRequest("TimedRecruitInfo", "DrawCreditReward", {credit, actId}, function(result)
     LoadingWait:ends()
     if result and result.Status == 0 then
         self:handleCreditReward(true, result.Value, credit)

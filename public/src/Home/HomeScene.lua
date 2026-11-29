@@ -1567,7 +1567,11 @@ for index, btnInfo in pairs(leftBtnInfos) do
 
     if btnInfo.muduleId then
         -- 添加到模块入口按钮列表中
-        self.mModuleButtonList[btnInfo.muduleId] = pButton
+        local btnKey = btnInfo.btnKey or btnInfo.muduleId
+        self.mModuleButtonList[btnKey] = pButton
+        if btnInfo.btnKey and not self.mModuleButtonList[btnInfo.muduleId] then
+            self.mModuleButtonList[btnInfo.muduleId] = pButton
+        end
         -- 创建弹泡泡控件
         self:createRedDot(btnInfo.muduleId, pButton:getExtendNode(), cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10))
     end
@@ -2399,6 +2403,13 @@ end
 function HomeScene:createTopLayer()
 
     self.mTopLayer:removeAllChildren()
+    self.mTopBtnList = {}
+    if self.mModuleButtonList and self.mTopBtnInfos then
+        for _, oldInfo in pairs(self.mTopBtnInfos) do
+            if oldInfo.btnKey then self.mModuleButtonList[oldInfo.btnKey] = nil end
+            if oldInfo.muduleId then self.mModuleButtonList[oldInfo.muduleId] = nil end
+        end
+    end
     local player = NetworkResData:getPlayerInfo()
 
 
@@ -2830,6 +2841,64 @@ end,
 -- },
 }
 
+-- Hỗ trợ hiển thị đồng thời nhiều sự kiện KM Tướng (ModuleSub.eTimedRecruit = 9300)
+do
+    local activityInfoAll = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
+    local recruitList = activityInfoAll[ModuleSub.eTimedRecruit]
+    if type(recruitList) == "table" and #recruitList > 0 then
+        local sortedRecruit = {}
+        for _, rv in ipairs(recruitList) do
+            table.insert(sortedRecruit, rv)
+        end
+        table.sort(sortedRecruit, function(a, b)
+            local xa = tonumber(a.Xssx) or 999
+            local xb = tonumber(b.Xssx) or 999
+            if xa ~= xb then return xa < xb end
+            local ea = (a.ExtraInfo and tonumber(a.ExtraInfo.ActivityEnumId)) or tonumber(a.ActivityId) or 0
+            local eb = (b.ExtraInfo and tonumber(b.ExtraInfo.ActivityEnumId)) or tonumber(b.ActivityId) or 0
+            return ea < eb
+        end)
+
+        local badgeMap = { [81] = "A", [82] = "B", [83] = "D", [84] = "I", [85] = "S", [86] = "N" }
+        local expanded = {}
+        for _, info in ipairs(self.mTopBtnInfos) do
+            if info.muduleId == ModuleSub.eTimedRecruit then
+                local seenEnum = {}
+                for rIdx, rv in ipairs(sortedRecruit) do
+                    local enumId = (rv.ExtraInfo and tonumber(rv.ExtraInfo.ActivityEnumId)) or tonumber(rv.ActivityId) or 81
+                    if not seenEnum[enumId] then
+                        seenEnum[enumId] = true
+                        local m = TimedRecruitModel and TimedRecruitModel.items and TimedRecruitModel.items[enumId]
+                        local pic = m and m.btnPic
+                        local img = (pic and pic ~= "") and (pic .. ".png") or "sy_147.png"
+                        local capturedEnumId = enumId
+                        local capturedItem = rv
+                        table.insert(expanded, {
+                            normalImage = img,
+                            muduleId = ModuleSub.eTimedRecruit,
+                            btnKey = "eTimedRecruit_" .. tostring(enumId),
+                            recruitEnumId = enumId,
+                            recruitBadge = (#sortedRecruit > 1 or not pic or pic == "") and badgeMap[enumId] or nil,
+                            clickAction = function()
+                                self:removeModalLayer()
+                                local layer = require("TimedActivity.LimittedTimedRecruitLayer").new({
+                                    activityEnumId = capturedEnumId,
+                                    activityItem = capturedItem,
+                                })
+                                self.mModalLayer = layer
+                                self:addChild(self.mModalLayer)
+                            end,
+                        })
+                    end
+                end
+            else
+                table.insert(expanded, info)
+            end
+        end
+        self.mTopBtnInfos = expanded
+    end
+end
+
 for index, btnInfo in pairs(self.mTopBtnInfos) do
     local isInGuide = false
 
@@ -2849,10 +2918,14 @@ for index, btnInfo in pairs(self.mTopBtnInfos) do
     else
     --限时神将需要根据不同的activityID来使用不同的图标
     if btnInfo.muduleId == ModuleSub.eTimedRecruit then
-        local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true)
-        local _,v = next(activityInfo[ModuleSub.eTimedRecruit] or {})
-        if v and v.ExtraInfo and v.ExtraInfo.ActivityEnumId then
-            local m = TimedRecruitModel.items[v.ExtraInfo.ActivityEnumId]
+        local enumId = btnInfo.recruitEnumId
+        if not enumId then
+            local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true)
+            local _,v = next(activityInfo[ModuleSub.eTimedRecruit] or {})
+            enumId = v and v.ExtraInfo and v.ExtraInfo.ActivityEnumId
+        end
+        if enumId then
+            local m = TimedRecruitModel.items[enumId]
             local pic = m and m.btnPic
             if pic and pic ~= "" then
                 btnInfo.normalImage = pic..".png"
@@ -2872,6 +2945,18 @@ for index, btnInfo in pairs(self.mTopBtnInfos) do
     pButton = ui.newButton(btnInfo)
     self.mTopLayer:addChild(pButton)
 
+    if btnInfo.recruitBadge then
+        local tagLabel = ui.newLabel({
+            text = tostring(btnInfo.recruitBadge),
+            font = _FONT_PANGWA,
+            size = 22,
+            color = ColorList.ccGold,
+            needOutLine = true,
+        })
+        tagLabel:setPosition(cc.p(pButton:getContentSize().width - 14, pButton:getContentSize().height - 14))
+        pButton:addChild(tagLabel, 5)
+    end
+
 
     --通用活动增加名字
     if btnInfo.activityName then
@@ -2889,7 +2974,11 @@ for index, btnInfo in pairs(self.mTopBtnInfos) do
 
     if btnInfo.muduleId then
         -- 添加到模块入口按钮列表中
-        self.mModuleButtonList[btnInfo.muduleId] = pButton
+        local btnKey = btnInfo.btnKey or btnInfo.muduleId
+        self.mModuleButtonList[btnKey] = pButton
+        if btnInfo.btnKey and not self.mModuleButtonList[btnInfo.muduleId] then
+            self.mModuleButtonList[btnInfo.muduleId] = pButton
+        end
 
         if btnInfo.muduleId == ModuleSub.eTrader then -- 创建显示限时商店倒计时的label
             self.mTraderTimeLabel = ui.newLabel({
@@ -2977,6 +3066,23 @@ if #Infor == 1 then
 end
 end, {EventsName.eCelebrate})
 
+-- Tự động cập nhật thanh sự kiện & tính năng ngay khi Admin thay đổi mà không cần đăng xuất
+Notification:registerAutoObserver(self.mTopLayer, function()
+    if self._pendingLiveTopRefresh then return end
+    self._pendingLiveTopRefresh = true
+    local function doRefresh()
+        self._pendingLiveTopRefresh = false
+        if not tolua.isnull(self) and not tolua.isnull(self.mTopLayer) then
+            self:createTopLayer()
+        end
+    end
+    if performWithDelay then
+        performWithDelay(self, doRefresh, 0.05)
+    else
+        doRefresh()
+    end
+end, {"EVENT_LIVE_ADMIN_SYNC"})
+
 
 --
 self:setTopBtnAttr()
@@ -3009,7 +3115,7 @@ function HomeScene:setTopBtnAttr()
     for index = 1, #self.mTopBtnInfos do
 
         local btnInfo = self.mTopBtnInfos[index]
-        local tempBtn = self.mModuleButtonList[btnInfo.muduleId]
+        local tempBtn = self.mModuleButtonList[btnInfo.btnKey or btnInfo.muduleId]
 
         if tempBtn then
             -- 判断该按钮是否需要显示，首先判断该模块服务器是否已开启，
