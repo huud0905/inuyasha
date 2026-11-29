@@ -1666,6 +1666,16 @@ export function installHostExtensions(vm) {
     return 1;
   });
 
+  register('__host_trigger_pwa_install', (state) => {
+    const platform = readLuaString(state, 1).toLowerCase().trim() || 'auto';
+    try {
+      if (globalThis.__INU_PWA_INSTALL__ && typeof globalThis.__INU_PWA_INSTALL__.trigger === 'function') {
+        globalThis.__INU_PWA_INSTALL__.trigger(platform);
+      }
+    } catch { /* ignore */ }
+    return 0;
+  });
+
   // Real-time WebSocket bridge for ChatMng.lua (SocketManager / SocketListener)
   const chatSockets = new Map();
   let nextChatSockId = 1;

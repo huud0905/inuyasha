@@ -2749,7 +2749,7 @@ async function start() {
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261129p');
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261129s');
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;

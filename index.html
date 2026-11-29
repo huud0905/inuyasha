@@ -741,8 +741,9 @@
           if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
           return;
         }
-        // Show install pill whenever running in browser tab (not yet installed as standalone PWA)
-        if (pill) pill.classList.add("show");
+        // Keep top floating pill hidden (install cards are integrated directly on the Login layer);
+        // keep the secondary install button visible on the portrait rotate overlay.
+        if (pill) pill.classList.remove("show");
         if (rotateInstallBtn) rotateInstallBtn.classList.add("show");
       };
 
@@ -753,18 +754,19 @@
       var svgMenu =
         '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></span>';
 
-      var buildGuideHtml = function () {
+      var buildGuideHtml = function (platform) {
         var gameUrl = location.origin + "/";
+        var mode = platform || (isIOS ? "ios" : isAndroid ? "android" : "auto");
         if (isInApp) {
           return (
             '<div class="pwa-steps">' +
             '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Bạn đang mở trong trình duyệt của ứng dụng (Zalo/Facebook...). Hãy bấm nút menu ' +
             svgMenu +
             " chọn <b>Mở bằng " +
-            (isIOS ? "Safari" : "Chrome") +
+            (mode === "ios" || isIOS ? "Safari" : "Chrome") +
             "</b>.</div></div>" +
             '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Hoặc sao chép link bên dưới rồi dán vào <b>' +
-            (isIOS ? "Safari" : "Chrome") +
+            (mode === "ios" || isIOS ? "Safari" : "Chrome") +
             "</b> để cài icon ra Màn hình chính.</div></div>" +
             "</div>" +
             '<div class="pwa-copy-row">' +
@@ -775,26 +777,31 @@
             "</div>"
           );
         }
-        if (isIOS) {
+        if (mode === "ios") {
           var step1 = isEdgeIOS
-            ? "Chạm nút <b>Menu (≡)</b> hoặc biểu tượng <b>Chia sẻ</b> " +
+            ? "<b>Cách nhanh (Safari/Edge):</b> Chạm nút <b>Chia sẻ</b> " +
               svgShare +
-              " trên thanh công cụ (nếu Edge ẩn mục này, hãy mở link bằng <b>Safari</b>)."
-            : isChromeIOS
-            ? "Chạm biểu tượng <b>Chia sẻ</b> " + svgShare + " ở cạnh thanh địa chỉ Chrome."
-            : "Chạm biểu tượng <b>Chia sẻ (Share)</b> " + svgShare + " ở thanh dưới cùng (hoặc trên cùng) của Safari.";
+              " → <b>Thêm vào MH chính</b> " +
+              svgPlus +
+              " → <b>Thêm</b>."
+            : "<b>Cách 1 (Khuyên dùng — Safari):</b> Chạm biểu tượng <b>Chia sẻ</b> " +
+              svgShare +
+              " → chọn <b>Thêm vào MH chính</b> " +
+              svgPlus +
+              " → bấm <b>Thêm</b>.";
           return (
             '<div class="pwa-steps">' +
             '<div class="pwa-step"><span class="pwa-step-num">1</span><div>' +
             step1 +
             "</div></div>" +
-            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Cuộn xuống chọn <b>Thêm vào MH chính</b> ' +
-            svgPlus +
-            " → bấm <b>Thêm (Add)</b> ở góc trên phải.</div></div>" +
+            '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>Cách 2 (Cài bằng hồ sơ iOS):</b> Nếu bấm tải hồ sơ bên dưới → chọn <b>Cho phép</b> → mở <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div></div>' +
+            "</div>" +
+            '<div style="margin-bottom:12px;">' +
+            '<a href="/inuyasha.mobileconfig" class="pwa-btn-primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;width:100%;justify-content:center;">Tải hồ sơ cài nhanh iOS (.mobileconfig)</a>' +
             "</div>"
           );
         }
-        if (isAndroid) {
+        if (mode === "android") {
           return (
             '<div class="pwa-steps">' +
             '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Chạm nút <b>Menu</b> ' +
@@ -808,19 +815,19 @@
         }
         return (
           '<div class="pwa-steps">' +
-          '<div class="pwa-step"><span class="pwa-step-num">1</span><div><b>Trên máy tính (Chrome / Edge):</b> Bấm biểu tượng cài đặt ở góc phải thanh địa chỉ hoặc <b>Menu</b> ' +
+          '<div class="pwa-step"><span class="pwa-step-num">1</span><div><b>Android (Chrome / Edge):</b> Bấm nút <b>Cài Android</b> để cài 1 chạm, hoặc Menu ' +
           svgMenu +
-          " → <b>Cài đặt InuYasha</b> để tạo icon ngoài Desktop.</div></div>" +
-          '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>Trên điện thoại (iOS / Android):</b> Mở link game bằng <b>Safari</b> (iPhone) chọn <b>Chia sẻ</b> ' +
+          " → <b>Cài đặt ứng dụng</b>.</div></div>" +
+          '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>iOS (iPhone / iPad):</b> Mở bằng <b>Safari</b> → <b>Chia sẻ</b> ' +
           svgShare +
-          " → <b>Thêm vào MH chính</b>, hoặc <b>Chrome</b> (Android) bấm <b>Cài ngay</b> 1 chạm.</div></div>" +
+          " → <b>Thêm vào MH chính</b>.</div></div>" +
           "</div>"
         );
       };
 
-      var openGuideModal = function () {
+      var openGuideModal = function (platform) {
         if (!modal || !modalBody) return;
-        modalBody.innerHTML = buildGuideHtml();
+        modalBody.innerHTML = buildGuideHtml(platform);
         var copyBtn = document.getElementById("pwa-btn-copy");
         if (copyBtn) {
           copyBtn.addEventListener("click", function () {
@@ -845,8 +852,28 @@
         if (modal) modal.classList.remove("open");
       };
 
-      var triggerInstall = async function () {
-        if (deferredPrompt) {
+      var triggerInstall = async function (platform) {
+        var target = typeof platform === "string" ? platform.toLowerCase() : "auto";
+        if (isStandalone()) {
+          showToast("InuYasha đã được cài đặt trên máy rồi!");
+          return;
+        }
+        if (target === "ios") {
+          if (isIOS && !isInApp) {
+            // Trigger native iOS Web Clip profile download immediately + show quick 2-step guide
+            try {
+              var a = document.createElement("a");
+              a.href = "/inuyasha.mobileconfig";
+              a.style.display = "none";
+              document.body.appendChild(a);
+              a.click();
+              setTimeout(function () { a.remove(); }, 500);
+            } catch (e) {}
+          }
+          openGuideModal("ios");
+          return;
+        }
+        if (deferredPrompt && (target === "android" || target === "auto")) {
           try {
             deferredPrompt.prompt();
             var choice = await deferredPrompt.userChoice;
@@ -861,7 +888,7 @@
             deferredPrompt = null;
           }
         }
-        openGuideModal();
+        openGuideModal(target === "auto" ? (isIOS ? "ios" : "android") : target);
       };
 
       window.addEventListener("beforeinstallprompt", function (ev) {
@@ -1005,6 +1032,6 @@
       });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261129p"></script>
+  <script type="module" src="src/main.js?v=20261129s"></script>
 </body>
 </html>

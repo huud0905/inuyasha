@@ -202,6 +202,8 @@ function GameLoginScene:createMqkkUI()
 
     local panel = loginPanel.mBgSprite
     local w, h = loginPanel.mBgSize.width, loginPanel.mBgSize.height
+    -- Dịch khung Đăng Nhập sang bên trái để đặt 2 khung Cài Đặt iOS & Android cùng lớp ở bên phải
+    panel:setPosition(cc.p(display.cx - 175 * Adapter.MinScale, display.cy))
 
     local lblAccountTitle = ui.newLabel({
     text = TR("账号:"),
@@ -318,6 +320,68 @@ end,
 })
 self.mBtnRetrievePsw:setScale(0.88)
 panel:addChild(self.mBtnRetrievePsw)
+
+-- 2 khung Cài Đặt iOS & Android nằm cùng lớp (loginPanel) bên phải khung Đăng Nhập
+local function createInstallCard(posY, titleText, descText, btnText, platformKey)
+    local cardW, cardH = 310, 200
+    local card = ccui.Scale9Sprite:create(cc.rect(50, 95, 5, 5), "c_43.png")
+    card:setContentSize(cc.size(cardW, cardH))
+    card:setPosition(cc.p(display.cx + 260 * Adapter.MinScale, posY))
+    card:setScale(Adapter.MinScale)
+    loginPanel:addChild(card)
+
+    local lblTitle = ui.newLabel({
+    text = titleText,
+    size = 24,
+    color = ColorList.ccWhite,
+    outlineColor = ColorList.ccOutline,
+    outlineSize = 2,
+    })
+    lblTitle:setPosition(cc.p(cardW * 0.5, cardH - 27))
+    card:addChild(lblTitle)
+
+    local lblDesc = ui.newLabel({
+    text = descText,
+    size = 18,
+    color = ColorList.ccBlack,
+    align = ui.TEXT_ALIGN_CENTER,
+    dimensions = cc.size(cardW - 44, 0),
+    })
+    lblDesc:setPosition(cc.p(cardW * 0.5, cardH * 0.55))
+    card:addChild(lblDesc)
+
+    local btnInstall = ui.newButton({
+    normalImage = "c_7.png",
+    text = btnText,
+    fontSize = 22,
+    size = cc.size(160, 56),
+    position = cc.p(cardW * 0.5, 48),
+    color = ColorList.ccWhite,
+    outlineColor = ColorList.ccOutline,
+    clickAction = function()
+    if __host_trigger_pwa_install then
+        pcall(__host_trigger_pwa_install, platformKey)
+    end
+end,
+})
+card:addChild(btnInstall)
+return card
+end
+
+self.mIosInstallCard = createInstallCard(
+display.cy + 113 * Adapter.MinScale,
+"Cài Đặt iOS",
+"Tạo icon & chơi\nfull màn hình iPhone/iPad",
+"Cài đặt iOS",
+"ios"
+)
+self.mAndroidInstallCard = createInstallCard(
+display.cy - 113 * Adapter.MinScale,
+"Cài Đặt Android",
+"Cài nhanh 1 chạm\nra Màn hình chính",
+"Cài đặt Android",
+"android"
+)
 end
 
 function GameLoginScene:createThirdPlatformUI()
