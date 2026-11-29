@@ -7,8 +7,8 @@
 
 local RegisterLayer = class("RegisterLayer", function()
 local layer = require("Common.ModalColorLayer").new({
---        color4B = cc.c4b(0, 0, 0, 128),
-bgImage = "c_25.jpg",
+color4B = cc.c4b(0, 0, 0, 120),
+bgImage = "c_43.png",
 title = TR("账号注册"),
 closeBtnImage = "c_15.png"})
 return layer
@@ -18,59 +18,60 @@ function RegisterLayer:ctor(callback)
     --- 父背景图
     self.mOnCallback = callback
     self.mParentLayer = self.mBgSprite
-    self.mParentSize = self.mBgSprite:getContentSize()
+    self.mParentSize = self.mBgSize or self.mBgSprite:getContentSize()
+    local w, h = self.mParentSize.width, self.mParentSize.height
+
+    local labelX = w * 0.08
+    local inputX = w * 0.66
+    local inputSize = cc.size(280, 42)
+    local rowY1, rowY2, rowY3, rowY4 = h * 0.70, h * 0.58, h * 0.46, h * 0.34
 
     --账号
     local accountNamelabel = ui.newLabel({
-    text = TR("账      号 ："),
-    size = 28,
-    x = 390,
-    y = 450,
+    text = TR("账号:"),
+    size = 20,
     color = ColorList.ccBlack
     })
-    --accountNamelabel:setColor(ccc3(101, 48, 116))
+    accountNamelabel:setAnchorPoint(cc.p(0, 0.5))
+    accountNamelabel:setPosition(cc.p(labelX, rowY1))
     self.mParentLayer:addChild(accountNamelabel)
 
-    --密      码 Label
+    --密码 Label
     local accountPasslabel = ui.newLabel({
-    text = TR("密      码 ："),
-    size = 28,
-    x = 385,
-    y = 370,
+    text = TR("密码:"),
+    size = 20,
     color = ColorList.ccBlack
     })
-    --accountPasslabel:setColor(ccc3(101, 48, 116))
+    accountPasslabel:setAnchorPoint(cc.p(0, 0.5))
+    accountPasslabel:setPosition(cc.p(labelX, rowY2))
     self.mParentLayer:addChild(accountPasslabel)
 
     --确认密码 Label
     local accountSurePasslabel = ui.newLabel({
     text = TR("确认密码 ："),
-    size = 28,
-    x = 335,
-    y = 290,
-    align = ui.TEXT_ALIGN_CENTER,
+    size = 20,
     color = ColorList.ccBlack
     })
-    --accountSurePasslabel:setColor(ccc3(101, 48, 116))
+    accountSurePasslabel:setAnchorPoint(cc.p(0, 0.5))
+    accountSurePasslabel:setPosition(cc.p(labelX, rowY3))
     self.mParentLayer:addChild(accountSurePasslabel)
 
-    --手 机 号 Label
+    --手机号 Label
     local accountPhoneNumlabel = ui.newLabel({
     text = TR("手 机 号 ："),
-    size = 28,
-    x = 355,
-    y = 210,
+    size = 20,
     color = ColorList.ccBlack
     })
-    -- accountPhoneNumlabel:setColor(ccc3(101, 48, 116))
+    accountPhoneNumlabel:setAnchorPoint(cc.p(0, 0.5))
+    accountPhoneNumlabel:setPosition(cc.p(labelX, rowY4))
     self.mParentLayer:addChild(accountPhoneNumlabel)
 
     --Account Name textField
     self.mAccountNameEditBox = ui.newEditBox({
     image = "c_71.png",
-    size = cc.size(400, 60),
-    x = 652,
-    y = 450,
+    size = inputSize,
+    x = inputX,
+    y = rowY1,
     fontColor = ColorList.ccBlack,
     })
     self.mAccountNameEditBox:setPlaceHolder(TR("请输入邮箱地址"))
@@ -79,9 +80,9 @@ function RegisterLayer:ctor(callback)
     --self.mAccountPswEditBox textField
     self.mAccountPswEditBox = ui.newEditBox({
     image = "c_71.png",
-    size = cc.size(400, 60),
-    x = 652,
-    y =370,
+    size = inputSize,
+    x = inputX,
+    y = rowY2,
     fontColor = ColorList.ccBlack,
     })
     self.mAccountPswEditBox:setPlaceHolder(TR("6~12位字母或数字"))
@@ -91,9 +92,9 @@ function RegisterLayer:ctor(callback)
     --accountSurePasseditBox
     local accountSurePasseditBox = ui.newEditBox({
     image = "c_71.png",
-    size = cc.size(400, 60),
-    x = (652),
-    y = (290),
+    size = inputSize,
+    x = inputX,
+    y = rowY3,
     fontColor = ColorList.ccBlack,
     listener = function() end
     })
@@ -104,9 +105,9 @@ function RegisterLayer:ctor(callback)
     --accountPhoneNumeditBox textField
     local accountPhoneNumeditBox = ui.newEditBox({
     image = "c_71.png",
-    size = cc.size(400, 60),
-    x = (652),
-    y = (210),
+    size = inputSize,
+    x = inputX,
+    y = rowY4,
     fontColor = ColorList.ccBlack,
     })
     accountPhoneNumeditBox:setPlaceHolder(TR("可选"))
@@ -150,9 +151,9 @@ end
 local btnOk = ui.newButton({
 normalImage = "c_7.png",
 text = TR("确认注册"),
-fontSize = (22),
-size = cc.size(120, 55),
-position = cc.p(792, 120),
+fontSize = 20,
+size = cc.size(150, 52),
+position = cc.p(w * 0.68, h * 0.17),
 textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = acceptButtonTouchDownAction
@@ -163,9 +164,9 @@ self.mParentLayer:addChild(btnOk)
 local btnReset = ui.newButton({
 normalImage = "c_7.png",
 text = TR("清除重填"),
-fontSize = (22),
-size = cc.size(120, 55),
-position = cc.p(512, 120),
+fontSize = 20,
+size = cc.size(150, 52),
+position = cc.p(w * 0.32, h * 0.17),
 textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
