@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>InuYasha — Bảng Quản Trị Hệ Thống</title>
   <script>
@@ -427,8 +427,9 @@
       padding: 24px 26px;
       max-width: 1380px;
       width: 100%;
+      min-width: 0;
     }
-    .tab-pane { display: none; animation: fadeSlide 0.18s ease-out; }
+    .tab-pane { display: none; animation: fadeSlide 0.18s ease-out; min-width: 0; }
     .tab-pane.active { display: block; }
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
@@ -436,8 +437,9 @@
     }
 
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 14px; }
+    .grid-4 > *, .grid-2 > *, .grid-3 > * { min-width: 0; }
 
     .card {
       background: var(--bg-card);
@@ -649,22 +651,270 @@
       color: var(--gold);
       background: var(--gold-soft);
     }
-    @media (max-width: 820px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar {
-        position: static;
-        top: auto;
-        height: auto;
-        overflow-y: visible;
-        flex-direction: row;
-        overflow-x: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-        padding: 8px;
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
+
+    /* Mobile Drawer & Responsive Controls */
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+    .mobile-tab-pill {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      border: 1px solid var(--border);
+      max-width: 145px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sidebar-mobile-head,
+    .sidebar-mobile-foot {
+      display: none;
+    }
+    #nav-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      background: rgba(5, 4, 10, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    body.nav-open #nav-backdrop { display: block; }
+    body.nav-open { overflow: hidden; }
+
+    .table-wrap {
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 900px) {
+      .topbar {
+        padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+        flex-wrap: nowrap;
+        gap: 8px;
       }
-      .nav-btn { white-space: nowrap; width: auto; padding: 8px 12px; }
-      .nav-btn.active { box-shadow: inset 0 -2px 0 var(--accent); }
-      .main { padding: 14px; }
+      .brand {
+        min-width: 0;
+        gap: 8px;
+        font-size: 15px;
+      }
+      .brand-title {
+        white-space: nowrap;
+      }
+      .brand-title .brand-full { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .mobile-tab-pill { display: inline-block; }
+      .topbar .adv-toggle-pill,
+      .topbar #hdr-online,
+      .topbar .topbar-game-link,
+      .topbar #hdr-db,
+      .topbar #hdr-ver {
+        display: none !important;
+      }
+      .topbar .row-flex {
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .topbar .btn-sm {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+      }
+      .topbar .btn-sm .btn-label {
+        display: none;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+        min-height: calc(100dvh - 58px);
+      }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(292px, 84vw);
+        height: 100dvh;
+        z-index: 50;
+        padding: max(14px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+        border-right: 1px solid var(--border-strong);
+        border-bottom: none;
+        background: var(--bg-modal);
+        box-shadow: 16px 0 48px rgba(0, 0, 0, 0.55);
+        transform: translateX(-105%);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      body.nav-open .sidebar {
+        transform: translateX(0);
+      }
+      .sidebar-mobile-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 4px 12px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .sidebar-mobile-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+      .nav-btn {
+        width: 100%;
+        padding: 11px 12px;
+        min-height: 42px;
+        font-size: 14px;
+      }
+      .nav-btn.active {
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .main {
+        padding: 12px 12px max(24px, env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (max-width: 768px) {
+      /* Prevent iOS Safari auto-zoom on form inputs */
+      input[type="text"], input[type="password"], input[type="number"], select, textarea {
+        font-size: 16px;
+        min-height: 40px;
+      }
+      .btn { min-height: 38px; }
+      .btn-sm { min-height: 35px; padding: 6px 10px; font-size: 12.5px; }
+
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .card .grid-4 {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .card {
+        padding: 14px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+      }
+      .card-sub {
+        padding: 12px;
+        border-radius: 11px;
+      }
+      .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .card-header h2, .card-header h3 {
+        font-size: 15px;
+      }
+      .card-header .row-flex {
+        width: 100%;
+        gap: 8px;
+      }
+      .card-header .row-flex > input[type="text"],
+      .card-header .row-flex > input[type="number"],
+      .card-header .row-flex > select {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+      }
+      .card-header .row-flex > .btn {
+        flex: 1 1 auto;
+      }
+      .card-sub .row-flex > input[type="text"],
+      .card-sub .row-flex > select {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+      }
+      .card-sub .row-flex > input[type="number"] {
+        min-width: 84px;
+        flex: 1 1 90px !important;
+      }
+      .card-sub .row-flex > .btn {
+        flex: 1 1 auto;
+      }
+
+      .stat-card {
+        padding: 13px 14px;
+      }
+      .stat-value {
+        font-size: 22px;
+        margin-top: 5px;
+      }
+      .stat-sub {
+        font-size: 11.5px;
+      }
+
+      th, td {
+        padding: 8px 7px;
+        font-size: 12.5px;
+      }
+      .catalog-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .catalog-item > .btn {
+        align-self: flex-end;
+      }
+
+      .toast-wrap {
+        left: 12px;
+        right: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+      }
+      .toast {
+        max-width: none;
+        width: 100%;
+      }
+      .modal-backdrop {
+        padding: 10px;
+        align-items: flex-end;
+      }
+      .modal {
+        border-radius: 16px 16px 12px 12px;
+        padding: 16px;
+        max-height: calc(100dvh - 20px);
+      }
+      #login-screen {
+        padding: 16px;
+      }
+      .login-box {
+        padding: 26px 20px;
+        border-radius: 16px;
+      }
+      .login-theme-float {
+        top: max(12px, env(safe-area-inset-top));
+        right: 12px;
+      }
     }
   </style>
 </head>
@@ -720,6 +970,8 @@
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
   </svg>
 
   <!-- LOGIN GATE -->
@@ -748,9 +1000,13 @@
   <div id="app">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA ADMIN</span>
+        <button class="btn mobile-menu-btn" id="btn-mobile-menu" type="button" aria-label="Mở menu quản trị">
+          <svg class="ico ico-md" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
+        <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">r88</span>
+        <span class="badge warn adv-only" id="hdr-ver">r92</span>
       </div>
       <div class="row-flex">
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
@@ -758,14 +1014,21 @@
         </label>
         <span class="badge" id="hdr-online">Online Chat: 0</span>
         <button class="btn btn-sm" id="btn-theme-toggle" type="button" title="Chuyển giao diện Sáng / Tối"></button>
-        <button class="btn btn-sm" id="btn-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
-        <a class="btn btn-sm" href="./" target="_blank"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg> Mở Game</a>
-        <button class="btn btn-sm btn-danger" id="btn-logout"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</button>
+        <button class="btn btn-sm" id="btn-refresh" title="Làm mới dữ liệu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> <span class="btn-label">Làm mới</span></button>
+        <a class="btn btn-sm topbar-game-link" href="./" target="_blank"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg> <span class="btn-label">Mở Game</span></a>
+        <button class="btn btn-sm btn-danger" id="btn-logout" title="Đăng xuất"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-logout"/></svg> <span class="btn-label">Đăng xuất</span></button>
       </div>
     </header>
 
+    <div id="nav-backdrop" aria-hidden="true"></div>
     <div class="layout">
-      <nav class="sidebar">
+      <nav class="sidebar" id="sidebar-nav" aria-label="Menu quản trị">
+        <div class="sidebar-mobile-head">
+          <span class="brand-title" style="color:var(--gold);font-weight:800;font-size:15px;"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA ADMIN</span>
+          <button class="btn btn-sm" id="btn-mobile-menu-close" type="button" aria-label="Đóng menu" style="width:32px;height:32px;padding:0;">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#i-x"/></svg>
+          </button>
+        </div>
         <button class="nav-btn active" data-tab="overview"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Tổng Quan</button>
         <button class="nav-btn" data-tab="servers"><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Máy Chủ</button>
         <button class="nav-btn" data-tab="events"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Sự Kiện (Timed)</button>
@@ -777,6 +1040,15 @@
         <button class="nav-btn" data-tab="guilds-rank"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Công Hội & Đua Top</button>
         <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
+        <div class="sidebar-mobile-foot">
+          <div class="row-flex" style="justify-content:space-between;">
+            <span class="badge" id="drawer-online">Online Chat: 0</span>
+            <a class="btn btn-sm" href="./" target="_blank"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg> Mở Game</a>
+          </div>
+          <label class="adv-toggle-pill" style="width:100%;justify-content:center;">
+            <input type="checkbox" id="toggle-adv-mobile" style="margin:0;"> Hiện mã kỹ thuật (Nâng cao)
+          </label>
+        </div>
       </nav>
 
       <main class="main">
@@ -1532,8 +1804,8 @@
       function syncThemeButtons() {
         const isLight = currentTheme() === "light";
         const html = isLight
-          ? `${ico("moon", "ico-sm")} Chế độ Tối`
-          : `${ico("sun", "ico-sm")} Chế độ Sáng`;
+          ? `${ico("moon", "ico-sm")} <span class="btn-label">Chế độ Tối</span>`
+          : `${ico("sun", "ico-sm")} <span class="btn-label">Chế độ Sáng</span>`;
         [$("btn-theme-toggle"), $("btn-theme-toggle-login")].forEach((btn) => {
           if (btn) btn.innerHTML = html;
         });
@@ -1604,17 +1876,21 @@
         document.body.classList.toggle("adv-mode", Boolean(on));
         const chk = $("toggle-adv-global");
         if (chk) chk.checked = Boolean(on);
+        const chkMob = $("toggle-adv-mobile");
+        if (chkMob) chkMob.checked = Boolean(on);
         try { localStorage.setItem("inu_admin_adv", on ? "1" : "0"); } catch {}
       }
       applyAdvMode((() => { try { return localStorage.getItem("inu_admin_adv") === "1"; } catch { return false; } })());
-      $("toggle-adv-global")?.addEventListener("change", (e) => {
+      const onAdvToggleChange = (e) => {
         applyAdvMode(e.target.checked);
         if (DASH) {
           renderEvents();
           renderGiftcodes();
           renderGcDraftRewards();
         }
-      });
+      };
+      $("toggle-adv-global")?.addEventListener("change", onAdvToggleChange);
+      $("toggle-adv-mobile")?.addEventListener("change", onAdvToggleChange);
 
       function toast(msg, type = "ok") {
         const el = document.createElement("div");
@@ -1710,15 +1986,36 @@
         }
       });
 
+      // Mobile Slide-Over Drawer
+      function setMobileNavOpen(open) {
+        document.body.classList.toggle("nav-open", Boolean(open));
+      }
+      $("btn-mobile-menu")?.addEventListener("click", () => setMobileNavOpen(true));
+      $("btn-mobile-menu-close")?.addEventListener("click", () => setMobileNavOpen(false));
+      $("nav-backdrop")?.addEventListener("click", () => setMobileNavOpen(false));
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setMobileNavOpen(false);
+      });
+
       // Tabs
       function activateTab(tabName) {
         const targetPane = $("tab-" + tabName);
         if (!targetPane) return;
+        let activeLabel = "";
         document.querySelectorAll(".nav-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.tab === tabName);
+          const isMatch = b.dataset.tab === tabName;
+          b.classList.toggle("active", isMatch);
+          if (isMatch) activeLabel = (b.textContent || "").trim();
         });
+        if (activeLabel && $("mobile-tab-title")) {
+          $("mobile-tab-title").textContent = activeLabel;
+        }
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         targetPane.classList.add("active");
+        setMobileNavOpen(false);
+        if (window.innerWidth <= 900) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         if (ADMIN_KEY && tabName === "guilds-rank" && !rankHasLoaded) {
           loadRankings(true);
         }
@@ -1739,8 +2036,10 @@
         if (!DASH) return;
         const st = DASH.stats || {};
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
-        $("hdr-ver").textContent = st.version || "r55";
-        $("hdr-online").textContent = `Online Chat: ${st.onlineChat ?? 0}`;
+        $("hdr-ver").textContent = st.version || "r92";
+        const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
+        $("hdr-online").textContent = onlineLabel;
+        if ($("drawer-online")) $("drawer-online").textContent = onlineLabel;
 
         // Overview stats
         $("overview-stats").innerHTML = [
