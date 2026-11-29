@@ -307,7 +307,9 @@
       var syncOrientationGate = function () {
         var w = window.innerWidth || document.documentElement.clientWidth || 0;
         var h = window.innerHeight || document.documentElement.clientHeight || 0;
-        var locked = isTouchMobile() && h > w;
+        // Enforce mandatory landscape whenever viewport is portrait (covers iOS/Android,
+        // including phones/tablets with "Request Desktop Website" enabled).
+        var locked = w > 0 && h > w;
         var prev = Boolean(window.__INU_PORTRAIT_LOCKED__);
         window.__INU_PORTRAIT_LOCKED__ = locked;
         document.body.classList.toggle("portrait-locked", locked);
