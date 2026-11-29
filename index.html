@@ -1032,6 +1032,36 @@
       });
     })();
   </script>
+  <script>
+    (function () {
+      if (!("wakeLock" in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+      var wakeLockSentinel = null;
+      var requesting = false;
+
+      async function keepScreenAwake() {
+        if (requesting || document.visibilityState !== "visible") return;
+        if (wakeLockSentinel && !wakeLockSentinel.released) return;
+        requesting = true;
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+          wakeLockSentinel.addEventListener("release", function () {
+            wakeLockSentinel = null;
+          });
+        } catch (e) {
+          // Some browsers require a user gesture or battery saver is enabled
+        } finally {
+          requesting = false;
+        }
+      }
+
+      keepScreenAwake();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") keepScreenAwake();
+      });
+      window.addEventListener("pointerdown", keepScreenAwake, { passive: true });
+      window.addEventListener("keydown", keepScreenAwake, { passive: true });
+    })();
+  </script>
   <script type="module" src="src/main.js?v=20261129u"></script>
 </body>
 </html>
