@@ -1433,15 +1433,17 @@ if self.mIsNewyearMode == true then
 end
 
 
+local firePosX = (self.mIsNightMode == true or self.mIsChristmasMode == true) and -6 or 8
 ui.newEffect({
 parent = button:getExtendNode(),
 effectName = "effect_ui_zhujiemian_zhuanhua",
-position = cc.p(-8, -10),
+position = cc.p(firePosX, -10),
+scale = 0.88,
 loop = true,
 endRelease = true,
 })
 button:getExtendNode():setPosition(cc.p(140, 135))
--- button:getExtendNode():setLocalZOrder(-5)
+button:getExtendNode():setLocalZOrder(-5)
 end,
 muduleId = ModuleSub.eDisassemble,
 textureResType = ccui.TextureResType.plistType,
