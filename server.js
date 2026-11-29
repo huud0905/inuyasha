@@ -57,6 +57,7 @@ const MIME_TYPES = {
   ".fnt": "text/plain; charset=utf-8",
   ".tmx": "application/xml; charset=utf-8",
   ".wasm": "application/wasm",
+  ".mobileconfig": "application/x-apple-aspen-config; charset=utf-8",
 };
 
 function isTailscaleCgnat(ip) {
@@ -196,6 +197,12 @@ function handleStatic(req, res, urlPath) {
     // keep raw
   }
 
+  const isMobileConfig = cleanPath.toLowerCase() === "/inuyasha.mobileconfig"
+    || cleanPath.toLowerCase() === "/public/inuyasha.mobileconfig";
+  if (isMobileConfig) {
+    cleanPath = "/public/inuyasha.mobileconfig";
+  }
+
   const filePath = path.resolve(WEB_ROOT, cleanPath.replace(/^\/+/, ""));
   const rel = path.relative(WEB_ROOT, filePath);
   if (rel.startsWith("..") || path.isAbsolute(rel) || !fs.existsSync(filePath)) {
@@ -270,6 +277,12 @@ function handleStatic(req, res, urlPath) {
     "Content-Type": mime,
     "Content-Length": String(stat.size),
     "Accept-Ranges": "bytes",
+    ...(isMobileConfig
+      ? {
+          "Content-Disposition": 'attachment; filename="InuYasha.mobileconfig"',
+          "Cache-Control": "no-cache",
+        }
+      : {}),
   });
   fs.createReadStream(filePath).pipe(res);
 }
