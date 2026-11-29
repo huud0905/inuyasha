@@ -916,11 +916,18 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
     const topPx = bounds?.y ?? (HEIGHT - worldY) - (1 - ay) * h;
     if (bounds && input.type !== 'password') syncLoginAccountClearance(sceneGraph, node, bounds);
 
+    const boxW = bounds?.width ?? w;
+    const boxH = bounds?.height ?? h;
+    const overlayScale = overlay.clientHeight > 0 ? overlay.clientHeight / HEIGHT : 1;
+    const renderedBoxH = boxH * overlayScale;
+    const padX = Math.max(3, Math.round(8 * overlayScale));
+
     input.style.left = `${(leftPx / WIDTH) * 100}%`;
     input.style.top = `${(topPx / HEIGHT) * 100}%`;
-    input.style.width = `${((bounds?.width ?? w) / WIDTH) * 100}%`;
-    input.style.height = `${((bounds?.height ?? h) / HEIGHT) * 100}%`;
-    input.style.fontSize = `${Math.max(12, Math.round((bounds?.height ?? h) * 0.45))}px`;
+    input.style.width = `${(boxW / WIDTH) * 100}%`;
+    input.style.height = `${(boxH / HEIGHT) * 100}%`;
+    input.style.padding = `0 ${padX}px`;
+    input.style.fontSize = `${Math.max(8, Math.round(renderedBoxH * 0.45))}px`;
 
     if (document.activeElement !== input) {
       input.value = node.text || '';

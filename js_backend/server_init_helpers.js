@@ -1740,8 +1740,12 @@ function resolveChatHostPort(serverOrigin) {
   }
 }
 
-function buildServerlistResponse(serverOrigin, accountId, handoffToken, history) {
+function buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers = null) {
   const chatUrl = resolveChatHostPort(serverOrigin);
+  const serverRows =
+    Array.isArray(clientServers) && clientServers.length > 0
+      ? clientServers
+      : admin_engine.formatServersForClient(admin_engine.DEFAULT_SERVERS);
   return {
     statusCode: 200,
     data: {
@@ -1749,7 +1753,7 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history)
       Message: "Thành công",
       Data: {
         ServerHistory: history,
-        Server: mp.SERVERS.map((s) => ({
+        Server: serverRows.map((s) => ({
           ServerID: s.ServerID,
           ServerName: s.ServerName,
           ServerUrl: serverOrigin,
@@ -1772,19 +1776,34 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
   const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
   let accountId = handoffToken || userIdParam;
   let history = [];
+  let clientServers = null;
+
+  const queries = [
+    {
+      sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'admin_servers'",
+      params: [mp.GLOBAL_SCOPE],
+    },
+    ...cands.map((cand) => ({
+      sql: `SELECT a.account_id, p.server_id
+            FROM accounts a
+            LEFT JOIN players p ON p.account_id = a.account_id
+            WHERE a.handoff_token = ? OR a.account_id = ? OR a.account_key = ?
+            ORDER BY p.last_login_time DESC`,
+      params: [cand, cand, cand],
+    })),
+  ];
+
+  const resList = await turso.executeBatch(queries);
+  const srvRow = resList?.[0]?.rows?.[0];
+  if (srvRow?.data_json) {
+    const parsed = safeParseJson(srvRow.data_json, null);
+    if (parsed) {
+      clientServers = admin_engine.formatServersForClient(parsed);
+    }
+  }
 
   if (cands.length > 0) {
-    const resList = await turso.executeBatch(
-      cands.map((cand) => ({
-        sql: `SELECT a.account_id, p.server_id
-              FROM accounts a
-              LEFT JOIN players p ON p.account_id = a.account_id
-              WHERE a.handoff_token = ? OR a.account_id = ? OR a.account_key = ?
-              ORDER BY p.last_login_time DESC`,
-        params: [cand, cand, cand],
-      }))
-    );
-    const matchedRows = resList.find((r) => r?.rows?.length)?.rows || [];
+    const matchedRows = resList.slice(1).find((r) => r?.rows?.length)?.rows || [];
     if (matchedRows.length > 0) {
       accountId = matchedRows[0].account_id;
       const seen = new Set();
@@ -1797,16 +1816,18 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       }
     }
   }
-  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history);
+  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers);
 }
 
 export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
   const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
   let accountId = handoffToken || userIdParam;
   let history = [];
+  let clientServers = null;
 
   const conn = dbManager.getConnection();
   try {
+    clientServers = admin_engine.getServerListForClient(conn);
     const cur = conn.cursor();
     let accRow = null;
     for (const cand of cands) {
@@ -1835,7 +1856,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     conn.close();
   }
 
-  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history);
+  return buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers);
 }
 
 // Snake_case compatibility aliases

@@ -644,7 +644,7 @@ export function hasPendingGlobalRewards(conn, playerId) {
 }
 
 export function sendRewardMail(conn, payload) {
-  const target = String(payload.target || "ALL").trim(); // "ALL", "S1", "S2", or specific player_id
+  const target = String(payload.target || "ALL").trim(); // "ALL", "S1", "S2", "S3"..., or specific player_id
   const title = String(payload.title || "Quà Từ Admin").trim().slice(0, 100);
   const content = String(payload.content || "Chúc bạn chơi game vui vẻ!").trim().slice(0, 1000);
   const resources = normalizeResourceList(payload.resources);
@@ -661,10 +661,12 @@ export function sendRewardMail(conn, payload) {
     ResourceList: resources,
   };
 
-  if (target === "ALL" || target === "S1" || target === "S2") {
-    const serverId = target === "S1" ? 1 : target === "S2" ? 2 : 0;
+  const serverMatch = /^S(\d+)$/i.exec(target);
+  if (target === "ALL" || serverMatch) {
+    const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
+    const normalizedTarget = serverId > 0 ? `S${serverId}` : "ALL";
     const campaigns = getGlobalRewardCampaigns(conn);
-    campaigns.unshift({ ...entry, ServerId: serverId, TargetLabel: target });
+    campaigns.unshift({ ...entry, ServerId: serverId, TargetLabel: normalizedTarget });
     // Keep up to 50 recent global campaigns
     saveGlobalRewardCampaigns(conn, campaigns.slice(0, 50));
 
@@ -691,7 +693,7 @@ export function sendRewardMail(conn, payload) {
       mp.saveSharedState(conn, pid, "admin_delivered_rewards", { ids: Array.from(set) });
       count++;
     }
-    return { giftId, deliveredCount: count, global: true, target };
+    return { giftId, deliveredCount: count, global: true, target: normalizedTarget };
   }
 
   // Specific player
@@ -730,8 +732,9 @@ export function sendSystemEmail(conn, payload) {
   };
 
   let targetPids = [];
-  if (target === "ALL" || target === "S1" || target === "S2") {
-    const serverId = target === "S1" ? 1 : target === "S2" ? 2 : 0;
+  const serverMatch = /^S(\d+)$/i.exec(target);
+  if (target === "ALL" || serverMatch) {
+    const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
     const rows = conn
       .execute(
         serverId > 0 ? "SELECT player_id FROM players WHERE server_id = ?" : "SELECT player_id FROM players",
@@ -826,6 +829,8 @@ export function deletePlayerAdmin(conn, payload = {}) {
 export function listRealPlayers(conn, search = "") {
   const q = String(search || "").trim().toLowerCase();
   const banMap = getBannedPlayers(conn);
+  const chatMod = getChatModeration(conn);
+  const mutedMap = chatMod.muted || {};
   const rows = conn
     .execute(
       `SELECT p.player_id, p.player_name, p.server_id, p.lv, p.vip, p.fap, p.diamond, p.gold,
@@ -844,6 +849,7 @@ export function listRealPlayers(conn, search = "") {
     const name = String(r.player_name || "");
     if (q && !name.toLowerCase().includes(q) && !pid.toLowerCase().includes(q)) continue;
     const ban = banMap[pid] || null;
+    const mute = mutedMap[pid] || null;
     out.push({
       player_id: pid,
       player_name: name,
@@ -863,6 +869,9 @@ export function listRealPlayers(conn, search = "") {
       hero_count: mp.safeInt(r.hero_cnt, 0),
       banned: Boolean(ban),
       ban_reason: ban?.reason || "",
+      chat_muted: Boolean(mute),
+      chat_mute_until: mute ? mp.safeInt(mute.untilTs, 0) : null,
+      chat_mute_reason: mute?.reason || "",
     });
   }
   return out;
@@ -943,6 +952,10 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
   const systemConfig = getSystemConfig(conn);
   const campaigns = getGlobalRewardCampaigns(conn);
   const giftcodes = getGiftCodes(conn);
+  const servers = getAdminServers(conn);
+  const auditLogs = getAuditLogs(conn, { limit: 80 });
+  const chatModeration = getChatModeration(conn);
+  const guilds = listGuildsAdmin(conn, "");
 
   return {
     stats: {
@@ -956,6 +969,10 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       noticesCount: notices.length,
       campaignsCount: campaigns.length,
       giftcodesCount: giftcodes.length,
+      serversCount: servers.length,
+      guildsCount: guilds.length,
+      mutedCount: Object.keys(chatModeration.muted || {}).length,
+      auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
       version: runtimeInfo.version || "r55",
       serverTime: nowTs(),
@@ -969,7 +986,10 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
     campaigns,
     giftcodes,
     players,
-    servers: mp.SERVERS,
+    servers,
+    auditLogs,
+    chatModeration,
+    guilds,
   };
 }
 
@@ -1113,4 +1133,870 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
   return { ok: true, giftcode: gc, groups, displayGroups, avatar };
+}
+
+// ---------------------------------------------------------------------------
+// Time Helper (UTC+7 Vietnam Time)
+// ---------------------------------------------------------------------------
+
+export function formatVietnamTime(tsSec = null) {
+  const sec = tsSec !== null && tsSec !== undefined && Number.isFinite(Number(tsSec))
+    ? Math.trunc(Number(tsSec))
+    : nowTs();
+  const d = new Date((sec + 7 * 3600) * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Server Manager (admin_servers)
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_SERVERS = Object.freeze([
+  {
+    id: 1,
+    name: "S1 - Khuyển Dạ Xoa",
+    status: "hot",
+    maintenance: false,
+    maintenanceMsg: "Máy chủ S1 đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!",
+    openTime: "2025-01-01 00:00:00",
+  },
+  {
+    id: 2,
+    name: "S2 - Sát Sinh Hoàn",
+    status: "new",
+    maintenance: false,
+    maintenanceMsg: "Máy chủ S2 đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!",
+    openTime: "2025-01-01 00:00:00",
+  },
+]);
+
+const VALID_SERVER_STATUSES = new Set(["new", "hot", "normal", "maintenance"]);
+
+function cloneDefaultServers() {
+  return DEFAULT_SERVERS.map((s) => ({ ...s }));
+}
+
+function normalizeServerEntry(raw, fallbackId = 1) {
+  const id = Math.max(1, mp.safeInt(raw?.id ?? raw?.ServerID, fallbackId));
+  const rawStatus = String(raw?.status || "").trim().toLowerCase();
+  let status = VALID_SERVER_STATUSES.has(rawStatus) ? rawStatus : "normal";
+  if (!rawStatus && raw?.ServerHeat !== undefined) {
+    const heat = mp.safeInt(raw.ServerHeat, 1);
+    const state = mp.safeInt(raw.ServerState, 1);
+    if (state === 2) status = "maintenance";
+    else if (heat === 3) status = "hot";
+    else if (heat === 2) status = "new";
+    else status = "normal";
+  }
+  const maintenance =
+    raw?.maintenance !== undefined
+      ? Boolean(raw.maintenance) || status === "maintenance"
+      : status === "maintenance";
+  const defaultName = `S${id} - Máy Chủ ${id}`;
+  const name = String(raw?.name ?? raw?.ServerName ?? defaultName).trim().slice(0, 80) || defaultName;
+  const maintenanceMsg =
+    String(
+      raw?.maintenanceMsg ??
+        `Máy chủ S${id} đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!`
+    )
+      .trim()
+      .slice(0, 300) || `Máy chủ S${id} đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!`;
+  const openTime = String(raw?.openTime || formatVietnamTime(nowTs())).trim().slice(0, 32);
+  return {
+    id,
+    name,
+    status,
+    maintenance,
+    maintenanceMsg,
+    openTime,
+  };
+}
+
+function normalizeServerList(rawList, fallbackList = null) {
+  const arr = Array.isArray(rawList)
+    ? rawList
+    : Array.isArray(rawList?.list)
+      ? rawList.list
+      : [];
+  const byId = new Map();
+  arr.forEach((item, idx) => {
+    if (!item || typeof item !== "object") return;
+    const norm = normalizeServerEntry(item, idx + 1);
+    byId.set(norm.id, norm);
+  });
+  if (!byId.has(1)) {
+    const fallbackS1 =
+      (Array.isArray(fallbackList) && fallbackList.find((s) => mp.safeInt(s?.id, 0) === 1)) ||
+      DEFAULT_SERVERS[0];
+    byId.set(1, normalizeServerEntry(fallbackS1, 1));
+  }
+  return Array.from(byId.values()).sort((a, b) => a.id - b.id);
+}
+
+export function getAdminServers(conn) {
+  if (!conn) return cloneDefaultServers();
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_servers", () => ({
+    list: cloneDefaultServers(),
+  }));
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : null;
+  if (!list || list.length === 0) return cloneDefaultServers();
+  return normalizeServerList(list, DEFAULT_SERVERS);
+}
+
+export function saveAdminServers(conn, list) {
+  const existing = getAdminServers(conn);
+  const clean = normalizeServerList(list, existing);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_servers", { list: clean });
+  return clean;
+}
+
+export function formatServersForClient(serverList) {
+  const list = normalizeServerList(serverList, DEFAULT_SERVERS);
+  return list.map((s) => {
+    const isMaint = Boolean(s.maintenance) || s.status === "maintenance";
+    // StartGameScene.lua: ServerState (1: normal, 2: maintenance), ServerHeat (1: normal, 2: new, 3: hot/recommended)
+    const serverState = isMaint ? 2 : 1;
+    const serverHeat = isMaint ? 1 : s.status === "hot" ? 3 : s.status === "new" ? 2 : 1;
+    return {
+      ServerID: s.id,
+      ServerName: s.name,
+      ShortName: `S${s.id}`,
+      ServerState: serverState,
+      ServerHeat: serverHeat,
+      Status: s.status,
+      Maintenance: isMaint,
+      MaintenanceMsg: s.maintenanceMsg,
+      OpenTime: s.openTime,
+    };
+  });
+}
+
+export function getServerListForClient(conn) {
+  return formatServersForClient(getAdminServers(conn));
+}
+
+export function getServerMaintenanceInfo(conn, serverId) {
+  const sid = mp.safeInt(serverId, 0);
+  if (sid <= 0) return { maintenance: false, message: "", server: null };
+  const servers = getAdminServers(conn);
+  const srv = servers.find((s) => s.id === sid) || null;
+  if (!srv) return { maintenance: false, message: "", server: null };
+  const isMaint = Boolean(srv.maintenance) || srv.status === "maintenance";
+  return {
+    maintenance: isMaint,
+    message: isMaint
+      ? srv.maintenanceMsg || `Máy chủ S${sid} đang bảo trì nâng cấp, vui lòng quay lại sau!`
+      : "",
+    server: srv,
+  };
+}
+
+export function isServerInMaintenance(conn, serverId) {
+  return getServerMaintenanceInfo(conn, serverId).maintenance;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Audit Log (admin_audit_log, max 200 entries)
+// ---------------------------------------------------------------------------
+
+const AUDIT_CATEGORIES = new Set([
+  "events",
+  "rewards",
+  "giftcodes",
+  "modules",
+  "players",
+  "servers",
+  "chat",
+  "guilds",
+  "system",
+  "backup",
+]);
+const MAX_AUDIT_LOGS = 200;
+
+export function appendAuditLog(conn, payload = {}) {
+  const now = nowTs();
+  const rawCat = String(payload?.category || "system").trim().toLowerCase();
+  const category = AUDIT_CATEGORIES.has(rawCat) ? rawCat : "system";
+  let detail = payload?.detail ?? null;
+  if (typeof detail === "string") {
+    detail = detail.slice(0, 1000);
+  } else if (detail !== null && typeof detail === "object") {
+    try {
+      const serialized = JSON.stringify(detail);
+      detail = serialized.length > 1500 ? serialized.slice(0, 1500) : detail;
+    } catch {
+      detail = String(detail).slice(0, 500);
+    }
+  }
+  const entry = {
+    id: uuid4(),
+    ts: now,
+    timeStr: formatVietnamTime(now),
+    action: String(payload?.action || "admin.action").trim().slice(0, 80) || "admin.action",
+    category,
+    summary: String(payload?.summary || "").trim().slice(0, 300),
+    detail,
+  };
+  if (!conn) return entry;
+  const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", () => ({ list: [] }));
+  const list = Array.isArray(st?.list) ? [...st.list] : Array.isArray(st) ? [...st] : [];
+  list.unshift(entry);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", {
+    list: list.slice(0, MAX_AUDIT_LOGS),
+  });
+  return entry;
+}
+
+export function getAuditLogs(conn, opts = {}) {
+  if (!conn) return [];
+  const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", () => ({ list: [] }));
+  let list = Array.isArray(st?.list) ? st.list : Array.isArray(st) ? st : [];
+  const cat = String(opts?.category || "").trim().toLowerCase();
+  if (cat && cat !== "all") {
+    list = list.filter((e) => String(e?.category || "").toLowerCase() === cat);
+  }
+  const q = String(opts?.q || opts?.search || "").trim().toLowerCase();
+  if (q) {
+    list = list.filter((e) => {
+      const detailStr =
+        typeof e?.detail === "string"
+          ? e.detail
+          : e?.detail
+            ? JSON.stringify(e.detail)
+            : "";
+      return (
+        String(e?.action || "").toLowerCase().includes(q) ||
+        String(e?.summary || "").toLowerCase().includes(q) ||
+        String(e?.category || "").toLowerCase().includes(q) ||
+        String(e?.timeStr || "").toLowerCase().includes(q) ||
+        detailStr.toLowerCase().includes(q)
+      );
+    });
+  }
+  const limit = Math.max(1, Math.min(MAX_AUDIT_LOGS, mp.safeInt(opts?.limit, 100)));
+  return list.slice(0, limit);
+}
+
+export function clearAuditLogs(conn) {
+  if (conn) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", { list: [] });
+  }
+  return { ok: true, cleared: true };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Chat Moderation (admin_chat_moderation)
+// ---------------------------------------------------------------------------
+
+function normalizeBannedWords(input) {
+  let rawList = [];
+  if (Array.isArray(input)) {
+    rawList = input;
+  } else if (typeof input === "string") {
+    rawList = input.split(/[\r\n,;]+/);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const w of rawList) {
+    const clean = String(w || "").trim().slice(0, 60);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= 500) break;
+  }
+  return out;
+}
+
+function normalizeMutedMap(rawMuted, now) {
+  const out = {};
+  let pruned = false;
+  if (!rawMuted || typeof rawMuted !== "object" || Array.isArray(rawMuted)) {
+    return { muted: out, pruned: false };
+  }
+  for (const [k, v] of Object.entries(rawMuted)) {
+    if (!v || typeof v !== "object") {
+      pruned = true;
+      continue;
+    }
+    const pid = String(v.playerId || k || "").trim();
+    if (!pid) {
+      pruned = true;
+      continue;
+    }
+    const untilTs = Math.max(0, mp.safeInt(v.untilTs, 0));
+    if (untilTs > 0 && untilTs <= now) {
+      pruned = true;
+      continue;
+    }
+    out[pid] = {
+      playerId: pid,
+      playerName: String(v.playerName || pid).trim().slice(0, 80),
+      untilTs,
+      reason: String(v.reason || "").trim().slice(0, 200),
+      mutedAt: mp.safeInt(v.mutedAt, now),
+    };
+  }
+  return { muted: out, pruned };
+}
+
+export function getChatModeration(conn) {
+  const now = nowTs();
+  if (!conn) return { muted: {}, bannedWords: [], filterMode: "mask" };
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", () => ({
+    muted: {},
+    bannedWords: [],
+    filterMode: "mask",
+  }));
+  const { muted, pruned } = normalizeMutedMap(raw?.muted, now);
+  const bannedWords = normalizeBannedWords(raw?.bannedWords);
+  const filterMode = String(raw?.filterMode || "mask").toLowerCase() === "block" ? "block" : "mask";
+  const state = { muted, bannedWords, filterMode };
+  if (pruned) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", state);
+  }
+  return state;
+}
+
+export function saveChatModeration(conn, patch = {}) {
+  const now = nowTs();
+  const cur = getChatModeration(conn);
+  const nextMuted =
+    patch?.muted !== undefined ? normalizeMutedMap(patch.muted, now).muted : cur.muted;
+  const nextWords =
+    patch?.bannedWords !== undefined ? normalizeBannedWords(patch.bannedWords) : cur.bannedWords;
+  const nextMode =
+    patch?.filterMode !== undefined
+      ? String(patch.filterMode).toLowerCase() === "block"
+        ? "block"
+        : "mask"
+      : cur.filterMode;
+  const next = {
+    muted: nextMuted,
+    bannedWords: nextWords,
+    filterMode: nextMode,
+  };
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", next);
+  return next;
+}
+
+export function mutePlayerChat(conn, payload = {}) {
+  const pid = String(payload?.playerId ?? payload?.player_id ?? "").trim();
+  if (!pid) throw new Error("Thiếu playerId để cấm chat!");
+  const now = nowTs();
+  const mins = Math.max(0, Number(payload?.minutes) || 0);
+  const untilTs = mins > 0 ? Math.floor(now + mins * 60) : 0;
+  const pRow = mp.getPlayerRow(conn, pid);
+  const playerName = String(pRow?.player_name || payload?.playerName || pid).trim().slice(0, 80);
+  const reason = String(payload?.reason || "Vi phạm quy định chat").trim().slice(0, 200);
+  const state = getChatModeration(conn);
+  const entry = {
+    playerId: pid,
+    playerName,
+    untilTs,
+    reason,
+    mutedAt: now,
+  };
+  state.muted[pid] = entry;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", state);
+  return { ok: true, entry, moderation: state };
+}
+
+export function unmutePlayerChat(conn, playerIdOrObj) {
+  const pid = String(
+    typeof playerIdOrObj === "object" && playerIdOrObj !== null
+      ? playerIdOrObj.playerId ?? playerIdOrObj.player_id ?? ""
+      : playerIdOrObj || ""
+  ).trim();
+  if (!pid) throw new Error("Thiếu playerId để gỡ cấm chat!");
+  const state = getChatModeration(conn);
+  const removed = Boolean(state.muted[pid]);
+  delete state.muted[pid];
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", state);
+  return { ok: true, playerId: pid, removed, moderation: state };
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function checkChatAllowed(conn, playerId, message) {
+  const pid = String(playerId || "").trim();
+  const rawMsg = String(message ?? "");
+  const now = nowTs();
+  const state = getChatModeration(conn);
+
+  if (pid && state.muted[pid]) {
+    const entry = state.muted[pid];
+    if (entry.untilTs === 0 || entry.untilTs > now) {
+      let remainText = "vĩnh viễn";
+      if (entry.untilTs > 0) {
+        const remainSec = Math.max(1, entry.untilTs - now);
+        if (remainSec >= 3600) {
+          remainText = `còn ${Math.ceil(remainSec / 3600)} giờ`;
+        } else if (remainSec >= 60) {
+          remainText = `còn ${Math.ceil(remainSec / 60)} phút`;
+        } else {
+          remainText = `còn ${remainSec} giây`;
+        }
+      }
+      return {
+        allowed: false,
+        code: "muted",
+        reason: `Bạn đang bị cấm chat (${remainText})${entry.reason ? ` — Lý do: ${entry.reason}` : ""}`,
+        filteredMessage: "",
+      };
+    }
+  }
+
+  let filteredMessage = rawMsg;
+  let matchedBanned = false;
+  for (const word of state.bannedWords || []) {
+    if (!word) continue;
+    const re = new RegExp(escapeRegex(word), "gi");
+    if (re.test(filteredMessage)) {
+      matchedBanned = true;
+      if (state.filterMode === "block") {
+        return {
+          allowed: false,
+          code: "banned_word",
+          reason: "Tin nhắn chứa từ ngữ bị cấm!",
+          filteredMessage: "",
+        };
+      }
+      filteredMessage = filteredMessage.replace(re, "***");
+    }
+  }
+
+  return {
+    allowed: true,
+    filtered: matchedBanned,
+    filteredMessage,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 4. Guild Management & Top Ranking Rewards
+// ---------------------------------------------------------------------------
+
+function collectAllGuildServerIds(conn) {
+  const ids = new Set(getAdminServers(conn).map((s) => s.id));
+  if (conn) {
+    try {
+      const rows = conn
+        .execute("SELECT player_id FROM player_feature_state WHERE feature = 'shared_guilds'")
+        .fetchall();
+      for (const r of rows) {
+        const m = /^__server_(\d+)__$/.exec(String(r.player_id || ""));
+        if (m) ids.add(mp.safeInt(m[1], 1));
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return Array.from(ids).sort((a, b) => a - b);
+}
+
+export function listGuildsAdmin(conn, q = "") {
+  const query = String(q || "").trim().toLowerCase();
+  const servers = getAdminServers(conn);
+  const serverNameMap = new Map(servers.map((s) => [s.id, s.name]));
+  const serverIds = collectAllGuildServerIds(conn);
+  const out = [];
+
+  for (const sid of serverIds) {
+    const reg = mp.loadGuildRegistry(conn, sid);
+    const guildsMap = reg?.guilds && typeof reg.guilds === "object" ? reg.guilds : {};
+    for (const [gidKey, g] of Object.entries(guildsMap)) {
+      if (!g || typeof g !== "object") continue;
+      const guildId = String(g.Id || g.GuildId || gidKey);
+      const name = String(g.Name || "").trim();
+      const leaderId = String(g.LeaderId || "");
+      const leaderName = String(g.LeaderName || "");
+      const members = Array.isArray(g.Members)
+        ? g.Members.map((m) => ({
+            playerId: String(m.PlayerId || ""),
+            name: String(m.Name || ""),
+            lv: mp.safeInt(m.Lv, 1),
+            fap: mp.safeInt(m.FAP, 0),
+            post: mp.safeInt(m.Post, 4),
+          }))
+        : [];
+      const memberCount = members.length > 0 ? members.length : mp.safeInt(g.MemberCount, 0);
+      const sTag = `s${sid}`;
+      if (
+        query &&
+        !name.toLowerCase().includes(query) &&
+        !guildId.toLowerCase().includes(query) &&
+        !leaderName.toLowerCase().includes(query) &&
+        !sTag.includes(query)
+      ) {
+        continue;
+      }
+      out.push({
+        guildId,
+        serverId: sid,
+        serverName: serverNameMap.get(sid) || `S${sid}`,
+        name,
+        lv: mp.safeInt(g.Lv, 1),
+        exp: mp.safeInt(g.Exp, 0),
+        fund: mp.safeInt(g.Fund ?? g.GuildFundTotal, 0),
+        leaderId,
+        leaderName,
+        memberCount,
+        maxMemberCount: mp.safeInt(g.MaxMemberCount, 30),
+        declaration: String(g.Declaration || ""),
+        notice: String(g.Notice || ""),
+        members,
+      });
+    }
+  }
+
+  out.sort((a, b) => a.serverId - b.serverId || b.lv - a.lv || b.memberCount - a.memberCount);
+  return out;
+}
+
+function findGuildAcrossServers(conn, guildId, preferredServerId = 0) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return null;
+  const serverIds = collectAllGuildServerIds(conn);
+  if (preferredServerId > 0 && !serverIds.includes(preferredServerId)) {
+    serverIds.unshift(preferredServerId);
+  } else if (preferredServerId > 0) {
+    const idx = serverIds.indexOf(preferredServerId);
+    if (idx > 0) {
+      serverIds.splice(idx, 1);
+      serverIds.unshift(preferredServerId);
+    }
+  }
+  for (const sid of serverIds) {
+    const reg = mp.loadGuildRegistry(conn, sid);
+    if (reg?.guilds && reg.guilds[gid]) {
+      return { serverId: sid, reg, guildKey: gid, guild: reg.guilds[gid] };
+    }
+    for (const [k, g] of Object.entries(reg?.guilds || {})) {
+      if (g && (String(g.Id || "") === gid || String(g.GuildId || "") === gid)) {
+        return { serverId: sid, reg, guildKey: k, guild: g };
+      }
+    }
+  }
+  return null;
+}
+
+export function renameGuildAdmin(conn, payload = {}) {
+  const guildId = String(payload?.guildId || "").trim();
+  const name = String(payload?.name || "").trim().slice(0, 50);
+  const preferredSid = mp.safeInt(payload?.serverId, 0);
+  if (!guildId) throw new Error("Thiếu guildId!");
+  if (!name) throw new Error("Tên Công Hội mới không được để trống!");
+
+  const found = findGuildAcrossServers(conn, guildId, preferredSid);
+  if (!found) throw new Error(`Không tìm thấy Công Hội: ${guildId}`);
+
+  const oldName = String(found.guild.Name || "");
+  found.guild.Name = name;
+  mp.saveGuildRegistry(conn, found.serverId, found.reg);
+
+  // Keep member cached guild_state in sync if present
+  const affectedPids = new Set();
+  for (const m of Array.isArray(found.guild.Members) ? found.guild.Members : []) {
+    if (m?.PlayerId) affectedPids.add(String(m.PlayerId));
+  }
+  for (const [pid, mgid] of Object.entries(found.reg.memberToGuild || {})) {
+    if (String(mgid) === found.guildKey) affectedPids.add(String(pid));
+  }
+  for (const pid of affectedPids) {
+    try {
+      const row = conn
+        .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'guild_state'", [pid])
+        .fetchone();
+      if (row && row.data_json) {
+        const st = JSON.parse(row.data_json);
+        if (st?.guild && String(st.guild.Id || st.guild.GuildId || "") === found.guildKey) {
+          st.guild.Name = name;
+          mp.saveSharedState(conn, pid, "guild_state", st);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return { ok: true, guildId: found.guildKey, serverId: found.serverId, oldName, name };
+}
+
+export function disbandGuildAdmin(conn, guildIdOrObj) {
+  const guildId = String(
+    typeof guildIdOrObj === "object" && guildIdOrObj !== null
+      ? guildIdOrObj.guildId ?? guildIdOrObj.id ?? ""
+      : guildIdOrObj || ""
+  ).trim();
+  const preferredSid =
+    typeof guildIdOrObj === "object" && guildIdOrObj !== null
+      ? mp.safeInt(guildIdOrObj.serverId, 0)
+      : 0;
+  if (!guildId) throw new Error("Thiếu guildId!");
+
+  const found = findGuildAcrossServers(conn, guildId, preferredSid);
+  if (!found) throw new Error(`Không tìm thấy Công Hội: ${guildId}`);
+
+  const guildName = String(found.guild.Name || "");
+  const affectedPids = new Set();
+  for (const m of Array.isArray(found.guild.Members) ? found.guild.Members : []) {
+    if (m?.PlayerId) affectedPids.add(String(m.PlayerId));
+  }
+  for (const [pid, mgid] of Object.entries(found.reg.memberToGuild || {})) {
+    if (String(mgid) === found.guildKey) {
+      affectedPids.add(String(pid));
+      delete found.reg.memberToGuild[pid];
+    }
+  }
+  delete found.reg.guilds[found.guildKey];
+  mp.saveGuildRegistry(conn, found.serverId, found.reg);
+
+  for (const pid of affectedPids) {
+    try {
+      const row = conn
+        .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'guild_state'", [pid])
+        .fetchone();
+      if (row && row.data_json) {
+        const st = JSON.parse(row.data_json);
+        if (st && typeof st === "object") {
+          st.joined = false;
+          if (st.guild && String(st.guild.Id || st.guild.GuildId || "") === found.guildKey) {
+            st.guild = null;
+          }
+          mp.saveSharedState(conn, pid, "guild_state", st);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    ok: true,
+    guildId: found.guildKey,
+    serverId: found.serverId,
+    name: guildName,
+    removedMembers: affectedPids.size,
+  };
+}
+
+export function getTopRankingsAdmin(conn, opts = {}) {
+  const kind = String(opts?.kind || "fap").trim().toLowerCase() === "recruit" ? "recruit" : "fap";
+  const enumId = Math.max(81, Math.min(86, mp.safeInt(opts?.enumId, 81)));
+  const serverId = Math.max(0, mp.safeInt(opts?.serverId, 0));
+  const limit = Math.max(1, Math.min(200, mp.safeInt(opts?.limit, 50)));
+
+  const servers = getAdminServers(conn);
+  const serverNameMap = new Map(servers.map((s) => [s.id, s.name]));
+
+  const playerRows = conn
+    .execute(
+      serverId > 0
+        ? "SELECT player_id, player_name, server_id, lv, vip, fap FROM players WHERE server_id = ?"
+        : "SELECT player_id, player_name, server_id, lv, vip, fap FROM players",
+      serverId > 0 ? [serverId] : []
+    )
+    .fetchall();
+
+  const realPlayers = [];
+  const playerMap = new Map();
+  for (const r of playerRows) {
+    const pid = String(r.player_id || "");
+    if (mp.isBotPlayerId(pid)) continue;
+    const item = {
+      playerId: pid,
+      playerName: String(r.player_name || pid),
+      serverId: mp.safeInt(r.server_id, 1),
+      serverName: serverNameMap.get(mp.safeInt(r.server_id, 1)) || `S${mp.safeInt(r.server_id, 1)}`,
+      lv: mp.safeInt(r.lv, 1),
+      vip: mp.safeInt(r.vip, 0),
+      fap: mp.safeInt(r.fap, 0),
+    };
+    realPlayers.push(item);
+    playerMap.set(pid, item);
+  }
+
+  let ranked = [];
+  if (kind === "recruit") {
+    const featureName = enumId === 81 ? "timed_recruit" : `timed_recruit_${enumId}`;
+    const stateRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = ?", [featureName])
+      .fetchall();
+    for (const sr of stateRows) {
+      const pid = String(sr.player_id || "");
+      const p = playerMap.get(pid);
+      if (!p) continue;
+      let credit = 0;
+      try {
+        const parsed = JSON.parse(sr.data_json || "{}");
+        credit = mp.safeInt(parsed?.Credit ?? parsed?.credit, 0);
+      } catch {
+        credit = 0;
+      }
+      if (credit <= 0) continue;
+      ranked.push({ ...p, score: credit });
+    }
+    ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || b.lv - a.lv || a.playerId.localeCompare(b.playerId));
+  } else {
+    ranked = realPlayers.map((p) => ({ ...p, score: p.fap }));
+    ranked.sort((a, b) => b.score - a.score || b.lv - a.lv || a.playerId.localeCompare(b.playerId));
+  }
+
+  return ranked.slice(0, limit).map((item, idx) => ({
+    rank: idx + 1,
+    ...item,
+  }));
+}
+
+export function distributeRankRewardsAdmin(conn, payload = {}) {
+  const kind = String(payload?.kind || "fap").trim().toLowerCase() === "recruit" ? "recruit" : "fap";
+  const enumId = Math.max(81, Math.min(86, mp.safeInt(payload?.enumId, 81)));
+  const serverId = Math.max(0, mp.safeInt(payload?.serverId, 0));
+  const rawTitle = String(payload?.title || "").trim();
+  const rawContent = String(payload?.content || "").trim();
+  const rawTiers = Array.isArray(payload?.tiers) ? payload.tiers : [];
+
+  const validTiers = [];
+  for (const t of rawTiers) {
+    if (!t || typeof t !== "object") continue;
+    const rankMin = Math.max(1, mp.safeInt(t.rankMin, 1));
+    const rankMax = Math.max(rankMin, mp.safeInt(t.rankMax, rankMin));
+    const resources = normalizeResourceList(t.resources);
+    if (resources.length === 0) continue;
+    validTiers.push({ rankMin, rankMax, resources });
+  }
+  if (validTiers.length === 0) {
+    throw new Error("Vui lòng cấu hình ít nhất 1 mốc thưởng Top có phần quà!");
+  }
+
+  const maxRank = Math.max(...validTiers.map((t) => t.rankMax));
+  const ranked = getTopRankingsAdmin(conn, {
+    kind,
+    enumId,
+    serverId,
+    limit: Math.max(maxRank, 50),
+  });
+
+  const now = nowTs();
+  const recipients = [];
+  const defaultTitle =
+    kind === "recruit"
+      ? `Thưởng Top KM Tướng (Đợt ${enumId}) - Hạng {rank}`
+      : `Thưởng Top Lực Chiến - Hạng {rank}`;
+  const defaultContent =
+    kind === "recruit"
+      ? `Chúc mừng {name} đạt Hạng {rank} sự kiện Chiêu Mộ Thần Tướng (${enumId}) với {score} điểm!`
+      : `Chúc mừng {name} đạt Hạng {rank} Bảng Xếp Hạng Lực Chiến với {score} Lực Chiến!`;
+
+  for (const p of ranked) {
+    const tier = validTiers.find((t) => p.rank >= t.rankMin && p.rank <= t.rankMax);
+    if (!tier) continue;
+    const replaceVars = (tpl) =>
+      tpl
+        .replace(/\{rank\}/gi, String(p.rank))
+        .replace(/\{name\}/gi, p.playerName)
+        .replace(/\{score\}/gi, String(p.score));
+    const entry = {
+      Id: uuid4(),
+      Title: replaceVars(rawTitle || defaultTitle).slice(0, 100),
+      Content: replaceVars(rawContent || defaultContent).slice(0, 1000),
+      SendTime: now,
+      ResourceList: tier.resources,
+    };
+    const curRows = mp.loadSharedState(conn, p.playerId, "reward_center", () => []);
+    const arr = Array.isArray(curRows) ? curRows : [];
+    arr.unshift(entry);
+    mp.saveSharedState(conn, p.playerId, "reward_center", arr);
+    recipients.push({
+      playerId: p.playerId,
+      playerName: p.playerName,
+      rank: p.rank,
+      score: p.score,
+    });
+  }
+
+  return {
+    deliveredCount: recipients.length,
+    recipients,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Backup & Restore JSON
+// ---------------------------------------------------------------------------
+
+export function exportAdminBackup(conn) {
+  const now = nowTs();
+  return {
+    schemaVersion: 1,
+    exportedAt: formatVietnamTime(now),
+    systemConfig: getSystemConfig(conn),
+    events: getAdminEvents(conn),
+    modules: getAdminModules(conn),
+    notices: getAdminNotices(conn),
+    giftcodes: getGiftCodes(conn),
+    servers: getAdminServers(conn),
+    chatModeration: getChatModeration(conn),
+  };
+}
+
+export function importAdminBackup(conn, data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Dữ liệu backup JSON không hợp lệ!");
+  }
+  if (data.schemaVersion !== undefined && mp.safeInt(data.schemaVersion, 0) !== 1) {
+    throw new Error(`Phiên bản schemaVersion không được hỗ trợ: ${data.schemaVersion}`);
+  }
+
+  const restoredSections = [];
+  if (data.systemConfig && typeof data.systemConfig === "object" && !Array.isArray(data.systemConfig)) {
+    saveSystemConfig(conn, data.systemConfig);
+    restoredSections.push("systemConfig");
+  }
+  if (Array.isArray(data.events)) {
+    saveAdminEvents(conn, data.events);
+    restoredSections.push("events");
+  }
+  if (Array.isArray(data.modules)) {
+    saveAdminModules(conn, data.modules);
+    restoredSections.push("modules");
+  }
+  if (Array.isArray(data.notices)) {
+    saveAdminNotices(conn, data.notices);
+    restoredSections.push("notices");
+  }
+  if (Array.isArray(data.giftcodes)) {
+    saveGiftCodes(conn, data.giftcodes);
+    restoredSections.push("giftcodes");
+  }
+  if (Array.isArray(data.servers)) {
+    saveAdminServers(conn, data.servers);
+    restoredSections.push("servers");
+  }
+  if (data.chatModeration && typeof data.chatModeration === "object" && !Array.isArray(data.chatModeration)) {
+    saveChatModeration(conn, data.chatModeration);
+    restoredSections.push("chatModeration");
+  }
+
+  if (restoredSections.length === 0) {
+    throw new Error("File backup không chứa mục cấu hình hợp lệ nào!");
+  }
+
+  // Refresh live caches and bump sync version
+  getSystemConfig(conn);
+  getActiveTimedActivityOpenInfo(conn);
+  getEffectiveModulesInfo(conn);
+  const syncVersion = bumpLiveSyncVersion();
+
+  return {
+    ok: true,
+    schemaVersion: 1,
+    restoredSections,
+    syncVersion,
+  };
 }

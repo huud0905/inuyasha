@@ -356,14 +356,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     const guide_info = ext && typeof ext === "object" ? ext.GuideInfo || [] : [];
 
+    let session_server_id = 0;
     if (!player_id && session_id) {
       const s_row = queryOne(
         conn,
-        "SELECT player_id FROM sessions WHERE session_id = ?",
+        "SELECT player_id, server_id FROM sessions WHERE session_id = ?",
         [session_id]
       );
       if (s_row) {
         player_id = s_row.player_id;
+        session_server_id = safeInt(s_row.server_id, 0);
       }
     }
 
@@ -382,6 +384,33 @@ export function handleRpcRequest(conn, rawBodyStr) {
       };
     }
 
+    const key = `${module_name}.${method_name}`.toLowerCase();
+
+    // Per-server maintenance check
+    let rpcServerId = safeInt(req.ServerId ?? req.ServerID, 0);
+    if (rpcServerId <= 0 && session_server_id > 0) {
+      rpcServerId = session_server_id;
+    }
+    if (rpcServerId <= 0 && player_id) {
+      const pRowMaint = mp.getPlayerRow(conn, player_id);
+      if (pRowMaint) rpcServerId = safeInt(pRowMaint.server_id, 1);
+    }
+    if (rpcServerId <= 0 && ["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
+      rpcServerId = 1;
+    }
+    if (rpcServerId > 0 && admin_engine.isServerInMaintenance(conn, rpcServerId)) {
+      const maintInfo = admin_engine.getServerMaintenanceInfo(conn, rpcServerId);
+      return {
+        statusCode: 200,
+        data: formatRpcResponse(
+          {},
+          null,
+          -1,
+          maintInfo.message || `Máy chủ S${rpcServerId} đang bảo trì, vui lòng quay lại sau!`
+        ),
+      };
+    }
+
     if (player_id) {
       const ban = admin_engine.getBanInfo(conn, player_id);
       if (ban) {
@@ -392,7 +421,6 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
     }
 
-    const key = `${module_name}.${method_name}`.toLowerCase();
     let rpcResponseObj = null;
 
     if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {

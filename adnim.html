@@ -713,6 +713,13 @@
     <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
     <symbol id="i-hexagon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="3" y1="3" x2="21" y2="21"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
   </svg>
 
   <!-- LOGIN GATE -->
@@ -760,12 +767,15 @@
     <div class="layout">
       <nav class="sidebar">
         <button class="nav-btn active" data-tab="overview"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Tổng Quan</button>
+        <button class="nav-btn" data-tab="servers"><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Máy Chủ</button>
         <button class="nav-btn" data-tab="events"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Sự Kiện (Timed)</button>
         <button class="nav-btn" data-tab="rewards"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Thư & Phát Quà</button>
         <button class="nav-btn" data-tab="giftcodes"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Giftcode</button>
         <button class="nav-btn" data-tab="notices"><svg class="ico" aria-hidden="true"><use href="#i-megaphone"/></svg> Thông Báo & Loa</button>
         <button class="nav-btn" data-tab="modules"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật/Tắt Tính Năng</button>
         <button class="nav-btn" data-tab="players"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Người Chơi</button>
+        <button class="nav-btn" data-tab="guilds-rank"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Công Hội & Đua Top</button>
+        <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
       </nav>
 
@@ -808,6 +818,7 @@
               <div class="row-flex">
                 <h3 style="margin:0;"><svg class="ico" aria-hidden="true"><use href="#i-message"/></svg> Chat Thế Giới Trực Tiếp</h3>
                 <span class="badge ok" id="chat-live-online">Online: 0</span>
+                <button class="badge warn" id="btn-chat-goto-mod" type="button" style="cursor:pointer;" title="Mở quản lý Cấm Chat & Lọc Từ Cấm"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mute"/></svg> <span id="chat-live-muted">Đang cấm chat: 0</span></button>
               </div>
               <div class="row-flex">
                 <label class="row-flex" style="font-size:12px;color:var(--muted);cursor:pointer;gap:5px;">
@@ -960,7 +971,7 @@
           </div>
         </section>
 
-        <!-- TAB 4: NOTICES & BROADCAST -->
+        <!-- TAB 4: NOTICES & BROADCAST + CHAT MODERATION -->
         <section class="tab-pane" id="tab-notices">
           <div class="card">
             <div class="card-header">
@@ -971,6 +982,53 @@
               </div>
             </div>
             <div id="notices-list"></div>
+          </div>
+
+          <div class="grid-2" id="chat-moderation-section">
+            <div class="card">
+              <div class="card-header">
+                <h3><svg class="ico" aria-hidden="true"><use href="#i-mute"/></svg> Danh Sách Đang Bị Cấm Chat <span class="badge err" id="chat-muted-count">0</span></h3>
+                <button class="btn btn-sm" id="btn-chat-mod-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+              </div>
+              <div class="callout callout-gold" style="margin-bottom:12px;">
+                <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+                <div>Bạn có thể bấm <strong>Cấm Chat</strong> trực tiếp trên tin nhắn tại mục <strong>Tổng Quan → Chat Thế Giới</strong> hoặc trong tab <strong>Người Chơi</strong>.</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nhân Vật</th>
+                      <th>Thời Gian Còn Lại</th>
+                      <th>Lý Do</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="chat-muted-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg> Lọc Từ Cấm Chat Thế Giới</h3>
+                <button class="btn btn-sm btn-primary" id="btn-save-chat-mod"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Lọc Từ Cấm</button>
+              </div>
+              <div class="field">
+                <label>Chế độ xử lý khi phát hiện từ cấm</label>
+                <select id="chat-filter-mode">
+                  <option value="mask">Che bằng *** (Cho gửi nhưng ẩn từ cấm)</option>
+                  <option value="block">Chặn gửi (Không cho gửi tin nhắn và cảnh báo)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Danh sách từ cấm (ngăn cách bằng dấu phẩy hoặc xuống dòng)</label>
+                <textarea id="chat-banned-words" rows="6" style="min-height:132px;" placeholder="VD:&#10;hack&#10;cheat&#10;lừa đảo, spam"></textarea>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">
+                Không phân biệt chữ hoa/thường. Áp dụng tức thì cho tất cả kênh Chat Thế Giới WebSocket.
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1010,7 +1068,7 @@
             </div>
             <div class="callout callout-danger" style="margin-bottom:12px;">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-shield"/></svg>
-              <div>Chỉ hỗ trợ <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).</div>
+              <div>Hỗ trợ kiểm duyệt: <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).</div>
             </div>
             <div class="table-wrap">
               <table>
@@ -1178,7 +1236,270 @@
             </div>
           </div>
         </section>
+
+        <!-- TAB: SERVERS -->
+        <section class="tab-pane" id="tab-servers">
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Quản Lý Máy Chủ (Server List)</h2>
+              <div class="row-flex">
+                <button class="btn btn-sm btn-gold" id="btn-add-server"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Mở Máy Chủ Mới</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-servers"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> 💾 Lưu Máy Chủ</button>
+              </div>
+            </div>
+            <div class="callout callout-gold" style="margin-bottom:14px;">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Danh sách máy chủ đồng bộ trực tiếp tới màn hình chọn server trong game. Bật <strong>Bảo trì riêng</strong> sẽ chặn đăng nhập/RPC chỉ trên máy chủ đó mà không ảnh hưởng các máy chủ khác. Máy chủ <strong>S1</strong> luôn được bảo vệ và không thể xóa.</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tên Máy Chủ</th>
+                    <th>Trạng Thái</th>
+                    <th>Bảo Trì</th>
+                    <th>Lời Nhắn Bảo Trì</th>
+                    <th>Ngày Mở</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="servers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: GUILDS & TOP RANKINGS -->
+        <section class="tab-pane" id="tab-guilds-rank">
+          <!-- Card 1: Guild Management -->
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> Danh Sách Công Hội Thật <span class="badge" id="guilds-count-badge">0</span></h2>
+              <div class="row-flex">
+                <input type="text" id="guild-search" placeholder="Tìm tên công hội, chủ hội..." style="width:240px;">
+                <button class="btn btn-sm" id="btn-guild-search"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tên Công Hội</th>
+                    <th>Chủ Hội</th>
+                    <th>Cấp</th>
+                    <th>Thành Viên</th>
+                    <th>Hành Động</th>
+                  </tr>
+                </thead>
+                <tbody id="guilds-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Card 2: Top Rankings & Quick Reward Distribution -->
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Bảng Xếp Hạng & Phát Thưởng Nhanh</h2>
+              <div class="row-flex">
+                <select id="rank-kind" style="width:190px;">
+                  <option value="fap">Top Lực Chiến</option>
+                  <option value="recruit">Top KM Tướng</option>
+                </select>
+                <select id="rank-enum" style="width:210px;display:none;">
+                  <option value="81">Đợt 81 — KM Tướng A</option>
+                  <option value="82">Đợt 82 — KM Tướng B</option>
+                  <option value="83">Đợt 83 — KM Tướng D</option>
+                  <option value="84">Đợt 84 — KM Tướng I</option>
+                  <option value="85">Đợt 85 — KM Tướng S</option>
+                  <option value="86">Đợt 86 — KM Tướng N</option>
+                </select>
+                <select id="rank-server" style="width:180px;">
+                  <option value="0">Tất cả Server</option>
+                </select>
+                <button class="btn btn-sm btn-gold" id="btn-rank-load"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Tải BXH</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="align-items:start;">
+              <div>
+                <div class="sec-heading" style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px;">
+                  <svg class="ico ico-sm" aria-hidden="true"><use href="#i-list"/></svg> Bảng Xếp Hạng Trực Tiếp (<span id="rank-total-count">0</span> người chơi)
+                </div>
+                <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Hạng</th>
+                        <th>Nhân Vật</th>
+                        <th>SV</th>
+                        <th>Lv / VIP</th>
+                        <th id="rank-score-col">Lực Chiến</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rank-tbody">
+                      <tr><td colspan="5" style="color:var(--muted);">Bấm "Tải BXH" để xem bảng xếp hạng hiện tại.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <div class="sec-heading" style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px;">
+                  <svg class="ico ico-sm" aria-hidden="true"><use href="#i-gift"/></svg> Cấu Hình Mốc Quà & Chốt Top
+                </div>
+                <div class="callout callout-teal" style="margin-bottom:12px;">
+                  <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+                  <div>Quà được phát trực tiếp vào <strong>Trung Tâm Nhận Thưởng</strong> của từng người chơi đạt hạng. Hỗ trợ biến <code>{rank}</code>, <code>{name}</code>, <code>{score}</code> trong tiêu đề & nội dung.</div>
+                </div>
+                <div class="field">
+                  <label>Tiêu đề thư thưởng</label>
+                  <input type="text" id="rank-rw-title" value="Thưởng Đua Top Hạng #{rank}">
+                </div>
+                <div class="field">
+                  <label>Nội dung thư thưởng</label>
+                  <textarea id="rank-rw-content" style="min-height:66px;">Chúc mừng {name} xuất sắc đạt Hạng #{rank} (Điểm: {score}) trong sự kiện Đua Top!</textarea>
+                </div>
+
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                  <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Các Mốc Hạng Thưởng</span>
+                  <button class="btn btn-sm btn-gold" id="btn-rank-add-tier"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Thêm Mốc Hạng</button>
+                </div>
+                <div id="rank-tiers-list"></div>
+
+                <div class="card-sub" style="margin-top:10px;">
+                  <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm Vật Phẩm / Tướng Để Thêm Vào Mốc</div>
+                  <div class="row-flex" style="margin-bottom:6px;">
+                    <select id="rank-cat-tier" style="width:130px;" title="Chọn mốc nhận vật phẩm"></select>
+                    <select id="rank-cat-kind" style="width:120px;">
+                      <option value="all">Tất cả</option>
+                      <option value="hero">Tướng</option>
+                      <option value="hero_debris">Mảnh Tướng</option>
+                      <option value="goods">Vật Phẩm</option>
+                      <option value="equip">Trang Bị</option>
+                      <option value="treasure">Bảo Vật</option>
+                      <option value="currency">Tiền Tệ</option>
+                    </select>
+                    <input type="text" id="rank-cat-search" placeholder="Nhập tên vật phẩm/tướng..." style="flex:1;min-width:140px;">
+                    <input type="number" id="rank-cat-qty" value="1" min="1" style="width:68px;" title="Số lượng">
+                    <button class="btn btn-sm btn-green" id="btn-rank-cat-search">Tìm</button>
+                  </div>
+                  <div class="catalog-results" id="rank-cat-results" style="display:none;max-height:200px;"></div>
+                </div>
+
+                <button class="btn btn-primary btn-block" id="btn-rank-distribute" style="margin-top:10px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 🚀 Chốt & Phát Thưởng Top</button>
+                <div id="rank-distribute-result" style="display:none;margin-top:10px;" class="callout callout-teal"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: AUDIT LOG & BACKUP -->
+        <section class="tab-pane" id="tab-audit-backup">
+          <!-- Card 1: Backup & Restore -->
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Sao Lưu & Khôi Phục Cấu Hình (Backup JSON)</h2>
+            </div>
+            <div class="grid-2">
+              <div class="card-sub">
+                <div class="sec-heading" style="font-size:14px;color:var(--gold);font-weight:700;margin-bottom:8px;">
+                  <svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg> Xuất Bản Sao Lưu
+                </div>
+                <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5;">
+                  Tải xuống toàn bộ cấu hình quản trị hiện tại dưới dạng file <code>.json</code>: Cấu hình hệ thống, Sự kiện, Tính năng, Thông báo, Giftcode, Danh sách Máy chủ và Kiểm duyệt Chat.
+                </p>
+                <button class="btn btn-gold" id="btn-backup-export"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg> ⬇️ Xuất File Backup (.json)</button>
+              </div>
+
+              <div class="card-sub">
+                <div class="sec-heading" style="font-size:14px;color:var(--gold);font-weight:700;margin-bottom:8px;">
+                  <svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg> Khôi Phục Từ File JSON
+                </div>
+                <div class="field" style="margin-bottom:10px;">
+                  <label>Chọn file backup (.json)</label>
+                  <input type="file" id="backup-file-input" accept=".json,application/json" style="padding:7px;background:var(--bg-input);border:1px solid var(--border);border-radius:9px;width:100%;color:var(--text);">
+                </div>
+                <div id="backup-preview" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:9px;background:var(--bg-sub-2);border:1px solid var(--border);font-size:12.5px;"></div>
+                <button class="btn btn-primary" id="btn-backup-import" disabled><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg> ⬆️ Khôi Phục Từ File JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Audit Log -->
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg> Nhật Ký Quản Trị (Audit Log)</h2>
+              <div class="row-flex">
+                <input type="text" id="audit-search" placeholder="Tìm hành động, chi tiết..." style="width:210px;">
+                <select id="audit-category" style="width:170px;">
+                  <option value="">Tất cả phân loại</option>
+                  <option value="events">Sự kiện</option>
+                  <option value="rewards">Phát quà & Thư</option>
+                  <option value="giftcodes">Giftcode</option>
+                  <option value="modules">Tính năng</option>
+                  <option value="players">Người chơi</option>
+                  <option value="servers">Máy chủ</option>
+                  <option value="chat">Chat & Kiểm duyệt</option>
+                  <option value="guilds">Công hội</option>
+                  <option value="system">Hệ thống</option>
+                  <option value="backup">Backup / Restore</option>
+                </select>
+                <button class="btn btn-sm" id="btn-audit-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+                <button class="btn btn-sm btn-danger" id="btn-audit-clear"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Nhật Ký</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:165px;">Thời Gian (UTC+7)</th>
+                    <th style="width:135px;">Phân Loại</th>
+                    <th style="width:185px;">Hành Động</th>
+                    <th>Chi Tiết</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
+    </div>
+  </div>
+
+  <!-- QUICK MUTE CHAT MODAL -->
+  <div class="modal-backdrop" id="mute-modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-mute"/></svg> Cấm Chat Người Chơi</h3>
+        <button class="btn btn-sm" id="btn-mute-close" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label>Người chơi mục tiêu</label>
+        <div style="padding:9px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+          <strong id="mute-target-name" style="color:var(--gold);">—</strong>
+          <div class="adv-only" id="mute-target-id" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Thời hạn cấm chat</label>
+        <select id="mute-duration">
+          <option value="10">10 phút</option>
+          <option value="60" selected>1 giờ</option>
+          <option value="1440">24 giờ</option>
+          <option value="0">Vĩnh viễn</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Lý do cấm chat</label>
+        <input type="text" id="mute-reason" placeholder="VD: Spam, dùng từ ngữ không phù hợp..." value="Vi phạm quy định chat">
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;margin-top:16px;">
+        <button class="btn" id="btn-mute-cancel" type="button">Hủy</button>
+        <button class="btn btn-primary" id="btn-mute-confirm" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mute"/></svg> Xác Nhận Cấm Chat</button>
+      </div>
     </div>
   </div>
 
@@ -1390,13 +1711,27 @@
       });
 
       // Tabs
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
-          btn.classList.add("active");
-          $("tab-" + btn.dataset.tab).classList.add("active");
+      function activateTab(tabName) {
+        const targetPane = $("tab-" + tabName);
+        if (!targetPane) return;
+        document.querySelectorAll(".nav-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.tab === tabName);
         });
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        targetPane.classList.add("active");
+        if (ADMIN_KEY && tabName === "guilds-rank" && !rankHasLoaded) {
+          loadRankings(true);
+        }
+        if (ADMIN_KEY && tabName === "audit-backup") {
+          refreshAuditLogs(true);
+        }
+        if (ADMIN_KEY && tabName === "notices") {
+          renderChatModeration();
+        }
+      }
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => activateTab(btn.dataset.tab));
       });
 
       // Render All
@@ -1439,14 +1774,19 @@
           )
           .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có người chơi.</td></tr>';
 
+        renderServers();
         renderEvents();
         renderTargetSelectors();
         renderCampaigns();
         renderGiftcodes();
         renderWorldChat(DASH.chatHistory || [], st.onlineChat ?? 0);
         renderNotices();
+        renderChatModeration();
         renderModules();
         renderPlayers(DASH.players || []);
+        renderGuilds(DASH.guilds || []);
+        renderRankServerSelect();
+        renderAuditLogs(DASH.auditLogs || []);
         renderSystem();
       }
 
@@ -1737,11 +2077,21 @@
       });
 
       // ---- REWARDS & MAIL ----
+      function getServerList() {
+        const list = Array.isArray(DASH?.servers) && DASH.servers.length > 0
+          ? DASH.servers
+          : [
+              { id: 1, name: "S1 - Khuyển Dạ Xoa" },
+              { id: 2, name: "S2 - Sát Sinh Hoàn" },
+            ];
+        return list;
+      }
+
       function renderTargetSelectors() {
+        const servers = getServerList();
         const opts = [
-          `<option value="ALL">Toàn bộ người chơi (S1 + S2)</option>`,
-          `<option value="S1">Server S1 — Khuyển Dạ Xoa</option>`,
-          `<option value="S2">Server S2 — Sát Sinh Hoàn</option>`,
+          `<option value="ALL">Toàn bộ người chơi (Tất cả Server)</option>`,
+          ...servers.map((sv) => `<option value="S${sv.id}">Server ${esc(sv.name || `S${sv.id}`)}</option>`),
           ...(DASH.players || []).map(
             (p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv})</option>`
           ),
@@ -1914,6 +2264,7 @@
       // ---- NOTICES ----
       function renderNotices() {
         const list = DASH.notices || [];
+        const servers = getServerList();
         $("notices-list").innerHTML = list
           .map(
             (n, i) => `<div class="card-sub notice-row" data-idx="${i}">
@@ -1923,9 +2274,8 @@
                 <div class="field">
                   <label>Server áp dụng</label>
                   <select class="nt-sv">
-                    <option value="0" ${!n.ServerId ? "selected" : ""}>Tất cả (S1 + S2)</option>
-                    <option value="1" ${n.ServerId === 1 ? "selected" : ""}>Chỉ S1</option>
-                    <option value="2" ${n.ServerId === 2 ? "selected" : ""}>Chỉ S2</option>
+                    <option value="0" ${!n.ServerId ? "selected" : ""}>Tất cả Server</option>
+                    ${servers.map((sv) => `<option value="${sv.id}" ${Number(n.ServerId) === Number(sv.id) ? "selected" : ""}>Chỉ ${esc(sv.name || `S${sv.id}`)}</option>`).join("")}
                   </select>
                 </div>
               </div>
@@ -1997,6 +2347,10 @@
           $("chat-live-online").textContent = `Online: ${onlineCount}`;
           $("hdr-online").textContent = `Online Chat: ${onlineCount}`;
         }
+        const mutedMap = getActiveMutedMap();
+        if ($("chat-live-muted")) {
+          $("chat-live-muted").textContent = `Đang cấm chat: ${Object.keys(mutedMap).length}`;
+        }
         const items = Array.isArray(list) ? list : [];
         if (items.length === 0) {
           box.innerHTML = `<div style="color:var(--muted);">Chưa có tin nhắn chat thế giới nào.</div>`;
@@ -2006,24 +2360,38 @@
         box.innerHTML = items
           .map((m) => {
             const name = m.From?.Name || m.FromName || "Chiến Binh";
+            const senderId = String(m.From?.Id || m.FromId || "");
             const lv = m.From?.Lv ?? m.Lv ?? 1;
             const vip = m.From?.Vip ?? m.Vip ?? 0;
-            const isSys = String(m.From?.Id || m.FromId || "").startsWith("00000000") || name.includes("Hệ Thống") || name.includes("Hệ thống");
+            const isSys = !senderId || senderId.startsWith("00000000") || name.includes("Hệ Thống") || name.includes("Hệ thống");
             const timeStr = fmtChatTime(m.TimeStamp || m.SendTime || m.Time);
             const nameColor = isSys ? "var(--gold)" : "var(--green-text)";
             const metaBadge = isSys
               ? `<span class="badge warn" style="font-size:10px;padding:1px 6px;">HỆ THỐNG</span>`
               : `<span class="badge" style="font-size:10px;padding:1px 6px;">Lv.${lv}${vip > 0 ? ` • VIP ${vip}` : ""}</span>`;
+            const isMuted = !isSys && Boolean(mutedMap[senderId]);
+            const modBtn = isSys
+              ? ""
+              : isMuted
+              ? `<button class="btn btn-xs btn-green wc-unmute-btn" data-pid="${esc(senderId)}" data-name="${esc(name)}" style="margin-left:auto;">${ico("check", "ico-sm")} Gỡ Cấm Chat</button>`
+              : `<button class="btn btn-xs btn-danger wc-mute-btn" data-pid="${esc(senderId)}" data-name="${esc(name)}" style="margin-left:auto;">${ico("mute", "ico-sm")} Cấm Chat</button>`;
             return `<div style="padding:7px 10px;border-radius:8px;background:${isSys ? "var(--gold-soft)" : "var(--bg-row-subtle)"};border:1px solid ${isSys ? "var(--border-strong)" : "var(--border-subtle)"};">
               <div class="row-flex" style="gap:6px;margin-bottom:3px;font-size:12px;">
                 <span style="color:var(--muted);font-family:monospace;">[${timeStr}]</span>
                 <strong style="color:${nameColor};">${esc(name)}</strong>
                 ${metaBadge}
+                ${modBtn}
               </div>
               <div style="color:var(--text);white-space:pre-wrap;word-break:break-word;">${esc(m.Message || "")}</div>
             </div>`;
           })
           .join("");
+        box.querySelectorAll(".wc-mute-btn").forEach((b) => {
+          b.addEventListener("click", () => openMuteModal(b.dataset.pid, b.dataset.name));
+        });
+        box.querySelectorAll(".wc-unmute-btn").forEach((b) => {
+          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+        });
         if (wasAtBottom) box.scrollTop = box.scrollHeight;
       }
 
@@ -2205,10 +2573,12 @@
         }
       });
 
-      // ---- PLAYERS (MODERATION ONLY: BAN / UNBAN / DELETE) ----
+      // ---- PLAYERS (MODERATION ONLY: MUTE / BAN / UNBAN / DELETE) ----
       function renderPlayers(players) {
+        const mutedMap = getActiveMutedMap();
         $("players-tbody").innerHTML = (players || [])
           .map((p) => {
+            const displayName = p.player_name || "Chưa đặt tên";
             const nameHtml = p.player_name
               ? `<strong>${esc(p.player_name)}</strong>`
               : `<span style="color:var(--muted);font-style:italic;">(Chưa đặt tên)</span>`;
@@ -2218,8 +2588,16 @@
             const banReason = p.banned && p.ban_reason
               ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">Lý do: ${esc(p.ban_reason)}</div>`
               : "";
+            const fallbackMute = p.chat_muted && (Number(p.chat_mute_until || 0) <= 0 || muteUntilToMs(p.chat_mute_until) > Date.now())
+              ? { untilTs: p.chat_mute_until || 0, reason: p.chat_mute_reason || "" }
+              : null;
+            const muteEntry = mutedMap[p.player_id] || fallbackMute;
+            const isMuted = Boolean(muteEntry);
+            const muteBadge = isMuted
+              ? ` <span class="badge warn" title="${esc(muteEntry.reason || "Đang bị cấm chat")}">${ico("mute", "ico-sm")} Cấm chat (${esc(fmtMuteRemaining(muteEntry.untilTs))})</span>`
+              : "";
             return `<tr>
-              <td>${nameHtml}${banBadge}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+              <td>${nameHtml}${banBadge}${muteBadge}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
               <td><span class="badge">S${p.server_id}</span></td>
               <td>Lv.${p.lv} • VIP ${p.vip}</td>
               <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
@@ -2229,15 +2607,28 @@
               <td>${fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
                 ${
-                  p.banned
-                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("check", "ico-sm")} Mở cấm</button>`
-                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("ban", "ico-sm")} Cấm chơi</button>`
+                  isMuted
+                    ? `<button class="btn btn-sm btn-green btn-unmute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Gỡ cấm chat</button>`
+                    : `<button class="btn btn-sm btn-mute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("mute", "ico-sm")} Cấm Chat</button>`
                 }
-                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("trash", "ico-sm")} Xóa</button>
+                ${
+                  p.banned
+                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Mở cấm</button>`
+                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("ban", "ico-sm")} Cấm chơi</button>`
+                }
+                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("trash", "ico-sm")} Xóa</button>
               </td>
             </tr>`;
           })
           .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
+
+        document.querySelectorAll(".btn-mute-player").forEach((b) => {
+          b.addEventListener("click", () => openMuteModal(b.dataset.pid, b.dataset.name));
+        });
+
+        document.querySelectorAll(".btn-unmute-player").forEach((b) => {
+          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+        });
 
         document.querySelectorAll(".btn-ban-player").forEach((b) => {
           b.addEventListener("click", async () => {
@@ -2556,6 +2947,869 @@
 
       $("btn-gc-save-all")?.addEventListener("click", async () => {
         try { await saveGiftcodesToServer(); } catch (e) { toast("Lỗi lưu: " + e.message, "err"); }
+      });
+
+      // ---- SERVERS MANAGER ----
+      function renderServers() {
+        const tb = $("servers-tbody");
+        if (!tb) return;
+        const list = getServerList();
+        tb.innerHTML = list
+          .map((sv, idx) => {
+            const id = Number(sv.id) || idx + 1;
+            const status = sv.status || "normal";
+            const maint = Boolean(sv.maintenance);
+            const isS1 = id === 1;
+            return `<tr class="sv-row" data-idx="${idx}" data-id="${id}">
+              <td><span class="badge ${maint ? "err" : status === "hot" ? "warn" : "ok"}">S${id}</span></td>
+              <td><input type="text" class="sv-name" value="${esc(sv.name || `S${id}`)}" style="min-width:190px;"></td>
+              <td>
+                <select class="sv-status" style="width:140px;">
+                  <option value="new" ${status === "new" ? "selected" : ""}>Mới</option>
+                  <option value="hot" ${status === "hot" ? "selected" : ""}>Đông</option>
+                  <option value="normal" ${status === "normal" ? "selected" : ""}>Bình thường</option>
+                  <option value="maintenance" ${status === "maintenance" ? "selected" : ""}>Bảo trì</option>
+                </select>
+              </td>
+              <td><label class="switch"><input type="checkbox" class="sv-maint" ${maint ? "checked" : ""}><span class="slider"></span></label></td>
+              <td><input type="text" class="sv-maint-msg" value="${esc(sv.maintenanceMsg || "")}" placeholder="Lời nhắn khi máy chủ bảo trì..." style="min-width:200px;"></td>
+              <td><input type="text" class="sv-open-time" value="${esc(sv.openTime || "")}" placeholder="YYYY-MM-DD HH:mm:ss" style="width:155px;"></td>
+              <td style="white-space:nowrap;">
+                ${
+                  isS1
+                    ? `<span class="badge" title="Máy chủ mặc định được bảo vệ">Mặc định</span>`
+                    : `<button class="btn btn-sm btn-danger sv-del" data-idx="${idx}">${ico("trash", "ico-sm")} Xóa</button>`
+                }
+              </td>
+            </tr>`;
+          })
+          .join("");
+
+        tb.querySelectorAll(".sv-maint").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const tr = chk.closest("tr.sv-row");
+            if (!tr) return;
+            const sel = tr.querySelector(".sv-status");
+            if (chk.checked && sel) {
+              sel.value = "maintenance";
+            } else if (!chk.checked && sel && sel.value === "maintenance") {
+              sel.value = "normal";
+            }
+          });
+        });
+
+        tb.querySelectorAll(".sv-status").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const tr = sel.closest("tr.sv-row");
+            if (!tr) return;
+            const chk = tr.querySelector(".sv-maint");
+            if (chk) chk.checked = sel.value === "maintenance";
+          });
+        });
+
+        tb.querySelectorAll(".sv-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            const listNow = collectServersFromDom();
+            const idx = Number(b.dataset.idx);
+            const target = listNow[idx];
+            if (!target || Number(target.id) === 1) return toast("Không thể xóa máy chủ mặc định S1!", "err");
+            if (!confirm(`Xóa máy chủ "${target.name}" (S${target.id}) khỏi danh sách?`)) return;
+            listNow.splice(idx, 1);
+            DASH.servers = listNow;
+            renderServers();
+          });
+        });
+      }
+
+      function collectServersFromDom() {
+        return Array.from(document.querySelectorAll("#servers-tbody tr.sv-row")).map((tr, i) => ({
+          id: Number(tr.dataset.id) || i + 1,
+          name: tr.querySelector(".sv-name").value.trim() || `S${Number(tr.dataset.id) || i + 1}`,
+          status: tr.querySelector(".sv-status").value || "normal",
+          maintenance: tr.querySelector(".sv-maint").checked,
+          maintenanceMsg: tr.querySelector(".sv-maint-msg").value.trim(),
+          openTime: tr.querySelector(".sv-open-time").value.trim(),
+        }));
+      }
+
+      $("btn-add-server")?.addEventListener("click", () => {
+        const list = collectServersFromDom();
+        const maxId = list.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0);
+        const nextId = maxId + 1;
+        list.push({
+          id: nextId,
+          name: `S${nextId} - Máy Chủ Mới`,
+          status: "new",
+          maintenance: false,
+          maintenanceMsg: "",
+          openTime: fmtDateLocal(new Date()),
+        });
+        DASH.servers = list;
+        renderServers();
+        toast(`Đã thêm S${nextId} (nhớ bấm 💾 Lưu Máy Chủ để áp dụng)!`);
+      });
+
+      $("btn-save-servers")?.addEventListener("click", async () => {
+        try {
+          const list = collectServersFromDom();
+          const res = await api("servers", { method: "POST", body: { servers: list } });
+          DASH.servers = res.servers || list;
+          renderServers();
+          renderTargetSelectors();
+          renderNotices();
+          renderRankServerSelect();
+          toast(`Đã lưu ${DASH.servers.length} máy chủ! Đã đồng bộ tới client.`);
+        } catch (e) {
+          toast("Lỗi lưu máy chủ: " + e.message, "err");
+        }
+      });
+
+      // ---- CHAT MODERATION & QUICK MUTE MODAL ----
+      let muteTarget = { playerId: "", playerName: "" };
+
+      function muteUntilToMs(untilTs) {
+        const u = Number(untilTs || 0);
+        if (u <= 0) return 0;
+        return u > 1e12 ? u : u * 1000;
+      }
+
+      function getActiveMutedMap() {
+        const raw = DASH?.chatModeration?.muted || {};
+        const now = Date.now();
+        const out = {};
+        for (const [pid, entry] of Object.entries(raw)) {
+          if (!entry) continue;
+          const untilMs = muteUntilToMs(entry.untilTs);
+          if (untilMs > 0 && untilMs <= now) continue;
+          out[pid] = entry;
+        }
+        return out;
+      }
+
+      function fmtMuteRemaining(untilTs) {
+        const untilMs = muteUntilToMs(untilTs);
+        if (untilMs <= 0) return "Vĩnh viễn";
+        const remMs = untilMs - Date.now();
+        if (remMs <= 0) return "Đã hết hạn";
+        const totalMin = Math.ceil(remMs / 60000);
+        if (totalMin < 60) return `${totalMin} phút`;
+        const hours = Math.floor(totalMin / 60);
+        const mins = totalMin % 60;
+        if (hours < 24) return mins > 0 ? `${hours} giờ ${mins} phút` : `${hours} giờ`;
+        const days = Math.floor(hours / 24);
+        const remH = hours % 24;
+        return remH > 0 ? `${days} ngày ${remH} giờ` : `${days} ngày`;
+      }
+
+      function openMuteModal(playerId, playerName) {
+        muteTarget = { playerId: String(playerId || ""), playerName: String(playerName || "Người chơi") };
+        $("mute-target-name").textContent = muteTarget.playerName;
+        if ($("mute-target-id")) $("mute-target-id").textContent = muteTarget.playerId;
+        $("mute-duration").value = "60";
+        $("mute-reason").value = "Vi phạm quy định chat";
+        $("mute-modal-backdrop").classList.add("open");
+      }
+
+      function closeMuteModal() {
+        $("mute-modal-backdrop").classList.remove("open");
+      }
+
+      $("btn-mute-close")?.addEventListener("click", closeMuteModal);
+      $("btn-mute-cancel")?.addEventListener("click", closeMuteModal);
+      $("mute-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("mute-modal-backdrop")) closeMuteModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("mute-modal-backdrop")?.classList.contains("open")) {
+          closeMuteModal();
+        }
+      });
+
+      $("btn-mute-confirm")?.addEventListener("click", async () => {
+        if (!muteTarget.playerId) return closeMuteModal();
+        const minutes = Number($("mute-duration").value);
+        const reason = $("mute-reason").value.trim() || "Vi phạm quy định chat";
+        try {
+          const res = await api("chat/mute", {
+            method: "POST",
+            body: {
+              playerId: muteTarget.playerId,
+              playerName: muteTarget.playerName,
+              minutes: Number.isFinite(minutes) ? minutes : 60,
+              reason,
+            },
+          });
+          if (DASH) {
+            DASH.chatModeration = res.moderation || DASH.chatModeration;
+            if (Array.isArray(res.players)) DASH.players = res.players;
+          }
+          closeMuteModal();
+          renderChatModeration();
+          renderPlayers(DASH?.players || []);
+          renderWorldChat(DASH?.chatHistory || []);
+          toast(`Đã cấm chat "${muteTarget.playerName}" (${minutes === 0 ? "Vĩnh viễn" : `${minutes} phút`})!`);
+        } catch (e) {
+          toast("Lỗi cấm chat: " + e.message, "err");
+        }
+      });
+
+      async function doUnmutePlayer(playerId, playerName) {
+        if (!confirm(`Gỡ cấm chat cho người chơi "${playerName || playerId}"?`)) return;
+        try {
+          const res = await api("chat/unmute", {
+            method: "POST",
+            body: { playerId },
+          });
+          if (DASH) {
+            DASH.chatModeration = res.moderation || DASH.chatModeration;
+            if (Array.isArray(res.players)) DASH.players = res.players;
+          }
+          renderChatModeration();
+          renderPlayers(DASH?.players || []);
+          renderWorldChat(DASH?.chatHistory || []);
+          toast(`Đã gỡ cấm chat cho "${playerName || playerId}"!`);
+        } catch (e) {
+          toast("Lỗi gỡ cấm chat: " + e.message, "err");
+        }
+      }
+
+      function renderChatModeration() {
+        const mod = DASH?.chatModeration || { muted: {}, bannedWords: [], filterMode: "mask" };
+        const mutedMap = getActiveMutedMap();
+        const entries = Object.values(mutedMap);
+        if ($("chat-muted-count")) $("chat-muted-count").textContent = entries.length;
+        if ($("chat-live-muted")) $("chat-live-muted").textContent = `Đang cấm chat: ${entries.length}`;
+
+        const tb = $("chat-muted-tbody");
+        if (tb) {
+          tb.innerHTML = entries
+            .map(
+              (m) => `<tr>
+              <td>
+                <strong>${esc(m.playerName || m.playerId)}</strong>
+                <div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(m.playerId)}</div>
+              </td>
+              <td><span class="badge ${Number(m.untilTs) === 0 ? "err" : "warn"}">${esc(fmtMuteRemaining(m.untilTs))}</span></td>
+              <td style="font-size:12px;color:var(--muted);">${esc(m.reason || "—")}</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-green btn-unmute-list" data-pid="${esc(m.playerId)}" data-name="${esc(m.playerName || m.playerId)}">${ico("check", "ico-sm")} Gỡ Cấm</button>
+              </td>
+            </tr>`
+            )
+            .join("") || '<tr><td colspan="4" style="color:var(--muted);">Hiện không có người chơi nào bị cấm chat.</td></tr>';
+
+          tb.querySelectorAll(".btn-unmute-list").forEach((b) => {
+            b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+          });
+        }
+
+        if ($("chat-filter-mode")) {
+          $("chat-filter-mode").value = mod.filterMode === "block" ? "block" : "mask";
+        }
+        if ($("chat-banned-words")) {
+          $("chat-banned-words").value = Array.isArray(mod.bannedWords) ? mod.bannedWords.join("\n") : "";
+        }
+      }
+
+      $("btn-chat-goto-mod")?.addEventListener("click", () => {
+        activateTab("notices");
+        $("chat-moderation-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      $("btn-chat-mod-refresh")?.addEventListener("click", async () => {
+        try {
+          const res = await api("chat/moderation");
+          if (DASH) DASH.chatModeration = res.moderation;
+          renderChatModeration();
+          renderPlayers(DASH?.players || []);
+          renderWorldChat(DASH?.chatHistory || []);
+          toast("Đã cập nhật danh sách cấm chat!");
+        } catch (e) {
+          toast("Lỗi tải kiểm duyệt chat: " + e.message, "err");
+        }
+      });
+
+      $("btn-save-chat-mod")?.addEventListener("click", async () => {
+        try {
+          const filterMode = $("chat-filter-mode").value === "block" ? "block" : "mask";
+          const bannedWords = $("chat-banned-words").value;
+          const res = await api("chat/moderation", {
+            method: "POST",
+            body: { filterMode, bannedWords },
+          });
+          if (DASH) DASH.chatModeration = res.moderation;
+          renderChatModeration();
+          toast(`Đã lưu ${(res.moderation?.bannedWords || []).length} từ cấm (chế độ: ${filterMode === "block" ? "Chặn gửi" : "Che bằng ***"})!`);
+        } catch (e) {
+          toast("Lỗi lưu lọc từ cấm: " + e.message, "err");
+        }
+      });
+
+      // ---- GUILDS & TOP RANKINGS ----
+      function renderGuilds(guilds) {
+        const list = Array.isArray(guilds) ? guilds : [];
+        if ($("guilds-count-badge")) $("guilds-count-badge").textContent = list.length;
+        const tb = $("guilds-tbody");
+        if (!tb) return;
+        tb.innerHTML = list
+          .map(
+            (g) => `<tr>
+            <td><code>${esc(g.guildId)}</code></td>
+            <td>
+              <strong>${esc(g.name)}</strong>
+              <span class="badge" style="margin-left:6px;">S${g.serverId || 1}</span>
+            </td>
+            <td>${esc(g.leaderName || "—")}</td>
+            <td><span class="badge ok">Lv.${g.lv || 1}</span></td>
+            <td>${g.memberCount ?? 0} / ${g.maxMemberCount ?? 30}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-sm btn-gold btn-guild-rename" data-gid="${esc(g.guildId)}" data-sid="${g.serverId || 1}" data-name="${esc(g.name)}">${ico("edit", "ico-sm")} Đổi Tên</button>
+              <button class="btn btn-sm btn-danger btn-guild-disband" data-gid="${esc(g.guildId)}" data-sid="${g.serverId || 1}" data-name="${esc(g.name)}">${ico("trash", "ico-sm")} Giải Tán</button>
+            </td>
+          </tr>`
+          )
+          .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có công hội nào.</td></tr>';
+
+        tb.querySelectorAll(".btn-guild-rename").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const newName = prompt(`Nhập tên mới cho Công Hội "${b.dataset.name}":`, b.dataset.name);
+            if (newName === null) return;
+            const trimmed = newName.trim();
+            if (!trimmed) return toast("Tên công hội không được để trống!", "err");
+            try {
+              const res = await api("guild/rename", {
+                method: "POST",
+                body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1, name: trimmed },
+              });
+              DASH.guilds = res.guilds || DASH.guilds;
+              renderGuilds(DASH.guilds);
+              toast(`Đã đổi tên công hội thành "${trimmed}"!`);
+            } catch (e) {
+              toast("Lỗi đổi tên công hội: " + e.message, "err");
+            }
+          });
+        });
+
+        tb.querySelectorAll(".btn-guild-disband").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm(`GIẢI TÁN vĩnh viễn Công Hội "${b.dataset.name}" (ID: ${b.dataset.gid})? Toàn bộ thành viên sẽ rời khỏi công hội.`)) return;
+            try {
+              const res = await api("guild/disband", {
+                method: "POST",
+                body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1 },
+              });
+              DASH.guilds = res.guilds || DASH.guilds;
+              renderGuilds(DASH.guilds);
+              toast(`Đã giải tán Công Hội "${b.dataset.name}"!`);
+            } catch (e) {
+              toast("Lỗi giải tán công hội: " + e.message, "err");
+            }
+          });
+        });
+      }
+
+      async function searchGuilds() {
+        try {
+          const q = ($("guild-search")?.value || "").trim();
+          const res = await api(`guilds?q=${encodeURIComponent(q)}`);
+          renderGuilds(res.guilds || []);
+        } catch (e) {
+          toast("Lỗi tìm công hội: " + e.message, "err");
+        }
+      }
+      $("btn-guild-search")?.addEventListener("click", searchGuilds);
+      $("guild-search")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") searchGuilds();
+      });
+
+      // Top Rankings & Quick Reward Distribution
+      let rankHasLoaded = false;
+      let currentRankings = [];
+      let rankTiers = [
+        {
+          rankMin: 1,
+          rankMax: 1,
+          resources: [
+            { ResourceTypeSub: 1111, ModelId: 0, Count: 3000, Name: "Kim Cương" },
+            { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000, Name: "Vàng" },
+          ],
+        },
+        {
+          rankMin: 2,
+          rankMax: 3,
+          resources: [
+            { ResourceTypeSub: 1111, ModelId: 0, Count: 1500, Name: "Kim Cương" },
+            { ResourceTypeSub: 1112, ModelId: 0, Count: 500000, Name: "Vàng" },
+          ],
+        },
+        {
+          rankMin: 4,
+          rankMax: 10,
+          resources: [
+            { ResourceTypeSub: 1111, ModelId: 0, Count: 500, Name: "Kim Cương" },
+            { ResourceTypeSub: 1112, ModelId: 0, Count: 200000, Name: "Vàng" },
+          ],
+        },
+      ];
+
+      function renderRankServerSelect() {
+        const sel = $("rank-server");
+        if (!sel) return;
+        const prev = sel.value || "0";
+        const servers = getServerList();
+        sel.innerHTML = [
+          `<option value="0">Tất cả Server</option>`,
+          ...servers.map((sv) => `<option value="${sv.id}">${esc(sv.name || `S${sv.id}`)}</option>`),
+        ].join("");
+        if (Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+      }
+
+      async function loadRankings(silent = false) {
+        const kind = $("rank-kind")?.value || "fap";
+        const enumId = Number($("rank-enum")?.value) || 81;
+        const serverId = Number($("rank-server")?.value) || 0;
+        if ($("rank-enum")) $("rank-enum").style.display = kind === "recruit" ? "" : "none";
+        if ($("rank-score-col")) $("rank-score-col").textContent = kind === "recruit" ? "Điểm KM Tướng" : "Lực Chiến";
+        try {
+          const res = await api(`rankings?kind=${encodeURIComponent(kind)}&enumId=${enumId}&serverId=${serverId}&limit=50`);
+          rankHasLoaded = true;
+          currentRankings = res.rankings || [];
+          renderRankingsTable(currentRankings);
+        } catch (e) {
+          if (!silent) toast("Lỗi tải bảng xếp hạng: " + e.message, "err");
+        }
+      }
+
+      function renderRankingsTable(rows) {
+        const list = Array.isArray(rows) ? rows : [];
+        if ($("rank-total-count")) $("rank-total-count").textContent = list.length;
+        const tb = $("rank-tbody");
+        if (!tb) return;
+        tb.innerHTML = list
+          .map((r) => {
+            const rankBadge =
+              r.rank === 1
+                ? `<span class="badge warn">#1</span>`
+                : r.rank <= 3
+                ? `<span class="badge ok">#${r.rank}</span>`
+                : `<strong>#${r.rank}</strong>`;
+            return `<tr>
+              <td>${rankBadge}</td>
+              <td>
+                <strong>${esc(r.playerName || "(Chưa đặt tên)")}</strong>
+                <div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(r.playerId)}</div>
+              </td>
+              <td><span class="badge">S${r.serverId}</span></td>
+              <td>Lv.${r.lv} • VIP ${r.vip}</td>
+              <td style="color:var(--gold);font-weight:700;">${fmtNum(r.score ?? r.fap)}</td>
+            </tr>`;
+          })
+          .join("") || '<tr><td colspan="5" style="color:var(--muted);">Không có người chơi nào trong bảng xếp hạng này.</td></tr>';
+      }
+
+      $("rank-kind")?.addEventListener("change", () => loadRankings(false));
+      $("rank-enum")?.addEventListener("change", () => loadRankings(false));
+      $("rank-server")?.addEventListener("change", () => loadRankings(false));
+      $("btn-rank-load")?.addEventListener("click", () => loadRankings(false));
+
+      function syncRankCatTierSelect() {
+        const sel = $("rank-cat-tier");
+        if (!sel) return;
+        const prev = Number(sel.value) || 0;
+        sel.innerHTML = rankTiers
+          .map((t, i) => `<option value="${i}">Mốc #${i + 1} (Top ${t.rankMin}${t.rankMax > t.rankMin ? `-${t.rankMax}` : ""})</option>`)
+          .join("");
+        if (prev < rankTiers.length) sel.value = String(prev);
+      }
+
+      function renderRankTiers() {
+        const box = $("rank-tiers-list");
+        if (!box) return;
+        syncRankCatTierSelect();
+        box.innerHTML = rankTiers
+          .map((t, ti) => {
+            const chipsHtml = (t.resources || [])
+              .map(
+                (r, ri) =>
+                  `<span class="chip">${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} <strong>×${fmtNum(r.Count ?? r.Num ?? 1)}</strong> <button class="rt-res-del" data-ti="${ti}" data-ri="${ri}">×</button></span>`
+              )
+              .join("") || `<span style="font-size:12px;color:var(--muted);">Chưa có quà cho mốc này.</span>`;
+            return `<div class="card-sub rt-card" data-ti="${ti}">
+              <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                <div class="row-flex" style="gap:6px;">
+                  <strong style="color:var(--gold);font-size:13px;">Mốc #${ti + 1}: Top</strong>
+                  <input type="number" class="rt-min" data-ti="${ti}" value="${t.rankMin}" min="1" style="width:68px;padding:5px 8px;">
+                  <span style="color:var(--muted);">đến</span>
+                  <input type="number" class="rt-max" data-ti="${ti}" value="${t.rankMax}" min="1" style="width:68px;padding:5px 8px;">
+                </div>
+                ${
+                  rankTiers.length > 1
+                    ? `<button class="btn btn-xs btn-danger rt-del-tier" data-ti="${ti}">${ico("trash", "ico-sm")} Xóa mốc</button>`
+                    : ""
+                }
+              </div>
+              <div style="min-height:34px;margin-bottom:8px;">${chipsHtml}</div>
+              <div class="row-flex" style="gap:6px;">
+                <select class="rt-curr-type" data-ti="${ti}" style="flex:1;min-width:130px;padding:6px 8px;">
+                  <option value="1111">Kim Cương</option>
+                  <option value="1112">Vàng</option>
+                  <option value="1117">Đá Hồn (EXP Tướng)</option>
+                  <option value="1102">Thể Lực</option>
+                  <option value="1103">Hoạt Lực</option>
+                  <option value="1115">Danh Vọng (PVP)</option>
+                  <option value="1116">Mảnh Hồn</option>
+                </select>
+                <input type="number" class="rt-curr-amt" data-ti="${ti}" value="500" min="1" style="width:95px;padding:6px 8px;">
+                <button class="btn btn-sm btn-green rt-add-curr" data-ti="${ti}">+ Thêm</button>
+              </div>
+            </div>`;
+          })
+          .join("");
+
+        box.querySelectorAll(".rt-min").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            rankTiers[Number(inp.dataset.ti)].rankMin = Math.max(1, Number(inp.value) || 1);
+            syncRankCatTierSelect();
+          });
+        });
+        box.querySelectorAll(".rt-max").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            rankTiers[Number(inp.dataset.ti)].rankMax = Math.max(1, Number(inp.value) || 1);
+            syncRankCatTierSelect();
+          });
+        });
+        box.querySelectorAll(".rt-del-tier").forEach((b) => {
+          b.addEventListener("click", () => {
+            rankTiers.splice(Number(b.dataset.ti), 1);
+            renderRankTiers();
+          });
+        });
+        box.querySelectorAll(".rt-res-del").forEach((b) => {
+          b.addEventListener("click", () => {
+            const ti = Number(b.dataset.ti);
+            const ri = Number(b.dataset.ri);
+            rankTiers[ti].resources.splice(ri, 1);
+            renderRankTiers();
+          });
+        });
+        box.querySelectorAll(".rt-add-curr").forEach((b) => {
+          b.addEventListener("click", () => {
+            const ti = Number(b.dataset.ti);
+            const card = b.closest(".rt-card");
+            const sel = card.querySelector(".rt-curr-type");
+            const rts = Number(sel.value);
+            const cnt = Math.max(1, Number(card.querySelector(".rt-curr-amt").value) || 1);
+            const name = sel.options[sel.selectedIndex].textContent.trim();
+            const existing = rankTiers[ti].resources.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === 0);
+            if (existing) {
+              existing.Count = (Number(existing.Count ?? existing.Num) || 0) + cnt;
+            } else {
+              rankTiers[ti].resources.push({ ResourceTypeSub: rts, ModelId: 0, Count: cnt, Name: name });
+            }
+            renderRankTiers();
+          });
+        });
+      }
+      renderRankTiers();
+
+      $("btn-rank-add-tier")?.addEventListener("click", () => {
+        const last = rankTiers[rankTiers.length - 1];
+        const nextMin = last ? Math.max(1, Number(last.rankMax) + 1) : 1;
+        rankTiers.push({
+          rankMin: nextMin,
+          rankMax: nextMin + 9,
+          resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200, Name: "Kim Cương" }],
+        });
+        renderRankTiers();
+      });
+
+      async function doRankCatalogSearch() {
+        const kind = $("rank-cat-kind")?.value || "all";
+        const q = ($("rank-cat-search")?.value || "").trim();
+        const box = $("rank-cat-results");
+        if (!box) return;
+        try {
+          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
+          box.style.display = "block";
+          if (!res.items || res.items.length === 0) {
+            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả.</div>`;
+            return;
+          }
+          box.innerHTML = res.items
+            .map(
+              (it) => `<div class="catalog-item">
+                <span class="sec-heading">${rewardIcon(it.rts)} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span></span>
+                <button class="btn btn-sm btn-green rank-cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Thêm</button>
+              </div>`
+            )
+            .join("");
+          box.querySelectorAll(".rank-cat-pick").forEach((b) => {
+            b.addEventListener("click", () => {
+              const ti = Number($("rank-cat-tier")?.value) || 0;
+              if (!rankTiers[ti]) return;
+              const qty = Math.max(1, Number($("rank-cat-qty").value) || 1);
+              const rts = Number(b.dataset.rts);
+              const mid = Number(b.dataset.id);
+              const name = b.dataset.name;
+              const existing = rankTiers[ti].resources.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
+              if (existing) {
+                existing.Count = (Number(existing.Count ?? existing.Num) || 0) + qty;
+              } else {
+                rankTiers[ti].resources.push({ ResourceTypeSub: rts, ModelId: mid, Count: qty, Name: name });
+              }
+              renderRankTiers();
+              toast(`Đã thêm ${name} ×${fmtNum(qty)} vào Mốc #${ti + 1}!`);
+            });
+          });
+        } catch (e) {
+          toast("Lỗi tìm vật phẩm: " + e.message, "err");
+        }
+      }
+      $("btn-rank-cat-search")?.addEventListener("click", doRankCatalogSearch);
+      $("rank-cat-search")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") doRankCatalogSearch();
+      });
+
+      $("btn-rank-distribute")?.addEventListener("click", async () => {
+        const kind = $("rank-kind").value;
+        const enumId = Number($("rank-enum").value) || 81;
+        const serverId = Number($("rank-server").value) || 0;
+        const title = $("rank-rw-title").value.trim() || "Thưởng Đua Top Hạng #{rank}";
+        const content = $("rank-rw-content").value.trim() || "Chúc mừng {name} đạt Hạng #{rank}!";
+        const validTiers = rankTiers.filter((t) => t.rankMin >= 1 && t.rankMax >= t.rankMin && (t.resources || []).length > 0);
+        if (validTiers.length === 0) {
+          return toast("Vui lòng cấu hình ít nhất 1 mốc hạng hợp lệ có phần thưởng!", "err");
+        }
+        const kindLabel = kind === "recruit" ? `Top KM Tướng (Đợt ${enumId})` : "Top Lực Chiến";
+        const svLabel = serverId > 0 ? `S${serverId}` : "Tất cả Server";
+        if (
+          !confirm(
+            `Xác nhận CHỐT & PHÁT THƯỞNG TOP?\n• Bảng: ${kindLabel}\n• Phạm vi: ${svLabel}\n• Số mốc thưởng: ${validTiers.length}\n\nQuà sẽ được gửi ngay vào Trung Tâm Nhận Thưởng của người chơi đạt hạng!`
+          )
+        ) {
+          return;
+        }
+        try {
+          const res = await api("rankings/reward", {
+            method: "POST",
+            body: {
+              kind,
+              enumId,
+              serverId,
+              title,
+              content,
+              tiers: validTiers.map((t) => ({
+                rankMin: Number(t.rankMin),
+                rankMax: Number(t.rankMax),
+                resources: t.resources.map((r) => ({
+                  ResourceTypeSub: Number(r.ResourceTypeSub),
+                  ModelId: Number(r.ModelId) || 0,
+                  Count: Math.max(1, Number(r.Count ?? r.Num) || 1),
+                  Name: r.Name || rewardDisplayName(r),
+                })),
+              })),
+            },
+          });
+          const cnt = res.result?.deliveredCount || 0;
+          const recs = res.result?.recipients || [];
+          toast(`Đã phát thưởng Top thành công cho ${cnt} người chơi!`);
+          const out = $("rank-distribute-result");
+          if (out) {
+            out.style.display = "flex";
+            out.innerHTML = `${ico("check", "ico-md")}<div><strong>Đã phát thưởng cho ${cnt} người chơi!</strong>${
+              recs.length > 0
+                ? `<div style="margin-top:4px;font-size:12px;">${recs
+                    .slice(0, 10)
+                    .map((r) => `#${r.rank} ${esc(r.playerName)}`)
+                    .join(" • ")}${recs.length > 10 ? ` ... (+${recs.length - 10})` : ""}</div>`
+                : ""
+            }</div>`;
+          }
+        } catch (e) {
+          toast("Lỗi phát thưởng Top: " + e.message, "err");
+        }
+      });
+
+      // ---- BACKUP & RESTORE JSON ----
+      let pendingBackupData = null;
+
+      const BACKUP_SECTION_LABELS = {
+        systemConfig: "Cấu hình hệ thống",
+        events: "Sự kiện (Timed)",
+        modules: "Bật/Tắt tính năng",
+        notices: "Thông báo trong game",
+        giftcodes: "Giftcode",
+        servers: "Danh sách máy chủ",
+        chatModeration: "Kiểm duyệt chat & Từ cấm",
+      };
+
+      $("btn-backup-export")?.addEventListener("click", async () => {
+        try {
+          const res = await api("backup/export");
+          const backup = res.backup;
+          const now = new Date();
+          const p = (n) => String(n).padStart(2, "0");
+          const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+          const filename = `inuyasha-backup-${stamp}.json`;
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          toast(`Đã xuất file ${filename}!`);
+        } catch (e) {
+          toast("Lỗi xuất backup: " + e.message, "err");
+        }
+      });
+
+      $("backup-file-input")?.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        const preview = $("backup-preview");
+        const importBtn = $("btn-backup-import");
+        pendingBackupData = null;
+        if (importBtn) importBtn.disabled = true;
+        if (!file) {
+          if (preview) preview.style.display = "none";
+          return;
+        }
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const payload = parsed && parsed.backup && parsed.backup.schemaVersion ? parsed.backup : parsed;
+          if (!payload || typeof payload !== "object" || Number(payload.schemaVersion) !== 1) {
+            throw new Error("File JSON không đúng định dạng Backup (schemaVersion !== 1).");
+          }
+          const foundKeys = Object.keys(BACKUP_SECTION_LABELS).filter((k) => payload[k] !== undefined);
+          if (foundKeys.length === 0) {
+            throw new Error("File JSON không chứa mục cấu hình hợp lệ nào.");
+          }
+          pendingBackupData = payload;
+          const summaryLines = foundKeys.map((k) => {
+            const val = payload[k];
+            let extra = "";
+            if (Array.isArray(val)) extra = ` (${val.length} mục)`;
+            else if (k === "chatModeration" && val && typeof val === "object") {
+              extra = ` (${Object.keys(val.muted || {}).length} cấm chat, ${(val.bannedWords || []).length} từ cấm)`;
+            }
+            return `• <strong>${BACKUP_SECTION_LABELS[k]}</strong>${extra}`;
+          });
+          if (preview) {
+            preview.style.display = "block";
+            preview.innerHTML = `<div style="color:var(--green-text);font-weight:700;margin-bottom:4px;">${ico("check", "ico-sm")} File hợp lệ (${esc(file.name)})</div>
+              ${payload.exportedAt ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Ngày xuất: ${esc(payload.exportedAt)}</div>` : ""}
+              <div style="line-height:1.6;">${summaryLines.join("<br>")}</div>`;
+          }
+          if (importBtn) importBtn.disabled = false;
+        } catch (err) {
+          if (preview) {
+            preview.style.display = "block";
+            preview.innerHTML = `<div style="color:var(--danger);font-weight:700;">${ico("ban", "ico-sm")} Lỗi đọc file: ${esc(err.message)}</div>`;
+          }
+        }
+      });
+
+      $("btn-backup-import")?.addEventListener("click", async () => {
+        if (!pendingBackupData) return toast("Vui lòng chọn file backup hợp lệ trước!", "err");
+        const foundKeys = Object.keys(BACKUP_SECTION_LABELS).filter((k) => pendingBackupData[k] !== undefined);
+        const sectionNames = foundKeys.map((k) => "- " + BACKUP_SECTION_LABELS[k]).join("\n");
+        if (
+          !confirm(
+            `Xác nhận KHÔI PHỤC cấu hình từ file JSON?\nCác mục sau sẽ bị ghi đè:\n${sectionNames}\n\n(Dữ liệu nhân vật người chơi sẽ KHÔNG bị xóa).`
+          )
+        ) {
+          return;
+        }
+        try {
+          const res = await api("backup/import", { method: "POST", body: pendingBackupData });
+          const restored = res.result?.restoredSections || foundKeys;
+          pendingBackupData = null;
+          if ($("backup-file-input")) $("backup-file-input").value = "";
+          if ($("backup-preview")) $("backup-preview").style.display = "none";
+          if ($("btn-backup-import")) $("btn-backup-import").disabled = true;
+          const dashRes = await api("dashboard");
+          DASH = dashRes.data;
+          renderAll();
+          toast(`Đã khôi phục thành công ${restored.length} mục cấu hình!`);
+        } catch (e) {
+          toast("Lỗi khôi phục backup: " + e.message, "err");
+        }
+      });
+
+      // ---- AUDIT LOG ----
+      const AUDIT_CAT_META = {
+        events: ["Sự kiện", "ok"],
+        rewards: ["Phát quà", "warn"],
+        giftcodes: ["Giftcode", "warn"],
+        modules: ["Tính năng", ""],
+        players: ["Người chơi", "err"],
+        servers: ["Máy chủ", "ok"],
+        chat: ["Chat", "warn"],
+        guilds: ["Công hội", ""],
+        system: ["Hệ thống", "err"],
+        backup: ["Backup", "ok"],
+      };
+
+      function renderAuditLogs(logs) {
+        const tb = $("audit-tbody");
+        if (!tb) return;
+        const list = Array.isArray(logs) ? logs : [];
+        tb.innerHTML = list
+          .map((item) => {
+            const [catLabel, badgeCls] = AUDIT_CAT_META[item.category] || [item.category || "Khác", ""];
+            const detailHtml =
+              item.detail !== undefined && item.detail !== null && item.detail !== ""
+                ? `<div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:3px;font-family:monospace;word-break:break-word;">${esc(
+                    typeof item.detail === "string" ? item.detail : JSON.stringify(item.detail)
+                  )}</div>`
+                : "";
+            return `<tr>
+              <td style="font-family:monospace;font-size:12px;color:var(--muted);white-space:nowrap;">${esc(item.timeStr || "")}</td>
+              <td><span class="badge ${badgeCls}">${esc(catLabel)}</span></td>
+              <td><strong>${esc(item.action || "")}</strong></td>
+              <td>${esc(item.summary || "")}${detailHtml}</td>
+            </tr>`;
+          })
+          .join("") || '<tr><td colspan="4" style="color:var(--muted);">Chưa có bản ghi nhật ký nào.</td></tr>';
+      }
+
+      async function refreshAuditLogs(silent = false) {
+        if (!ADMIN_KEY) return;
+        const category = $("audit-category")?.value || "";
+        const q = ($("audit-search")?.value || "").trim();
+        try {
+          const res = await api(`audit?category=${encodeURIComponent(category)}&q=${encodeURIComponent(q)}&limit=100`);
+          if (DASH && !category && !q) DASH.auditLogs = res.logs || [];
+          renderAuditLogs(res.logs || []);
+        } catch (e) {
+          if (!silent) toast("Lỗi tải nhật ký: " + e.message, "err");
+        }
+      }
+
+      $("btn-audit-refresh")?.addEventListener("click", () => refreshAuditLogs(false));
+      $("audit-category")?.addEventListener("change", () => refreshAuditLogs(false));
+      let _auditTimer = null;
+      $("audit-search")?.addEventListener("input", () => {
+        clearTimeout(_auditTimer);
+        _auditTimer = setTimeout(() => refreshAuditLogs(true), 250);
+      });
+      $("audit-search")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { clearTimeout(_auditTimer); refreshAuditLogs(false); }
+      });
+
+      $("btn-audit-clear")?.addEventListener("click", async () => {
+        if (!confirm("Xóa toàn bộ Nhật Ký Quản Trị (Audit Log)? Thao tác này không thể hoàn tác!")) return;
+        try {
+          await api("audit/clear", { method: "POST", body: {} });
+          if (DASH) DASH.auditLogs = [];
+          renderAuditLogs([]);
+          toast("Đã xóa toàn bộ nhật ký quản trị!");
+        } catch (e) {
+          toast("Lỗi xóa nhật ký: " + e.message, "err");
+        }
       });
 
       // Auto-login if key already in sessionStorage
