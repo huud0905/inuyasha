@@ -21,15 +21,15 @@ function RegisterLayer:ctor(callback)
     self.mParentSize = self.mBgSize or self.mBgSprite:getContentSize()
     local w, h = self.mParentSize.width, self.mParentSize.height
 
-    local labelX = w * 0.08
-    local inputX = w * 0.66
-    local inputSize = cc.size(280, 42)
-    local rowY1, rowY2, rowY3, rowY4 = h * 0.70, h * 0.58, h * 0.46, h * 0.34
+    local labelX = w * 0.11
+    local inputX = w * 0.68
+    local inputSize = cc.size(265, 42)
+    local rowY1, rowY2, rowY3, rowY4 = h * 0.71, h * 0.585, h * 0.46, h * 0.335
 
     --账号
     local accountNamelabel = ui.newLabel({
     text = TR("账号:"),
-    size = 20,
+    size = 19,
     color = ColorList.ccBlack
     })
     accountNamelabel:setAnchorPoint(cc.p(0, 0.5))
@@ -39,7 +39,7 @@ function RegisterLayer:ctor(callback)
     --密码 Label
     local accountPasslabel = ui.newLabel({
     text = TR("密码:"),
-    size = 20,
+    size = 19,
     color = ColorList.ccBlack
     })
     accountPasslabel:setAnchorPoint(cc.p(0, 0.5))
@@ -49,7 +49,7 @@ function RegisterLayer:ctor(callback)
     --确认密码 Label
     local accountSurePasslabel = ui.newLabel({
     text = TR("确认密码 ："),
-    size = 20,
+    size = 19,
     color = ColorList.ccBlack
     })
     accountSurePasslabel:setAnchorPoint(cc.p(0, 0.5))
@@ -59,7 +59,7 @@ function RegisterLayer:ctor(callback)
     --手机号 Label
     local accountPhoneNumlabel = ui.newLabel({
     text = TR("手 机 号 ："),
-    size = 20,
+    size = 19,
     color = ColorList.ccBlack
     })
     accountPhoneNumlabel:setAnchorPoint(cc.p(0, 0.5))
@@ -153,7 +153,7 @@ normalImage = "c_7.png",
 text = TR("确认注册"),
 fontSize = 20,
 size = cc.size(150, 52),
-position = cc.p(w * 0.68, h * 0.17),
+position = cc.p(w * 0.67, h * 0.18),
 textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = acceptButtonTouchDownAction
@@ -166,7 +166,7 @@ normalImage = "c_7.png",
 text = TR("清除重填"),
 fontSize = 20,
 size = cc.size(150, 52),
-position = cc.p(w * 0.32, h * 0.17),
+position = cc.p(w * 0.33, h * 0.18),
 textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
