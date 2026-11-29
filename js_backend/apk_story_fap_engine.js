@@ -1492,9 +1492,11 @@ export function get_attrtree_milestone_stop_ids() {
     return values;
 }
 
-export function resolve_protagonist_model_id(star_id, gender, current_model_id = 0) {
+export function resolve_protagonist_model_id(star_id, gender, current_model_id = 0, hero_step = 0) {
     const rows = _rows("AttrtreeHeromodelRelation.json");
-    const maxStar = Math.max(0, _int(star_id));
+    // Breakthrough +1 (step >= 1) unlocks TalModel[10320000] ("Mục tiêu Kỹ Năng Nộ từ 1 thành 3 ngẫu nhiên"),
+    // corresponding to HeroModel 12010009 (Boy +1, RAID 1002173) / 12010010 (Girl +1, RAID 1002174).
+    const maxStar = Math.max(Math.max(0, _int(star_id)), _int(hero_step) >= 1 ? 1 : 0);
     const eligible = Object.values(rows).filter(
         (row) => _isPlainObject(row) && _int(row.attrTreeID) <= maxStar
     );
@@ -1510,14 +1512,25 @@ export function resolve_protagonist_model_id(star_id, gender, current_model_id =
     }
     const currModelId = _int(current_model_id || 0);
     let field;
+    let ladder;
     if (BOY_PROTAGONIST_MODEL_IDS.includes(currModelId)) {
         field = "boyHeroModelID";
+        ladder = BOY_PROTAGONIST_MODEL_IDS;
     } else if (GIRL_PROTAGONIST_MODEL_IDS.includes(currModelId)) {
         field = "girlHeroModelID";
+        ladder = GIRL_PROTAGONIST_MODEL_IDS;
     } else {
-        field = _int(gender || 0) === 0 ? "boyHeroModelID" : "girlHeroModelID";
+        const isBoy = _int(gender || 0) === 0;
+        field = isBoy ? "boyHeroModelID" : "girlHeroModelID";
+        ladder = isBoy ? BOY_PROTAGONIST_MODEL_IDS : GIRL_PROTAGONIST_MODEL_IDS;
     }
-    return _int(bestRow[field]);
+    const resolved = _int(bestRow[field]);
+    const currRank = ladder.indexOf(currModelId);
+    const nextRank = ladder.indexOf(resolved);
+    if (currRank >= 0 && nextRank >= 0 && currRank > nextRank) {
+        return currModelId;
+    }
+    return resolved;
 }
 
 export function sync_protagonist_for_star_id(conn, player_id, star_id, hero_models = null) {
@@ -1563,12 +1576,12 @@ export function sync_protagonist_for_star_id(conn, player_id, star_id, hero_mode
         );
         if (!is_protagonist) continue;
 
-        const target_hmid = resolve_protagonist_model_id(star_id, gender, old_hmid);
+        const step = _int(h.step, 0);
+        const target_hmid = resolve_protagonist_model_id(star_id, gender, old_hmid, step);
         if (target_hmid <= 0) continue;
         latest_target_hmid = target_hmid;
 
         const level = Math.max(player_lv, _int(h.lv, 1));
-        const step = _int(h.step, 0);
         const [hp, ap, df] = compute_hero_base_stats(
             target_hmid, level, step, resolvedHeroModels
         );

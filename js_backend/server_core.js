@@ -752,12 +752,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
       };
 
       function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null) {
-        const hm = HERO_MODELS[hmid] || {};
+        let resolvedHmid = Number(hmid) || 0;
+        if (Number(step) >= 1) {
+          if (resolvedHmid === 12010001) resolvedHmid = 12010009;
+          else if (resolvedHmid === 12010004) resolvedHmid = 12010010;
+        }
+        const hm = HERO_MODELS[resolvedHmid] || {};
         const large = hm.largePic || "hero_beikongzhidecunminnan";
         const p = prop && typeof prop === "object" ? prop : {};
         return {
           ...common,
-          HeroModelId: hmid,
+          HeroModelId: resolvedHmid,
           NpcName: is_ally ? "" : (hm.name || ""),
           NAId: Number(hm.NAID || 1001129),
           RAId: Number(hm.RAID || 1002129),
@@ -1711,7 +1716,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
     } else if (["hero.herolvup", "hero.herostepup"].includes(key)) {
       const hid = data.length > 0 ? String(data[0]) : "";
 
-      const p_row = queryOne(conn, "SELECT lv, gold, hero_exp FROM players WHERE player_id = ?", [player_id]);
+      const p_row = queryOne(conn, "SELECT lv, gold, hero_exp, star_id, head_image_id FROM players WHERE player_id = ?", [player_id]);
       const player_lv = p_row ? Number(p_row.lv) : 1;
       let gold = p_row ? Number(p_row.gold) : 0;
       let hero_exp = p_row ? Number(p_row.hero_exp) : 0;
@@ -1803,6 +1808,26 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "UPDATE player_heroes SET step = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
             [new_step, new_hp, new_ap, new_def, hid]
           );
+
+          // Protagonist breakthrough +1 upgrades model 12010001->12010009 / 12010004->12010010
+          // so the ultimate skill switches from 1-target (1002165/1002168) to 3-target random (1002173/1002174).
+          const is_proto =
+            apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(Number(h_row.hero_model_id)) ||
+            Number(hm.specialType || 0) === 255;
+          if (is_proto && new_step >= 1) {
+            const [protoChanged, targetProtoHmid] = apk_story_fap_engine.sync_protagonist_for_star_id(
+              conn,
+              player_id,
+              Number(p_row?.star_id || 0),
+              HERO_MODELS
+            );
+            if (protoChanged && targetProtoHmid > 0) {
+              const curHead = Number(p_row?.head_image_id || 0);
+              if (curHead <= 0 || apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(curHead)) {
+                avatar.HeadImageId = targetProtoHmid;
+              }
+            }
+          }
 
           const stone_list = upsertPlayerGoods(conn, player_id, "props", 16050001, -cost_stone);
           if (temp_unlimited_config.is_unlimited()) {
