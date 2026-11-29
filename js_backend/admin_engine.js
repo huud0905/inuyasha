@@ -308,6 +308,56 @@ export function getActiveTimedRecruitEnumId(conn) {
   return 81;
 }
 
+export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
+  const now = nowTs();
+  const fallback = fallbackTs ?? (now + 30 * 86400);
+  const reqActId = mp.safeInt(opts?.activityId, 0);
+  const moduleSubs = Array.isArray(opts?.moduleSubs) ? opts.moduleSubs.map((m) => String(m)) : [];
+  const active = getActiveTimedActivityOpenInfo(conn, now);
+
+  if (reqActId > 0 && active && typeof active === "object") {
+    for (const [mKey, arr] of Object.entries(active)) {
+      if (moduleSubs.length > 0 && !moduleSubs.includes(String(mKey))) continue;
+      if (!Array.isArray(arr)) continue;
+      for (const item of arr) {
+        if (mp.safeInt(item?.ActivityId, 0) === reqActId && mp.safeInt(item?.EndDate, 0) > 0) {
+          return mp.safeInt(item.EndDate, fallback);
+        }
+      }
+    }
+    for (const arr of Object.values(active)) {
+      if (!Array.isArray(arr)) continue;
+      for (const item of arr) {
+        if (mp.safeInt(item?.ActivityId, 0) === reqActId && mp.safeInt(item?.EndDate, 0) > 0) {
+          return mp.safeInt(item.EndDate, fallback);
+        }
+      }
+    }
+  }
+
+  if (moduleSubs.length > 0 && active && typeof active === "object") {
+    for (const mKey of moduleSubs) {
+      const arr = active[mKey];
+      if (Array.isArray(arr) && arr.length > 0 && mp.safeInt(arr[0]?.EndDate, 0) > 0) {
+        return mp.safeInt(arr[0].EndDate, fallback);
+      }
+    }
+  }
+
+  // Fallback to enabled event definition in admin_events if not yet started or just ended
+  const events = getAdminEvents(conn);
+  for (const ev of events) {
+    if (!ev.enabled) continue;
+    const matchAct = reqActId > 0 && mp.safeInt(ev.activityId, 0) === reqActId;
+    const matchMod = moduleSubs.length > 0 && moduleSubs.includes(String(ev.moduleSub));
+    if (matchAct || matchMod) {
+      const endTs = parseDateTimeToSec(ev.endDate);
+      if (endTs > 0) return endTs;
+    }
+  }
+  return fallback;
+}
+
 export function getAdminModules(conn) {
   const saved = conn
     ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({ overrides: {} }))

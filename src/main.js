@@ -1769,6 +1769,8 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
       bg.beginFill(0x0f172a);
       bg.drawRect(0, -HEIGHT, WIDTH, HEIGHT);
       bg.endFill();
+      bg._isRootBackdrop = true;
+      display._rootBackdrop = bg;
       display.addChildAt(bg, 0);
     }
   }
@@ -1856,13 +1858,15 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
 
   applyRound27ChildLayout(display, node, parentMeta);
   display._buildParent = parentMeta?.display ?? null;
-  display._ownVisuals = [...display.children];
+  display._ownVisuals = display.children.filter((v) => !v._isRootBackdrop);
+  const backdropOffset =
+    display._rootBackdrop && display._rootBackdrop.parent === display ? 1 : 0;
   display._cocosChildStart = display.children.length;
   display._cocosChildren = null;
   if (Array.isArray(node.children) && node.children.length > 0) {
     display._cocosChildren = new Map();
     const sorted = [...node.children].sort(compareSceneZ);
-    let behindIdx = 0;
+    let behindIdx = backdropOffset;
     for (const child of sorted) {
       const childDisplay = buildPixiNode(child, depth + 1, currentMeta, vmHost);
       if (childDisplay) {
@@ -2318,7 +2322,18 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
     }
     return idx;
   };
-  let index = mountGroup(behind, 0);
+  const backdrop =
+    display._rootBackdrop && !display._rootBackdrop.destroyed && display._rootBackdrop.parent === display
+      ? display._rootBackdrop
+      : null;
+  let index = 0;
+  if (backdrop) {
+    if (display.children[0] !== backdrop) {
+      display.setChildIndex(backdrop, 0);
+    }
+    index = 1;
+  }
+  index = mountGroup(behind, index);
   for (const own of ownVisuals) {
     if (display.children[index] !== own) {
       display.setChildIndex(own, Math.min(index, Math.max(0, display.children.length - 1)));

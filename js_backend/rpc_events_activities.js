@@ -664,8 +664,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ResourceList: r.ResourceList,
       }));
     if (key.endsWith(".getinfo")) {
+      const hopeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4409] }, end_time);
       return ok({
-        EndTime: end_time, NeedNum: 1, Num: state.Num,
+        EndTime: hopeEnd, NeedNum: 1, Num: state.Num,
         RewardList: buildList(), RewardNum: 10,
       });
     }
@@ -702,7 +703,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Id: 6000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 50 }] },
     ];
     if (key.endsWith(".getchargedaysinfo")) {
-      return ok({ ChargeDays: state.ChargeDays, EndTime: end_time, RewardList: [] });
+      const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4406] }, end_time);
+      return ok({ ChargeDays: state.ChargeDays, EndTime: daysEnd, RewardList: [] });
     }
     if (key.endsWith(".drawchargedaysreward")) {
       const tier = _int(item.Stat ?? _arg(args, 0, 1), 1);
@@ -713,6 +715,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, [_reward_entry(1111, 10 * tier)], { Stat: tier });
     }
     if (key.endsWith(".getchargesingleinfo")) {
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
       const maxSingle = _int(state.ChargeNum, 0);
       const list = singleTiers.map((t) => ({
         Id: t.Id,
@@ -720,7 +724,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ResourceList: t.res,
       }));
       return ok({
-        HLHKSingleRecharge: end_time,
+        HLHKSingleRecharge: singleEnd,
         ChargeMaxSingleReward: maxSingle,
         ChargeSingleDrawNums: list,
         ChargeNum: maxSingle,
@@ -737,6 +741,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getchargetotalinfo")) {
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const totalEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4402, 6301, 6401] }, end_time);
       const totalCharge = _int(state.ChargeNum, 0);
       const list = totalTiers.map((t) => ({
         Id: t.Id,
@@ -744,7 +750,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ResourceList: t.res,
       }));
       return ok({
-        HLHKTotalRecharge: end_time,
+        HLHKTotalRecharge: totalEnd,
         ChargeTotalReward: totalCharge,
         ChargeTotalDrawNums: list,
         ChargeNum: totalCharge,
@@ -761,6 +767,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getusetotalinfo")) {
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4403, 6309, 6409] }, end_time);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       const useTotal = _int(state.UseNum, 0);
       const list = totalTiers.map((t) => ({
@@ -769,7 +777,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ResourceList: t.res,
       }));
       return ok({
-        HLHKUse: end_time,
+        HLHKUse: useEnd,
         UseTotalReward: useTotal,
         UseTotalDrawNums: list,
       });
@@ -786,6 +794,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
       const enumId = _int(_arg(args, 0, 1), 1);
+      const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: enumId, moduleSubs: [4427, 6308, 6408] }, end_time);
       if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
       const loginDays = Math.max(1, _int(state.AccumDays, 1));
       const tiers = [
@@ -797,7 +806,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       ];
       return ok([{
         ActivityId: enumId,
-        EndTime: end_time,
+        EndTime: accumEnd,
         Days: loginDays,
         DrawInfo: tiers.map((t) => ({
           Day: t.Day,
@@ -892,8 +901,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }];
 
     if (key.endsWith(".getinfo")) {
+      const luckEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4412, 6304, 6404] }, end_time);
       return ok({
-        EndDate: end_time,
+        EndDate: luckEnd,
         LuckdrawConfig: luckdrawConfig,
         LuckdrawRankreturnConfig: rankReturnConfig,
         LuckdrawRewardConfig: [...toRewardCfg(1, normalPool), ...toRewardCfg(2, seniorPool)],
@@ -940,9 +950,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.Pending = 0;
     }
     if (key.endsWith(".getinfo")) {
+      const treeEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4413, 6305, 6405] }, end_time);
       return ok({
         ShakeNum: state.Shakes, RewardNum: state.Pending,
-        EndTime: end_time,
+        EndTime: treeEnd,
       });
     }
     if (key.endsWith(".shaketree")) {
@@ -994,6 +1005,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     function build_recruit_info() {
       const [b_num, b_r] = _bless_values();
+      const recruitEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [9300] }, now + 86400 * 30);
       return {
         ActivityEnumId: activeEnumId,
         MyRank: 1,
@@ -1005,7 +1017,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           Credit: _int(state.Credit, 0),
         }],
         DrawStatus: 1,
-        EndTime: now + 86400 * 30,
+        EndTime: recruitEnd,
         CooledTime: temp_unlimited_config.is_unlimited() ? 0 : _int(state.CooledTime, 0),
         DrawCreditRewards: (state.CreditClaimedList ?? []).map(String).join(","),
         BlessNum: b_num,
