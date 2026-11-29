@@ -153,6 +153,101 @@
     }
 
     #error-message[hidden] { display: none; }
+
+    /* Mandatory Landscape Overlay (mobile portrait only) */
+    body.portrait-locked #editbox-overlay {
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    #rotate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, #24142b 0%, #0d0a12 75%);
+      color: #f8ead6;
+      pointer-events: auto;
+    }
+
+    body.portrait-locked #rotate-overlay {
+      display: flex;
+    }
+
+    .rotate-phone-wrap {
+      width: 88px;
+      height: 88px;
+      display: grid;
+      place-items: center;
+      border-radius: 22px;
+      background: rgba(245, 197, 66, 0.12);
+      border: 1.5px solid rgba(245, 197, 66, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .rotate-phone-svg {
+      width: 48px;
+      height: 48px;
+      stroke: #f5c542;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      animation: inuPhoneRotate 2.1s ease-in-out infinite;
+    }
+
+    @keyframes inuPhoneRotate {
+      0%, 18% { transform: rotate(0deg); }
+      48%, 72% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .rotate-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      color: #f5c542;
+      letter-spacing: 0.2px;
+    }
+
+    .rotate-desc {
+      margin: 0;
+      max-width: 310px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #e2d6e8;
+    }
+
+    .rotate-btn {
+      margin-top: 6px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
+      color: #1a0f08;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 197, 66, 0.35);
+    }
+
+    .rotate-btn:active {
+      transform: scale(0.97);
+    }
+
+    .rotate-hint {
+      margin: 0;
+      max-width: 310px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #a99ab8;
+    }
   </style>
 
   <script src="public/libs/fengari-web.js"></script>
@@ -165,6 +260,103 @@
 
     <p id="error-message" role="alert" hidden></p>
   </main>
+
+  <div id="rotate-overlay" role="dialog" aria-modal="true" aria-label="Yêu cầu xoay ngang màn hình">
+    <div class="rotate-phone-wrap" aria-hidden="true">
+      <svg class="rotate-phone-svg" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect>
+        <line x1="10.5" y1="18.2" x2="13.5" y2="18.2"></line>
+      </svg>
+    </div>
+    <h2 class="rotate-title">Vui lòng xoay ngang điện thoại</h2>
+    <p class="rotate-desc">InuYasha chỉ hỗ trợ chơi ở chế độ màn hình ngang để hiển thị đầy đủ giao diện chiến đấu.</p>
+    <button type="button" id="btn-force-landscape" class="rotate-btn">Tự động xoay ngang</button>
+    <p id="rotate-hint" class="rotate-hint">Nếu máy không tự xoay, hãy tắt <b>Khóa hướng dọc</b> trên điện thoại rồi xoay ngang thiết bị.</p>
+  </div>
+
+  <script>
+    (function () {
+      var isTouchMobile = function () {
+        var ua = navigator.userAgent || "";
+        var iPadDesktopUA = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+        return (
+          /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ||
+          iPadDesktopUA ||
+          Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+        );
+      };
+
+      var tryLockLandscape = async function (allowFullscreen) {
+        try {
+          if (allowFullscreen && !document.fullscreenElement) {
+            var root = document.documentElement;
+            if (root.requestFullscreen) {
+              await root.requestFullscreen().catch(function () {});
+            } else if (root.webkitRequestFullscreen) {
+              try { root.webkitRequestFullscreen(); } catch (e) {}
+            }
+          }
+          if (screen && screen.orientation && typeof screen.orientation.lock === "function") {
+            await screen.orientation.lock("landscape");
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      };
+
+      var syncOrientationGate = function () {
+        var w = window.innerWidth || document.documentElement.clientWidth || 0;
+        var h = window.innerHeight || document.documentElement.clientHeight || 0;
+        var locked = isTouchMobile() && h > w;
+        var prev = Boolean(window.__INU_PORTRAIT_LOCKED__);
+        window.__INU_PORTRAIT_LOCKED__ = locked;
+        document.body.classList.toggle("portrait-locked", locked);
+        if (locked !== prev) {
+          window.dispatchEvent(new CustomEvent("inu-orientation-lock", { detail: { locked: locked } }));
+        }
+      };
+
+      // Try automatic landscape lock on load & on first user gesture (for Android Chrome/Edge/PWA)
+      syncOrientationGate();
+      if (isTouchMobile()) {
+        tryLockLandscape(false);
+        var onceGestureLock = function (ev) {
+          if (ev && ev.target && ev.target.id === "btn-force-landscape") return;
+          tryLockLandscape(false);
+          window.removeEventListener("pointerdown", onceGestureLock, true);
+          window.removeEventListener("touchstart", onceGestureLock, true);
+        };
+        window.addEventListener("pointerdown", onceGestureLock, { passive: true, capture: true });
+        window.addEventListener("touchstart", onceGestureLock, { passive: true, capture: true });
+      }
+
+      var btn = document.getElementById("btn-force-landscape");
+      var hint = document.getElementById("rotate-hint");
+      if (btn) {
+        btn.addEventListener("click", async function () {
+          var ok = await tryLockLandscape(true);
+          syncOrientationGate();
+          if (!ok && hint) {
+            hint.innerHTML =
+              "Trình duyệt iOS/thiết bị không cho tự xoay từ web — bạn hãy <b>tắt Khóa hướng dọc</b> (trong Trung tâm điều khiển) rồi xoay ngang điện thoại nhé!";
+          }
+        });
+      }
+
+      window.addEventListener("resize", syncOrientationGate);
+      window.addEventListener("orientationchange", function () {
+        syncOrientationGate();
+        setTimeout(syncOrientationGate, 120);
+        setTimeout(syncOrientationGate, 350);
+      });
+      if (screen && screen.orientation && screen.orientation.addEventListener) {
+        screen.orientation.addEventListener("change", syncOrientationGate);
+      }
+      if (window.visualViewport && window.visualViewport.addEventListener) {
+        window.visualViewport.addEventListener("resize", syncOrientationGate);
+      }
+    })();
+  </script>
 
   <script>
     (function () {
@@ -272,6 +464,6 @@
       });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261129j"></script>
+  <script type="module" src="src/main.js?v=20261129l"></script>
 </body>
 </html>

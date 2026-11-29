@@ -3035,13 +3035,15 @@ async function start() {
       }
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        if (isEcoMobile && director._app?.stop) {
+    function syncPauseAndBackground() {
+      const portraitLocked = Boolean(window.__INU_PORTRAIT_LOCKED__);
+      const shouldStopApp = portraitLocked || (document.hidden && isEcoMobile);
+      if (shouldStopApp) {
+        if (director._app?.stop) {
           try { director._app.stop(); } catch { /* ignore */ }
         }
       } else {
-        if (isEcoMobile && director._app?.start) {
+        if (director._app?.start) {
           try { director._app.start(); } catch { /* ignore */ }
         }
         lastTickPerfMs = performance.now();
@@ -3049,7 +3051,18 @@ async function start() {
         lastGraphSync = -Infinity;
       }
       syncBackgroundRunner();
+    }
+
+    document.addEventListener('visibilitychange', syncPauseAndBackground);
+    window.addEventListener('inu-orientation-lock', (ev) => {
+      syncPauseAndBackground();
+      if (!ev?.detail?.locked && typeof fitCanvas === 'function' && director._app?.view) {
+        try { fitCanvas(director._app.view); } catch { /* ignore */ }
+      }
     });
+    if (window.__INU_PORTRAIT_LOCKED__) {
+      syncPauseAndBackground();
+    }
     window.addEventListener('focus', () => {
       lastGraphSync = -Infinity;
     });
