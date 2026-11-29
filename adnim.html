@@ -5,74 +5,247 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>InuYasha — Bảng Quản Trị Hệ Thống</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("inu_admin_theme");
+        var theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #08070d;
+      --bg-gradient:
+        radial-gradient(ellipse 80% 50% at 85% -10%, rgba(230, 57, 70, 0.16), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 10% 10%, rgba(245, 196, 81, 0.10), transparent 55%),
+        radial-gradient(circle at 50% 100%, #161026 0%, #08070d 70%);
+      --bg-topbar: rgba(12, 10, 20, 0.84);
+      --bg-sidebar: rgba(14, 12, 23, 0.80);
       --bg-card: rgba(20, 17, 32, 0.88);
       --bg-card-2: rgba(28, 24, 45, 0.92);
+      --bg-sub: #100d19;
+      --bg-sub-2: #161224;
       --bg-input: #0d0b16;
+      --bg-input-focus: #120f1e;
+      --bg-table-head: rgba(15, 12, 24, 0.65);
+      --bg-hover: rgba(255, 255, 255, 0.04);
+      --bg-row-hover: rgba(245, 196, 81, 0.03);
+      --bg-row-subtle: rgba(255, 255, 255, 0.03);
+      --bg-chip: #221c35;
+      --border-chip: #3c3259;
+      --bg-login: linear-gradient(165deg, rgba(28, 23, 46, 0.95), rgba(16, 13, 27, 0.97));
+      --bg-stat: linear-gradient(155deg, rgba(31, 26, 51, 0.92), rgba(18, 15, 29, 0.95));
+      --bg-modal: #171424;
+      --bg-toast: rgba(24, 20, 38, 0.96);
+      --bg-code: #090810;
+      --code-text: #b7f4e4;
+      --inline-code-bg: rgba(245, 196, 81, 0.1);
+      --inline-code-text: #ffd97d;
       --border: rgba(139, 118, 196, 0.18);
+      --border-subtle: rgba(139, 118, 196, 0.12);
       --border-strong: rgba(245, 196, 81, 0.35);
+      --border-hover: rgba(255, 255, 255, 0.22);
+      --scroll-track: #0c0a14;
+      --scroll-thumb: #2f2847;
+      --scroll-thumb-hover: #463c68;
+      --slider-track: #2e2942;
       --accent: #e63946;
       --accent-2: #f4a261;
       --gold: #f5c451;
       --gold-soft: rgba(245, 196, 81, 0.14);
       --green: #2ec4b6;
+      --green-text: #5ce1d4;
       --blue: #4ea8de;
       --text: #f5f2fc;
       --muted: #9a91b3;
       --danger: #ff4d6d;
+      --danger-soft: #ff758f;
+      --danger-btn-bg: rgba(158, 27, 50, 0.55);
+      --danger-btn-border: rgba(255, 77, 109, 0.45);
+      --danger-btn-text: #ffd9e0;
+      --badge-bg: rgba(38, 32, 58, 0.8);
+      --toast-err-text: #ffd4de;
+      --nav-active-bg: linear-gradient(90deg, rgba(230, 57, 70, 0.22), rgba(245, 196, 81, 0.08));
       --radius: 14px;
       --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      --shadow-login: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 40px rgba(230, 57, 70, 0.12);
     }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f5f9;
+      --bg-gradient:
+        radial-gradient(ellipse 75% 45% at 88% -8%, rgba(225, 29, 72, 0.08), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 8% 8%, rgba(217, 119, 6, 0.08), transparent 55%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+      --bg-topbar: rgba(255, 255, 255, 0.90);
+      --bg-sidebar: rgba(255, 255, 255, 0.86);
+      --bg-card: #ffffff;
+      --bg-card-2: #f1f5f9;
+      --bg-sub: #f8fafc;
+      --bg-sub-2: #f1f5f9;
+      --bg-input: #ffffff;
+      --bg-input-focus: #ffffff;
+      --bg-table-head: #f8fafc;
+      --bg-hover: rgba(15, 23, 42, 0.05);
+      --bg-row-hover: rgba(180, 83, 9, 0.04);
+      --bg-row-subtle: #f8fafc;
+      --bg-chip: #f1f5f9;
+      --border-chip: rgba(15, 23, 42, 0.14);
+      --bg-login: linear-gradient(165deg, #ffffff, #f8fafc);
+      --bg-stat: linear-gradient(155deg, #ffffff, #f8fafc);
+      --bg-modal: #ffffff;
+      --bg-toast: rgba(255, 255, 255, 0.98);
+      --bg-code: #f1f5f9;
+      --code-text: #0f766e;
+      --inline-code-bg: rgba(180, 83, 9, 0.09);
+      --inline-code-text: #92400e;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(180, 83, 9, 0.35);
+      --border-hover: rgba(15, 23, 42, 0.25);
+      --scroll-track: #eef2f7;
+      --scroll-thumb: #cbd5e1;
+      --scroll-thumb-hover: #94a3b8;
+      --slider-track: #cbd5e1;
+      --accent: #d62839;
+      --accent-2: #d97706;
+      --gold: #b45309;
+      --gold-soft: rgba(180, 83, 9, 0.10);
+      --green: #0d9488;
+      --green-text: #0f766e;
+      --blue: #0284c7;
+      --text: #0f172a;
+      --muted: #526077;
+      --danger: #dc2626;
+      --danger-soft: #b91c1c;
+      --danger-btn-bg: rgba(220, 38, 38, 0.10);
+      --danger-btn-border: rgba(220, 38, 38, 0.35);
+      --danger-btn-text: #b91c1c;
+      --badge-bg: #eef2f7;
+      --toast-err-text: #991b1b;
+      --nav-active-bg: linear-gradient(90deg, rgba(214, 40, 57, 0.10), rgba(180, 83, 9, 0.06));
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --shadow-login: 0 20px 55px rgba(15, 23, 42, 0.12);
+    }
+
     * { box-sizing: border-box; }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: #0c0a14; }
-    ::-webkit-scrollbar-thumb { background: #2f2847; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: #463c68; }
+    ::-webkit-scrollbar-track { background: var(--scroll-track); }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 
     body {
       margin: 0;
       font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(ellipse 80% 50% at 85% -10%, rgba(230, 57, 70, 0.16), transparent 60%),
-        radial-gradient(ellipse 65% 45% at 10% 10%, rgba(245, 196, 81, 0.10), transparent 55%),
-        radial-gradient(circle at 50% 100%, #161026 0%, var(--bg) 70%);
+      background: var(--bg-gradient);
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
     }
     a { color: var(--gold); text-decoration: none; }
     code {
-      background: rgba(245, 196, 81, 0.1);
-      color: #ffd97d;
+      background: var(--inline-code-bg);
+      color: var(--inline-code-text);
       padding: 2px 6px;
       border-radius: 6px;
       font-size: 12px;
-      border: 1px solid rgba(245, 196, 81, 0.18);
+      border: 1px solid var(--border-strong);
     }
     button, input, select, textarea {
       font-family: inherit;
       font-size: 14px;
     }
 
+    /* Unified Line Icons */
+    .ico {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      vertical-align: -0.18em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ico-sm { width: 14px; height: 14px; }
+    .ico-md { width: 16px; height: 16px; }
+    .ico-lg { width: 20px; height: 20px; }
+    .nav-btn .ico { width: 17px; height: 17px; opacity: 0.85; }
+    .nav-btn.active .ico { opacity: 1; color: var(--accent); }
+    .card-header h2 .ico, .card-header h3 .ico { width: 18px; height: 18px; }
+    .sec-heading {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Callouts */
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      padding: 10px 13px;
+      border-radius: 10px;
+    }
+    .callout .ico { margin-top: 2px; flex-shrink: 0; }
+    .callout-gold {
+      background: var(--gold-soft);
+      border: 1px solid var(--border-strong);
+    }
+    .callout-gold .ico { color: var(--gold); }
+    .callout-teal {
+      background: rgba(46, 196, 182, 0.09);
+      border: 1px solid rgba(46, 196, 182, 0.28);
+    }
+    .callout-teal .ico { color: var(--green); }
+    .callout-danger {
+      background: rgba(230, 57, 70, 0.08);
+      border: 1px solid rgba(230, 57, 70, 0.26);
+    }
+    .callout-danger .ico { color: var(--danger); }
+
     /* Auth Screen */
     #login-screen {
+      position: relative;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
     }
+    .login-theme-float {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 40;
+    }
     .login-box {
       width: 100%;
       max-width: 440px;
-      background: linear-gradient(165deg, rgba(28, 23, 46, 0.95), rgba(16, 13, 27, 0.97));
-      border: 1px solid rgba(245, 196, 81, 0.25);
+      background: var(--bg-login);
+      border: 1px solid var(--border-strong);
       border-radius: 20px;
       padding: 36px 32px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 40px rgba(230, 57, 70, 0.12);
+      box-shadow: var(--shadow-login);
       backdrop-filter: blur(16px);
     }
     .login-box h1 {
@@ -80,13 +253,12 @@
       font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.3px;
-      background: linear-gradient(90deg, #ffd97d, #f5c451, #f4a261);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--gold);
       display: flex;
       align-items: center;
       gap: 10px;
     }
+    .login-box h1 .ico { width: 24px; height: 24px; color: var(--accent); }
     .login-box p { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .field { margin-bottom: 15px; }
     .field label {
@@ -110,8 +282,8 @@
     }
     input:focus, select:focus, textarea:focus {
       border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.14);
-      background: #120f1e;
+      box-shadow: 0 0 0 3px var(--gold-soft);
+      background: var(--bg-input-focus);
     }
     input[type="range"] {
       accent-color: var(--gold);
@@ -129,12 +301,13 @@
       border: 1px solid var(--border);
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.1s, filter 0.15s, box-shadow 0.15s, background 0.15s;
+      transition: transform 0.1s, filter 0.15s, box-shadow 0.15s, background 0.15s, border-color 0.15s;
       background: var(--bg-card-2);
       color: var(--text);
       white-space: nowrap;
     }
-    .btn:hover { filter: brightness(1.1); border-color: rgba(255,255,255,0.2); }
+    .btn:hover { filter: brightness(1.06); border-color: var(--border-hover); }
+    :root[data-theme="light"] .btn:hover { filter: brightness(0.97); }
     .btn:active { transform: scale(0.97); }
     .btn-primary {
       background: linear-gradient(135deg, #c9184a, #e63946);
@@ -149,14 +322,14 @@
       box-shadow: 0 4px 16px rgba(245, 196, 81, 0.22);
     }
     .btn-green {
-      background: linear-gradient(135deg, #178075, #2ec4b6);
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
       border-color: rgba(46, 196, 182, 0.5);
       color: #fff;
     }
     .btn-danger {
-      background: rgba(158, 27, 50, 0.55);
-      border-color: rgba(255, 77, 109, 0.45);
-      color: #ffd9e0;
+      background: var(--danger-btn-bg);
+      border-color: var(--danger-btn-border);
+      color: var(--danger-btn-text);
     }
     .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
     .btn-xs { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
@@ -168,7 +341,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(12, 10, 20, 0.82);
+      background: var(--bg-topbar);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 12px 22px;
@@ -187,6 +360,12 @@
       letter-spacing: 0.3px;
       color: var(--gold);
     }
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-title .ico { width: 20px; height: 20px; color: var(--accent); }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -195,13 +374,13 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: rgba(38, 32, 58, 0.8);
+      background: var(--badge-bg);
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .badge.ok { background: rgba(46, 196, 182, 0.14); border-color: rgba(46, 196, 182, 0.45); color: #5ce1d4; }
-    .badge.warn { background: rgba(245, 196, 81, 0.14); border-color: rgba(245, 196, 81, 0.45); color: var(--gold); }
-    .badge.err { background: rgba(255, 77, 109, 0.16); border-color: rgba(255, 77, 109, 0.48); color: #ff758f; }
+    .badge.ok { background: rgba(46, 196, 182, 0.14); border-color: rgba(46, 196, 182, 0.45); color: var(--green-text); }
+    .badge.warn { background: var(--gold-soft); border-color: var(--border-strong); color: var(--gold); }
+    .badge.err { background: rgba(220, 38, 38, 0.14); border-color: rgba(220, 38, 38, 0.42); color: var(--danger-soft); }
 
     .layout {
       display: grid;
@@ -209,7 +388,7 @@
       min-height: calc(100vh - 59px);
     }
     .sidebar {
-      background: rgba(14, 12, 23, 0.78);
+      background: var(--bg-sidebar);
       backdrop-filter: blur(10px);
       border-right: 1px solid var(--border);
       padding: 18px 12px;
@@ -232,10 +411,10 @@
       gap: 10px;
       transition: all 0.16s ease;
     }
-    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); transform: translateX(2px); }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text); transform: translateX(2px); }
     .nav-btn.active {
-      background: linear-gradient(90deg, rgba(230, 57, 70, 0.22), rgba(245, 196, 81, 0.08));
-      border-color: rgba(245, 196, 81, 0.35);
+      background: var(--nav-active-bg);
+      border-color: var(--border-strong);
       color: var(--gold);
       box-shadow: inset 3px 0 0 var(--accent);
     }
@@ -264,6 +443,13 @@
       margin-bottom: 18px;
       box-shadow: var(--shadow);
     }
+    .card-sub {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
     .card-header {
       display: flex;
       align-items: center;
@@ -286,7 +472,7 @@
     .stat-card {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(155deg, rgba(31, 26, 51, 0.92), rgba(18, 15, 29, 0.95));
+      background: var(--bg-stat);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
@@ -308,7 +494,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td {
       padding: 10px 9px;
-      border-bottom: 1px solid rgba(139, 118, 196, 0.12);
+      border-bottom: 1px solid var(--border-subtle);
       text-align: left;
       vertical-align: middle;
     }
@@ -318,10 +504,10 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.55px;
-      background: rgba(15, 12, 24, 0.6);
+      background: var(--bg-table-head);
     }
-    tr:hover td { background: rgba(245, 196, 81, 0.03); }
-    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid rgba(139, 118, 196, 0.12); }
+    tr:hover td { background: var(--bg-row-hover); }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-subtle); }
 
     .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .switch {
@@ -334,23 +520,23 @@
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute; cursor: pointer; inset: 0;
-      background: #2e2942; border-radius: 24px; transition: 0.2s;
-      border: 1px solid rgba(255,255,255,0.08);
+      background: var(--slider-track); border-radius: 24px; transition: 0.2s;
+      border: 1px solid var(--border);
     }
     .slider:before {
       position: absolute; content: ""; height: 18px; width: 18px;
       left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.2s;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
     }
-    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider { background: var(--green); border-color: transparent; }
     .switch input:checked + .slider:before { transform: translateX(20px); }
 
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #221c35;
-      border: 1px solid #3c3259;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-chip);
       border-radius: 8px;
       padding: 5px 10px;
       font-size: 12px;
@@ -373,10 +559,10 @@
       justify-content: space-between;
       align-items: center;
       padding: 8px 11px;
-      border-bottom: 1px solid #1e1a2d;
+      border-bottom: 1px solid var(--border-subtle);
       font-size: 13px;
     }
-    .catalog-item:hover { background: rgba(255,255,255,0.03); }
+    .catalog-item:hover { background: var(--bg-hover); }
     .catalog-item:last-child { border-bottom: none; }
 
     .toast-wrap {
@@ -389,18 +575,18 @@
       gap: 8px;
     }
     .toast {
-      background: rgba(24, 20, 38, 0.96);
+      background: var(--bg-toast);
       backdrop-filter: blur(10px);
       border: 1px solid var(--gold);
       color: var(--text);
       padding: 12px 16px;
       border-radius: 11px;
       font-size: 13px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
       max-width: 390px;
       animation: fadeSlide 0.2s ease-out;
     }
-    .toast.err { border-color: var(--danger); color: #ffd4de; }
+    .toast.err { border-color: var(--danger); color: var(--toast-err-text); }
     .toast.ok { border-color: var(--green); }
 
     /* Modal */
@@ -408,7 +594,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(5, 4, 10, 0.76);
+      background: rgba(5, 4, 10, 0.72);
       backdrop-filter: blur(6px);
       z-index: 100;
       align-items: center;
@@ -421,20 +607,20 @@
       max-width: 580px;
       max-height: 90vh;
       overflow-y: auto;
-      background: #171424;
+      background: var(--bg-modal);
       border: 1px solid var(--border-strong);
       border-radius: 16px;
       padding: 24px;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
     }
     pre.code-box {
-      background: #090810;
+      background: var(--bg-code);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
       overflow-x: auto;
       font-size: 12px;
-      color: #b7f4e4;
+      color: var(--code-text);
       max-height: 270px;
       line-height: 1.5;
     }
@@ -456,7 +642,7 @@
     body.adv-mode .adv-toggle-pill {
       border-color: var(--gold);
       color: var(--gold);
-      background: rgba(245,196,81,0.12);
+      background: var(--gold-soft);
     }
     @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
@@ -474,17 +660,64 @@
   </style>
 </head>
 <body>
+  <!-- LINE ICON SPRITE (Lucide-style 24x24 outline icons) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-swords" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><polygon points="6 3 18 3 22 9 12 22 2 9 6 3"/><polyline points="2 9 22 9"/><polyline points="12 22 8 9 12 3 16 9 12 22"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M9 6v6"/><path d="M7 9h4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m16.5 9.4-9-5.19"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><line x1="10" y1="8" x2="15" y2="8"/><line x1="10" y1="12" x2="15" y2="12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-hexagon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  </svg>
+
   <!-- LOGIN GATE -->
   <div id="login-screen">
+    <button class="btn btn-sm login-theme-float" id="btn-theme-toggle-login" type="button" title="Chuyển giao diện Sáng / Tối"></button>
     <div class="login-box">
-      <h1>⚔️ InuYasha Admin</h1>
+      <h1><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> InuYasha Admin</h1>
       <p>Trung tâm quản trị sự kiện, giftcode, phát quà & người chơi.</p>
       <div class="field">
         <label>Mật khẩu quản trị</label>
         <input type="password" id="login-secret" placeholder="Nhập mã quản trị...">
       </div>
       <details style="margin-bottom:14px;font-size:12px;color:var(--muted);">
-        <summary style="cursor:pointer;">⚙️ Cài đặt kết nối nâng cao</summary>
+        <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg> Cài đặt kết nối nâng cao</summary>
         <div class="field" style="margin-top:8px;margin-bottom:0;">
           <label>Backend API URL</label>
           <input type="text" id="login-api-url" placeholder="https://inuyasha-web.huud09052009.workers.dev">
@@ -499,31 +732,32 @@
   <div id="app">
     <header class="topbar">
       <div class="brand">
-        <span>⚔️ INUYASHA ADMIN</span>
+        <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA ADMIN</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">r68</span>
+        <span class="badge warn adv-only" id="hdr-ver">r88</span>
       </div>
       <div class="row-flex">
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
           <input type="checkbox" id="toggle-adv-global" style="margin:0;"> Hiện mã kỹ thuật (Nâng cao)
         </label>
         <span class="badge" id="hdr-online">Online Chat: 0</span>
-        <button class="btn btn-sm" id="btn-refresh">🔄 Làm mới</button>
-        <a class="btn btn-sm" href="./" target="_blank">🎮 Mở Game</a>
-        <button class="btn btn-sm btn-danger" id="btn-logout">Đăng xuất</button>
+        <button class="btn btn-sm" id="btn-theme-toggle" type="button" title="Chuyển giao diện Sáng / Tối"></button>
+        <button class="btn btn-sm" id="btn-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+        <a class="btn btn-sm" href="./" target="_blank"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg> Mở Game</a>
+        <button class="btn btn-sm btn-danger" id="btn-logout"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-logout"/></svg> Đăng xuất</button>
       </div>
     </header>
 
     <div class="layout">
       <nav class="sidebar">
-        <button class="nav-btn active" data-tab="overview">📊 Tổng Quan</button>
-        <button class="nav-btn" data-tab="events">🎉 Sự Kiện (Timed)</button>
-        <button class="nav-btn" data-tab="rewards">🎁 Thư & Phát Quà</button>
-        <button class="nav-btn" data-tab="giftcodes">🎫 Giftcode</button>
-        <button class="nav-btn" data-tab="notices">📢 Thông Báo & Loa</button>
-        <button class="nav-btn" data-tab="modules">🧩 Bật/Tắt Tính Năng</button>
-        <button class="nav-btn" data-tab="players">👥 Người Chơi</button>
-        <button class="nav-btn" data-tab="system">⚙️ Cấu Hình Hệ Thống</button>
+        <button class="nav-btn active" data-tab="overview"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Tổng Quan</button>
+        <button class="nav-btn" data-tab="events"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Sự Kiện (Timed)</button>
+        <button class="nav-btn" data-tab="rewards"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Thư & Phát Quà</button>
+        <button class="nav-btn" data-tab="giftcodes"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Giftcode</button>
+        <button class="nav-btn" data-tab="notices"><svg class="ico" aria-hidden="true"><use href="#i-megaphone"/></svg> Thông Báo & Loa</button>
+        <button class="nav-btn" data-tab="modules"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật/Tắt Tính Năng</button>
+        <button class="nav-btn" data-tab="players"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Người Chơi</button>
+        <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
       </nav>
 
       <main class="main">
@@ -534,7 +768,7 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-header">
-                <h3>📣 Phát Loa Chat Thế Giới Nhanh</h3>
+                <h3><svg class="ico" aria-hidden="true"><use href="#i-megaphone"/></svg> Phát Loa Chat Thế Giới Nhanh</h3>
               </div>
               <div class="field">
                 <label>Tên hiển thị</label>
@@ -544,12 +778,12 @@
                 <label>Nội dung thông báo toàn server</label>
                 <textarea id="quick-bc-msg" placeholder="VD: Sự kiện x2 Vàng & Chiêu Mộ Thần Tướng đã mở!"></textarea>
               </div>
-              <button class="btn btn-gold" id="btn-quick-bc">Gửi Loa Trực Tiếp</button>
+              <button class="btn btn-gold" id="btn-quick-bc"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> Gửi Loa Trực Tiếp</button>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <h3>🏆 Top 10 Lực Chiến Liên Server</h3>
+                <h3><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Top 10 Lực Chiến Liên Server</h3>
               </div>
               <div class="table-wrap">
                 <table>
@@ -563,18 +797,18 @@
           <div class="card" style="margin-top:16px;">
             <div class="card-header">
               <div class="row-flex">
-                <h3 style="margin:0;">💬 Chat Thế Giới Trực Tiếp</h3>
+                <h3 style="margin:0;"><svg class="ico" aria-hidden="true"><use href="#i-message"/></svg> Chat Thế Giới Trực Tiếp</h3>
                 <span class="badge ok" id="chat-live-online">Online: 0</span>
               </div>
               <div class="row-flex">
                 <label class="row-flex" style="font-size:12px;color:var(--muted);cursor:pointer;gap:5px;">
                   <input type="checkbox" id="chat-auto-poll" checked style="margin:0;"> Tự cập nhật (5s)
                 </label>
-                <button class="btn btn-sm" id="btn-chat-refresh">🔄 Tải lại</button>
-                <button class="btn btn-sm btn-danger" id="btn-chat-clear">🗑️ Xóa lịch sử</button>
+                <button class="btn btn-sm" id="btn-chat-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Tải lại</button>
+                <button class="btn btn-sm btn-danger" id="btn-chat-clear"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa lịch sử</button>
               </div>
             </div>
-            <div id="world-chat-feed" style="background:#0b0914;border:1px solid var(--border);border-radius:10px;padding:12px;height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+            <div id="world-chat-feed" style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;">
               <div style="color:var(--muted);">Chưa có tin nhắn chat thế giới nào.</div>
             </div>
           </div>
@@ -584,15 +818,16 @@
         <section class="tab-pane" id="tab-events">
           <div class="card">
             <div class="card-header">
-              <h2>🎉 Quản Lý Sự Kiện Theo Icon Sảnh</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Quản Lý Sự Kiện Theo Icon Sảnh</h2>
               <div class="row-flex">
-                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu">⚡ Mở Bộ Khuyến Nghị</button>
+                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Mở Bộ Khuyến Nghị</button>
                 <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo Mã</button>
-                <button class="btn btn-sm btn-primary" id="btn-save-events">💾 Lưu Tất Cả Sự Kiện</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-events"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Tất Cả Sự Kiện</button>
               </div>
             </div>
-            <div style="font-size:13px;color:var(--muted);padding:10px 14px;background:rgba(245,196,81,0.06);border:1px solid rgba(245,196,81,0.18);border-radius:10px;">
-              💡 Sự kiện được chia theo đúng từng <strong style="color:var(--text);">Icon ngoài sảnh game</strong> (KM Tướng, Giờ Vàng, Lễ Hội, Hoạt Động Chung). Chọn sự kiện trong từng nhóm → bấm <strong style="color:var(--gold);">+ Thêm</strong> → bấm <strong style="color:#ff758f;">💾 Lưu Tất Cả Sự Kiện</strong>.
+            <div class="callout callout-gold">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Sự kiện được chia theo đúng từng <strong style="color:var(--text);">Icon ngoài sảnh game</strong> (KM Tướng, Giờ Vàng, Lễ Hội, Hoạt Động Chung). Chọn sự kiện trong từng nhóm → bấm <strong style="color:var(--gold);">+ Thêm</strong> → bấm <strong style="color:var(--danger-soft);">Lưu Tất Cả Sự Kiện</strong>.</div>
             </div>
           </div>
 
@@ -600,7 +835,7 @@
 
           <div class="card adv-only">
             <div class="card-header">
-              <h3>🔍 Dữ Liệu Client Đang Nhận (TimedActivityOpenInfo Live)</h3>
+              <h3><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> Dữ Liệu Client Đang Nhận (TimedActivityOpenInfo Live)</h3>
             </div>
             <pre class="code-box" id="events-live-preview">{}</pre>
           </div>
@@ -612,10 +847,11 @@
             <!-- Reward Center Sender -->
             <div class="card">
               <div class="card-header">
-                <h2>🎁 Phát Quà Qua Trung Tâm Nhận Thưởng</h2>
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Phát Quà Qua Trung Tâm Nhận Thưởng</h2>
               </div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 12px;background:rgba(46,196,182,0.08);border:1px solid rgba(46,196,182,0.25);border-radius:8px;">
-                📬 <strong>Nhận quà ở đâu?</strong> Khi phát xong, người chơi vào game sẽ tự hiện nút <strong>Lĩnh Thưởng</strong> ở góc trên sảnh chính (kèm chấm đỏ) để bấm nhận quà. Thư thông báo (cột bên phải) nằm trong <strong>Hệ Thống → Thư</strong>.
+              <div class="callout callout-teal" style="margin-bottom:12px;">
+                <svg class="ico ico-md" aria-hidden="true"><use href="#i-inbox"/></svg>
+                <div><strong>Nhận quà ở đâu?</strong> Khi phát xong, người chơi vào game sẽ tự hiện nút <strong>Lĩnh Thưởng</strong> ở góc trên sảnh chính (kèm chấm đỏ) để bấm nhận quà. Thư thông báo (cột bên phải) nằm trong <strong>Hệ Thống → Thư</strong>.</div>
               </div>
               <div class="field">
                 <label>Người nhận</label>
@@ -630,34 +866,34 @@
                 <textarea id="rw-content">Chúc đại hiệp trải nghiệm vui vẻ tại Khuyển Dạ Xoa!</textarea>
               </div>
 
-              <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
-                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ THÊM TIỀN TỆ / TÀI NGUYÊN</div>
+              <div class="card-sub">
+                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> THÊM TIỀN TỆ / TÀI NGUYÊN</div>
                 <div class="row-flex">
                   <select id="rw-curr-type" style="flex:1;min-width:150px;">
-                    <option value="1111">💎 Kim Cương</option>
-                    <option value="1112">🪙 Vàng</option>
-                    <option value="1117">✨ Đá Hồn (EXP Tướng)</option>
-                    <option value="1102">🍖 Thể Lực</option>
-                    <option value="1103">⚡ Hoạt Lực</option>
-                    <option value="1115">⚔️ Danh Vọng (PVP)</option>
-                    <option value="1116">🔮 Mảnh Hồn</option>
+                    <option value="1111">Kim Cương</option>
+                    <option value="1112">Vàng</option>
+                    <option value="1117">Đá Hồn (EXP Tướng)</option>
+                    <option value="1102">Thể Lực</option>
+                    <option value="1103">Hoạt Lực</option>
+                    <option value="1115">Danh Vọng (PVP)</option>
+                    <option value="1116">Mảnh Hồn</option>
                   </select>
                   <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:120px;">
                   <button class="btn btn-sm btn-green" id="btn-add-curr">Thêm</button>
                 </div>
               </div>
 
-              <div class="card" style="background:#100d19;padding:12px;margin-bottom:12px;">
-                <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">+ TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
+              <div class="card-sub">
+                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
                 <div class="row-flex">
                   <select id="cat-kind" style="width:142px;">
                     <option value="all">Tất cả</option>
-                    <option value="hero">🦸 Tướng</option>
-                    <option value="hero_debris">🧩 Mảnh Tướng</option>
-                    <option value="goods">🎒 Vật Phẩm</option>
-                    <option value="equip">⚔️ Trang Bị</option>
-                    <option value="treasure">📜 Bảo Vật</option>
-                    <option value="currency">💎 Tiền Tệ</option>
+                    <option value="hero">Tướng</option>
+                    <option value="hero_debris">Mảnh Tướng</option>
+                    <option value="goods">Vật Phẩm</option>
+                    <option value="equip">Trang Bị</option>
+                    <option value="treasure">Bảo Vật</option>
+                    <option value="currency">Tiền Tệ</option>
                   </select>
                   <input type="text" id="cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
                   <button class="btn btn-sm" id="btn-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
@@ -671,14 +907,14 @@
                 <label>Danh sách phần thưởng đính kèm (<span id="rw-cart-count">0</span>)</label>
                 <div id="rw-cart" style="min-height:40px;padding:6px;border:1px dashed var(--border);border-radius:8px;"></div>
               </div>
-              <button class="btn btn-primary btn-block" id="btn-send-reward">🚀 Gửi Thư Phần Thưởng</button>
+              <button class="btn btn-primary btn-block" id="btn-send-reward"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> Gửi Thư Phần Thưởng</button>
             </div>
 
             <!-- Right column: Text Mail + Global Campaigns -->
             <div>
               <div class="card">
                 <div class="card-header">
-                  <h3>✉️ Gửi Thư Thông Báo (Hộp Thư PlayerEmail)</h3>
+                  <h3><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> Gửi Thư Thông Báo (Hộp Thư PlayerEmail)</h3>
                 </div>
                 <div class="field">
                   <label>Người nhận</label>
@@ -699,12 +935,12 @@
                   <label>Nội dung thư</label>
                   <textarea id="mail-content" placeholder="Nhập nội dung thư gửi vào Hộp Thư..."></textarea>
                 </div>
-                <button class="btn btn-gold btn-block" id="btn-send-email">📨 Gửi Thư</button>
+                <button class="btn btn-gold btn-block" id="btn-send-email"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> Gửi Thư</button>
               </div>
 
               <div class="card">
                 <div class="card-header">
-                  <h3>🌍 Chiến Dịch Quà Toàn Server Đang Lưu</h3>
+                  <h3><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg> Chiến Dịch Quà Toàn Server Đang Lưu</h3>
                 </div>
                 <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">
                   Người chơi mới tạo tài khoản sau này cũng sẽ tự động nhận các gói quà đang bật ở đây.
@@ -719,10 +955,10 @@
         <section class="tab-pane" id="tab-notices">
           <div class="card">
             <div class="card-header">
-              <h2>📢 Quản Lý Thông Báo Trong Game <span class="adv-only" style="font-size:13px;color:var(--muted);">(Notice.GetNoticeList)</span></h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-megaphone"/></svg> Quản Lý Thông Báo Trong Game <span class="adv-only" style="font-size:13px;color:var(--muted);">(Notice.GetNoticeList)</span></h2>
               <div class="row-flex">
                 <button class="btn btn-sm btn-gold" id="btn-add-notice">+ Thêm Thông Báo</button>
-                <button class="btn btn-sm btn-primary" id="btn-save-notices">💾 Lưu Thông Báo</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-notices"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Thông Báo</button>
               </div>
             </div>
             <div id="notices-list"></div>
@@ -733,9 +969,9 @@
         <section class="tab-pane" id="tab-modules">
           <div class="card">
             <div class="card-header">
-              <h2>🧩 Bật / Tắt Tính Năng Trong Game</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật / Tắt Tính Năng Trong Game</h2>
               <div class="row-flex">
-                <input type="text" id="mod-search" placeholder="🔍 Tìm tên tính năng..." style="width:190px;">
+                <input type="text" id="mod-search" placeholder="Tìm tên tính năng..." style="width:190px;">
                 <select id="mod-filter" style="width:130px;">
                   <option value="all">Tất cả</option>
                   <option value="on">Đang bật</option>
@@ -743,11 +979,11 @@
                 </select>
                 <input type="number" class="adv-only" id="new-mod-id" placeholder="Thêm ID..." style="width:115px;">
                 <button class="btn btn-sm adv-only" id="btn-add-mod">+ Thêm</button>
-                <button class="btn btn-sm btn-primary" id="btn-save-modules">💾 Lưu Tính Năng</button>
+                <button class="btn btn-sm btn-primary" id="btn-save-modules"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Tính Năng</button>
               </div>
             </div>
             <p style="margin:0 0 16px;color:var(--muted);font-size:13px;">
-              Bật hoặc tắt các tính năng/menu hiển thị trong game. Sau khi bấm <strong style="color:#ff758f;">💾 Lưu Tính Năng</strong>, người chơi tải lại trang là có hiệu lực.
+              Bật hoặc tắt các tính năng/menu hiển thị trong game. Sau khi bấm <strong style="color:var(--danger-soft);">Lưu Tính Năng</strong>, người chơi tải lại trang là có hiệu lực.
             </p>
             <div id="modules-grid"></div>
           </div>
@@ -757,14 +993,15 @@
         <section class="tab-pane" id="tab-players">
           <div class="card">
             <div class="card-header">
-              <h2>👥 Danh Sách Người Chơi Thật (S1 & S2)</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (S1 & S2)</h2>
               <div class="row-flex">
                 <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật..." style="width:240px;">
-                <button class="btn btn-sm" id="btn-search-players">Tìm</button>
+                <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
               </div>
             </div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;padding:8px 12px;background:rgba(239,71,111,0.07);border:1px solid rgba(239,71,111,0.22);border-radius:8px;">
-              🛡️ Chỉ hỗ trợ <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).
+            <div class="callout callout-danger" style="margin-bottom:12px;">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-shield"/></svg>
+              <div>Chỉ hỗ trợ <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).</div>
             </div>
             <div class="table-wrap">
               <table>
@@ -791,12 +1028,12 @@
         <section class="tab-pane" id="tab-system">
           <div class="card">
             <div class="card-header">
-              <h2>⚙️ Cấu Hình Hệ Thống Toàn Server (Live)</h2>
-              <button class="btn btn-primary" id="btn-save-system">💾 Lưu Cấu Hình Hệ Thống</button>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống Toàn Server (Live)</h2>
+              <button class="btn btn-primary" id="btn-save-system"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Cấu Hình Hệ Thống</button>
             </div>
             <div class="grid-2">
               <div>
-                <div class="card" style="background:#100d19;">
+                <div class="card-sub">
                   <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;">
                     <div>
                       <strong>Chế Độ Vô Hạn Tài Nguyên (Unlimited Mode)</strong>
@@ -826,7 +1063,7 @@
               </div>
 
               <div>
-                <div class="card" style="background:#100d19;">
+                <div class="card-sub">
                   <div class="field">
                     <label>Hệ số Độ Khó Ải Chương (0.25x – 3.0x): <strong id="lbl-diff-mult" style="color:var(--gold);">1.00x</strong></label>
                     <input type="range" id="sys-diff-mult" min="0.25" max="3" step="0.05" value="1" style="width:100%;">
@@ -850,8 +1087,8 @@
         <section class="tab-pane" id="tab-giftcodes">
           <div class="card">
             <div class="card-header">
-              <h3>🎫 Tạo Giftcode Mới (Liên kết trực tiếp Đổi Quà trong game)</h3>
-              <button class="btn btn-sm" id="btn-gc-random">🎲 Random Code</button>
+              <h3><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Tạo Giftcode Mới (Liên kết trực tiếp Đổi Quà trong game)</h3>
+              <button class="btn btn-sm" id="btn-gc-random"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shuffle"/></svg> Random Code</button>
             </div>
             <div class="grid-4">
               <div class="field">
@@ -872,27 +1109,27 @@
               </div>
             </div>
 
-            <div class="card" style="background:#0f0d18;border-color:var(--border);margin-top:8px;">
-              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">⚡ THÊM NHANH QUÀ PHỔ BIẾN</div>
+            <div class="card-sub" style="margin-top:8px;">
+              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> THÊM NHANH QUÀ PHỔ BIẾN</div>
               <div class="row-flex" style="margin-bottom:12px;">
-                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1111" data-mid="0" data-num="500" data-name="Kim Cương">+ 💎 500 Kim Cương</button>
-                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1112" data-mid="0" data-num="500000" data-name="Vàng">+ 🪙 500K Vàng</button>
-                <button class="btn btn-sm gc-quick-btn" data-rts="1102" data-mid="0" data-num="100" data-name="Thể Lực (VIT)">+ 🍖 100 Thể Lực</button>
-                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá">+ 💊 10 Đá Đột Phá</button>
-                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ">+ 📜 10 Thẻ Chiêu Mộ</button>
+                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1111" data-mid="0" data-num="500" data-name="Kim Cương"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gem"/></svg> + 500 Kim Cương</button>
+                <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1112" data-mid="0" data-num="500000" data-name="Vàng"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-coins"/></svg> + 500K Vàng</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1102" data-mid="0" data-num="100" data-name="Thể Lực (VIT)"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-flame"/></svg> + 100 Thể Lực</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-hexagon"/></svg> + 10 Đá Đột Phá</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-scroll"/></svg> + 10 Thẻ Chiêu Mộ</button>
                 <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
               </div>
 
-              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">🔍 TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ</div>
+              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ</div>
               <div class="row-flex" style="margin-bottom:8px;">
                 <select id="gc-cat-kind" style="width:142px;">
                   <option value="all">Tất cả</option>
-                  <option value="hero">🦸 Tướng</option>
-                  <option value="hero_debris">🧩 Mảnh Tướng</option>
-                  <option value="goods">🎒 Vật Phẩm</option>
-                  <option value="equip">⚔️ Trang Bị</option>
-                  <option value="treasure">📜 Bảo Vật</option>
-                  <option value="currency">💎 Tiền Tệ</option>
+                  <option value="hero">Tướng</option>
+                  <option value="hero_debris">Mảnh Tướng</option>
+                  <option value="goods">Vật Phẩm</option>
+                  <option value="equip">Trang Bị</option>
+                  <option value="treasure">Bảo Vật</option>
+                  <option value="currency">Tiền Tệ</option>
                 </select>
                 <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
                 <button class="btn btn-sm" id="btn-gc-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
@@ -901,18 +1138,18 @@
               </div>
               <div class="catalog-results" id="gc-cat-results" style="display:none;max-height:300px;margin-bottom:12px;"></div>
 
-              <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;">🎁 PHẦN QUÀ ĐÃ CHỌN CHO CODE NÀY:</div>
+              <div class="sec-heading" style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gift"/></svg> PHẦN QUÀ ĐÃ CHỌN CHO CODE NÀY:</div>
               <div id="gc-rewards-list"></div>
             </div>
             <div class="row-flex" style="margin-top:12px;">
-              <button class="btn btn-primary" id="btn-gc-create">💾 Tạo & Lưu Giftcode</button>
+              <button class="btn btn-primary" id="btn-gc-create"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Tạo & Lưu Giftcode</button>
             </div>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h3>📋 Danh Sách Giftcode Đang Có</h3>
-              <button class="btn btn-sm btn-gold" id="btn-gc-save-all">💾 Lưu Trạng Thái</button>
+              <h3><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Danh Sách Giftcode Đang Có</h3>
+              <button class="btn btn-sm btn-gold" id="btn-gc-save-all"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Trạng Thái</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -953,30 +1190,76 @@
 
       const $ = (id) => document.getElementById(id);
 
+      function ico(name, cls = "ico-sm") {
+        return `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      }
+
+      // ---- DARK / LIGHT THEME ----
+      function currentTheme() {
+        return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      }
+
+      function syncThemeButtons() {
+        const isLight = currentTheme() === "light";
+        const html = isLight
+          ? `${ico("moon", "ico-sm")} Chế độ Tối`
+          : `${ico("sun", "ico-sm")} Chế độ Sáng`;
+        [$("btn-theme-toggle"), $("btn-theme-toggle-login")].forEach((btn) => {
+          if (btn) btn.innerHTML = html;
+        });
+      }
+
+      function applyTheme(theme, persist = true) {
+        const next = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        if (persist) {
+          try { localStorage.setItem("inu_admin_theme", next); } catch (e) {}
+        }
+        syncThemeButtons();
+      }
+
+      syncThemeButtons();
+      [$("btn-theme-toggle"), $("btn-theme-toggle-login")].forEach((btn) => {
+        btn?.addEventListener("click", () => {
+          applyTheme(currentTheme() === "light" ? "dark" : "light", true);
+        });
+      });
+      if (window.matchMedia) {
+        const mq = window.matchMedia("(prefers-color-scheme: light)");
+        const onSysChange = (ev) => {
+          try {
+            if (!localStorage.getItem("inu_admin_theme")) {
+              applyTheme(ev.matches ? "light" : "dark", false);
+            }
+          } catch (e) {}
+        };
+        if (mq.addEventListener) mq.addEventListener("change", onSysChange);
+      }
+
       const CURR_LABELS = {
-        1102: "🍖 Thể Lực",
-        1103: "⚡ Hoạt Lực",
-        1111: "💎 Kim Cương",
-        1112: "🪙 Vàng",
-        1115: "⚔️ Danh Vọng (PVP)",
-        1116: "🔮 Mảnh Hồn",
-        1117: "✨ Đá Hồn (EXP Tướng)",
+        1102: "Thể Lực",
+        1103: "Hoạt Lực",
+        1111: "Kim Cương",
+        1112: "Vàng",
+        1115: "Danh Vọng (PVP)",
+        1116: "Mảnh Hồn",
+        1117: "Đá Hồn (EXP Tướng)",
       };
 
       function rewardIcon(rts) {
         const n = Number(rts) || 0;
-        if (n === 1102) return "🍖";
-        if (n === 1103) return "⚡";
-        if (n === 1111) return "💎";
-        if (n === 1112) return "🪙";
-        if (n === 1115) return "⚔️";
-        if (n === 1116) return "🔮";
-        if (n === 1117) return "✨";
-        if (n === 1201) return "🦸";
-        if (n === 1501) return "🧩";
-        if (n >= 1300 && n < 1400) return "🗡️";
-        if (n >= 1400 && n < 1500) return "📜";
-        return "🎒";
+        if (n === 1102) return ico("flame", "ico-sm");
+        if (n === 1103) return ico("zap", "ico-sm");
+        if (n === 1111) return ico("gem", "ico-sm");
+        if (n === 1112) return ico("coins", "ico-sm");
+        if (n === 1115) return ico("swords", "ico-sm");
+        if (n === 1116) return ico("orb", "ico-sm");
+        if (n === 1117) return ico("sparkles", "ico-sm");
+        if (n === 1201) return ico("user", "ico-sm");
+        if (n === 1501) return ico("grid", "ico-sm");
+        if (n >= 1300 && n < 1400) return ico("swords", "ico-sm");
+        if (n >= 1400 && n < 1500) return ico("scroll", "ico-sm");
+        return ico("package", "ico-sm");
       }
 
       function rewardDisplayName(r) {
@@ -1180,25 +1463,29 @@
       const EVENT_ICON_GROUPS = [
         {
           id: "km_tuong",
-          title: "⚔️ Icon KM Tướng (Chiêu Mộ Thần Tướng)",
+          icon: "swords",
+          title: "Icon KM Tướng (Chiêu Mộ Thần Tướng)",
           desc: "Hiển thị ở nút KM Tướng ngoài sảnh chính. Chọn đợt Chiêu Mộ Thần Tướng A, B, D, I, S hoặc N.",
           match: (sub) => Number(sub) === 9300,
         },
         {
           id: "gio_vang",
-          title: "⏳ Icon Giờ Vàng (Sự Kiện Hạn Giờ)",
+          icon: "clock",
+          title: "Icon Giờ Vàng (Sự Kiện Hạn Giờ)",
           desc: "Tất cả sự kiện Hạn Giờ: Nạp đơn, Tích nạp, Tích tiêu, Cây Ước Nguyện, Vòng Quay Bảo Khố, Đập Trứng Vàng, Đăng Nhập Tích Lũy, Phúc lợi x2, Đua Top...",
           match: (sub) => Number(sub) >= 4400 && Number(sub) < 4500,
         },
         {
           id: "le_hoi",
-          title: "🎄 Icon Lễ Hội (Vui Noel / Dịp Lễ)",
+          icon: "sparkles",
+          title: "Icon Lễ Hội (Vui Noel / Dịp Lễ)",
           desc: "Các sự kiện thuộc nút Lễ Hội ngoài sảnh (cần bật tính năng Lễ Hội trong tab Bật/Tắt Tính Năng).",
           match: (sub) => Number(sub) >= 6300 && Number(sub) < 6400,
         },
         {
           id: "dac_biet",
-          title: "🏮 Icon Hoạt Động Chung & Sự Kiện Riêng",
+          icon: "calendar",
+          title: "Icon Hoạt Động Chung & Sự Kiện Riêng",
           desc: "Nhiệm Vụ Hạn Giờ, Giờ Vàng Giá Sốc, Treo Thưởng Hạn Giờ và cụm Hoạt Động Chung.",
           match: (sub) => {
             const n = Number(sub);
@@ -1271,7 +1558,7 @@
           return `<div class="card">
             <div class="card-header">
               <div>
-                <h3 style="margin:0;">${grp.title} <span class="badge ${activeCount > 0 ? "ok" : ""}" style="margin-left:6px;">${activeCount} đang mở</span></h3>
+                <h3 style="margin:0;">${ico(grp.icon || "calendar", "ico-md")} ${esc(grp.title)} <span class="badge ${activeCount > 0 ? "ok" : ""}" style="margin-left:6px;">${activeCount} đang mở</span></h3>
                 <div style="font-size:12px;color:var(--muted);margin-top:4px;">${grp.desc}</div>
               </div>
               <div class="row-flex">
@@ -1443,11 +1730,11 @@
       // ---- REWARDS & MAIL ----
       function renderTargetSelectors() {
         const opts = [
-          `<option value="ALL">🌍 Toàn bộ người chơi (S1 + S2)</option>`,
-          `<option value="S1">🔹 Toàn bộ Server S1 - Khuyển Dạ Xoa</option>`,
-          `<option value="S2">🔸 Toàn bộ Server S2 - Sát Sinh Hoàn</option>`,
+          `<option value="ALL">Toàn bộ người chơi (S1 + S2)</option>`,
+          `<option value="S1">Server S1 — Khuyển Dạ Xoa</option>`,
+          `<option value="S2">Server S2 — Sát Sinh Hoàn</option>`,
           ...(DASH.players || []).map(
-            (p) => `<option value="${esc(p.player_id)}">👤 ${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv})</option>`
+            (p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv})</option>`
           ),
         ].join("");
         $("rw-target").innerHTML = opts;
@@ -1462,7 +1749,7 @@
         }
         $("rw-cart").innerHTML = rwCart
           .map(
-            (r, i) => `<span class="chip">${esc(r.label)} <strong>x${fmtNum(r.Count)}</strong> <button data-i="${i}">×</button></span>`
+            (r, i) => `<span class="chip">${rewardIcon(r.ResourceTypeSub)} ${esc(r.label)} <strong>x${fmtNum(r.Count)}</strong> <button data-i="${i}">×</button></span>`
           )
           .join("");
         $("rw-cart").querySelectorAll("button").forEach((b) => {
@@ -1478,7 +1765,7 @@
         const sel = $("rw-curr-type");
         const rts = Number(sel.value);
         const cnt = Math.max(1, Number($("rw-curr-amt").value) || 1);
-        const label = sel.options[sel.selectedIndex].textContent;
+        const label = sel.options[sel.selectedIndex].textContent.trim();
         rwCart.push({ ResourceTypeSub: rts, ModelId: 0, Count: cnt, label });
         renderRwCart();
       });
@@ -1497,7 +1784,7 @@
           box.innerHTML = res.items
             .map(
               (it) => `<div class="catalog-item">
-                <span>${esc(it.icon || rewardIcon(it.rts))} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
+                <span class="sec-heading">${rewardIcon(it.rts)} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
                 <button class="btn btn-sm btn-green cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Chọn</button>
               </div>`
             )
@@ -1510,7 +1797,7 @@
                 ModelId: Number(b.dataset.id),
                 Count: qty,
                 Name: b.dataset.name,
-                label: `${rewardIcon(b.dataset.rts)} ${b.dataset.name}`,
+                label: b.dataset.name,
               });
               renderRwCart();
             });
@@ -1591,13 +1878,13 @@
         }
         $("campaigns-list").innerHTML = list
           .map(
-            (c) => `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:#100d19;">
+            (c) => `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--bg-sub);">
               <div class="row-flex" style="justify-content:space-between;">
                 <strong>${esc(c.Title)} <span class="badge warn">${esc(c.TargetLabel || "ALL")}</span></strong>
-                <button class="btn btn-sm btn-danger camp-del" data-id="${esc(c.Id)}">Xóa</button>
+                <button class="btn btn-sm btn-danger camp-del" data-id="${esc(c.Id)}">${ico("trash", "ico-sm")} Xóa</button>
               </div>
               <div style="font-size:12px;color:var(--muted);margin:4px 0;">${esc(c.Content)}</div>
-              <div style="font-size:11px;color:var(--green);">Quà: ${(c.ResourceList || []).map((r) => `${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ×${fmtNum(r.Count ?? r.Num)}`).join(", ")}</div>
+              <div style="font-size:11px;color:var(--green-text);">Quà: ${(c.ResourceList || []).map((r) => `${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ×${fmtNum(r.Count ?? r.Num)}`).join(", ")}</div>
             </div>`
           )
           .join("");
@@ -1620,7 +1907,7 @@
         const list = DASH.notices || [];
         $("notices-list").innerHTML = list
           .map(
-            (n, i) => `<div class="card notice-row" data-idx="${i}" style="background:#100d19;padding:14px;">
+            (n, i) => `<div class="card-sub notice-row" data-idx="${i}">
               <div class="grid-3">
                 <div class="field"><label>Nhãn (TagName)</label><input type="text" class="nt-tag" value="${esc(n.TagName)}"></div>
                 <div class="field"><label>Tiêu đề</label><input type="text" class="nt-title" value="${esc(n.Title)}"></div>
@@ -1714,11 +2001,11 @@
             const vip = m.From?.Vip ?? m.Vip ?? 0;
             const isSys = String(m.From?.Id || m.FromId || "").startsWith("00000000") || name.includes("Hệ Thống") || name.includes("Hệ thống");
             const timeStr = fmtChatTime(m.TimeStamp || m.SendTime || m.Time);
-            const nameColor = isSys ? "var(--gold)" : "var(--green)";
+            const nameColor = isSys ? "var(--gold)" : "var(--green-text)";
             const metaBadge = isSys
               ? `<span class="badge warn" style="font-size:10px;padding:1px 6px;">HỆ THỐNG</span>`
               : `<span class="badge" style="font-size:10px;padding:1px 6px;">Lv.${lv}${vip > 0 ? ` • VIP ${vip}` : ""}</span>`;
-            return `<div style="padding:7px 10px;border-radius:8px;background:${isSys ? "rgba(245,196,81,0.08)" : "rgba(255,255,255,0.03)"};border:1px solid ${isSys ? "rgba(245,196,81,0.22)" : "rgba(255,255,255,0.05)"};">
+            return `<div style="padding:7px 10px;border-radius:8px;background:${isSys ? "var(--gold-soft)" : "var(--bg-row-subtle)"};border:1px solid ${isSys ? "var(--border-strong)" : "var(--border-subtle)"};">
               <div class="row-flex" style="gap:6px;margin-bottom:3px;font-size:12px;">
                 <span style="color:var(--muted);font-family:monospace;">[${timeStr}]</span>
                 <strong style="color:${nameColor};">${esc(name)}</strong>
@@ -1782,25 +2069,29 @@
       const MODULE_GROUPS = [
         {
           id: "core",
-          title: "🎮 Tính năng cốt lõi (Khuyên luôn bật)",
+          icon: "gamepad",
+          title: "Tính năng cốt lõi (Khuyên luôn bật)",
           desc: "Các menu chính để người chơi đi ải, đội hình, chiêu mộ, túi đồ, shop và đấu liên server.",
           ids: new Set([1000, 1100, 1200, 1300, 1400, 3300, 6100]),
         },
         {
           id: "welfare",
-          title: "🎁 Phúc lợi & Hoạt động hàng ngày",
+          icon: "gift",
+          title: "Phúc lợi & Hoạt động hàng ngày",
           desc: "Điểm danh, nhận thể lực miễn phí, Chiêu Tài Miêu, VIP, Quỹ Trưởng Thành, Giftcode, Nạp đầu.",
           ids: new Set([2702, 2703, 2704, 2706, 2711, 2712, 2716, 3100, 3700]),
         },
         {
           id: "events",
-          title: "🎉 Cụm Sự Kiện & Tính Năng Mở Rộng",
+          icon: "sparkles",
+          title: "Cụm Sự Kiện & Tính Năng Mở Rộng",
           desc: "Mở khóa giao diện Lễ Hội (6300), Hoạt Động Chung (6400), Thú Cưng (Pet) và Bảng Xếp Hạng.",
           ids: new Set([6701, 6300, 6400, 7400, 7500]),
         },
         {
           id: "legacy",
-          title: "🔧 Tính năng cũ / Bản Trung Quốc (Mặc định tắt)",
+          icon: "wrench",
+          title: "Tính năng cũ / Bản Trung Quốc (Mặc định tắt)",
           desc: "Các nút chia sẻ mạng xã hội CN/cũ hoặc giao diện thử nghiệm, thường không cần bật.",
           ids: new Set([2714, 2715, 2717, 4100, 5900, 9600]),
           collapsed: true,
@@ -1843,14 +2134,14 @@
 
           const gridHtml = `<div class="grid-3">${items.map(renderModCard).join("")}</div>`;
           if (g.collapsed && !q && flt === "all") {
-            sections.push(`<details style="margin-top:16px;background:rgba(15,12,24,0.55);border:1px solid var(--border);border-radius:12px;padding:14px 16px;">
-              <summary style="cursor:pointer;font-weight:700;color:var(--muted);font-size:14px;">${g.title} (${items.length} mục — bấm để mở)</summary>
+            sections.push(`<details style="margin-top:16px;background:var(--bg-sub);border:1px solid var(--border);border-radius:12px;padding:14px 16px;">
+              <summary style="cursor:pointer;font-weight:700;color:var(--muted);font-size:14px;display:inline-flex;align-items:center;gap:7px;">${ico(g.icon || "wrench", "ico-sm")} ${esc(g.title)} (${items.length} mục — bấm để mở)</summary>
               <p style="margin:8px 0 12px;font-size:12px;color:var(--muted);">${g.desc}</p>
               ${gridHtml}
             </details>`);
           } else {
             sections.push(`<div style="margin-bottom:20px;">
-              <div style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:4px;">${g.title}</div>
+              <div class="sec-heading" style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:4px;">${ico(g.icon || "grid", "ico-md")} ${esc(g.title)}</div>
               <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${g.desc}</div>
               ${gridHtml}
             </div>`);
@@ -1860,7 +2151,7 @@
         const others = all.filter((m) => !assigned.has(m.SubModuleId) && matches(m));
         if (others.length > 0) {
           sections.push(`<div style="margin-bottom:14px;">
-            <div style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:8px;">📦 Tính năng thêm thủ công</div>
+            <div class="sec-heading" style="font-weight:700;font-size:15px;color:var(--gold);margin-bottom:8px;">${ico("package", "ico-md")} Tính năng thêm thủ công</div>
             <div class="grid-3">${others.map(renderModCard).join("")}</div>
           </div>`);
         }
@@ -1913,7 +2204,7 @@
               ? `<strong>${esc(p.player_name)}</strong>`
               : `<span style="color:var(--muted);font-style:italic;">(Chưa đặt tên)</span>`;
             const banBadge = p.banned
-              ? ` <span class="badge err" title="${esc(p.ban_reason || "Bị cấm")}">🚫 Đang bị cấm</span>`
+              ? ` <span class="badge err" title="${esc(p.ban_reason || "Bị cấm")}">${ico("ban", "ico-sm")} Đang bị cấm</span>`
               : "";
             const banReason = p.banned && p.ban_reason
               ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">Lý do: ${esc(p.ban_reason)}</div>`
@@ -1930,10 +2221,10 @@
               <td style="white-space:nowrap;">
                 ${
                   p.banned
-                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">✅ Mở cấm</button>`
-                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">🚫 Cấm chơi</button>`
+                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("check", "ico-sm")} Mở cấm</button>`
+                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("ban", "ico-sm")} Cấm chơi</button>`
                 }
-                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">🗑️ Xóa</button>
+                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(p.player_name || "Chưa đặt tên")}">${ico("trash", "ico-sm")} Xóa</button>
               </td>
             </tr>`;
           })
@@ -2065,9 +2356,9 @@
         box.innerHTML = gcDraftRewards
           .map(
             (r, idx) => `
-          <div class="row-flex" style="margin-bottom:8px;align-items:center;padding:8px 10px;background:#161224;border:1px solid var(--border);border-radius:8px;">
+          <div class="row-flex" style="margin-bottom:8px;align-items:center;padding:8px 10px;background:var(--bg-sub-2);border:1px solid var(--border);border-radius:8px;">
             <div style="flex:1;min-width:170px;">
-              <strong>${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))}</strong>
+              <strong class="sec-heading">${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))}</strong>
               <span class="adv-only" style="font-size:11px;color:var(--muted);margin-left:6px;">(RTS: ${r.ResourceTypeSub}${r.ModelId ? ` • ID: ${r.ModelId}` : ""})</span>
             </div>
             <div class="adv-only" style="width:105px;"><input type="number" class="gc-r-rts" data-i="${idx}" value="${r.ResourceTypeSub}" title="ResourceTypeSub"></div>
@@ -2134,7 +2425,7 @@
           box.innerHTML = res.items
             .map(
               (it) => `<div class="catalog-item">
-                <span>${esc(it.icon || rewardIcon(it.rts))} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
+                <span class="sec-heading">${rewardIcon(it.rts)} <strong>${esc(it.name)}</strong> <span class="badge" style="font-size:10px;padding:1px 6px;">${esc(it.badge || "")}</span> <span class="adv-only" style="color:var(--muted);font-size:11px;">(ID: ${it.id} • Type: ${it.rts})</span></span>
                 <button class="btn btn-sm btn-green gc-cat-pick" data-id="${it.id}" data-rts="${it.rts}" data-name="${esc(it.name)}">+ Thêm</button>
               </div>`
             )
