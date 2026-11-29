@@ -353,8 +353,8 @@ local function createInstallCard(posY, titleText, descText, btnText, platformKey
     local btnInstall = ui.newButton({
     normalImage = "c_7.png",
     text = btnText,
-    fontSize = 22,
-    size = cc.size(160, 56),
+    fontSize = 20,
+    size = cc.size(196, 54),
     position = cc.p(cardW * 0.5, 48),
     color = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
