@@ -2920,6 +2920,60 @@ async function start() {
     let deferredGraphSync = false;
     const syncState = { vm, spinesDirty: false };
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
+    let lastSceneNodeId = null;
+
+    function collectLiveBaseTextures(node, out = new Set()) {
+      if (!node || node.destroyed) return out;
+      if (node.texture?.baseTexture) out.add(node.texture.baseTexture);
+      if (node._texture?.baseTexture) out.add(node._texture.baseTexture);
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) collectLiveBaseTextures(child, out);
+      }
+      return out;
+    }
+
+    function pruneUnusedGpuMemory(stage, forceGc = false) {
+      const renderer = director._app?.renderer;
+      if (alphaMaskTextureCache.size > (forceGc ? 16 : 48)) {
+        const liveBts = collectLiveBaseTextures(stage);
+        for (const [key, tex] of alphaMaskTextureCache.entries()) {
+          if (!tex || tex.destroyed || !liveBts.has(tex.baseTexture)) {
+            alphaMaskTextureCache.delete(key);
+            try { if (tex && !tex.destroyed) tex.destroy(true); } catch { /* ignore */ }
+          }
+        }
+      }
+      try {
+        if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
+          renderer.textureGC.run();
+        }
+      } catch { /* ignore */ }
+    }
+
+    try {
+      const renderer = director._app?.renderer;
+      if (renderer?.textureGC && PIXI?.GC_MODES) {
+        renderer.textureGC.mode = PIXI.GC_MODES.AUTO;
+        renderer.textureGC.maxIdle = 60 * 30;
+        renderer.textureGC.checkCountMax = 60 * 10;
+      }
+      const view = director._app?.view;
+      if (view && typeof view.addEventListener === 'function') {
+        view.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+        }, false);
+        view.addEventListener('webglcontextrestored', () => {
+          lastGraphSync = -Infinity;
+        }, false);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          pruneUnusedGpuMemory(director._app?.stage, true);
+        } else {
+          lastGraphSync = -Infinity;
+        }
+      });
+    } catch { /* ignore */ }
 
     function applyGraphicsQuality(rawPreset, persist = true) {
       const key = (rawPreset === 'default' || !GRAPHICS_PRESETS[rawPreset])
@@ -3174,6 +3228,11 @@ async function start() {
             const sceneName = String(sceneGraph.name || sceneGraph.className || '');
             inActiveBattle = /battle|fight/i.test(sceneName);
             const stage = director._app.stage;
+            if (lastSceneNodeId !== sceneGraph.nodeId) {
+              const hadPrevScene = lastSceneNodeId !== null;
+              lastSceneNodeId = sceneGraph.nodeId;
+              if (hadPrevScene) pruneUnusedGpuMemory(stage, true);
+            }
             const root = displayById.get(sceneGraph.nodeId);
             syncState.spinesDirty = false;
             if (!root || root.destroyed || root.parent !== stage ||
