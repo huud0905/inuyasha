@@ -1,8 +1,8 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261129c';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129f';
-import './cocos_shim/CocosCoreShim.js?v=20261129i';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261129j';
+import './cocos_shim/CocosCoreShim.js?v=20261129j';
 import './cocos_shim/CocosUISpineAudioShim.js';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
 import {
@@ -11,7 +11,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261129i';
+} from './cocos_shim/SpineRenderer.js?v=20261129j';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -2786,7 +2786,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129h');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261129j');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
@@ -2884,30 +2884,81 @@ async function start() {
       lastBgTickMs: 0,
       lastFgTickMs: 0,
     });
-    // Thermal-optimized mobile defaults: 30 FPS on mobile (60 desktop), adaptive scene-graph sync
-    // (24 Hz active / 12 Hz idle on mobile, instant wake on tap), and full pause when backgrounded on mobile.
+    // Graphics Quality presets selectable in Hệ Thống -> Cài Đặt -> Đồ Họa:
+    //   low: 30 FPS (1.0x res, 20Hz Spine, eco mobile)
+    //   medium: 45 FPS (1.15x res, 25Hz Spine)
+    //   high: 60 FPS (1.5x res, 30Hz Spine)
     const isMobileDevice =
       Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    const perfPref = (typeof localStorage !== 'undefined' && localStorage.getItem('inu_perf_mode')) || '';
-    const isEcoMobile = isMobileDevice && perfPref !== 'high';
-    const targetFps = isEcoMobile ? 30 : (isMobileDevice ? 40 : 60);
-    const activeGraphSyncMs = isEcoMobile ? (1000 / 24) : (1000 / 30);
-    const idleGraphSyncMs = isEcoMobile ? (1000 / 15) : (1000 / 30);
+    const defaultGraphicsQuality = isMobileDevice ? 'low' : 'high';
+    const GRAPHICS_PRESETS = {
+      low: { fps: 30, maxRes: 1.0, activeSyncHz: 24, idleSyncHz: 15, spineHz: 20, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.15, activeSyncHz: 28, idleSyncHz: 20, spineHz: 25, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.5, activeSyncHz: 30, idleSyncHz: 30, spineHz: 30, ecoBg: false },
+    };
+    let currentGraphicsQuality = defaultGraphicsQuality;
+    try {
+      const savedQ = localStorage.getItem('inu_graphics_quality');
+      if (savedQ && GRAPHICS_PRESETS[savedQ]) currentGraphicsQuality = savedQ;
+    } catch { /* ignore */ }
+
+    let isEcoMobile = false;
+    let targetFps = 60;
+    let activeGraphSyncMs = 1000 / 30;
+    let idleGraphSyncMs = 1000 / 30;
     const graphSyncTickBudgetMs = 10;
     let lastInteractionMs = performance.now();
     let inActiveBattle = false;
     let deferredGraphSync = false;
-    window.__INU_PERF__ = {
-      isMobileDevice,
-      isEcoMobile,
-      targetFps,
-      resolution: director._app.renderer?.resolution ?? 1,
-    };
     const syncState = { vm, spinesDirty: false };
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
-    ticker.maxFPS = targetFps;
-    if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
+
+    function applyGraphicsQuality(rawPreset, persist = true) {
+      const key = (rawPreset === 'default' || !GRAPHICS_PRESETS[rawPreset])
+        ? defaultGraphicsQuality
+        : rawPreset;
+      const cfg = GRAPHICS_PRESETS[key];
+      currentGraphicsQuality = key;
+      targetFps = cfg.fps;
+      activeGraphSyncMs = 1000 / cfg.activeSyncHz;
+      idleGraphSyncMs = 1000 / cfg.idleSyncHz;
+      isEcoMobile = Boolean(cfg.ecoBg);
+      globalThis.__INU_SPINE_INTERVAL__ = 1 / cfg.spineHz;
+
+      ticker.maxFPS = targetFps;
+      if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
+
+      const renderer = director._app.renderer;
+      if (renderer) {
+        const nextRes = Math.min(window.devicePixelRatio || 1, cfg.maxRes);
+        if (Math.abs((renderer.resolution || 1) - nextRes) > 0.01) {
+          renderer.resolution = nextRes;
+          try {
+            renderer.resize(WIDTH, HEIGHT);
+            if (typeof fitCanvas === 'function') fitCanvas(director._app.view);
+          } catch { /* ignore */ }
+        }
+      }
+      if (persist) {
+        try { localStorage.setItem('inu_graphics_quality', key); } catch { /* ignore */ }
+      }
+      window.__INU_PERF__ = {
+        quality: key,
+        isMobileDevice,
+        isEcoMobile,
+        targetFps,
+        spineHz: cfg.spineHz,
+        resolution: director._app.renderer?.resolution ?? 1,
+      };
+      lastGraphSync = -Infinity;
+      return key;
+    }
+
+    globalThis.__INU_GET_GRAPHICS__ = () => currentGraphicsQuality;
+    globalThis.__INU_SET_GRAPHICS__ = (preset) => applyGraphicsQuality(String(preset || '').toLowerCase(), true);
+    applyGraphicsQuality(currentGraphicsQuality, false);
+
     const wakeGraphSync = () => {
       lastInteractionMs = performance.now();
       lastGraphSync = -Infinity;

@@ -1649,6 +1649,23 @@ export function installHostExtensions(vm) {
     return 0;
   });
 
+  register('__host_get_graphics_quality', (state) => {
+    const q = typeof globalThis.__INU_GET_GRAPHICS__ === 'function'
+      ? String(globalThis.__INU_GET_GRAPHICS__() || 'high')
+      : String(globalThis.localStorage?.getItem('inu_graphics_quality') || 'high');
+    pushString(state, q);
+    return 1;
+  });
+
+  register('__host_set_graphics_quality', (state) => {
+    const raw = readLuaString(state, 1).toLowerCase().trim();
+    const applied = typeof globalThis.__INU_SET_GRAPHICS__ === 'function'
+      ? String(globalThis.__INU_SET_GRAPHICS__(raw) || raw)
+      : raw;
+    pushString(state, applied);
+    return 1;
+  });
+
   // Real-time WebSocket bridge for ChatMng.lua (SocketManager / SocketListener)
   const chatSockets = new Map();
   let nextChatSockId = 1;

@@ -261,7 +261,11 @@ const isMobileDevice =
   typeof window !== 'undefined' &&
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
-const SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 20) : (1 / 30);
+const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 20) : (1 / 30);
+const getSpineMeshInterval = () => {
+  const v = Number(globalThis.__INU_SPINE_INTERVAL__);
+  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+};
 const CULL_MARGIN = 420;
 const STAGE_W = 1136;
 const STAGE_H = 640;
@@ -319,10 +323,11 @@ function updateSpineContainer(container, dt, stage) {
     container._needsMeshSync = true;
   }
 
+  const meshInterval = getSpineMeshInterval();
   const scaledDt = dt * (container._timeScale ?? 1);
   const elapsed = (container._meshAccum || 0) + dt;
   const pendingStateDt = (container._stateAccum || 0) + scaledDt;
-  if (!container._needsMeshSync && elapsed < SPINE_MESH_INTERVAL) {
+  if (!container._needsMeshSync && elapsed < meshInterval) {
     container._meshAccum = elapsed;
     container._stateAccum = pendingStateDt;
     return;
@@ -333,7 +338,7 @@ function updateSpineContainer(container, dt, stage) {
   state.apply(skeleton);
   skeleton.updateWorldTransform();
   updateSpineMeshes(container, data);
-  container._meshAccum = elapsed % SPINE_MESH_INTERVAL;
+  container._meshAccum = elapsed % meshInterval;
   container._stateAccum = 0;
   container._needsMeshSync = false;
 }

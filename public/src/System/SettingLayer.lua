@@ -57,10 +57,13 @@ function SettingLayer:ctor()
     color = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
     outlineSize = 2,
-    position = cc.p(w * 0.5,h * 0.19),
-    fontSize = 28,
+    position = cc.p(w * 0.5,h * 0.14),
+    fontSize = 26,
     clickAction = function(parameters)
     LocalData:restoreSetting()
+    if __host_set_graphics_quality then
+        pcall(__host_set_graphics_quality, "default")
+    end
     self:updateUserInteface()
 end,
 })
@@ -80,22 +83,23 @@ end,
 })
 self.mBgSprite:addChild(confirmBt) ]]
 
---5个文本标签
+--5个文本标签 + Đồ Họa
 local textInfo = {
-TR("消息\n推送"),TR("关闭\n音乐"),TR("关闭\n音效"),TR("音乐"),TR("音\n效"),
+TR("消息\n推送"),TR("关闭\n音乐"),TR("关闭\n音效"),TR("音乐"),TR("音\n效"),"Đồ Họa",
 }
 local labelPos = {
-cc.p(w * 0.15,h * 0.7),
-cc.p(w * 0.15,h * 0.55),
-cc.p(w * 0.5,h * 0.55),
-cc.p(w * 0.15,h * 0.42),
-cc.p(w * 0.15,h * 0.3),
+cc.p(w * 0.13,h * 0.77),
+cc.p(w * 0.13,h * 0.65),
+cc.p(w * 0.50,h * 0.65),
+cc.p(w * 0.13,h * 0.53),
+cc.p(w * 0.13,h * 0.42),
+cc.p(w * 0.10,h * 0.29),
 }
 
 for k,v in pairs(textInfo) do
     local textLabel = ui.newLabel({
     text = v,
-    size = 24,
+    size = 22,
     color = ColorList.ccBlack,
     font = _FONT_LiSHU,
     })
@@ -106,7 +110,7 @@ end
 
 --界面上3个checkbox
 local checkBoxPos = {
-cc.p(w * 0.43,h * 0.7), cc.p(w * 0.43,h * 0.55), cc.p(w * 0.8,h * 0.55),
+cc.p(w * 0.43,h * 0.77), cc.p(w * 0.43,h * 0.65), cc.p(w * 0.80,h * 0.65),
 }
 local checkBoxFunction = {
 function(instance,event)
@@ -157,7 +161,7 @@ end
 
 --音乐音效的滑动条
 local sliderPosition = {
-cc.p(w * 0.55,h * 0.42),cc.p(w * 0.55,h * 0.3),
+cc.p(w * 0.55,h * 0.53),cc.p(w * 0.55,h * 0.42),
 }
 local sliderUpdate = {
 function(instance)
@@ -183,7 +187,7 @@ end
 
 --音乐音效的加减按钮
 local btInfo = {
-cc.p(w * 0.3,h * 0.42),cc.p(w * 0.8,h * 0.42),cc.p(w * 0.3,h * 0.3),cc.p(w * 0.8,h * 0.3),
+cc.p(w * 0.30,h * 0.53),cc.p(w * 0.80,h * 0.53),cc.p(w * 0.30,h * 0.42),cc.p(w * 0.80,h * 0.42),
 }
 local btImage = {
 "c_57.png","c_58.png","c_57.png","c_58.png"
@@ -233,6 +237,54 @@ for k,v in pairs(btInfo) do
 end,0,false)
 
 end
+
+-- Đồ Họa (Low 30 FPS / Medium 45 FPS / High 60 FPS)
+local gfxOptions = {
+    { key = "low",    label = "Low 30",  toast = "Đồ Họa: Low (30 FPS)",    x = w * 0.39 },
+    { key = "medium", label = "Med 45",  toast = "Đồ Họa: Medium (45 FPS)", x = w * 0.61 },
+    { key = "high",   label = "High 60", toast = "Đồ Họa: High (60 FPS)",   x = w * 0.83 },
+}
+local gfxButtons = {}
+local function getCurrentGfx()
+    if __host_get_graphics_quality then
+        local ok, q = pcall(__host_get_graphics_quality)
+        if ok and type(q) == "string" and q ~= "" then
+            return q
+        end
+    end
+    return "high"
+end
+for idx = 1, #gfxOptions do
+    local opt = gfxOptions[idx]
+    local gBtn = ui.newButton({
+        normalImage = "c_84.png",
+        text = opt.label,
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        fontSize = 22,
+        position = cc.p(opt.x, h * 0.29),
+        clickAction = function()
+            if __host_set_graphics_quality then
+                pcall(__host_set_graphics_quality, opt.key)
+            end
+            self:updateUserInteface()
+            ui.showFlashView({ parent = self, text = opt.toast })
+        end,
+    })
+    gBtn:setScale(0.62)
+    self.mBgSprite:addChild(gBtn)
+    gfxButtons[opt.key] = gBtn
+end
+table.insert(updateFunction, { gfxButtons, function(btns)
+    local cur = getCurrentGfx()
+    for key, btn in pairs(btns) do
+        local tex = (key == cur) and "c_7.png" or "c_84.png"
+        if btn.loadTextures then
+            btn:loadTextures(tex, tex)
+        end
+    end
+end })
 
 
 self:updateUserInteface()
