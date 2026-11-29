@@ -248,6 +248,278 @@
       line-height: 1.45;
       color: #a99ab8;
     }
+
+    .rotate-install-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      background: rgba(245, 197, 66, 0.10);
+      color: #f8ead6;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .rotate-install-btn.show { display: inline-flex; }
+    .rotate-install-btn:active { transform: scale(0.97); }
+
+    /* Smart PWA Install Pill (Android 1-tap + iOS visual guide) */
+    #pwa-install-pill {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99990;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px 5px 6px;
+      border-radius: 999px;
+      background: rgba(18, 12, 28, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 197, 66, 0.48);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      color: #f8ead6;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+    #pwa-install-pill.show { display: inline-flex; }
+    body.portrait-locked #pwa-install-pill { display: none !important; }
+
+    #pwa-install-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+    .pwa-pill-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid rgba(245, 197, 66, 0.35);
+    }
+    .pwa-pill-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
+      color: #1a0f08;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #pwa-pill-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #c8bdd6;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    #pwa-pill-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+    /* PWA Install Guide Modal */
+    #pwa-guide-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(6, 4, 12, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    #pwa-guide-modal.open { display: flex; }
+
+    .pwa-modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 18px 20px;
+      background: linear-gradient(165deg, #21152c 0%, #120c1b 100%);
+      border: 1px solid rgba(245, 197, 66, 0.42);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+      color: #f8ead6;
+    }
+    .pwa-modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .pwa-modal-appicon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(245, 197, 66, 0.45);
+      flex-shrink: 0;
+    }
+    .pwa-modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #f5c542;
+    }
+    .pwa-modal-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #bfb2ce;
+      line-height: 1.4;
+    }
+    .pwa-modal-x {
+      margin-left: auto;
+      align-self: flex-start;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d6cbe4;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .pwa-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 0 14px;
+    }
+    .pwa-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      line-height: 1.45;
+      color: #ece2f4;
+    }
+    .pwa-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(245, 197, 66, 0.18);
+      border: 1px solid rgba(245, 197, 66, 0.5);
+      color: #f5c542;
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .pwa-inline-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      vertical-align: -5px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      color: #f5c542;
+    }
+    .pwa-svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .pwa-modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pwa-btn-ghost {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: transparent;
+      color: #bfb2ce;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pwa-btn-primary {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
+      color: #1a0f08;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pwa-copy-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pwa-copy-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(0, 0, 0, 0.35);
+      color: #f8ead6;
+      font-size: 12px;
+    }
+
+    #pwa-toast {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 1000001;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(18, 12, 28, 0.94);
+      border: 1px solid rgba(245, 197, 66, 0.55);
+      color: #f8ead6;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #pwa-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 
   <script src="public/libs/fengari-web.js"></script>
@@ -271,8 +543,49 @@
     <h2 class="rotate-title">Vui lòng xoay ngang điện thoại</h2>
     <p class="rotate-desc">InuYasha chỉ hỗ trợ chơi ở chế độ màn hình ngang để hiển thị đầy đủ giao diện chiến đấu.</p>
     <button type="button" id="btn-force-landscape" class="rotate-btn">Tự động xoay ngang</button>
+    <button type="button" id="btn-rotate-install" class="rotate-install-btn">
+      <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Cài App ra Màn hình chính</span>
+    </button>
     <p id="rotate-hint" class="rotate-hint">Nếu máy không tự xoay, hãy tắt <b>Khóa hướng dọc</b> trên điện thoại rồi xoay ngang thiết bị.</p>
   </div>
+
+  <!-- Smart PWA Install Pill -->
+  <div id="pwa-install-pill" role="region" aria-label="Cài đặt ứng dụng InuYasha">
+    <button type="button" id="pwa-install-trigger">
+      <img class="pwa-pill-icon" src="public/res/ui/icon.png" alt="" width="22" height="22">
+      <span>Cài App full màn hình</span>
+      <span class="pwa-pill-badge">
+        <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Cài ngay
+      </span>
+    </button>
+    <button type="button" id="pwa-pill-close" aria-label="Ẩn nút cài đặt">
+      <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <!-- Smart PWA Install Guide Modal (iOS / In-App / Fallback) -->
+  <div id="pwa-guide-modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn cài đặt InuYasha">
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-head">
+        <img class="pwa-modal-appicon" src="public/res/ui/icon.png" alt="InuYasha" width="46" height="46">
+        <div>
+          <h3 class="pwa-modal-title">Cài InuYasha ra Màn hình chính</h3>
+          <p class="pwa-modal-sub">Chơi toàn màn hình, ẩn thanh địa chỉ, tạo sẵn icon ngoài màn hình chính.</p>
+        </div>
+        <button type="button" class="pwa-modal-x" id="pwa-modal-close" aria-label="Đóng">
+          <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="pwa-guide-body"></div>
+      <div class="pwa-modal-actions">
+        <button type="button" class="pwa-btn-ghost" id="pwa-modal-never">Không hiện lại</button>
+        <button type="button" class="pwa-btn-primary" id="pwa-modal-ok">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+  <div id="pwa-toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
@@ -323,7 +636,8 @@
       if (isTouchMobile()) {
         tryLockLandscape(false);
         var onceGestureLock = function (ev) {
-          if (ev && ev.target && ev.target.id === "btn-force-landscape") return;
+          var t = ev && ev.target;
+          if (t && t.closest && t.closest("#btn-force-landscape, #btn-rotate-install, #pwa-install-pill, #pwa-guide-modal")) return;
           tryLockLandscape(false);
           window.removeEventListener("pointerdown", onceGestureLock, true);
           window.removeEventListener("touchstart", onceGestureLock, true);
@@ -357,6 +671,220 @@
       if (window.visualViewport && window.visualViewport.addEventListener) {
         window.visualViewport.addEventListener("resize", syncOrientationGate);
       }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var isStandalone = function () {
+        return Boolean(
+          window.navigator.standalone === true ||
+          (window.matchMedia &&
+            (window.matchMedia("(display-mode: standalone)").matches ||
+              window.matchMedia("(display-mode: fullscreen)").matches))
+        );
+      };
+      var isIOS =
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+      var isAndroid = /Android/i.test(ua);
+      var isMobile = isIOS || isAndroid || /Mobi/i.test(ua);
+      var isInApp = /FBAN|FBAV|Instagram|Zalo|Line\/|MicroMessenger|TikTok|BytedanceWebview|Snapchat/i.test(ua);
+      var isEdgeIOS = isIOS && /EdgiOS/i.test(ua);
+      var isChromeIOS = isIOS && /CriOS/i.test(ua);
+
+      var pill = document.getElementById("pwa-install-pill");
+      var pillTrigger = document.getElementById("pwa-install-trigger");
+      var pillClose = document.getElementById("pwa-pill-close");
+      var rotateInstallBtn = document.getElementById("btn-rotate-install");
+      var modal = document.getElementById("pwa-guide-modal");
+      var modalBody = document.getElementById("pwa-guide-body");
+      var modalClose = document.getElementById("pwa-modal-close");
+      var modalOk = document.getElementById("pwa-modal-ok");
+      var modalNever = document.getElementById("pwa-modal-never");
+      var toastEl = document.getElementById("pwa-toast");
+
+      var deferredPrompt = null;
+      var toastTimer = null;
+      var showToast = function (msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("show");
+        }, 3200);
+      };
+
+      var isDismissed = function () {
+        try {
+          if (localStorage.getItem("inu_pwa_installed") === "1") return true;
+          var until = Number(localStorage.getItem("inu_pwa_dismissed_until") || 0);
+          return until > Date.now();
+        } catch (e) {
+          return false;
+        }
+      };
+
+      var dismissForDays = function (days) {
+        try {
+          localStorage.setItem("inu_pwa_dismissed_until", String(Date.now() + days * 86400000));
+        } catch (e) {}
+        if (pill) pill.classList.remove("show");
+        if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
+      };
+
+      var syncInstallUI = function () {
+        if (isStandalone() || isDismissed()) {
+          if (pill) pill.classList.remove("show");
+          if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
+          return;
+        }
+        // Show on mobile (iOS & Android) automatically, or on desktop when native install prompt is ready
+        var shouldShow = Boolean(deferredPrompt) || isMobile;
+        if (pill) pill.classList.toggle("show", shouldShow);
+        if (rotateInstallBtn) rotateInstallBtn.classList.toggle("show", shouldShow);
+      };
+
+      var svgShare =
+        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>';
+      var svgPlus =
+        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>';
+      var svgMenu =
+        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></span>';
+
+      var buildGuideHtml = function () {
+        var gameUrl = location.origin + "/";
+        if (isInApp) {
+          return (
+            '<div class="pwa-steps">' +
+            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Bạn đang mở trong trình duyệt của ứng dụng (Zalo/Facebook...). Hãy bấm nút menu ' +
+            svgMenu +
+            " chọn <b>Mở bằng " +
+            (isIOS ? "Safari" : "Chrome") +
+            "</b>.</div></div>" +
+            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Hoặc sao chép link bên dưới rồi dán vào <b>' +
+            (isIOS ? "Safari" : "Chrome") +
+            "</b> để cài icon ra Màn hình chính.</div></div>" +
+            "</div>" +
+            '<div class="pwa-copy-row">' +
+            '<input type="text" id="pwa-copy-url" value="' +
+            gameUrl +
+            '" readonly>' +
+            '<button type="button" class="pwa-btn-primary" id="pwa-btn-copy">Sao chép</button>' +
+            "</div>"
+          );
+        }
+        if (isIOS) {
+          var step1 = isEdgeIOS
+            ? "Chạm nút <b>Menu (≡)</b> hoặc biểu tượng <b>Chia sẻ</b> " +
+              svgShare +
+              " trên thanh công cụ (nếu Edge ẩn mục này, hãy mở link bằng <b>Safari</b>)."
+            : isChromeIOS
+            ? "Chạm biểu tượng <b>Chia sẻ</b> " + svgShare + " ở cạnh thanh địa chỉ Chrome."
+            : "Chạm biểu tượng <b>Chia sẻ (Share)</b> " + svgShare + " ở thanh dưới cùng (hoặc trên cùng) của Safari.";
+          return (
+            '<div class="pwa-steps">' +
+            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>' +
+            step1 +
+            "</div></div>" +
+            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Cuộn xuống chọn <b>Thêm vào MH chính</b> ' +
+            svgPlus +
+            " → bấm <b>Thêm (Add)</b> ở góc trên phải.</div></div>" +
+            "</div>"
+          );
+        }
+        return (
+          '<div class="pwa-steps">' +
+          '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Chạm nút <b>Menu</b> ' +
+          svgMenu +
+          " ở góc trên bên phải trình duyệt.</div></div>" +
+          '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b> ' +
+          svgPlus +
+          " → bấm <b>Cài đặt</b>.</div></div>" +
+          "</div>"
+        );
+      };
+
+      var openGuideModal = function () {
+        if (!modal || !modalBody) return;
+        modalBody.innerHTML = buildGuideHtml();
+        var copyBtn = document.getElementById("pwa-btn-copy");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", function () {
+            var urlText = location.origin + "/";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(urlText).then(function () {
+                showToast("Đã sao chép link game!");
+              }).catch(function () {});
+            } else {
+              var inp = document.getElementById("pwa-copy-url");
+              if (inp) {
+                inp.select();
+                try { document.execCommand("copy"); showToast("Đã sao chép link game!"); } catch (e) {}
+              }
+            }
+          });
+        }
+        modal.classList.add("open");
+      };
+
+      var closeGuideModal = function () {
+        if (modal) modal.classList.remove("open");
+      };
+
+      var triggerInstall = async function () {
+        if (deferredPrompt) {
+          try {
+            deferredPrompt.prompt();
+            var choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === "accepted") {
+              try { localStorage.setItem("inu_pwa_installed", "1"); } catch (e) {}
+              syncInstallUI();
+              showToast("Đã cài InuYasha ra Màn hình chính!");
+            }
+            return;
+          } catch (e) {
+            deferredPrompt = null;
+          }
+        }
+        openGuideModal();
+      };
+
+      window.addEventListener("beforeinstallprompt", function (ev) {
+        ev.preventDefault();
+        deferredPrompt = ev;
+        syncInstallUI();
+      });
+
+      window.addEventListener("appinstalled", function () {
+        deferredPrompt = null;
+        try { localStorage.setItem("inu_pwa_installed", "1"); } catch (e) {}
+        syncInstallUI();
+        closeGuideModal();
+        showToast("Đã cài InuYasha ra Màn hình chính!");
+      });
+
+      if (pillTrigger) pillTrigger.addEventListener("click", triggerInstall);
+      if (rotateInstallBtn) rotateInstallBtn.addEventListener("click", triggerInstall);
+      if (pillClose) pillClose.addEventListener("click", function () { dismissForDays(7); });
+      if (modalClose) modalClose.addEventListener("click", closeGuideModal);
+      if (modalOk) modalOk.addEventListener("click", closeGuideModal);
+      if (modalNever) modalNever.addEventListener("click", function () { closeGuideModal(); dismissForDays(30); });
+      if (modal) {
+        modal.addEventListener("click", function (ev) {
+          if (ev.target === modal) closeGuideModal();
+        });
+      }
+
+      window.__INU_PWA_INSTALL__ = {
+        trigger: triggerInstall,
+        openGuide: openGuideModal,
+        sync: syncInstallUI,
+      };
+      syncInstallUI();
     })();
   </script>
 
