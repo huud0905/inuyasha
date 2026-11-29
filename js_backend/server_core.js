@@ -425,12 +425,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
       if (acc_row) {
         acc_id = acc_row.account_id;
       } else {
-        acc_id = uuid4();
+        const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user_id_in);
+        acc_id = looksLikeUuid ? user_id_in : uuid4();
         const [salt, pwhash] = hashPw("guest");
         const now = nowTs();
         runExec(
           conn,
-          "INSERT INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
+          "INSERT OR IGNORE INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
           [acc_id, token || user_id_in || acc_id, salt, pwhash, token, now, now]
         );
       }

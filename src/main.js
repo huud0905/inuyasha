@@ -831,8 +831,7 @@ function filterTopmostEditBoxes(entries) {
         const zA = Number(parentA.zOrder || 0);
         const zB = Number(parentB.zOrder || 0);
         const bAboveA = zB > zA || (zB === zA && idxB > idxA);
-        if (bAboveA && Array.isArray(parentB.children) && parentB.children.length > 0 &&
-            Array.isArray(parentA.children) && parentA.children.length > 0) {
+        if (bAboveA && parentB !== top.node && Array.isArray(parentB.children) && parentB.children.length > 0) {
           return false;
         }
       }

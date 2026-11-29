@@ -515,7 +515,7 @@ export class InuYashaGameDO {
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
           servers: mp.SERVERS.length,
-          version: "r81",
+          version: "r82",
         });
       }
 
@@ -546,7 +546,7 @@ export class InuYashaGameDO {
           const dash = admin_engine.getAdminDashboard(conn, {
             chatOnline: this._chatClients.size,
             dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-            version: "r81",
+            version: "r82",
           });
           dash.chatHistory = (this._chatHistory.world || []).slice(-60);
           return jsonResponse({ ok: true, data: dash });
@@ -934,20 +934,11 @@ export default {
       pathLower.startsWith("/quicksdkserverlist");
 
     if (isApi) {
-      const isSdk = pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/");
-      const isServerlist =
-        pathLower === "/api/serverlist" ||
-        pathLower === "/api/serverlist_client.ashx" ||
-        pathLower.endsWith("serverlist_client.ashx") ||
-        pathLower.startsWith("/quicksdkserverlist");
-
-      // Fast path: SDK & Serverlist run direct Turso HTTP (~0.2ms CPU, zero DO hop).
-      if ((isSdk || isServerlist) && env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
-        return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
-      }
-      // RPC, Health & WebSocket Chat run inside DO RAM backed by Turso (0 DO SQLite writes, 30s CPU limit -> no 503).
+      // Route SDK, Serverlist, RPC, Admin, Health & WebSocket Chat through the single authoritative DO
+      // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
+      // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v24");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v25");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
