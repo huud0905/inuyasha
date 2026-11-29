@@ -190,17 +190,27 @@ function GameLoginScene:createMqkkUI()
     self.mPasswardChange = false
     self.mLoginInfo = LocalData:getLoginAccount() or {}
 
+    -- Giao diện khung đăng nhập dạng popup nhỏ gọn giống Cài Đặt (c_43.png) & Đăng Ký
+    local loginPanel = require("Common.ModalColorLayer").new({
+    color4B = cc.c4b(0, 0, 0, 120),
+    title = "Đăng Nhập",
+    bgImage = "c_43.png",
+    closeBtnImage = "",
+    })
+    self:addChild(loginPanel)
+    self.mLoginPanel = loginPanel
+
+    local panel = loginPanel.mBgSprite
+    local w, h = loginPanel.mBgSize.width, loginPanel.mBgSize.height
+
     local lblAccountTitle = ui.newLabel({
     text = TR("账号:"),
-    size = 30,
-    align = ui.TEXT_ALIGN_CENTER,
-    color = ColorList.ccWhite,
-    needShadow = true,
-    shadowColor = ColorList.ccBlack
+    size = 24,
+    color = ColorList.ccBlack,
     })
-    lblAccountTitle:setPosition(Adapter.AutoPos(350, 230))
-    lblAccountTitle:setScale(Adapter.MinScale)
-    self:addChild(lblAccountTitle)
+    lblAccountTitle:setAnchorPoint(cc.p(0, 0.5))
+    lblAccountTitle:setPosition(cc.p(w * 0.13, h * 0.66))
+    panel:addChild(lblAccountTitle)
 
     local function onNameEditBoxTextEventHandle(event, pSender)
     if event == "began" then
@@ -215,37 +225,32 @@ end
 --Account Name textField
 self.mEmailEditBox = ui.newEditBox({
 image = "c_71.png",
-size = cc.size(350, 55),
+size = cc.size(295, 50),
 fontColor = ColorList.ccBlack,
 })
-self.mEmailEditBox:setPosition(Adapter.AutoPos(580, 230))
-self.mEmailEditBox:setScale(Adapter.MinScale)
+self.mEmailEditBox:setPosition(cc.p(w * 0.60, h * 0.66))
 self.mEmailEditBox:setPlaceHolder(TR("请输入邮件地址"))
 self.mEmailEditBox:registerScriptEditBoxHandler(onNameEditBoxTextEventHandle)
-self:addChild(self.mEmailEditBox)
+panel:addChild(self.mEmailEditBox)
 
 local lblPswTitle = ui.newLabel({
 text = TR("密码:"),
-size = 30,
-x = Adapter.AutoPosX(340),
-y = Adapter.AutoPosY(160),
-color = ColorList.ccWhite,
-needShadow = true,
-shadowColor = ColorList.ccBlack
+size = 24,
+color = ColorList.ccBlack,
 })
-lblPswTitle:setScale(Adapter.MinScale)
-self:addChild(lblPswTitle)
+lblPswTitle:setAnchorPoint(cc.p(0, 0.5))
+lblPswTitle:setPosition(cc.p(w * 0.13, h * 0.52))
+panel:addChild(lblPswTitle)
 
 self.mPswEditBox = ui.newEditBox({
 image = "c_71.png",
-size = cc.size(350, 55),
-x = Adapter.AutoPosX(580),
-y = Adapter.AutoPosY(160),
+size = cc.size(295, 50),
+x = w * 0.60,
+y = h * 0.52,
 fontColor = ColorList.ccBlack,
 })
-self.mPswEditBox:setScale(Adapter.MinScale)
 self.mPswEditBox:setInputFlag(0)
-self:addChild(self.mPswEditBox)
+panel:addChild(self.mPswEditBox)
 self.mPswEditBox:registerScriptEditBoxHandler(pswEditBoxTextEventHandle)
 if self.mLoginInfo then
     self.mEmailEditBox:setText(self.mLoginInfo.account)
@@ -257,7 +262,8 @@ self.mButtonLogin = ui.newButton({
 normalImage = "c_7.png",
 text = TR("登录"),
 fontSize = 24,
-position = Adapter.AutoPos(680, 85),
+size = cc.size(140, 54),
+position = cc.p(w * 0.66, h * 0.25),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
@@ -285,34 +291,33 @@ end
 self:requestAccountLogin(loginInfo)
 end,
 })
-self.mButtonLogin:setScale(Adapter.MinScale)
-self:addChild(self.mButtonLogin)
+panel:addChild(self.mButtonLogin)
 
 -- 注册账号
 self.mButtonRegister = ui.newButton({
 normalImage = "c_7.png",
 text = TR("注册"),
 fontSize = 23,
-position = Adapter.AutoPos(485, 85),
-size = cc.size(140, 60),
+position = cc.p(w * 0.34, h * 0.25),
+size = cc.size(140, 54),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
 self:addChild(require("Login.RegisterLayer").new(handler(self, self.onRegister)))
 end,
 })
-self.mButtonRegister:setScale(Adapter.MinScale)
-self:addChild(self.mButtonRegister)
+panel:addChild(self.mButtonRegister)
 
 -- 找回密码
 self.mBtnRetrievePsw = ui.newButton({
 normalImage = "dl_32.png",
-position = Adapter.AutoPos(830, 150),
+position = cc.p(w * 0.72, h * 0.40),
 clickAction = function()
 self:addChild(require("Login.RetrievePasswordLayer").new())
 end,
 })
-self:addChild(self.mBtnRetrievePsw)
+self.mBtnRetrievePsw:setScale(0.88)
+panel:addChild(self.mBtnRetrievePsw)
 end
 
 function GameLoginScene:createThirdPlatformUI()
