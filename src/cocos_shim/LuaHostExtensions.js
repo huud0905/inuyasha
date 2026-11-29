@@ -9509,12 +9509,12 @@ function __host_on_live_sync(jsonStr)
     if type(data.ModulesInfo) == "table" and NetworkResData.updateModuleInfo then
       pcall(function() NetworkResData:updateModuleInfo(data.ModulesInfo) end)
     end
-    if (data.Reason == "reward" or data.Reason == "email") and NetworkResData.updateRedDotInfo then
+    if (data.Reason == "reward" or data.Reason == "email") and NetworkResData.setRedDotInfo then
       pcall(function()
         if data.Reason == "reward" and ModuleSub and ModuleSub.eRewardCenter then
-          NetworkResData:updateRedDotInfo({ [tostring(ModuleSub.eRewardCenter)] = 1 })
+          NetworkResData:setRedDotInfo({ [tostring(ModuleSub.eRewardCenter)] = 1 })
         elseif data.Reason == "email" and ModuleSub and ModuleSub.eEmail then
-          NetworkResData:updateRedDotInfo({ [tostring(ModuleSub.eEmail)] = 1 })
+          NetworkResData:setRedDotInfo({ [tostring(ModuleSub.eEmail)] = 1 })
         end
       end)
     end

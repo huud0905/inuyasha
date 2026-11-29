@@ -581,7 +581,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
     } else if (key === "player.getinitdata") {
       const init_data = getPlayerFullInit(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse(init_data);
+      rpcResponseObj = formatRpcResponse(init_data, init_data.RedDotInfo ? { RedDotInfo: init_data.RedDotInfo } : null);
     } else if (key === "player.alterplayerstepcount") {
       const gid = data.length > 0 ? safeInt(data[0], 0) : 0;
       const ord_v = data.length > 1 ? safeInt(data[1], 0) : 0;
@@ -2131,6 +2131,20 @@ export function handleRpcRequest(conn, rawBodyStr) {
         );
         if (typeof conn.commit === "function") conn.commit();
         rpcResponseObj = formatRpcResponse({});
+      }
+    }
+
+    if (player_id && rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
+      const existingRd = rpcResponseObj.Avatar.RedDotInfo;
+      if (!existingRd || existingRd["2400"] === undefined) {
+        try {
+          const rd = computeRedDotInfo(conn, player_id);
+          if (rd && rd["2400"]) {
+            rpcResponseObj.Avatar.RedDotInfo = { ...(existingRd || {}), "2400": 1 };
+          }
+        } catch {
+          // ignore red dot computation error
+        }
       }
     }
 

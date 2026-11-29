@@ -681,7 +681,8 @@ export function computeRedDotInfo(conn, playerId) {
   if (!rewardRow) {
     red["2400"] = 1;
   } else {
-    const rewardState = safeParseJson(rewardRow[0], null);
+    const rawJson = rewardRow.data_json ?? rewardRow[0];
+    const rewardState = safeParseJson(rawJson, null);
     if ((Array.isArray(rewardState) && rewardState.length > 0) || admin_engine.hasPendingGlobalRewards(conn, playerId)) {
       red["2400"] = 1;
     }
