@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉，那些童年的梦境都是无女制造的幻象，快醒醒呀！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha, những ảo ảnh này đều do Vô Nữ tạo ra, mau tỉnh đi!",
             emotion = "2",
             sound     = "185.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "右、右眼的黑珍珠…… ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hắc Trân Châu ở mắt phải……",
             emotion = "2",
             sound     = "186.mp3",
         },
@@ -85,7 +85,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -93,7 +93,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
                 heroID = 12012005,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -102,8 +102,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "很好……“一个真正的守墓人绝对看不到的墓地”……墓地就是指你右眼封印的黑珍珠吧！",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thảo nào……'Một nơi thấy mà không thấy'……Nơi 'người giữ mộ chính thức' cũng không nhận ra",
             emotion = "9",
             sound     = "187.mp3",
         },
@@ -111,10 +111,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
             },
         },
     },
@@ -122,12 +122,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             {
-                tag    = "冥加",
+                tag    = "Myoga",
                 heroID = 12011010,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -136,8 +136,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "糟了，杀生丸已经知道前往老爷墓地的方法了！他一定是要去抢夺“那把刀”！",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Không hay rồi, Sesshomaru đã biết cách đến ngôi mộ của Lão Gia rồi! Hắn nhất dịnh sẽ cướp 'thanh bảo kiếm'!",
             emotion = "8",
             sound     = "188.mp3",
         },
@@ -145,8 +145,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你们快去唤醒犬夜叉，我来对付这个无女！            ",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mấy người mau đánh thức InuYasha, để tôi đối phó với Vô Nữ!",
             emotion = "2",
             sound     = "189.mp3",
             sound1    = "1891.mp3",

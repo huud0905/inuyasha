@@ -173,14 +173,8 @@ if self.params.parent.vipOpen then
     })
     local nodeList = {shareSpot, shareLabel}
 
-    -- 创建分享的渠道
+    -- 创建分享的渠道 (CN-only WeChat/Weibo hidden on Web)
     local config = {
-    [ModuleSub.eDailyShareWX] = {
-    id= "WechatMoments", image= "jchd_13.png",
-    },
-    [ModuleSub.eDailyShareWB] = {
-    id= "SinaWeibo", image= "jchd_14.png",
-    },
     [ModuleSub.eDailyShareFaceBook] = {
     id = "Facebook", image = "jchd_59.png",
     },

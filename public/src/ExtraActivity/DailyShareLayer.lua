@@ -112,18 +112,7 @@ function DailyShareLayer:newShareView()
     local cellSize = cc.size(120, 130)
 
     local config = {
-    -- {id= "SinaWeibo", image= "jchd_14.png"},
-    -- {id= "TencentWeibo", image= "jchd_15.png"},
-    -- {id= "WechatMoments", image= "jchd_13.png"},
-    -- {id= "Wechat", image= "jchd_15.png"},
-    -- {id= "QZone", image= "jchd_15.png"},
-    -- {id= "Facebook", image= "jchd_15.png"},
-    [ModuleSub.eDailyShareWX] = {
-    id= "WechatMoments", image= "jchd_13.png",
-    },
-    [ModuleSub.eDailyShareWB] = {
-    id= "SinaWeibo", image= "jchd_14.png",
-    },
+    -- CN-only WeChat/Weibo share channels hidden on Web
     [ModuleSub.eDailyShareFaceBook] = {
     id = "Facebook", image = "jchd_59.png",
     },

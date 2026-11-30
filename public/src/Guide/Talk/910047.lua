@@ -35,7 +35,7 @@ local Talk_demo = {
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   --剧情主将唯一标识
+                tag    = "Sesshomaru",   --剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -69,7 +69,7 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸大人，这只嵌入了四魂之玉碎片的人类手臂，能够帮助您拿起铁碎牙。",
+            text      = "Sesshomaru, gã này đã khảm mảnh Ngọc Tứ Hồn vào tay, có thể lấy được Thiết Toái Nha.",
             sound     = "424.mp3",
         },
     },
@@ -77,23 +77,23 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "还有这个巢，也会对您有所帮助……",
+            text      = "Còn một ổ, có thể giúp ích được cho ngươi……",
             sound     = "425.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哼，你刚才说，你也是憎恨犬夜叉的仇人。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ, ngươi vừa nói, ngươi cũng là kẻ thù của Inuyasha.",
             sound     = "426.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "这么说来，你是想利用我去杀了犬夜叉，是吗？",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nói như vậy ngươi muốn lợi dụng ta để diệt Inuyasha, đúng không?",
             sound     = "427.mp3",
         },
     },
@@ -101,7 +101,7 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "没错。",
+            text      = "Chuẩn.",
             sound     = "428.mp3",
         },
     },
@@ -116,7 +116,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "邪见",
+                tag    = "Jaken",
                 heroID = 12012006,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -131,8 +131,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你这个家伙真是太放肆了！",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tên này quá xấc xược rồi!",
             emotion = "5",
             sound     = "429.mp3",
         },
@@ -140,16 +140,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "真有意思，那么这只手臂我就收下了。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thật thú vị, cánh tay này ta giữ nha.",
             sound     = "430.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呃……？杀生丸少爷？",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ……? Thiếu gia Sesshomaru?",
             emotion = "8",
             sound     = "431.mp3",
         },
@@ -157,7 +157,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "邪见",
+                tag    = "Jaken",
             },
         },
     },
@@ -165,9 +165,9 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "奈落",
+                tag    = "Naraku",
                 heroID = 12012052,
-                name   = "奈落",
+                name   = "Naraku",
                 pos    = DEFINE.right, -- 站右边
             },
         },
@@ -175,16 +175,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那么，报上你的名字来吧。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Vậy hãy cho ta biết tên ngươi nào.",
             sound     = "432.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "奈落", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我叫……奈落。",
+            tag       = "Naraku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta là Naraku.",
             sound     = "433.mp3",
         },
     },

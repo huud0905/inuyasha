@@ -22,12 +22,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "桔梗",   -- 本剧情主将唯一标识
+                tag    = "Kikyo",   -- 本剧情主将唯一标识
                 heroID = 12011003, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -60,16 +60,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "阻挡我的人，都要除掉！",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Người cản ta, đều sẽ bị tiêu diệt!",
             emotion = "7",
             sound     = "363.mp3",
         },
     },
     {
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉，小心她的破魔箭！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha, cẩn thận Tên Trừ Yêu của ả!",
             emotion = "2",
             sound     = "364.mp3",
             sound1    = "3641.mp3",
@@ -78,7 +78,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "桔梗",
+                tag    = "Kikyo",
             },
         },
     },
@@ -86,7 +86,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -100,8 +100,8 @@ local Talk_demo = {
                     },
     {
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呀——！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ah!",
             emotion = "9",
             sound     = "365.mp3",
         },

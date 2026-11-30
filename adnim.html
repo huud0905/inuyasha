@@ -1006,7 +1006,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">r92</span>
+        <span class="badge warn adv-only" id="hdr-ver">r119</span>
       </div>
       <div class="row-flex">
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
@@ -1038,6 +1038,7 @@
         <button class="nav-btn" data-tab="modules"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật/Tắt Tính Năng</button>
         <button class="nav-btn" data-tab="players"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Người Chơi</button>
         <button class="nav-btn" data-tab="guilds-rank"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Công Hội & Đua Top</button>
+        <button class="nav-btn" data-tab="charges"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Đối Soát Nạp & VIP</button>
         <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
         <div class="sidebar-mobile-foot">
@@ -1599,9 +1600,14 @@
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Bảng Xếp Hạng & Phát Thưởng Nhanh</h2>
               <div class="row-flex">
-                <select id="rank-kind" style="width:190px;">
+                <select id="rank-kind" style="width:230px;">
                   <option value="fap">Top Lực Chiến</option>
                   <option value="recruit">Top KM Tướng</option>
+                  <option value="fairpvp">v600 — Vạn Cổ Đại Hội (FairPVP)</option>
+                  <option value="uncharted">v600 — Bí Cảnh (Uncharted)</option>
+                  <option value="goddomain">v600 — Thần Vực (GodDomain)</option>
+                  <option value="guildwarfare">v600 — Chiến Tranh Bang Hội</option>
+                  <option value="charge">Top Tổng Nạp & VIP</option>
                 </select>
                 <select id="rank-enum" style="width:210px;display:none;">
                   <option value="81">Đợt 81 — KM Tướng A</option>
@@ -1700,6 +1706,76 @@
           </div>
         </section>
 
+        <!-- TAB: PLAYER CHARGE RECONCILIATION -->
+        <section class="tab-pane" id="tab-charges">
+          <div class="stat-grid" id="charges-stats"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Lịch Sử & Đối Soát Đơn Nạp (PlayerCharge / MonthCard)</h2>
+              <div class="row-flex">
+                <input type="text" id="charges-search" placeholder="Tìm mã đơn, nhân vật, gói nạp..." style="width:230px;">
+                <select id="charges-status" style="width:170px;">
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="pending">Chờ xác nhận</option>
+                  <option value="unverified">Đã cộng — Chưa đối soát</option>
+                  <option value="verified">Đã đối soát</option>
+                  <option value="confirmed">Tất cả đã cộng KC</option>
+                  <option value="rejected">Đã hủy</option>
+                </select>
+                <button class="btn btn-sm btn-gold" id="btn-charges-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Tải Đơn Nạp</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã Đơn / Thời Gian</th>
+                    <th>Người Chơi</th>
+                    <th>Gói Nạp</th>
+                    <th>Kim Cương / VIP</th>
+                    <th>Trạng Thái</th>
+                    <th style="width:190px;">Thao Tác Đối Soát</th>
+                  </tr>
+                </thead>
+                <tbody id="charges-tbody">
+                  <tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nạp Bù / Cấp Kim Cương & VIP Thủ Công</h2>
+            </div>
+            <div class="callout callout-teal" style="margin-bottom:12px;">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Dùng khi đối soát giao dịch nạp ngoài (chuyển khoản/QR) cần cộng trực tiếp <strong>Kim Cương + VipEXP + tự tính lại cấp VIP</strong> cho nhân vật và ghi vào sổ đối soát.</div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>Chọn nhân vật (hoặc nhập Player ID)</label>
+                <input type="text" id="charge-manual-player" list="charge-players-datalist" placeholder="Nhập Player ID hoặc chọn nhân vật...">
+                <datalist id="charge-players-datalist"></datalist>
+              </div>
+              <div class="field">
+                <label>Gói quy đổi (Điểm nạp / ChargePoint, VD: 6, 30, 98, 198, 328, 648)</label>
+                <input type="number" id="charge-manual-point" value="30" min="1">
+              </div>
+              <div class="field">
+                <label>Kim Cương cộng (mặc định = Điểm nạp × 10)</label>
+                <input type="number" id="charge-manual-diamond" value="300" min="1">
+              </div>
+              <div class="field">
+                <label>Ghi chú đối soát (mã giao dịch ngân hàng...)</label>
+                <input type="text" id="charge-manual-note" placeholder="VD: CK Vietcombank #FT2611...">
+              </div>
+            </div>
+            <button class="btn btn-primary" id="btn-charge-manual-grant"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Xác Nhận Nạp Bù & Cộng VIP</button>
+          </div>
+        </section>
+
         <!-- TAB: AUDIT LOG & BACKUP -->
         <section class="tab-pane" id="tab-audit-backup">
           <!-- Card 1: Backup & Restore -->
@@ -1748,6 +1824,7 @@
                   <option value="servers">Máy chủ</option>
                   <option value="chat">Chat & Kiểm duyệt</option>
                   <option value="guilds">Công hội</option>
+                  <option value="charges">Đối soát Nạp & VIP</option>
                   <option value="system">Hệ thống</option>
                   <option value="backup">Backup / Restore</option>
                 </select>
@@ -2065,6 +2142,9 @@
         if (ADMIN_KEY && tabName === "guilds-rank" && !rankHasLoaded) {
           loadRankings(true);
         }
+        if (ADMIN_KEY && tabName === "charges") {
+          loadChargeOrders(true);
+        }
         if (ADMIN_KEY && tabName === "audit-backup") {
           refreshAuditLogs(true);
         }
@@ -2082,7 +2162,7 @@
         if (!DASH) return;
         const st = DASH.stats || {};
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
-        $("hdr-ver").textContent = st.version || "r92";
+        $("hdr-ver").textContent = st.version || "r119";
         const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
         $("hdr-online").textContent = onlineLabel;
         if ($("drawer-online")) $("drawer-online").textContent = onlineLabel;
@@ -2131,6 +2211,7 @@
         renderPlayers(DASH.players || []);
         renderGuilds(DASH.guilds || []);
         renderRankServerSelect();
+        renderChargeOrders(DASH.chargeOrders || [], DASH.chargeSummary || {});
         renderAuditLogs(DASH.auditLogs || []);
         renderSystem();
       }
@@ -3709,12 +3790,22 @@
         if (Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
       }
 
+      const RANK_SCORE_COLS = {
+        fap: "Lực Chiến",
+        recruit: "Điểm KM Tướng",
+        fairpvp: "Điểm Vạn Cổ Đại Hội",
+        uncharted: "Danh Vọng Bí Cảnh",
+        goddomain: "Điểm Thần Vực",
+        guildwarfare: "Điểm Bang Chiến",
+        charge: "Tổng Điểm Nạp",
+      };
+
       async function loadRankings(silent = false) {
         const kind = $("rank-kind")?.value || "fap";
         const enumId = Number($("rank-enum")?.value) || 81;
         const serverId = Number($("rank-server")?.value) || 0;
         if ($("rank-enum")) $("rank-enum").style.display = kind === "recruit" ? "" : "none";
-        if ($("rank-score-col")) $("rank-score-col").textContent = kind === "recruit" ? "Điểm KM Tướng" : "Lực Chiến";
+        if ($("rank-score-col")) $("rank-score-col").textContent = RANK_SCORE_COLS[kind] || "Điểm";
         try {
           const res = await api(`rankings?kind=${encodeURIComponent(kind)}&enumId=${enumId}&serverId=${serverId}&limit=50`);
           rankHasLoaded = true;
@@ -3738,10 +3829,14 @@
                 : r.rank <= 3
                 ? `<span class="badge ok">#${r.rank}</span>`
                 : `<strong>#${r.rank}</strong>`;
+            const extraHtml = r.extraLabel
+              ? `<div style="font-size:11px;color:var(--muted);">${esc(r.extraLabel)}</div>`
+              : "";
             return `<tr>
               <td>${rankBadge}</td>
               <td>
                 <strong>${esc(r.playerName || "(Chưa đặt tên)")}</strong>
+                ${extraHtml}
                 <div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(r.playerId)}</div>
               </td>
               <td><span class="badge">S${r.serverId}</span></td>
@@ -3929,7 +4024,10 @@
         if (validTiers.length === 0) {
           return toast("Vui lòng cấu hình ít nhất 1 mốc hạng hợp lệ có phần thưởng!", "err");
         }
-        const kindLabel = kind === "recruit" ? `Top KM Tướng (Đợt ${enumId})` : "Top Lực Chiến";
+        const kindLabel =
+          kind === "recruit"
+            ? `Top KM Tướng (Đợt ${enumId})`
+            : `Top ${RANK_SCORE_COLS[kind] || "Lực Chiến"}`;
         const svLabel = serverId > 0 ? `S${serverId}` : "Tất cả Server";
         if (
           !confirm(
@@ -4098,6 +4196,7 @@
         servers: ["Máy chủ", "ok"],
         chat: ["Chat", "warn"],
         guilds: ["Công hội", ""],
+        charges: ["Nạp & VIP", "ok"],
         system: ["Hệ thống", "err"],
         backup: ["Backup", "ok"],
       };
@@ -4158,6 +4257,162 @@
           toast("Đã xóa toàn bộ nhật ký quản trị!");
         } catch (e) {
           toast("Lỗi xóa nhật ký: " + e.message, "err");
+        }
+      });
+
+      // ---- PLAYER CHARGE ORDERS & RECONCILIATION ----
+      function syncChargePlayersDatalist() {
+        const dl = $("charge-players-datalist");
+        if (!dl || !DASH) return;
+        dl.innerHTML = (DASH.players || [])
+          .map((p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • VIP ${p.vip})</option>`)
+          .join("");
+      }
+
+      function renderChargeOrders(orders, summary) {
+        syncChargePlayersDatalist();
+        const s = summary || {};
+        const statsEl = $("charges-stats");
+        if (statsEl) {
+          statsEl.innerHTML = [
+            ["Tổng đơn nạp", fmtNum(s.totalOrders || 0), `Chờ xử lý: ${s.pendingCount || 0}`],
+            ["Đã cộng Kim Cương", fmtNum(s.confirmedCount || 0), `Đã đối soát: ${s.verifiedCount || 0}`],
+            ["Tổng điểm nạp", fmtNum(s.totalChargePoint || 0), "Quy đổi gói nạp"],
+            ["Tổng Kim Cương cấp", fmtNum(s.totalDiamondGranted || 0), `Đã hủy: ${s.rejectedCount || 0}`],
+          ]
+            .map(
+              ([label, val, sub]) => `
+            <div class="stat-card">
+              <div class="stat-label">${label}</div>
+              <div class="stat-value">${val}</div>
+              <div class="stat-sub">${sub}</div>
+            </div>`
+            )
+            .join("");
+        }
+
+        const tb = $("charges-tbody");
+        if (!tb) return;
+        const list = Array.isArray(orders) ? orders : [];
+        tb.innerHTML =
+          list
+            .map((o) => {
+              let statusBadge = `<span class="badge warn">Chờ xác nhận</span>`;
+              if (o.Status === 1 && o.Reconciled) {
+                statusBadge = `<span class="badge ok">Đã đối soát</span>`;
+              } else if (o.Status === 1) {
+                statusBadge = `<span class="badge">Đã cộng KC</span>`;
+              } else if (o.Status < 0) {
+                statusBadge = `<span class="badge err">Đã hủy</span>`;
+              }
+              const btns =
+                o.Status === 0
+                  ? `<div class="row-flex" style="gap:6px;">
+                      <button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}">Xác nhận</button>
+                      <button class="btn btn-sm btn-danger" data-charge-act="reject" data-oid="${esc(o.OrderId)}">Hủy</button>
+                    </div>`
+                  : o.Status === 1 && !o.Reconciled
+                  ? `<button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}">Đánh dấu đối soát</button>`
+                  : `<span style="font-size:11.5px;color:var(--muted);">${esc(o.ReconcileNote || "Hoàn tất")}</span>`;
+              const packLabel = o.IsMonthCard
+                ? `Thẻ Tháng #${o.CardId || 1}`
+                : `Gói ${o.ChargePoint} (${o.ProductId || "pack"})`;
+              return `<tr>
+                <td>
+                  <strong style="font-family:monospace;font-size:12px;">${esc(o.OrderId)}</strong>
+                  <div style="font-size:11px;color:var(--muted);">${esc(o.ConfirmedAtStr || o.CreatedAtStr || "")}</div>
+                </td>
+                <td>
+                  <strong>${esc(o.PlayerName || o.PlayerId)}</strong> <span class="badge">S${o.ServerId || 1}</span>
+                  <div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(o.PlayerId)}</div>
+                </td>
+                <td>
+                  ${esc(packLabel)}
+                  ${o.IsFirstDouble ? '<span class="badge warn" style="margin-left:4px;">x2 Lần Đầu</span>' : ""}
+                  ${o.ManualGrant ? '<span class="badge" style="margin-left:4px;">Nạp bù</span>' : ""}
+                </td>
+                <td>
+                  <strong style="color:var(--gold);">+${fmtNum(o.TotalDiamond)} KC</strong>
+                  <div style="font-size:11px;color:var(--muted);">VIP ${o.VipBefore} → VIP ${o.VipAfter} (${fmtNum(o.VipEXP)} EXP)</div>
+                </td>
+                <td>${statusBadge}</td>
+                <td>${btns}</td>
+              </tr>`;
+            })
+            .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào phù hợp bộ lọc.</td></tr>';
+      }
+
+      async function loadChargeOrders(silent = false) {
+        if (!ADMIN_KEY) return;
+        const q = ($("charges-search")?.value || "").trim();
+        const status = $("charges-status")?.value || "all";
+        try {
+          const res = await api(`charges?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&limit=150`);
+          if (DASH && !q && status === "all") {
+            DASH.chargeOrders = res.orders || [];
+            DASH.chargeSummary = res.summary || {};
+          }
+          renderChargeOrders(res.orders || [], res.summary || {});
+        } catch (e) {
+          if (!silent) toast("Lỗi tải danh sách đơn nạp: " + e.message, "err");
+        }
+      }
+
+      $("btn-charges-refresh")?.addEventListener("click", () => loadChargeOrders(false));
+      $("charges-status")?.addEventListener("change", () => loadChargeOrders(false));
+      let _chargeSearchTimer = null;
+      $("charges-search")?.addEventListener("input", () => {
+        clearTimeout(_chargeSearchTimer);
+        _chargeSearchTimer = setTimeout(() => loadChargeOrders(true), 250);
+      });
+      $("charge-manual-point")?.addEventListener("input", () => {
+        const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10);
+      });
+
+      $("charges-tbody")?.addEventListener("click", async (ev) => {
+        const btn = ev.target.closest("button[data-charge-act]");
+        if (!btn) return;
+        const action = btn.dataset.chargeAct;
+        const orderId = btn.dataset.oid;
+        if (!orderId) return;
+        const promptMsg =
+          action === "confirm"
+            ? `Xác nhận đơn ${orderId} và CỘNG KIM CƯƠNG + VIP cho người chơi? Ghi chú đối soát (tùy chọn):`
+            : action === "reject"
+            ? `Hủy đơn nạp treo ${orderId}? Lý do:`
+            : `Đánh dấu đã đối soát đơn ${orderId}. Ghi chú đối soát (mã GD ngân hàng...):`;
+        const note = prompt(promptMsg, "");
+        if (note === null) return;
+        try {
+          const res = await api("charges/reconcile", {
+            method: "POST",
+            body: { action, orderId, note },
+          });
+          renderChargeOrders(res.orders || [], res.summary || {});
+          toast(`Đã cập nhật đối soát đơn ${orderId}!`);
+        } catch (e) {
+          toast("Lỗi đối soát đơn nạp: " + e.message, "err");
+        }
+      });
+
+      $("btn-charge-manual-grant")?.addEventListener("click", async () => {
+        const playerId = ($("charge-manual-player")?.value || "").trim();
+        const chargePoint = Math.max(1, Number($("charge-manual-point")?.value) || 0);
+        const diamond = Math.max(1, Number($("charge-manual-diamond")?.value) || chargePoint * 10);
+        const note = ($("charge-manual-note")?.value || "").trim();
+        if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
+        if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (${chargePoint} điểm nạp) cho ${playerId}?`)) return;
+        try {
+          const res = await api("charges/reconcile", {
+            method: "POST",
+            body: { action: "grant_manual", playerId, chargePoint, diamond, note },
+          });
+          renderChargeOrders(res.orders || [], res.summary || {});
+          toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
+          if ($("charge-manual-note")) $("charge-manual-note").value = "";
+        } catch (e) {
+          toast("Lỗi nạp bù: " + e.message, "err");
         }
       });
 

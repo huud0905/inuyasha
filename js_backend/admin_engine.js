@@ -19,6 +19,10 @@ export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   maintenanceMsg: "Máy chủ đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!",
 });
 
+export const CN_SDK_DISABLED_MODULES = Object.freeze([
+  2705, 2713, 2714, 2715, 8700, 8800, 8801, 8802, 8900, 10201, 10401, 10901,
+]);
+
 export const DEFAULT_MODULES = [
   { SubModuleId: 1000, OrderNum: 1, IfOpen: 1, Name: "Chiến Dịch (Mạo Hiểm)" },
   { SubModuleId: 1100, OrderNum: 2, IfOpen: 1, Name: "Đội Hình & Tướng" },
@@ -51,11 +55,21 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 10601, OrderNum: 28, IfOpen: 1, Name: "Thần Khí (GodWeapon)" },
   { SubModuleId: 11001, OrderNum: 29, IfOpen: 1, Name: "Bí Cảnh (Uncharted)" },
   { SubModuleId: 2717, OrderNum: 30, IfOpen: 0, Name: "Chia Sẻ Facebook (Đã bỏ)" },
-  { SubModuleId: 2714, OrderNum: 31, IfOpen: 0, Name: "Chia Sẻ WeChat (CN)" },
-  { SubModuleId: 2715, OrderNum: 32, IfOpen: 0, Name: "Chia Sẻ Weibo (CN)" },
-  { SubModuleId: 4100, OrderNum: 33, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
-  { SubModuleId: 5900, OrderNum: 34, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
-  { SubModuleId: 9600, OrderNum: 35, IfOpen: 0, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
+  { SubModuleId: 2705, OrderNum: 31, IfOpen: 0, Name: "Chia Sẻ Hàng Ngày (SDK CN)" },
+  { SubModuleId: 2713, OrderNum: 32, IfOpen: 0, Name: "Theo Dõi WeChat 2713 (SDK CN)" },
+  { SubModuleId: 2714, OrderNum: 33, IfOpen: 0, Name: "Chia Sẻ WeChat (SDK CN)" },
+  { SubModuleId: 2715, OrderNum: 34, IfOpen: 0, Name: "Chia Sẻ Weibo (SDK CN)" },
+  { SubModuleId: 8700, OrderNum: 35, IfOpen: 0, Name: "Bao Lì Xì WeChat (SDK CN)" },
+  { SubModuleId: 8800, OrderNum: 36, IfOpen: 0, Name: "Theo Dõi WeChat 8800 (SDK CN)" },
+  { SubModuleId: 8801, OrderNum: 37, IfOpen: 0, Name: "Sự Kiện WeChat (SDK CN)" },
+  { SubModuleId: 8802, OrderNum: 38, IfOpen: 0, Name: "Quà Theo Dõi WeChat (SDK CN)" },
+  { SubModuleId: 8900, OrderNum: 39, IfOpen: 0, Name: "Thư Quý Tân VIP CN (SDK CN)" },
+  { SubModuleId: 10201, OrderNum: 40, IfOpen: 0, Name: "Điểm Danh WeChat (SDK CN)" },
+  { SubModuleId: 10401, OrderNum: 41, IfOpen: 0, Name: "Chống Nghiện Game CN (SDK CN)" },
+  { SubModuleId: 10901, OrderNum: 42, IfOpen: 0, Name: "CSKH Nội Địa CN (SDK CN)" },
+  { SubModuleId: 4100, OrderNum: 43, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
+  { SubModuleId: 5900, OrderNum: 44, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
+  { SubModuleId: 9600, OrderNum: 45, IfOpen: 0, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
 ];
 
 export const EVENT_PRESETS = [
@@ -128,6 +142,16 @@ export const EVENT_PRESETS = [
   { category: "Sự Kiện Chung (64xx)", moduleSub: 6411, activityId: 6411, activityEnumId: 11, name: "Sự Kiện Chung - Shop Tích Điểm" },
   { category: "Sự Kiện Chung (64xx)", moduleSub: 6413, activityId: 6413, activityEnumId: 13, name: "Sự Kiện Chung - Đua Top Tích Điểm" },
   { category: "Sự Kiện Chung (64xx)", moduleSub: 6414, activityId: 6414, activityEnumId: 14, name: "Sự Kiện Chung - Nạp Chọn Quà" },
+
+  // 8. Sự Kiện v600 (Đại Phú Ông, Phi Hành Khí, Bảo Tàng Sát Điện, Rơi Hạn Giờ, Tích Điểm Mới)
+  { category: "Sự Kiện v600", moduleSub: 10101, activityId: 10101, activityEnumId: 104, name: "v600 - Vạn Kim Cương (Đại Phú Ông)" },
+  { category: "Sự Kiện v600", moduleSub: 8400, activityId: 8400, activityEnumId: 102, name: "v600 - Đổi Phi Hành Khí Hạn Giờ" },
+  { category: "Sự Kiện v600", moduleSub: 8500, activityId: 8500, activityEnumId: 47, name: "v600 - Bảo Tàng Sát Sinh Hoàn" },
+  { category: "Sự Kiện v600", moduleSub: 4431, activityId: 4431, activityEnumId: 39, name: "v600 - Phúc Lợi Rơi Đặc Biệt Boss" },
+  { category: "Sự Kiện v600", moduleSub: 4433, activityId: 4433, activityEnumId: 49, name: "v600 - Rơi Vật Phẩm Lễ Hội Hạn Giờ" },
+  { category: "Sự Kiện v600", moduleSub: 10701, activityId: 10701, activityEnumId: 105, name: "v600 - Phản Hồi Năng Động (ActiveFeedback)" },
+  { category: "Sự Kiện v600", moduleSub: 11201, activityId: 11201, activityEnumId: 106, name: "v600 - Đua Top Tích Điểm Mới (IntegralRanking)" },
+  { category: "Sự Kiện v600", moduleSub: 4430, activityId: 4430, activityEnumId: 45, name: "v600 - Đua Top Tích Điểm Nạp (TimedScoreRank)" },
 ];
 
 // In-memory fast cache synchronized per-process/DO when config is loaded or updated
@@ -405,13 +429,31 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
 
 export function getAdminModules(conn) {
   const saved = conn
-    ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({ overrides: {}, v600PetMigrated: true }))
-    : { overrides: {}, v600PetMigrated: true };
+    ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({
+        overrides: {},
+        v600PetMigrated: true,
+        cnSdkModulesMigrated: true,
+      }))
+    : { overrides: {}, v600PetMigrated: true, cnSdkModulesMigrated: true };
   const overrides = saved.overrides && typeof saved.overrides === "object" ? { ...saved.overrides } : {};
+  let dirty = false;
   if (conn && !saved.v600PetMigrated) {
     delete overrides["7400"];
     delete overrides["7500"];
-    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", { overrides, v600PetMigrated: true });
+    dirty = true;
+  }
+  if (conn && !saved.cnSdkModulesMigrated) {
+    for (const id of CN_SDK_DISABLED_MODULES) {
+      overrides[String(id)] = 0;
+    }
+    dirty = true;
+  }
+  if (dirty && conn) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", {
+      overrides,
+      v600PetMigrated: true,
+      cnSdkModulesMigrated: true,
+    });
   }
   const result = DEFAULT_MODULES.map((m) => ({
     ...m,
@@ -493,7 +535,11 @@ export function saveAdminModules(conn, modules) {
     const id = mp.safeInt(m.SubModuleId, 0);
     if (id > 0) overrides[String(id)] = m.IfOpen ? 1 : 0;
   }
-  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", { overrides, v600PetMigrated: true });
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", {
+    overrides,
+    v600PetMigrated: true,
+    cnSdkModulesMigrated: true,
+  });
   return getAdminModules(conn);
 }
 
@@ -1053,6 +1099,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
   const auditLogs = getAuditLogs(conn, { limit: 80 });
   const chatModeration = getChatModeration(conn);
   const guilds = listGuildsAdmin(conn, "");
+  const chargeData = getChargeOrdersAdmin(conn, { limit: 100 });
 
   return {
     stats: {
@@ -1068,10 +1115,13 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       giftcodesCount: giftcodes.length,
       serversCount: servers.length,
       guildsCount: guilds.length,
+      chargesCount: chargeData.summary.totalOrders,
+      pendingChargesCount: chargeData.summary.pendingCount,
+      totalChargePoint: chargeData.summary.totalChargePoint,
       mutedCount: Object.keys(chatModeration.muted || {}).length,
       auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
-      version: runtimeInfo.version || "r55",
+      version: runtimeInfo.version || "r119",
       serverTime: nowTs(),
     },
     systemConfig,
@@ -1087,6 +1137,8 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
     auditLogs,
     chatModeration,
     guilds,
+    chargeOrders: chargeData.orders,
+    chargeSummary: chargeData.summary,
   };
 }
 
@@ -1434,6 +1486,7 @@ const AUDIT_CATEGORIES = new Set([
   "servers",
   "chat",
   "guilds",
+  "charges",
   "system",
   "backup",
 ]);
@@ -1910,8 +1963,23 @@ export function disbandGuildAdmin(conn, guildIdOrObj) {
   };
 }
 
+const VALID_RANK_KINDS = new Set([
+  "fap",
+  "recruit",
+  "fairpvp",
+  "uncharted",
+  "goddomain",
+  "guildwarfare",
+  "charge",
+]);
+
+function normalizeRankKind(rawKind) {
+  const k = String(rawKind || "fap").trim().toLowerCase();
+  return VALID_RANK_KINDS.has(k) ? k : "fap";
+}
+
 export function getTopRankingsAdmin(conn, opts = {}) {
-  const kind = String(opts?.kind || "fap").trim().toLowerCase() === "recruit" ? "recruit" : "fap";
+  const kind = normalizeRankKind(opts?.kind);
   const enumId = Math.max(81, Math.min(86, mp.safeInt(opts?.enumId, 81)));
   const serverId = Math.max(0, mp.safeInt(opts?.serverId, 0));
   const limit = Math.max(1, Math.min(200, mp.safeInt(opts?.limit, 50)));
@@ -1967,6 +2035,115 @@ export function getTopRankingsAdmin(conn, opts = {}) {
       ranked.push({ ...p, score: credit });
     }
     ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || b.lv - a.lv || a.playerId.localeCompare(b.playerId));
+  } else if (kind === "fairpvp") {
+    const stateRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'v600_fairpvp'")
+      .fetchall();
+    for (const sr of stateRows) {
+      const pid = String(sr.player_id || "");
+      const p = playerMap.get(pid);
+      if (!p) continue;
+      try {
+        const parsed = JSON.parse(sr.data_json || "{}");
+        const point = mp.safeInt(parsed?.Point ?? parsed?.Score, 0);
+        const winNum = mp.safeInt(parsed?.WinNum, 0);
+        if (point <= 0 && winNum <= 0) continue;
+        ranked.push({ ...p, score: point, extraLabel: `${winNum} thắng` });
+      } catch {
+        // ignore
+      }
+    }
+    ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || a.playerId.localeCompare(b.playerId));
+  } else if (kind === "uncharted") {
+    const stateRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'v600_uncharted'")
+      .fetchall();
+    for (const sr of stateRows) {
+      const pid = String(sr.player_id || "");
+      const p = playerMap.get(pid);
+      if (!p) continue;
+      try {
+        const parsed = JSON.parse(sr.data_json || "{}");
+        const prestige = mp.safeInt(parsed?.Info?.Prestige ?? parsed?.Prestige ?? parsed?.Score, 0);
+        const winNum = mp.safeInt(parsed?.Info?.WinNum ?? parsed?.WinNum, 0);
+        if (prestige <= 0 && winNum <= 0) continue;
+        ranked.push({ ...p, score: prestige, extraLabel: `${winNum} trận thắng` });
+      } catch {
+        // ignore
+      }
+    }
+    ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || a.playerId.localeCompare(b.playerId));
+  } else if (kind === "goddomain") {
+    const stateRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'v600_goddomain'")
+      .fetchall();
+    for (const sr of stateRows) {
+      const pid = String(sr.player_id || "");
+      const p = playerMap.get(pid);
+      if (!p) continue;
+      try {
+        const parsed = JSON.parse(sr.data_json || "{}");
+        const score = mp.safeInt(parsed?.Score, 0);
+        const glory = mp.safeInt(parsed?.Glory, 0);
+        const wins = mp.safeInt(parsed?.WinNum, 0);
+        const total = score > 0 ? score : glory;
+        if (total <= 0 && wins <= 0) continue;
+        ranked.push({ ...p, score: total, extraLabel: `Vinh dự ${glory} / ${wins} thắng` });
+      } catch {
+        // ignore
+      }
+    }
+    ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || a.playerId.localeCompare(b.playerId));
+  } else if (kind === "guildwarfare") {
+    const serverIds = serverId > 0 ? [serverId] : collectAllGuildServerIds(conn);
+    const seenLeader = new Set();
+    for (const sid of serverIds) {
+      const reg = mp.loadGuildRegistry(conn, sid);
+      const wf = mp.loadSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", () => ({ guilds: {} }));
+      const wfGuilds = wf?.guilds && typeof wf.guilds === "object" ? wf.guilds : {};
+      for (const [gidKey, g] of Object.entries(reg?.guilds || {})) {
+        if (!g || typeof g !== "object") continue;
+        const gid = String(g.Id || g.GuildId || gidKey);
+        const leaderId = String(g.LeaderId || "");
+        const leaderPlayer = playerMap.get(leaderId);
+        const fallbackMember = !leaderPlayer && Array.isArray(g.Members)
+          ? g.Members.map((m) => playerMap.get(String(m?.PlayerId || ""))).find(Boolean)
+          : null;
+        const p = leaderPlayer || fallbackMember;
+        if (!p || seenLeader.has(`${gid}:${p.playerId}`)) continue;
+        seenLeader.add(`${gid}:${p.playerId}`);
+        const wEntry = wfGuilds[gid] || {};
+        const score = mp.safeInt(wEntry.Score ?? wEntry.TotalScore, mp.safeInt(g.GuildFundTotal ?? g.Fund, 0));
+        const wins = mp.safeInt(wEntry.WinNum ?? wEntry.Wins, 0);
+        ranked.push({
+          ...p,
+          score,
+          guildId: gid,
+          guildName: String(g.Name || gid),
+          extraLabel: `Bang: ${String(g.Name || gid)} (Lv.${mp.safeInt(g.Lv, 1)}, ${wins} thắng)`,
+        });
+      }
+    }
+    ranked.sort((a, b) => b.score - a.score || b.fap - a.fap || a.playerId.localeCompare(b.playerId));
+  } else if (kind === "charge") {
+    const stateRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'player_charge_events'")
+      .fetchall();
+    for (const sr of stateRows) {
+      const pid = String(sr.player_id || "");
+      const p = playerMap.get(pid);
+      if (!p) continue;
+      try {
+        const parsed = JSON.parse(sr.data_json || "{}");
+        const pts = mp.safeInt(parsed?.TotalChargePoint, 0);
+        const vipExp = mp.safeInt(parsed?.VipEXP, 0);
+        if (pts <= 0 && vipExp <= 0) continue;
+        ranked.push({ ...p, score: pts > 0 ? pts : Math.floor(vipExp / 10), extraLabel: `VIP${p.vip} (${vipExp} EXP)` });
+      } catch {
+        // ignore
+      }
+    }
+    ranked.sort((a, b) => b.score - a.score || b.vip - a.vip || b.fap - a.fap || a.playerId.localeCompare(b.playerId));
   } else {
     ranked = realPlayers.map((p) => ({ ...p, score: p.fap }));
     ranked.sort((a, b) => b.score - a.score || b.lv - a.lv || a.playerId.localeCompare(b.playerId));
@@ -1978,8 +2155,18 @@ export function getTopRankingsAdmin(conn, opts = {}) {
   }));
 }
 
+const RANK_KIND_LABELS = {
+  fap: "Lực Chiến",
+  recruit: "Chiêu Mộ Thần Tướng",
+  fairpvp: "Vạn Cổ Đại Hội (FairPVP)",
+  uncharted: "Bí Cảnh (Uncharted)",
+  goddomain: "Thần Vực Tranh Bá (GodDomain)",
+  guildwarfare: "Chiến Tranh Bang Hội (GuildWarfare)",
+  charge: "Tổng Nạp & VIP",
+};
+
 export function distributeRankRewardsAdmin(conn, payload = {}) {
-  const kind = String(payload?.kind || "fap").trim().toLowerCase() === "recruit" ? "recruit" : "fap";
+  const kind = normalizeRankKind(payload?.kind);
   const enumId = Math.max(81, Math.min(86, mp.safeInt(payload?.enumId, 81)));
   const serverId = Math.max(0, mp.safeInt(payload?.serverId, 0));
   const rawTitle = String(payload?.title || "").trim();
@@ -2009,14 +2196,15 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
 
   const now = nowTs();
   const recipients = [];
+  const kindLabel = RANK_KIND_LABELS[kind] || "Lực Chiến";
   const defaultTitle =
     kind === "recruit"
       ? `Thưởng Top KM Tướng (Đợt ${enumId}) - Hạng {rank}`
-      : `Thưởng Top Lực Chiến - Hạng {rank}`;
+      : `Thưởng Top ${kindLabel} - Hạng {rank}`;
   const defaultContent =
     kind === "recruit"
       ? `Chúc mừng {name} đạt Hạng {rank} sự kiện Chiêu Mộ Thần Tướng (${enumId}) với {score} điểm!`
-      : `Chúc mừng {name} đạt Hạng {rank} Bảng Xếp Hạng Lực Chiến với {score} Lực Chiến!`;
+      : `Chúc mừng {name} đạt Hạng {rank} Bảng Xếp Hạng ${kindLabel} với {score} điểm!`;
 
   for (const p of ranked) {
     const tier = validTiers.find((t) => p.rank >= t.rankMin && p.rank <= t.rankMax);
@@ -2048,6 +2236,423 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
   return {
     deliveredCount: recipients.length,
     recipients,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 4b. PlayerCharge Order Audit & Reconciliation (admin_charge_orders)
+// ---------------------------------------------------------------------------
+
+const ADMIN_VIP_EXP_THRESHOLDS = [
+  0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500,
+  9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000,
+];
+
+function calcVipFromExpAdmin(vipExp) {
+  let lv = 0;
+  for (let i = 1; i < ADMIN_VIP_EXP_THRESHOLDS.length; i += 1) {
+    if (vipExp >= ADMIN_VIP_EXP_THRESHOLDS[i]) lv = i;
+  }
+  return lv;
+}
+
+function normalizeChargeOrderRow(o) {
+  const createdAt = mp.safeInt(o?.CreatedAt ?? o?.ConfirmedAt, 0);
+  const confirmedAt = mp.safeInt(o?.ConfirmedAt, 0);
+  const status = mp.safeInt(o?.Status, confirmedAt > 0 ? 1 : 0);
+  return {
+    OrderId: String(o?.OrderId || ""),
+    PlayerId: String(o?.PlayerId || ""),
+    PlayerName: String(o?.PlayerName || ""),
+    ServerId: mp.safeInt(o?.ServerId, 1),
+    ProductId: String(o?.ProductId || ""),
+    IsMonthCard: Boolean(o?.IsMonthCard),
+    CardId: mp.safeInt(o?.CardId, 0),
+    ChargePoint: mp.safeInt(o?.ChargePoint, 0),
+    BaseDiamond: mp.safeInt(o?.BaseDiamond, 0),
+    BonusDiamond: mp.safeInt(o?.BonusDiamond, 0),
+    TotalDiamond: mp.safeInt(o?.TotalDiamond, mp.safeInt(o?.BaseDiamond, 0) + mp.safeInt(o?.BonusDiamond, 0)),
+    IsFirstDouble: Boolean(o?.IsFirstDouble),
+    VipBefore: mp.safeInt(o?.VipBefore, 0),
+    VipAfter: mp.safeInt(o?.VipAfter, 0),
+    VipEXP: mp.safeInt(o?.VipEXP, 0),
+    Status: status, // 0 = pending, 1 = confirmed, -1 = rejected
+    Reconciled: Boolean(o?.Reconciled),
+    ReconciledAt: mp.safeInt(o?.ReconciledAt, 0),
+    ReconcileNote: String(o?.ReconcileNote || ""),
+    CreatedAt: createdAt,
+    CreatedAtStr: createdAt > 0 ? formatVietnamTime(createdAt) : "",
+    ConfirmedAt: confirmedAt,
+    ConfirmedAtStr: confirmedAt > 0 ? formatVietnamTime(confirmedAt) : "",
+    ManualGrant: Boolean(o?.ManualGrant),
+  };
+}
+
+export function getChargeOrdersAdmin(conn, opts = {}) {
+  const empty = {
+    orders: [],
+    summary: {
+      totalOrders: 0,
+      pendingCount: 0,
+      confirmedCount: 0,
+      verifiedCount: 0,
+      rejectedCount: 0,
+      totalChargePoint: 0,
+      totalDiamondGranted: 0,
+    },
+  };
+  if (!conn) return empty;
+
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
+  const byId = new Map();
+  for (const raw of Array.isArray(ledger?.orders) ? ledger.orders : []) {
+    if (!raw || !raw.OrderId) continue;
+    byId.set(String(raw.OrderId), normalizeChargeOrderRow(raw));
+  }
+
+  // Merge any player_charge_events orders missing from global ledger
+  try {
+    const rows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'player_charge_events'")
+      .fetchall();
+    for (const r of rows) {
+      const pid = String(r.player_id || "");
+      if (!pid || mp.isBotPlayerId(pid)) continue;
+      let st = null;
+      try {
+        st = JSON.parse(r.data_json || "{}");
+      } catch {
+        continue;
+      }
+      for (const h of Array.isArray(st?.OrderHistory) ? st.OrderHistory : []) {
+        if (h?.OrderId && !byId.has(String(h.OrderId))) {
+          byId.set(String(h.OrderId), normalizeChargeOrderRow({ ...h, PlayerId: h.PlayerId || pid }));
+        }
+      }
+      if (st?.PendingOrders && typeof st.PendingOrders === "object") {
+        for (const pOrder of Object.values(st.PendingOrders)) {
+          if (pOrder?.OrderId && !byId.has(String(pOrder.OrderId))) {
+            byId.set(String(pOrder.OrderId), normalizeChargeOrderRow({ ...pOrder, PlayerId: pOrder.PlayerId || pid, Status: 0 }));
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  const allOrders = Array.from(byId.values()).sort(
+    (a, b) => (b.ConfirmedAt || b.CreatedAt) - (a.ConfirmedAt || a.CreatedAt)
+  );
+
+  const summary = {
+    totalOrders: allOrders.length,
+    pendingCount: 0,
+    confirmedCount: 0,
+    verifiedCount: 0,
+    rejectedCount: 0,
+    totalChargePoint: 0,
+    totalDiamondGranted: 0,
+  };
+  for (const o of allOrders) {
+    if (o.Status === 1) {
+      summary.confirmedCount += 1;
+      summary.totalChargePoint += o.ChargePoint;
+      summary.totalDiamondGranted += o.TotalDiamond;
+      if (o.Reconciled) summary.verifiedCount += 1;
+    } else if (o.Status === 0) {
+      summary.pendingCount += 1;
+    } else if (o.Status < 0) {
+      summary.rejectedCount += 1;
+    }
+  }
+
+  const q = String(opts?.q || opts?.search || "").trim().toLowerCase();
+  const statusFilter = String(opts?.status || "all").trim().toLowerCase();
+  const limit = Math.max(1, Math.min(300, mp.safeInt(opts?.limit, 100)));
+
+  let filtered = allOrders;
+  if (statusFilter === "pending") {
+    filtered = filtered.filter((o) => o.Status === 0);
+  } else if (statusFilter === "confirmed") {
+    filtered = filtered.filter((o) => o.Status === 1);
+  } else if (statusFilter === "verified") {
+    filtered = filtered.filter((o) => o.Status === 1 && o.Reconciled);
+  } else if (statusFilter === "unverified") {
+    filtered = filtered.filter((o) => o.Status === 1 && !o.Reconciled);
+  } else if (statusFilter === "rejected") {
+    filtered = filtered.filter((o) => o.Status < 0);
+  }
+  if (q) {
+    filtered = filtered.filter(
+      (o) =>
+        o.OrderId.toLowerCase().includes(q) ||
+        o.PlayerId.toLowerCase().includes(q) ||
+        o.PlayerName.toLowerCase().includes(q) ||
+        o.ProductId.toLowerCase().includes(q) ||
+        o.ReconcileNote.toLowerCase().includes(q)
+    );
+  }
+
+  return { orders: filtered.slice(0, limit), summary };
+}
+
+function upsertGlobalChargeLedger(conn, orderEntry) {
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
+  const arr = Array.isArray(ledger?.orders) ? [...ledger.orders] : [];
+  const idx = arr.findIndex((o) => String(o?.OrderId || "") === String(orderEntry.OrderId));
+  if (idx >= 0) {
+    arr[idx] = { ...arr[idx], ...orderEntry };
+  } else {
+    arr.unshift(orderEntry);
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", { orders: arr.slice(0, 500) });
+}
+
+export function reconcileChargeOrderAdmin(conn, payload = {}) {
+  const action = String(payload?.action || "mark_verified").trim().toLowerCase();
+  const note = String(payload?.note || "").trim().slice(0, 200);
+  const now = nowTs();
+
+  if (action === "grant_manual") {
+    const pid = String(payload?.playerId ?? payload?.player_id ?? "").trim();
+    if (!pid) throw new Error("Thiếu playerId để nạp bù!");
+    const pRow = mp.getPlayerRow(conn, pid);
+    if (!pRow) throw new Error(`Không tìm thấy người chơi: ${pid}`);
+    const chargePoint = Math.max(1, mp.safeInt(payload?.chargePoint, 0));
+    const baseDiamond = Math.max(1, mp.safeInt(payload?.diamond, chargePoint * 10));
+    const bonusDiamond = Math.max(0, mp.safeInt(payload?.bonusDiamond, 0));
+    const totalDiamond = baseDiamond + bonusDiamond;
+    const vipExpGain = chargePoint * 10;
+
+    const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+      Orders: [],
+      PendingOrders: {},
+      OrderHistory: [],
+      FirstUsedProducts: [],
+      VipEXP: 0,
+      TotalChargePoint: 0,
+    }));
+    if (!Array.isArray(chargeState.Orders)) chargeState.Orders = [];
+    if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
+
+    const curDiamond = mp.safeInt(pRow.diamond, 0);
+    const curVip = mp.safeInt(pRow.vip, 0);
+    const nextDiamond = curDiamond + totalDiamond;
+    const nextVipExp = mp.safeInt(chargeState.VipEXP, 0) + vipExpGain;
+    const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
+    conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
+
+    // Sync FirstCharge & TimedChargeScore
+    const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
+    fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
+    mp.saveSharedState(conn, pid, "player_charge", fc);
+
+    const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
+    sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;
+    mp.saveSharedState(conn, pid, "timed_charge_score", sc);
+
+    const sid = mp.getPlayerServerId(conn, pid);
+    const orderId = `ADM-${now}-${uuid4().slice(0, 6).toUpperCase()}`;
+    const rec = {
+      OrderId: orderId,
+      PlayerId: pid,
+      PlayerName: String(pRow.player_name || pid),
+      ServerId: sid,
+      ProductId: String(payload?.productId || `manual_${chargePoint}`),
+      IsMonthCard: false,
+      CardId: 0,
+      ChargePoint: chargePoint,
+      BaseDiamond: baseDiamond,
+      BonusDiamond: bonusDiamond,
+      TotalDiamond: totalDiamond,
+      IsFirstDouble: false,
+      VipBefore: curVip,
+      VipAfter: nextVip,
+      VipEXP: nextVipExp,
+      Status: 1,
+      Reconciled: true,
+      ReconciledAt: now,
+      ReconcileNote: note || "Admin nạp bù thủ công",
+      ManualGrant: true,
+      CreatedAt: now,
+      ConfirmedAt: now,
+    };
+    chargeState.VipEXP = nextVipExp;
+    chargeState.TotalChargePoint = mp.safeInt(chargeState.TotalChargePoint, 0) + chargePoint;
+    chargeState.Orders.push(orderId);
+    chargeState.OrderHistory.unshift(rec);
+    chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
+    mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+    upsertGlobalChargeLedger(conn, rec);
+
+    return {
+      ok: true,
+      action,
+      orderId,
+      playerId: pid,
+      playerName: rec.PlayerName,
+      totalDiamond,
+      vipBefore: curVip,
+      vipAfter: nextVip,
+      order: normalizeChargeOrderRow(rec),
+    };
+  }
+
+  const orderId = String(payload?.orderId ?? payload?.OrderId ?? "").trim();
+  if (!orderId) throw new Error("Thiếu orderId để đối soát!");
+
+  const { orders } = getChargeOrdersAdmin(conn, { q: orderId, limit: 50 });
+  const target = orders.find((o) => o.OrderId === orderId);
+  if (!target) throw new Error(`Không tìm thấy đơn nạp: ${orderId}`);
+
+  const pid = target.PlayerId;
+  const pRow = mp.getPlayerRow(conn, pid);
+  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+    Orders: [],
+    PendingOrders: {},
+    OrderHistory: [],
+    FirstUsedProducts: [],
+    VipEXP: 0,
+    TotalChargePoint: 0,
+  }));
+  if (!Array.isArray(chargeState.Orders)) chargeState.Orders = [];
+  if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
+  if (!Array.isArray(chargeState.FirstUsedProducts)) chargeState.FirstUsedProducts = [];
+  if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") chargeState.PendingOrders = {};
+
+  if (action === "reject") {
+    if (target.Status === 1) throw new Error("Đơn nạp đã cộng Kim Cương, không thể hủy!");
+    delete chargeState.PendingOrders[orderId];
+    const updated = {
+      ...target,
+      Status: -1,
+      Reconciled: true,
+      ReconciledAt: now,
+      ReconcileNote: note || "Admin từ chối / hủy đơn treo",
+    };
+    mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+    upsertGlobalChargeLedger(conn, updated);
+    return {
+      ok: true,
+      action,
+      orderId,
+      playerId: pid,
+      playerName: updated.PlayerName,
+      order: normalizeChargeOrderRow(updated),
+    };
+  }
+
+  if (action === "confirm") {
+    if (target.Status === 1) {
+      // Idempotent: already confirmed -> mark verified
+      const verified = {
+        ...target,
+        Reconciled: true,
+        ReconciledAt: now,
+        ReconcileNote: note || target.ReconcileNote || "Đã đối soát (đơn đã xác nhận trước đó)",
+      };
+      const histIdx = chargeState.OrderHistory.findIndex((h) => String(h?.OrderId) === orderId);
+      if (histIdx >= 0) chargeState.OrderHistory[histIdx] = { ...chargeState.OrderHistory[histIdx], ...verified };
+      mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+      upsertGlobalChargeLedger(conn, verified);
+      return {
+        ok: true,
+        action: "mark_verified",
+        alreadyConfirmed: true,
+        orderId,
+        playerId: pid,
+        playerName: verified.PlayerName,
+        order: normalizeChargeOrderRow(verified),
+      };
+    }
+    if (!pRow) throw new Error(`Không tìm thấy người chơi ${pid} để cộng Kim Cương!`);
+
+    const chargePoint = Math.max(1, mp.safeInt(target.ChargePoint, 6));
+    const baseDiamond = Math.max(1, mp.safeInt(target.BaseDiamond, chargePoint * 10));
+    const firstKey = String(target.ProductId || chargePoint);
+    const isFirstDouble = !target.IsMonthCard && !chargeState.FirstUsedProducts.includes(firstKey);
+    const bonusDiamond = target.BonusDiamond > 0 ? target.BonusDiamond : (isFirstDouble ? baseDiamond : 0);
+    const totalDiamond = baseDiamond + bonusDiamond;
+    const vipExpGain = chargePoint * 10;
+
+    const curDiamond = mp.safeInt(pRow.diamond, 0);
+    const curVip = mp.safeInt(pRow.vip, 0);
+    const nextDiamond = curDiamond + totalDiamond;
+    const nextVipExp = mp.safeInt(chargeState.VipEXP, 0) + vipExpGain;
+    const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
+    conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
+
+    if (isFirstDouble && !chargeState.FirstUsedProducts.includes(firstKey)) {
+      chargeState.FirstUsedProducts.push(firstKey);
+    }
+    const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
+    fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
+    mp.saveSharedState(conn, pid, "player_charge", fc);
+
+    const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
+    sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;
+    mp.saveSharedState(conn, pid, "timed_charge_score", sc);
+
+    delete chargeState.PendingOrders[orderId];
+    chargeState.VipEXP = nextVipExp;
+    chargeState.TotalChargePoint = mp.safeInt(chargeState.TotalChargePoint, 0) + chargePoint;
+    if (!chargeState.Orders.includes(orderId)) chargeState.Orders.push(orderId);
+
+    const confirmed = {
+      ...target,
+      PlayerName: String(pRow.player_name || target.PlayerName || pid),
+      BaseDiamond: baseDiamond,
+      BonusDiamond: bonusDiamond,
+      TotalDiamond: totalDiamond,
+      IsFirstDouble: isFirstDouble,
+      VipBefore: curVip,
+      VipAfter: nextVip,
+      VipEXP: nextVipExp,
+      Status: 1,
+      ConfirmedAt: now,
+      Reconciled: true,
+      ReconciledAt: now,
+      ReconcileNote: note || "Admin xác nhận & cộng Kim Cương",
+    };
+    chargeState.OrderHistory.unshift(confirmed);
+    chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
+    mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+    upsertGlobalChargeLedger(conn, confirmed);
+
+    return {
+      ok: true,
+      action,
+      orderId,
+      playerId: pid,
+      playerName: confirmed.PlayerName,
+      totalDiamond,
+      vipBefore: curVip,
+      vipAfter: nextVip,
+      order: normalizeChargeOrderRow(confirmed),
+    };
+  }
+
+  // Default: mark_verified
+  const verified = {
+    ...target,
+    Reconciled: true,
+    ReconciledAt: now,
+    ReconcileNote: note || target.ReconcileNote || "Đã đối soát hợp lệ",
+  };
+  const histIdx = chargeState.OrderHistory.findIndex((h) => String(h?.OrderId) === orderId);
+  if (histIdx >= 0) {
+    chargeState.OrderHistory[histIdx] = { ...chargeState.OrderHistory[histIdx], ...verified };
+    mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+  }
+  upsertGlobalChargeLedger(conn, verified);
+  return {
+    ok: true,
+    action: "mark_verified",
+    orderId,
+    playerId: pid,
+    playerName: verified.PlayerName,
+    order: normalizeChargeOrderRow(verified),
   };
 }
 

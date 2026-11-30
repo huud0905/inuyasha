@@ -148,17 +148,27 @@ end
 
 --创建shader
 function IllustratedHandbookLayer:createGrayShader( ... )
-    -- body
-    if not self.program then
-        local program = cc.GLProgram:createWithFilenames("example_greyScale.vsh", "example_greyScale.fsh")
-        program:bindAttribLocation(cc.ATTRIBUTE_NAME_POSITION, cc.VERTEX_ATTRIB_POSITION) 
-        program:bindAttribLocation(cc.ATTRIBUTE_NAME_COLOR, cc.VERTEX_ATTRIB_COLOR)
-        program:bindAttribLocation(cc.ATTRIBUTE_NAME_TEX_COORD, cc.VERTEX_ATTRIB_TEX_COORDS)
-        program:link()
-        program:updateUniforms()
-        self.program = program
+    if not rawget(self, "_grayProgram") then
+        local ok, program = pcall(function()
+            if not cc or not cc.GLProgram or not cc.GLProgram.createWithFilenames then
+                return nil
+            end
+            local p = cc.GLProgram:createWithFilenames("example_greyScale.vsh", "example_greyScale.fsh")
+            if p then
+                if p.bindAttribLocation then
+                    p:bindAttribLocation(cc.ATTRIBUTE_NAME_POSITION, cc.VERTEX_ATTRIB_POSITION)
+                    p:bindAttribLocation(cc.ATTRIBUTE_NAME_COLOR, cc.VERTEX_ATTRIB_COLOR)
+                    p:bindAttribLocation(cc.ATTRIBUTE_NAME_TEX_COORD, cc.VERTEX_ATTRIB_TEX_COORDS)
+                end
+                if p.link then p:link() end
+                if p.updateUniforms then p:updateUniforms() end
+            end
+            return p
+        end)
+        self._grayProgram = (ok and program) or nil
+        self.program = self._grayProgram
     end
-    return self.program
+    return rawget(self, "_grayProgram")
 end
 
 

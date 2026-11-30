@@ -24,7 +24,7 @@ function EnemyListLayer:ctor()
     end,
 
     LV = "LV:119",
-    pName = "你若安好",
+    pName = "Đối Thủ",
     FAP = TR("战力："..1231241),
     percent = TR("概率极低"),
     })

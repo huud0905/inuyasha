@@ -1,5 +1,5 @@
 // Round 28d LuaVMHost on-demand fallback SHA-256 6e587f6612fbef1aa55cff290db760c6570bc023dc04917c796a3884a3e7f062
-import { LuaBridge } from './LuaBridge.js?v=20261130r115';
+import { LuaBridge } from './LuaBridge.js?v=20261130r119';
 
 /*
  * LuaVMHost reuses the Cocos bootstrap in LuaBridge. Call preloadManifest()
@@ -852,10 +852,17 @@ function IPlatform:isRechargeSupported() return true end
 function IPlatform:login(...) end
 function IPlatform:logout(...) end
 function IPlatform:pay(...) end
-function IPlatform:recharge(...) end
+function IPlatform:recharge(info, cb)
+  if type(cb) == "function" then pcall(cb, "0") end
+end
 function IPlatform:rechargeBegin(...) end
 function IPlatform:rechargeEnd(...) end
-function IPlatform:share(...) end
+function IPlatform:share(info, cb)
+  if type(cb) == "function" then pcall(cb, '{"result":"success","message":0}') end
+end
+function IPlatform:openUrl(url) return false end
+function IPlatform:copyWords(text) return false end
+function IPlatform:sdkModuleOpt(modName) end
 function IPlatform:advertise(...) end
 function IPlatform:stepInfo(...) end
 function IPlatform:cpInfo(...) end
@@ -903,10 +910,41 @@ setmetatable(gl_view, {
 })
 
 local action_manager_instance = {
-  addAction = function() end,
-  removeAction = function() end,
-  removeAllActions = function() end,
-  removeAllActionsFromTarget = function() end
+  _actions = {},
+  _timeScale = 1,
+  addAction = function(self, act, target, paused)
+    if type(target) == "table" and type(target.runAction) == "function" then
+      target:runAction(act)
+    elseif act then
+      self._actions[#self._actions + 1] = { action = act, target = target, paused = paused == true }
+    end
+  end,
+  removeAction = function(self, act)
+    for i = #self._actions, 1, -1 do
+      if self._actions[i].action == act then table.remove(self._actions, i) end
+    end
+  end,
+  removeAllActions = function(self) self._actions = {} end,
+  removeAllActionsFromTarget = function(self, target)
+    if type(target) == "table" and type(target.stopAllActions) == "function" then
+      target:stopAllActions()
+    end
+    for i = #self._actions, 1, -1 do
+      if self._actions[i].target == target then table.remove(self._actions, i) end
+    end
+  end,
+  pauseTarget = function(self, target)
+    for _, item in ipairs(self._actions) do
+      if item.target == target then item.paused = true end
+    end
+  end,
+  resumeTarget = function(self, target)
+    for _, item in ipairs(self._actions) do
+      if item.target == target then item.paused = false end
+    end
+  end,
+  setTimeScale = function(self, s) self._timeScale = tonumber(s) or 1; return self end,
+  getTimeScale = function(self) return self._timeScale or 1 end,
 }
 setmetatable(action_manager_instance, {
   __index = function(t, k)
@@ -926,16 +964,61 @@ setmetatable(scheduler_instance, {
 })
 
 local event_dispatcher_instance = {
-  addEventListenerWithSceneGraphPriority = function() end,
-  addEventListenerWithFixedPriority = function() end,
-  addCustomEventListener = function() return {} end,
-  removeEventListener = function() end,
-  removeCustomEventListeners = function() end,
-  removeEventListenersForTarget = function() end,
-  dispatchEvent = function() end,
-  dispatchCustomEvent = function() end,
-  setEnabled = function() end,
-  isEnabled = function() return true end
+  _listeners = {},
+  _enabled = true,
+  addEventListenerWithSceneGraphPriority = function(self, listener, node)
+    if type(node) == "table" then
+      if type(listener) == "table" then listener._target = node end
+      node._eventListeners = node._eventListeners or {}
+      table.insert(node._eventListeners, listener)
+      node._hasTouchListener = true
+    end
+    return listener
+  end,
+  addEventListenerWithFixedPriority = function(self, listener, priority)
+    if type(listener) == "table" then listener._priority = priority or 0 end
+    self._listeners[#self._listeners + 1] = listener
+    return listener
+  end,
+  addCustomEventListener = function(self, name, cb)
+    local l = { _eventName = tostring(name or ""), _cb = cb, _enabled = true }
+    self._listeners[#self._listeners + 1] = l
+    return l
+  end,
+  removeEventListener = function(self, listener)
+    for i = #self._listeners, 1, -1 do
+      if self._listeners[i] == listener then table.remove(self._listeners, i) end
+    end
+  end,
+  removeCustomEventListeners = function(self, name)
+    for i = #self._listeners, 1, -1 do
+      if self._listeners[i] and self._listeners[i]._eventName == name then table.remove(self._listeners, i) end
+    end
+  end,
+  removeEventListenersForTarget = function(self, target)
+    if type(target) == "table" then
+      target._eventListeners = nil
+      target._hasTouchListener = false
+    end
+    for i = #self._listeners, 1, -1 do
+      if self._listeners[i] and self._listeners[i]._target == target then table.remove(self._listeners, i) end
+    end
+  end,
+  dispatchEvent = function(self, ev)
+    if type(ev) ~= "table" or not self._enabled then return end
+    local name = (type(ev.getEventName) == "function" and ev:getEventName()) or ev._eventName
+    if not name then return end
+    for _, l in ipairs(self._listeners) do
+      if type(l) == "table" and l._enabled ~= false and l._eventName == name and type(l._cb) == "function" then
+        pcall(l._cb, ev)
+      end
+    end
+  end,
+  dispatchCustomEvent = function(self, name, data)
+    self:dispatchEvent({ _eventName = tostring(name or ""), _userData = data, getEventName = function(s) return s._eventName end, getUserData = function(s) return s._userData end })
+  end,
+  setEnabled = function(self, b) self._enabled = (b ~= false) end,
+  isEnabled = function(self) return self._enabled ~= false end
 }
 setmetatable(event_dispatcher_instance, {
   __index = function(t, k)
@@ -1217,6 +1300,8 @@ export class LuaVMHost extends LuaBridge {
       }
       state.totalFiles = manifest.total_files;
       state.totalChunks = manifest.chunks.length;
+      const queryIdx = typeof chunksManifestUrl === 'string' ? chunksManifestUrl.indexOf('?') : -1;
+      const chunkQuery = queryIdx >= 0 ? chunksManifestUrl.slice(queryIdx) : '';
       let cursor = 0;
       let failed = false;
       const worker = async () => {
@@ -1226,7 +1311,8 @@ export class LuaVMHost extends LuaBridge {
             if (!chunk || typeof chunk.url !== 'string' || !chunk.url) {
               throw new Error('Invalid Lua chunk URL');
             }
-            const chunkResponse = await this.fetchImpl(chunk.url);
+            const fetchUrl = (chunkQuery && !chunk.url.includes('?')) ? `${chunk.url}${chunkQuery}` : chunk.url;
+            const chunkResponse = await this.fetchImpl(fetchUrl);
             if (!chunkResponse.ok) throw new Error(`${chunk.url}: HTTP ${chunkResponse.status}`);
             const data = await chunkResponse.json();
             if (!Array.isArray(data.files)) throw new Error(`Invalid Lua chunk: ${chunk.url}`);

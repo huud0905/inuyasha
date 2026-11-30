@@ -24,7 +24,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -57,8 +57,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶，让那妖怪给逃了！嗯？犬夜叉和枫婆婆去哪了？",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Gừ, nó thoát rồi! Phải tìm Inuyasha và bà Kaede mới được!",
             emotion = "2",
             sound     = "141.mp3",
             sound1    = "1411.mp3",
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那个妖怪的身上有四魂之玉的气息！得赶快找到犬夜叉，把四魂碎片夺回来才行！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tên yêu quái đó giữ Ngọc Tứ Hồn, nhất định phải lấy lại!",
             sound     = "142.mp3",
             sound1    = "1421.mp3",
         },

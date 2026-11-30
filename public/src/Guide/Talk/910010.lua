@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "逆发结罗",   -- 本剧情主将唯一标识
+                tag    = "Yura Tóc Ngược",   -- 本剧情主将唯一标识
                 heroID = 12011022, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -47,7 +47,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line1",
-            text = "众人沿着发光的发丝一路前行……",
+            text = "Mọi người đi theo sợi tóc phát sáng……",
             size = 35,     -- 字体大小
             y    = 350,    -- 高度(总高1136)
         },
@@ -88,8 +88,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那个发球……这里就是结罗的巢穴！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Quả cầu tóc……Đây là xào huyệt của Yura sao?",
             emotion = "8",
             sound     = "148.mp3",
         },
@@ -97,15 +97,15 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哎呀，看来我抓到漂亮的猎物了~你就是犬夜叉吧？",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Xem ta bắt được con mồi đẹp chưa. Ngươi là Inuyasha sao?",
             sound     = "149.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -113,7 +113,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -122,8 +122,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你就是那个什么逆发结罗吧！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ngươi chính là tên Yura gì đó ư!",
             emotion = "2",
             sound     = "150.mp3",
         },
@@ -131,16 +131,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我早就听过你的传闻，有个叫犬夜叉的半妖，现在却变成了刚转生的女巫的手下，帮她守护四魂之玉。",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Giới quỷ chúng ta đang bàn về ngươi, tên Bán Yêu InuYasha, hiện tại bị một ả pháp sư vừa tái sinh thu nhận làm thuộc hạ, theo ả tìm Ngọc Tứ Hồn.",
             sound     = "151.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "居然说我是这个笨女人的手下！开什么玩笑！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Dám nói ta là thủ hạ của ả ngốc này! Giỡn mặt à!",
             emotion = "10",
             sound     = "152.mp3",
         },
@@ -148,7 +148,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -156,7 +156,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -165,8 +165,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "还有你，一个蹩脚的阴阳师，居然让珍贵的四魂之玉裂成了碎片，真是白痴。",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Còn ngươi nữa, một Onmyoji (Pháp Sư) kém cỏi, dám làm cho Ngọc Tứ Hồn vỡ thành nhiều mảnh, đúng là ngốc.",
             sound     = "153.mp3",
         },
     },
@@ -178,9 +178,9 @@ local Talk_demo = {
          },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "主角",
+            tag   = "Nhân Vật Chính",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "可恶！",
+            text  = "Hừ!",
             emotion = "3",
             sound = "154.mp3",
             sound1    = "1541.mp3",
@@ -188,9 +188,9 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "逆发结罗",
+            tag   = "Yura Tóc Ngược",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "哼，不管怎样，先解决掉你们，然后再慢慢收集这些四魂之玉的碎片吧！",
+            text  = "Hừ, phải giết sạch các ngươi trước, sau đó mới thong thả thu thập mấy mảnh Ngọc Tứ Hồn!",
             emotion = "9",
             sound = "155.mp3",
         },

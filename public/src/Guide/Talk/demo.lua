@@ -24,7 +24,7 @@ type = DEFINE.snow,
 -- 主将出现(可多个)
 heroIn = {
 { -- 因为支持多个，所以这里多一层括号
-tag    = "主角",   -- 本剧情主将唯一标识
+tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
 heroID = 12010001, -- 主角
 pos    = DEFINE.left, -- 站左边
 },
@@ -78,8 +78,8 @@ show = true,
 {
 -- 说话
 talk = {
-tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-text      = "talk 功能是人物说话，玩家点击可以跳到下一步",
+tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+text      = "Chức năng talk hiển thị lời thoại nhân vật，người chơi có thể chạm để chuyển sang bước tiếp theo",
 animation = "aida",
 sound     = "p_0030.mp3",
 sound1    = "p_0030m.mp3",
@@ -94,33 +94,33 @@ time = 0.5,
 -- 主将出现(可多个)
 heroIn = {
 {
-tag    = "唐韵",
+tag    = "Đường Vận",
 heroID = 12011008,
-name   = "唐韵",
+name   = "Đường Vận",
 pos    = DEFINE.right, -- 站右边
 },
 },
 },
 {
 talk = {  -- talk 会激活该主将
-tag   = "唐韵",
+tag   = "Đường Vận",
 -- 对话中用 "?=@" 表示玩家名称
-text  = "?=@ <= 对话中可以用特殊符号表示玩家名",
+text  = "?=@ <= Có thể dùng ký hiệu đặc biệt này để hiển thị tên người chơi trong lời thoại",
 sound = "p_0031.mp3",
 },
 },
 {
 active = {  -- 手动激活指定主将
-tag    = "唐韵",  -- 用 tag 表示
+tag    = "Đường Vận",  -- 用 tag 表示
 active = false,  -- 反激活
 },
 },
 {
 pick = {
-tips = "使用 pick 选项弹出选择菜单，玩家点击后会执行后续的 next 内容，next结束后会回到 pick 的下一条继续执行（请点击选项）",
+tips = "Dùng pick để mở menu lựa chọn，khi người chơi chọn một mục，hệ thống sẽ chạy nội dung next tương ứng，sau khi next kết thúc hệ thống sẽ tiếp tục từ mục ngay sau pick（vui lòng chọn một mục）",
 -- effect = true,
 { -- 选项A
-text = "示范三个选项的情况",
+text = "Ví dụ có ba lựa chọn",
 giftID = 10811,
 next = require("Guide.Talk.pick_demo")
 -- 选择"A"之后执行的步骤
@@ -128,7 +128,7 @@ next = require("Guide.Talk.pick_demo")
 -- 请查看 Guide/Talk/pick_demo.lua 的内容
 },-- 选项A结束
 { -- 选项B
-text = "选项B",
+text = "Lựa chọn B",
 giftID = 10812,
 next = {    -- 选择"B"执行行的步骤
 {
@@ -139,8 +139,8 @@ type = DEFINE.shake1,
 },
 {
 talk = {
-tag    = "唐韵",
-text   = "使用 shake 可以抖动",
+tag    = "Đường Vận",
+text   = "Dùng shake để tạo hiệu ứng rung",
 sound  = "p_0033.mp3",
 sound1 = "p_0033m.mp3",
 },
@@ -152,7 +152,7 @@ sound1 = "p_0033m.mp3",
 },
 {
 textBD = {
-text  = "textBD 除了控制面板显示，还可以在没有主将的情形下显示文字和播放语音（比如实现第三人称说话）",
+text  = "Ngoài việc điều khiển hiển thị bảng，textBD còn có thể hiển thị văn bản và phát lời thoại khi chủ tướng vắng mặt（chẳng hạn để Narrator kể chuyện ở ngôi thứ ba）",
 sound = "p_0036.mp3",
 },
 },
@@ -160,19 +160,19 @@ sound = "p_0036.mp3",
 -- 主将消失(可多个)
 heroOut = {
 {-- 第一个主将
-tag = "主角",
+tag = "Nhân Vật Chính",
 },
 }
 },
 {
 textBD = {
-text  = "heroOut 功能可以使主将退场",
+text  = "Chức năng heroOut cho phép chủ tướng rời sân",
 sound = "p_0036.mp3",
 },
 },
 {
 active = {
-tag = "唐韵",
+tag = "Đường Vận",
 active = false,
 },
 },
@@ -180,7 +180,7 @@ active = false,
 -- 显示对话框并提示文字
 textBD = {
 show = true,
-text = TR("delay 功能则是暂停一定时间（3秒钟后 土冉冉 出现）")
+text = TR("Tính năng delay là tạm ngưng mốc thời gian nhất định (Ran sẽ xuất hiện sau 3s)")
 -- sound = xxx.mp3,  -- 还可以配置音效
 },
 },
@@ -194,7 +194,7 @@ time = 3,
 -- 主将出现(可多个)
 heroIn = {
 {   -- 第一个主将
-tag    = "土冉冉",   -- 本地图主将唯一标识
+tag    = "Thổ Nhiễm Nhiễm",   -- 本地图主将唯一标识
 heroID = 12011019,  -- 土冉冉
 pos    = DEFINE.left, -- 站左边
 },
@@ -207,7 +207,7 @@ time = 1,
 },
 {
 talk = {
-tag     = "土冉冉",
+tag     = "Thổ Nhiễm Nhiễm",
 text    = "hallo！",
 emotion = DEFINE.gaoxiao,
 },

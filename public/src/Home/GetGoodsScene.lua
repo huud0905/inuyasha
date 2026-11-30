@@ -18,7 +18,7 @@ end)
 function GetGoodsScene:ctor()
     --背景图
     local bgLayer = require("Common.CommonBgLayer").new({bgSprite = "c_25.jpg",
-        title = "上帝模式",
+        title = "Chế Độ GM",
         closeBtnImage = "c_15.png", returnAction=function()
         -- 关闭按钮执行不同的操作
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
@@ -31,7 +31,7 @@ function GetGoodsScene:ctor()
     self.mGetGoodsInfo = {
         -- 获取学员
         {
-            editHint = "学员模型Id",
+            editHint = "ID Tướng",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -50,7 +50,7 @@ function GetGoodsScene:ctor()
         },
         -- 获取装备
         {
-            editHint = "装备模型Id",
+            editHint = "ID Trang Bị",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -69,7 +69,7 @@ function GetGoodsScene:ctor()
         },
         -- 获取宝物
         {
-            editHint = "宝物模型Id",
+            editHint = "ID Bảo Vật",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -88,7 +88,7 @@ function GetGoodsScene:ctor()
         },
         -- 获取宝石
         {
-           editHint = "宝石模型Id",
+           editHint = "ID Linh Thạch",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -107,7 +107,7 @@ function GetGoodsScene:ctor()
         },
         -- 获取时装
         {
-           editHint = "时装模型Id",
+           editHint = "ID Thời Trang",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -127,7 +127,7 @@ function GetGoodsScene:ctor()
 
         -- 添加经验
         {
-            editHint = "添加经验的数量",
+            editHint = "Số lượng Kinh Nghiệm",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -160,7 +160,7 @@ function GetGoodsScene:ctor()
         },
         -- 增加的金币
         {
-            editHint = "添加金币的数量",
+            editHint = "Số lượng Vàng",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -193,7 +193,7 @@ function GetGoodsScene:ctor()
         },
         -- 增加的钻石
         {
-            editHint = "添加钻石的数量",
+            editHint = "Số lượng Kim Cương",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -226,7 +226,7 @@ function GetGoodsScene:ctor()
         },
         -- 玩家vip经验
         {
-            editHint = "玩家vip经验",
+            editHint = "Kinh Nghiệm VIP",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -259,7 +259,7 @@ function GetGoodsScene:ctor()
         },
         -- 贡献
         {
-            editHint = "贡献",
+            editHint = "Cống Hiến",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -292,7 +292,7 @@ function GetGoodsScene:ctor()
         },
         -- 学分
         {
-            editHint = "学分",
+            editHint = "Điểm Chiến Công",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -325,7 +325,7 @@ function GetGoodsScene:ctor()
         },
         -- 精元
         {
-            editHint = "精元",
+            editHint = "Tinh Nguyên",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -358,7 +358,7 @@ function GetGoodsScene:ctor()
         },
         -- 将魂
         {
-            editHint = "将魂",
+            editHint = "Tướng Hồn",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -391,7 +391,7 @@ function GetGoodsScene:ctor()
         },
         -- 功勋
         {
-            editHint = "功勋",
+            editHint = "Công Huân",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -424,7 +424,7 @@ function GetGoodsScene:ctor()
         },
         -- 体力
         {
-            editHint = "体力",
+            editHint = "Thể Lực",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -457,7 +457,7 @@ function GetGoodsScene:ctor()
         },
         -- 耐力
         {
-            editHint = "耐力",
+            editHint = "Tinh Lực",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -490,7 +490,7 @@ function GetGoodsScene:ctor()
         },
         -- 宝物碎片
         {
-            editHint = "宝物碎片",
+            editHint = "Mảnh Bảo Vật",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -508,7 +508,7 @@ function GetGoodsScene:ctor()
 
         -- 战斗产出的星星
         {
-            editHint = "战斗产出的星星",
+            editHint = "Sao Chiến Đấu",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -542,7 +542,7 @@ function GetGoodsScene:ctor()
 --        },
         -- 物品道具
         {
-            editHint = "道具",
+            editHint = "Vật Phẩm",
             needNumber = true,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -561,7 +561,7 @@ function GetGoodsScene:ctor()
             end
         },
          {
-            editHint = "红包基金",
+            editHint = "Quỹ Lì Xì",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -579,7 +579,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "宠物",
+            editHint = "Sủng Vật",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -597,7 +597,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "兽魂",
+            editHint = "Thú Hồn",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -615,7 +615,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "兽币",
+            editHint = "Xu Sủng Vật",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -633,7 +633,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "战灵",
+            editHint = "Chiến Linh",
             needNumber = true,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -654,7 +654,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "转生材料",
+            editHint = "Nguyên Liệu Chuyển Sinh",
             needNumber = true,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -671,7 +671,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "感悟灵晶",
+            editHint = "Linh Tinh Cảm Ngộ",
             modelIdEdit = nil,
             onBtnClick = function(pSender, eventName)
                 local tempIndex = pSender.index
@@ -688,7 +688,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "妖魂",
+            editHint = "Yêu Hồn",
             needNumber = true,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -705,7 +705,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "技能",
+            editHint = "Kỹ Năng",
             needNumber = false,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -722,7 +722,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "神纹",
+            editHint = "Thần Văn",
             needNumber = false,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -739,7 +739,7 @@ function GetGoodsScene:ctor()
             end
         },
         {
-            editHint = "铭刻",
+            editHint = "Minh Khắc",
             needNumber = false,
             modelIdEdit = nil,
             numberEdit = nil,
@@ -799,7 +799,7 @@ function GetGoodsScene:ctor()
                 -- Todo
                 end
             })
-            tempEdit:setPlaceHolder("数量")
+            tempEdit:setPlaceHolder("Số lượng")
             tempScrView:addChild(tempEdit)
             tempEdit:setAnchorPoint(cc.p(0, 0.5))
             tempInfo.numberEdit = tempEdit
@@ -807,7 +807,7 @@ function GetGoodsScene:ctor()
 
         -- button
         local tempBtn = ui.newButton({normalImage = "c_7.png",
-            text = "获取",
+            text = "Nhận",
             fontSize = 22,
             size = cc.size(120, 50),
             position = cc.p(tempPosX + 320, tempPosY),
@@ -825,7 +825,7 @@ function GetGoodsScene:ctor()
     local tempPosX = posX + math.floor(#self.mGetGoodsInfo / cellCount) * 400
     local oneKeyBtn = ui.newButton({
         normalImage = "c_7.png",
-        text = "一键获取",
+        text = "Nhận Nhanh",
         fontSize = 22,
         size = cc.size(120, 50),
         textColor = display.COLOR_BLACK,

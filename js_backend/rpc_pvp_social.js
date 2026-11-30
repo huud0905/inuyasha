@@ -656,15 +656,58 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
 
   if (key === "guild.getguildinfo") {
     const primary = (joinedGid && reg.guilds[String(joinedGid)]) || guilds[0] || {};
+    const baseLv = Math.max(1, _safe_int(primary.Lv, 1));
+    const bMap = (primary.Buildings && typeof primary.Buildings === "object") ? primary.Buildings : {};
+    const guildBuildInfo = [34004000, 34005000, 34006000, 34007000, 34008000].map((bid) => ({
+      BuildingId: bid,
+      Lv: Math.max(1, _safe_int(bMap[bid] ?? bMap[String(bid)], bid === 34004000 ? baseLv : 1)),
+    }));
     const members = (Array.isArray(primary.Members) ? primary.Members : []).map((m) => {
       const live = mp.toSocialPlayerCard(conn, m.PlayerId);
-      return live ? { ...m, Name: live.Name, Lv: live.Lv, FAP: live.FAP, HeadImageId: live.HeadImageId, IsOnline: live.IsOnline } : m;
+      const rawPost = _safe_int(m.PostId ?? m.Post, String(m.PlayerId) === String(primary.LeaderId) ? 1 : 4);
+      const postId = rawPost >= 34001001 && rawPost <= 34001004 ? rawPost : (34001000 + Math.max(1, Math.min(4, rawPost)));
+      const base = live
+        ? { ...m, Id: String(m.PlayerId), Name: live.Name, Lv: live.Lv, Vip: live.Vip, FAP: live.FAP, HeadImageId: live.HeadImageId, FashionModelId: live.FashionModelId, IsOnline: live.IsOnline, IsActive: Boolean(live.IsOnline) }
+        : { ...m, Id: String(m.PlayerId || m.Id || ""), IsActive: false };
+      return { ...base, PostId: postId, Post: postId - 34001000, FundTotal: _safe_int(m.FundTotal ?? m.Contribution, 0) };
     });
+    const myMem = members.find((m) => String(m.PlayerId) === String(player_id));
+    const myPostId = myMem ? myMem.PostId : (String(primary.LeaderId) === String(player_id) ? 34001001 : 34001004);
+    const gState = load_feature_state(conn, player_id, "guild_state", () => ({ Contribution: 0, ShareId: "" }));
+    const fundVal = _safe_int(primary.GuildFund ?? primary.Fund ?? primary.GuildFundTotal, 1000);
+    const normalizedPrimary = {
+      ...primary,
+      Id: String(primary.Id ?? primary.GuildId ?? "guild-default-s1"),
+      GuildId: String(primary.Id ?? primary.GuildId ?? "guild-default-s1"),
+      Lv: guildBuildInfo[0].Lv,
+      Fund: fundVal,
+      GuildFund: fundVal,
+      GuildFundTotal: Math.max(fundVal, _safe_int(primary.GuildFundTotal, fundVal)),
+      GuildFundWeek: _safe_int(primary.GuildFundWeek, Math.min(fundVal, 1000)),
+      MemberCount: Math.max(1, members.length || _safe_int(primary.MemberCount, 1)),
+      MaxMemberCount: Math.max(20, 19 + guildBuildInfo[0].Lv),
+      RandNum: Math.max(1, _safe_int(primary.RandNum ?? primary.Rank, 1)),
+    };
     return ok({
-      GuildInfo: { ...primary, MemberCount: Math.max(1, members.length || _safe_int(primary.MemberCount, 1)) },
+      GuildInfo: normalizedPrimary,
+      GuildBuildInfo: guildBuildInfo,
+      PlayerGuildInfo: {
+        GuildId: normalizedPrimary.Id,
+        Post: myPostId - 34001000,
+        PostId: myPostId,
+        FundTotal: _safe_int(myMem?.FundTotal ?? gState?.Contribution, 0),
+        IfCanShare: gState?.ShareId ? 0 : 1,
+        IfCanBuildTime: 0,
+      },
+      GlobalGuildRedInfo: {
+        ApplyList: Array.isArray(primary.ApplyList) && primary.ApplyList.length > 0 ? 1 : 0,
+        BuildingLv: 0,
+        PostLack: 0,
+      },
+      GlobalGuildNewsInfo: [],
       GuildMemberInfo: members,
       MemberList: members,
-      GuildId: primary.Id ?? primary.GuildId ?? 1,
+      GuildId: normalizedPrimary.Id,
       IsHaveGuild: joinedGid ? 1 : 0,
     });
   }

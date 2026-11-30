@@ -11,87 +11,87 @@ items_count = 12,
 items = {
 [1] = {
 ID = 1,
-name = "冒險",
+name = "Phiêu Lưu",
 moduleId = 2201,
 points = 1,
-des = "挑戰成功一次獲得1積分（包括掛機，掃蕩）"
+des = "Mỗi lượt vượt thử thách nhận 1 điểm（kể cả treo máy và càn quét）"
 },
 [2] = {
 ID = 2,
-name = "精英關卡",
+name = "Ải Tinh Anh",
 moduleId = 2202,
 points = 2,
-des = "挑戰成功一次獲得3積分"
+des = "Mỗi lượt vượt thử thách nhận 3 điểm"
 },
 [3] = {
 ID = 3,
-name = "妖王來襲",
+name = "Yêu Vương Tấn Công",
 moduleId = 2203,
 points = 1,
-des = "消耗1次挑戰次數獲得1積分"
+des = "Dùng 1 lượt thử thách để nhận 1 điểm"
 },
 [4] = {
 ID = 4,
-name = "噩夢副本",
+name = "Phụ Bản Ác Mộng",
 moduleId = 7200,
 points = 3,
-des = "挑戰成功一次獲得3積分（包括掛機，掃蕩）"
+des = "Mỗi lượt vượt thử thách nhận 3 điểm（kể cả treo máy và càn quét）"
 },
 [5] = {
 ID = 5,
-name = "奪寶",
+name = "Đoạt Báu",
 moduleId = 2501,
 points = 1,
-des = "挑戰成功一次獲得1積分（包括十連戰，一鍵奪寶）"
+des = "Mỗi lượt vượt thử thách nhận 1 điểm（kể cả đánh 10 trận liên tiếp và đoạt báu một chạm）"
 },
 [6] = {
 ID = 6,
-name = "決鬥",
+name = "Quyết Đấu",
 moduleId = 2502,
 points = 1,
-des = "挑戰一次獲得1積分"
+des = "Mỗi lượt thử thách nhận 1 điểm"
 },
 [7] = {
 ID = 7,
-name = "勇闖金庫",
+name = "Đột Phá Kho Vàng",
 moduleId = 2504,
 points = 2,
-des = "挑戰一次獲得2積分"
+des = "Mỗi lượt thử thách nhận 2 điểm"
 },
 [8] = {
 ID = 8,
-name = "神兵地穴",
+name = "Mộ Thần Binh",
 moduleId = 2507,
 points = 1,
-des = "挑戰成功一次獲得1積分（包括一鍵3星）"
+des = "Mỗi lượt vượt thử thách nhận 1 điểm（kể cả đạt 3 sao bằng một chạm）"
 },
 [9] = {
 ID = 9,
-name = "鬥武大會",
+name = "Đại Hội Đấu Võ",
 moduleId = 2503,
 points = 1,
-des = "挑戰一次獲得1積分"
+des = "Mỗi lượt thử thách nhận 1 điểm"
 },
 [10] = {
 ID = 10,
-name = "神秘寶藏",
+name = "Kho Báu Bí Ẩn",
 moduleId = 4600,
 points = 3,
-des = "挑戰一次獲得3積分"
+des = "Mỗi lượt thử thách nhận 3 điểm"
 },
 [11] = {
 ID = 11,
-name = "組隊副本",
+name = "Phụ Bản Tổ Đội",
 moduleId = 2319,
 points = 3,
-des = "挑戰一次獲得3積分"
+des = "Mỗi lượt thử thách nhận 3 điểm"
 },
 [12] = {
 ID = 12,
-name = "跨服戰",
+name = "Chiến Liên Máy Chủ",
 moduleId = 6100,
 points = 2,
-des = "挑戰一次獲得2積分"
+des = "Mỗi lượt thử thách nhận 2 điểm"
 }
 }
 }

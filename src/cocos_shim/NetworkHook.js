@@ -200,8 +200,8 @@ function clone(value) {
 function gameEnvelope(value, avatar = {}) {
   return {
     Status: 0,
-    Msg: '成功',
-    Message: '成功',
+    Msg: 'Thành công',
+    Message: 'Thành công',
     TimeTick: Math.floor(Date.now() / 1000),
     Avatar: clone({ TimedActivityOpenInfo: {}, ...avatar }),
     Value: clone(value),
@@ -211,7 +211,7 @@ function gameEnvelope(value, avatar = {}) {
 function sdkResponse() {
   return {
     State: 1,
-    Message: '成功',
+    Message: 'Thành công',
     Result: {
       UserID: MOCK_PLAYER_ID,
       Token: 'mock_token_123',
@@ -224,7 +224,7 @@ function sdkResponse() {
 function serverListResponse() {
   return {
     Code: 0,
-    Message: '成功',
+    Message: 'Thành công',
     Data: {
       ServerHistory: [1],
       Server: [clone(SERVER)],

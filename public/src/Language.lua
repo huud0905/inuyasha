@@ -5638,7 +5638,6 @@ local Language = {
 ["级开启,请努力升级吧!"] = "cấp sẽ mở,hãy tiếp tục lên cấp!",
 ["组"] = "nhóm",
 ["解锁特效技能:"] = "Mở khóa kỹ năng hiệu ứng đặc biệt:",
-["材料不足！"] = "Nguyên liệu không đủ!",
 ["先手值"] = "Tiên Thủ",
 ["伤害加成"] = "Tăng ST",
 ["伤害减免"] = "Giảm ST",

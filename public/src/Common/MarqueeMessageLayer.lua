@@ -35,7 +35,7 @@ function MarqueeMessageLayer:ctor()
 
     -- 创建显示消息的label
     self.mMessageLabel = ui.newLabel({
-    text = "{06FF00}测试文字",
+    text = "{06FF00}Thông báo hệ thống",
     size = 24,
     color = ColorList.ccGold,
     --needShadow = true,

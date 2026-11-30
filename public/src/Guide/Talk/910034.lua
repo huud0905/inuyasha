@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "枫姥姥",   -- 本剧情主将唯一标识
+                tag    = "Bà Kaede",   -- 本剧情主将唯一标识
                 heroID = 12011012, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,8 +62,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉……你们果然回来了……鬼女里陶盗走了桔梗姐姐的灵骨……",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuysha……Mọi người đã trở về……Urasue đã cướp đi linh cốt của Kikyo……",
             emotion = "9",
             sound     = "329.mp3",
         },
@@ -77,8 +77,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什么？！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cái gì?!",
             emotion = "5",
             sound     = "330.mp3",
         },
@@ -86,7 +86,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
             },
         },
     },
@@ -94,7 +94,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "冥加",
+                tag    = "Myoga",
                 heroID = 12011010,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -103,8 +103,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "五十年前亲手封印了犬夜叉少爷，后来受伤而死的巫女桔梗？",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "50 năm trước tự tay phong ấn Inuyasha, là Kikyo bị trọng thương mà mất?",
             emotion = "2",
             sound     = "331.mp3",
         },
@@ -112,8 +112,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "里陶要她的灵骨做什么？",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Urasue cần Linh Cốt của cô ấy làm gì?",
             emotion = "2",
             sound     = "332.mp3",
         },
@@ -121,7 +121,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "冥加",
+                tag    = "Myoga",
             },
         },
     },
@@ -129,7 +129,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
                 heroID = 12011012,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -138,8 +138,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那妖婆一定有不可告人的秘密，我们必须把灵骨夺回来！",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Yêu bà đó có bí mật đen tối, chúng ta phải giành lại Linh Cốt!",
             sound     = "333.mp3",
         },
     },

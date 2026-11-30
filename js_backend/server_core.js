@@ -58,6 +58,11 @@ function runExec(conn, sql, params = []) {
 
 export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thành công") {
   const av = avatar ? { ...avatar } : {};
+  let guildAvatar = null;
+  if (av.__GuildAvatar && typeof av.__GuildAvatar === "object") {
+    guildAvatar = av.__GuildAvatar;
+    delete av.__GuildAvatar;
+  }
   if (!av.TimedActivityOpenInfo) {
     av.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
   }
@@ -67,7 +72,7 @@ export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thàn
       av.ModulesInfo = cachedMods;
     }
   }
-  return {
+  const resp = {
     Status: status,
     Msg: msg,
     Message: msg,
@@ -75,6 +80,45 @@ export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thàn
     Avatar: av,
     Value: value,
   };
+  if (guildAvatar) {
+    resp.GuildAvatar = guildAvatar;
+  }
+  return resp;
+}
+
+function overlayPersistedPlayerExtras(conn, player_id, pinfo) {
+  if (!conn || !player_id || !pinfo || typeof pinfo !== "object") return pinfo;
+  try {
+    const gRow = queryOne(
+      conn,
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'guild_state'",
+      [player_id]
+    );
+    if (gRow?.data_json) {
+      const gst = JSON.parse(gRow.data_json);
+      if (gst && gst.Contribution !== undefined) {
+        pinfo.Contribution = safeInt(gst.Contribution, pinfo.Contribution || 0);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const cRow = queryOne(
+      conn,
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'player_charge_events'",
+      [player_id]
+    );
+    if (cRow?.data_json) {
+      const cst = JSON.parse(cRow.data_json);
+      if (cst && cst.VipEXP !== undefined) {
+        pinfo.VipEXP = safeInt(cst.VipEXP, pinfo.VipEXP || 0);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return pinfo;
 }
 
 export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
@@ -609,6 +653,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
     } else if (key === "player.getinitdata") {
       const init_data = getPlayerFullInit(conn, player_id);
+      if (init_data && init_data.PlayerInfo) {
+        overlayPersistedPlayerExtras(conn, player_id, init_data.PlayerInfo);
+      }
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse(init_data, init_data.RedDotInfo ? { RedDotInfo: init_data.RedDotInfo } : null);
     } else if (key === "player.alterplayerstepcount") {
@@ -2135,7 +2182,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       rpcResponseObj = formatRpcResponse(val, avatar);
     } else if (key === "player.getinfo") {
-      const pinfo = player_id ? (getPlayerFullInit(conn, player_id).PlayerInfo || {}) : {};
+      const pinfo = player_id ? overlayPersistedPlayerExtras(conn, player_id, getPlayerFullInit(conn, player_id).PlayerInfo || {}) : {};
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse(pinfo);
     } else if (key === "notice.getnoticelist") {
@@ -2162,13 +2209,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
       const domain_handlers = [
+        handle_guild_pvp_team_rpc,
         handle_v600_features_rpc,
         handle_economy_rpc,
         handle_gifts_rpc,
         handle_social_rpc,
         handle_progression_rpc,
         handle_pve_dungeons_rpc,
-        handle_guild_pvp_team_rpc,
         handle_events_activities_rpc,
       ];
 

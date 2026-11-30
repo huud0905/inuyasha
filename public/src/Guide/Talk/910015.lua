@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -42,7 +42,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line1",
-            text = "众人穿过结界，来到了犬夜叉父亲的墓地……",
+            text = "Mọi người đều vượt qua kết giới, đã đến được mộ của cha Inuyasha……",
             size = 35,     -- 字体大小
             y    = 400,    -- 高度(总高1136)
         },
@@ -98,8 +98,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "这具骨骸就是犬夜叉的爸爸啊，好巨大！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Bộ xương lớn này là của cha Inuyasha!",
             emotion = "10",
             sound     = "194.mp3",
         },
@@ -107,8 +107,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸到这里来，就是为了夺得藏于墓中的宝刀——铁碎牙。",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sesshomaru đến đây, là để đoạt 'thanh kiếm' cất giấu trong mộ ... Thiết Toái Nha.",
             emotion = "2",
             sound     = "195.mp3",
         },
@@ -116,8 +116,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = " 这把刀是用老爷的牙齿铸造的，杀生丸得到了它，就相当于继承了老爷的强大妖力。",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kiếm này tạo từ răng của Lão Gia, Sesshomaru có được nó, xem như là kế thừa sức mạnh của Lão Gia.",
             emotion = "8",
             sound     = "196.mp3",
         },
@@ -125,7 +125,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -133,7 +133,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -142,8 +142,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸这家伙……我一定会杀了他！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sesshomaru……Ta nhất định sẽ giết ngươi!",
             emotion = "2",
             sound     = "197.mp3",
         },

@@ -158,76 +158,228 @@ export function _safe_grant(conn, player_id, reward_groups, ctx) {
   }
 }
 
+const EMPTY_ENTITY_ID = "00000000-0000-0000-0000-000000000000";
+
+const AUCTION_CATALOG = [
+  { id: 1, goods: "1605,16050001,1000", goodsRts: 1605, goodsMid: 16050001, goodsNum: 1000, baseIchor: 500, step: 50 },
+  { id: 6, goods: "1603,16030006,10", goodsRts: 1603, goodsMid: 16030006, goodsNum: 10, baseIchor: 300, step: 30 },
+  { id: 12, goods: "1603,16030008,10", goodsRts: 1603, goodsMid: 16030008, goodsNum: 10, baseIchor: 200, step: 20 },
+  { id: 20, goods: "1602,16020023,1", goodsRts: 1602, goodsMid: 16020023, goodsNum: 1, baseIchor: 7000, step: 700 },
+  { id: 21, goods: "1605,16050067,1", goodsRts: 1605, goodsMid: 16050067, goodsNum: 1, baseIchor: 7000, step: 700 },
+  { id: 22, goods: "1602,16020046,1", goodsRts: 1602, goodsMid: 16020046, goodsNum: 1, baseIchor: 5000, step: 500 },
+];
+
+function _make_auction_items(sid, now) {
+  return AUCTION_CATALOG.map((spec) => ({
+    Id: `auction-s${sid}-${String(spec.id).padStart(3, "0")}`,
+    AuctionId: spec.id,
+    AuctionGoodsID: spec.id,
+    GoodsModelId: spec.goodsMid,
+    ResourceTypeSub: spec.goodsRts,
+    Num: spec.goodsNum,
+    CurrPrice: spec.baseIchor,
+    BuyoutPrice: spec.baseIchor * 5,
+    StepPrice: spec.step,
+    BidderId: "",
+    BidderName: "",
+    PlayerId: "",
+    PlayerName: "",
+    BidGoodsNum: 0,
+    BidDiamondNum: 0,
+    AuctionUseResouce: [{ ResourcetypeSub: 1605, ModelId: 16050078, Count: spec.baseIchor }],
+    EndTime: now + 3600,
+  }));
+}
+
+function _deliver_reward_center_mail(conn, targetPlayerId, title, content, resourceList) {
+  if (!conn || !targetPlayerId || mp.isBotPlayerId(targetPlayerId)) return;
+  const rows = mp.loadSharedState(conn, String(targetPlayerId), "reward_center", () => []);
+  const arr = Array.isArray(rows) ? rows : [];
+  arr.unshift({
+    Id: uuid4(),
+    Title: title,
+    Content: content,
+    SendTime: _now(),
+    ResourceList: resourceList,
+  });
+  mp.saveSharedState(conn, String(targetPlayerId), "reward_center", arr.slice(0, 100));
+}
+
+function _normalize_shared_auction(conn, sid, shared) {
+  const now = _now();
+  let dirty = false;
+  if (!shared || typeof shared !== "object") {
+    return { AuctionEndTime: now + 3600, RoundId: 1, items: _make_auction_items(sid, now) };
+  }
+  const hasValidCatalogItems = Array.isArray(shared.items) && shared.items.length > 0 && shared.items.every((it) => integer(it.AuctionGoodsID, 0) > 0);
+  if (!hasValidCatalogItems) {
+    shared.items = _make_auction_items(sid, now);
+    shared.AuctionEndTime = now + 3600;
+    shared.RoundId = integer(shared.RoundId, 0) + 1;
+    dirty = true;
+  }
+  const endTs = integer(shared.AuctionEndTime, 0);
+  if (endTs > 0 && now >= endTs) {
+    // Settle expired round winners to RewardCenter and rotate a new round
+    for (const it of shared.items) {
+      if (it.BidderId && !mp.isBotPlayerId(it.BidderId)) {
+        _deliver_reward_center_mail(
+          conn,
+          it.BidderId,
+          "Thắng Đấu Giá Công Hội",
+          `Chúc mừng bạn đã thắng đấu giá vật phẩm #${it.AuctionGoodsID} với giá ${integer(it.CurrPrice, 0)}!`,
+          [{ ResourceTypeSub: integer(it.ResourceTypeSub, 1605), ModelId: integer(it.GoodsModelId, 16050001), Count: Math.max(1, integer(it.Num, 1)), Num: Math.max(1, integer(it.Num, 1)) }],
+        );
+      }
+    }
+    shared.items = _make_auction_items(sid, now);
+    shared.AuctionEndTime = now + 3600;
+    shared.RoundId = integer(shared.RoundId, 1) + 1;
+    dirty = true;
+  } else if (endTs <= 0) {
+    shared.AuctionEndTime = now + 3600;
+    dirty = true;
+  }
+  for (const it of shared.items) {
+    if (!Array.isArray(it.AuctionUseResouce) || it.AuctionUseResouce.length === 0) {
+      it.AuctionUseResouce = [{ ResourcetypeSub: 1605, ModelId: 16050078, Count: integer(it.CurrPrice, 200) }];
+      dirty = true;
+    }
+    it.PlayerName = String(it.PlayerName ?? it.BidderName ?? "");
+    it.PlayerId = String(it.PlayerId ?? it.BidderId ?? "");
+    it.EndTime = shared.AuctionEndTime;
+  }
+  if (dirty) mp.saveSharedAuction(conn, sid, shared);
+  return shared;
+}
+
 export function _default_auction_state() {
   const now = _now();
   return {
     in_auction: false,
-    items: [
-      {
-        Id: "auction-001",
-        AuctionId: 1,
-        GoodsModelId: 16050016,
-        ResourceTypeSub: 1605,
-        Num: 5,
-        CurrPrice: 100,
-        BuyoutPrice: 500,
-        StepPrice: 20,
-        BidderId: "",
-        BidderName: "",
-        EndTime: now + 3600,
-      },
-      {
-        Id: "auction-002",
-        AuctionId: 2,
-        GoodsModelId: 16050002,
-        ResourceTypeSub: 1605,
-        Num: 2,
-        CurrPrice: 200,
-        BuyoutPrice: 800,
-        StepPrice: 50,
-        BidderId: "",
-        BidderName: "",
-        EndTime: now + 3600,
-      },
-    ],
+    AuctionEndTime: now + 3600,
+    items: _make_auction_items(1, now),
   };
 }
 
 export function _handle_auction(conn, player_id, method, args, ctx) {
   const sid = mp.getPlayerServerId(conn, player_id);
-  const shared = mp.loadSharedAuction(conn, sid);
+  const shared = _normalize_shared_auction(conn, sid, mp.loadSharedAuction(conn, sid));
   const state = load_feature_state(conn, player_id, "guild_auction", () => ({ in_auction: false }));
   if (method === "getauctioninfo") {
     return ok({
+      AuctionEndTime: shared.AuctionEndTime,
       AuctionInfo: shared.items,
       AuctionList: shared.items,
       IsOpen: 1,
-      EndTime: _now() + 3600,
+      EndTime: shared.AuctionEndTime,
     });
   }
   if (method === "getinauction") {
     state.in_auction = true;
     save_feature_state(conn, player_id, "guild_auction", state);
-    return ok({ AuctionInfo: shared.items, AuctionList: shared.items, IsInAuction: 1 });
-  }
-  if (method === "auction") {
-    const target_id = _str_arg(args, 0, shared.items[0]?.Id || "auction-001");
-    const bid_price = _int_arg(args, 1, 0);
-    const player = _get_player_snapshot(conn, player_id);
-    const item = shared.items.find(
-      (it) => pythonString(it.Id) === target_id || pythonString(it.AuctionId) === target_id,
-    ) ?? shared.items[0];
-    const new_price = bid_price > item.CurrPrice ? bid_price : item.CurrPrice + item.StepPrice;
-    const [ok_spend, spent_avatar] = spend_currency(conn, player_id, "diamond", new_price);
-    item.CurrPrice = new_price;
-    item.BidderId = player_id;
-    item.BidderName = player.Name;
-    mp.saveSharedAuction(conn, sid, shared);
     return ok({
-      AuctionItem: item,
+      AuctionEndTime: shared.AuctionEndTime,
       AuctionInfo: shared.items,
       AuctionList: shared.items,
-    }, ok_spend ? { ...spent_avatar } : {});
+      IsInAuction: 1,
+    });
+  }
+  if (method === "auction") {
+    const target_id = _str_arg(args, 0, String(shared.items[0]?.AuctionGoodsID ?? 1));
+    const item = shared.items.find(
+      (it) =>
+        pythonString(it.AuctionGoodsID) === target_id ||
+        pythonString(it.Id) === target_id ||
+        pythonString(it.AuctionId) === target_id,
+    ) ?? shared.items[0];
+    if (!item) return err("Vật phẩm đấu giá không tồn tại");
+
+    const player = _get_player_snapshot(conn, player_id);
+    const curPrice = integer(item.CurrPrice, 0);
+    const stepPrice = Math.max(10, integer(item.StepPrice, 20));
+    let goodsNum = 0;
+    let diamondNum = 0;
+    let newPrice = 0;
+    if (args.length >= 3) {
+      goodsNum = Math.max(0, _int_arg(args, 1, 0));
+      diamondNum = Math.max(0, _int_arg(args, 2, 0));
+      newPrice = goodsNum + diamondNum;
+      if (newPrice <= curPrice) {
+        return err("Giá đấu phải cao hơn giá hiện tại");
+      }
+    } else {
+      const bid_price = _int_arg(args, 1, 0);
+      newPrice = bid_price > curPrice ? bid_price : curPrice + stepPrice;
+      diamondNum = newPrice;
+    }
+
+    const avatarOut = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      if (goodsNum > 0) {
+        const gRow = conn.execute(
+          "SELECT num FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
+          [player_id, 16050078],
+        ).fetchone();
+        const ownGoods = integer(gRow?.num ?? gRow?.[0], 0);
+        if (ownGoods < goodsNum) return err("Không đủ Linh Dịch đấu giá");
+      }
+      if (diamondNum > 0) {
+        const [okSpend, spentAv] = spend_currency(conn, player_id, "diamond", diamondNum);
+        if (!okSpend) return err("Không đủ Kim Cương để đấu giá");
+        Object.assign(avatarOut, spentAv);
+      }
+      if (goodsNum > 0 && typeof ctx?.upsert_player_goods === "function") {
+        const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050078, -goodsNum);
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+      }
+    } else if (diamondNum > 0) {
+      const [, spentAv] = spend_currency(conn, player_id, "diamond", diamondNum);
+      Object.assign(avatarOut, spentAv);
+    }
+
+    // Refund previous real bidder via RewardCenter when outbid
+    if (item.BidderId && String(item.BidderId) !== String(player_id) && !mp.isBotPlayerId(item.BidderId)) {
+      const refundList = [];
+      if (integer(item.BidGoodsNum, 0) > 0) {
+        refundList.push({ ResourceTypeSub: 1605, ModelId: 16050078, Count: integer(item.BidGoodsNum, 0), Num: integer(item.BidGoodsNum, 0) });
+      }
+      if (integer(item.BidDiamondNum, 0) > 0) {
+        refundList.push({ ResourceTypeSub: 1111, ModelId: 0, Count: integer(item.BidDiamondNum, 0), Num: integer(item.BidDiamondNum, 0) });
+      }
+      if (refundList.length > 0) {
+        _deliver_reward_center_mail(
+          conn,
+          item.BidderId,
+          "Hoàn Trả Đấu Giá Công Hội",
+          `Bạn đã bị ${player.Name} vượt giá vật phẩm #${item.AuctionGoodsID}. Toàn bộ chi phí đấu giá đã được hoàn trả!`,
+          refundList,
+        );
+      }
+    }
+
+    const useRes = [];
+    if (goodsNum > 0) useRes.push({ ResourcetypeSub: 1605, ModelId: 16050078, Count: goodsNum });
+    if (diamondNum > 0) useRes.push({ ResourcetypeSub: 1111, ModelId: 0, Count: diamondNum });
+    if (useRes.length === 0) useRes.push({ ResourcetypeSub: 1111, ModelId: 0, Count: newPrice });
+
+    item.CurrPrice = newPrice;
+    item.BidderId = String(player_id);
+    item.BidderName = player.Name;
+    item.PlayerId = String(player_id);
+    item.PlayerName = player.Name;
+    item.BidGoodsNum = goodsNum;
+    item.BidDiamondNum = diamondNum;
+    item.AuctionUseResouce = useRes;
+    mp.saveSharedAuction(conn, sid, shared);
+
+    // GuildAuctionLayer:reloadData expects Value.AuctionInfo to be the updated single item object
+    return ok({
+      AuctionInfo: item,
+      AuctionItem: item,
+      AuctionList: shared.items,
+      AuctionEndTime: shared.AuctionEndTime,
+    }, avatarOut);
   }
   if (method === "exitauction") {
     state.in_auction = false;
@@ -345,6 +497,238 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   }, avatar);
 }
 
+const GUILD_BUILDING_IDS = [34004000, 34005000, 34006000, 34007000, 34008000];
+
+const GUILD_BUILDING_TOTAL_EXP = {
+  34004000: [0, 7000, 18000, 33000, 71000, 119000, 177000, 247000, 329000, 423000, 529000, 667000, 841200, 1058700, 1324300, 1642800, 2019000, 2461800, 2964900, 3523700, 4126500, 4788000, 5535600, 6375600, 7380100, 8703100, 10101100, 11577100, 13131100, 14766100],
+  34005000: [0, 5000, 13000, 24000, 38000, 56000, 78000, 104000, 134000, 169000, 209000, 254000, 304000, 360000, 422000, 490000, 565000, 646000, 734000, 829000, 932000, 1042000, 1175000, 1333000, 1548000, 1879000, 2228000, 2597000, 2985000, 3394000],
+  34006000: [0, 3000, 7000, 13000, 20000, 29000, 40000, 53000, 68000, 86000, 106000, 129000, 154000, 182000, 213000, 247000, 284000, 325000, 369000, 417000, 468000, 523000, 590000, 669000, 777000, 942000, 1117000, 1301000, 1495000, 1699000],
+  34007000: [0, 3000, 7000, 13000, 20000, 29000, 40000, 53000, 68000, 86000, 106000, 129000, 154000, 182000, 213000, 247000, 284000, 325000, 369000, 417000, 468000, 523000, 590000, 669000, 777000, 942000, 1117000, 1301000, 1495000, 1699000],
+  34008000: [0, 5000, 13000, 24000, 38000, 56000, 78000, 104000, 134000, 169000, 209000, 254000, 304000, 360000, 422000, 490000, 565000, 646000, 734000, 829000, 932000, 1042000, 1175000, 1333000, 1548000, 1879000, 2228000, 2597000, 2985000, 3394000],
+};
+
+// Exact GuildShopModel.lua catalog (22 items)
+const GUILD_SHOP_CATALOG = [
+  [1, 1605, 16050001, 10, 200, 20, 0, 1, 1],
+  [2, 1605, 16050016, 1, 300, 1, 0, 2, 2],
+  [3, 1501, 15010005, 1, 600, 20, 0, 4, 5],
+  [4, 1501, 15010013, 1, 600, 20, 0, 4, 6],
+  [5, 1501, 15010021, 1, 600, 20, 0, 4, 7],
+  [6, 1501, 15010036, 1, 600, 20, 0, 5, 8],
+  [7, 1501, 15010020, 1, 600, 20, 0, 5, 9],
+  [8, 1501, 15010015, 1, 600, 20, 0, 5, 10],
+  [9, 1302, 13020507, 1, 6000, 0, 1, 6, 11],
+  [10, 1602, 16020011, 1, 6000, 1, 0, 7, 12],
+  [11, 1602, 16020012, 1, 6000, 1, 0, 7, 13],
+  [12, 1605, 16050066, 1, 10000, 0, 3, 9, 14],
+  [13, 1501, 15010001, 1, 3000, 10, 0, 10, 15],
+  [14, 1501, 15010010, 1, 3000, 10, 0, 10, 16],
+  [15, 1501, 15010017, 1, 3000, 10, 0, 10, 17],
+  [16, 1605, 16050020, 1, 10000, 0, 3, 12, 18],
+  [17, 1606, 16060003, 1, 30000, 0, 1, 16, 19],
+  [18, 1606, 16060004, 1, 30000, 0, 1, 18, 20],
+  [19, 1301, 13010608, 1, 50000, 0, 1, 20, 21],
+  [20, 1605, 16050067, 1, 50000, 0, 3, 22, 22],
+  [21, 1605, 16050068, 1, 100000, 0, 1, 28, 23],
+  [22, 1301, 13010705, 1, 200000, 0, 1, 30, 24],
+];
+
+const GUILD_ANGEL_STEP_EXP = [
+  0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000,
+  5000, 6200, 7600, 9200, 11000, 13000, 15500, 18500, 22000, 26000,
+];
+
+export function _post_to_post_id(post) {
+  const n = integer(post, 4);
+  if (n >= 34001001 && n <= 34001004) return n;
+  if (n === 1) return 34001001;
+  if (n === 2) return 34001002;
+  if (n === 3) return 34001003;
+  return 34001004;
+}
+
+export function _post_id_to_rank(postId) {
+  const pid = _post_to_post_id(postId);
+  return pid - 34001000; // 1=Leader, 2=Vice, 3=Elite, 4=Member
+}
+
+export function _ensure_guild_structure(guild) {
+  if (!guild || typeof guild !== "object") return guild;
+  const baseLv = Math.max(1, integer(guild.Lv, 1));
+  if (!guild.Buildings || typeof guild.Buildings !== "object") {
+    guild.Buildings = {
+      34004000: baseLv,
+      34005000: Math.min(baseLv, Math.max(1, baseLv)),
+      34006000: 1,
+      34007000: Math.max(1, baseLv),
+      34008000: 1,
+    };
+  }
+  for (const bid of GUILD_BUILDING_IDS) {
+    if (!guild.Buildings[bid] && !guild.Buildings[String(bid)]) {
+      guild.Buildings[bid] = bid === 34004000 ? baseLv : 1;
+    } else {
+      guild.Buildings[bid] = Math.max(1, integer(guild.Buildings[bid] ?? guild.Buildings[String(bid)], 1));
+    }
+  }
+  guild.Lv = Math.max(1, integer(guild.Buildings[34004000], baseLv));
+  guild.MaxMemberCount = Math.max(20, 19 + guild.Lv);
+  const fundVal = integer(guild.GuildFund ?? guild.Fund ?? guild.GuildFundTotal, 1000);
+  guild.Fund = fundVal;
+  guild.GuildFund = fundVal;
+  guild.GuildFundTotal = Math.max(fundVal, integer(guild.GuildFundTotal, fundVal));
+  guild.GuildFundWeek = integer(guild.GuildFundWeek, Math.min(fundVal, 1000));
+  if (!Array.isArray(guild.Members)) guild.Members = [];
+  if (!Array.isArray(guild.ApplyList)) guild.ApplyList = [];
+  if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
+  if (!Array.isArray(guild.Shares)) guild.Shares = [];
+  if (!guild.Angel || typeof guild.Angel !== "object") {
+    guild.Angel = { Lv: Math.max(1, integer(guild.Buildings[34007000], 1)), Step: 0, StepExp: 0, Exp: 0 };
+  }
+  guild.Angel.Lv = Math.max(1, integer(guild.Buildings[34007000], guild.Angel.Lv || 1));
+  guild.Angel.Step = Math.max(0, integer(guild.Angel.Step, 0));
+  guild.Angel.StepExp = Math.max(0, integer(guild.Angel.StepExp ?? guild.Angel.Exp, 0));
+  guild.Angel.Exp = guild.Angel.StepExp;
+  for (const m of guild.Members) {
+    if (!m || typeof m !== "object") continue;
+    const isLeader = String(m.PlayerId || m.Id) === String(guild.LeaderId);
+    const pid = _post_to_post_id(isLeader ? 1 : (m.PostId ?? m.Post ?? 4));
+    m.PostId = pid;
+    m.Post = _post_id_to_rank(pid);
+    m.Id = String(m.PlayerId || m.Id || "");
+    m.PlayerId = m.Id;
+    m.FundTotal = integer(m.FundTotal ?? m.Contribution, 0);
+    m.Contribution = m.FundTotal;
+  }
+  return guild;
+}
+
+export function _build_guild_build_info(guild) {
+  _ensure_guild_structure(guild);
+  return GUILD_BUILDING_IDS.map((bid) => ({
+    BuildingId: bid,
+    Lv: Math.max(1, integer(guild.Buildings[bid], 1)),
+  }));
+}
+
+export function _get_player_contribution(conn, player_id) {
+  const st = load_feature_state(conn, player_id, "guild_state", _default_guild_state);
+  const raw = integer(st.Contribution, 0);
+  return temp_unlimited_config.is_unlimited() ? Math.max(raw, temp_unlimited_config.UNLIMITED_CURRENCY) : raw;
+}
+
+export function _adjust_player_contribution(conn, player_id, delta, guild = null) {
+  const st = load_feature_state(conn, player_id, "guild_state", _default_guild_state);
+  const cur = integer(st.Contribution, 0);
+  if (delta < 0 && !temp_unlimited_config.is_unlimited() && cur < Math.abs(delta)) {
+    return [false, cur];
+  }
+  const next = temp_unlimited_config.is_unlimited() && delta < 0
+    ? Math.max(cur, temp_unlimited_config.UNLIMITED_CURRENCY)
+    : Math.max(0, cur + delta);
+  st.Contribution = next;
+  save_feature_state(conn, player_id, "guild_state", st);
+  if (guild && Array.isArray(guild.Members)) {
+    const m = guild.Members.find((x) => String(x.PlayerId || x.Id) === String(player_id));
+    if (m && delta > 0) {
+      m.Contribution = integer(m.Contribution, 0) + delta;
+      m.FundTotal = m.Contribution;
+    }
+  }
+  return [true, next];
+}
+
+function _build_guild_members_view(conn, guild, viewer_id) {
+  _ensure_guild_structure(guild);
+  const now = _now();
+  const inbox = mp.loadFriendInbox(conn, viewer_id);
+  const friendSet = new Set((inbox.friendIds || []).map(String));
+  return guild.Members.map((m) => {
+    const pid = String(m.PlayerId || m.Id || "");
+    const live = mp.toSocialPlayerCard(conn, pid);
+    const lastLogin = live ? integer(live.LastLoginTime, now) : integer(m.JoinTime, now);
+    const isOnline = live ? Boolean(live.IsOnline) : String(pid) === String(viewer_id);
+    const outTime = isOnline ? 0 : Math.max(0, now - lastLogin);
+    const postId = _post_to_post_id(String(pid) === String(guild.LeaderId) ? 1 : (m.PostId ?? m.Post ?? 4));
+    return {
+      Id: pid,
+      PlayerId: pid,
+      Name: live ? live.Name : String(m.Name || "Thành viên"),
+      Lv: live ? live.Lv : integer(m.Lv, 1),
+      Vip: live ? integer(live.Vip, 0) : integer(m.Vip, 0),
+      FAP: live ? live.FAP : integer(m.FAP, 1000),
+      HeadImageId: live ? live.HeadImageId : integer(m.HeadImageId, 12010004),
+      FashionModelId: live ? live.FashionModelId : integer(m.FashionModelId, 0),
+      PostId: postId,
+      Post: _post_id_to_rank(postId),
+      FundTotal: integer(m.FundTotal ?? m.Contribution, 0),
+      Contribution: integer(m.FundTotal ?? m.Contribution, 0),
+      IsActive: isOnline,
+      OutTime: outTime,
+      IsFriend: friendSet.has(pid) ? 1 : 0,
+      IsCanCombat: true,
+    };
+  }).sort((a, b) => a.PostId - b.PostId || b.FAP - a.FAP);
+}
+
+function _build_guild_shop_map(conn, player_id) {
+  const today = Math.floor(_now() / 86400);
+  const shopState = load_feature_state(conn, player_id, "guild_shop", () => ({
+    day: today,
+    daily: {},
+    total: {},
+  }));
+  if (integer(shopState.day, -1) !== today) {
+    shopState.day = today;
+    shopState.daily = {};
+    save_feature_state(conn, player_id, "guild_shop", shopState);
+  }
+  const map = {};
+  for (const [id, typeId, modelId, num, needCoin, perMax, totalMax, needLv, order] of GUILD_SHOP_CATALOG) {
+    const k = String(id);
+    const buyNum = totalMax > 0
+      ? integer(shopState.total?.[k], 0)
+      : integer(shopState.daily?.[k], 0);
+    map[k] = {
+      Id: id,
+      TypeId: typeId,
+      ModelId: modelId,
+      Num: num,
+      NeedCoin: needCoin,
+      PerMaxNum: perMax,
+      TotalMaxNum: totalMax,
+      BuyNum: buyNum,
+      NeedBuildingLv: needLv,
+      Order: order,
+    };
+  }
+  return { shopState, map };
+}
+
+function _clear_player_guild_membership(conn, targetId) {
+  try {
+    const st = load_feature_state(conn, targetId, "guild_state", _default_guild_state);
+    st.joined = false;
+    st.guild = null;
+    st.ShareId = "";
+    st.ShareTime = 0;
+    save_feature_state(conn, targetId, "guild_state", st);
+  } catch {
+    // ignore
+  }
+  try {
+    const socialSt = load_feature_state(conn, targetId, "guild", () => ({
+      JoinedGuildId: null,
+      AppliedIds: [],
+      ClaimedRewards: [],
+    }));
+    socialSt.JoinedGuildId = null;
+    save_feature_state(conn, targetId, "guild", socialSt);
+  } catch {
+    // ignore
+  }
+}
+
 function guildShareFixture(player) {
   return {
     PlayerId: player.PlayerId,
@@ -364,6 +748,9 @@ export function _default_guild_state() {
   return {
     guild,
     joined: true,
+    Contribution: 0,
+    ShareId: "",
+    ShareTime: 0,
     applied_ids: [],
     apply_list: rank_fixtures().slice(3, 5).map((player) => ({
       Id: player.PlayerId,
@@ -391,14 +778,18 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   const reg = mp.loadGuildRegistry(conn, sid);
   const state = load_feature_state(conn, player_id, "guild_state", _default_guild_state);
   const player = _get_player_snapshot(conn, player_id);
-  let gid = reg.memberToGuild[String(player_id)];
-  let guild = (gid && reg.guilds[gid]) || Object.values(reg.guilds)[0] || state.guild;
+  const pidStr = String(player_id);
+  let gid = reg.memberToGuild[pidStr];
+  let guild = (gid && reg.guilds[gid]) || null;
 
   if (method === "createguild") {
     const name = _str_arg(args, 0, MOCK_GUILD.Name).trim() || MOCK_GUILD.Name;
     const declaration = _str_arg(args, 1, MOCK_GUILD.Declaration);
+    if (gid && reg.guilds[gid]) {
+      return err("Bạn đã gia nhập một Công Hội rồi");
+    }
     const newId = uuid4();
-    const newGuild = {
+    const newGuild = _ensure_guild_structure({
       Id: newId,
       GuildId: newId,
       ServerId: sid,
@@ -406,9 +797,10 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       Lv: 1,
       Exp: 0,
       Fund: 1000,
+      GuildFund: 1000,
       GuildFundTotal: 1000,
       GuildFundWeek: 1000,
-      LeaderId: String(player_id),
+      LeaderId: pidStr,
       LeaderName: player.Name,
       Declaration: declaration,
       Notice: "Đoàn kết là sức mạnh!",
@@ -417,15 +809,18 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       FAPLimit: 0,
       FapLimit: 0,
       MemberCount: 1,
-      MaxMemberCount: 30,
+      MaxMemberCount: 20,
       Members: [{
-        PlayerId: String(player_id),
+        Id: pidStr,
+        PlayerId: pidStr,
         Name: player.Name,
         Lv: player.Lv,
         FAP: player.FAP,
         HeadImageId: player.HeadImageId,
         Post: 1,
+        PostId: 34001001,
         Contribution: 0,
+        FundTotal: 0,
         JoinTime: _now(),
       }],
       ApplyList: [],
@@ -435,6 +830,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         FundAdd: 100,
         CreateTime: _now(),
       }],
+      Shares: [],
       Boss: {
         BossModelId: 12015019,
         BossLv: 1,
@@ -445,14 +841,481 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         InspireNum: 0,
         DamageByPlayer: {},
       },
-    };
+    });
     reg.guilds[newId] = newGuild;
-    reg.memberToGuild[String(player_id)] = newId;
+    reg.memberToGuild[pidStr] = newId;
     mp.saveGuildRegistry(conn, sid, reg);
     state.guild = newGuild;
     state.joined = true;
     save_feature_state(conn, player_id, "guild_state", state);
-    return ok({ GuildInfo: newGuild, PlayerGuildInfo: { GuildId: newId, Post: 1 } }, { GuildId: newId, GuildName: name });
+    return ok(
+      {
+        GuildInfo: newGuild,
+        GuildBuildInfo: _build_guild_build_info(newGuild),
+        PlayerGuildInfo: { GuildId: newId, Post: 1, PostId: 34001001, FundTotal: 0, IfCanShare: 1 },
+      },
+      { GuildId: newId, GuildName: name, IsEnterGuild: 1 },
+    );
+  }
+
+  if (method === "guildcancelapply") {
+    const guild_id = _str_arg(args, 0, guild?.Id || "");
+    const targetG = reg.guilds[guild_id];
+    if (targetG && Array.isArray(targetG.ApplyList)) {
+      targetG.ApplyList = targetG.ApplyList.filter((a) => String(a.PlayerId) !== pidStr);
+      mp.saveGuildRegistry(conn, sid, reg);
+    }
+    state.applied_ids = (state.applied_ids || []).filter((id) => id !== guild_id);
+    save_feature_state(conn, player_id, "guild_state", state);
+    return ok({ GuildId: guild_id, AppliedIds: state.applied_ids });
+  }
+
+  // Fallback to default guild if player hasn't formally joined yet for read-only calls,
+  // but require real guild membership for mutating management RPCs
+  if (!guild) {
+    if (["exitguild", "dismissguild", "kickoutguild", "postassignment", "postchange", "postalter", "guildimpeach"].includes(method)) {
+      return err("Bạn chưa gia nhập Công Hội");
+    }
+    guild = Object.values(reg.guilds)[0] || state.guild;
+    if (guild) gid = String(guild.Id || guild.GuildId || "");
+  }
+  if (!guild) return err("Công Hội không tồn tại");
+  _ensure_guild_structure(guild);
+
+  const callerMember = guild.Members.find((m) => String(m.PlayerId || m.Id) === pidStr) || null;
+  const callerPostId = callerMember ? _post_to_post_id(callerMember.PostId ?? callerMember.Post) : (String(guild.LeaderId) === pidStr ? 34001001 : 34001004);
+  const callerRank = _post_id_to_rank(callerPostId);
+
+  if (method === "getguildmembers") {
+    return ok({ GuildMembersInfo: _build_guild_members_view(conn, guild, player_id) });
+  }
+
+  if (method === "updatename") {
+    const newName = _str_arg(args, 0, "").trim().slice(0, 40);
+    if (!newName) return err("Tên Công Hội không hợp lệ");
+    if (callerRank > 1 && (!temp_unlimited_config.is_unlimited() || callerMember !== null)) {
+      return err("Chỉ Hội Trưởng mới có quyền đổi tên Công Hội");
+    }
+    const avatarOut = { GuildName: newName };
+    if (!temp_unlimited_config.is_unlimited()) {
+      const gRow = conn.execute(
+        "SELECT num FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
+        [player_id, 16050112],
+      ).fetchone();
+      const ownCard = integer(gRow?.num ?? gRow?.[0], 0);
+      if (ownCard >= 1 && typeof ctx?.upsert_player_goods === "function") {
+        const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050112, -1);
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+      } else {
+        const [okSp, spAv] = spend_currency(conn, player_id, "diamond", 500);
+        if (!okSp) return err("Cần Thẻ Đổi Tên Bang hoặc 500 Kim Cương");
+        Object.assign(avatarOut, spAv);
+      }
+    }
+    guild.Name = newName;
+    mp.saveGuildRegistry(conn, sid, reg);
+    avatarOut.__GuildAvatar = { GuildName: newName };
+    return ok({ Name: newName, GuildInfo: guild }, avatarOut);
+  }
+
+  if (method === "exitguild") {
+    if (String(guild.LeaderId) === pidStr && guild.Members.length > 1) {
+      return err("Hội Trưởng cần chuyển nhượng chức vụ trước khi rời Công Hội");
+    }
+    guild.Members = guild.Members.filter((m) => String(m.PlayerId || m.Id) !== pidStr);
+    guild.Shares = guild.Shares.filter((s) => String(s.PlayerId) !== pidStr);
+    delete reg.memberToGuild[pidStr];
+    if (guild.Members.length === 0 && String(guild.LeaderId) === pidStr) {
+      delete reg.guilds[gid];
+    } else {
+      guild.MemberCount = Math.max(0, guild.Members.length);
+    }
+    mp.saveGuildRegistry(conn, sid, reg);
+    _clear_player_guild_membership(conn, pidStr);
+    return ok(
+      { GuildId: EMPTY_ENTITY_ID, IsExit: 1 },
+      { GuildId: EMPTY_ENTITY_ID, GuildName: "", IsEnterGuild: 2 },
+    );
+  }
+
+  if (method === "dismissguild") {
+    if (callerRank !== 1 && String(guild.LeaderId) !== pidStr) {
+      return err("Chỉ Hội Trưởng mới có quyền giải tán Công Hội");
+    }
+    if (guild.Lv > 5 && guild.Members.length > 1) {
+      return err("Công Hội vượt quá cấp 5 không thể giải tán trực tiếp");
+    }
+    const affected = new Set([pidStr]);
+    for (const m of guild.Members) {
+      if (m?.PlayerId) affected.add(String(m.PlayerId));
+    }
+    for (const [mpid, mgid] of Object.entries(reg.memberToGuild || {})) {
+      if (String(mgid) === String(gid)) {
+        affected.add(mpid);
+        delete reg.memberToGuild[mpid];
+      }
+    }
+    delete reg.guilds[gid];
+    mp.saveGuildRegistry(conn, sid, reg);
+    for (const apid of affected) {
+      _clear_player_guild_membership(conn, apid);
+    }
+    return ok(
+      { GuildId: EMPTY_ENTITY_ID, Dismissed: 1, RemovedMembers: affected.size },
+      { GuildId: EMPTY_ENTITY_ID, GuildName: "", IsEnterGuild: 4 },
+    );
+  }
+
+  if (method === "kickoutguild") {
+    const targetId = _str_arg(args, 0, "").trim();
+    if (!targetId) return err("Thiếu mã thành viên cần trục xuất");
+    if (targetId === pidStr) return err("Không thể tự trục xuất bản thân");
+    const target = guild.Members.find((m) => String(m.PlayerId || m.Id) === targetId);
+    if (!target) return err("Không tìm thấy thành viên trong Công Hội");
+    const targetRank = _post_id_to_rank(target.PostId ?? target.Post);
+    if (callerRank > 2 || callerRank >= targetRank) {
+      return err("Không đủ quyền trục xuất thành viên này");
+    }
+    guild.Members = guild.Members.filter((m) => String(m.PlayerId || m.Id) !== targetId);
+    guild.Shares = guild.Shares.filter((s) => String(s.PlayerId) !== targetId);
+    guild.MemberCount = Math.max(1, guild.Members.length);
+    delete reg.memberToGuild[targetId];
+    mp.saveGuildRegistry(conn, sid, reg);
+    _clear_player_guild_membership(conn, targetId);
+    return ok(
+      { KickPlayerId: targetId, GuildInfo: guild, GuildMembersInfo: _build_guild_members_view(conn, guild, player_id) },
+      { __GuildAvatar: { MemberCount: guild.MemberCount } },
+    );
+  }
+
+  if (method === "postassignment") {
+    const targetId = _str_arg(args, 0, "").trim();
+    if (callerRank !== 1 && String(guild.LeaderId) !== pidStr) {
+      return err("Chỉ Hội Trưởng mới có quyền chuyển nhượng chức vụ");
+    }
+    const target = guild.Members.find((m) => String(m.PlayerId || m.Id) === targetId);
+    if (!target) return err("Không tìm thấy thành viên nhận chức");
+    if (callerMember) {
+      callerMember.Post = 4;
+      callerMember.PostId = 34001004;
+    }
+    target.Post = 1;
+    target.PostId = 34001001;
+    const liveTarget = mp.toSocialPlayerCard(conn, targetId);
+    guild.LeaderId = targetId;
+    guild.LeaderName = liveTarget ? liveTarget.Name : String(target.Name || "Hội Trưởng");
+    mp.saveGuildRegistry(conn, sid, reg);
+    return ok(
+      { NewLeaderId: targetId, GuildInfo: guild, GuildMembersInfo: _build_guild_members_view(conn, guild, player_id) },
+      { __GuildAvatar: { PostId: 34001004 } },
+    );
+  }
+
+  if (method === "postchange") {
+    const targetId = _str_arg(args, 0, "").trim();
+    const rawPost = _int_arg(args, 1, 34001004);
+    const nextPostId = _post_to_post_id(rawPost);
+    const nextRank = _post_id_to_rank(nextPostId);
+    if (callerRank > 2 || nextRank <= callerRank) {
+      return err("Không đủ quyền bổ nhiệm chức vụ này");
+    }
+    const target = guild.Members.find((m) => String(m.PlayerId || m.Id) === targetId);
+    if (!target) return err("Không tìm thấy thành viên");
+    target.PostId = nextPostId;
+    target.Post = nextRank;
+    mp.saveGuildRegistry(conn, sid, reg);
+    return ok({
+      PlayerId: targetId,
+      PostId: nextPostId,
+      GuildInfo: guild,
+      GuildMembersInfo: _build_guild_members_view(conn, guild, player_id),
+    });
+  }
+
+  if (method === "postalter") {
+    const rawPost = _int_arg(args, 0, 34001002);
+    const incumbentId = _str_arg(args, 1, "").trim();
+    const replacementId = _str_arg(args, 2, "").trim();
+    const nextPostId = _post_to_post_id(rawPost);
+    const nextRank = _post_id_to_rank(nextPostId);
+    if (callerRank > 2 || nextRank <= callerRank) {
+      return err("Không đủ quyền thay đổi chức vụ này");
+    }
+    const oldMem = guild.Members.find((m) => String(m.PlayerId || m.Id) === incumbentId);
+    const newMem = guild.Members.find((m) => String(m.PlayerId || m.Id) === replacementId);
+    if (!newMem) return err("Không tìm thấy thành viên thay thế");
+    if (oldMem) {
+      oldMem.PostId = 34001004;
+      oldMem.Post = 4;
+    }
+    newMem.PostId = nextPostId;
+    newMem.Post = nextRank;
+    mp.saveGuildRegistry(conn, sid, reg);
+    return ok({
+      PostId: nextPostId,
+      OldPlayerId: incumbentId,
+      NewPlayerId: replacementId,
+      GuildInfo: guild,
+      GuildMembersInfo: _build_guild_members_view(conn, guild, player_id),
+    });
+  }
+
+  if (method === "guildimpeach") {
+    if (String(guild.LeaderId) === pidStr) {
+      return err("Bạn đang là Hội Trưởng");
+    }
+    if (!callerMember) return err("Bạn không phải thành viên Công Hội này");
+    const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", 100);
+    if (!okSpend) return err("Không đủ 100 Kim Cương để luận tội Hội Trưởng");
+    const oldLeader = guild.Members.find((m) => String(m.PlayerId || m.Id) === String(guild.LeaderId));
+    if (oldLeader) {
+      oldLeader.PostId = 34001004;
+      oldLeader.Post = 4;
+    }
+    callerMember.PostId = 34001001;
+    callerMember.Post = 1;
+    guild.LeaderId = pidStr;
+    guild.LeaderName = player.Name;
+    mp.saveGuildRegistry(conn, sid, reg);
+    return ok(
+      { NewLeaderId: pidStr, GuildInfo: guild, GuildMembersInfo: _build_guild_members_view(conn, guild, player_id) },
+      { ...spendAv, __GuildAvatar: { PostId: 34001001 } },
+    );
+  }
+
+  if (method === "guildbuildinglvup") {
+    const buildId = _int_arg(args, 0, 34004000);
+    if (!GUILD_BUILDING_IDS.includes(buildId)) {
+      return err("Công trình Công Hội không hợp lệ");
+    }
+    if (callerRank > 2) {
+      return err("Chỉ Hội Trưởng hoặc Phó Hội Trưởng mới có quyền nâng cấp công trình");
+    }
+    const curLv = Math.max(1, integer(guild.Buildings[buildId], 1));
+    const expArr = GUILD_BUILDING_TOTAL_EXP[buildId] || [];
+    const maxLv = Math.max(1, expArr.length);
+    if (curLv >= maxLv) {
+      return err("Công trình đã đạt cấp tối đa");
+    }
+    const hallLv = Math.max(1, integer(guild.Buildings[34004000], guild.Lv || 1));
+    if (buildId !== 34004000 && hallLv <= curLv) {
+      return err(`Cần Sảnh Công Hội đạt cấp ${curLv + 1} trước`);
+    }
+    const curTotal = integer(expArr[curLv - 1], 0);
+    const nextTotal = integer(expArr[curLv], curTotal + curLv * 3000);
+    const cost = Math.max(0, nextTotal - curTotal);
+    const curFund = integer(guild.GuildFund ?? guild.Fund, 0);
+    if (!temp_unlimited_config.is_unlimited() && curFund < cost) {
+      return err(`Quỹ Công Hội không đủ (cần ${cost}, hiện có ${curFund})`);
+    }
+    const nextFund = temp_unlimited_config.is_unlimited() ? Math.max(curFund, 999_999) : Math.max(0, curFund - cost);
+    const nextLv = curLv + 1;
+    guild.Buildings[buildId] = nextLv;
+    guild.Fund = nextFund;
+    guild.GuildFund = nextFund;
+    if (buildId === 34004000) {
+      guild.Lv = nextLv;
+      guild.MaxMemberCount = Math.max(20, 19 + nextLv);
+    }
+    if (buildId === 34007000) {
+      guild.Angel.Lv = Math.max(guild.Angel.Lv, nextLv);
+    }
+    mp.saveGuildRegistry(conn, sid, reg);
+    const buildLvMap = {};
+    for (const bid of GUILD_BUILDING_IDS) buildLvMap[String(bid)] = guild.Buildings[bid];
+    return ok(
+      {
+        BuildingId: buildId,
+        Lv: nextLv,
+        GuildFund: nextFund,
+        GuildInfo: guild,
+        GuildBuildInfo: _build_guild_build_info(guild),
+      },
+      {
+        __GuildAvatar: {
+          Fund: nextFund,
+          FundTotal: guild.GuildFundTotal,
+          BuildLv: buildLvMap,
+        },
+      },
+    );
+  }
+
+  if (method === "getguildshopbuylist") {
+    const { map } = _build_guild_shop_map(conn, player_id);
+    return ok({ GuildShopInfo: map });
+  }
+
+  if (method === "guildshopbuy") {
+    const shopId = _int_arg(args, 0, 1);
+    const count = Math.max(1, Math.min(99, _int_arg(args, 1, 1)));
+    const { shopState, map } = _build_guild_shop_map(conn, player_id);
+    const entry = map[String(shopId)];
+    if (!entry) return err("Vật phẩm cửa hàng Công Hội không tồn tại");
+    const shopLv = Math.max(1, integer(guild.Buildings[34005000], 1));
+    if (shopLv < entry.NeedBuildingLv) {
+      return err(`Cần Cửa Hàng Công Hội cấp ${entry.NeedBuildingLv}`);
+    }
+    if (entry.TotalMaxNum > 0 && entry.BuyNum + count > entry.TotalMaxNum) {
+      return err("Đã đạt giới hạn mua tối đa");
+    }
+    if (entry.PerMaxNum > 0 && entry.BuyNum + count > entry.PerMaxNum) {
+      return err("Hôm nay đã hết lượt mua vật phẩm này");
+    }
+    const totalCost = integer(entry.NeedCoin, 200) * count;
+    const [okContrib, nextContrib] = _adjust_player_contribution(conn, player_id, -totalCost, null);
+    if (!okContrib) {
+      return err(`Không đủ Điểm Cống Hiến (cần ${totalCost}, hiện có ${nextContrib})`);
+    }
+    const k = String(shopId);
+    if (entry.TotalMaxNum > 0) {
+      shopState.total[k] = integer(shopState.total[k], 0) + count;
+    } else {
+      shopState.daily[k] = integer(shopState.daily[k], 0) + count;
+    }
+    save_feature_state(conn, player_id, "guild_shop", shopState);
+    entry.BuyNum += count;
+
+    const grantQty = integer(entry.Num, 1) * count;
+    let rewardGroups;
+    if (entry.TypeId < 1200) {
+      rewardGroups = [{ PlayerAttr: [{ ResourceTypeSub: entry.TypeId, ModelId: entry.ModelId, Num: grantQty }] }];
+    } else if (entry.TypeId >= 1300 && entry.TypeId < 1400) {
+      rewardGroups = [{ Equip: [{ ResourceTypeSub: entry.TypeId, EquipModelId: entry.ModelId, ModelId: entry.ModelId, Num: grantQty }] }];
+    } else if (entry.TypeId >= 1400 && entry.TypeId < 1500) {
+      rewardGroups = [{ Treasure: [{ ResourceTypeSub: entry.TypeId, TreasureModelId: entry.ModelId, ModelId: entry.ModelId, Num: grantQty }] }];
+    } else {
+      rewardGroups = [{ Goods: [{ ResourceTypeSub: entry.TypeId, GoodsModelId: entry.ModelId, ModelId: entry.ModelId, Num: grantQty }] }];
+    }
+    const avatar = _safe_grant(conn, player_id, rewardGroups, ctx);
+    avatar.Contribution = nextContrib;
+    return ok({
+      Id: shopId,
+      BuyNum: entry.BuyNum,
+      GuildShopInfo: map,
+      BaseGetGameResourceList: rewardGroups,
+    }, avatar);
+  }
+
+  if (method === "getguildangelinfo") {
+    return ok({
+      GuildAngelInfo: {
+        Lv: guild.Angel.Lv,
+        Step: guild.Angel.Step,
+        StepExp: guild.Angel.StepExp,
+        Exp: guild.Angel.StepExp,
+      },
+    });
+  }
+
+  if (method === "guildangelstepup") {
+    const goodsModelId = _int_arg(args, 1, 16050028) || 16050028;
+    const useCount = Math.max(1, _int_arg(args, 2, 5));
+    const maxStep = GUILD_ANGEL_STEP_EXP.length - 1;
+    if (guild.Angel.Step >= maxStep) {
+      return err("Thần Thú Công Hội đã đạt bậc tối đa");
+    }
+    if (guild.Angel.Step >= guild.Angel.Lv) {
+      return err("Cần nâng cấp kiến trúc Thần Thú Công Hội trước");
+    }
+    const avatarOut = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      const gRow = conn.execute(
+        "SELECT num FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
+        [player_id, goodsModelId],
+      ).fetchone();
+      const ownCount = integer(gRow?.num ?? gRow?.[0], 0);
+      if (ownCount < useCount) {
+        return err("Không đủ Thần Thú Đan để bồi dưỡng");
+      }
+      if (typeof ctx?.upsert_player_goods === "function") {
+        const gArr = ctx.upsert_player_goods(conn, player_id, "props", goodsModelId, -useCount);
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+      }
+    }
+    const expGain = useCount * 20;
+    guild.Angel.StepExp = integer(guild.Angel.StepExp, 0) + expGain;
+    while (
+      guild.Angel.Step < guild.Angel.Lv &&
+      guild.Angel.Step < maxStep &&
+      guild.Angel.StepExp >= GUILD_ANGEL_STEP_EXP[guild.Angel.Step + 1]
+    ) {
+      guild.Angel.Step += 1;
+    }
+    guild.Angel.Exp = guild.Angel.StepExp;
+    mp.saveGuildRegistry(conn, sid, reg);
+    // Also grant small Contribution bonus for raising Guild Angel
+    const [, nextContrib] = _adjust_player_contribution(conn, player_id, useCount * 10, guild);
+    mp.saveGuildRegistry(conn, sid, reg);
+    avatarOut.Contribution = nextContrib;
+    return ok({
+      GuildAngelInfo: {
+        Lv: guild.Angel.Lv,
+        Step: guild.Angel.Step,
+        StepExp: guild.Angel.StepExp,
+        Exp: guild.Angel.StepExp,
+      },
+    }, avatarOut);
+  }
+
+  if (method === "guildshare") {
+    const slotNum = Math.max(1, _int_arg(args, 0, 1));
+    let heroModelId = player.HeadImageId || 12010004;
+    let heroId = `${pidStr}_h${slotNum}`;
+    let heroLv = player.Lv;
+    let heroStep = 2;
+    let heroFap = Math.max(1000, Math.floor(player.FAP / 3));
+    try {
+      const sRow = conn.execute(
+        "SELECT hero_id, hero_model_id FROM player_slots WHERE player_id = ? AND slot_id = ?",
+        [player_id, slotNum],
+      ).fetchone() || conn.execute(
+        "SELECT hero_id, hero_model_id FROM player_slots WHERE player_id = ? AND COALESCE(hero_model_id, 0) > 0 ORDER BY slot_id ASC LIMIT 1",
+        [player_id],
+      ).fetchone();
+      if (sRow) {
+        if (sRow.hero_id) heroId = String(sRow.hero_id);
+        if (sRow.hero_model_id) heroModelId = integer(sRow.hero_model_id, heroModelId);
+        const hRow = conn.execute(
+          "SELECT lv, step FROM player_heroes WHERE id = ? AND player_id = ?",
+          [heroId, player_id],
+        ).fetchone();
+        if (hRow) {
+          heroLv = Math.max(1, integer(hRow.lv, heroLv));
+          heroStep = Math.max(0, integer(hRow.step, heroStep));
+        }
+      }
+    } catch {
+      // fallback to snapshot
+    }
+    const shareId = uuid4();
+    const now = _now();
+    guild.Shares = guild.Shares.filter((s) => String(s.PlayerId) !== pidStr);
+    const shareEntry = {
+      ShareId: shareId,
+      PlayerId: pidStr,
+      PlayerName: player.Name,
+      HeroId: heroId,
+      HeroModelId: heroModelId,
+      Lv: heroLv,
+      Step: heroStep,
+      FAP: heroFap,
+      FSP: heroFap,
+      Slot: slotNum,
+      ShareTime: now,
+      HireCost: Math.max(1000, Math.floor(heroFap / 2)),
+    };
+    guild.Shares.unshift(shareEntry);
+    mp.saveGuildRegistry(conn, sid, reg);
+    state.ShareId = shareId;
+    state.ShareTime = now;
+    save_feature_state(conn, player_id, "guild_state", state);
+    return ok({
+      ShareId: shareId,
+      ShareTime: now,
+      GuildShareInfo: guild.Shares,
+      PlayerGuildInfo: { IfCanShare: 0 },
+    });
   }
 
   if (method === "alterautoapply") {
@@ -485,10 +1348,13 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "getguildshare") {
+    const realShares = Array.isArray(guild.Shares) && guild.Shares.length > 0 ? guild.Shares : [];
     const realMembers = (Array.isArray(guild.Members) ? guild.Members : [])
+      .filter((m) => !realShares.some((s) => String(s.PlayerId) === String(m.PlayerId)))
       .map((m) => mp.toSocialPlayerCard(conn, m.PlayerId))
       .filter(Boolean)
       .map((p) => ({
+        ShareId: `${p.PlayerId}_share`,
         PlayerId: p.PlayerId,
         PlayerName: p.Name,
         HeroId: `${p.PlayerId}_h1`,
@@ -497,8 +1363,9 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         FAP: p.FAP,
         HireCost: 1000,
       }));
-    const raw_shares = realMembers.length > 0
-      ? realMembers
+    const combined = [...realShares, ...realMembers];
+    const raw_shares = combined.length > 0
+      ? combined
       : rank_fixtures().slice(0, 4).map(guildShareFixture);
     const normalized_shares = raw_shares.map((entry, idx) => ({
       ...entry,
@@ -509,8 +1376,10 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       Step: integer(get(entry, "Step", 2)),
       FSP: integer(get(entry, "FSP", get(entry, "FAP", 3000))),
     }));
+    const myShare = realShares.find((s) => String(s.PlayerId) === pidStr);
     return ok({
-      ShareId: player_id,
+      ShareId: myShare ? myShare.ShareId : (state.ShareId || ""),
+      ShareTime: myShare ? integer(myShare.ShareTime, _now()) : integer(state.ShareTime, 0),
       GuildShareInfo: normalized_shares,
       ShareList: normalized_shares,
       HeroShareList: normalized_shares,
@@ -519,61 +1388,71 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "guildbuild") {
-    const build_type = _int_arg(args, 0, 1);
-    const fund_gain = 100 * Math.max(1, build_type);
-    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", get(guild, "Fund", 0))) + fund_gain;
-    guild.GuildFundWeek = integer(get(guild, "GuildFundWeek", 0)) + fund_gain;
-    guild.Fund = guild.GuildFundTotal;
+    const build_type = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
+    const costSpec = build_type === 1
+      ? { field: "gold", amount: 30000, fundGain: 100, contribGain: 100 }
+      : build_type === 2
+        ? { field: "diamond", amount: 50, fundGain: 500, contribGain: 500 }
+        : { field: "diamond", amount: 200, fundGain: 2000, contribGain: 2000 };
+    const [okSpend, spendAv] = spend_currency(conn, player_id, costSpec.field, costSpec.amount);
+    if (!okSpend) {
+      return err(costSpec.field === "gold" ? "Không đủ Vàng để xây dựng Công Hội" : "Không đủ Kim Cương để xây dựng Công Hội");
+    }
+    guild.GuildFund = integer(guild.GuildFund ?? guild.Fund, 0) + costSpec.fundGain;
+    guild.Fund = guild.GuildFund;
+    guild.GuildFundTotal = integer(guild.GuildFundTotal, 0) + costSpec.fundGain;
+    guild.GuildFundWeek = integer(guild.GuildFundWeek, 0) + costSpec.fundGain;
     state.build_count = integer(get(state, "build_count", 0)) + 1;
     if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
     guild.BuildLog.unshift({
       PlayerName: player.Name,
       BuildType: build_type,
-      FundAdd: fund_gain,
+      FundAdd: costSpec.fundGain,
       CreateTime: _now(),
     });
     guild.BuildLog = guild.BuildLog.slice(0, 30);
     guild.RandNum = integer(get(guild, "RandNum", 0)) + 1;
+    const [, nextContrib] = _adjust_player_contribution(conn, player_id, costSpec.contribGain, guild);
+    state.Contribution = nextContrib;
     mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild_state", state);
 
-    const build_reward = [{ ResourceTypeSub: 1116, Num: 50 * Math.max(1, build_type) }];
-    const avatar = _safe_grant(conn, player_id, [{ PlayerAttr: build_reward }], ctx);
+    const build_reward = [{ ResourceTypeSub: 1116, Num: 50 * build_type }];
+    const grantAv = _safe_grant(conn, player_id, [{ PlayerAttr: build_reward }], ctx);
     return ok({
       GuildInfo: guild,
       RandNum: guild.RandNum,
       BaseGetGameResourceList: build_reward,
       BuildLog: guild.BuildLog,
       BuildCount: state.build_count,
-    }, avatar);
-  }
-
-  if (method === "guildcancelapply") {
-    const guild_id = _str_arg(args, 0, guild.Id);
-    const targetG = reg.guilds[guild_id];
-    if (targetG && Array.isArray(targetG.ApplyList)) {
-      targetG.ApplyList = targetG.ApplyList.filter((a) => String(a.PlayerId) !== String(player_id));
-      mp.saveGuildRegistry(conn, sid, reg);
-    }
-    state.applied_ids = (state.applied_ids || []).filter((id) => id !== guild_id);
-    save_feature_state(conn, player_id, "guild_state", state);
-    return ok({ GuildId: guild_id, AppliedIds: state.applied_ids });
+    }, {
+      ...spendAv,
+      ...grantAv,
+      Contribution: nextContrib,
+      __GuildAvatar: { Fund: guild.GuildFund, FundTotal: guild.GuildFundTotal, GuildBuildCount: state.build_count },
+    });
   }
 
   if (method === "guildcontribute") {
-    const contrib_type = _int_arg(args, 0, 1);
-    const fund_gain = 50 * Math.max(1, contrib_type);
-    guild.GuildFundTotal = integer(get(guild, "GuildFundTotal", get(guild, "Fund", 0))) + fund_gain;
-    guild.GuildFundWeek = integer(get(guild, "GuildFundWeek", 0)) + fund_gain;
-    guild.Fund = guild.GuildFundTotal;
+    const contrib_type = Math.max(1, _int_arg(args, 0, 1));
+    const fund_gain = 100 * contrib_type;
+    const contrib_gain = 100 * contrib_type;
+    guild.GuildFund = integer(guild.GuildFund ?? guild.Fund, 0) + fund_gain;
+    guild.Fund = guild.GuildFund;
+    guild.GuildFundTotal = integer(guild.GuildFundTotal, 0) + fund_gain;
+    guild.GuildFundWeek = integer(guild.GuildFundWeek, 0) + fund_gain;
     state.contribute_count = integer(get(state, "contribute_count", 0)) + 1;
+    const [, nextContrib] = _adjust_player_contribution(conn, player_id, contrib_gain, guild);
+    state.Contribution = nextContrib;
     mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild_state", state);
     const avatar = _safe_grant(
       conn, player_id,
-      [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: 2000 * Math.max(1, contrib_type) }] }],
+      [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: 2000 * contrib_type }] }],
       ctx,
     );
+    avatar.Contribution = nextContrib;
+    avatar.__GuildAvatar = { Fund: guild.GuildFund, FundTotal: guild.GuildFundTotal };
     return ok({ GuildInfo: guild, ContributeCount: state.contribute_count }, avatar);
   }
 
@@ -591,13 +1470,16 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     if (accept === 1 && applicant) {
       if (!guild.Members.some((m) => String(m.PlayerId) === String(applicant.PlayerId))) {
         guild.Members.push({
+          Id: String(applicant.PlayerId),
           PlayerId: String(applicant.PlayerId),
           Name: applicant.Name || "Thành viên",
           Lv: integer(applicant.Lv || 1),
           FAP: integer(applicant.FAP || 1000),
           HeadImageId: integer(applicant.HeadImageId || 12010004),
           Post: 4,
+          PostId: 34001004,
           Contribution: 0,
+          FundTotal: 0,
           JoinTime: _now(),
         });
       }
@@ -612,14 +1494,14 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     const declaration = _str_arg(args, 0, MOCK_GUILD.Declaration);
     guild.Declaration = declaration;
     mp.saveGuildRegistry(conn, sid, reg);
-    return ok({ Declaration: declaration, GuildInfo: guild });
+    return ok({ Declaration: declaration, GuildInfo: guild }, { __GuildAvatar: { Declaration: declaration } });
   }
 
   if (method === "updatenotice") {
     const notice = _str_arg(args, 0, "");
     guild.Notice = notice;
     mp.saveGuildRegistry(conn, sid, reg);
-    return ok({ Notice: notice, GuildInfo: guild });
+    return ok({ Notice: notice, GuildInfo: guild }, { __GuildAvatar: { Notice: notice } });
   }
 
   return null;

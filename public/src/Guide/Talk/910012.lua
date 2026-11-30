@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -103,8 +103,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶，阿篱和犬夜叉那家伙，居然一早就去寻找四魂碎片了，连招呼都没打一个……",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kagome và Inuyasha, sáng sớm đã đi tìm Ngọc Tứ Hồn, bỏ ta lại 1 mình……",
             sound     = "173.mp3",
             sound1    = "1731.mp3",
         },
@@ -112,8 +112,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "嗯？肩上有跳蚤？！去死吧！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hử? Có bọ chét?! Chết đi!",
             emotion = "3",
             sound     = "174.mp3",
             sound1    = "1741.mp3",
@@ -128,8 +128,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "……又……又被拍扁了……       ",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "……Lại……Lại bị đập bẹp……",
             emotion = "4",
             sound     = "175.mp3",
         },
@@ -137,8 +137,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呃？……你是谁？ ",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ơ?……Ngươi là ai?",
             sound     = "176.mp3",
             sound1    = "1761.mp3",
         },
@@ -146,8 +146,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "终于找到你了，我是犬夜叉父亲的随从冥加……犬夜叉少爷现在有危险。          ",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cuối cùng tìm được ngươi rồi, ta là Myoga tùy tùng của cha Inuyasha……Inuyasha hiện đang gặp nguy hiểm.",
             emotion = "8",
             sound     = "177.mp3",
         },
@@ -155,8 +155,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "有危险？他们现在在哪里？",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nguy hiểm? Họ giờ đang ở đâu?",
             emotion = "2",
             sound     = "178.mp3",
             sound1    = "1781.mp3",
@@ -165,8 +165,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "少爷同父异母的哥哥杀生丸已经困住了少爷，快跟我去救他吧！",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sesshomaru đã bắt Inuyasha, hãy mau đến cứu thiếu gia!",
             emotion = "8",
             sound     = "179.mp3",
         },
@@ -174,8 +174,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唔，四魂之玉的碎片可不能再落到妖怪的手里了！             ",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ừ, mảnh Ngọc Tứ Hồn không thể rơi vào tay của yêu quái",
             emotion = "2",
             sound     = "180.mp3",
             sound1    = "1801.mp3",

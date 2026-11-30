@@ -213,7 +213,7 @@ function FriendScene:createUI(params)
                         FAP = 888888,
                         PlayerId = EMPTY_ENTITY_ID,
                         CanSendSTA = false,
-                        Name = "美女客服",
+                        Name = "Hỗ trợ viên",
                         FashionModelId = 0,
                         IsQQService = true,
                     })
@@ -917,7 +917,7 @@ function FriendScene:requestSendMessage(playerId)
          String:留言
      ]]
     LoadingWait:begin(self)
-    HttpRequest("FriendMessage","SendFriendMessage",{playerId, "这是好友消息测试"},handler(self, self.responseSendMessage))
+    HttpRequest("FriendMessage","SendFriendMessage",{playerId, "Xin chào!"},handler(self, self.responseSendMessage))
 end
 
 function FriendScene:responseSendMessage(response)

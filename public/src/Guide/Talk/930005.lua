@@ -16,12 +16,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -47,8 +47,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉少爷，快把铁碎牙拔起来啊！",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha, rút Thiết Toái Nha ra mau!",
             emotion = "8",
             sound     = "204.mp3",
         },
@@ -61,16 +61,16 @@ local Talk_demo = {
                     },
     {
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呀呀呀——！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "YAAA...!",
             emotion = "2",
             sound     = "205.mp3",
         },
     },
     {
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "诶？……根本拔不起来嘛！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ơ?……Không thể rút lên được!",
             emotion = "5",
             sound     = "206.mp3",
         },
@@ -78,7 +78,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "冥加",
+                tag    = "Myoga",
             },
         },
     },
@@ -86,7 +86,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
                 heroID = 12012005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -94,9 +94,9 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "杀生丸",
+            tag   = "Sesshomaru",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "闹剧该结束了。",
+            text  = "Trò hề nên kết thúc rồi.",
             emotion = "9",
             sound = "207.mp3",
         },

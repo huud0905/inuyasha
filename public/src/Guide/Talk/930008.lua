@@ -22,12 +22,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -60,22 +60,22 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "恩，原来这个就是专门用来对付风穴的东西吗？",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ừ, thì ra là chuyên dùng để đối phó Phong Huyệt sao?",
             sound     = "446.mp3",
         },
     },
     {
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那家伙想得还真是周到啊。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tên đó quả thật chu đáo.",
             sound     = "447.mp3",
         },
     },
     {
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸放出的那些虫是……",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Lũ Trùng Độc do Sesshomaru thả ra là……",
             emotion = "2",
             sound     = "448.mp3",
         },

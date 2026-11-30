@@ -29,7 +29,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -68,8 +68,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "不要跑——！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đừng trốn...!",
             emotion = "2",
             sound     = "388.mp3",
             sound1    = "3881.mp3",
@@ -78,8 +78,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶……又是梦境……",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ……Lại là giấc mơ……",
             emotion = "2",
             sound     = "389.mp3",
             sound1    = "3891.mp3",

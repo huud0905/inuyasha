@@ -15,13 +15,17 @@
  *  12. SocketMng / Heartbeat compatibility (Player.Beat & GodDomain real-time RPCs)
  */
 
-import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
+import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
 import {
   load_feature_state,
   save_feature_state,
   spend_currency,
+  spend_wallet,
+  spend_goods,
+  spend_resource_str,
+  parse_resource_str_to_reward,
   grant_reward_list,
   ok,
   err,
@@ -31,7 +35,182 @@ import {
 import { _round32g_fight_info } from "./rpc_economy_shops.js";
 import { EMPTY_ENTITY_ID, V600_PET_MODEL_IDS, migratePlayerPetsV2 } from "./server_init_helpers.js";
 
-const V600_PET_SET = new Set(V600_PET_MODEL_IDS);
+import { buildBattlePetsArray } from "./bot_players_engine.js";
+export { buildBattlePetsArray };
+
+let _v600PetSet = null;
+function getV600PetSet() {
+  if (!_v600PetSet) _v600PetSet = new Set(V600_PET_MODEL_IDS);
+  return _v600PetSet;
+}
+
+// ============================================================================
+// GENERIC RECURSIVE LUA TABLE PARSER FOR V600 CONFIGS (NODE + WORKERS)
+// ============================================================================
+
+const _LUA_CFG_CACHE = new Map();
+
+function parseLuaValue(src, pos) {
+  const len = src.length;
+  const skipWs = () => {
+    while (pos < len) {
+      const ch = src[pos];
+      if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+        pos += 1;
+        continue;
+      }
+      if (ch === "-" && src[pos + 1] === "-") {
+        while (pos < len && src[pos] !== "\n") pos += 1;
+        continue;
+      }
+      break;
+    }
+  };
+
+  skipWs();
+  if (pos >= len) return [null, pos];
+  const ch = src[pos];
+
+  if (ch === "{") {
+    pos += 1;
+    const obj = {};
+    const arr = [];
+    let isArray = true;
+    while (pos < len) {
+      skipWs();
+      if (pos >= len || src[pos] === "}") {
+        if (src[pos] === "}") pos += 1;
+        break;
+      }
+      let key = null;
+      if (src[pos] === "[") {
+        pos += 1;
+        let kVal;
+        [kVal, pos] = parseLuaValue(src, pos);
+        skipWs();
+        if (src[pos] === "]") pos += 1;
+        skipWs();
+        if (src[pos] === "=") pos += 1;
+        key = String(kVal);
+        isArray = false;
+      } else {
+        const savePos = pos;
+        const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(src.slice(pos, pos + 80));
+        if (m) {
+          key = m[1];
+          pos = savePos + m[0].length;
+          isArray = false;
+        }
+      }
+      let val;
+      [val, pos] = parseLuaValue(src, pos);
+      if (key !== null) {
+        obj[key] = val;
+      } else {
+        arr.push(val);
+        obj[String(arr.length)] = val;
+      }
+      skipWs();
+      if (src[pos] === "," || src[pos] === ";") pos += 1;
+    }
+    return [isArray && arr.length > 0 ? arr : obj, pos];
+  }
+
+  if (ch === '"' || ch === "'") {
+    const quote = ch;
+    pos += 1;
+    let out = "";
+    while (pos < len && src[pos] !== quote) {
+      if (src[pos] === "\\" && pos + 1 < len) {
+        const nxt = src[pos + 1];
+        if (nxt === "n") out += "\n";
+        else if (nxt === "r") out += "\r";
+        else if (nxt === "t") out += "\t";
+        else out += nxt;
+        pos += 2;
+      } else {
+        out += src[pos];
+        pos += 1;
+      }
+    }
+    if (src[pos] === quote) pos += 1;
+    return [out, pos];
+  }
+
+  if (src.startsWith("true", pos) && !/[A-Za-z0-9_]/.test(src[pos + 4] || "")) return [true, pos + 4];
+  if (src.startsWith("false", pos) && !/[A-Za-z0-9_]/.test(src[pos + 5] || "")) return [false, pos + 5];
+  if (src.startsWith("nil", pos) && !/[A-Za-z0-9_]/.test(src[pos + 3] || "")) return [null, pos + 3];
+
+  const nm = /^-?\d+(?:\.\d+)?/.exec(src.slice(pos, pos + 40));
+  if (nm) {
+    pos += nm[0].length;
+    return [nm[0].includes(".") ? parseFloat(nm[0]) : parseInt(nm[0], 10), pos];
+  }
+
+  const idm = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(pos, pos + 80));
+  if (idm) {
+    pos += idm[0].length;
+    return [idm[0], pos];
+  }
+
+  return [null, pos + 1];
+}
+
+function getLuaCfg(filename) {
+  if (_LUA_CFG_CACHE.has(filename)) return _LUA_CFG_CACHE.get(filename);
+  let parsed = null;
+  try {
+    const raw = loadCfg(filename);
+    if (typeof raw === "string") {
+      const eq = raw.indexOf("=");
+      if (eq >= 0) {
+        const [tbl] = parseLuaValue(raw, eq + 1);
+        if (tbl && typeof tbl === "object") parsed = tbl;
+      }
+    } else if (raw && typeof raw === "object") {
+      parsed = raw;
+    }
+  } catch {
+    parsed = null;
+  }
+  const safe = parsed || { items: {} };
+  _LUA_CFG_CACHE.set(filename, safe);
+  return safe;
+}
+
+function getLuaItems(filename) {
+  const cfg = getLuaCfg(filename);
+  return cfg && cfg.items ? cfg.items : {};
+}
+
+function getLuaSingleCfg(filename) {
+  const items = getLuaItems(filename);
+  if (Array.isArray(items)) return items[0] || {};
+  return items["1"] || items[1] || {};
+}
+
+function mergeAvatarDiff(target, src) {
+  if (!src || typeof src !== "object") return target;
+  for (const [k, v] of Object.entries(src)) {
+    if (
+      (k === "GoodsInfo" || k === "RebornGoodsList" || k === "DemonFashionDebris" || k === "GoodsZhenjueDebrisInfo") &&
+      v &&
+      typeof v === "object" &&
+      !Array.isArray(v)
+    ) {
+      target[k] = { ...(target[k] || {}), ...v };
+    } else {
+      target[k] = v;
+    }
+  }
+  return target;
+}
+
+function rewardOrFallback(resStr, fallbackReward, mult = 1) {
+  const parsed = parse_resource_str_to_reward(resStr, mult);
+  if (parsed && Object.keys(parsed).length > 0) return parsed;
+  return fallbackReward;
+}
 
 function arg(data, idx, fallback = undefined) {
   return Array.isArray(data) && idx >= 0 && idx < data.length && data[idx] !== undefined
@@ -172,6 +351,69 @@ function buildRankList(conn, playerId, myScore = 1500) {
   return [me, ...bots];
 }
 
+function upsertSharedRank(conn, featureKey, playerId, score, extra = {}) {
+  const board = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, featureKey, () => ({ Entries: {} }));
+  if (!board.Entries || typeof board.Entries !== "object") board.Entries = {};
+  const entry = getPlayerRankEntry(conn, playerId, 1, toInt(score, 0));
+  if (extra.WinNum !== undefined) entry.WinNum = toInt(extra.WinNum, entry.WinNum);
+  if (extra.WinRatio !== undefined) entry.WinRatio = Number(extra.WinRatio);
+  if (extra.MountModelId !== undefined) entry.MountModelId = toInt(extra.MountModelId, entry.MountModelId);
+  entry.UpdatedAt = nowTs();
+  board.Entries[String(playerId)] = entry;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, featureKey, board);
+  return board;
+}
+
+function buildSharedRankList(conn, featureKey, playerId, myScore, extra = {}) {
+  const board = upsertSharedRank(conn, featureKey, playerId, myScore, extra);
+  const realEntries = Object.values(board.Entries || {}).filter((e) => e && e.PlayerId);
+  const seenIds = new Set(realEntries.map((e) => String(e.PlayerId)));
+  const botBaseScore = Math.max(600, toInt(myScore, 1000) - 100);
+  const botEntries = rank_fixtures()
+    .filter((b) => !seenIds.has(String(b.PlayerId)))
+    .map((b, i) => {
+      const s = Math.max(100, botBaseScore - (i + 1) * 110);
+      return {
+        Rank: 0,
+        PlayerId: b.PlayerId,
+        Id: b.Id,
+        Name: b.Name,
+        PlayerName: b.Name,
+        Lv: b.Lv,
+        Vip: 3,
+        FAP: b.FAP,
+        HeadImageId: b.HeadImageId,
+        FashionModelId: b.FashionModelId || 0,
+        MountModelId: 26010001 + (i % 5),
+        GuildName: b.GuildName || "",
+        ServerName: b.ServerName || "Hòa Bình S1",
+        Zone: b.ServerName || "Hòa Bình S1",
+        Point: s,
+        Score: s,
+        FightScore: s,
+        Glory: s,
+        Prestige: s,
+        WinNum: Math.max(1, 10 - i),
+        WinRatio: Math.max(0.45, 0.78 - i * 0.05),
+      };
+    });
+
+  const combined = [...realEntries, ...botEntries].sort((a, b) => {
+    const ds = toInt(b.Score, 0) - toInt(a.Score, 0);
+    if (ds !== 0) return ds;
+    return toInt(b.FAP, 0) - toInt(a.FAP, 0);
+  });
+  let myRank = null;
+  combined.forEach((row, idx) => {
+    row.Rank = idx + 1;
+    if (String(row.PlayerId) === String(playerId)) {
+      myRank = { ...row };
+    }
+  });
+  if (!myRank) myRank = getPlayerRankEntry(conn, playerId, combined.length + 1, myScore);
+  return { list: combined, myRank };
+}
+
 // ============================================================================
 // 1. PET 2.0 + PET SHOP + TEAMHUNT
 // ============================================================================
@@ -220,7 +462,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
 
   if (method === "testadd") {
     const rawMid = toInt(arg(data, 0, 24010601), 24010601);
-    const modelId = V600_PET_SET.has(rawMid) ? rawMid : 24010601;
+    const modelId = getV600PetSet().has(rawMid) ? rawMid : 24010601;
     const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     let lastPet = null;
     for (let i = 0; i < count; i++) {
@@ -245,16 +487,35 @@ function handlePet2(conn, playerId, method, data, ctx) {
     let pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
     if (!pet) return err("Không tìm thấy Sủng Vật");
+    const petModels = getLuaItems("PetModel.lua");
+    const petLvs = getLuaItems("PetLvRelation.lua");
+    const pm = petModels[String(pet.ModelId)] || {};
+    const lvMax = Math.max(40, toInt(pm.lvMax, 100));
+    const curLv = Math.max(1, toInt(pet.Lv, 1));
     const addLv = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
-    const nextLv = Math.min(100, toInt(pet.Lv, 1) + addLv);
-    const lvGain = Math.max(0, nextLv - toInt(pet.Lv, 1));
+    const nextLv = Math.min(lvMax, curLv + addLv);
+    const lvGain = Math.max(0, nextLv - curLv);
+    if (lvGain <= 0) return err("Sủng Vật đã đạt cấp tối đa");
+
+    const curBaseExp = toInt(petLvs[String(curLv)]?.baseExpTotal, (curLv - 1) * 500);
+    const nextBaseExp = toInt(petLvs[String(nextLv)]?.baseExpTotal, curBaseExp + lvGain * 500);
+    const expR = Number(pm.expR ?? 1);
+    const expNeed = Math.max(100 * lvGain, Math.ceil(Math.max(0, nextBaseExp - curBaseExp) * expR));
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, `2403,0,${expNeed}`, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ Kinh Nghiệm Sủng Vật");
+
     pet.Lv = nextLv;
-    if (lvGain > 0) {
-      pet.TotalNum = toInt(pet.TotalNum, 0) + lvGain;
-      pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + lvGain;
+    const perTalLv = Math.max(1, toInt(pm.perTalNumNeedLv, 1));
+    const talMax = Math.max(0, toInt(pm.talTreeNumMax, 100));
+    const prevEarned = Math.min(talMax, Math.floor(curLv / perTalLv));
+    const nextEarned = Math.min(talMax, Math.floor(nextLv / perTalLv));
+    const talGain = Math.max(lvGain > 0 && talMax > 0 && perTalLv <= 1 ? lvGain : 0, nextEarned - prevEarned);
+    if (talGain > 0) {
+      pet.TotalNum = Math.min(Math.max(talMax, toInt(pet.TotalNum, 0) + talGain), toInt(pet.TotalNum, 0) + talGain);
+      pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = { PetInfo: petState.Pets };
+    const av = mergeAvatarDiff({ PetInfo: petState.Pets }, spendAv);
     if (typeof ctx?.recalc_player_slots === "function") {
       const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
       av.SlotInfo = slots;
@@ -270,18 +531,33 @@ function handlePet2(conn, playerId, method, data, ctx) {
     if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
     if (!pet) return err("Không tìm thấy Sủng Vật");
     if (!Array.isArray(pet.TalentInfoList)) pet.TalentInfoList = [];
+
+    const talModels = getLuaItems("PetTalTreeModel.lua");
+    const talRow = talModels[String(talId)] || null;
+    if (!temp_unlimited_config.is_unlimited() && toInt(pet.CanUseTalNum, 0) <= 0) {
+      return err("Không đủ điểm Thiên Phú Sủng Vật");
+    }
     let tal = pet.TalentInfoList.find((t) => toInt(t.TalentID, 0) === talId);
+    const maxTalNum = toInt(talRow?.totalNum, 99);
+    if (tal && maxTalNum > 0 && toInt(tal.TalentNum, 0) >= maxTalNum) {
+      return err("Thiên Phú này đã đạt cấp tối đa");
+    }
+    const useStr = String(talRow?.perUseStr || "1605,16050096,50||1112,0,10000");
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu kích hoạt Thiên Phú");
+
     if (tal) {
       tal.TalentNum = toInt(tal.TalentNum, 0) + 1;
     } else if (talId > 0) {
-      tal = { TalentID: talId, TalentName: `Talent_${talId}`, TalentNum: 1 };
+      tal = { TalentID: talId, TalentName: String(talRow?.name || `Talent_${talId}`), TalentNum: 1 };
       pet.TalentInfoList.push(tal);
     }
     pet.TotalNum = Math.max(toInt(pet.TotalNum, 0), pet.TalentInfoList.reduce((s, t) => s + toInt(t.TalentNum, 0), 0));
     pet.CanUseTalNum = Math.max(0, toInt(pet.CanUseTalNum, 1) - 1);
-    pet.Layer = Math.max(toInt(pet.Layer, 0), pet.TalentInfoList.length);
+    pet.Layer = Math.max(toInt(pet.Layer, 0), toInt(talRow?.layer, 0), pet.TalentInfoList.length);
     save_feature_state(conn, playerId, "pet", petState);
-    return ok({ PetInfo: pet, ConsumePetList: [] }, { PetInfo: petState.Pets });
+    const av = mergeAvatarDiff({ PetInfo: petState.Pets }, spendAv);
+    return ok({ PetInfo: pet, ConsumePetList: [] }, av);
   }
 
   if (method === "resettal") {
@@ -289,14 +565,34 @@ function handlePet2(conn, playerId, method, data, ctx) {
     let pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
     if (!pet) return err("Không tìm thấy Sủng Vật");
+    const petModels = getLuaItems("PetModel.lua");
+    const rebirthCfg = getLuaItems("PetRebirthRelation.lua");
+    const pm = petModels[String(pet.ModelId)] || {};
+    const quality = toInt(pm.quality, 10);
     const refunded = (pet.TalentInfoList || []).reduce((s, t) => s + toInt(t.TalentNum, 0), 0);
+    const qMap = rebirthCfg[String(quality)] || {};
+    const exactCost = toInt(qMap[String(refunded)]?.useDiamond, -1);
+    const diamondCost = exactCost >= 0 ? exactCost : (refunded > 0 ? Math.min(2000, Math.max(100, refunded * 150)) : 0);
+    let spendAv = {};
+    if (diamondCost > 0) {
+      const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
+      if (!okSpend) return err("Kim Cương không đủ để tẩy Thiên Phú Sủng Vật");
+      spendAv = spent || {};
+    }
     pet.TalentInfoList = [];
     pet.Layer = 0;
     pet.BuffId = 0;
     pet.CanUseTalNum = Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded);
     pet.TotalNum = pet.CanUseTalNum;
-    const reward = { PlayerAttr: [{ ResourceTypeSub: 2404, Num: Math.max(100, refunded * 50) }] };
+    const reward = {
+      PlayerAttr: [
+        { ResourceTypeSub: 2404, Num: Math.max(50, refunded * 50) },
+        { ResourceTypeSub: 1112, Num: Math.max(10000, refunded * 25000) },
+      ],
+      Goods: refunded > 0 ? [{ ResourceTypeSub: 1605, GoodsModelId: 16050096, ModelId: 16050096, Num: refunded * 100, Count: refunded * 100 }] : [],
+    };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     save_feature_state(conn, playerId, "pet", petState);
     av.PetInfo = petState.Pets;
     return ok({ PetInfo: pet, BaseGetGameResourceList: [reward] }, av);
@@ -334,23 +630,66 @@ function handlePet2(conn, playerId, method, data, ctx) {
       if (ids.has(String(v))) delete petState.SlotPets[k];
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const cnt = Math.max(1, removed.length);
-    const reward = {
-      PlayerAttr: [
-        { ResourceTypeSub: 2404, Num: cnt * 200 },
-        { ResourceTypeSub: 2403, Num: cnt * 300 },
-      ],
-    };
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    const petModels = getLuaItems("PetModel.lua");
+    const rewards = [];
+    for (const rp of removed) {
+      const pm = petModels[String(rp.ModelId)] || {};
+      rewards.push(
+        rewardOrFallback(pm.output, {
+          PlayerAttr: [
+            { ResourceTypeSub: 2404, Num: 200 },
+            { ResourceTypeSub: 2403, Num: 300 },
+          ],
+        }),
+      );
+    }
+    if (rewards.length === 0) {
+      rewards.push({
+        PlayerAttr: [
+          { ResourceTypeSub: 2404, Num: 200 },
+          { ResourceTypeSub: 2403, Num: 300 },
+        ],
+      });
+    }
+    const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     av.PetInfo = petState.Pets;
-    return ok({ BaseGetGameResourceList: [reward], PetInfo: petState.Pets }, av);
+    return ok({ BaseGetGameResourceList: rewards, PetInfo: petState.Pets }, av);
   }
 
   if (method === "petrebirth") {
     const ids = parseIdList(arg(data, 0, []));
     const targetId = ids[0] || "";
     const pet = petState.Pets.find((p) => String(p.Id) === targetId);
+    const petModels = getLuaItems("PetModel.lua");
+    const petLvs = getLuaItems("PetLvRelation.lua");
+    const rebirthCfg = getLuaItems("PetRebirthRelation.lua");
+    let spendAv = {};
+    const rewards = [];
     if (pet) {
+      const pm = petModels[String(pet.ModelId)] || {};
+      const quality = toInt(pm.quality, 10);
+      const oldLv = Math.max(1, toInt(pet.Lv, 1));
+      const usedTal = (pet.TalentInfoList || []).reduce((s, t) => s + toInt(t.TalentNum, 0), 0);
+      const qMap = rebirthCfg[String(quality)] || {};
+      const exactCost = toInt(qMap[String(usedTal)]?.useDiamond, -1);
+      const diamondCost = exactCost >= 0 ? exactCost : (oldLv > 1 || usedTal > 0 ? 100 : 0);
+      if (diamondCost > 0) {
+        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
+        if (!okSpend) return err("Kim Cương không đủ để trùng sinh Sủng Vật");
+        spendAv = spent || {};
+      }
+      const baseExp = toInt(petLvs[String(oldLv)]?.baseExpTotal, Math.max(0, (oldLv - 1) * 500));
+      const refundExp = Math.max(500, Math.ceil(baseExp * Number(pm.expR ?? 1)));
+      rewards.push({
+        PlayerAttr: [
+          { ResourceTypeSub: 1112, Num: Math.max(20000, usedTal * 25000) },
+          { ResourceTypeSub: 2403, Num: refundExp },
+        ],
+      });
+      if (pm.rebornOutput && String(pm.rebornOutput) !== "0") {
+        const rbOut = parse_resource_str_to_reward(String(pm.rebornOutput));
+        if (Object.keys(rbOut).length > 0) rewards.push(rbOut);
+      }
       pet.Lv = 1;
       pet.Layer = 0;
       pet.CanUseTalNum = 0;
@@ -358,16 +697,18 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.BuffId = 0;
       pet.TalentInfoList = [];
       save_feature_state(conn, playerId, "pet", petState);
+    } else {
+      rewards.push({
+        PlayerAttr: [
+          { ResourceTypeSub: 1112, Num: 20000 },
+          { ResourceTypeSub: 2403, Num: 500 },
+        ],
+      });
     }
-    const reward = {
-      PlayerAttr: [
-        { ResourceTypeSub: 1112, Num: 20000 },
-        { ResourceTypeSub: 2403, Num: 500 },
-      ],
-    };
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     av.PetInfo = petState.Pets;
-    return ok({ PetInfo: pet || null, BaseGetGameResourceList: [reward] }, av);
+    return ok({ PetInfo: pet || null, BaseGetGameResourceList: rewards }, av);
   }
 
   return null;
@@ -403,17 +744,30 @@ function handlePetShop(conn, playerId, method, data, ctx) {
 
   if (method === "refreshtgoodslist") {
     const payType = toInt(arg(data, 0, 1), 1);
+    const petCfg = getLuaSingleCfg("PetConfig.lua");
+    const refreshRes = String(petCfg.refreshUseResource || "1605,16050010,1");
+    const refreshDiamond = Math.max(1, toInt(petCfg.refreshUseDiamond, 20));
     let av = {};
-    if (payType === 1 && state.FreeCount > 0) {
-      state.FreeCount -= 1;
+    if (payType === 1) {
+      if (state.FreeCount > 0) {
+        state.FreeCount -= 1;
+      } else {
+        const [okSpend, spentAv, spendErr] = spend_resource_str(conn, playerId, refreshRes, ctx);
+        if (!okSpend) return err(spendErr || "Đã hết lượt làm mới miễn phí");
+        av = spentAv;
+      }
+    } else if (payType === 2) {
+      const [okSpend, spentAv, spendErr] = spend_resource_str(conn, playerId, refreshRes, ctx);
+      if (!okSpend) return err(spendErr || "Không đủ Lệnh Làm Mới");
+      av = spentAv;
     } else if (payType === 3) {
-      const [okSpend, spentAv] = spend_currency(conn, playerId, "diamond", 20);
-      if (!okSpend) return err("Kim cương không đủ", spentAv);
+      const [okSpend, spentAv] = spend_currency(conn, playerId, "diamond", refreshDiamond);
+      if (!okSpend) return err("Kim Cương không đủ", spentAv);
       av = spentAv;
     }
     state.Revision = toInt(state.Revision, 0) + 1;
     state.RefreshCount = toInt(state.RefreshCount, 0) + 1;
-    state.LastFreshDate = now + 7200;
+    state.LastFreshDate = now + toInt(petCfg.freeRefreshCD, 7200);
     state.PetShopGoodsList = buildPetShopList(state.Revision);
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     return ok(state, av);
@@ -428,16 +782,15 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     const sellType = toInt(item.SellTypeId ?? item.BuyResourceTypeSub, 2404);
     const price = Math.max(0, toInt(item.BuyNum ?? item.CurrPrice, 0));
     let spendAv = {};
-    if (!temp_unlimited_config.is_unlimited() && price > 0) {
+    if (price > 0) {
       if (sellType === 1111) {
         const [okSpend, spent] = spend_currency(conn, playerId, "diamond", price);
         if (!okSpend) return err("Không đủ Kim Cương", spent);
         spendAv = spent || {};
-      } else if (sellType === 2404) {
-        const wallet = load_feature_state(conn, playerId, "v600_wallet", () => ({}));
-        const curCoin = toInt(wallet.PetCoin, 0);
-        if (curCoin < price) return err("Không đủ Xu Sủng Vật");
-        spendAv.PetCoin = updateWallet(conn, playerId, "PetCoin", -price);
+      } else if (sellType === 2404 || sellType === 1123) {
+        const [okSpend, spent] = spend_wallet(conn, playerId, "PetCoin", price);
+        if (!okSpend) return err("Không đủ Xu Sủng Vật");
+        spendAv = spent || {};
       }
     }
 
@@ -453,7 +806,7 @@ function handlePetShop(conn, playerId, method, data, ctx) {
       }],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    Object.assign(av, spendAv);
+    mergeAvatarDiff(av, spendAv);
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     return ok({ BaseGetGameResourceList: [reward], PetShopGoodsList: state.PetShopGoodsList }, av);
   }
@@ -555,19 +908,37 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
 
   if (method === "bugfightcount") {
     const cnt = Math.max(1, toInt(arg(data, 0, 1), 1));
+    const buyTbl = getLuaItems("TeamhuntBuyhunttimesRelation.lua");
+    const curBought = toInt(state.Base.BuyFightCount, 0);
+    let totalDiamond = 0;
+    for (let i = 1; i <= cnt; i++) {
+      const row = buyTbl[String(curBought + i)] || buyTbl[String(Math.min(8, curBought + i))];
+      totalDiamond += Math.max(100, toInt(row?.useDiamond, (curBought + i) * 500));
+    }
+    const [okSpend, spendAv] = spend_currency(conn, playerId, "diamond", totalDiamond);
+    if (!okSpend) return err("Kim Cương không đủ để mua lượt Săn Bắt");
     state.Base.FightCount = toInt(state.Base.FightCount, 0) + cnt;
-    state.Base.BuyFightCount = toInt(state.Base.BuyFightCount, 0) + cnt;
+    state.Base.BuyFightCount = curBought + cnt;
     save_feature_state(conn, playerId, "v600_teamhunt", state);
-    return ok({ FightCount: state.Base.FightCount, BuyFightCount: state.Base.BuyFightCount });
+    return ok({ FightCount: state.Base.FightCount, BuyFightCount: state.Base.BuyFightCount }, spendAv);
   }
 
   if (method === "refreshtamhunt") {
-    state.Base.RefreshCount = Math.max(0, toInt(state.Base.RefreshCount, 5) - 1);
+    const thCfg = getLuaSingleCfg("TeamhuntConfig.lua");
+    let spendAv = {};
+    if (toInt(state.Base.RefreshCount, 0) > 0) {
+      state.Base.RefreshCount = toInt(state.Base.RefreshCount, 0) - 1;
+    } else {
+      const cost = Math.max(1, toInt(thCfg.refreshUseDiamond, 150));
+      const [okSpend, spent] = spend_currency(conn, playerId, "diamond", cost);
+      if (!okSpend) return err("Kim Cương không đủ để làm mới Săn Bắt");
+      spendAv = spent || {};
+    }
     const curIdx = Math.max(0, TEAMHUNT_PET_IDS.indexOf(toInt(state.Base.HuntInfo.PetId, 24010601)));
     state.Base.HuntInfo.PetId = TEAMHUNT_PET_IDS[(curIdx + 1) % TEAMHUNT_PET_IDS.length];
     state.Base.HuntInfo.Difficulty = ((toInt(state.Base.HuntInfo.Difficulty, 1)) % 3) + 1;
     save_feature_state(conn, playerId, "v600_teamhunt", state);
-    return ok(state.Base);
+    return ok(state.Base, spendAv);
   }
 
   if (method === "updateallinviteflag") {
@@ -599,6 +970,17 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
   }
 
   if (["fight", "fightformatch", "fightforhighmatch"].includes(method)) {
+    const thCfg = getLuaSingleCfg("TeamhuntConfig.lua");
+    let spendAv = {};
+    if (!temp_unlimited_config.is_unlimited() && toInt(state.Base.FightCount, 0) <= 0) {
+      return err("Đã hết lượt Săn Bắt Sủng Vật hôm nay");
+    }
+    if (method === "fightforhighmatch") {
+      const matchDiamond = Math.max(1, toInt(thCfg.diamondMatch, 200));
+      const [okSpend, spent] = spend_currency(conn, playerId, "diamond", matchDiamond);
+      if (!okSpend) return err("Kim Cương không đủ để ghép đội cao cấp");
+      spendAv = spent || {};
+    }
     if (state.Team.length === 0) {
       state.Team = [makeTeamHuntMember(conn, playerId, 1, 1)];
     }
@@ -629,6 +1011,7 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
       ],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     const fightPayload = {
       IsWin: 1,
       IsWinFight: true,
@@ -683,17 +1066,43 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       target = { Id: entityId || uuid4(), ModelId: 18010101, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(target);
     }
-    target.Step = toInt(target.Step, 0) + 1;
-    st.Items = st.Items.filter((z) => String(z.Id) === String(target.Id) || !consumeIds.has(String(z.Id)));
+    const nextStep = toInt(target.Step, 0) + 1;
+    const stepTbl = getLuaItems("ZhenjueStepRelation.lua");
+    const stepRow = stepTbl[String(target.ModelId)]?.[String(nextStep)] || null;
+    const needDupes = Math.max(0, toInt(stepRow?.num, 0));
+    const validConsumes = [...consumeIds].filter(
+      (cid) => cid !== String(target.Id) && st.Items.some((z) => String(z.Id) === cid),
+    );
+    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && validConsumes.length < needDupes) {
+      return err(`Cần ${needDupes} Yêu Hồn cùng loại để đột phá`);
+    }
+    const consumeStr = stepRow ? String(stepRow.consume || "") : "1112,0,50000";
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, consumeStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu đột phá Yêu Hồn");
+
+    target.Step = nextStep;
+    const delSet = new Set(validConsumes);
+    st.Items = st.Items.filter((z) => String(z.Id) === String(target.Id) || !delSet.has(String(z.Id)));
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok(target, { ZhenjueInfo: st.Items, SlotInfo: slots });
+    const av = mergeAvatarDiff({ ZhenjueInfo: st.Items, SlotInfo: slots }, spendAv);
+    return ok(target, av);
   }
 
   if (module === "zhenjue" && method === "zhenjuerebirth") {
     const ids = parseIdList(arg(data, 0, []));
     const target = st.Items.find((z) => String(z.Id) === ids[0]);
+    let spendAv = {};
     if (target) {
+      const zjModels = getLuaItems("ZhenjueModel.lua");
+      const rbTbl = getLuaItems("ZhenjueRebirthRelation.lua");
+      const colorLv = toInt(zjModels[String(target.ModelId)]?.colorLV, 5);
+      const useDiamond = Math.max(0, toInt(rbTbl[String(colorLv)]?.useDiamond, 0));
+      if (useDiamond > 0) {
+        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", useDiamond);
+        if (!okSpend) return err("Kim Cương không đủ để trùng sinh Yêu Hồn");
+        spendAv = spent || {};
+      }
       target.Step = 0;
       target.UpAttrData = {};
       target.TempUpAttrData = {};
@@ -701,6 +1110,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     }
     const reward = buildBasicReward(15000, 15060001, 5, RESOURCETYPE_SUB.eNewZhenJueDebris);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     av.ZhenjueInfo = st.Items;
     return ok({ ZhenjueInfo: target || null, BaseGetGameResourceList: [reward] }, av);
   }
@@ -732,14 +1142,25 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       return ok({ Zhenjue: target, ExtraCount: 0 });
     }
     if (method === "extra") {
-      const times = Math.max(1, toInt(arg(data, 2, 1), 1));
+      const washType = Math.max(1, Math.min(3, toInt(arg(data, 1, 1), 1)));
+      const times = Math.max(1, Math.min(20, toInt(arg(data, 2, 1), 1)));
+      const zjCfg = getLuaSingleCfg("ZhenjueConfig.lua");
+      const costStr =
+        washType === 3
+          ? String(zjCfg.upAttrUse3 || "1605,16050094,1")
+          : washType === 2
+            ? String(zjCfg.upAttrUse2 || "1605,16050034,1||1111,0,5")
+            : String(zjCfg.upAttrUse1 || "1605,16050034,1||1112,0,3000");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx, times);
+      if (!okSpend) return err(spendErr || "Không đủ nguyên liệu tẩy luyện Yêu Hồn");
+
       target.TempUpAttrData = {
         "201": toInt(target.UpAttrData["201"], 0) + 120 * times, // HP
         "202": toInt(target.UpAttrData["202"], 0) + 30 * times,  // AP
         "203": toInt(target.UpAttrData["203"], 0) + 15 * times,  // DEF
       };
       save_feature_state(conn, playerId, "v600_zhenjue", st);
-      return ok({ Zhenjue: target });
+      return ok({ Zhenjue: target }, spendAv);
     }
     if (method === "save") {
       if (Object.keys(target.TempUpAttrData).length > 0) {
@@ -779,19 +1200,35 @@ function handleDemon(conn, playerId, method, data, ctx) {
 
   if (method === "demonlvup") {
     const heroId = toStr(arg(data, 0, ""));
-    const consumeIds = parseIdList(arg(data, 1, "[]"));
+    const consumeIds = parseIdList(arg(data, 1, "[]")).filter((cid) => cid !== heroId);
     if (!heroId) return err("Thiếu ID tướng Yêu Hóa");
-    for (const cid of consumeIds) {
-      if (cid !== heroId) {
-        conn.execute("DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]);
-      }
-    }
+    const heroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
-    meta.DemonLv = toInt(meta.DemonLv, 0) + 1;
+    const nextDemonLv = toInt(meta.DemonLv, 0) + 1;
+    const hModel = heroRow ? (HERO_MODELS[heroRow.hero_model_id] || HERO_MODELS[String(heroRow.hero_model_id)] || {}) : {};
+    const valueLv = toInt(hModel.valueLv, 15);
+    const demonTbl = getLuaItems("DemonModel.lua");
+    const dRow = demonTbl[String(valueLv)]?.[String(nextDemonLv)] || demonTbl["15"]?.[String(nextDemonLv)] || null;
+    const needDupes = Math.max(0, toInt(dRow?.useNum, 0));
+    const existingConsumes = consumeIds.filter((cid) =>
+      Boolean(conn.execute("SELECT id FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]).fetchone()),
+    );
+    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && existingConsumes.length < needDupes) {
+      return err(`Cần ${needDupes} thẻ Tướng cùng loại để Yêu Hóa`);
+    }
+    const useLvStr = String(dRow?.useLv || "1112,0,100000||1605,16050107,100");
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useLvStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Yêu Hóa");
+
+    for (const cid of existingConsumes) {
+      conn.execute("DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]);
+    }
+    meta.DemonLv = nextDemonLv;
     demonState.Heroes[heroId] = meta;
     save_feature_state(conn, playerId, "v600_demon", demonState);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    return ok({ HeroId: heroId, DemonLv: meta.DemonLv }, { SlotInfo: slots, FAP: totalFap });
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok({ HeroId: heroId, DemonLv: meta.DemonLv }, av);
   }
 
   if (method === "selectbuff") {
@@ -813,6 +1250,9 @@ function handleDemon(conn, playerId, method, data, ctx) {
     const found = (dfState.Items || []).find((f) => String(f.FashionId) === fashionId);
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
     if (isValidEntityId(fashionId)) {
+      if (!temp_unlimited_config.is_unlimited() && !found) {
+        return err("Bạn chưa sở hữu Thời Trang Yêu Hóa này");
+      }
       meta.DemonFashion = fashionId;
       meta.DemonFashionModelId = found ? toInt(found.ModelId, 29010001) : 29010001;
     } else {
@@ -827,14 +1267,26 @@ function handleDemon(conn, playerId, method, data, ctx) {
   if (method === "fashiondecompose") {
     const delIds = new Set(parseIdList(arg(data, 0, [])));
     const dfState = load_feature_state(conn, playerId, "v600_demon_fashions", () => ({ Items: [] }));
-    const before = (dfState.Items || []).length;
+    const removed = (dfState.Items || []).filter((f) => delIds.has(String(f.FashionId)));
     dfState.Items = (dfState.Items || []).filter((f) => !delIds.has(String(f.FashionId)));
     save_feature_state(conn, playerId, "v600_demon_fashions", dfState);
-    const cnt = Math.max(1, before - dfState.Items.length);
-    const reward = buildBasicReward(cnt * 20000, 15080001, cnt * 10, RESOURCETYPE_SUB.eDemonFashionDebris);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    const dfModels = getLuaItems("DemonFashionModel.lua");
+    const rewards = [];
+    for (const f of removed) {
+      const m = dfModels[String(f.ModelId)] || {};
+      rewards.push(
+        rewardOrFallback(
+          m.decompose,
+          buildBasicReward(20000, 15080001, 10, RESOURCETYPE_SUB.eDemonFashionDebris),
+        ),
+      );
+    }
+    if (rewards.length === 0) {
+      rewards.push(buildBasicReward(20000, 15080001, 10, RESOURCETYPE_SUB.eDemonFashionDebris));
+    }
+    const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     av.DemonFashion = dfState.Items;
-    return ok({ BaseGetGameResourceList: [reward] }, av);
+    return ok({ BaseGetGameResourceList: rewards }, av);
   }
 
   return null;
@@ -867,18 +1319,50 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
 
   if (method === "lvup") {
     const consumeIds = parseIdList(arg(data, 1, []));
+    const equipExpTbl = getLuaItems("GodweaponEquipGetexp.lua");
+    const gwLvTbl = getLuaItems("GodweaponLvRelation.lua");
+    const foundEquips = [];
     for (const eid of consumeIds) {
-      conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]);
+      const row = conn.execute("SELECT id, equip_model_id FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]).fetchone();
+      if (row) foundEquips.push(row);
     }
-    const expGain = Math.max(100, consumeIds.length * 250);
+    if (!temp_unlimited_config.is_unlimited() && foundEquips.length === 0) {
+      return err("Vui lòng chọn Trang Bị hợp lệ để nâng cấp Thần Khí");
+    }
+    let expGain = 0;
+    for (const row of foundEquips) {
+      const em = equipExpTbl[String(row.equip_model_id)] || {};
+      expGain += Math.max(20, toInt(em.expMax ?? em.expMin, 30));
+    }
+    if (expGain <= 0) expGain = Math.max(100, consumeIds.length * 30);
+
+    const prevLv = Math.max(0, toInt(gw.Lv, 0));
+    const nextTotalExp = toInt(gw.TotalExp, 0) + expGain;
+    let nextLv = prevLv;
+    let totalGoldNeed = 0;
+    while (nextLv < 300) {
+      const nextRow = gwLvTbl[String(nextLv + 1)];
+      const needExp = toInt(nextRow?.lvUpNeedExp, (nextLv + 1) * 30);
+      if (nextTotalExp < needExp) break;
+      nextLv += 1;
+      totalGoldNeed += Math.max(0, toInt(nextRow?.lvNeedGold, 20000));
+    }
+    if (totalGoldNeed <= 0) totalGoldNeed = Math.max(20000, foundEquips.length * 10000);
+    const [okSpend, spendAv] = spend_currency(conn, playerId, "gold", totalGoldNeed);
+    if (!okSpend) return err("Vàng không đủ để nâng cấp Thần Khí");
+
+    for (const row of foundEquips) {
+      conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [row.id, playerId]);
+    }
     gw.IsActive = 1;
-    gw.TotalExp = toInt(gw.TotalExp, 0) + expGain;
-    gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, consumeIds.length);
-    gw.Lv = Math.max(1, Math.min(100, Math.floor(gw.TotalExp / 200) + 1));
+    gw.TotalExp = nextTotalExp;
+    gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, foundEquips.length || consumeIds.length);
+    gw.Lv = Math.max(1, nextLv);
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    return ok(gw, { SlotInfo: slots, FAP: totalFap });
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok(gw, av);
   }
 
   return null;
@@ -935,26 +1419,51 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     let big = st.Big.find((b) => String(b.Id) === bigId);
     if (!big && st.Big.length > 0) big = st.Big[0];
     if (!big) return err("Không tìm thấy Đại Thần Ấn");
-    st.Small = st.Small.filter((s) => !smallIds.has(String(s.Id)));
-    const expAdd = Math.max(100, smallIds.size * 150);
+    const consumedSmalls = st.Small.filter((s) => smallIds.has(String(s.Id)));
+    if (!temp_unlimited_config.is_unlimited() && consumedSmalls.length === 0) {
+      return err("Vui lòng chọn Tiểu Thần Ấn làm nguyên liệu");
+    }
+    const goldCost = Math.max(5000, consumedSmalls.length * 5000);
+    const [okSpend, spendAv] = spend_currency(conn, playerId, "gold", goldCost);
+    if (!okSpend) return err("Vàng không đủ để nâng cấp Đại Thần Ấn");
+
+    const delSmallIds = new Set(consumedSmalls.map((s) => String(s.Id)));
+    st.Small = st.Small.filter((s) => !delSmallIds.has(String(s.Id)));
+    const expAdd = Math.max(300, consumedSmalls.length * 300);
     big.Exp = toInt(big.Exp, 0) + expAdd;
-    big.Lv = Math.min(50, toInt(big.Lv, 1) + Math.max(1, Math.floor(expAdd / 150)));
+    const giLvTbl = getLuaItems("GodindiaBigLvRelation.lua");
+    let nextLv = toInt(big.Lv, 1);
+    while (nextLv < 60) {
+      const nextRow = giLvTbl[String(nextLv + 1)];
+      if (!nextRow || big.Exp < toInt(nextRow.expTotal, 999999999)) break;
+      nextLv += 1;
+    }
+    big.Lv = Math.max(toInt(big.Lv, 1), nextLv);
     const curTals = String(big.TalIDStr || "").split(",").filter(Boolean);
     const wantTals = Math.min(5, Math.max(1, Math.floor(big.Lv / 2) + 1));
     while (curTals.length < wantTals) curTals.push(String(1001 + curTals.length));
     big.TalIDStr = curTals.join(",");
     save_feature_state(conn, playerId, "v600_godindia", st);
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok({ GodindiaBig: big }, { GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots });
+    const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots }, spendAv);
+    return ok({ GodindiaBig: big }, av);
   }
 
   if (module === "godindiabig" && method === "reset") {
     const bigId = toStr(arg(data, 0, ""));
     const consumeIds = new Set(parseIdList(arg(data, 1, [])));
+    const lockTals = parseIdList(arg(data, 2, []));
     let big = st.Big.find((b) => String(b.Id) === bigId);
     if (!big && st.Big.length > 0) big = st.Big[0];
     if (!big) return err("Không tìm thấy Đại Thần Ấn");
-    st.Big = st.Big.filter((b) => String(b.Id) === String(big.Id) || !consumeIds.has(String(b.Id)));
+    const resetTbl = getLuaItems("GodindiaBigTalResetRelation.lua");
+    const needDupes = Math.max(1, toInt(resetTbl[String(Math.min(4, lockTals.length))]?.use, 1));
+    const validConsumes = st.Big.filter((b) => String(b.Id) !== String(big.Id) && consumeIds.has(String(b.Id)));
+    if (!temp_unlimited_config.is_unlimited() && validConsumes.length < needDupes) {
+      return err(`Cần ${needDupes} Đại Thần Ấn cùng loại để tẩy Thiên Phú`);
+    }
+    const delBigIds = new Set(validConsumes.map((b) => String(b.Id)));
+    st.Big = st.Big.filter((b) => String(b.Id) === String(big.Id) || !delBigIds.has(String(b.Id)));
     const curTals = String(big.TalIDStr || "1001").split(",").filter(Boolean);
     const base = 1001 + (nowTs() % 5);
     big.TalIDStr = curTals.map((_, idx) => String(base + idx)).join(",");
@@ -965,7 +1474,19 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
   if (module === "godindiabig" && method === "rebirth") {
     const ids = parseIdList(arg(data, 0, []));
     const big = st.Big.find((b) => String(b.Id) === ids[0]);
+    let spendAv = {};
     if (big) {
+      const giModels = getLuaItems("GodindiaBigModel.lua");
+      const rbTbl = getLuaItems("GodindiaRebirthRelation.lua");
+      const quality = toInt(giModels[String(big.ModelId)]?.quality, 10);
+      const talCnt = Math.min(5, String(big.TalIDStr || "").split(",").filter(Boolean).length);
+      const exactCost = toInt(rbTbl[String(quality)]?.[String(talCnt)]?.useDiamond, -1);
+      const diamondCost = exactCost >= 0 ? exactCost : (talCnt > 0 ? talCnt * 400 : 100);
+      if (diamondCost > 0) {
+        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
+        if (!okSpend) return err("Kim Cương không đủ để trùng sinh Đại Thần Ấn");
+        spendAv = spent || {};
+      }
       big.Lv = 1;
       big.Exp = 0;
       big.TalIDStr = "1001";
@@ -976,6 +1497,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       GodindiaSmall: [{ ModelId: 30011001, Num: 2 }],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     av.GodindiaBig = st.Big;
     return ok({ GodindiaBig: big || null, BaseGetGameResourceList: [reward] }, av);
   }
@@ -1022,7 +1544,15 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
 function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
   if (key === "upred.stepup") {
     const upState = load_feature_state(conn, playerId, "v600_upred", () => ({ Step: 0 }));
-    const nextStep = Math.min(7, toInt(upState.Step, 0) + 1);
+    const curStep = toInt(upState.Step, 0);
+    if (curStep >= 7) return err("Nhân vật chính đã đạt bậc Thăng Đỏ tối đa");
+    const nextStep = curStep + 1;
+    const upRedTbl = getLuaItems("UpRedModel.lua");
+    const upRow = upRedTbl[String(nextStep)] || null;
+    const useStr = String(upRow?.use || "1605,16050114,200||1112,0,500000");
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Thăng Đỏ");
+
     upState.Step = nextStep;
     save_feature_state(conn, playerId, "v600_upred", upState);
 
@@ -1066,7 +1596,11 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       AP: newAp,
       DEF: newDef,
     };
-    return ok(heroVal, { SlotInfo: slots, FAP: totalFap, HeadImageId: nextStep >= 7 ? newModelId : p.head_image_id });
+    const av = mergeAvatarDiff(
+      { SlotInfo: slots, FAP: totalFap, HeadImageId: nextStep >= 7 ? newModelId : p.head_image_id },
+      spendAv,
+    );
+    return ok(heroVal, av);
   }
 
   if (key === "hero.herochangemodelid") {
@@ -1075,6 +1609,21 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     if (!heroId || targetModelId <= 0) return err("Tham số Di Hồn Tướng không hợp lệ");
     const h = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
     if (!h) return err("Không tìm thấy Tướng để Di Hồn");
+
+    const hm = HERO_MODELS[h.hero_model_id] || HERO_MODELS[String(h.hero_model_id)] || {};
+    const quality = toInt(hm.quality, 13);
+    const stepNum = Math.max(0, toInt(h.step, 0));
+    const rebornNum = Math.max(0, toInt(h.lianti_lv, 0));
+    const hcTbl = getLuaItems("HeroChangeRelation.lua");
+    const hcRow =
+      hcTbl[String(quality)]?.[String(stepNum)]?.[String(rebornNum)] ||
+      hcTbl[String(quality)]?.[String(stepNum)]?.["0"] ||
+      hcTbl["13"]?.["0"]?.["0"] ||
+      null;
+    const useStr = String(hcRow?.use || "1111,0,6000");
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Tướng");
+
     conn.execute("UPDATE player_heroes SET hero_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
     conn.execute("UPDATE player_slots SET hero_model_id = ? WHERE hero_id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
@@ -1089,7 +1638,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       AP: toInt(h.ap, 1200),
       DEF: toInt(h.def, 400),
     };
-    return ok(updated, { SlotInfo: slots, FAP: totalFap });
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok(updated, av);
   }
 
   if (key === "treasure.treasurechangemodelid") {
@@ -1098,6 +1648,17 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     if (!trId || targetModelId <= 0) return err("Tham số Di Hồn Bảo Vật không hợp lệ");
     const t = conn.execute("SELECT * FROM player_treasures WHERE id = ? AND player_id = ?", [trId, playerId]).fetchone();
     if (!t) return err("Không tìm thấy Bảo Vật để Di Hồn");
+
+    const trModels = getLuaItems("TreasureModel.lua");
+    const tm = trModels[String(t.treasure_model_id)] || {};
+    const quality = toInt(tm.quality, 11);
+    const stepNum = Math.max(0, toInt(t.step, 0));
+    const tcTbl = getLuaItems("TreasureChangeRelation.lua");
+    const tcRow = tcTbl[String(quality)]?.[String(stepNum)] || tcTbl["11"]?.["0"] || null;
+    const useStr = String(tcRow?.use || "1111,0,300");
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Bảo Vật");
+
     conn.execute("UPDATE player_treasures SET treasure_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, trId, playerId]);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
     const updated = {
@@ -1107,7 +1668,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       Step: toInt(t.step, 0),
       EXP: toInt(t.exp, 0),
     };
-    return ok(updated, { SlotInfo: slots, FAP: totalFap });
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok(updated, av);
   }
 
   if (key === "treasuredebris.treasuredebriscomposeonekey") {
@@ -1158,29 +1720,56 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     }
     if (method === "dice") {
       const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
+      const milCfg = getLuaSingleCfg("MillionaireConfig.lua");
+      const diceUseStr = String(milCfg.goodID || "1605,16050103,1");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diceUseStr, ctx, count);
+      if (!okSpend) return err(spendErr || "Không đủ Xúc Xắc Phú Ông");
+
+      const milModel = getLuaItems("MillionaireModel.lua");
+      const boardLen = Math.max(24, Object.keys(milModel).length || 28);
+      const diceWeights = getLuaItems("MillionaireDiceRelation.lua");
+      const weightRows = Array.isArray(diceWeights) ? diceWeights : Object.values(diceWeights || {});
       const steps = [];
       let cur = toInt(st.Info.LatticeNum, 1);
+      const rewards = [];
       for (let i = 0; i < count; i++) {
-        const roll = ((now + i * 7 + cur) % 6) + 1;
+        let roll = ((now + i * 7 + cur) % 6) + 1;
+        if (weightRows.length >= 6) {
+          const totalW = weightRows.reduce((s, r) => s + Math.max(1, toInt(r?.weight, 1)), 0);
+          let pick = ((now + i * 31 + cur * 17) % totalW);
+          for (const wr of weightRows) {
+            pick -= Math.max(1, toInt(wr?.weight, 1));
+            if (pick < 0) {
+              roll = Math.max(1, Math.min(6, toInt(wr?.num, roll)));
+              break;
+            }
+          }
+        }
         steps.push(roll);
         cur += roll;
-        while (cur > 24) {
-          cur -= 24;
+        while (cur > boardLen) {
+          cur -= boardLen;
           st.Info.CircleNum = toInt(st.Info.CircleNum, 0) + 1;
         }
+        const lat = (st.LatticeRelation || []).find((l) => toInt(l.LatticeNum ?? l.Id, 0) === ((cur - 1) % 24) + 1);
+        rewards.push(
+          rewardOrFallback(lat?.Reward, buildBasicReward(15000, 16050001, 3, 1605)),
+        );
       }
       st.Info.LatticeNum = cur;
-      const reward = buildBasicReward(count * 15000, 16050001, count * 3, 1605);
-      const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
+      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_millionaire", st);
-      return ok({ Step: steps, Info: st.Info, BaseGetGameResourceList: [reward] }, av);
+      return ok({ Step: steps, Info: st.Info, BaseGetGameResourceList: rewards }, av);
     }
     if (method === "reward") {
       const rid = toInt(arg(data, 1, 1), 1);
       const claimed = new Set(String(st.Info.RewardIdStr || "").split(",").filter(Boolean));
+      if (claimed.has(String(rid))) return err("Phần thưởng vòng này đã nhận");
       claimed.add(String(rid));
       st.Info.RewardIdStr = [...claimed].join(",");
-      const reward = { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 100 * rid }] };
+      const cRel = (st.CircleRelation || []).find((c) => toInt(c.Id, 0) === rid || toInt(c.CircleNum, 0) === rid);
+      const reward = rewardOrFallback(cRel?.Reward, { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 100 * rid }] });
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_millionaire", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
@@ -1188,9 +1777,12 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   }
 
   if (key === "timedmoneytree.buy") {
-    const cnt = Math.max(1, toInt(arg(data, 0, 1), 1));
+    const cnt = Math.max(1, Math.min(20, toInt(arg(data, 0, 1), 1)));
+    const [okSpend, spendAv] = spend_currency(conn, playerId, "diamond", cnt * 20);
+    if (!okSpend) return err("Kim Cương không đủ");
     const reward = { PlayerAttr: [{ ResourceTypeSub: 1112, Num: cnt * 50000 }] };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, spendAv);
     return ok({ BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -1209,9 +1801,13 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     if (method === "buychip") {
       const id = toInt(arg(data, 0, 1), 1);
       const entry = st.ChipBuyInfo.find((c) => toInt(c.Id, 0) === id) || st.ChipBuyInfo[0];
+      const price = Math.max(0, toInt(entry?.Price, 100));
+      const [okSpend, spendAv] = price > 0 ? spend_currency(conn, playerId, "diamond", price) : [true, {}];
+      if (!okSpend) return err("Kim Cương không đủ");
       if (entry) entry.BuyCount = toInt(entry.BuyCount, 0) + 1;
       const reward = { Chip: [{ ChipModelId: entry?.ChipModelId || 28010001, Num: 1 }] };
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_mount_exchange", st);
       return ok({ ...st, BaseGetGameResourceList: [reward] }, av);
     }
@@ -1417,11 +2013,14 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
   const myGuildName = guild ? String(guild.Name) : "Khuyển Dạ Xoa";
 
   if (key === "guild.buildreward") {
-    const rewardId = toInt(arg(data, 0, 1), 1);
+    const rewardId = toInt(arg(data, 0, 15), 15);
     const st = load_feature_state(conn, playerId, "v600_guild_build", () => ({ BuildReward: [] }));
-    if (!st.BuildReward.includes(rewardId)) st.BuildReward.push(rewardId);
+    if (st.BuildReward.includes(rewardId)) return err("Quà xây dựng Bang Hội này đã nhận");
+    const brTbl = getLuaItems("GuildBuildRewardRelation.lua");
+    const brRow = brTbl[String(rewardId)] || Object.values(brTbl)[Math.max(0, rewardId - 1)] || null;
+    st.BuildReward.push(rewardId);
     save_feature_state(conn, playerId, "v600_guild_build", st);
-    const reward = buildBasicReward(20000, 16050001, 5, 1605);
+    const reward = rewardOrFallback(brRow?.reward, buildBasicReward(20000, 16050001, 5, 1605));
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     return ok({ BuildReward: st.BuildReward, BaseGetGameResourceList: [reward] }, av);
   }
@@ -1485,11 +2084,20 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
       return ok({ GlobalGuildFbInfo: st.GlobalGuildFbInfo, GuildFbInfo: st.GuildFbInfo });
     }
     if (method === "buycount") {
-      const times = Math.max(1, toInt(arg(data, 0, 1), 1));
+      const times = Math.max(1, Math.min(10, toInt(arg(data, 0, 1), 1)));
+      const buyTbl = getLuaItems("GuildFbFightnumBuyRelation.lua");
+      const curBought = toInt(st.GuildFbInfo.BuyCount, 0);
+      let diamondNeed = 0;
+      for (let i = 1; i <= times; i++) {
+        const row = buyTbl[String(curBought + i)] || buyTbl["2"];
+        diamondNeed += Math.max(50, toInt(row?.useDiamond, (curBought + i) * 100));
+      }
+      const [okSpend, spendAv] = spend_currency(conn, playerId, "diamond", diamondNeed);
+      if (!okSpend) return err("Kim Cương không đủ để mua lượt Phó Bản Bang");
       st.GuildFbInfo.FightCount = toInt(st.GuildFbInfo.FightCount, 0) + times;
-      st.GuildFbInfo.BuyCount = toInt(st.GuildFbInfo.BuyCount, 0) + times;
+      st.GuildFbInfo.BuyCount = curBought + times;
       save_feature_state(conn, playerId, "v600_guildfb", st);
-      return ok({ GuildFbInfo: st.GuildFbInfo });
+      return ok({ GuildFbInfo: st.GuildFbInfo }, spendAv);
     }
     if (method === "getfightinfo") {
       const nodeId = toInt(arg(data, 1, 101), 101);
@@ -1544,25 +2152,49 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
 
   if (key.startsWith("guildfbshopbuy.")) {
     const method = key.split(".")[1];
-    const st = load_feature_state(conn, playerId, "v600_guildfb_shop", () => ({
-      GuildFbShopInfo: [
-        { Id: 1, GoodsModelId: 16050001, Num: 0, MaxNum: 10, Price: 100 },
-        { Id: 2, GoodsModelId: 16050002, Num: 0, MaxNum: 10, Price: 150 },
-        { Id: 3, GoodsModelId: 15070601, Num: 0, MaxNum: 5, Price: 300 },
-      ],
-    }));
-    if (method === "getguildfbshopbuylist") return ok({ GuildFbShopInfo: st.GuildFbShopInfo });
+    const shopTbl = getLuaItems("GuildFbShopRelation.lua");
+    const st = load_feature_state(conn, playerId, "v600_guildfb_shop", () => ({ Bought: {} }));
+    if (!st.Bought || typeof st.Bought !== "object") st.Bought = {};
+    const cfgRows = Object.values(shopTbl).filter((r) => r && toInt(r.ID, 0) > 0);
+    const buildShopInfo = () =>
+      cfgRows.length > 0
+        ? cfgRows.map((r) => {
+            const outParts = String(r.outResource || "1605,16050001,1").split(",");
+            const useParts = String(r.use || "1605,16050095,10").split(",");
+            const id = toInt(r.ID, 1);
+            return {
+              Id: id,
+              GoodsModelId: toInt(outParts[1], 16050001),
+              Num: toInt(st.Bought[String(id)], 0),
+              MaxNum: toInt(r.dailyNum, 10),
+              Price: toInt(useParts[2], 10),
+              OutResource: String(r.outResource || ""),
+              Use: String(r.use || ""),
+            };
+          })
+        : [
+            { Id: 1, GoodsModelId: 16050001, Num: toInt(st.Bought["1"], 0), MaxNum: 10, Price: 10, OutResource: "1605,16050001,1", Use: "1605,16050095,10" },
+          ];
+    if (method === "getguildfbshopbuylist") return ok({ GuildFbShopInfo: buildShopInfo() });
     if (method === "guildfbshopbuy") {
       const id = toInt(arg(data, 0, 1), 1);
-      const count = Math.max(1, toInt(arg(data, 1, 1), 1));
-      const item = st.GuildFbShopInfo.find((i) => toInt(i.Id, 0) === id) || st.GuildFbShopInfo[0];
-      if (item) item.Num = toInt(item.Num, 0) + count;
-      const modelId = toInt(item?.GoodsModelId, 16050001);
-      const subType = modelId >= 15070000 && modelId < 15080000 ? RESOURCETYPE_SUB.ePetDebris : 1605;
-      const reward = { Goods: [{ ResourceTypeSub: subType, GoodsModelId: modelId, ModelId: modelId, Num: count, Count: count }] };
+      const count = Math.max(1, Math.min(50, toInt(arg(data, 1, 1), 1)));
+      const list = buildShopInfo();
+      const item = list.find((i) => toInt(i.Id, 0) === id) || list[0];
+      if (!item) return err("Không tìm thấy vật phẩm Cửa Hàng Phó Bản Bang");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, item.Use || "1605,16050095,10", ctx, count);
+      if (!okSpend) return err(spendErr || "Không đủ đạo cụ đổi Cửa Hàng Phó Bản Bang");
+
+      st.Bought[String(item.Id)] = toInt(st.Bought[String(item.Id)], 0) + count;
+      const reward = rewardOrFallback(
+        item.OutResource,
+        { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: toInt(item.GoodsModelId, 16050001), ModelId: toInt(item.GoodsModelId, 16050001), Num: count, Count: count }] },
+        count,
+      );
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_guildfb_shop", st);
-      return ok({ BaseGetGameResourceList: [reward], GuildFbShopInfo: st.GuildFbShopInfo }, av);
+      return ok({ BaseGetGameResourceList: [reward], GuildFbShopInfo: buildShopInfo() }, av);
     }
   }
 
@@ -1639,10 +2271,13 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
     if (key === "guildwarfarebet.bet") {
       const round = toInt(arg(data, 0, 1), 1);
       const guildId = toStr(arg(data, 1, myGuildId));
-      st.TotalMoney = toInt(st.TotalMoney, 0) + 10000;
-      st.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: 10000 });
+      const betMoney = 10000;
+      const [okSpend, spendAv] = spend_currency(conn, playerId, "gold", betMoney);
+      if (!okSpend) return err("Vàng không đủ để đặt cược Bang Chiến");
+      st.TotalMoney = toInt(st.TotalMoney, 0) + betMoney;
+      st.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: betMoney });
       save_feature_state(conn, playerId, "v600_guildpvp", st);
-      return ok({ TotalMoney: st.TotalMoney, BattleBetInfo: st.BattleBetInfo });
+      return ok({ TotalMoney: st.TotalMoney, BattleBetInfo: st.BattleBetInfo }, spendAv);
     }
     if (key === "guildwarfarebet.getbetnuminfo") {
       return ok({ GuildId1Num: 12, GuildId2Num: 8 });
@@ -1653,12 +2288,16 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
     if (key === "guildwarfareinspireinfo.guildbattleinspire") {
       const armyType = Math.max(1, Math.min(3, toInt(arg(data, 0, 1), 1)));
       const row = st.InspireList.find((r) => toInt(r.ArmyType, 0) === armyType);
+      if (row && toInt(row.Lv, 0) >= 10) return err("Cổ vũ đã đạt cấp tối đa");
+      const gwCfg = getLuaSingleCfg("GuildWarfareConfig.lua");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, String(gwCfg.spending || "1111,0,50"), ctx);
+      if (!okSpend) return err(spendErr || "Kim Cương không đủ để Cổ Vũ");
       if (row) {
         row.Lv = Math.min(10, toInt(row.Lv, 0) + 1);
         row.BuffR = row.Lv * 1000;
       }
       save_feature_state(conn, playerId, "v600_guildpvp", st);
-      return ok({ InspireList: st.InspireList });
+      return ok({ InspireList: st.InspireList }, spendAv);
     }
   }
 
@@ -1705,36 +2344,55 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
 
   if (module === "fairpvp") {
     if (method === "getfairpvpdata") {
+      const { myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      st.Rank = myRank.Rank;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok(st);
     }
     if (method === "buycount") {
-      const cnt = Math.max(1, toInt(arg(data, 0, 1), 1));
+      const cnt = Math.max(1, Math.min(20, toInt(arg(data, 0, 1), 1)));
+      const fpCfg = getLuaSingleCfg("FairpvpConfig.lua");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(
+        conn,
+        playerId,
+        String(fpCfg.addChallengeNum || "1111,0,500"),
+        ctx,
+        cnt,
+      );
+      if (!okSpend) return err(spendErr || "Kim Cương không đủ để mua lượt Vạn Cổ Đại Hội");
       st.BuyCount = toInt(st.BuyCount, 0) + cnt;
       st.FightCount = toInt(st.FightCount, 0) + cnt;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
-      return ok({ BuyCount: st.BuyCount, FightCount: st.FightCount });
+      return ok({ BuyCount: st.BuyCount, FightCount: st.FightCount }, spendAv);
     }
     if (method === "match") {
+      if (!temp_unlimited_config.is_unlimited() && toInt(st.FightCount, 0) <= 0) {
+        return err("Đã hết lượt khiêu chiến Vạn Cổ Đại Hội");
+      }
+      const fpCfg = getLuaSingleCfg("FairpvpConfig.lua");
+      const winPts = Math.max(10, toInt(fpCfg.personalWinPoint, 35));
       st.State = 2;
       const fightId = uuid4();
-      const bot = rank_fixtures()[0];
+      const { list: sharedList } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[0];
       st.WinNum = toInt(st.WinNum, 0) + 1;
-      st.Point = toInt(st.Point, 1000) + 35;
+      st.Point = toInt(st.Point, 1000) + winPts;
       st.ChallengeNum = toInt(st.ChallengeNum, 0) + 1;
       st.FightCount = Math.max(0, toInt(st.FightCount, 10) - 1);
       st.Reports.unshift({
         Id: fightId,
         FightId: fightId,
-        TargetId: bot.PlayerId,
-        TargetName: bot.Name,
-        TargetLv: bot.Lv,
-        FAP: bot.FAP,
+        TargetId: opp.PlayerId,
+        TargetName: opp.Name,
+        TargetLv: opp.Lv,
+        FAP: opp.FAP,
         FightResult: 1,
-        PointChange: 35,
+        PointChange: winPts,
         Time: now,
       });
       if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
+      const { myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      st.Rank = myRank.Rank;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ State: 2, FightId: fightId, BattleReportId: fightId });
     }
@@ -1753,20 +2411,32 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     if (method === "drawchallengereward") {
       const winNum = toInt(arg(data, 0, 1), 1);
       const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
+      if (claimed.has(String(winNum))) return err("Rương thưởng thắng Vạn Cổ Đại Hội này đã nhận");
       claimed.add(String(winNum));
       st.RewardState = [...claimed].join(",");
-      const reward = buildBasicReward(25000, 16050001, 10, 1605);
+      const boxTbl = getLuaItems("FairpvpBoxRelation.lua");
+      const boxRow = boxTbl[String(winNum)] || null;
+      const reward = rewardOrFallback(boxRow?.reward, buildBasicReward(25000, 16050001, 10, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "getfairpvpranktotalpage") {
-      return ok({ MyRank: getPlayerRankEntry(conn, playerId, 1, st.Point), TotalPage: 1 });
+      const { list, myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      return ok({ MyRank: myRank, TotalPage: Math.max(1, Math.ceil(list.length / 20)) });
     }
     if (method === "getfairpvprankdata") {
-      return ok({ RankInfo: buildRankList(conn, playerId, st.Point) });
+      const { list } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      return ok({ RankInfo: list });
     }
     if (method === "getformationforrank") {
+      const targetId = toStr(arg(data, 0, playerId));
+      if (targetId && targetId !== playerId) {
+        const targetSt = load_feature_state(conn, targetId, "v600_fairpvp", () => null);
+        if (targetSt?.FairpvpFormationInfo) {
+          return ok({ Formation: targetSt.FairpvpFormationInfo });
+        }
+      }
       return ok({ Formation: st.FairpvpFormationInfo });
     }
   }
@@ -1836,30 +2506,78 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     ShopBought: {},
   }));
 
+  const loadSharedTerritories = () => {
+    const shared = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", () => ({ Maps: {} }));
+    if (!shared.Maps || typeof shared.Maps !== "object") shared.Maps = {};
+    return shared;
+  };
+  const ensureTerritoryMap = (shared, mapId) => {
+    const keyMap = String(mapId);
+    if (!Array.isArray(shared.Maps[keyMap]) || shared.Maps[keyMap].length === 0) {
+      shared.Maps[keyMap] = Array.from({ length: 6 }, (_, i) => ({
+        PointId: i + 1,
+        MapId: mapId,
+        PlayerId: EMPTY_ENTITY_ID,
+        PlayerName: "",
+        FAP: 0,
+        HeadImageId: 0,
+        OccupyTime: 0,
+        ProtectEndTime: 0,
+      }));
+    }
+    return shared.Maps[keyMap];
+  };
+
   if (module === "unchartedshop") {
-    const goodsList = [
-      { Id: 1, GoodsModelId: 16050001, Num: toInt(st.ShopBought["1"], 0), MaxNum: 20, Price: 100 },
-      { Id: 2, GoodsModelId: 15070601, Num: toInt(st.ShopBought["2"], 0), MaxNum: 10, Price: 200 },
-      { Id: 3, GoodsModelId: 15080001, Num: toInt(st.ShopBought["3"], 0), MaxNum: 10, Price: 250 },
-    ];
+    const shopTbl = getLuaItems("UnchartedShopModel.lua");
+    const cfgRows = Object.values(shopTbl).filter((r) => r && toInt(r.ID, 0) > 0);
+    const buildGoodsList = () =>
+      cfgRows.length > 0
+        ? cfgRows.map((r) => {
+            const id = toInt(r.ID, 1);
+            const outP = String(r.sellingProps || "1605,16050001,1").split(",");
+            const useP = String(r.use || "1605,16050115,1000").split(",");
+            return {
+              Id: id,
+              GoodsModelId: toInt(outP[1], 16050001),
+              Num: toInt(st.ShopBought[String(id)], 0),
+              MaxNum: 20,
+              Price: toInt(useP[2], 1000),
+              SellingProps: String(r.sellingProps || ""),
+              Use: String(r.use || ""),
+            };
+          })
+        : [
+            { Id: 1, GoodsModelId: 16050001, Num: toInt(st.ShopBought["1"], 0), MaxNum: 20, Price: 100, SellingProps: "1605,16050001,5", Use: "1605,16050115,100" },
+          ];
     if (method === "unchartedshopgoodsinfo") {
-      return ok({ GoodsList: goodsList, Prestige: st.Info.Prestige });
+      return ok({ GoodsList: buildGoodsList(), Prestige: st.Info.Prestige });
     }
     if (method === "unchartedshopbuygoods") {
       const itemId = toInt(arg(data, 0, 1), 1);
-      st.ShopBought[String(itemId)] = toInt(st.ShopBought[String(itemId)], 0) + 1;
-      const pick = goodsList.find((g) => g.Id === itemId) || goodsList[0];
-      const subType = pick.GoodsModelId >= 15080000 ? RESOURCETYPE_SUB.eDemonFashionDebris
-        : pick.GoodsModelId >= 15070000 ? RESOURCETYPE_SUB.ePetDebris : 1605;
-      const reward = { Goods: [{ ResourceTypeSub: subType, GoodsModelId: pick.GoodsModelId, ModelId: pick.GoodsModelId, Num: 5, Count: 5 }] };
+      const count = Math.max(1, Math.min(20, toInt(arg(data, 1, 1), 1)));
+      const list = buildGoodsList();
+      const pick = list.find((g) => g.Id === itemId) || list[0];
+      if (!pick) return err("Không tìm thấy vật phẩm Cửa Hàng Bí Cảnh");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, pick.Use || "1605,16050115,100", ctx, count);
+      if (!okSpend) return err(spendErr || "Không đủ điểm Bí Cảnh để đổi vật phẩm");
+
+      st.ShopBought[String(pick.Id)] = toInt(st.ShopBought[String(pick.Id)], 0) + count;
+      const reward = rewardOrFallback(
+        pick.SellingProps,
+        { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: pick.GoodsModelId, ModelId: pick.GoodsModelId, Num: 5 * count, Count: 5 * count }] },
+        count,
+      );
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ BaseGetGameResourceList: [reward], GoodsList: goodsList }, av);
+      return ok({ BaseGetGameResourceList: [reward], GoodsList: buildGoodsList() }, av);
     }
   }
 
   if (module === "uncharted") {
     if (method === "getinfo") {
+      upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Info: st.Info, Formation: st.Formation, Attribute: st.Attribute });
     }
@@ -1886,18 +2604,20 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       st.Info.WinNum = toInt(st.Info.WinNum, 0) + 1;
       st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 100;
       const reportId = uuid4();
-      const bot = rank_fixtures()[1];
+      const { list: sharedList } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[1];
       st.Reports.unshift({
         Id: reportId,
         BattleReportId: reportId,
         Type: 1,
         FightResult: 1,
-        TargetId: bot.PlayerId,
-        TargetName: bot.Name,
-        TargetLv: bot.Lv,
-        FAP: bot.FAP,
+        TargetId: opp.PlayerId,
+        TargetName: opp.Name,
+        TargetLv: opp.Lv,
+        FAP: opp.FAP,
         Time: now,
       });
+      if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Status: 1, BattleReportId: reportId });
     }
@@ -1909,62 +2629,79 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     if (method === "reward") {
       const num = toInt(arg(data, 0, 1), 1);
       const claimed = new Set(String(st.Info.Reward || "").split(",").filter(Boolean));
+      if (claimed.has(String(num))) return err("Phần thưởng lượt Bí Cảnh này đã nhận");
       claimed.add(String(num));
       st.Info.Reward = [...claimed].join(",");
-      const reward = buildBasicReward(30000, 16050001, 10, 1605);
+      const numRewardTbl = getLuaItems("UnchartedNumRewardRelation.lua");
+      const rRow = numRewardTbl[String(num)] || null;
+      const reward = rewardOrFallback(rRow?.reward, buildBasicReward(30000, 16050115, 2000, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "getterritory") {
       const mapId = toInt(arg(data, 0, 1), 1);
-      const keyMap = String(mapId);
-      if (!Array.isArray(st.Territories[keyMap])) {
-        st.Territories[keyMap] = Array.from({ length: 6 }, (_, i) => ({
-          PointId: i + 1,
-          MapId: mapId,
-          PlayerId: EMPTY_ENTITY_ID,
-          PlayerName: "",
-          FAP: 0,
-          HeadImageId: 0,
-          OccupyTime: 0,
-          ProtectEndTime: 0,
-        }));
-      }
-      save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ Territory: st.Territories[keyMap] });
+      const shared = loadSharedTerritories();
+      const list = ensureTerritoryMap(shared, mapId);
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
+      return ok({ Territory: list });
     }
     if (method === "territory") {
       const mapId = toInt(arg(data, 0, 1), 1);
       const pointId = toInt(arg(data, 1, 1), 1);
-      const keyMap = String(mapId);
-      const list = st.Territories[keyMap] || [];
+      const ucCfg = getLuaSingleCfg("UnchartedConfig.lua");
+      const protectSec = Math.max(5, toInt(ucCfg.protectionTime, 30));
+      const shared = loadSharedTerritories();
+      const list = ensureTerritoryMap(shared, mapId);
       const pt = list.find((t) => toInt(t.PointId, 0) === pointId);
       if (pt) {
+        if (
+          isValidEntityId(pt.PlayerId) &&
+          String(pt.PlayerId) !== String(playerId) &&
+          toInt(pt.ProtectEndTime, 0) > now
+        ) {
+          return err("Lãnh địa đang trong thời gian bảo hộ");
+        }
+        // Release any other point previously held by this player on this map
+        for (const other of list) {
+          if (String(other.PlayerId) === String(playerId) && toInt(other.PointId, 0) !== pointId) {
+            other.PlayerId = EMPTY_ENTITY_ID;
+            other.PlayerName = "";
+            other.FAP = 0;
+            other.HeadImageId = 0;
+            other.OccupyTime = 0;
+            other.ProtectEndTime = 0;
+          }
+        }
         pt.PlayerId = playerId;
         pt.PlayerName = String(p.player_name || "Chiến Binh");
         pt.FAP = toInt(p.fap, 50000);
         pt.HeadImageId = toInt(p.head_image_id, 12010001);
         pt.OccupyTime = now;
-        pt.ProtectEndTime = now + 30;
+        pt.ProtectEndTime = now + protectSec;
       }
+      st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 50;
       const reportId = uuid4();
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
+      upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Territory: list, BattleReportId: reportId });
     }
     if (method === "cancelterritory") {
       const mapId = toInt(arg(data, 0, 1), 1);
       const pointId = toInt(arg(data, 1, 1), 1);
-      const list = st.Territories[String(mapId)] || [];
+      const shared = loadSharedTerritories();
+      const list = ensureTerritoryMap(shared, mapId);
       const pt = list.find((t) => toInt(t.PointId, 0) === pointId);
-      if (pt && String(pt.PlayerId) === playerId) {
+      if (pt && String(pt.PlayerId) === String(playerId)) {
         pt.PlayerId = EMPTY_ENTITY_ID;
         pt.PlayerName = "";
         pt.FAP = 0;
+        pt.HeadImageId = 0;
         pt.OccupyTime = 0;
         pt.ProtectEndTime = 0;
       }
-      save_feature_state(conn, playerId, "v600_uncharted", st);
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
       return ok({ Territory: list });
     }
     if (method === "getfightinfo") {
@@ -1975,13 +2712,16 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       return ok({ FightLog: st.Reports });
     }
     if (method === "getlayerterritoryrank") {
-      return ok({ Rank: buildRankList(conn, playerId, st.Info.Prestige), MyRank: getPlayerRankEntry(conn, playerId, 1, st.Info.Prestige) });
+      const { list, myRank } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      return ok({ Rank: list, MyRank: myRank });
     }
     if (method === "getunchartedranktotalpage") {
-      return ok({ MyRank: getPlayerRankEntry(conn, playerId, 1, st.Info.Prestige), TotalPage: 1 });
+      const { list, myRank } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      return ok({ MyRank: myRank, TotalPage: Math.max(1, Math.ceil(list.length / 20)) });
     }
     if (method === "getunchartedrankdata") {
-      return ok({ UnchartedRankInfo: { Rank: buildRankList(conn, playerId, st.Info.Prestige) } });
+      const { list } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      return ok({ UnchartedRankInfo: { Rank: list } });
     }
   }
 
@@ -2091,10 +2831,16 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
 
     if (method === "buygoddomainmountsolt") {
+      const slotPriceTbl = getLuaItems("GoddomainSlotPriceRelation.lua");
+      const buyIdx = Math.max(1, st.SlotInfo.length - 1);
+      const priceRow = slotPriceTbl[String(buyIdx)] || slotPriceTbl["3"];
+      const diamondPrice = Math.max(500, toInt(priceRow?.diamondPrice, 2000));
+      const [okSpend, spendAv] = spend_currency(conn, playerId, "diamond", diamondPrice);
+      if (!okSpend) return err("Kim Cương không đủ để mở khóa ô Yêu Đan");
       const nextSlotId = st.SlotInfo.length + 1;
       st.SlotInfo.push({ SlotId: nextSlotId, ChipId: EMPTY_ENTITY_ID, ChipModelId: 0, ChipLv: 1, ChipExp: 0 });
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ SlotInfo: st.SlotInfo });
+      return ok({ SlotInfo: st.SlotInfo }, spendAv);
     }
 
     if (method === "goddomainmountinlaychip") {
@@ -2215,8 +2961,19 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     if (method === "getinviteinfo") {
       return ok({ InviteInfo: [] });
     }
-    if (method === "invitefriends" || method === "relive") {
+    if (method === "invitefriends") {
       return ok({});
+    }
+    if (method === "relive") {
+      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(
+        conn,
+        playerId,
+        String(gdCfg.resurrectNeedResource || "1111,0,30"),
+        ctx,
+      );
+      if (!okSpend) return err(spendErr || "Kim Cương không đủ để hồi sinh");
+      return ok({}, spendAv);
     }
     if (method === "startmatch") {
       st.State = 2;
@@ -2282,32 +3039,48 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     if (method === "drawchallengereward") {
       const winNum = toInt(arg(data, 0, 1), 1);
       const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
+      if (claimed.has(String(winNum))) return err("Phần thưởng thắng Thần Vực này đã nhận");
       claimed.add(String(winNum));
       st.RewardState = [...claimed].join(",");
-      const reward = { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 200 }] };
+      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
+      const reward = rewardOrFallback(gdCfg.boxGoods, { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 200 }] });
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "gainreward") {
-      const gainNum = toInt(arg(data, 0, 1), 1);
+      const gainNum = toInt(arg(data, 0, 30), 30);
       const claimed = new Set(String(st.ScoreRewardState || "").split(",").filter(Boolean));
+      if (claimed.has(String(gainNum))) return err("Phần thưởng công tích này đã nhận");
       claimed.add(String(gainNum));
       st.ScoreRewardState = [...claimed].join(",");
-      const reward = { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 300 }] };
+      const gainTbl = getLuaItems("GoddomainGainRelation.lua");
+      const gainRow = gainTbl[String(gainNum)] || null;
+      const reward = rewardOrFallback(gainRow?.reward, { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 300 }] });
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ RewardState: st.ScoreRewardState, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "getgoddomainranktotalpage") {
-      return ok({ MyRank: getPlayerRankEntry(conn, playerId, 1, st.Glory), TotalPage: 1 });
+      const { list, myRank } = buildSharedRankList(conn, "v600_goddomain_rank", playerId, st.Glory, {
+        WinNum: st.WinNum,
+        MountModelId: st.PlaneModelId,
+      });
+      return ok({ MyRank: myRank, TotalPage: Math.max(1, Math.ceil(list.length / 20)) });
     }
     if (method === "getgoddomainrankdata") {
-      return ok({ GodDomainRankInfo: { Rank: buildRankList(conn, playerId, st.Glory) } });
+      const { list } = buildSharedRankList(conn, "v600_goddomain_rank", playerId, st.Glory, {
+        WinNum: st.WinNum,
+        MountModelId: st.PlaneModelId,
+      });
+      return ok({ GodDomainRankInfo: { Rank: list } });
     }
     if (method === "getgoddomainplayerrankdata") {
-      const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-      return ok({ Formation: JSON.stringify({ SlotInfos: slots, PlayerInfo: getPlayerRow(conn, playerId) }) });
+      const targetId = toStr(arg(data, 0, playerId)) || playerId;
+      const realRow = conn.execute("SELECT * FROM players WHERE player_id = ?", [targetId]).fetchone();
+      const lookupId = realRow ? targetId : playerId;
+      const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, lookupId) : [];
+      return ok({ Formation: JSON.stringify({ SlotInfos: slots, PlayerInfo: getPlayerRow(conn, lookupId) }) });
     }
     const shopPayload = () => ({
       GoodsInfo: st.ShopGoods,
@@ -2318,30 +3091,81 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok(shopPayload());
     }
     if (method === "refreshgoddomainshop") {
+      const payType = toInt(arg(data, 0, 1), 1);
+      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
+      const costStr =
+        payType === 2
+          ? String(gdCfg.refreshUseDiamond || "1111,0,20")
+          : String(gdCfg.refreshUseResource || "1605,16050010,1");
+      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx);
+      if (!okSpend) return err(spendErr || "Không đủ tài nguyên làm mới Cửa Hàng Thần Vực");
       st.ShopGoods = st.ShopGoods.map((g) => ({ ...g, IfCanBuy: 1 }));
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok(shopPayload());
+      return ok(shopPayload(), spendAv);
     }
     if (method === "goddomainbuyshopgoods") {
       const idx = toInt(arg(data, 0, 1), 1);
       const item = st.ShopGoods.find((g) => toInt(g.Index, 0) === idx) || st.ShopGoods[0];
-      if (item) item.IfCanBuy = 0;
+      if (!item) return err("Không tìm thấy vật phẩm Cửa Hàng Thần Vực");
+      if (toInt(item.IfCanBuy, 1) === 0) return err("Vật phẩm đã bán");
+      const consume0 = Array.isArray(item.Consume) && item.Consume[0] ? item.Consume[0] : { ResourceTypeSub: 1127, ModelId: 0, Count: 100 };
+      const costCount = Math.max(0, toInt(consume0.Count, 100));
+      let spendAv = {};
+      if (costCount > 0) {
+        const sub = toInt(consume0.ResourceTypeSub, 1127);
+        if (sub === 1127 || sub === 2602) {
+          const [okSpend, spent] = spend_wallet(conn, playerId, "GodDomainGlory", costCount);
+          if (!okSpend) return err("Không đủ Vinh Dự Thần Vực");
+          spendAv = spent || {};
+        } else {
+          const [okSpend, spent, spendErr] = spend_resource_str(conn, playerId, `${sub},${toInt(consume0.ModelId, 0)},${costCount}`, ctx);
+          if (!okSpend) return err(spendErr || "Không đủ tài nguyên mua vật phẩm");
+          spendAv = spent || {};
+        }
+      }
+      item.IfCanBuy = 0;
       const g0 = Array.isArray(item?.Goods) && item.Goods[0] ? item.Goods[0] : { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 };
       const reward = { Goods: [{ ResourceTypeSub: toInt(g0.ResourceTypeSub, 1605), GoodsModelId: toInt(g0.ModelId, 16050001), ModelId: toInt(g0.ModelId, 16050001), Num: toInt(g0.Count, 5), Count: toInt(g0.Count, 5) }] };
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ Index: idx, IfCanBuy: 0, BaseGetGameResourceList: [reward] }, av);
     }
 
-    // Real-time / SocketMng map RPCs (also work smoothly via HTTP poll!)
+    const loadSharedMap = () => {
+      const m = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", () => ({ Points: {}, ActivePlayers: {} }));
+      if (!m.Points || typeof m.Points !== "object") m.Points = {};
+      if (!m.ActivePlayers || typeof m.ActivePlayers !== "object") m.ActivePlayers = {};
+      return m;
+    };
+
+    // Real-time / SocketMng map RPCs (shared stronghold & player positions via DB)
     if (method === "enter") {
       st.State = 3;
       st.CurrentPointId = toInt(arg(data, 0, 1), 1);
+      const mapState = loadSharedMap();
+      mapState.ActivePlayers[String(playerId)] = {
+        PlayerId: playerId,
+        Name: String(p.player_name || "Chiến Binh"),
+        PointId: st.CurrentPointId,
+        MountModelId: st.PlaneModelId,
+        UpdatedAt: now,
+      };
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ PointId: st.CurrentPointId, State: 3 });
+      return ok({ PointId: st.CurrentPointId, State: 3, Strongholds: Object.values(mapState.Points) });
     }
     if (method === "move") {
       st.CurrentPointId = toInt(arg(data, 0, 1), 1);
+      const mapState = loadSharedMap();
+      mapState.ActivePlayers[String(playerId)] = {
+        PlayerId: playerId,
+        Name: String(p.player_name || "Chiến Binh"),
+        PointId: st.CurrentPointId,
+        MountModelId: st.PlaneModelId,
+        UpdatedAt: now,
+      };
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ PointId: st.CurrentPointId });
     }
@@ -2350,11 +3174,32 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       st.OccupyResNum = toInt(st.OccupyResNum, 0) + 1;
       st.Glory = toInt(st.Glory, 0) + 100;
       const nextGlory = updateWallet(conn, playerId, "GodDomainGlory", 100);
+      const mapState = loadSharedMap();
+      mapState.Points[String(st.CurrentPointId)] = {
+        PointId: st.CurrentPointId,
+        OwnerPlayerId: playerId,
+        OwnerName: String(p.player_name || "Chiến Binh"),
+        ServerName: `S${toInt(p.server_id, 1)}`,
+        OccupyTime: now,
+      };
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
+      upsertSharedRank(conn, "v600_goddomain_rank", playerId, st.Glory, { WinNum: st.WinNum, MountModelId: st.PlaneModelId });
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ PointId: st.CurrentPointId, OccupyResNum: st.OccupyResNum, Glory: st.Glory }, { GodDomainGlory: nextGlory });
+      return ok(
+        {
+          PointId: st.CurrentPointId,
+          OccupyResNum: st.OccupyResNum,
+          Glory: st.Glory,
+          Strongholds: Object.values(mapState.Points),
+        },
+        { GodDomainGlory: nextGlory },
+      );
     }
     if (method === "cancel" || method === "quit") {
       st.State = 0;
+      const mapState = loadSharedMap();
+      delete mapState.ActivePlayers[String(playerId)];
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ State: 0 });
     }
@@ -2365,6 +3210,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       st.Glory = toInt(st.Glory, 0) + 120;
       const nextGlory = updateWallet(conn, playerId, "GodDomainGlory", 120);
       const fightObj = _round32g_fight_info(conn, playerId, ctx, 12012005, 20000, true, false, "goddomain", 1);
+      upsertSharedRank(conn, "v600_goddomain_rank", playerId, st.Glory, { WinNum: st.WinNum, MountModelId: st.PlaneModelId });
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ IsWin: true, KillNum: st.KillNum, Glory: st.Glory, FightInfo: fightObj }, { GodDomainGlory: nextGlory });
     }
@@ -2376,6 +3222,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ Message: toStr(arg(data, 0, "")).slice(0, 300), Time: now });
     }
     if (method === "viewbattleinfo") {
+      const mapState = loadSharedMap();
       return ok({
         Name: String(p.player_name || "Chiến Binh"),
         ServerName: `S${toInt(p.server_id, 1)}`,
@@ -2383,14 +3230,18 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         KillNum: st.KillNum,
         OccupyResNum: st.OccupyResNum,
         Glory: st.Glory,
+        Strongholds: Object.values(mapState.Points),
       });
     }
     if (method === "viewfightreport") {
       return ok({ FightInfo: _round32g_fight_info(conn, playerId, ctx, 12012005, 20000, true, false, "goddomain", 1) });
     }
     if (method === "viewmemberinfo") {
-      const targetId = toStr(arg(data, 0, playerId));
-      return ok(getPlayerRankEntry(conn, targetId === playerId ? playerId : playerId, 1, st.Glory));
+      const targetId = toStr(arg(data, 0, playerId)) || playerId;
+      const targetRow = conn.execute("SELECT player_id FROM players WHERE player_id = ?", [targetId]).fetchone();
+      const lookupId = targetRow ? targetId : playerId;
+      const targetGd = lookupId === playerId ? st : loadGodDomainState(conn, lookupId);
+      return ok(getPlayerRankEntry(conn, lookupId, 1, targetGd.Glory));
     }
   }
 
@@ -2484,86 +3335,4 @@ export function handle_v600_features_rpc(conn, player_id, key, data, ctx = null)
   }
 
   return null;
-}
-
-let _petModelLuaMap = null;
-let _petTalTreeLuaMap = null;
-function getPetModelsLua() {
-  if (!_petModelLuaMap) {
-    try { _petModelLuaMap = parseLuaItemsTable(loadCfg("PetModel.lua")); } catch { _petModelLuaMap = {}; }
-  }
-  return _petModelLuaMap;
-}
-function getPetTalTreeLua() {
-  if (!_petTalTreeLuaMap) {
-    try { _petTalTreeLuaMap = parseLuaItemsTable(loadCfg("PetTalTreeModel.lua")); } catch { _petTalTreeLuaMap = {}; }
-  }
-  return _petTalTreeLuaMap;
-}
-
-export function buildBattlePetsArray(conn, playerId) {
-  const petState = migratePlayerPetsV2(conn, playerId);
-  const slotPets = petState?.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
-  const petById = new Map((Array.isArray(petState?.Pets) ? petState.Pets : []).map((p) => [String(p.Id), p]));
-  const hasAny = [1, 2, 3, 4, 5, 6].some((slotIdx) => petById.has(String(slotPets[String(slotIdx)] || "")));
-  if (!hasAny) return [];
-
-  const petModels = getPetModelsLua();
-  const talModels = getPetTalTreeLua();
-  const out = Array.from({ length: 12 }, () => ({}));
-  for (let slotIdx = 1; slotIdx <= 6; slotIdx++) {
-    const pet = petById.get(String(slotPets[String(slotIdx)] || ""));
-    if (!pet) continue;
-    const pm = petModels[String(pet.ModelId)] || petModels[pet.ModelId] || {};
-    const lv = Math.max(1, toInt(pet.Lv, 1));
-    const upR = Number(pm.upR ?? 0.1);
-    const hp = Math.max(100, Math.round(Number(pm.HPBase ?? 1000) * (1 + (lv - 1) * upR)));
-    const ap = Math.max(20, Math.round(Number(pm.APBase ?? 200) * (1 + (lv - 1) * upR)));
-    const def = Math.max(10, Math.round(Number(pm.DEFBase ?? 100) * (1 + (lv - 1) * upR)));
-    const buffIds = [];
-    const baseBuff = toInt(pm.atkBuffID, 0);
-    if (baseBuff > 0) buffIds.push(baseBuff);
-    for (const tal of Array.isArray(pet.TalentInfoList) ? pet.TalentInfoList : []) {
-      const tRow = talModels[String(tal.TalentID)] || talModels[tal.TalentID];
-      const tBuff = toInt(tRow?.buffID, 0);
-      if (tBuff > 0 && !buffIds.includes(tBuff)) buffIds.push(tBuff);
-    }
-    out[slotIdx - 1] = {
-      Id: String(pet.Id),
-      HeroModelId: toInt(pet.ModelId, 24010401),
-      NpcName: String(pm.name || ""),
-      Quality: toInt(pm.quality, 10),
-      Lv: lv,
-      Step: toInt(pet.Layer, 0),
-      FormationId: slotIdx,
-      HP: hp,
-      TotalHp: hp,
-      AP: ap,
-      DEF: def,
-      RP: 0,
-      FSP: 0,
-      HIT: 10000,
-      DOD: 0,
-      CRI: 0,
-      TEN: 0,
-      BLO: 0,
-      BOG: 0,
-      CRId: 0,
-      TEND: 0,
-      DAM: 0,
-      CP: 0,
-      BCP: 0,
-      CPR: 0,
-      BCPR: 0,
-      DAMADD: 0,
-      DAMCUT: 0,
-      DAMADDR: 0,
-      DAMCUTR: 0,
-      RaceId: 0,
-      NAId: 0,
-      RAId: 0,
-      BuffList: buffIds.join(","),
-    };
-  }
-  return out;
 }

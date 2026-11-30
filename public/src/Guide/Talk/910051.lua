@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "七宝",   -- 本剧情主将唯一标识
+                tag    = "Shippo",   -- 本剧情主将唯一标识
                 heroID = 12011009, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "让我来告诉你们铁碎牙的真正威力吧！",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta sẽ cho các ngươi nếm mùi Thiết Toái Nha lợi hại như thế nào!",
             emotion = "9",
             sound     = "456.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "七宝", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "整、整座山都被削掉了！",
+            tag       = "Shippo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cả ngọn núi bị san bằng!",
             emotion = "2",
             sound     = "457.mp3",
         },
@@ -85,8 +85,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你们终于明白，铁碎牙只能被区区半妖使用，是多么浪费了吧！",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Các ngươi đã rõ, Bán Yêu lại được dùng Thiết Toái Nha, thật phí!",
             emotion = "9",
             sound     = "458.mp3",
         },
@@ -94,7 +94,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "七宝",
+                tag    = "Shippo",
             },
         },
     },
@@ -102,7 +102,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -111,8 +111,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶……",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đáng ghét……",
             emotion = "2",
             sound     = "459.mp3",
             sound1    = "4591.mp3",
@@ -121,7 +121,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
             },
         },
     },
@@ -129,7 +129,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -138,8 +138,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "住手，杀生丸！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Dừng tay, Sesshomaru!",
             emotion = "2",
             sound     = "460.mp3",
         },
@@ -147,18 +147,18 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "那个女人的箭，竟然解除了破碎牙的变化……",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mũi tên của ả này, có thể giải trừ biến hóa của Thiết Toái Nha……",
             sound     = "461.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
             },
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -166,12 +166,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -180,8 +180,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "不要和他废话，攻击他的右臂！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đừng nhiều lời, mau tấn công tay phải của hắn!",
             emotion = "2",
             sound     = "462.mp3",
             sound1    = "4621.mp3",

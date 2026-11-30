@@ -427,7 +427,7 @@ function GameLoginScene:createDebugUi()
                 LocalData:saveDebugVersion(version)
             end
         else
-        ui.showFlashView({parent = self, image = nil, text = "版本号只能为数字"})
+        ui.showFlashView({parent = self, image = nil, text = "Số phiên bản chỉ được chứa chữ số"})
     end
 end
 end

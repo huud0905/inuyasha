@@ -61,7 +61,7 @@ function GetGoldWayLayer:ctor()
         {
             title = "c_193.png",
             recommend = 3, -- 推荐指数
-            text = "神秘宝库里面埋藏着久远的宝藏，只要通过考验就可以获得大量金币", -- 描述
+            text = "Kho Báu Thần Bí cất giữ kho tàng cổ xưa, chỉ cần vượt qua thử thách sẽ nhận được rất nhiều Vàng", -- 描述
             clickAction = function()
                 local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eXXBZ)
                 if not isOpen then

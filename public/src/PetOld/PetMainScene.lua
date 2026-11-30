@@ -1502,7 +1502,7 @@ function PetMainScene:createOperateUpLv( operateId )
             for k,o in pairs(formatData) do
                 local attrValue = ConfigFunc:calcPetAttrValue(self.mCurPetConfigData.petGrow,o.fightattr,o.value,v)
                 if v > petUpLvMax then
-                    labelList[i][o.fightattr]:setString("已到最高")
+                    labelList[i][o.fightattr]:setString("Đã đạt tối đa")
                 else
                     local curNum = tonumber(labelList[i][o.fightattr]:getString())
                     if curNum ~= attrValue then

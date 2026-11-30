@@ -494,6 +494,8 @@ export function getOrCreateSpineNode(node) {
   const anim = node.anim || null;
   const skin = node.skin || null;
   const revision = node.spineRevision ?? 0;
+  const setupPoseRev = node.setupPoseRev ?? 0;
+  const setupPoseMode = node.setupPoseMode || null;
   const animTime = Number(node.animTime);
   const requestedAnimTime = Number.isFinite(animTime) && animTime >= 0 ? animTime : 0;
   const loop = node.loop == null ? true : Boolean(node.loop);
@@ -518,6 +520,22 @@ export function getOrCreateSpineNode(node) {
     if (mixes && !sameAttachmentTextures(existing._mixes, mixes)) {
       existing._mixes = { ...mixes };
       applySpineMixes(existing);
+    }
+    if (existing._requestedSetupPoseRev !== setupPoseRev) {
+      existing._requestedSetupPoseRev = setupPoseRev;
+      existing._requestedSetupPoseMode = setupPoseMode;
+      if (existing._spineData?.skeleton) {
+        const sk = existing._spineData.skeleton;
+        if (setupPoseMode === 'slots' && typeof sk.setSlotsToSetupPose === 'function') {
+          sk.setSlotsToSetupPose();
+        } else if (setupPoseMode === 'bones' && typeof sk.setBonesToSetupPose === 'function') {
+          sk.setBonesToSetupPose();
+        } else if (typeof sk.setToSetupPose === 'function') {
+          sk.setToSetupPose();
+        }
+        sk.updateWorldTransform();
+        existing._needsMeshSync = true;
+      }
     }
     if (existing._requestedSkin !== skin || existing._requestedAnim !== anim ||
         existing._requestedLoop !== loop || existing._requestedRevision !== revision) {
@@ -550,6 +568,8 @@ export function getOrCreateSpineNode(node) {
   container._mixes = mixes ? { ...mixes } : null;
   container._requestedSkin = skin;
   container._requestedRevision = revision;
+  container._requestedSetupPoseRev = setupPoseRev;
+  container._requestedSetupPoseMode = setupPoseMode;
   container._requestedAnim = anim;
   container._requestedLoop = loop;
   container._meshAccum = 0;

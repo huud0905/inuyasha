@@ -110,6 +110,8 @@ const FEATURE_ATTR_SUB_MAP = new Map([
   [1128, "RebornCoin"],
   [2403, "PetEXP"],
   [2404, "PetCoin"],
+  [2602, "GodDomainGlory"],
+  [2702, "RebornCoin"],
 ]);
 const REWARD_KINDS = new Set([
   "PlayerAttr",
@@ -210,6 +212,269 @@ export function spend_currency(conn, player_id, field_col, amount) {
 
   const val = rows[0][0];
   return [true, Object.fromEntries(keys.map((k) => [k, val]))];
+}
+
+export function get_wallet_balance(conn, player_id, field) {
+  const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
+  if (temp_unlimited_config.is_unlimited()) {
+    return Math.max(temp_unlimited_config.UNLIMITED_CURRENCY, goodsInteger(wallet[field]));
+  }
+  return Math.max(0, goodsInteger(wallet[field]));
+}
+
+export function spend_wallet(conn, player_id, field, amount) {
+  const cost = Math.max(0, goodsInteger(amount));
+  const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
+  if (temp_unlimited_config.is_unlimited()) {
+    const val = Math.max(temp_unlimited_config.UNLIMITED_CURRENCY, goodsInteger(wallet[field]));
+    wallet[field] = val;
+    save_feature_state(conn, player_id, "v600_wallet", wallet);
+    return [true, { [field]: val }];
+  }
+  const cur = Math.max(0, goodsInteger(wallet[field]));
+  if (cur < cost) return [false, {}];
+  const next = cur - cost;
+  wallet[field] = next;
+  save_feature_state(conn, player_id, "v600_wallet", wallet);
+  return [true, { [field]: next }];
+}
+
+function inferGoodsCategory(modelIdInt, subType = 0) {
+  if (subType === RESOURCETYPE_SUB.eRebornGoods || (modelIdInt >= 27010000 && modelIdInt < 27020000)) return "reborn_goods";
+  if (subType === RESOURCETYPE_SUB.eDemonFashionDebris || (modelIdInt >= 15080000 && modelIdInt < 15090000)) return "demon_fashion_debris";
+  if (subType === RESOURCETYPE_SUB.ePetDebris || (modelIdInt >= 15070000 && modelIdInt < 15080000)) return "pet_debris";
+  if (subType === RESOURCETYPE_SUB.eNewZhenJueDebris || subType === 1505 || (modelIdInt >= 15050000 && modelIdInt < 15070000)) return "zhenjue_debris";
+  if (subType === RESOURCETYPE_SUB.eHeroDebris || (modelIdInt >= 15010000 && modelIdInt < 15020000)) return "hero_debris";
+  if (subType === RESOURCETYPE_SUB.eEquipmentDebris || (modelIdInt >= 15020000 && modelIdInt < 15030000)) return "equip_debris";
+  return "props";
+}
+
+export function get_goods_qty(conn, player_id, model_id, category = null) {
+  const mid = goodsInteger(model_id);
+  if (mid <= 0) return 0;
+  if (category) {
+    const row = conn
+      .execute(
+        "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+        [player_id, category, mid],
+      )
+      .fetchone();
+    return goodsInteger(row ? (row.total ?? row[0]) : 0);
+  }
+  const row = conn
+    .execute(
+      "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
+      [player_id, mid],
+    )
+    .fetchone();
+  return goodsInteger(row ? (row.total ?? row[0]) : 0);
+}
+
+export function spend_goods(conn, player_id, model_id, amount, ctx = null, subType = 0) {
+  const mid = goodsInteger(model_id);
+  const cost = Math.max(0, goodsInteger(amount));
+  if (mid <= 0 || cost <= 0) return [true, {}];
+  if (temp_unlimited_config.is_unlimited()) {
+    return [true, {}];
+  }
+  const rows = conn
+    .execute(
+      "SELECT category, num FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC",
+      [player_id, mid],
+    )
+    .fetchall();
+  const total = rows.reduce((sum, r) => sum + Math.max(0, goodsInteger(r.num ?? r[1])), 0);
+  if (total < cost) return [false, {}];
+
+  let remaining = cost;
+  const avatar = {};
+  const upsert = ctx?.upsert_player_goods;
+  for (const r of rows) {
+    if (remaining <= 0) break;
+    const cat = String(r.category ?? r[0] ?? inferGoodsCategory(mid, subType));
+    const have = Math.max(0, goodsInteger(r.num ?? r[1]));
+    const take = Math.min(have, remaining);
+    if (take <= 0) continue;
+    remaining -= take;
+    if (typeof upsert === "function") {
+      const updatedList = upsert(conn, player_id, cat, mid, -take);
+      if (cat === "reborn_goods") {
+        (avatar.RebornGoodsList ??= {})[String(mid)] = updatedList;
+      } else if (cat === "demon_fashion_debris") {
+        (avatar.DemonFashionDebris ??= {})[String(mid)] = updatedList;
+      } else if (cat === "zhenjue_debris" || cat === "fashion_debris") {
+        (avatar.GoodsZhenjueDebrisInfo ??= {})[String(mid)] = updatedList;
+      } else {
+        (avatar.GoodsInfo ??= {})[String(mid)] = updatedList;
+      }
+    } else {
+      const nextNum = have - take;
+      if (nextNum <= 0) {
+        conn.execute(
+          "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+          [player_id, cat, mid],
+        );
+      } else {
+        conn.execute(
+          "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+          [nextNum, player_id, cat, mid],
+        );
+      }
+    }
+  }
+  return [true, avatar];
+}
+
+export function parse_resource_str(resStr) {
+  const out = [];
+  if (!resStr || typeof resStr !== "string") return out;
+  for (const chunk of resStr.split("||")) {
+    const trimmed = chunk.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split(",").map((p) => p.trim());
+    if (parts.length < 3) continue;
+    const sub = goodsInteger(parts[0]);
+    const modelId = goodsInteger(parts[1]);
+    const num = goodsInteger(parts[2]);
+    if (sub > 0 && num > 0) out.push({ sub, modelId, num });
+  }
+  return out;
+}
+
+export function parse_resource_str_to_reward(resStr, mult = 1) {
+  const reward = {};
+  const scale = Math.max(1, goodsInteger(mult));
+  for (const entry of parse_resource_str(resStr)) {
+    const num = entry.num * scale;
+    const sub = entry.sub;
+    const mid = entry.modelId;
+    if (ATTR_COLUMNS.has(sub) || FEATURE_ATTR_SUB_MAP.has(sub) || sub === 1101) {
+      (reward.PlayerAttr ??= []).push({ ResourceTypeSub: sub, ModelId: 0, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.eChip || (mid >= 28010000 && mid < 28020000)) {
+      (reward.Chip ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eChip, ChipModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.eDemonFashion || (mid >= 29010000 && mid < 29020000)) {
+      (reward.DemonFashion ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eDemonFashion, ModelId: mid, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.eGodIndiaBig || (mid >= 30000000 && mid < 30010000)) {
+      (reward.GodindiaBig ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eGodIndiaBig, ModelId: mid, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.eGodIndiaSmall || (mid >= 30010000 && mid < 30020000)) {
+      (reward.GodindiaSmall ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eGodIndiaSmall, ModelId: mid, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.ePet || (mid >= 24010000 && mid < 24020000)) {
+      (reward.Pet ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.ePet, ModelId: mid, Num: num, Count: num });
+    } else if (sub === RESOURCETYPE_SUB.eRebornGoods || (mid >= 27010000 && mid < 27020000)) {
+      (reward.RebornGoods ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eRebornGoods, RebornGoodsModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === 1201 || (mid >= 12010000 && mid < 12020000)) {
+      (reward.Hero ??= []).push({ ResourceTypeSub: 1201, HeroModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if ((sub >= 1301 && sub <= 1304) || (mid >= 13010000 && mid < 13050000)) {
+      (reward.Equip ??= []).push({ ResourceTypeSub: sub, EquipModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if ((sub >= 1401 && sub <= 1402) || (mid >= 14010000 && mid < 14030000)) {
+      (reward.Treasure ??= []).push({ ResourceTypeSub: sub, TreasureModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === 1801 || (mid >= 18010000 && mid < 18020000)) {
+      (reward.Zhenjue ??= []).push({ ResourceTypeSub: 1801, ZhenjueModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === 1901 || (mid >= 19010000 && mid < 19020000)) {
+      (reward.Fashion ??= []).push({ ResourceTypeSub: 1901, FashionModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (mid > 0) {
+      (reward.Goods ??= []).push({ ResourceTypeSub: sub, GoodsModelId: mid, ModelId: mid, Num: num, Count: num });
+    }
+  }
+  return reward;
+}
+
+const RESOURCE_ERR_LABELS = {
+  gold: "Vàng",
+  diamond: "Kim Cương",
+  pvp_coin: "Xu Đấu Trường",
+  hero_coin: "Hồn Tướng",
+  credit: "Cống Hiến Bang",
+  vit: "Thể Lực",
+  sta: "Tinh Lực",
+  PetCoin: "Xu Sủng Vật",
+  PetEXP: "Kinh Nghiệm Sủng Vật",
+  GodDomainGlory: "Vinh Dự Thần Vực",
+  RebornCoin: "Xu Chuyển Sinh",
+};
+
+export function spend_resource_str(conn, player_id, resStr, ctx = null, mult = 1) {
+  const entries = parse_resource_str(resStr);
+  if (entries.length === 0) return [true, {}, ""];
+  const scale = Math.max(1, goodsInteger(mult));
+  if (temp_unlimited_config.is_unlimited()) {
+    return [true, {}, ""];
+  }
+
+  // Pass 1: validate ALL balances before deducting anything (atomic all-or-nothing)
+  const pRow = conn.execute("SELECT * FROM players WHERE player_id = ?", [player_id]).fetchone();
+  const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
+  const needCol = new Map();
+  const needWallet = new Map();
+  const needGoods = new Map();
+
+  for (const e of entries) {
+    const qty = e.num * scale;
+    const col = ATTR_COLUMNS.get(e.sub);
+    if (col && Object.hasOwn(CURRENCY_AVATAR_KEYS, col)) {
+      needCol.set(col, (needCol.get(col) || 0) + qty);
+      continue;
+    }
+    const wKey = FEATURE_ATTR_SUB_MAP.get(e.sub);
+    if (wKey) {
+      needWallet.set(wKey, (needWallet.get(wKey) || 0) + qty);
+      continue;
+    }
+    if (e.modelId > 0) {
+      const prev = needGoods.get(e.modelId) || { qty: 0, sub: e.sub };
+      prev.qty += qty;
+      needGoods.set(e.modelId, prev);
+    }
+  }
+
+  for (const [col, qty] of needCol.entries()) {
+    const have = goodsInteger(pRow ? pRow[col] : 0);
+    if (have < qty) {
+      return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[col] || col}`];
+    }
+  }
+  for (const [wKey, qty] of needWallet.entries()) {
+    const have = Math.max(0, goodsInteger(wallet[wKey]));
+    if (have < qty) {
+      return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[wKey] || wKey}`];
+    }
+  }
+  for (const [mid, info] of needGoods.entries()) {
+    const have = get_goods_qty(conn, player_id, mid);
+    if (have < info.qty) {
+      return [false, {}, `Không đủ nguyên liệu (${mid})`];
+    }
+  }
+
+  // Pass 2: deduct everything and collect avatar diff
+  const avatar = {};
+  for (const [col, qty] of needCol.entries()) {
+    const [okSpend, av] = spend_currency(conn, player_id, col, qty);
+    if (!okSpend) return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[col] || col}`];
+    Object.assign(avatar, av);
+  }
+  for (const [wKey, qty] of needWallet.entries()) {
+    const [okSpend, av] = spend_wallet(conn, player_id, wKey, qty);
+    if (!okSpend) return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[wKey] || wKey}`];
+    Object.assign(avatar, av);
+  }
+  for (const [mid, info] of needGoods.entries()) {
+    const [okSpend, av] = spend_goods(conn, player_id, mid, info.qty, ctx, info.sub);
+    if (!okSpend) return [false, {}, `Không đủ nguyên liệu (${mid})`];
+    if (av.GoodsInfo) {
+      avatar.GoodsInfo = { ...(avatar.GoodsInfo || {}), ...av.GoodsInfo };
+    }
+    if (av.RebornGoodsList) {
+      avatar.RebornGoodsList = { ...(avatar.RebornGoodsList || {}), ...av.RebornGoodsList };
+    }
+    if (av.DemonFashionDebris) {
+      avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris || {}), ...av.DemonFashionDebris };
+    }
+    if (av.GoodsZhenjueDebrisInfo) {
+      avatar.GoodsZhenjueDebrisInfo = { ...(avatar.GoodsZhenjueDebrisInfo || {}), ...av.GoodsZhenjueDebrisInfo };
+    }
+  }
+  return [true, avatar, ""];
 }
 
 function goodsInteger(value) {
@@ -334,8 +599,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               resourceType === RESOURCETYPE_SUB.eNewZhenJueDebris ||
               (modelIdInt >= 15050000 && modelIdInt < 15070000)
             ) {
-              const cat = modelIdInt >= 15060000 ? "fashion_debris" : "zhenjue_debris";
-              const updatedList = ctx.upsert_player_goods(conn, player_id, cat, modelIdInt, num);
+              const updatedList = ctx.upsert_player_goods(conn, player_id, "zhenjue_debris", modelIdInt, num);
               const zjMap = (avatar.GoodsZhenjueDebrisInfo ??= {});
               zjMap[String(modelIdInt)] = updatedList;
             } else {

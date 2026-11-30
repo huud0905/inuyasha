@@ -2658,2545 +2658,2545 @@ PlayerNameModel = {
             class = 1,
             ID = 442,
             type = 0,
-            value = "矩业"
+            value = "Cự Nghiệp"
         },
         {
             class = 1,
             ID = 443,
             type = 0,
-            value = "一留之"
+            value = "Kazuyuki"
         },
         {
             class = 1,
             ID = 444,
             type = 0,
-            value = "绮罗"
+            value = "Kỳ La"
         },
         {
             class = 1,
             ID = 445,
             type = 0,
-            value = "意琦之"
+            value = "Ý Kỳ"
         },
         {
             class = 1,
             ID = 446,
             type = 0,
-            value = "招提之"
+            value = "Chiêu Đề"
         },
         {
             class = 1,
             ID = 447,
             type = 1,
-            value = "恒沙"
+            value = "Hằng Sa"
         },
         {
             class = 1,
             ID = 448,
             type = 1,
-            value = "欲明"
+            value = "Dục Minh"
         },
         {
             class = 1,
             ID = 449,
             type = 1,
-            value = "慧宁"
+            value = "Tuệ Ninh"
         },
         {
             class = 1,
             ID = 450,
             type = 1,
-            value = "剡冥"
+            value = "Diệm Minh"
         },
         {
             class = 1,
             ID = 451,
             type = 1,
-            value = "剑通"
+            value = "Kiếm Thông"
         },
         {
             class = 1,
             ID = 452,
             type = 1,
-            value = "克灾"
+            value = "Khắc Tai"
         },
         {
             class = 1,
             ID = 453,
             type = 1,
-            value = "贪秽"
+            value = "Tham Uế"
         },
         {
             class = 1,
             ID = 454,
             type = 1,
-            value = "冰无"
+            value = "Băng Vô"
         },
         {
             class = 1,
             ID = 455,
             type = 1,
-            value = "剑布"
+            value = "Kiếm Bố"
         },
         {
             class = 1,
             ID = 456,
             type = 1,
-            value = "魔皇"
+            value = "Ma Hoàng"
         },
         {
             class = 1,
             ID = 457,
             type = 1,
-            value = "缉天"
+            value = "Tập Thiên"
         },
         {
             class = 1,
             ID = 458,
             type = 1,
-            value = "多天"
+            value = "Đa Thiên"
         },
         {
             class = 1,
             ID = 459,
             type = 1,
-            value = "血傀"
+            value = "Huyết Khôi"
         },
         {
             class = 1,
             ID = 460,
             type = 1,
-            value = "妖绘"
+            value = "Yêu Họa"
         },
         {
             class = 1,
             ID = 461,
             type = 1,
-            value = "野胡"
+            value = "Dã Hồ"
         },
         {
             class = 1,
             ID = 462,
             type = 1,
-            value = "渡如"
+            value = "Độ Như"
         },
         {
             class = 1,
             ID = 463,
             type = 1,
-            value = "华凤"
+            value = "Hoa Phượng"
         },
         {
             class = 1,
             ID = 464,
             type = 1,
-            value = "左常"
+            value = "Tả Thường"
         },
         {
             class = 1,
             ID = 465,
             type = 1,
-            value = "阇皇"
+            value = "Xà Hoàng"
         },
         {
             class = 1,
             ID = 466,
             type = 1,
-            value = "冰爵"
+            value = "Băng Tước"
         },
         {
             class = 1,
             ID = 467,
             type = 1,
-            value = "御神"
+            value = "Ngự Thần"
         },
         {
             class = 1,
             ID = 468,
             type = 1,
-            value = "鬼觉"
+            value = "Quỷ Giác"
         },
         {
             class = 1,
             ID = 469,
             type = 1,
-            value = "忌霞"
+            value = "Kỵ Hà"
         },
         {
             class = 1,
             ID = 470,
             type = 1,
-            value = "任云"
+            value = "Nhậm Vân"
         },
         {
             class = 1,
             ID = 471,
             type = 1,
-            value = "悟剑"
+            value = "Ngộ Kiếm"
         },
         {
             class = 1,
             ID = 472,
             type = 1,
-            value = "红流"
+            value = "Hồng Lưu"
         },
         {
             class = 1,
             ID = 473,
             type = 1,
-            value = "黑衣"
+            value = "Hắc Y"
         },
         {
             class = 1,
             ID = 474,
             type = 1,
-            value = "妖应"
+            value = "Yêu Ứng"
         },
         {
             class = 1,
             ID = 475,
             type = 1,
-            value = "号天"
+            value = "Hiệu Thiên"
         },
         {
             class = 1,
             ID = 476,
             type = 1,
-            value = "宿命"
+            value = "Túc Mệnh"
         },
         {
             class = 1,
             ID = 477,
             type = 1,
-            value = "魔王"
+            value = "Ma Vương"
         },
         {
             class = 1,
             ID = 478,
             type = 1,
-            value = "擎海"
+            value = "Kình Hải"
         },
         {
             class = 1,
             ID = 479,
             type = 1,
-            value = "击海"
+            value = "Kích Hải"
         },
         {
             class = 1,
             ID = 480,
             type = 1,
-            value = "戢武"
+            value = "Tập Vũ"
         },
         {
             class = 1,
             ID = 481,
             type = 1,
-            value = "剑"
+            value = "Kiếm"
         },
         {
             class = 1,
             ID = 482,
             type = 1,
-            value = "殊十"
+            value = "Thù Thập"
         },
         {
             class = 1,
             ID = 483,
             type = 1,
-            value = "愁未"
+            value = "Sầu Vị"
         },
         {
             class = 1,
             ID = 484,
             type = 1,
-            value = "千叶"
+            value = "Chiba"
         },
         {
             class = 1,
             ID = 485,
             type = 1,
-            value = "赤子"
+            value = "Xích Tử"
         },
         {
             class = 1,
             ID = 486,
             type = 1,
-            value = "珊瑚"
+            value = "Sango"
         },
         {
             class = 1,
             ID = 487,
             type = 1,
-            value = "天才"
+            value = "Thiên Tài"
         },
         {
             class = 1,
             ID = 488,
             type = 1,
-            value = "时代"
+            value = "Thời Đại"
         },
         {
             class = 1,
             ID = 489,
             type = 1,
-            value = "世代"
+            value = "Thế Đại"
         },
         {
             class = 1,
             ID = 490,
             type = 1,
-            value = "神迹"
+            value = "Thần Tích"
         },
         {
             class = 1,
             ID = 491,
             type = 1,
-            value = "剑圣"
+            value = "Kiếm Thánh"
         },
         {
             class = 1,
             ID = 492,
             type = 1,
-            value = "刀狂"
+            value = "Đao Cuồng"
         },
         {
             class = 1,
             ID = 493,
             type = 1,
-            value = "剑痴"
+            value = "Kiếm Si"
         },
         {
             class = 1,
             ID = 494,
             type = 1,
-            value = "猎魔者"
+            value = "Liệp Ma"
         },
         {
             class = 1,
             ID = 495,
             type = 1,
-            value = "降魔者"
+            value = "Hàng Ma"
         },
         {
             class = 1,
             ID = 496,
             type = 1,
-            value = "八月泉"
+            value = "Hazuki Izumi"
         },
         {
             class = 1,
             ID = 497,
             type = 1,
-            value = "神权"
+            value = "Thần Quyền"
         },
         {
             class = 1,
             ID = 498,
             type = 1,
-            value = "天权"
+            value = "Thiên Quyền"
         },
         {
             class = 1,
             ID = 499,
             type = 1,
-            value = "五郎"
+            value = "Goro"
         },
         {
             class = 1,
             ID = 500,
             type = 1,
-            value = "五剑"
+            value = "Ngũ Kiếm"
         },
         {
             class = 1,
             ID = 501,
             type = 1,
-            value = "无敌"
+            value = "Vô Địch"
         },
         {
             class = 1,
             ID = 502,
             type = 1,
-            value = "善忍者"
+            value = "Thiện Nhẫn"
         },
         {
             class = 1,
             ID = 503,
             type = 1,
-            value = "神行者"
+            value = "Thần Hành"
         },
         {
             class = 1,
             ID = 504,
             type = 1,
-            value = "孙行者"
+            value = "Hành Giả"
         },
         {
             class = 1,
             ID = 505,
             type = 1,
-            value = "探路者"
+            value = "Thám Lộ"
         },
         {
             class = 1,
             ID = 506,
             type = 1,
-            value = "冒险者"
+            value = "Mạo Hiểm"
         },
         {
             class = 1,
             ID = 507,
             type = 1,
-            value = "提问者"
+            value = "Vấn Giả"
         },
         {
             class = 1,
             ID = 508,
             type = 1,
-            value = "回答者"
+            value = "Ứng Đáp"
         },
         {
             class = 1,
             ID = 509,
             type = 1,
-            value = "老学者"
+            value = "Lão Nho"
         },
         {
             class = 1,
             ID = 510,
             type = 1,
-            value = "小学者"
+            value = "Tiểu Nho"
         },
         {
             class = 1,
             ID = 511,
             type = 1,
-            value = "科学者"
+            value = "Cách Vật"
         },
         {
             class = 1,
             ID = 512,
             type = 1,
-            value = "有志者"
+            value = "Hữu Chí"
         },
         {
             class = 1,
             ID = 513,
             type = 1,
-            value = "求知者"
+            value = "Cầu Tri"
         },
         {
             class = 1,
             ID = 514,
             type = 1,
-            value = "考核者"
+            value = "Giám Khảo"
         },
         {
             class = 1,
             ID = 515,
             type = 1,
-            value = "批准者"
+            value = "Chấp Ấn"
         },
         {
             class = 1,
             ID = 516,
             type = 1,
-            value = "定义者"
+            value = "Định Danh"
         },
         {
             class = 1,
             ID = 517,
             type = 1,
-            value = "狂飙者"
+            value = "Cuồng Phong"
         },
         {
             class = 1,
             ID = 518,
             type = 1,
-            value = "屠戮者"
+            value = "Đồ Lục"
         },
         {
             class = 1,
             ID = 519,
             type = 1,
-            value = "神魂者"
+            value = "Thần Hồn"
         },
         {
             class = 1,
             ID = 520,
             type = 1,
-            value = "狰屠者"
+            value = "Tranh Đồ"
         },
         {
             class = 1,
             ID = 521,
             type = 1,
-            value = "终结者"
+            value = "Chung Kết"
         },
         {
             class = 1,
             ID = 522,
             type = 1,
-            value = "过来者"
+            value = "Lữ Khách"
         },
         {
             class = 1,
             ID = 523,
             type = 1,
-            value = "星辰"
+            value = "Tinh Thần"
         },
         {
             class = 1,
             ID = 524,
             type = 1,
-            value = "风行者"
+            value = "Phong Hành"
         },
         {
             class = 1,
             ID = 525,
             type = 1,
-            value = "风语者"
+            value = "Phong Ngữ"
         },
         {
             class = 1,
             ID = 526,
             type = 1,
-            value = "语风"
+            value = "Ngữ Phong"
         },
         {
             class = 1,
             ID = 527,
             type = 1,
-            value = "海风"
+            value = "Hải Phong"
         },
         {
             class = 1,
             ID = 528,
             type = 1,
-            value = "神风"
+            value = "Thần Phong"
         },
         {
             class = 1,
             ID = 529,
             type = 1,
-            value = "飓风"
+            value = "Cụ Phong"
         },
         {
             class = 1,
             ID = 530,
             type = 1,
-            value = "大海"
+            value = "Đại Hải"
         },
         {
             class = 1,
             ID = 531,
             type = 1,
-            value = "海神"
+            value = "Hải Thần"
         },
         {
             class = 1,
             ID = 532,
             type = 1,
-            value = "火神"
+            value = "Hỏa Thần"
         },
         {
             class = 1,
             ID = 533,
             type = 1,
-            value = "卫道士"
+            value = "Vệ Đạo"
         },
         {
             class = 1,
             ID = 534,
             type = 1,
-            value = "路飞"
+            value = "Lộ Phi"
         },
         {
             class = 1,
             ID = 535,
             type = 1,
-            value = "索隆"
+            value = "Tố Long"
         },
         {
             class = 1,
             ID = 536,
             type = 1,
-            value = "香吉士"
+            value = "Sanji"
         },
         {
             class = 1,
             ID = 537,
             type = 1,
-            value = "娜美"
+            value = "Nami"
         },
         {
             class = 1,
             ID = 538,
             type = 1,
-            value = "乌索普"
+            value = "Uso"
         },
         {
             class = 1,
             ID = 539,
             type = 1,
-            value = "罗宾"
+            value = "La Tân"
         },
         {
             class = 1,
             ID = 540,
             type = 1,
-            value = "乔巴"
+            value = "Choba"
         },
         {
             class = 1,
             ID = 541,
             type = 1,
-            value = "布鲁克"
+            value = "Buruku"
         },
         {
             class = 1,
             ID = 542,
             type = 1,
-            value = "弗兰奇"
+            value = "Furanki"
         },
         {
             class = 1,
             ID = 543,
             type = 1,
-            value = "莫里亚"
+            value = "Moria"
         },
         {
             class = 1,
             ID = 544,
             type = 1,
-            value = "拉明高"
+            value = "Ramingo"
         },
         {
             class = 1,
             ID = 545,
             type = 1,
-            value = "女帝"
+            value = "Nữ Đế"
         },
         {
             class = 1,
             ID = 546,
             type = 1,
-            value = "鹰眼"
+            value = "Ưng Nhãn"
         },
         {
             class = 1,
             ID = 547,
             type = 1,
-            value = "达尔"
+            value = "Đạt Nhĩ"
         },
         {
             class = 1,
             ID = 548,
             type = 1,
-            value = "熊"
+            value = "Kuma"
         },
         {
             class = 1,
             ID = 549,
             type = 1,
-            value = "黑胡子"
+            value = "Kurohige"
         },
         {
             class = 1,
             ID = 550,
             type = 1,
-            value = "甚平"
+            value = "Jinpei"
         },
         {
             class = 1,
             ID = 551,
             type = 1,
-            value = "一护"
+            value = "Ichigo"
         },
         {
             class = 1,
             ID = 552,
             type = 1,
-            value = "雨龙"
+            value = "Vũ Long"
         },
         {
             class = 1,
             ID = 553,
             type = 1,
-            value = "织姬"
+            value = "Orihime"
         },
         {
             class = 1,
             ID = 554,
             type = 1,
-            value = "泰虎"
+            value = "Thái Hổ"
         },
         {
             class = 1,
             ID = 555,
             type = 1,
-            value = "露琪亚"
+            value = "Rukia"
         },
         {
             class = 1,
             ID = 556,
             type = 1,
-            value = "井恋次"
+            value = "Renji"
         },
         {
             class = 1,
             ID = 557,
             type = 1,
-            value = "斩月"
+            value = "Trảm Nguyệt"
         },
         {
             class = 1,
             ID = 558,
             type = 1,
-            value = "一心"
+            value = "Isshin"
         },
         {
             class = 1,
             ID = 559,
             type = 1,
-            value = "真咲"
+            value = "Masaki"
         },
         {
             class = 1,
             ID = 560,
             type = 1,
-            value = "夏梨"
+            value = "Natsuri"
         },
         {
             class = 1,
             ID = 561,
             type = 1,
-            value = "游子"
+            value = "Du Tử"
         },
         {
             class = 1,
             ID = 562,
             type = 1,
-            value = "喜助"
+            value = "Kisuke"
         },
         {
             class = 1,
             ID = 563,
             type = 1,
-            value = "铁斋"
+            value = "Thiết Trai"
         },
         {
             class = 1,
             ID = 564,
             type = 1,
-            value = "甚太"
+            value = "Jinta"
         },
         {
             class = 1,
             ID = 565,
             type = 1,
-            value = "雨"
+            value = "Ame"
         },
         {
             class = 1,
             ID = 566,
             type = 1,
-            value = "院夜"
+            value = "Viện Dạ"
         },
         {
             class = 1,
             ID = 567,
             type = 1,
-            value = "龙贵"
+            value = "Long Quý"
         },
         {
             class = 1,
             ID = 568,
             type = 1,
-            value = "水色"
+            value = "Mizuiro"
         },
         {
             class = 1,
             ID = 569,
             type = 1,
-            value = "启吾"
+            value = "Keigo"
         },
         {
             class = 1,
             ID = 570,
             type = 1,
-            value = "瑞慧"
+            value = "Thụy Tuệ"
         },
         {
             class = 1,
             ID = 571,
             type = 1,
-            value = "旻"
+            value = "Mân"
         },
         {
             class = 1,
             ID = 572,
             type = 1,
-            value = "真花"
+            value = "Mahana"
         },
         {
             class = 1,
             ID = 573,
             type = 1,
-            value = "美知留"
+            value = "Michiru"
         },
         {
             class = 1,
             ID = 574,
             type = 1,
-            value = "美谕"
+            value = "Mỹ Dụ"
         },
         {
             class = 1,
             ID = 575,
             type = 1,
-            value = "龙弦"
+            value = "Long Huyền"
         },
         {
             class = 1,
             ID = 576,
             type = 1,
-            value = "宗弦"
+            value = "Munetsuru"
         },
         {
             class = 1,
             ID = 577,
             type = 1,
-            value = "维洛"
+            value = "Duy Lạc"
         },
         {
             class = 1,
             ID = 578,
             type = 1,
-            value = "观音寺"
+            value = "Kannonji"
         },
         {
             class = 1,
             ID = 579,
             type = 1,
-            value = "灵"
+            value = "Linh"
         },
         {
             class = 1,
             ID = 580,
             type = 1,
-            value = "海燕"
+            value = "Hải Yến"
         },
         {
             class = 1,
             ID = 581,
             type = 1,
-            value = "都"
+            value = "Miyako"
         },
         {
             class = 1,
             ID = 582,
             type = 1,
-            value = "须美"
+            value = "Sumi"
         },
         {
             class = 1,
             ID = 583,
             type = 1,
-            value = "空鹤"
+            value = "Không Hạc"
         },
         {
             class = 1,
             ID = 584,
             type = 1,
-            value = "晶子"
+            value = "Akiko"
         },
         {
             class = 1,
             ID = 585,
             type = 1,
-            value = "岩鹫"
+            value = "Ganju"
         },
         {
             class = 1,
             ID = 586,
             type = 1,
-            value = "涉"
+            value = "Wataru"
         },
         {
             class = 1,
             ID = 587,
             type = 1,
-            value = "大"
+            value = "Dai"
         },
         {
             class = 1,
             ID = 588,
             type = 1,
-            value = "健太"
+            value = "Kenta"
         },
         {
             class = 1,
             ID = 589,
             type = 1,
-            value = "管家"
+            value = "Quản Gia"
         },
         {
             class = 1,
             ID = 590,
             type = 1,
-            value = "坊"
+            value = "Bo"
         },
         {
             class = 1,
             ID = 591,
             type = 1,
-            value = "高士"
+            value = "Cao Sĩ"
         },
         {
             class = 1,
             ID = 592,
             type = 1,
-            value = "守护者"
+            value = "Hộ Vệ"
         },
         {
             class = 1,
             ID = 593,
             type = 1,
-            value = "勇一"
+            value = "Yuichi"
         },
         {
             class = 1,
             ID = 594,
             type = 1,
-            value = "广行"
+            value = "Hiroyuki"
         },
         {
             class = 1,
             ID = 595,
             type = 1,
-            value = "长老"
+            value = "Trưởng Lão"
         },
         {
             class = 1,
             ID = 596,
             type = 1,
-            value = "知道"
+            value = "Tri Đạo"
         },
         {
             class = 1,
             ID = 597,
             type = 1,
-            value = "死神"
+            value = "Tử Thần"
         },
         {
             class = 1,
             ID = 598,
             type = 1,
-            value = "比吕"
+            value = "Hiro"
         },
         {
             class = 1,
             ID = 599,
             type = 1,
-            value = "家的家臣"
+            value = "Gia Thần"
         },
         {
             class = 1,
             ID = 600,
             type = 1,
-            value = "元梦"
+            value = "Nguyên Mộng"
         },
         {
             class = 1,
             ID = 601,
             type = 1,
-            value = "队牢番"
+            value = "Ngục Vệ"
         },
         {
             class = 1,
             ID = 602,
             type = 1,
-            value = "洋贵"
+            value = "Hiroki"
         },
         {
             class = 1,
             ID = 603,
             type = 1,
-            value = "执行人"
+            value = "Chấp Hành"
         },
         {
             class = 1,
             ID = 604,
             type = 1,
-            value = "梦圆"
+            value = "Mộng Viên"
         },
         {
             class = 1,
             ID = 605,
             type = 1,
-            value = "虚"
+            value = "Hư"
         },
         {
             class = 1,
             ID = 606,
             type = 1,
-            value = "芳忠"
+            value = "Yoshitada"
         },
         {
             class = 1,
             ID = 607,
             type = 1,
-            value = "朋友"
+            value = "Bằng Hữu"
         },
         {
             class = 1,
             ID = 608,
             type = 1,
-            value = "兵长"
+            value = "Binh Trưởng"
         },
         {
             class = 1,
             ID = 609,
             type = 1,
-            value = "正治"
+            value = "Masaharu"
         },
         {
             class = 1,
             ID = 610,
             type = 1,
-            value = "琳"
+            value = "Rin"
         },
         {
             class = 1,
             ID = 611,
             type = 1,
-            value = "美帆"
+            value = "Miho"
         },
         {
             class = 1,
             ID = 612,
             type = 1,
-            value = "考平"
+            value = "Kohei"
         },
         {
             class = 1,
             ID = 613,
             type = 1,
-            value = "绫"
+            value = "Aya"
         },
         {
             class = 1,
             ID = 614,
             type = 1,
-            value = "浩史"
+            value = "Hiroshi"
         },
         {
             class = 1,
             ID = 615,
             type = 1,
-            value = "天神"
+            value = "Thiên Thần"
         },
         {
             class = 1,
             ID = 616,
             type = 1,
-            value = "八蛇"
+            value = "Bát Xà"
         },
         {
             class = 1,
             ID = 617,
             type = 1,
-            value = "剑风"
+            value = "Kiếm Phong"
         },
         {
             class = 1,
             ID = 618,
             type = 1,
-            value = "彪悍者"
+            value = "Bưu Hãn"
         },
         {
             class = 1,
             ID = 619,
             type = 1,
-            value = "神飞"
+            value = "Thần Phi"
         },
         {
             class = 1,
             ID = 620,
             type = 1,
-            value = "远飞"
+            value = "Viễn Phi"
         },
         {
             class = 1,
             ID = 621,
             type = 1,
-            value = "焰翼"
+            value = "Diệm Dực"
         },
         {
             class = 1,
             ID = 622,
             type = 1,
-            value = "火翼"
+            value = "Hỏa Dực"
         },
         {
             class = 1,
             ID = 623,
             type = 1,
-            value = "火女"
+            value = "Hỏa Nương"
         },
         {
             class = 1,
             ID = 624,
             type = 1,
-            value = "安妮"
+            value = "Anni"
         },
         {
             class = 1,
             ID = 625,
             type = 1,
-            value = "九千坊"
+            value = "Kyusenbo"
         },
         {
             class = 1,
             ID = 626,
             type = 1,
-            value = "罗喉"
+            value = "La Hầu"
         },
         {
             class = 1,
             ID = 627,
             type = 1,
-            value = "童子"
+            value = "Đồng Tử"
         },
         {
             class = 1,
             ID = 628,
             type = 1,
-            value = "叶"
+            value = "Diệp"
         },
         {
             class = 1,
             ID = 629,
             type = 1,
-            value = "风"
+            value = "Kaze"
         },
         {
             class = 1,
             ID = 630,
             type = 1,
-            value = "远山"
+            value = "Toyama"
         },
         {
             class = 1,
             ID = 631,
             type = 1,
-            value = "阿怪"
+            value = "A Quái"
         },
         {
             class = 1,
             ID = 632,
             type = 1,
-            value = "天山"
+            value = "Thiên Sơn"
         },
         {
             class = 1,
             ID = 633,
             type = 1,
-            value = "维纶"
+            value = "Duy Luân"
         },
         {
             class = 1,
             ID = 634,
             type = 1,
-            value = "酋长"
+            value = "Tù Trưởng"
         },
         {
             class = 1,
             ID = 635,
             type = 1,
-            value = "首领"
+            value = "Thủ Lĩnh"
         },
         {
             class = 1,
             ID = 636,
             type = 1,
-            value = "铜锤"
+            value = "Đồng Chùy"
         },
         {
             class = 1,
             ID = 637,
             type = 1,
-            value = "铁风"
+            value = "Thiết Phong"
         },
         {
             class = 1,
             ID = 638,
             type = 1,
-            value = "王子"
+            value = "Vương Tử"
         },
         {
             class = 1,
             ID = 639,
             type = 1,
-            value = "天痕"
+            value = "Thiên Ngân"
         },
         {
             class = 1,
             ID = 640,
             type = 1,
-            value = "暗日"
+            value = "Ám Nhật"
         },
         {
             class = 1,
             ID = 641,
             type = 1,
-            value = "图腾"
+            value = "Đồ Đằng"
         },
         {
             class = 1,
             ID = 642,
             type = 1,
-            value = "石衣"
+            value = "Thạch Y"
         },
         {
             class = 1,
             ID = 643,
             type = 1,
-            value = "凯雷"
+            value = "Khải Lôi"
         },
         {
             class = 1,
             ID = 644,
             type = 1,
-            value = "索尔"
+            value = "Tố Nhĩ"
         },
         {
             class = 1,
             ID = 645,
             type = 1,
-            value = "勇士"
+            value = "Dũng Sĩ"
         },
         {
             class = 1,
             ID = 646,
             type = 1,
-            value = "卫士"
+            value = "Vệ Sĩ"
         },
         {
             class = 1,
             ID = 647,
             type = 1,
-            value = "魔王"
+            value = "Ma Vương"
         },
         {
             class = 1,
             ID = 648,
             type = 1,
-            value = "虚灵"
+            value = "Hư Linh"
         },
         {
             class = 1,
             ID = 649,
             type = 1,
-            value = "斥候"
+            value = "Xích Hậu"
         },
         {
             class = 1,
             ID = 650,
             type = 1,
-            value = "铁皮"
+            value = "Thiết Bì"
         },
         {
             class = 1,
             ID = 651,
             type = 1,
-            value = "水行者"
+            value = "Thủy Hành"
         },
         {
             class = 1,
             ID = 652,
             type = 1,
-            value = "加仑"
+            value = "Karon"
         },
         {
             class = 1,
             ID = 653,
             type = 1,
-            value = "暗拳"
+            value = "Ám Quyền"
         },
         {
             class = 1,
             ID = 654,
             type = 1,
-            value = "拳皇"
+            value = "Quyền Hoàng"
         },
         {
             class = 1,
             ID = 655,
             type = 1,
-            value = "墨者"
+            value = "Mặc Giả"
         },
         {
             class = 1,
             ID = 656,
             type = 1,
-            value = "神魔"
+            value = "Thần Ma"
         },
         {
             class = 1,
             ID = 657,
             type = 1,
-            value = "大神"
+            value = "Okami"
         },
         {
             class = 1,
             ID = 658,
             type = 1,
-            value = "神剑"
+            value = "Thần Kiếm"
         },
         {
             class = 1,
             ID = 659,
             type = 1,
-            value = "狂刀"
+            value = "Cuồng Đao"
         },
         {
             class = 1,
             ID = 660,
             type = 1,
-            value = "二刀"
+            value = "Nhị Đao"
         },
         {
             class = 1,
             ID = 661,
             type = 1,
-            value = "大将"
+            value = "Đại Tướng"
         },
         {
             class = 1,
             ID = 662,
             type = 1,
-            value = "武藏"
+            value = "Musashi"
         },
         {
             class = 1,
             ID = 663,
             type = 1,
-            value = "帝王"
+            value = "Đế Vương"
         },
         {
             class = 1,
             ID = 664,
             type = 1,
-            value = "君王"
+            value = "Quân Vương"
         },
         {
             class = 1,
             ID = 665,
             type = 1,
-            value = "萝莉塔"
+            value = "Tiểu La"
         },
         {
             class = 1,
             ID = 666,
             type = 1,
-            value = "幻姬"
+            value = "Huyễn Cơ"
         },
         {
             class = 1,
             ID = 667,
             type = 1,
-            value = "宅男"
+            value = "Ẩn Sĩ"
         },
         {
             class = 1,
             ID = 668,
             type = 1,
-            value = "舞姬"
+            value = "Vũ Cơ"
         },
         {
             class = 1,
             ID = 669,
             type = 1,
-            value = "扇羽师"
+            value = "Vũ Phiến"
         },
         {
             class = 1,
             ID = 670,
             type = 1,
-            value = "剑师"
+            value = "Kiếm Sư"
         },
         {
             class = 1,
             ID = 671,
             type = 1,
-            value = "法师"
+            value = "Pháp Sư"
         },
         {
             class = 1,
             ID = 672,
             type = 1,
-            value = "灵道师"
+            value = "Linh Sư"
         },
         {
             class = 1,
             ID = 673,
             type = 1,
-            value = "元太"
+            value = "Genta"
         },
         {
             class = 1,
             ID = 674,
             type = 1,
-            value = "千夏"
+            value = "Chinatsu"
         },
         {
             class = 1,
             ID = 675,
             type = 1,
-            value = "寻"
+            value = "Tầm"
         },
         {
             class = 1,
             ID = 676,
             type = 1,
-            value = "羽"
+            value = "Vũ"
         },
         {
             class = 1,
             ID = 677,
             type = 1,
-            value = "除妖师"
+            value = "Trừ Yêu"
         },
         {
             class = 1,
             ID = 678,
             type = 1,
-            value = "除灵者"
+            value = "Trừ Linh"
         },
         {
             class = 1,
             ID = 679,
             type = 1,
-            value = "炽灵"
+            value = "Xích Linh"
         },
         {
             class = 1,
             ID = 680,
             type = 1,
-            value = "雨姬"
+            value = "Vũ Cơ"
         },
         {
             class = 1,
             ID = 681,
             type = 1,
-            value = "悟道者"
+            value = "Ngộ Đạo"
         },
         {
             class = 1,
             ID = 682,
             type = 1,
-            value = "伞姬"
+            value = "Tán Cơ"
         },
         {
             class = 1,
             ID = 683,
             type = 1,
-            value = "夜影"
+            value = "Dạ Ảnh"
         },
         {
             class = 1,
             ID = 684,
             type = 1,
-            value = "钢拳"
+            value = "Cương Quyền"
         },
         {
             class = 1,
             ID = 685,
             type = 1,
-            value = "夏叶"
+            value = "Natsuha"
         },
         {
             class = 1,
             ID = 686,
             type = 1,
-            value = "雪女"
+            value = "Yukionna"
         },
         {
             class = 1,
             ID = 687,
             type = 1,
-            value = "半妖"
+            value = "Bán Yêu"
         },
         {
             class = 1,
             ID = 688,
             type = 1,
-            value = "兽王"
+            value = "Thú Vương"
         },
         {
             class = 1,
             ID = 689,
             type = 1,
-            value = "帝姬"
+            value = "Đế Cơ"
         },
         {
             class = 1,
             ID = 690,
             type = 1,
-            value = "泉魂"
+            value = "Tuyền Hồn"
         },
         {
             class = 1,
             ID = 691,
             type = 1,
-            value = "少年"
+            value = "Thiếu Niên"
         },
         {
             class = 1,
             ID = 692,
             type = 1,
-            value = "贤者"
+            value = "Hiền Giả"
         },
         {
             class = 1,
             ID = 693,
             type = 1,
-            value = "布道者"
+            value = "Truyền Đạo"
         },
         {
             class = 1,
             ID = 694,
             type = 1,
-            value = "乐姬"
+            value = "Nhạc Cơ"
         },
         {
             class = 1,
             ID = 695,
             type = 1,
-            value = "泡面"
+            value = "Awa"
         },
         {
             class = 1,
             ID = 696,
             type = 1,
-            value = "刺客"
+            value = "Thích Khách"
         },
         {
             class = 1,
             ID = 697,
             type = 1,
-            value = "久夜"
+            value = "Cửu Dạ"
         },
         {
             class = 1,
             ID = 698,
             type = 1,
-            value = "千叶"
+            value = "Chiba"
         },
         {
             class = 1,
             ID = 699,
             type = 1,
-            value = "小百合"
+            value = "Sayuri"
         },
         {
             class = 1,
             ID = 700,
             type = 1,
-            value = "麻衣"
+            value = "Mai"
         },
         {
             class = 1,
             ID = 701,
             type = 1,
-            value = "浪人"
+            value = "Ronin"
         },
         {
             class = 1,
             ID = 702,
             type = 1,
-            value = "绝决者"
+            value = "Tuyệt Quyết"
         },
         {
             class = 1,
             ID = 703,
             type = 1,
-            value = "裁决者"
+            value = "Tài Quyết"
         },
         {
             class = 1,
             ID = 704,
             type = 1,
-            value = "猎人"
+            value = "Thợ Săn"
         },
         {
             class = 1,
             ID = 705,
             type = 1,
-            value = "警戒者"
+            value = "Canh Vệ"
         },
         {
             class = 1,
             ID = 706,
             type = 1,
-            value = "圣者"
+            value = "Thánh Giả"
         },
         {
             class = 1,
             ID = 707,
             type = 1,
-            value = "巫女"
+            value = "Miko"
         },
         {
             class = 1,
             ID = 708,
             type = 1,
-            value = "亡灵"
+            value = "Vong Linh"
         },
         {
             class = 1,
             ID = 709,
             type = 1,
-            value = "宿命者"
+            value = "Thủ Mệnh"
         },
         {
             class = 1,
             ID = 710,
             type = 1,
-            value = "魄"
+            value = "Phách"
         },
         {
             class = 1,
             ID = 711,
             type = 1,
-            value = "魂"
+            value = "Hồn"
         },
         {
             class = 1,
             ID = 712,
             type = 1,
-            value = "咒师"
+            value = "Chú Sư"
         },
         {
             class = 1,
             ID = 713,
             type = 1,
-            value = "羽魂"
+            value = "Vũ Hồn"
         },
         {
             class = 1,
             ID = 714,
             type = 1,
-            value = "岚"
+            value = "Arashi"
         },
         {
             class = 1,
             ID = 715,
             type = 1,
-            value = "赤子"
+            value = "Xích Tử"
         },
         {
             class = 1,
             ID = 716,
             type = 1,
-            value = "城主"
+            value = "Thành Chủ"
         },
         {
             class = 1,
             ID = 717,
             type = 1,
-            value = "久木"
+            value = "Hisaki"
         },
         {
             class = 1,
             ID = 718,
             type = 1,
-            value = "元介"
+            value = "Gensuke"
         },
         {
             class = 1,
             ID = 719,
             type = 1,
-            value = "领主"
+            value = "Lãnh Chủ"
         },
         {
             class = 1,
             ID = 720,
             type = 1,
-            value = "猫"
+            value = "Neko"
         },
         {
             class = 1,
             ID = 721,
             type = 1,
-            value = "三千代"
+            value = "Michiyo"
         },
         {
             class = 1,
             ID = 722,
             type = 1,
-            value = "幸"
+            value = "Sachi"
         },
         {
             class = 1,
             ID = 723,
             type = 1,
-            value = "琉璃"
+            value = "Lưu Ly"
         },
         {
             class = 1,
             ID = 724,
             type = 1,
-            value = "若菜"
+            value = "Wakana"
         },
         {
             class = 1,
             ID = 725,
             type = 1,
-            value = "伏击者"
+            value = "Phục Kích"
         },
         {
             class = 1,
             ID = 726,
             type = 1,
-            value = "鬼影"
+            value = "Quỷ Ảnh"
         },
         {
             class = 1,
             ID = 727,
             type = 1,
-            value = "宿影"
+            value = "Túc Ảnh"
         },
         {
             class = 1,
             ID = 728,
             type = 1,
-            value = "潜伏者"
+            value = "Ẩn Ảnh"
         },
         {
             class = 1,
             ID = 729,
             type = 1,
-            value = "旅者"
+            value = "Lữ Giả"
         },
         {
             class = 1,
             ID = 730,
             type = 1,
-            value = "元灵"
+            value = "Nguyên Linh"
         },
         {
             class = 1,
             ID = 731,
             type = 1,
-            value = "加南"
+            value = "Kanan"
         },
         {
             class = 1,
             ID = 732,
             type = 1,
-            value = "静"
+            value = "Shizuka"
         },
         {
             class = 1,
             ID = 733,
             type = 1,
-            value = "古裔"
+            value = "Cổ Duệ"
         },
         {
             class = 1,
             ID = 734,
             type = 1,
-            value = "剑者"
+            value = "Kiếm Khách"
         },
         {
             class = 1,
             ID = 735,
             type = 1,
-            value = "武者"
+            value = "Võ Giả"
         },
         {
             class = 1,
             ID = 736,
             type = 1,
-            value = "勇者"
+            value = "Dũng Giả"
         },
         {
             class = 1,
             ID = 737,
             type = 1,
-            value = "强者"
+            value = "Cường Giả"
         },
         {
             class = 1,
             ID = 738,
             type = 1,
-            value = "小夜子"
+            value = "Sayoko"
         },
         {
             class = 1,
             ID = 739,
             type = 1,
-            value = "沙罗"
+            value = "Sara"
         },
         {
             class = 1,
             ID = 740,
             type = 1,
-            value = "怀疑者"
+            value = "Hoài Nghi"
         },
         {
             class = 1,
             ID = 741,
             type = 1,
-            value = "隐者"
+            value = "Ẩn Giả"
         },
         {
             class = 1,
             ID = 742,
             type = 1,
-            value = "隐士"
+            value = "Ẩn Sĩ"
         },
         {
             class = 1,
             ID = 743,
             type = 1,
-            value = "救赎者"
+            value = "Cứu Độ"
         },
         {
             class = 1,
             ID = 744,
             type = 1,
-            value = "极魂"
+            value = "Cực Hồn"
         },
         {
             class = 1,
             ID = 745,
             type = 1,
-            value = "萌妖"
+            value = "Tiểu Yêu"
         },
         {
             class = 1,
             ID = 746,
             type = 1,
-            value = "萌猫"
+            value = "Tiểu Miêu"
         },
         {
             class = 1,
             ID = 747,
             type = 1,
-            value = "龙猫"
+            value = "Long Miêu"
         },
         {
             class = 1,
             ID = 748,
             type = 1,
-            value = "灵猫"
+            value = "Linh Miêu"
         },
         {
             class = 1,
             ID = 749,
             type = 1,
-            value = "训诫师"
+            value = "Giới Sư"
         },
         {
             class = 1,
             ID = 750,
             type = 1,
-            value = "叛逆者"
+            value = "Nghịch Đồ"
         },
         {
             class = 1,
             ID = 751,
             type = 1,
-            value = "主宰"
+            value = "Chủ Tể"
         },
         {
             class = 1,
             ID = 752,
             type = 1,
-            value = "禅者"
+            value = "Thiền Giả"
         },
         {
             class = 1,
             ID = 753,
             type = 1,
-            value = "歌者"
+            value = "Ca Giả"
         },
         {
             class = 1,
             ID = 754,
             type = 1,
-            value = "虫师"
+            value = "Trùng Sư"
         },
         {
             class = 1,
             ID = 755,
             type = 1,
-            value = "海贼"
+            value = "Hải Tặc"
         },
         {
             class = 1,
             ID = 756,
             type = 1,
-            value = "岛灵"
+            value = "Đảo Linh"
         },
         {
             class = 1,
             ID = 757,
             type = 1,
-            value = "过客"
+            value = "Quá Khách"
         },
         {
             class = 1,
             ID = 758,
             type = 1,
-            value = "羽矢"
+            value = "Vũ Thỉ"
         },
         {
             class = 1,
             ID = 759,
             type = 1,
-            value = "井矢"
+            value = "Iya"
         },
         {
             class = 1,
             ID = 760,
             type = 1,
-            value = "赤彦"
+            value = "Akahiko"
         },
         {
             class = 1,
             ID = 761,
             type = 1,
-            value = "亚宇琉"
+            value = "Ayuru"
         },
         {
             class = 1,
             ID = 762,
             type = 1,
-            value = "瞳者"
+            value = "Linh Đồng"
         },
         {
             class = 1,
             ID = 763,
             type = 1,
-            value = "犬妖"
+            value = "Khuyển Yêu"
         },
         {
             class = 1,
             ID = 764,
             type = 1,
-            value = "除妖者"
+            value = "Liệp Yêu"
         },
         {
             class = 1,
             ID = 765,
             type = 1,
-            value = "阿须矢"
+            value = "Asuya"
         },
         {
             class = 1,
             ID = 766,
             type = 1,
-            value = "羽童"
+            value = "Vũ Đồng"
         },
         {
             class = 1,
             ID = 767,
             type = 1,
-            value = "狩猎者"
+            value = "Thú Liệp"
         },
         {
             class = 1,
             ID = 768,
             type = 1,
-            value = "彦"
+            value = "Hiko"
         },
         {
             class = 1,
             ID = 769,
             type = 1,
-            value = "鼬"
+            value = "Itachi"
         },
         {
             class = 1,
             ID = 770,
             type = 1,
-            value = "擎天者"
+            value = "Kình Thiên"
         },
         {
             class = 1,
             ID = 771,
             type = 1,
-            value = "宇意"
+            value = "Vũ Ý"
         },
         {
             class = 1,
             ID = 772,
             type = 1,
-            value = "黑狐"
+            value = "Hắc Hồ"
         },
         {
             class = 1,
             ID = 773,
             type = 1,
-            value = "传承者"
+            value = "Truyền Thừa"
         },
         {
             class = 1,
             ID = 774,
             type = 1,
-            value = "游历者"
+            value = "Du Hiệp"
         },
         {
             class = 1,
             ID = 775,
             type = 1,
-            value = "旅行者"
+            value = "Lữ Khách"
         },
         {
             class = 1,
             ID = 776,
             type = 1,
-            value = "禁制者"
+            value = "Phong Ấn"
         },
         {
             class = 1,
             ID = 777,
             type = 1,
-            value = "一辉"
+            value = "Ikki"
         },
         {
             class = 1,
             ID = 778,
             type = 1,
-            value = "奔袭者"
+            value = "Bôn Tập"
         },
         {
             class = 1,
             ID = 779,
             type = 1,
-            value = "魂匠"
+            value = "Hồn Tượng"
         },
         {
             class = 1,
             ID = 780,
             type = 1,
-            value = "光一"
+            value = "Koichi"
         },
         {
             class = 1,
             ID = 781,
             type = 1,
-            value = "雨灵"
+            value = "Vũ Linh"
         },
         {
             class = 1,
             ID = 782,
             type = 1,
-            value = "香织"
+            value = "Kaori"
         },
         {
             class = 1,
             ID = 783,
             type = 1,
-            value = "海灵"
+            value = "Hải Linh"
         },
         {
             class = 1,
             ID = 784,
             type = 1,
-            value = "落樱者"
+            value = "Lạc Anh"
         },
         {
             class = 1,
             ID = 785,
             type = 1,
-            value = "卫道者"
+            value = "Hộ Đạo"
         },
         {
             class = 1,
             ID = 786,
             type = 1,
-            value = "妖兽"
+            value = "Yêu Thú"
         },
         {
             class = 1,
             ID = 787,
             type = 1,
-            value = "演变者"
+            value = "Hóa Hình"
         },
         {
             class = 1,
             ID = 788,
             type = 1,
-            value = "海歌"
+            value = "Hải Ca"
         },
         {
             class = 1,
             ID = 789,
             type = 1,
-            value = "岛歌"
+            value = "Shimauta"
         },
         {
             class = 1,
             ID = 790,
             type = 1,
-            value = "易容者"
+            value = "Dịch Dung"
         },
         {
             class = 1,
             ID = 791,
             type = 1,
-            value = "茧"
+            value = "Mayu"
         },
         {
             class = 1,
             ID = 792,
             type = 1,
-            value = "苍鲸"
+            value = "Thương Kình"
         },
         {
             class = 1,
             ID = 793,
             type = 1,
-            value = "苍狐"
+            value = "Thương Hồ"
         },
         {
             class = 1,
             ID = 794,
             type = 1,
-            value = "苍犬"
+            value = "Thương Khuyển"
         },
         {
             class = 1,
             ID = 795,
             type = 1,
-            value = "苍叶"
+            value = "Aoba"
         },
         {
             class = 1,
             ID = 796,
             type = 1,
-            value = "荒灵"
+            value = "Hoang Linh"
         },
         {
             class = 1,
             ID = 797,
             type = 1,
-            value = "玄猫"
+            value = "Huyền Miêu"
         },
         {
             class = 1,
             ID = 798,
             type = 1,
-            value = "剑猫"
+            value = "Kiếm Miêu"
         },
         {
             class = 1,
             ID = 799,
             type = 1,
-            value = "猫灵"
+            value = "Miêu Linh"
         },
         {
             class = 1,
             ID = 800,
             type = 1,
-            value = "修行者"
+            value = "Tu Sĩ"
         },
         {
             class = 1,
             ID = 801,
             type = 1,
-            value = "俊彦"
+            value = "Toshihiko"
         },
         {
             class = 1,
             ID = 802,
             type = 1,
-            value = "深雪"
+            value = "Miyuki"
         },
         {
             class = 1,
             ID = 803,
             type = 1,
-            value = "沙纪"
+            value = "Saki"
         },
         {
             class = 1,
             ID = 804,
             type = 1,
-            value = "千鹤"
+            value = "Chizuru"
         },
         {
             class = 1,
             ID = 805,
             type = 1,
-            value = "野鲸"
+            value = "Dã Kình"
         },
         {
             class = 1,
             ID = 806,
             type = 1,
-            value = "神琦"
+            value = "Thần Kỳ"
         },
         {
             class = 1,
             ID = 807,
             type = 1,
-            value = "和矢"
+            value = "Kazuya"
         },
         {
             class = 1,
             ID = 808,
             type = 1,
-            value = "入云"
+            value = "Nhập Vân"
         },
         {
             class = 1,
             ID = 809,
             type = 1,
-            value = "泉灵"
+            value = "Tuyền Linh"
         },
         {
             class = 1,
             ID = 810,
             type = 1,
-            value = "修"
+            value = "Osamu"
         },
         {
             class = 1,
             ID = 811,
             type = 1,
-            value = "千香"
+            value = "Chika"
         },
         {
             class = 1,
             ID = 812,
             type = 1,
-            value = "明日香"
+            value = "Asuka"
         },
         {
             class = 1,
             ID = 813,
             type = 1,
-            value = "由树"
+            value = "Yuki"
         },
         {
             class = 1,
             ID = 814,
             type = 1,
-            value = "楠"
+            value = "Kusunoki"
         },
         {
             class = 1,
             ID = 815,
             type = 1,
-            value = "正彦"
+            value = "Masahiko"
         },
         {
             class = 1,
             ID = 816,
             type = 1,
-            value = "千木"
+            value = "Chiki"
         },
         {
             class = 1,
             ID = 817,
             type = 1,
-            value = "羽鹤"
+            value = "Vũ Hạc"
         },
         {
             class = 1,
             ID = 818,
             type = 1,
-            value = "异乡人"
+            value = "Viễn Khách"
         },
         {
             class = 1,
             ID = 819,
             type = 1,
-            value = "裔族"
+            value = "Duệ Tộc"
         },
         {
             class = 1,
             ID = 820,
             type = 1,
-            value = "异族"
+            value = "Dị Tộc"
         },
         {
             class = 1,
             ID = 821,
             type = 1,
-            value = "异人"
+            value = "Dị Nhân"
         },
         {
             class = 1,
             ID = 822,
             type = 1,
-            value = "妖瞳"
+            value = "Yêu Đồng"
         },
         {
             class = 1,
             ID = 823,
             type = 1,
-            value = "叹歌"
+            value = "Thán Ca"
         },
         {
             class = 1,
             ID = 824,
             type = 1,
-            value = "月茧"
+            value = "Nguyệt Kiển"
         },
         {
             class = 1,
             ID = 825,
             type = 1,
-            value = "收割者"
+            value = "Liêm Khách"
         },
         {
             class = 1,
             ID = 826,
             type = 1,
-            value = "苍辉"
+            value = "Thương Huy"
         },
         {
             class = 1,
             ID = 827,
             type = 1,
-            value = "青叶"
+            value = "Aoba"
         },
         {
             class = 1,
             ID = 828,
             type = 1,
-            value = "苍也"
+            value = "Soya"
         },
         {
             class = 1,
             ID = 829,
             type = 1,
-            value = "阿修罗"
+            value = "Ashura"
         },
         {
             class = 1,
             ID = 830,
             type = 1,
-            value = "猎神者"
+            value = "Liệp Thần"
         },
         {
             class = 1,
             ID = 831,
             type = 1,
-            value = "亚塔"
+            value = "Ata"
         },
         {
             class = 1,
             ID = 832,
             type = 1,
-            value = "夜雨"
+            value = "Dạ Vũ"
         },
         {
             class = 1,
             ID = 833,
             type = 1,
-            value = "琉夏"
+            value = "Ruka"
         },
         {
             class = 1,
             ID = 834,
             type = 1,
-            value = "双月"
+            value = "Song Nguyệt"
         },
         {
             class = 1,
             ID = 835,
             type = 1,
-            value = "夜岚"
+            value = "Dạ Lam"
         },
         {
             class = 1,
             ID = 836,
             type = 1,
-            value = "苍岚"
+            value = "Thương Lam"
         },
         {
             class = 1,
             ID = 837,
             type = 1,
-            value = "苍夜"
+            value = "Thương Dạ"
         },
         {
             class = 1,
             ID = 838,
             type = 1,
-            value = "枫"
+            value = "Kaede"
         },
         {
             class = 1,
             ID = 839,
             type = 1,
-            value = "夜灵"
+            value = "Dạ Linh"
         },
         {
             class = 1,
             ID = 840,
             type = 1,
-            value = "炽魂"
+            value = "Sí Hồn"
         },
         {
             class = 1,
             ID = 841,
             type = 1,
-            value = "寒魂"
+            value = "Hàn Hồn"
         },
         {
             class = 1,
             ID = 842,
             type = 1,
-            value = "狸猫"
+            value = "Tanuki"
         },
         {
             class = 1,
             ID = 843,
             type = 1,
-            value = "竹太"
+            value = "Taketa"
         },
         {
             class = 1,
             ID = 844,
             type = 1,
-            value = "炎魄"
+            value = "Viêm Phách"
         },
         {
             class = 1,
             ID = 845,
             type = 1,
-            value = "镜魂"
+            value = "Kính Hồn"
         },
         {
             class = 1,
             ID = 846,
             type = 1,
-            value = "洛一"
+            value = "Lạc Nhất"
         },
         {
             class = 1,
             ID = 847,
             type = 1,
-            value = "一刀流"
+            value = "Ittoryu"
         },
         {
             class = 1,
             ID = 848,
             type = 1,
-            value = "阴阳师"
+            value = "Onmyoji"
         },
         {
             class = 1,
             ID = 849,
             type = 1,
-            value = "不速者"
+            value = "Bất Tốc"
         },
         {
             class = 1,
             ID = 850,
             type = 1,
-            value = "由宇"
+            value = "Yuu"
         },
         {
             class = 1,
             ID = 851,
             type = 1,
-            value = "黑雪"
+            value = "Hắc Tuyết"
         },
         {
             class = 1,
             ID = 852,
             type = 1,
-            value = "正太"
+            value = "Shota"
         },
         {
             class = 1,
             ID = 853,
             type = 1,
-            value = "控魂师"
+            value = "Ngự Hồn"
         },
         {
             class = 1,
             ID = 854,
             type = 1,
-            value = "重生者"
+            value = "Trọng Sinh"
         },
         {
             class = 1,
             ID = 855,
             type = 1,
-            value = "血刀斋"
+            value = "Huyết Đao"
         },
         {
             class = 1,
             ID = 856,
             type = 1,
-            value = "狂客"
+            value = "Cuồng Khách"
         },
         {
             class = 1,
             ID = 857,
             type = 1,
-            value = "妖将"
+            value = "Yêu Tướng"
         },
         {
             class = 1,
             ID = 858,
             type = 1,
-            value = "狂魂"
+            value = "Cuồng Hồn"
         },
         {
             class = 1,
             ID = 859,
             type = 1,
-            value = "祈福者"
+            value = "Kỳ Phúc"
         },
         {
             class = 1,
             ID = 860,
             type = 1,
-            value = "逐风"
+            value = "Trục Phong"
         },
         {
             class = 1,
             ID = 861,
             type = 1,
-            value = "夜鬼"
+            value = "Dạ Quỷ"
         },
         {
             class = 1,
             ID = 862,
             type = 1,
-            value = "寒姬"
+            value = "Hàn Cơ"
         },
         {
             class = 1,
             ID = 863,
             type = 1,
-            value = "武神"
+            value = "Võ Thần"
         },
         {
             class = 1,
             ID = 864,
             type = 1,
-            value = "战神"
+            value = "Chiến Thần"
         },
         {
             class = 1,
             ID = 865,
             type = 1,
-            value = "出云"
+            value = "Izumo"
         }
     }
 }

@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "逆发结罗",   -- 本剧情主将唯一标识
+                tag    = "Yura Tóc Ngược",   -- 本剧情主将唯一标识
                 heroID = 12011022, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我得好好抓住我的猎物才行！",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Được! Tiếp theo cho ta xin thủ cấp của ngươi nhé.",
             emotion = "9",
             sound     = "132.mp3",
         },
@@ -76,7 +76,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "逆发结罗",
+                tag    = "Yura Tóc Ngược",
             },
         },
     },
@@ -84,7 +84,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
                 heroID = 12011012,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -93,8 +93,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "糟了，犬夜叉，快逃！",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Toi rồi, Inuyasha, chạy mau!",
             emotion = "4",
             sound     = "133.mp3",
         },
@@ -102,8 +102,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呃……这些头发！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ……Mớ tóc này!",
             emotion = "4",
             sound     = "134.mp3",
         },
@@ -111,10 +111,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
             },
         },
     },
@@ -122,12 +122,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "逆发结罗",   -- 本剧情主将唯一标识
+                tag    = "Yura Tóc Ngược",   -- 本剧情主将唯一标识
                 heroID = 12011022, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -136,8 +136,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "她在那边！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Yêu quái ở bên này nè!",
             emotion = "2",
             sound     = "135.mp3",
             sound1    = "1351.mp3",

@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "桔梗",   -- 本剧情主将唯一标识
+                tag    = "Kikyo",   -- 本剧情主将唯一标识
                 heroID = 12011003, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉……五十年前，你为什么背叛我……",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha……50 năm trước, sao ngươi phản bội ta……",
             emotion = "2",
             sound     = "353.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什、什么？ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cái gì?",
             emotion = "2",
             sound     = "354.mp3",
         },
@@ -85,16 +85,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你曾经说想要变成人类，而我相信了你。",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ngươi từng nói muốn trở thành người, ta tin ngươi.",
             sound     = "355.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可当我带着四魂之玉去找你的时候，你却重伤了我，抢走了四魂之玉！！！",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Khi ta mang Ngọc Tứ Hồn đi tìm ngươi, ngươi đánh ta trọng thương, cướp đi Ngọc Tứ Hồn!!!",
             emotion = "2",
             sound     = "356.mp3",
         },
@@ -102,8 +102,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "桔梗，我绝没有背叛过你！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kikyo, ta không hề phản bội ngươi!",
             emotion = "2",
             sound     = "357.mp3",
         },
@@ -117,8 +117,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "是我太愚蠢了！有那么一瞬间，我竟然想跟你一起生活……",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Là ta quá ngốc! Đã có lúc ta lại muốn sống cùng ngươi cả đời này……",
             emotion = "7",
             sound     = "358.mp3",
         },
@@ -126,8 +126,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "桔梗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我就是抱着对你的怨恨死去的，只要你活在这世上，我就永远无法得到救赎！",
+            tag       = "Kikyo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta hận ngươi, nếu ngươi còn sống, ta sẽ không thể hồi sinh!",
             emotion = "7",
             sound     = "359.mp3",
         },

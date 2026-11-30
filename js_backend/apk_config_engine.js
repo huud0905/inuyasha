@@ -1530,7 +1530,29 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   const reward = {};
 
   if (lv > 1) {
-    merge_reward_dict(reward, _relation_by_level("PetLvRelation.json", lv));
+    const lvRefund = _relation_by_level("PetLvRelation.json", lv);
+    merge_reward_dict(reward, lvRefund);
+    // Support v600 PetLvRelation.json schema ({ LV, baseExpTotal })
+    try {
+      const petLvItems = _load_items("PetLvRelation.json");
+      let row = null;
+      if (Array.isArray(petLvItems)) {
+        row = petLvItems.find((r) => r && !Array.isArray(r) && Number(r.LV ?? r.lv ?? r.petLv) === lv)
+          || petLvItems[lv - 1];
+      } else if (petLvItems && typeof petLvItems === "object") {
+        row = petLvItems[String(lv)] || petLvItems[lv] || null;
+      }
+      if (row && typeof row === "object" && !Array.isArray(row)) {
+        const baseExp = parseInt(row.baseExpTotal ?? row.EXPTotal ?? 0, 10) || 0;
+        if (baseExp > 0) {
+          merge_reward_dict(reward, {
+            PlayerAttr: [{ ResourceTypeSub: 2403, ModelId: 0, Num: baseExp }],
+          });
+        }
+      }
+    } catch {
+      // ignore fallback errors
+    }
   }
   if (step > 0) {
     merge_reward_dict(reward, _relation_by_level("PetStepRelation.json", step));
@@ -1539,6 +1561,13 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
   pet.Lv = 1;
   pet.InheritNum = 0;
+  if (Array.isArray(pet.TalentInfoList)) {
+    pet.Layer = 0;
+    pet.CanUseTalNum = 0;
+    pet.TotalNum = 0;
+    pet.BuffId = 0;
+    pet.TalentInfoList = [];
+  }
   delete pet.lv;
   state.Pets = pets;
   save_feature_state(conn, player_id, "pet", state);

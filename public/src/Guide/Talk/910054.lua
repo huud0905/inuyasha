@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "枫姥姥",   -- 本剧情主将唯一标识
+                tag    = "Bà Kaede",   -- 本剧情主将唯一标识
                 heroID = 12011012, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,24 +67,24 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "当时鬼蜘蛛全身都被烧得面目全非，桔梗姐姐就在这里给他疗伤。那之后没多久，桔梗就封印了犬夜叉，自己也死了。",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nhện Quỷ toàn thân bị thiêu rụi, Kikyo đang trị liệu cho hắn. Không lâu sau, Kikyo đã phong ấn Inuyasha, và qua đời.",
             sound     = "477.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "后来当我回到这里的时候，这洞窟已经被大火烧毁了，我以为鬼蜘蛛也一定葬身火海了。",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sau đó ta trở lại đây, động này đã bị thiêu rụi, ta cho rằng Nhện Quỷ cũng đã chôn xác nơi này.",
             sound     = "478.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我看未必见得，如果事情有那么简单，这里就不会残留如此强烈的妖气了！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Xem ra không phải, nếu như đơn giản vậy, ở đây sẽ không có yêu khí mạnh đến vậy!",
             emotion = "2",
             sound     = "479.mp3",
             sound1    = "4791.mp3",

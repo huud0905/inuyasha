@@ -364,7 +364,7 @@ cc.c4b = function(r, g, b, a)
 end
 
 cc.c4f = function(r, g, b, a)
-  return { r = r or 1, g = g or 1, b = b or 1, a = a or 1 }
+  return { r = r or 1, g = g or 1, b = b or 1, a = (a ~= nil) and a or 1, _isFloat = true }
 end
 
 -- 2. Generic Node Methods and Class Factory
@@ -522,27 +522,455 @@ cc.MenuItem = make_class("cc.MenuItem")
 cc.MenuItemImage = make_class("cc.MenuItemImage")
 cc.MenuItemLabel = make_class("cc.MenuItemLabel")
 cc.MenuItemSprite = make_class("cc.MenuItemSprite")
-cc.DrawNode = make_class("cc.DrawNode", {
-  setLineWidth = function(self, w) self._lineWidth = w or 1 end,
+local function _clamp01(v)
+  v = tonumber(v) or 0
+  if v < 0 then return 0 end
+  if v > 1 then return 1 end
+  return v
+end
+
+local function _norm_draw_color(c)
+  if type(c) ~= "table" then return 0xffffff, 1 end
+  local r = tonumber(c.r) or 0
+  local g = tonumber(c.g) or 0
+  local b = tonumber(c.b) or 0
+  local isFloat = (c._isFloat == true)
+  local a
+  if c.a ~= nil then
+    a = tonumber(c.a) or (isFloat and 1 or 255)
+  else
+    a = isFloat and 1 or 255
+  end
+  if not isFloat and r <= 1 and g <= 1 and b <= 1 and a <= 1 then
+    isFloat = true
+  end
+  local rr, gg, bb, aa
+  if isFloat then
+    rr = math.floor(_clamp01(r) * 255 + 0.5)
+    gg = math.floor(_clamp01(g) * 255 + 0.5)
+    bb = math.floor(_clamp01(b) * 255 + 0.5)
+    aa = _clamp01(a)
+  else
+    rr = math.max(0, math.min(255, math.floor(r + 0.5)))
+    gg = math.max(0, math.min(255, math.floor(g + 0.5)))
+    bb = math.max(0, math.min(255, math.floor(b + 0.5)))
+    aa = _clamp01(a / 255)
+  end
+  return (rr * 65536 + gg * 256 + bb), aa
+end
+
+local function _push_draw_op(self, op)
+  local ops = rawget(self, "_drawOps")
+  if type(ops) ~= "table" then
+    ops = { _isArray = true }
+    rawset(self, "_drawOps", ops)
+  end
+  ops[#ops + 1] = op
+  rawset(self, "_drawRev", (tonumber(rawget(self, "_drawRev")) or 0) + 1)
+  return self
+end
+
+local function _flatten_verts(verts, count)
+  local pts = { _isArray = true }
+  if type(verts) ~= "table" then return pts end
+  local n = tonumber(count) or #verts
+  if n > #verts then n = #verts end
+  for i = 1, n do
+    local v = verts[i]
+    if type(v) == "table" then
+      pts[#pts + 1] = tonumber(v.x or v[1]) or 0
+      pts[#pts + 1] = tonumber(v.y or v[2]) or 0
+    end
+  end
+  return pts
+end
+
+local function _attach_class_methods(cls, methods)
+  for k, v in pairs(methods) do
+    if k ~= "_init" then rawset(cls, k, v) end
+  end
+  return cls
+end
+
+local _draw_node_methods = {
+  _init = function(self, a, b)
+    local lw = (type(a) == "table") and tonumber(b) or tonumber(a)
+    self._lineWidth = (lw and lw > 0) and lw or 2
+    self._drawOps = { _isArray = true }
+    self._drawRev = 0
+  end,
+  setLineWidth = function(self, w)
+    self._lineWidth = tonumber(w) or 2
+    return self
+  end,
+  getLineWidth = function(self)
+    return tonumber(self._lineWidth) or 2
+  end,
   drawLine = function(self, origin, dest, color)
-    self._drawOps = self._drawOps or {}
-    table.insert(self._drawOps, { kind = "line", origin = origin, dest = dest, color = color, width = self._lineWidth or 2 })
+    if type(origin) ~= "table" or type(dest) ~= "table" then return self end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "line",
+      x1 = tonumber(origin.x) or 0, y1 = tonumber(origin.y) or 0,
+      x2 = tonumber(dest.x) or 0, y2 = tonumber(dest.y) or 0,
+      w = tonumber(self._lineWidth) or 2,
+      rgb = rgb, a = a,
+    })
   end,
   drawSegment = function(self, from, to, radius, color)
-    self._drawOps = self._drawOps or {}
-    table.insert(self._drawOps, { kind = "line", origin = from, dest = to, color = color, width = (radius or 1) * 2 })
+    if type(from) ~= "table" or type(to) ~= "table" then return self end
+    local rgb, a = _norm_draw_color(color)
+    local rad = tonumber(radius) or 1
+    return _push_draw_op(self, {
+      kind = "segment",
+      x1 = tonumber(from.x) or 0, y1 = tonumber(from.y) or 0,
+      x2 = tonumber(to.x) or 0, y2 = tonumber(to.y) or 0,
+      w = math.max(1, rad * 2),
+      rgb = rgb, a = a,
+    })
   end,
-  drawDot = function(self, pos, radius, color) end,
-  drawRect = function(self, origin, dest, color) end,
-  drawSolidRect = function(self, origin, dest, color) end,
-  drawPolygon = function(self, verts, count, fillColor, borderWidth, borderColor) end,
-  clear = function(self) self._drawOps = {} end
-})
+  drawDot = function(self, pos, radius, color)
+    if type(pos) ~= "table" then return self end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "dot",
+      x = tonumber(pos.x) or 0, y = tonumber(pos.y) or 0,
+      rad = math.max(0.5, tonumber(radius) or 2),
+      rgb = rgb, a = a,
+    })
+  end,
+  drawRect = function(self, p1, p2, p3, p4, p5)
+    if type(p1) ~= "table" or type(p2) ~= "table" then return self end
+    if p5 ~= nil and type(p3) == "table" and type(p4) == "table" then
+      local rgb, a = _norm_draw_color(p5)
+      local pts = _flatten_verts({ p1, p2, p3, p4 }, 4)
+      return _push_draw_op(self, {
+        kind = "poly",
+        pts = pts,
+        closed = true,
+        bw = tonumber(self._lineWidth) or 2,
+        bc = rgb, ba = a,
+        fa = 0,
+      })
+    end
+    local rgb, a = _norm_draw_color(p3)
+    return _push_draw_op(self, {
+      kind = "rect",
+      x1 = tonumber(p1.x) or 0, y1 = tonumber(p1.y) or 0,
+      x2 = tonumber(p2.x) or 0, y2 = tonumber(p2.y) or 0,
+      w = tonumber(self._lineWidth) or 2,
+      rgb = rgb, a = a,
+    })
+  end,
+  drawSolidRect = function(self, origin, dest, color)
+    if type(origin) ~= "table" or type(dest) ~= "table" then return self end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "solidRect",
+      x1 = tonumber(origin.x) or 0, y1 = tonumber(origin.y) or 0,
+      x2 = tonumber(dest.x) or 0, y2 = tonumber(dest.y) or 0,
+      rgb = rgb, a = a,
+    })
+  end,
+  drawTriangle = function(self, p1, p2, p3, color)
+    if type(p1) ~= "table" or type(p2) ~= "table" or type(p3) ~= "table" then return self end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "poly",
+      pts = _flatten_verts({ p1, p2, p3 }, 3),
+      closed = true,
+      fc = rgb, fa = a,
+      bw = 0, ba = 0,
+    })
+  end,
+  drawPolygon = function(self, verts, count, fillColor, borderWidth, borderColor)
+    local pts = _flatten_verts(verts, count)
+    if #pts < 4 then return self end
+    local fc, fa = 0, 0
+    if fillColor ~= nil then fc, fa = _norm_draw_color(fillColor) end
+    local bw = tonumber(borderWidth) or 0
+    local bc, ba = 0, 0
+    if bw > 0 and borderColor ~= nil then bc, ba = _norm_draw_color(borderColor) end
+    return _push_draw_op(self, {
+      kind = "poly",
+      pts = pts,
+      closed = true,
+      fc = fc, fa = fa,
+      bw = bw, bc = bc, ba = ba,
+    })
+  end,
+  drawSolidPoly = function(self, verts, count, color)
+    local pts = _flatten_verts(verts, count)
+    if #pts < 4 then return self end
+    local fc, fa = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "poly",
+      pts = pts,
+      closed = true,
+      fc = fc, fa = fa,
+      bw = 0, ba = 0,
+    })
+  end,
+  drawPoly = function(self, verts, count, closed, color)
+    local pts = _flatten_verts(verts, count)
+    if #pts < 4 then return self end
+    local bc, ba = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "poly",
+      pts = pts,
+      closed = (closed ~= false),
+      bw = tonumber(self._lineWidth) or 2,
+      bc = bc, ba = ba,
+      fa = 0,
+    })
+  end,
+  drawCircle = function(self, center, radius, angle, segments, drawLineToCenter, a6, a7, a8)
+    if type(center) ~= "table" then return self end
+    local sx, sy, color = 1, 1, a6
+    if a8 ~= nil then sx, sy, color = tonumber(a6) or 1, tonumber(a7) or 1, a8
+    elseif type(a6) == "number" and type(a7) == "table" then sx, sy, color = a6, 1, a7 end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "circle",
+      x = tonumber(center.x) or 0, y = tonumber(center.y) or 0,
+      rad = math.max(0.5, tonumber(radius) or 4),
+      ang = tonumber(angle) or 0,
+      lineToCenter = (drawLineToCenter == true),
+      sx = sx, sy = sy,
+      w = tonumber(self._lineWidth) or 2,
+      rgb = rgb, a = a, solid = false,
+    })
+  end,
+  drawSolidCircle = function(self, center, radius, angle, segments, a5, a6, a7)
+    if type(center) ~= "table" then return self end
+    local sx, sy, color = 1, 1, a5
+    if a7 ~= nil then sx, sy, color = tonumber(a5) or 1, tonumber(a6) or 1, a7
+    elseif type(a5) == "number" and type(a6) == "table" then sx, sy, color = a5, 1, a6 end
+    local rgb, a = _norm_draw_color(color)
+    return _push_draw_op(self, {
+      kind = "circle",
+      x = tonumber(center.x) or 0, y = tonumber(center.y) or 0,
+      rad = math.max(0.5, tonumber(radius) or 4),
+      ang = tonumber(angle) or 0,
+      sx = sx, sy = sy,
+      rgb = rgb, a = a, solid = true,
+    })
+  end,
+  clear = function(self)
+    self._drawOps = { _isArray = true }
+    self._drawRev = (tonumber(rawget(self, "_drawRev")) or 0) + 1
+    return self
+  end
+}
+cc.DrawNode = _attach_class_methods(make_class("cc.DrawNode", _draw_node_methods), _draw_node_methods)
 cc.ClippingNode = make_class("cc.ClippingNode")
 cc.ParallaxNode = make_class("cc.ParallaxNode")
 cc.ProgressTimer = make_class("cc.ProgressTimer")
-cc.ParticleSystem = make_class("cc.ParticleSystem")
-cc.ParticleSystemQuad = make_class("cc.ParticleSystemQuad")
+
+cc.PARTICLE_DURATION_INFINITY = -1
+cc.PARTICLE_START_SIZE_EQUAL_TO_END_SIZE = -1
+cc.PARTICLE_START_RADIUS_EQUAL_TO_END_RADIUS = -1
+cc.PARTICLE_MODE_GRAVITY = 0
+cc.PARTICLE_MODE_RADIUS = 1
+cc.POSITION_TYPE_FREE = 0
+cc.POSITION_TYPE_RELATIVE = 1
+cc.POSITION_TYPE_GROUPED = 2
+kCCParticleDurationInfinity = -1
+kCCParticleStartSizeEqualToEndSize = -1
+kCCParticleStartRadiusEqualToEndRadius = -1
+kCCParticleModeGravity = 0
+kCCParticleModeRadius = 1
+kCCPositionTypeFree = 0
+kCCPositionTypeRelative = 1
+kCCPositionTypeGrouped = 2
+
+local function _make_particle_methods(preset)
+  local function bump(self)
+    self._particleRev = (tonumber(rawget(self, "_particleRev")) or 0) + 1
+    return self
+  end
+  local function norm_pcolor(c)
+    if type(c) ~= "table" then return nil end
+    local r = tonumber(c.r) or 0
+    local g = tonumber(c.g) or 0
+    local b = tonumber(c.b) or 0
+    local a = (c.a ~= nil) and tonumber(c.a) or (c._isFloat and 1 or 255)
+    if not c._isFloat and (r > 1 or g > 1 or b > 1 or a > 1) then
+      return { r = _clamp01(r / 255), g = _clamp01(g / 255), b = _clamp01(b / 255), a = _clamp01(a / 255) }
+    end
+    return { r = _clamp01(r), g = _clamp01(g), b = _clamp01(b), a = _clamp01(a) }
+  end
+  local m = {
+    _init = function(self, a, b)
+      local arg = (type(a) == "table") and b or a
+      self._isParticle = true
+      self._particlePreset = preset or ""
+      self._particleActive = true
+      self._particleResetCount = 0
+      self._particleRev = 1
+      self._positionType = 0
+      self._emitterMode = 0
+      if type(arg) == "string" and arg ~= "" then
+        self._particlePlist = arg
+      elseif type(arg) == "number" then
+        self._totalParticles = math.max(1, math.floor(arg))
+      end
+      if preset == "fire" then
+        self._emitterMode = 0
+        self._duration = -1
+        self._life = 1.5
+        self._lifeVar = 0.3
+        self._emissionRate = 60
+        self._totalParticles = 80
+        self._startSize = 40
+        self._startSizeVar = 8
+        self._endSize = -1
+        self._angle = 90
+        self._angleVar = 20
+        self._speed = 60
+        self._speedVar = 20
+        self._posVar = { x = 40, y = 10 }
+        self._startColor = { r = 0.95, g = 0.45, b = 0.12, a = 1 }
+        self._endColor = { r = 0.9, g = 0.15, b = 0.02, a = 0 }
+        self._blendAdditive = true
+      end
+    end,
+    initWithFile = function(self, plist)
+      if type(plist) == "string" and plist ~= "" then self._particlePlist = plist end
+      self._isParticle = true
+      self._particleActive = true
+      return bump(self)
+    end,
+    initWithTotalParticles = function(self, n)
+      self._totalParticles = math.max(1, math.floor(tonumber(n) or 50))
+      self._isParticle = true
+      return bump(self)
+    end,
+    setTotalParticles = function(self, n) self._totalParticles = math.max(1, math.floor(tonumber(n) or 30)); return bump(self) end,
+    getTotalParticles = function(self) return tonumber(self._totalParticles) or 50 end,
+    setEmissionRate = function(self, r) self._emissionRate = tonumber(r) or 20; return bump(self) end,
+    getEmissionRate = function(self) return tonumber(self._emissionRate) or 20 end,
+    setDuration = function(self, d) self._duration = tonumber(d) or -1; return bump(self) end,
+    getDuration = function(self) return tonumber(self._duration) or -1 end,
+    setEmitterMode = function(self, mode) self._emitterMode = tonumber(mode) or 0; return bump(self) end,
+    getEmitterMode = function(self) return tonumber(self._emitterMode) or 0 end,
+    setPositionType = function(self, t) self._positionType = tonumber(t) or 0; return bump(self) end,
+    getPositionType = function(self) return tonumber(self._positionType) or 0 end,
+    setAutoRemoveOnFinish = function(self, b) self._autoRemoveOnFinish = (b == true); return bump(self) end,
+    isAutoRemoveOnFinish = function(self) return self._autoRemoveOnFinish == true end,
+    setSourcePosition = function(self, x, y)
+      if type(x) == "table" then self._sourcePos = { x = tonumber(x.x) or 0, y = tonumber(x.y) or 0 }
+      else self._sourcePos = { x = tonumber(x) or 0, y = tonumber(y) or 0 } end
+      return bump(self)
+    end,
+    getSourcePosition = function(self) return self._sourcePos or { x = 0, y = 0 } end,
+    setPosVar = function(self, x, y)
+      if type(x) == "table" then self._posVar = { x = tonumber(x.x) or 0, y = tonumber(x.y) or 0 }
+      else self._posVar = { x = tonumber(x) or 0, y = tonumber(y) or 0 } end
+      return bump(self)
+    end,
+    getPosVar = function(self) return self._posVar or { x = 0, y = 0 } end,
+    setGravity = function(self, x, y)
+      if type(x) == "table" then self._gravity = { x = tonumber(x.x) or 0, y = tonumber(x.y) or 0 }
+      else self._gravity = { x = tonumber(x) or 0, y = tonumber(y) or 0 } end
+      return bump(self)
+    end,
+    getGravity = function(self) return self._gravity or { x = 0, y = 0 } end,
+    setSpeed = function(self, s) self._speed = tonumber(s) or 0; return bump(self) end,
+    getSpeed = function(self) return tonumber(self._speed) or 0 end,
+    setSpeedVar = function(self, s) self._speedVar = tonumber(s) or 0; return bump(self) end,
+    getSpeedVar = function(self) return tonumber(self._speedVar) or 0 end,
+    setRadialAccel = function(self, a) self._radialAccel = tonumber(a) or 0; return bump(self) end,
+    setRadialAccelVar = function(self, a) self._radialAccelVar = tonumber(a) or 0; return bump(self) end,
+    setTangentialAccel = function(self, a) self._tangentialAccel = tonumber(a) or 0; return bump(self) end,
+    setTangentialAccelVar = function(self, a) self._tangentialAccelVar = tonumber(a) or 0; return bump(self) end,
+    setAngle = function(self, a) self._angle = tonumber(a) or 0; return bump(self) end,
+    getAngle = function(self) return tonumber(self._angle) or 0 end,
+    setAngleVar = function(self, a) self._angleVar = tonumber(a) or 0; return bump(self) end,
+    getAngleVar = function(self) return tonumber(self._angleVar) or 0 end,
+    setStartSpin = function(self, s) self._startSpin = tonumber(s) or 0; return bump(self) end,
+    setStartSpinVar = function(self, s) self._startSpinVar = tonumber(s) or 0; return bump(self) end,
+    setEndSpin = function(self, s) self._endSpin = tonumber(s) or 0; return bump(self) end,
+    setEndSpinVar = function(self, s) self._endSpinVar = tonumber(s) or 0; return bump(self) end,
+    setLife = function(self, l) self._life = tonumber(l) or 1; return bump(self) end,
+    getLife = function(self) return tonumber(self._life) or 1 end,
+    setLifeVar = function(self, l) self._lifeVar = tonumber(l) or 0; return bump(self) end,
+    getLifeVar = function(self) return tonumber(self._lifeVar) or 0 end,
+    setStartSize = function(self, s) self._startSize = tonumber(s) or 16; return bump(self) end,
+    getStartSize = function(self) return tonumber(self._startSize) or 16 end,
+    setStartSizeVar = function(self, s) self._startSizeVar = tonumber(s) or 0; return bump(self) end,
+    setEndSize = function(self, s) self._endSize = tonumber(s) or -1; return bump(self) end,
+    getEndSize = function(self) return tonumber(self._endSize) or -1 end,
+    setEndSizeVar = function(self, s) self._endSizeVar = tonumber(s) or 0; return bump(self) end,
+    setStartColor = function(self, c) self._startColor = norm_pcolor(c); return bump(self) end,
+    setStartColorVar = function(self, c) self._startColorVar = norm_pcolor(c); return bump(self) end,
+    setEndColor = function(self, c) self._endColor = norm_pcolor(c); return bump(self) end,
+    setEndColorVar = function(self, c) self._endColorVar = norm_pcolor(c); return bump(self) end,
+    setStartRadius = function(self, r) self._startRadius = tonumber(r) or 0; return bump(self) end,
+    setStartRadiusVar = function(self, r) self._startRadiusVar = tonumber(r) or 0; return bump(self) end,
+    setEndRadius = function(self, r) self._endRadius = tonumber(r) or 0; return bump(self) end,
+    setEndRadiusVar = function(self, r) self._endRadiusVar = tonumber(r) or 0; return bump(self) end,
+    setRotatePerSecond = function(self, r) self._rotatePerSecond = tonumber(r) or 0; return bump(self) end,
+    setRotatePerSecondVar = function(self, r) self._rotatePerSecondVar = tonumber(r) or 0; return bump(self) end,
+    setBlendAdditive = function(self, b) self._blendAdditive = (b == true); return bump(self) end,
+    isBlendAdditive = function(self) return self._blendAdditive == true end,
+    setBlendFunc = function(self, src, dst)
+      if type(src) == "table" then dst = src.dst; src = src.src end
+      if tonumber(dst) == 1 then self._blendAdditive = true
+      elseif dst ~= nil then self._blendAdditive = false end
+      return bump(self)
+    end,
+    setTexture = function(self, tex)
+      if type(tex) == "string" and tex ~= "" then self._particleTex = tex
+      elseif type(tex) == "table" and type(tex._texture) == "string" and tex._texture ~= "" then
+        self._particleTex = tex._texture
+      end
+      return bump(self)
+    end,
+    setTextureWithRect = function(self, tex, rect)
+      if type(tex) == "string" and tex ~= "" then self._particleTex = tex
+      elseif type(tex) == "table" and type(tex._texture) == "string" and tex._texture ~= "" then
+        self._particleTex = tex._texture
+      end
+      return bump(self)
+    end,
+    resetSystem = function(self)
+      self._particleActive = true
+      self._particleResetCount = (tonumber(rawget(self, "_particleResetCount")) or 0) + 1
+      return bump(self)
+    end,
+    stopSystem = function(self)
+      self._particleActive = false
+      return bump(self)
+    end,
+    isActive = function(self) return self._particleActive ~= false end,
+    isFull = function(self) return false end,
+    getParticleCount = function(self) return 0 end,
+  }
+  return m
+end
+
+local function _make_particle_class(className, preset)
+  local methods = _make_particle_methods(preset)
+  local cls = _attach_class_methods(make_class(className, methods), methods)
+  cls.createWithTotalParticles = cls.create
+  return cls
+end
+
+cc.ParticleSystem = _make_particle_class("cc.ParticleSystem", "")
+cc.ParticleSystemQuad = _make_particle_class("cc.ParticleSystemQuad", "")
+cc.ParticleFire = _make_particle_class("cc.ParticleFire", "fire")
+cc.ParticleFireworks = _make_particle_class("cc.ParticleFireworks", "fire")
+cc.ParticleSun = _make_particle_class("cc.ParticleSun", "fire")
+cc.ParticleGalaxy = _make_particle_class("cc.ParticleGalaxy", "")
+cc.ParticleFlower = _make_particle_class("cc.ParticleFlower", "")
+cc.ParticleMeteor = _make_particle_class("cc.ParticleMeteor", "fire")
+cc.ParticleSpiral = _make_particle_class("cc.ParticleSpiral", "")
+cc.ParticleExplosion = _make_particle_class("cc.ParticleExplosion", "fire")
+cc.ParticleSmoke = _make_particle_class("cc.ParticleSmoke", "smoke")
+cc.ParticleSnow = _make_particle_class("cc.ParticleSnow", "snow")
+cc.ParticleRain = _make_particle_class("cc.ParticleRain", "rain")
+cc.ParticleBatchNode = make_class("cc.ParticleBatchNode")
 
 -- 4. Director & Singletons
 cc.Director = make_class("cc.Director", {

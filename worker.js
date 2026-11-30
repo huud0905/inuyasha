@@ -170,10 +170,16 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const TURSO_TABLES = [
+const APP_VERSION = "r119";
+
+const TURSO_CORE_TABLES = [
   "accounts",
   "sessions",
   "players",
+  "player_lv_relation",
+];
+
+const TURSO_PLAYER_TABLES = [
   "player_heroes",
   "player_slots",
   "player_equips",
@@ -183,8 +189,42 @@ const TURSO_TABLES = [
   "player_battle_nodes",
   "player_chapters",
   "player_feature_state",
-  "player_lv_relation",
 ];
+
+const TURSO_TABLES = [...TURSO_CORE_TABLES, ...TURSO_PLAYER_TABLES];
+
+const CHAT_HISTORY_LIMITS = Object.freeze({
+  world: 60,
+  guildPerId: 30,
+  guildMaxBuckets: 30,
+  privatePerId: 30,
+  privateMaxBuckets: 60,
+});
+
+function pruneChatHistory(hist) {
+  const out = {
+    world: Array.isArray(hist?.world) ? hist.world.slice(-CHAT_HISTORY_LIMITS.world) : [],
+    guild: {},
+    private: {},
+  };
+  if (hist?.guild && typeof hist.guild === "object") {
+    const guildEntries = Object.entries(hist.guild)
+      .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+      .map(([k, arr]) => [k, arr.slice(-CHAT_HISTORY_LIMITS.guildPerId)])
+      .sort((a, b) => Number(b[1][b[1].length - 1]?.Time || 0) - Number(a[1][a[1].length - 1]?.Time || 0))
+      .slice(0, CHAT_HISTORY_LIMITS.guildMaxBuckets);
+    for (const [k, arr] of guildEntries) out.guild[k] = arr;
+  }
+  if (hist?.private && typeof hist.private === "object") {
+    const privEntries = Object.entries(hist.private)
+      .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+      .map(([k, arr]) => [k, arr.slice(-CHAT_HISTORY_LIMITS.privatePerId)])
+      .sort((a, b) => Number(b[1][b[1].length - 1]?.Time || 0) - Number(a[1][a[1].length - 1]?.Time || 0))
+      .slice(0, CHAT_HISTORY_LIMITS.privateMaxBuckets);
+    for (const [k, arr] of privEntries) out.private[k] = arr;
+  }
+  return out;
+}
 
 export class InuYashaGameDO {
   constructor(ctx, env) {
@@ -196,6 +236,78 @@ export class InuYashaGameDO {
     this._tursoError = null;
     this._chatClients = new Map();
     this._chatHistory = { world: [], guild: {}, private: {} };
+    this._spSeq = 0;
+    this._txChain = Promise.resolve();
+  }
+
+  _enqueueTx(task) {
+    const run = this._txChain.then(task, task);
+    this._txChain = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  async _runWithTursoTx(fn) {
+    return this._enqueueTx(async () => {
+      await this._ensureMemDb();
+      const turso = this._getTursoClient();
+      const useRec = Boolean(turso && this._tursoHydrated);
+      const spName = `sp_do_${++this._spSeq}`;
+      let savepointOpen = false;
+
+      if (this._baseConn) {
+        this._baseConn.exec(`SAVEPOINT ${spName}`);
+        savepointOpen = true;
+      }
+
+      const activeConn = useRec ? new TursoWriteRecorderConn(this._baseConn) : this._baseConn;
+      const nonClosingConn = {
+        execute: (sql, params) => activeConn.execute(sql, params),
+        executemany: (sql, seq) => activeConn.executemany(sql, seq),
+        exec: (sql) => activeConn.exec(sql),
+        cursor: () => activeConn.cursor(),
+        commit: () => activeConn.commit(),
+        rollback: () => activeConn.rollback(),
+        close: () => {},
+      };
+      const nonClosingDb = { getConnection: () => nonClosingConn };
+
+      let partialBatchesCommitted = 0;
+      try {
+        const result = await fn(nonClosingConn, nonClosingDb);
+        if (useRec && activeConn instanceof TursoWriteRecorderConn) {
+          const writes = activeConn.drainWrites();
+          if (writes.length > 0) {
+            for (let i = 0; i < writes.length; i += 30) {
+              await turso.executeBatch(writes.slice(i, i + 30));
+              partialBatchesCommitted += 1;
+            }
+          }
+        }
+        if (savepointOpen && this._baseConn) {
+          this._baseConn.exec(`RELEASE SAVEPOINT ${spName}`);
+          savepointOpen = false;
+        }
+        return result;
+      } catch (err) {
+        if (savepointOpen && this._baseConn) {
+          try {
+            this._baseConn.exec(`ROLLBACK TO SAVEPOINT ${spName}`);
+            this._baseConn.exec(`RELEASE SAVEPOINT ${spName}`);
+          } catch (rbErr) {
+            console.error("[worker.js DO] SAVEPOINT rollback error:", rbErr);
+          }
+          savepointOpen = false;
+        }
+        // If an earlier batch already succeeded on Turso before a later batch failed,
+        // invalidate DO RAM cache so next request re-hydrates exact Turso ground truth.
+        if (partialBatchesCommitted > 0) {
+          this._tursoHydrated = false;
+          this._memDb = null;
+          this._baseConn = null;
+        }
+        throw err;
+      }
+    });
   }
 
   _getTursoClient() {
@@ -217,15 +329,24 @@ export class InuYashaGameDO {
       let lastErr = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const resList = await turso.executeBatch(
-            TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-          );
           let hasAccounts = false;
-          for (let i = 0; i < TURSO_TABLES.length; i++) {
-            const table = TURSO_TABLES[i];
-            const tableData = resList[i] || { cols: [], rows: [] };
-            if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
-            insertTableRows(this._baseConn, table, tableData);
+          // Chunked hydration (max 4 tables per pipeline) to avoid oversized single-batch Turso payloads on cold start
+          const tableChunks = [
+            TURSO_CORE_TABLES,
+            TURSO_PLAYER_TABLES.slice(0, 3),
+            TURSO_PLAYER_TABLES.slice(3, 6),
+            TURSO_PLAYER_TABLES.slice(6),
+          ];
+          for (const chunk of tableChunks) {
+            const resList = await turso.executeBatch(
+              chunk.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
+            );
+            for (let i = 0; i < chunk.length; i++) {
+              const table = chunk[i];
+              const tableData = resList[i] || { cols: [], rows: [] };
+              if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
+              insertTableRows(this._baseConn, table, tableData);
+            }
           }
           if (!hasAccounts) {
             const rec = new TursoWriteRecorderConn(this._baseConn);
@@ -250,6 +371,11 @@ export class InuYashaGameDO {
               console.warn("[worker.js DO] ensureFullPlayerLvRelation sync warning:", lvErr);
             }
           }
+          try {
+            this._chatHistory = pruneChatHistory(mp.loadChatHistory(this._baseConn));
+          } catch {
+            this._chatHistory = { world: [], guild: {}, private: {} };
+          }
           this._tursoHydrated = true;
           this._tursoError = null;
           return;
@@ -265,6 +391,11 @@ export class InuYashaGameDO {
       throw lastErr || new Error("Turso hydration failed");
     }
     initDbSchema(this._baseConn);
+    try {
+      this._chatHistory = pruneChatHistory(mp.loadChatHistory(this._baseConn));
+    } catch {
+      this._chatHistory = { world: [], guild: {}, private: {} };
+    }
   }
 
   _normalizeUnionId(raw) {
@@ -322,10 +453,10 @@ export class InuYashaGameDO {
     };
   }
 
-  _handleChatUpgrade(request) {
+  _handleChatUpgrade(request, pathLower = "/api/chat") {
     const upgradeHeader = request.headers.get("Upgrade") || "";
     if (upgradeHeader.toLowerCase() !== "websocket") {
-      return jsonResponse({ ok: true, online: this._chatClients.size, endpoint: "/api/chat" });
+      return jsonResponse({ ok: true, online: this._chatClients.size, endpoint: pathLower, version: APP_VERSION });
     }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -339,6 +470,8 @@ export class InuYashaGameDO {
       lv: 1,
       vip: 0,
       extraMsg: "",
+      isGodDomain: pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws"),
+      channel: pathLower,
     };
     this._chatClients.set(server, meta);
 
@@ -350,24 +483,40 @@ export class InuYashaGameDO {
       }
     };
 
+    const broadcastGodDomainPush = (infoName, infoPayload) => {
+      const pushFrame = JSON.stringify({
+        Code: 0,
+        Data: { InfoName: infoName, Info: infoPayload },
+      });
+      for (const [ws, targetMeta] of this._chatClients.entries()) {
+        if (targetMeta.isGodDomain) {
+          safeSend(ws, pushFrame);
+        }
+      }
+    };
+
     const persistChat = (msgData) => {
       const ch = mp.safeInt(msgData.ChannelType, 1);
       if (ch === 1) {
         this._chatHistory.world.push(msgData);
-        if (this._chatHistory.world.length > 60) this._chatHistory.world = this._chatHistory.world.slice(-60);
       } else if (ch === 2 && msgData.UnionId) {
         const gid = String(msgData.UnionId);
         if (!Array.isArray(this._chatHistory.guild[gid])) this._chatHistory.guild[gid] = [];
         this._chatHistory.guild[gid].push(msgData);
-        if (this._chatHistory.guild[gid].length > 30) this._chatHistory.guild[gid] = this._chatHistory.guild[gid].slice(-30);
       } else if (ch === 3) {
         for (const pid of [String(msgData.FromId || ""), String(msgData.ToPlayerId || "")]) {
           if (!pid) continue;
           if (!Array.isArray(this._chatHistory.private[pid])) this._chatHistory.private[pid] = [];
           this._chatHistory.private[pid].push(msgData);
-          if (this._chatHistory.private[pid].length > 30) this._chatHistory.private[pid] = this._chatHistory.private[pid].slice(-30);
         }
       }
+      this._chatHistory = pruneChatHistory(this._chatHistory);
+      const snapshot = this._chatHistory;
+      this._runWithTursoTx(async (txConn) => {
+        mp.saveSharedState(txConn, mp.CHAT_SCOPE, "chat_history", snapshot);
+      }).catch((err) => {
+        console.warn("[worker.js DO] persistChat Turso sync warning:", err?.message || err);
+      });
     };
 
     server.addEventListener("message", (event) => {
@@ -379,32 +528,125 @@ export class InuYashaGameDO {
       } catch {
         return;
       }
-      // v600 SocketMng JSON-RPC pass-through (GodDomain / Player.Beat) over existing WebSocket
+      // v600 SocketMng JSON-RPC pass-through (GodDomain / Player.Login / Player.Beat)
+      // Always executes through _runWithTursoTx (TursoWriteRecorderConn + SAVEPOINT rollback + flushWrites)
       if (packet && typeof packet === "object" && packet.ModuleName && packet.MethodName) {
-        if (this._baseConn) {
-          try {
-            const rpcOut = handleRpcRequest(this._baseConn, {
-              ModuleName: String(packet.ModuleName),
-              MethodName: String(packet.MethodName),
-              Data: Array.isArray(packet.Parameters) ? packet.Parameters : (Array.isArray(packet.Data) ? packet.Data : []),
-              PlayerId: String(packet.PlayerId || meta.playerId || ""),
-              Session: String(packet.Session || ""),
-            });
+        const modName = String(packet.ModuleName);
+        const methName = String(packet.MethodName);
+        const modLower = modName.toLowerCase();
+        const methLower = methName.toLowerCase();
+        const params = Array.isArray(packet.Parameters)
+          ? packet.Parameters
+          : (Array.isArray(packet.Data) ? packet.Data : []);
+        const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
+
+        if (modLower === "goddomain" || modLower === "goddomainteam" || modLower === "goddomaintotal") {
+          meta.isGodDomain = true;
+        }
+        if (modLower === "player" && methLower === "login") {
+          meta.isGodDomain = true;
+          const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
+          if (loginPid) meta.playerId = loginPid;
+          safeSend(server, {
+            Code: 0,
+            Status: 0,
+            Id: msgId,
+            ModuleName: modName,
+            MethodName: methName,
+            Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) },
+            Value: { PlayerId: meta.playerId },
+          });
+          return;
+        }
+        if (modLower === "player" && methLower === "beat") {
+          const ts = Math.floor(Date.now() / 1000);
+          safeSend(server, {
+            Code: 0,
+            Status: 0,
+            Id: msgId,
+            ModuleName: modName,
+            MethodName: methName,
+            Data: { TimeTick: ts },
+            Value: { TimeTick: ts },
+          });
+          return;
+        }
+
+        const reqPlayerId = String(packet.PlayerId || meta.playerId || "");
+        const reqSession = String(packet.Session || packet.SessionId || "");
+        this._runWithTursoTx(async (txConn) => {
+          return handleRpcRequest(txConn, {
+            ModuleName: modName,
+            MethodName: methName,
+            Data: params,
+            PlayerId: reqPlayerId,
+            Session: reqSession,
+          });
+        })
+          .then((rpcOut) => {
+            const rpcData = rpcOut?.data || { Status: 0, Value: {} };
+            const rpcStatus = Number(rpcData.Status ?? 0);
+            const rpcVal = rpcData.Value ?? {};
             safeSend(server, {
-              ...(rpcOut?.data || { Status: 0, Value: {} }),
-              Id: packet.Id ?? packet.Tag ?? 0,
-              ModuleName: String(packet.ModuleName),
-              MethodName: String(packet.MethodName),
+              ...rpcData,
+              Code: rpcStatus,
+              Data: rpcVal,
+              Id: msgId,
+              ModuleName: modName,
+              MethodName: methName,
             });
-          } catch (e) {
+            // Broadcast real-time GodDomain push events to subscribed sockets
+            if (rpcStatus === 0 && modLower === "goddomain") {
+              if (methLower === "move") {
+                broadcastGodDomainPush("MoveInfo", {
+                  PlayerId: reqPlayerId,
+                  PointId: mp.safeInt(params[0], 1),
+                  ...(rpcVal?.MoveInfo || {}),
+                });
+              } else if (methLower === "occupy") {
+                broadcastGodDomainPush("ResPointStatus", {
+                  ResPointId: mp.safeInt(params[0], 1),
+                  PlayerId: reqPlayerId,
+                  ResPointStatus: 1,
+                  ...(rpcVal?.ResPointStatus || rpcVal || {}),
+                });
+              } else if (methLower === "enter" || methLower === "quit") {
+                broadcastGodDomainPush("PlayerEnterOrQuite", {
+                  ResPointId: mp.safeInt(params[0], 1),
+                  PlayerId: reqPlayerId,
+                  IsEnter: methLower === "enter",
+                });
+              } else if (methLower === "chat") {
+                broadcastGodDomainPush("ChatInfo", [
+                  { Type: 1, PlayerId: reqPlayerId, Name: meta.name, Content: String(params[0] || "") },
+                ]);
+              } else if (methLower === "fight") {
+                broadcastGodDomainPush("FightInfo", {
+                  attackPlayerId: reqPlayerId,
+                  targetPlayerId: String(params[0] || ""),
+                  isWin: Boolean(rpcVal?.IsWin ?? rpcVal?.Win ?? true),
+                });
+              } else if (methLower === "skill") {
+                broadcastGodDomainPush("SkillEffect", {
+                  PlayerId: reqPlayerId,
+                  SkillId: mp.safeInt(params[0], 0),
+                  EffectInfo: [],
+                });
+              }
+            }
+          })
+          .catch((e) => {
             safeSend(server, {
+              Code: -1,
               Status: -1,
               Msg: String(e?.message || "Socket RPC Error"),
-              Id: packet.Id ?? packet.Tag ?? 0,
+              Id: msgId,
+              ModuleName: modName,
+              MethodName: methName,
+              Data: {},
               Value: {},
             });
-          }
-        }
+          });
         return;
       }
 
@@ -575,37 +817,20 @@ export class InuYashaGameDO {
       }
       const url = new URL(request.url);
       const pathLower = url.pathname.toLowerCase();
-      if (pathLower === "/api/chat" || pathLower === "/chat") {
+      if (
+        pathLower === "/api/chat" ||
+        pathLower === "/chat" ||
+        pathLower === "/api/goddomain" ||
+        pathLower === "/api/socket" ||
+        pathLower === "/api/ws" ||
+        pathLower === "/ws"
+      ) {
         await this._ensureMemDb();
-        return this._handleChatUpgrade(request);
+        return this._handleChatUpgrade(request, pathLower);
       }
 
       await this._ensureMemDb();
       const bodyStr = request.method === "POST" ? await request.text() : "";
-      const turso = this._getTursoClient();
-      const activeConn = turso && this._tursoHydrated ? new TursoWriteRecorderConn(this._baseConn) : this._baseConn;
-      const nonClosingDb = {
-        getConnection: () => ({
-          execute: (sql, params) => activeConn.execute(sql, params),
-          executemany: (sql, seq) => activeConn.executemany(sql, seq),
-          exec: (sql) => activeConn.exec(sql),
-          cursor: () => activeConn.cursor(),
-          commit: () => activeConn.commit(),
-          rollback: () => activeConn.rollback(),
-          close: () => {},
-        }),
-      };
-
-      const flushWrites = async () => {
-        if (turso && activeConn instanceof TursoWriteRecorderConn) {
-          const writes = activeConn.drainWrites();
-          if (writes.length > 0) {
-            for (let i = 0; i < writes.length; i += 30) {
-              await turso.executeBatch(writes.slice(i, i + 30));
-            }
-          }
-        }
-      };
 
       if (pathLower === "/api/health") {
         return jsonResponse({
@@ -615,13 +840,13 @@ export class InuYashaGameDO {
           has_token: Boolean(this.env?.TURSO_AUTH_TOKEN),
           turso_error: this._tursoError || undefined,
           chat_online: this._chatClients.size,
-          servers: admin_engine.getAdminServers(nonClosingDb.getConnection()).length,
-          version: "r87",
+          servers: admin_engine.getAdminServers(this._baseConn).length,
+          version: APP_VERSION,
         });
       }
 
       if (pathLower === "/api/live-sync" && request.method === "GET") {
-        const payload = admin_engine.getLiveSyncPayload(nonClosingDb.getConnection(), "poll");
+        const payload = admin_engine.getLiveSyncPayload(this._baseConn, "poll");
         return jsonResponse({ ok: true, ...payload });
       }
 
@@ -639,7 +864,6 @@ export class InuYashaGameDO {
           return jsonResponse({ ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
         }
 
-        const conn = nonClosingDb.getConnection();
         const sub = pathLower.slice("/api/admin/".length);
         let body = {};
         if (bodyStr) {
@@ -651,13 +875,15 @@ export class InuYashaGameDO {
         }
 
         try {
-          if (sub === "dashboard" && request.method === "GET") {
-            const dash = admin_engine.getAdminDashboard(conn, {
-              chatOnline: this._chatClients.size,
-              dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
-              version: "r87",
-            });
-            await flushWrites();
+          const flushWrites = async () => {};
+          return await this._runWithTursoTx(async (conn) => {
+            if (sub === "dashboard" && request.method === "GET") {
+              const dash = admin_engine.getAdminDashboard(conn, {
+                chatOnline: this._chatClients.size,
+                dbMode: this._tursoHydrated ? "turso-do-ram" : "do-ram",
+                version: APP_VERSION,
+              });
+              await flushWrites();
             dash.chatHistory = (this._chatHistory.world || []).slice(-60);
             return jsonResponse({ ok: true, data: dash });
           }
@@ -803,6 +1029,8 @@ export class InuYashaGameDO {
           }
           if (sub === "chat/clear" && request.method === "POST") {
             this._chatHistory.world = [];
+            this._chatHistory = pruneChatHistory(this._chatHistory);
+            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", this._chatHistory);
             admin_engine.appendAuditLog(conn, {
               action: "chat.clear",
               category: "chat",
@@ -831,7 +1059,8 @@ export class InuYashaGameDO {
               Time: Math.floor(Date.now() / 1000),
             });
             this._chatHistory.world.push(msgData);
-            if (this._chatHistory.world.length > 60) this._chatHistory.world = this._chatHistory.world.slice(-60);
+            this._chatHistory = pruneChatHistory(this._chatHistory);
+            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", this._chatHistory);
             const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
             let sent = 0;
             for (const [ws] of this._chatClients.entries()) {
@@ -1001,7 +1230,28 @@ export class InuYashaGameDO {
             return jsonResponse({ ok: true, result: res, pushedOnline: pushed });
           }
 
-          return jsonResponse({ ok: false, error: `Unknown admin route: ${sub}` }, 404);
+            // --- 6. PlayerCharge Orders & Reconciliation ---
+            if (sub === "charges" && request.method === "GET") {
+              const q = url.searchParams.get("q") || "";
+              const status = url.searchParams.get("status") || "";
+              const limit = Math.min(300, Math.max(1, Number(url.searchParams.get("limit")) || 100));
+              const res = admin_engine.getChargeOrdersAdmin(conn, { q, status, limit });
+              return jsonResponse({ ok: true, ...res });
+            }
+            if (sub === "charges/reconcile" && request.method === "POST") {
+              const res = admin_engine.reconcileChargeOrderAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, {
+                action: "charges.reconcile",
+                category: "charges",
+                summary: `Đối soát đơn nạp ${res.orderId} (${res.action}) -> ${res.playerName || res.playerId}`,
+                detail: res,
+              });
+              await flushWrites();
+              return jsonResponse({ ok: true, result: res, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) });
+            }
+
+            return jsonResponse({ ok: false, error: `Unknown admin route: ${sub}` }, 404);
+          });
         } catch (adminErr) {
           return jsonResponse({ ok: false, error: String(adminErr?.message || adminErr) }, 400);
         }
@@ -1013,21 +1263,18 @@ export class InuYashaGameDO {
           pathLower === "/client.aspx" ||
           pathLower.endsWith("/client.aspx"))
       ) {
-        const { statusCode, data } = handleRpcRequest(nonClosingDb.getConnection(), bodyStr);
-        await flushWrites();
+        const { statusCode, data } = await this._runWithTursoTx(async (txConn) =>
+          handleRpcRequest(txConn, bodyStr)
+        );
         return jsonResponse(data, statusCode, { "X-Inu-Cache": "TURSO-DO-RAM" });
       }
 
       if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
         const parts = pathLower.split("/").filter(Boolean);
         const action = parts[parts.length - 1] || "";
-        const { statusCode, data } = await handleSdkRequest(
-          nonClosingDb,
-          action,
-          queryToDict(url.searchParams),
-          bodyStr
+        const { statusCode, data } = await this._runWithTursoTx(async (_txConn, txDb) =>
+          handleSdkRequest(txDb, action, queryToDict(url.searchParams), bodyStr)
         );
-        await flushWrites();
         return jsonResponse(data, statusCode);
       }
 
@@ -1037,13 +1284,9 @@ export class InuYashaGameDO {
         pathLower.endsWith("serverlist_client.ashx") ||
         pathLower.startsWith("/quicksdkserverlist")
       ) {
-        const { statusCode, data } = handleServerlistRequest(
-          nonClosingDb,
-          bodyStr,
-          resolveOrigin(request),
-          queryToDict(url.searchParams)
+        const { statusCode, data } = await this._runWithTursoTx(async (_txConn, txDb) =>
+          handleServerlistRequest(txDb, bodyStr, resolveOrigin(request), queryToDict(url.searchParams))
         );
-        await flushWrites();
         return jsonResponse(data, statusCode);
       }
 
@@ -1068,7 +1311,7 @@ async function handleApiWithTursoStateless(request, env, ctx, pathLower, url) {
         db: "turso-stateless",
         has_url: Boolean(env.TURSO_DATABASE_URL),
         has_token: Boolean(env.TURSO_AUTH_TOKEN),
-        version: "r49",
+        version: APP_VERSION,
       });
     }
 
@@ -1272,6 +1515,10 @@ export default {
       pathLower.startsWith("/api/admin/") ||
       pathLower === "/api/chat" ||
       pathLower === "/chat" ||
+      pathLower === "/api/goddomain" ||
+      pathLower === "/api/socket" ||
+      pathLower === "/api/ws" ||
+      pathLower === "/ws" ||
       pathLower === "/api/rpc" ||
       pathLower === "/client.aspx" ||
       pathLower.endsWith("/client.aspx") ||
@@ -1287,7 +1534,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v47");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v48");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

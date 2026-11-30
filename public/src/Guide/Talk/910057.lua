@@ -29,13 +29,13 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "奈落",   -- 本剧情主将唯一标识
+                tag    = "Naraku",   -- 本剧情主将唯一标识
                 heroID = 12012052, -- 主角
-                name   = "奈落",
+                name   = "Naraku",
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "枫姥姥",   --剧情主将唯一标识
+                tag    = "Bà Kaede",   --剧情主将唯一标识
                 heroID = 12011012, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -68,8 +68,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "奈落，你果然就是鬼蜘蛛吗？",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Naraku, ngươi quả nhiên là Nhện Quỷ?",
             emotion = "9",
             sound     = "487.mp3",
         },
@@ -77,23 +77,23 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "奈落", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "“鬼蜘蛛”？真让人怀念的名字啊……",
+            tag       = "Naraku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "“Nhện Quỷ”? Cái tên đáng nhớ……",
             sound     = "488.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "奈落", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "不过妖怪们早已把鬼蜘蛛的身体吞噬了……妖怪们结合为一体，才诞生了今天的我……",
+            tag       = "Naraku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Lũ yêu quái sớm đã bị Nhện Quỷ ăn thịt……Yêu quái hợp thể, tạo ra ta……",
             sound     = "489.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
             },
         },
     },
@@ -101,7 +101,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -110,8 +110,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "为什么，你为什么要让我和桔梗互相残杀？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tại sao ngươi lại muốn ta và Kikyo tàn sát lẫn nhau?",
             emotion = "2",
             sound     = "490.mp3",
         },
@@ -119,15 +119,15 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "奈落", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "四魂之玉只有在被玷污的时候，才会显现出它的美丽啊……",
+            tag       = "Naraku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ngọc Tứ Hồn chỉ đẹp khi bị bị nhiễm bẩn……",
             sound     = "491.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -135,7 +135,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -144,8 +144,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶，来战吧！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ, chiến nào!",
             emotion = "2",
             sound     = "492.mp3",
             sound1    = "4921.mp3",

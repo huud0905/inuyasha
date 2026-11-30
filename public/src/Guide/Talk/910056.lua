@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "弥勒",   -- 本剧情主将唯一标识
+                tag    = "Miroku",   -- 本剧情主将唯一标识
                 heroID = 12011006, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,8 +62,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "等等，这周围的森林里还有四魂之玉碎片的气息。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đợi đã, trong rừng có tin tức của mảnh Ngọc Tứ Hồn.",
             emotion = "2",
             sound     = "484.mp3",
             sound1    = "4841.mp3",
@@ -72,8 +72,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "弥勒", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "如果我的猜测没错……奈落就在这附近！",
+            tag       = "Miroku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nếu mình đoán không sai……Naraku đang ở gần đây!",
             emotion = "2",
             sound     = "485.mp3",
         },
@@ -81,8 +81,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "奈落？！难道一切都是他捣的鬼？",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Naraku?! Không lẽ tất cả đều do hắn giở trò quỷ?",
             emotion = "2",
             sound     = "486.mp3",
             sound1    = "4861.mp3",

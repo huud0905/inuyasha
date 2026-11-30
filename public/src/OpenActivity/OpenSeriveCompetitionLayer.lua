@@ -147,7 +147,7 @@ end
 function OpenSeriveCompetitionLayer:createSevenButtonUI()
     dump(self.mCurrentDay)
     if self.mSevenBtnList and #self.mSevenBtnList == 0 then
-        local fontNum = {"1,2","三","四","五","六","七","八"}
+        local fontNum = {"1,2","3","4","5","6","7","8"}
         --创建七天按钮
         for i=1,table.maxn(ButtonList) do
 
@@ -381,7 +381,7 @@ function OpenSeriveCompetitionLayer:createTaskItem(size,item,index,day)
 end
 
     if index <= 3 then
-        local rankNum = {"一","二","三"}
+        local rankNum = {"1","2","3"}
         --创建排名字体
         if not rankNum[index] then return end
         self:createGoldFont(string.format(TR("第%s名"),rankNum[index]),cc.p(size.width * 0.12,size.height / 2),cc.p(0.5,0.5),24,item)

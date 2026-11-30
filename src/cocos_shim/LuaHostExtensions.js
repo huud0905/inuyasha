@@ -118,11 +118,23 @@ export function installHostExtensions(vm) {
     '_touchEnabled', '_pages', 'mContainerNode', 'mIsVertical', 'mTouchEnabled',
     'mItemInfos', 'mItemCount', 'mSelItemOnMiddle', 'pos',
     '_clipping', '_clippingEnabled', '_clipRect', 'width', 'height',
-    '_skin', '_spineRevision', '_animTime', '_isGray', '_richRuns', '_richSummary', 'mTitleLabel',
+    '_skin', '_spineRevision', '_animTime', '_isGray', '_shaderMode', '_spineSetupPoseRev', '_spineSetupPoseMode',
+    '_richRuns', '_richSummary', 'mTitleLabel',
     '_rendererScaleX', '_rendererScaleY', '_rendererOpacity',
     '_rotSkewY', '_timeScale', '_inverted', '_eventListeners', 'swallow',
     '_cascadeOpacity', '_charMapFile', '_charMapW', '_charMapH', '_charMapStart', '_attachmentTextures',
-    '_mixes', '_capInsets', '__host_default_camera'
+    '_mixes', '_capInsets', '__host_default_camera',
+    '_drawOps', '_drawRev', 'kind', 'x1', 'y1', 'x2', 'y2', 'w', 'rgb', 'rad', 'pts', 'closed',
+    'fc', 'fa', 'bw', 'bc', 'ba', 'ang', 'lineToCenter', 'sx', 'sy', 'solid',
+    '_isParticle', '_particleRev', '_particlePlist', '_particlePreset', '_particleTex',
+    '_particleActive', '_particleResetCount', '_totalParticles', '_emissionRate', '_duration',
+    '_emitterMode', '_positionType', '_autoRemoveOnFinish', '_sourcePos', '_posVar', '_gravity',
+    '_speed', '_speedVar', '_radialAccel', '_radialAccelVar', '_tangentialAccel', '_tangentialAccelVar',
+    '_angle', '_angleVar', '_startSpin', '_startSpinVar', '_endSpin', '_endSpinVar',
+    '_life', '_lifeVar', '_startSize', '_startSizeVar', '_endSize', '_endSizeVar',
+    '_startColor', '_startColorVar', '_endColor', '_endColorVar',
+    '_startRadius', '_startRadiusVar', '_endRadius', '_endRadiusVar',
+    '_rotatePerSecond', '_rotatePerSecondVar', '_blendAdditive'
   ]) K[key] = str(key);
 
   const KRef = {};
@@ -282,6 +294,9 @@ export function installHostExtensions(vm) {
       children: []
     };
 
+    optionalString(item, 'shaderMode', '_shaderMode');
+    if (item.shaderMode === 'gray') item.gray = true;
+
     graphRawGet(node, '_c');
     if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
       const color = lua.lua_absindex(L, -1);
@@ -333,6 +348,8 @@ export function installHostExtensions(vm) {
       optionalString(item, 'skin', '_skin');
       optionalNumber(item, 'spineRevision', '_spineRevision');
       optionalNumber(item, 'animTime', '_animTime');
+      optionalNumber(item, 'setupPoseRev', '_spineSetupPoseRev');
+      optionalString(item, 'setupPoseMode', '_spineSetupPoseMode');
       item.loop = trueField('_loop');
       graphRawGet(node, '_attachmentTextures');
       if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
@@ -366,6 +383,178 @@ export function installHostExtensions(vm) {
         if (hasMix) item.mixes = mixMap;
       }
       graphPop();
+    }
+    if (baseClass === 'cc.DrawNode' || nonNilField('_drawOps')) {
+      item.drawRev = numberField('_drawRev', 0);
+      graphRawGet(node, '_drawOps');
+      if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+        const opsIdx = lua.lua_absindex(L, -1);
+        const ops = [];
+        const readOpNum = (tblIdx, key, def) => {
+          graphRawGet(tblIdx, key);
+          const v = graphNumber(-1, def);
+          graphPop();
+          return v;
+        };
+        const readOpBool = (tblIdx, key) => {
+          const t = graphRawGet(tblIdx, key);
+          const v = t === lua.LUA_TBOOLEAN && !!lua.lua_toboolean(L, -1);
+          graphPop();
+          return v;
+        };
+        for (let i = 1; ; i++) {
+          lua.lua_rawgeti(L, opsIdx, i);
+          if (lua.lua_type(L, -1) === lua.LUA_TNIL) {
+            graphPop();
+            break;
+          }
+          if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+            const opIdx = lua.lua_absindex(L, -1);
+            const kType = graphRawGet(opIdx, 'kind');
+            const kind = graphTruthy(-1, kType) ? graphString(-1, kType) : '';
+            graphPop();
+            if (kind === 'line' || kind === 'segment' || kind === 'rect' || kind === 'solidRect') {
+              ops.push({
+                kind,
+                x1: readOpNum(opIdx, 'x1', 0),
+                y1: readOpNum(opIdx, 'y1', 0),
+                x2: readOpNum(opIdx, 'x2', 0),
+                y2: readOpNum(opIdx, 'y2', 0),
+                w: readOpNum(opIdx, 'w', 2),
+                rgb: readOpNum(opIdx, 'rgb', 0xffffff),
+                a: readOpNum(opIdx, 'a', 1),
+              });
+            } else if (kind === 'dot') {
+              ops.push({
+                kind,
+                x: readOpNum(opIdx, 'x', 0),
+                y: readOpNum(opIdx, 'y', 0),
+                rad: readOpNum(opIdx, 'rad', 2),
+                rgb: readOpNum(opIdx, 'rgb', 0xffffff),
+                a: readOpNum(opIdx, 'a', 1),
+              });
+            } else if (kind === 'circle') {
+              ops.push({
+                kind,
+                x: readOpNum(opIdx, 'x', 0),
+                y: readOpNum(opIdx, 'y', 0),
+                rad: readOpNum(opIdx, 'rad', 4),
+                ang: readOpNum(opIdx, 'ang', 0),
+                lineToCenter: readOpBool(opIdx, 'lineToCenter'),
+                sx: readOpNum(opIdx, 'sx', 1),
+                sy: readOpNum(opIdx, 'sy', 1),
+                w: readOpNum(opIdx, 'w', 2),
+                rgb: readOpNum(opIdx, 'rgb', 0xffffff),
+                a: readOpNum(opIdx, 'a', 1),
+                solid: readOpBool(opIdx, 'solid'),
+              });
+            } else if (kind === 'poly') {
+              const pts = [];
+              graphRawGet(opIdx, 'pts');
+              if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+                const ptsIdx = lua.lua_absindex(L, -1);
+                for (let j = 1; ; j++) {
+                  lua.lua_rawgeti(L, ptsIdx, j);
+                  if (lua.lua_type(L, -1) === lua.LUA_TNIL) {
+                    graphPop();
+                    break;
+                  }
+                  pts.push(graphNumber(-1, 0));
+                  graphPop();
+                }
+              }
+              graphPop();
+              ops.push({
+                kind,
+                pts,
+                closed: readOpBool(opIdx, 'closed'),
+                fc: readOpNum(opIdx, 'fc', 0),
+                fa: readOpNum(opIdx, 'fa', 0),
+                bw: readOpNum(opIdx, 'bw', 0),
+                bc: readOpNum(opIdx, 'bc', 0),
+                ba: readOpNum(opIdx, 'ba', 0),
+              });
+            }
+          }
+          graphPop();
+        }
+        item.drawOps = ops;
+      }
+      graphPop();
+    }
+    if (trueField('_isParticle')) {
+      item.isParticle = true;
+      item.particleRev = numberField('_particleRev', 0);
+      const p = {
+        active: !nonNilField('_particleActive') || trueField('_particleActive'),
+        resetCount: numberField('_particleResetCount', 0),
+      };
+      optionalString(p, 'plist', '_particlePlist');
+      optionalString(p, 'preset', '_particlePreset');
+      optionalString(p, 'texture', '_particleTex');
+      if (nonNilField('_blendAdditive')) p.blendAdditive = trueField('_blendAdditive');
+      if (nonNilField('_autoRemoveOnFinish')) p.autoRemoveOnFinish = trueField('_autoRemoveOnFinish');
+      for (const [prop, key] of [
+        ['totalParticles', '_totalParticles'],
+        ['emissionRate', '_emissionRate'],
+        ['duration', '_duration'],
+        ['emitterMode', '_emitterMode'],
+        ['positionType', '_positionType'],
+        ['speed', '_speed'],
+        ['speedVar', '_speedVar'],
+        ['radialAccel', '_radialAccel'],
+        ['radialAccelVar', '_radialAccelVar'],
+        ['tangentialAccel', '_tangentialAccel'],
+        ['tangentialAccelVar', '_tangentialAccelVar'],
+        ['angle', '_angle'],
+        ['angleVar', '_angleVar'],
+        ['startSpin', '_startSpin'],
+        ['startSpinVar', '_startSpinVar'],
+        ['endSpin', '_endSpin'],
+        ['endSpinVar', '_endSpinVar'],
+        ['life', '_life'],
+        ['lifeVar', '_lifeVar'],
+        ['startSize', '_startSize'],
+        ['startSizeVar', '_startSizeVar'],
+        ['endSize', '_endSize'],
+        ['endSizeVar', '_endSizeVar'],
+        ['startRadius', '_startRadius'],
+        ['startRadiusVar', '_startRadiusVar'],
+        ['endRadius', '_endRadius'],
+        ['endRadiusVar', '_endRadiusVar'],
+        ['rotatePerSecond', '_rotatePerSecond'],
+        ['rotatePerSecondVar', '_rotatePerSecondVar'],
+      ]) {
+        optionalNumber(p, prop, key);
+      }
+      for (const [prop, key] of [['sourcePos', '_sourcePos'], ['posVar', '_posVar'], ['gravity', '_gravity']]) {
+        graphRawGet(node, key);
+        if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+          const ptIdx = lua.lua_absindex(L, -1);
+          graphRawGet(ptIdx, 'x'); const px = graphNumber(-1, 0); graphPop();
+          graphRawGet(ptIdx, 'y'); const py = graphNumber(-1, 0); graphPop();
+          p[prop] = { x: px, y: py };
+        }
+        graphPop();
+      }
+      for (const [prop, key] of [
+        ['startColor', '_startColor'], ['startColorVar', '_startColorVar'],
+        ['endColor', '_endColor'], ['endColorVar', '_endColorVar'],
+      ]) {
+        graphRawGet(node, key);
+        if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+          const cIdx = lua.lua_absindex(L, -1);
+          const col = {};
+          for (const ch of ['r', 'g', 'b', 'a']) {
+            graphRawGet(cIdx, ch);
+            col[ch] = graphNumber(-1, ch === 'a' ? 1 : 0);
+            graphPop();
+          }
+          p[prop] = col;
+        }
+        graphPop();
+      }
+      item.particle = p;
     }
     optionalString(item, 'charMapFile', '_charMapFile');
     if (item.charMapFile) {
@@ -1736,28 +1925,60 @@ export function installHostExtensions(vm) {
     globalThis.__inuLiveSyncTimer = setInterval(pollLiveSync, 20000);
   }
 
-  function resolveChatWsUrl(host, port) {
+  function resolveChatWsUrl(host, port, channel = 'chat') {
+    const cleanHost = String(host || '').trim();
+    const numPort = Number(port || 0);
+    const ch = String(channel || 'chat').trim().toLowerCase() || 'chat';
+
+    // If caller supplied a full ws:// or wss:// URL, honor it directly.
+    if (/^wss?:\/\//i.test(cleanHost)) {
+      try {
+        const direct = new URL(cleanHost);
+        if (!direct.searchParams.has('channel')) direct.searchParams.set('channel', ch);
+        return direct.toString();
+      } catch {}
+    }
+
+    // Determine target path: keep custom /api/... path if embedded in host, else /api/goddomain or /api/chat
+    let customPath = '';
+    let hostPart = cleanHost;
+    const slashIdx = hostPart.indexOf('/');
+    if (slashIdx >= 0) {
+      customPath = hostPart.slice(slashIdx);
+      hostPart = hostPart.slice(0, slashIdx);
+    }
+    const defaultPath = ch === 'goddomain' ? '/api/goddomain' : '/api/chat';
+    const wsPath = customPath && customPath.startsWith('/api/') ? customPath : defaultPath;
+    const qs = `?channel=${encodeURIComponent(ch)}`;
+
     const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
     if (apiBase) {
       try {
         const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');
         const proto = u.protocol === 'https:' ? 'wss:' : 'ws:';
-        return `${proto}//${u.host}/api/chat`;
+        return `${proto}//${u.host}${wsPath}${qs}`;
       } catch {
         // fall through
       }
     }
-    const cleanHost = String(host || globalThis.location?.hostname || '127.0.0.1').trim();
-    const numPort = Number(port || 0);
+    // On browser pages served by Worker or localhost, route through page origin when
+    // host is missing or a legacy IP/localhost so Chat & GodDomain share the Worker safely.
+    const pageHost = globalThis.location?.host || '';
+    const isPrivateOrLegacy = !hostPart || hostPart === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(hostPart);
+    if (pageHost && isPrivateOrLegacy) {
+      const proto = globalThis.location?.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${proto}//${pageHost}${wsPath}${qs}`;
+    }
+    const finalHost = hostPart || globalThis.location?.hostname || '127.0.0.1';
     const isHttps = numPort === 443 || globalThis.location?.protocol === 'https:';
     const proto = isHttps ? 'wss:' : 'ws:';
-    const portSuffix = numPort && numPort !== 80 && numPort !== 443 ? `:${numPort}` : '';
-    return `${proto}//${cleanHost}${portSuffix}/api/chat`;
+    const portSuffix = numPort && numPort !== 80 && numPort !== 443 && !finalHost.includes(':') ? `:${numPort}` : '';
+    return `${proto}//${finalHost}${portSuffix}${wsPath}${qs}`;
   }
 
   function openChatSocket(entry, isReconnect) {
     if (typeof globalThis.WebSocket !== 'function') {
-      entry.events.push([3, 'WebSocket unavailable']);
+      entry.events.push([3, 0, 'WebSocket unavailable']);
       return false;
     }
     try {
@@ -1768,7 +1989,7 @@ export function installHostExtensions(vm) {
       entry.ws = ws;
       ws.onopen = () => {
         entry.open = true;
-        entry.events.push([isReconnect ? 6 : 1, '']);
+        entry.events.push([isReconnect ? 6 : 1, 0, '']);
         while (entry.sendQueue.length > 0 && ws.readyState === 1) {
           const msg = entry.sendQueue.shift();
           try { ws.send(msg); } catch {}
@@ -1777,39 +1998,65 @@ export function installHostExtensions(vm) {
       ws.onmessage = (ev) => {
         const text = typeof ev.data === 'string' ? ev.data : '';
         if (!text) return;
+        let pkt = null;
         try {
-          const pkt = JSON.parse(text);
-          if (pkt && pkt.CommandType === 99 && pkt.Data && typeof pkt.Data === 'object') {
+          pkt = JSON.parse(text);
+        } catch {}
+
+        if (pkt && typeof pkt === 'object') {
+          if (pkt.CommandType === 99 && pkt.Data && typeof pkt.Data === 'object') {
             dispatchLiveSync(pkt.Data, true);
             return;
           }
-          if (pkt && pkt.CommandType === 3 && pkt.Data && typeof pkt.Data === 'object') {
-            const d = pkt.Data;
-            const key = String(
-              d.MsgId ||
-              `${d.ChannelType ?? ''}|${d.FromId ?? d.From?.Id ?? ''}|${d.Time ?? ''}|${String(d.Message ?? '').slice(0, 64)}`
-            );
-            if (!entry.seenMsgIds) entry.seenMsgIds = new Set();
-            if (entry.seenMsgIds.has(key)) return;
-            entry.seenMsgIds.add(key);
-            if (entry.seenMsgIds.size > 200) {
-              const first = entry.seenMsgIds.values().next().value;
-              if (first !== undefined) entry.seenMsgIds.delete(first);
+          const isChatFrame = pkt.CommandType !== undefined && pkt.ModuleName === undefined && pkt.InfoName === undefined;
+          const isRpcFrame = pkt.ModuleName !== undefined || pkt.MethodName !== undefined || pkt.Status !== undefined || pkt.InfoName !== undefined || (pkt.Data && pkt.Data.InfoName !== undefined);
+
+          if (entry.isExt) {
+            // Dedicated SocketMng / GodDomain channel: ignore Chat broadcasts so they never collide.
+            if (isChatFrame) return;
+            const reqId = Number(pkt.Id ?? pkt.Tag ?? 0) || 0;
+            let normalizedText = text;
+            if (pkt.Code === undefined && pkt.Status !== undefined) {
+              const normalized = {
+                ...pkt,
+                Code: Number(pkt.Status) || 0,
+                Data: pkt.Data !== undefined ? pkt.Data : (pkt.Value !== undefined ? pkt.Value : {}),
+              };
+              try { normalizedText = JSON.stringify(normalized); } catch {}
+            }
+            entry.events.push([2, reqId, normalizedText]);
+            return;
+          } else {
+            // Chat channel: ignore GodDomain / SocketMng RPC responses.
+            if (isRpcFrame && !isChatFrame) return;
+            if (pkt.CommandType === 3 && pkt.Data && typeof pkt.Data === 'object') {
+              const d = pkt.Data;
+              const key = String(
+                d.MsgId ||
+                `${d.ChannelType ?? ''}|${d.FromId ?? d.From?.Id ?? ''}|${d.Time ?? ''}|${String(d.Message ?? '').slice(0, 64)}`
+              );
+              if (!entry.seenMsgIds) entry.seenMsgIds = new Set();
+              if (entry.seenMsgIds.has(key)) return;
+              entry.seenMsgIds.add(key);
+              if (entry.seenMsgIds.size > 200) {
+                const first = entry.seenMsgIds.values().next().value;
+                if (first !== undefined) entry.seenMsgIds.delete(first);
+              }
             }
           }
-        } catch {}
-        entry.events.push([2, text]);
+        }
+        entry.events.push([2, 0, text]);
       };
       ws.onerror = () => {
-        entry.events.push([isReconnect ? 7 : 3, 'socket error']);
+        entry.events.push([isReconnect ? 7 : 3, 0, 'socket error']);
       };
       ws.onclose = () => {
         entry.open = false;
-        if (!entry.destroyed) entry.events.push([4, '']);
+        if (!entry.destroyed) entry.events.push([4, 0, '']);
       };
       return true;
     } catch (err) {
-      entry.events.push([3, String(err?.message || err)]);
+      entry.events.push([3, 0, String(err?.message || err)]);
       return false;
     }
   }
@@ -1817,10 +2064,14 @@ export function installHostExtensions(vm) {
   register('__host_ws_connect', (state) => {
     const host = readLuaString(state, 1);
     const port = lua.lua_isnoneornil(state, 2) ? 0 : Number(lua.lua_tonumber(state, 2));
+    const channel = lua.lua_isnoneornil(state, 3) ? 'chat' : (readLuaString(state, 3) || 'chat');
+    const isExt = channel !== 'chat';
     const id = nextChatSockId++;
     const entry = {
       id,
-      url: resolveChatWsUrl(host, port),
+      channel,
+      isExt,
+      url: resolveChatWsUrl(host, port, channel),
       ws: null,
       open: false,
       destroyed: false,
@@ -1875,8 +2126,241 @@ export function installHostExtensions(vm) {
     const id = Number(lua.lua_tonumber(state, 1));
     const entry = chatSockets.get(id);
     if (!entry || entry.events.length === 0) return 0;
-    const [evCode, payload] = entry.events.shift();
+    const item = entry.events.shift();
+    const evCode = item[0];
+    const msgId = item.length >= 3 ? item[1] : 0;
+    const payload = item.length >= 3 ? item[2] : item[1];
     lua.lua_pushnumber(state, evCode);
+    lua.lua_pushstring(state, to_luastring(String(payload ?? '')));
+    lua.lua_pushnumber(state, Number(msgId) || 0);
+    return 3;
+  });
+
+  // Web IPlatform SDK bridge (Recharge confirmation modal, openUrl, copyWords, sdkModuleOpt, share)
+  const pendingPlatformCallbacks = [];
+  let webToastTimer = null;
+
+  function showWebToast(message) {
+    if (typeof document === 'undefined') return;
+    const text = String(message || '').trim();
+    if (!text) return;
+    let el = document.getElementById('pwa-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pwa-toast';
+      el.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:1000005;padding:10px 18px;border-radius:999px;background:rgba(18,12,28,0.95);border:1px solid rgba(245,197,66,0.6);color:#f8ead6;font:700 13px system-ui,sans-serif;pointer-events:none;transition:opacity 0.2s;';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList?.add('show');
+    el.style.opacity = '1';
+    clearTimeout(webToastTimer);
+    webToastTimer = setTimeout(() => {
+      el.classList?.remove('show');
+      if (!el.classList || !el.classList.contains('show')) el.style.opacity = '';
+    }, 3000);
+  }
+
+  function showWebRechargeDialog(infoObj, cbId) {
+    if (typeof document === 'undefined' || !document.body) {
+      pendingPlatformCallbacks.push([cbId, 'confirm']);
+      return;
+    }
+    const existing = document.getElementById('inu-web-recharge-modal');
+    if (existing) existing.remove();
+
+    const isMonthCard = Number(infoObj.MothCard || infoObj.MonthCard || 0) === 1;
+    const productName = String(infoObj.ProductName || (isMonthCard ? 'Thẻ Tháng' : 'Kim Cương'));
+    const buyNum = Number(infoObj.BuyNum || 0);
+    const presentNum = Number(infoObj.PresentNum || 0);
+    const price = Number(infoObj.Price || 0);
+    const orderId = String(infoObj.OrderID || infoObj.OrderId || '');
+
+    const overlay = document.createElement('div');
+    overlay.id = 'inu-web-recharge-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,12,0.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f8ead6;';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:390px;border-radius:16px;padding:18px 20px;background:linear-gradient(165deg,#241730 0%,#140d1e 100%);border:1.5px solid rgba(245,197,66,0.52);box-shadow:0 22px 60px rgba(0,0,0,0.75);';
+
+    const title = document.createElement('h3');
+    title.textContent = isMonthCard ? 'Xác nhận kích hoạt Thẻ Tháng' : 'Xác nhận Nạp Kim Cương (Web)';
+    title.style.cssText = 'margin:0 0 10px;font-size:16px;font-weight:800;color:#f5c542;';
+    card.appendChild(title);
+
+    const details = document.createElement('div');
+    details.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);font-size:13px;line-height:1.45;margin-bottom:14px;';
+
+    const addRow = (label, value, highlight = false) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;';
+      const l = document.createElement('span');
+      l.textContent = label;
+      l.style.color = '#bfb2ce';
+      const v = document.createElement('b');
+      v.textContent = value;
+      v.style.color = highlight ? '#f5c542' : '#f8ead6';
+      v.style.textAlign = 'right';
+      row.appendChild(l);
+      row.appendChild(v);
+      details.appendChild(row);
+    };
+    addRow('Gói sản phẩm:', productName, true);
+    if (!isMonthCard && buyNum > 0) {
+      addRow('Kim Cương nhận:', `${buyNum.toLocaleString('vi-VN')}${presentNum > 0 ? ` (+${presentNum.toLocaleString('vi-VN')} tặng)` : ''}`, true);
+    }
+    if (price > 0) {
+      addRow('Mệnh giá gói:', `${price.toLocaleString('vi-VN')}`);
+    }
+    if (orderId) {
+      addRow('Mã đơn:', orderId.length > 22 ? `${orderId.slice(0, 20)}…` : orderId);
+    }
+    card.appendChild(details);
+
+    const note = document.createElement('p');
+    note.textContent = 'Hệ thống Web sẽ xác nhận đơn trực tiếp và cộng Kim Cương / VIP vào tài khoản của bạn ngay lập tức.';
+    note.style.cssText = 'margin:0 0 14px;font-size:12px;color:#c9bdd8;line-height:1.4;';
+    card.appendChild(note);
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;';
+
+    let settled = false;
+    const settle = (status) => {
+      if (settled) return;
+      settled = true;
+      overlay.remove();
+      pendingPlatformCallbacks.push([cbId, status]);
+    };
+
+    const btnCancel = document.createElement('button');
+    btnCancel.type = 'button';
+    btnCancel.textContent = 'Hủy';
+    btnCancel.style.cssText = 'padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:transparent;color:#d6cbe4;font-size:13px;font-weight:700;cursor:pointer;';
+    btnCancel.addEventListener('click', () => settle('cancel'));
+
+    const btnConfirm = document.createElement('button');
+    btnConfirm.type = 'button';
+    btnConfirm.textContent = 'Xác nhận nạp';
+    btnConfirm.style.cssText = 'padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#f5c542 0%,#e08e24 100%);color:#1a0f08;font-size:13px;font-weight:800;cursor:pointer;';
+    btnConfirm.addEventListener('click', () => settle('confirm'));
+
+    overlay.addEventListener('click', (ev) => {
+      if (ev.target === overlay) settle('cancel');
+    });
+
+    actions.appendChild(btnCancel);
+    actions.appendChild(btnConfirm);
+    card.appendChild(actions);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  register('__host_iplatform_recharge', (state) => {
+    const rawInfo = readLuaString(state, 1);
+    const cbId = Number(lua.lua_tonumber(state, 2)) || 0;
+    let infoObj = {};
+    try { infoObj = JSON.parse(rawInfo || '{}') || {}; } catch {}
+    showWebRechargeDialog(infoObj, cbId);
+    return 0;
+  });
+
+  register('__host_iplatform_open_url', (state) => {
+    const rawUrl = readLuaString(state, 1).trim();
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      showWebToast('Liên kết hiện không khả dụng trên bản Web.');
+      lua.lua_pushboolean(state, false);
+      return 1;
+    }
+    try {
+      const win = globalThis.open?.(rawUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        showWebToast('Trình duyệt đã chặn cửa sổ bật lên.');
+      }
+      lua.lua_pushboolean(state, true);
+    } catch {
+      showWebToast('Không thể mở liên kết.');
+      lua.lua_pushboolean(state, false);
+    }
+    return 1;
+  });
+
+  register('__host_iplatform_copy_words', (state) => {
+    const text = readLuaString(state, 1);
+    let copied = false;
+    try {
+      if (globalThis.navigator?.clipboard?.writeText) {
+        globalThis.navigator.clipboard.writeText(text).then(() => {
+          showWebToast('Đã sao chép vào bộ nhớ tạm!');
+        }).catch(() => {});
+        copied = true;
+      } else if (typeof document !== 'undefined' && document.body) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        copied = document.execCommand('copy');
+        ta.remove();
+        if (copied) showWebToast('Đã sao chép vào bộ nhớ tạm!');
+      }
+    } catch { /* ignore */ }
+    lua.lua_pushboolean(state, copied);
+    return 1;
+  });
+
+  register('__host_iplatform_sdk_module', (state) => {
+    const modName = readLuaString(state, 1).trim();
+    const labelMap = {
+      GameForum: 'Diễn đàn game',
+      UserCenter: 'Trung tâm tài khoản',
+      UserFeedback: 'Phản hồi người chơi',
+      OfficialWebsite: 'Trang chủ',
+      FanZone: 'Cộng đồng người chơi',
+    };
+    const label = labelMap[modName] || modName || 'SDK';
+    showWebToast(`${label} đang hoạt động ở chế độ Web.`);
+    return 0;
+  });
+
+  register('__host_iplatform_share', (state) => {
+    const rawInfo = readLuaString(state, 1);
+    const cbId = Number(lua.lua_tonumber(state, 2)) || 0;
+    let infoObj = {};
+    try { infoObj = JSON.parse(rawInfo || '{}') || {}; } catch {}
+    const shareTitle = String(infoObj.Title || 'InuYasha — Khuyển Dạ Xoa');
+    const shareText = String(infoObj.Text || 'Cùng chiến đấu trong thế giới InuYasha Web!');
+    const shareUrl = String(infoObj.Url || globalThis.location?.href || '');
+    const finish = () => {
+      showWebToast('Đã chia sẻ thành công!');
+      if (cbId > 0) pendingPlatformCallbacks.push([cbId, '{"result":"success","message":0}']);
+    };
+    try {
+      if (globalThis.navigator?.share) {
+        globalThis.navigator.share({ title: shareTitle, text: shareText, url: shareUrl })
+          .then(finish)
+          .catch(() => {
+            if (cbId > 0) pendingPlatformCallbacks.push([cbId, '{"result":"success","message":0}']);
+          });
+      } else {
+        if (globalThis.navigator?.clipboard?.writeText && shareUrl) {
+          globalThis.navigator.clipboard.writeText(`${shareText} ${shareUrl}`).catch(() => {});
+        }
+        finish();
+      }
+    } catch {
+      finish();
+    }
+    return 0;
+  });
+
+  register('__host_iplatform_poll_cb', (state) => {
+    if (pendingPlatformCallbacks.length === 0) return 0;
+    const [cbId, payload] = pendingPlatformCallbacks.shift();
+    lua.lua_pushnumber(state, Number(cbId) || 0);
     lua.lua_pushstring(state, to_luastring(String(payload ?? '')));
     return 2;
   });
@@ -2540,6 +3024,37 @@ local optional_data_fields = {
   scheduleHandle = true, refreshHandle = true, timerHandle = true, flag = true,
   needCredit = true, myCredit = true, drawStatus = true, isShowReward = true,
   rewardDesc = true, rewardBtn = true, rewardEffect = true, scheID = true,
+  -- Audit #41 / static scan: unwhitelisted lowercase self.<field> on Cocos-backed classes
+  schelTime = true, infoItem = true, rankInfo = true, program = true,
+  heroAniVec = true, danmuNode = true, turnCount = true,
+  activityEnumId = true, activityId = true, anchorPos = true, angelUINode = true,
+  attribut = true, bgLayer = true, bgSize = true, btnAutoFight = true,
+  canCompose = true, clippingSize = true, closeCallback = true, controlWrappers = true,
+  curtainNode = true, data = true, debrisList = true, freeHeroNode = true,
+  getGoodmodelID = true, getReward = true, hasLiuxingCreated = true, heroChoiceList = true,
+  imageElementScale = true, isProtect = true, isRichText = true, jumpBt = true,
+  kStartAngle = true, kTotalDisplayCardNum = true, lastRecruitType = true, listview = true,
+  max = true, mbattleHeroList = true, mexchangeBubble = true, min = true,
+  mkuangSprite = true, node = true, nodeBtVec = true, nodeModelData = true,
+  onClickCallback = true, onItemClecked = true, onLongClickCallBack = true, onLongOverCallBack = true,
+  onReplaceCallback = true, onTakeOffCallback = true, onTouchBegin = true, onTouchEnd = true,
+  params = true, rebirthNeedDiamondLabel = true, returnCallback = true, rewardList = true,
+  selectIndex = true, sender = true, shenHongBtn = true, slotID = true,
+  spriteList = true, starLVBefore = true, targetPlayerData = true, time = true,
+  titleLable = true, titleLayout = true, top = true, vipOpen = true,
+  zhenJueSlotID = true, lastSeasonlistView = true, thisSeasonlistView = true,
+  mchatListView = true, mleftTimeLabel = true, btUpdateFunc = true, callback = true,
+  onCallback = true, textLabel = true, battleFlag = true, addCall = true,
+  needFlash = true, lastChatTime = true, socketSheduler = true, heartbeatSheduler = true,
+  heartSheduler = true, socketMgr = true, myTeamName = true, selfInfoIdx = true,
+  enterResInfo = true, aerocraftNodeList = true, footholdNodeList = true, monthCardInfo = true,
+  errMsgBox = true, bgSprite = true, listView = true, richNode = true,
+  expBar = true, progress = true, current = true, total = true,
+  mcCloseBtn = true, messageBox = true, mintegralLable = true, ownPropsLabel = true,
+  pointCountLabel = true, rankBubble = true, revengeBubble = true, exchangeBubble = true,
+  winLayer = true, wrapperNode = true, clippingNode = true, clippNode = true,
+  baseNode = true, textNode = true, typerNode = true, vitLable = true,
+  tipLable = true, usedTTF = true, integral = true,
 }
 
 local function make_ext_class(name, extra)
@@ -2665,21 +3180,27 @@ __active_chat_sockets = __active_chat_sockets or {}
 SocketListener = {}
 SocketListener.__index = SocketListener
 function SocketListener:new()
-  return setmetatable({ _func = nil }, self)
+  return setmetatable({ _func = nil, _extFunc = nil }, self)
 end
 function SocketListener:setFuncID(fn)
   self._func = fn
+end
+function SocketListener:setExtFuncID(fn)
+  self._extFunc = fn
 end
 
 SocketManager = {}
 SocketManager.__index = SocketManager
 function SocketManager:create()
-  return setmetatable({ _wsId = 0, _listener = nil }, self)
+  return setmetatable({ _wsId = 0, _listener = nil, _isExt = false }, self)
 end
 function SocketManager:init(ip, port, extra, listener)
   self._listener = listener
+  local isExt = type(listener) == "table" and type(listener._extFunc) == "function"
+  self._isExt = isExt
   if type(__host_ws_connect) ~= "function" then return false end
-  local id = __host_ws_connect(tostring(ip or ""), tonumber(port) or 0)
+  local channel = isExt and "goddomain" or "chat"
+  local id = __host_ws_connect(tostring(ip or ""), tonumber(port) or 0, channel)
   if id and id > 0 then
     self._wsId = id
     __active_chat_sockets[id] = self
@@ -2691,6 +3212,29 @@ function SocketManager:addMessageToSendQueue(msg)
   if self._wsId and self._wsId > 0 and type(__host_ws_send) == "function" then
     __host_ws_send(self._wsId, tostring(msg or ""))
   end
+end
+function SocketManager:addIdMessageToSendQueue(reqId, msg)
+  if not (self._wsId and self._wsId > 0 and type(__host_ws_send) == "function") then return end
+  local raw = tostring(msg or "")
+  local numId = tonumber(reqId) or reqId
+  local payload = raw
+  local dec = (cjson and cjson.decode) or (json and json.decode)
+  local enc = (cjson and cjson.encode) or (json and json.encode)
+  if type(dec) == "function" and type(enc) == "function" then
+    local okD, tbl = pcall(dec, raw)
+    if okD and type(tbl) == "table" then
+      tbl.Id = numId
+      if not tbl.PlayerId and type(NetworkResData) == "table" and type(NetworkResData.getPlayerInfo) == "function" then
+        local okP, pInfo = pcall(function() return NetworkResData:getPlayerInfo() end)
+        if okP and type(pInfo) == "table" and pInfo.PlayerId then
+          tbl.PlayerId = pInfo.PlayerId
+        end
+      end
+      local okE, out = pcall(enc, tbl)
+      if okE and type(out) == "string" then payload = out end
+    end
+  end
+  __host_ws_send(self._wsId, payload)
 end
 function SocketManager:reconnect()
   if self._wsId and self._wsId > 0 and type(__host_ws_reconnect) == "function" then
@@ -2706,20 +3250,130 @@ function SocketManager:destroy()
     self._wsId = 0
   end
   self._listener = nil
+  self._isExt = false
+end
+
+__iplatform_pending_cbs = __iplatform_pending_cbs or {}
+__iplatform_next_cb_id = __iplatform_next_cb_id or 0
+
+local function _pump_iplatform_callbacks()
+  if type(__host_iplatform_poll_cb) ~= "function" then return end
+  for _ = 1, 8 do
+    local cbId, payload = __host_iplatform_poll_cb()
+    if not cbId then break end
+    local entry = __iplatform_pending_cbs[cbId]
+    __iplatform_pending_cbs[cbId] = nil
+    if type(entry) == "function" then
+      local ok, err = pcall(entry, payload)
+      if not ok then __host_log("[IPlatform Callback Error]", tostring(err)) end
+    end
+  end
+end
+
+if type(IPlatform) == "table" then
+  function IPlatform:recharge(infoJson, callback)
+    local raw = tostring(infoJson or "{}")
+    local parsed = {}
+    local dec = (cjson and cjson.decode) or (json and json.decode)
+    if type(dec) == "function" then
+      local okD, t = pcall(dec, raw)
+      if okD and type(t) == "table" then parsed = t end
+    end
+    local function finishPurchase(resultStr)
+      if type(callback) == "function" then
+        local okC, errC = pcall(callback, resultStr)
+        if not okC then __host_log("[IPlatform:recharge callback error]", tostring(errC)) end
+      end
+    end
+    local function confirmOnServer()
+      local orderId = parsed.OrderID or parsed.OrderId or ""
+      local productId = parsed.ProductID or parsed.ProductId or ""
+      local price = tonumber(parsed.Price) or 0
+      local buyNum = tonumber(parsed.BuyNum) or 0
+      local presentNum = tonumber(parsed.PresentNum) or 0
+      local isMonthCard = tonumber(parsed.MothCard or parsed.MonthCard) or 0
+      if type(HttpRequest) == "function" then
+        local okH = pcall(HttpRequest, "PlayerCharge", "ConfirmOrder", {
+          orderId, productId, price, buyNum, presentNum, isMonthCard
+        }, function(resp)
+          if type(resp) == "table" and (resp.Status == 0 or resp.Status == nil) then
+            finishPurchase("0")
+          else
+            finishPurchase("Failed")
+          end
+        end)
+        if okH then return end
+      end
+      finishPurchase("0")
+    end
+    if type(__host_iplatform_recharge) == "function" then
+      __iplatform_next_cb_id = __iplatform_next_cb_id + 1
+      local cbId = __iplatform_next_cb_id
+      __iplatform_pending_cbs[cbId] = function(action)
+        if action == "confirm" then
+          confirmOnServer()
+        else
+          finishPurchase("Failed")
+        end
+      end
+      __host_iplatform_recharge(raw, cbId)
+    else
+      confirmOnServer()
+    end
+  end
+  function IPlatform:openUrl(url)
+    if type(__host_iplatform_open_url) == "function" then
+      return __host_iplatform_open_url(tostring(url or ""))
+    end
+    return false
+  end
+  function IPlatform:copyWords(text)
+    if type(__host_iplatform_copy_words) == "function" then
+      return __host_iplatform_copy_words(tostring(text or ""))
+    end
+    return false
+  end
+  function IPlatform:sdkModuleOpt(modName)
+    if type(__host_iplatform_sdk_module) == "function" then
+      __host_iplatform_sdk_module(tostring(modName or ""))
+    end
+  end
+  function IPlatform:share(contentJson, callback)
+    if type(__host_iplatform_share) == "function" then
+      local cbId = 0
+      if type(callback) == "function" then
+        __iplatform_next_cb_id = __iplatform_next_cb_id + 1
+        cbId = __iplatform_next_cb_id
+        __iplatform_pending_cbs[cbId] = callback
+      end
+      __host_iplatform_share(tostring(contentJson or "{}"), cbId)
+    elseif type(callback) == "function" then
+      pcall(callback, '{"result":"success","message":0}')
+    end
+  end
 end
 
 local function _pump_chat_sockets()
+  _pump_iplatform_callbacks()
   if type(__host_ws_poll) ~= "function" or not next(__active_chat_sockets) then return end
   for id, mgr in pairs(__active_chat_sockets) do
     local listener = mgr and mgr._listener
+    local extFn = listener and listener._extFunc
     local fn = listener and listener._func
-    if type(fn) == "function" then
+    if type(extFn) == "function" or type(fn) == "function" then
       for _ = 1, 16 do
-        local ev, payload = __host_ws_poll(id)
+        local ev, payload, msgId = __host_ws_poll(id)
         if not ev then break end
-        local ok, err = pcall(fn, ev, payload)
-        if not ok then
-          __host_log("[ChatSocket Error]", tostring(err))
+        if type(extFn) == "function" then
+          local ok, err = pcall(extFn, ev, msgId or 0, payload)
+          if not ok then
+            __host_log("[ExtSocket Error]", tostring(err))
+          end
+        elseif type(fn) == "function" then
+          local ok, err = pcall(fn, ev, payload)
+          if not ok then
+            __host_log("[ChatSocket Error]", tostring(err))
+          end
         end
       end
     end
@@ -3845,6 +4499,12 @@ function NodeMethods:getSprite() return self end
 function NodeMethods:getRendererNormal() return self end
 function NodeMethods:getRendererClicked() return self end
 function NodeMethods:getRendererDisabled() return self end
+function NodeMethods:getProtectedChildByTag(tag)
+  local child = self:getChildByTag(tag)
+  if child then return child end
+  if rawget(self, "_className") == "ccui.Button" then return self end
+  return nil
+end
 
 -- RichText & RichElement Support
 local dirty_richtexts = setmetatable({}, { __mode = "k" })
@@ -4396,6 +5056,8 @@ local function install_textures()
   tc.addImageAsync = function(self, path, cb) local t = texture_obj(path); if type(cb) == "function" then pcall(cb, t) end; return t end
   tc.reloadTexture = function(self, key) return true end
   cc.TextureCache.getInstance = function() return tc end
+  cc.TextureCache.sharedTextureCache = function() return tc end
+  _G.CCTextureCache = cc.TextureCache
   director_inst.getTextureCache = function() return tc end
 
   local sfc = cc.SpriteFrameCache:getInstance()
@@ -5393,6 +6055,10 @@ local class_list = {
   cc and cc.Menu, cc and cc.MenuItem, cc and cc.MenuItemImage, cc and cc.MenuItemLabel, cc and cc.MenuItemSprite,
   cc and cc.DrawNode, cc and cc.ClippingNode, cc and cc.ParallaxNode, cc and cc.ProgressTimer,
   cc and cc.ParticleSystem, cc and cc.ParticleSystemQuad,
+  cc and cc.ParticleFire, cc and cc.ParticleFireworks, cc and cc.ParticleSun,
+  cc and cc.ParticleGalaxy, cc and cc.ParticleFlower, cc and cc.ParticleMeteor,
+  cc and cc.ParticleSpiral, cc and cc.ParticleExplosion, cc and cc.ParticleSmoke,
+  cc and cc.ParticleSnow, cc and cc.ParticleRain, cc and cc.ParticleBatchNode,
   ccui and ccui.Widget, ccui and ccui.Button, ccui and ccui.ImageView, ccui and ccui.Text,
   ccui and ccui.Layout, ccui and ccui.ScrollView, ccui and ccui.ListView, ccui and ccui.LoadingBar,
   ccui and ccui.EditBox, cc and cc.EditBox, ccui and ccui.RichText, ccui and ccui.Scale9Sprite,
@@ -5555,8 +6221,26 @@ do
     function e:getAnimation() return self.animation end
     return e
   end
-  function spine:setToSetupPose() return self end
-  function spine:setSlotsToSetupPose() return self end
+  function spine:setToSetupPose()
+    self._combatSetupPose = nil
+    self._spineSetupPoseMode = "all"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
+  function spine:setSlotsToSetupPose()
+    self._spineSetupPoseMode = "slots"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
+  function spine:setBonesToSetupPose()
+    self._combatSetupPose = nil
+    self._spineSetupPoseMode = "bones"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
   function spine:clearTracks() self._tracks = {}; self._curAnim = nil; return self end
   function spine:clearTrack(track)
     if self._tracks then self._tracks[tonumber(track) or 0] = nil end
@@ -6699,29 +7383,119 @@ do
     return camera
   end
 
+  gl = gl or {}
+  if type(gl.getError) ~= "function" then
+    gl.getError = function() return 0 end
+  end
+
   cc.GLProgram = cc.GLProgram or {}
+  local function detect_shader_kind(a, b, nameHint)
+    local combined = string.lower(tostring(a or "") .. "\n" .. tostring(b or "") .. "\n" .. tostring(nameHint or ""))
+    if string.find(combined, "mqkk_black", 1, true)
+        or string.find(combined, "vec4(0, 0, 0,", 1, true)
+        or string.find(combined, "vec4(0.0, 0.0, 0.0,", 1, true)
+        or string.find(combined, "vec4(0,0,0,", 1, true) then
+      return "black"
+    end
+    if string.find(combined, "grey", 1, true)
+        or string.find(combined, "gray", 1, true)
+        or (string.find(combined, "0.299", 1, true) and string.find(combined, "0.587", 1, true)) then
+      return "gray"
+    end
+    return "default"
+  end
+
   local program_methods = {
+    initWithByteArrays = function(self, v, f)
+      self.vertex = v
+      self.fragment = f
+      self._kind = detect_shader_kind(v, f, self._name)
+      return true
+    end,
+    initWithFilenames = function(self, vFile, fFile)
+      self.vertexFile = vFile
+      self.fragmentFile = fFile
+      self._kind = detect_shader_kind(vFile, fFile, self._name)
+      return true
+    end,
+    bindAttribLocation = function(self) return self end,
+    addAttribute = function(self) return self end,
+    link = function() return true end,
     use = function() end,
     updateUniforms = function() end,
     getUniformLocation = function() return -1 end,
+    getUniformLocationForName = function() return -1 end,
+    setUniformLocationWith1i = function() end,
     setUniformLocationWith1f = function() end,
     setUniformLocationWith2f = function() end,
     setUniformLocationWith3f = function() end,
     setUniformLocationWith4f = function() end,
+    retain = function(self) return self end,
+    release = function(self) return self end,
+    autorelease = function(self) return self end,
   }
+  local program_mt = { __index = program_methods }
+  local function make_gl_program(fields)
+    local p = fields or {}
+    p._kind = p._kind or detect_shader_kind(p.vertex or p.vertexFile, p.fragment or p.fragmentFile, p._name)
+    return setmetatable(p, program_mt)
+  end
+  local DEFAULT_GL_PROGRAM = make_gl_program({ _name = "ShaderPositionTextureColor_noMVP", _kind = "default" })
+
+  function cc.GLProgram.create(vertex, fragment, colon_fragment)
+    if vertex == cc.GLProgram then vertex, fragment = fragment, colon_fragment end
+    return make_gl_program({ vertexFile = vertex, fragmentFile = fragment })
+  end
   function cc.GLProgram.createWithByteArrays(vertex, fragment, colon_fragment)
     if vertex == cc.GLProgram then vertex, fragment = fragment, colon_fragment end
-    return setmetatable({ vertex = vertex, fragment = fragment }, { __index = program_methods })
+    return make_gl_program({ vertex = vertex, fragment = fragment })
   end
+  function cc.GLProgram.createWithFilenames(vFile, fFile, colon_fFile)
+    if vFile == cc.GLProgram then vFile, fFile = fFile, colon_fFile end
+    return make_gl_program({ vertexFile = vFile, fragmentFile = fFile })
+  end
+
   cc.GLProgramCache = cc.GLProgramCache or {}
-  local programs = {}
+  local programs = {
+    ShaderPositionTextureColor_noMVP = DEFAULT_GL_PROGRAM,
+    ShaderPositionTextureColor = DEFAULT_GL_PROGRAM,
+    ShaderPositionColor = DEFAULT_GL_PROGRAM,
+    ShaderPosition_uColor = DEFAULT_GL_PROGRAM,
+    ShaderPositionTexture = DEFAULT_GL_PROGRAM,
+    ShaderPositionTexture_uColor = DEFAULT_GL_PROGRAM,
+  }
   local program_cache = {
     getGLProgram = function(_, key) return programs[key] end,
-    addGLProgram = function(_, program, key) programs[key] = program end,
+    getProgram = function(_, key) return programs[key] end,
+    addGLProgram = function(_, program, key)
+      if type(program) == "table" and key ~= nil then
+        program._name = tostring(key)
+        if program._kind == nil or program._kind == "default" then
+          program._kind = detect_shader_kind(program.vertex or program.vertexFile, program.fragment or program.fragmentFile, key)
+        end
+      end
+      programs[key] = program
+    end,
   }
   function cc.GLProgramCache.getInstance() return program_cache end
-  function NodeMethods:getGLProgram() return rawget(self, "_glProgram") end
-  function NodeMethods:setGLProgram(program) self._glProgram = program; return self end
+  function NodeMethods:getGLProgram() return rawget(self, "_glProgram") or DEFAULT_GL_PROGRAM end
+  function NodeMethods:setGLProgram(program)
+    if type(program) == "table" then
+      self._glProgram = program
+      local kind = rawget(program, "_kind")
+      self._shaderMode = (kind == "gray" or kind == "black") and kind or nil
+    else
+      self._glProgram = DEFAULT_GL_PROGRAM
+      self._shaderMode = nil
+    end
+    return self
+  end
+  function NodeMethods:setGLProgramState(state)
+    if type(state) == "table" and type(state.getGLProgram) == "function" then
+      return self:setGLProgram(state:getGLProgram())
+    end
+    return self
+  end
 
   NodeMethods.setTextAreaSize = NodeMethods.setDimensions
 end
@@ -7812,6 +8586,27 @@ do
     for _, index in ipairs(indexes) do methods.clearTrack(self, index) end
   end
 
+  function methods:setToSetupPose()
+    self._combatSetupPose = nil
+    self._spineSetupPoseMode = "all"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
+  function methods:setSlotsToSetupPose()
+    self._spineSetupPoseMode = "slots"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
+  function methods:setBonesToSetupPose()
+    self._combatSetupPose = nil
+    self._spineSetupPoseMode = "bones"
+    self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
+    self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
+    return self
+  end
+
   function methods:getBoundingBox()
     local size = self:getContentSize()
     if size and (size.width or 0) > 0 and (size.height or 0) > 0 then
@@ -8146,10 +8941,58 @@ function EventDispatcher:removeCustomEventListeners(name)
   end
 end
 
-function EventDispatcher:pauseEventListenersForTarget(target, recursive) end
-function EventDispatcher:resumeEventListenersForTarget(target, recursive) end
-function EventDispatcher:dispatchEvent(event) end
-function EventDispatcher:dispatchCustomEvent(name, data) end
+local function set_node_listeners_paused(target, paused, recursive)
+  if type(target) ~= "table" then return end
+  target._listenersPaused = paused == true
+  if recursive and type(target._children) == "table" then
+    for _, child in ipairs(target._children) do
+      set_node_listeners_paused(child, paused, true)
+    end
+  end
+end
+
+function EventDispatcher:addCustomEventListener(name, cb)
+  local listener = {
+    _eventName = tostring(name or ""),
+    _cb = cb,
+    _enabled = true,
+    setEnabled = function(s, b) s._enabled = (b ~= false) end,
+    isEnabled = function(s) return s._enabled ~= false end,
+  }
+  self:addEventListenerWithFixedPriority(listener, 1)
+  return listener
+end
+
+function EventDispatcher:pauseEventListenersForTarget(target, recursive)
+  set_node_listeners_paused(target, true, recursive == true)
+end
+function EventDispatcher:resumeEventListenersForTarget(target, recursive)
+  set_node_listeners_paused(target, false, recursive == true)
+end
+function EventDispatcher:dispatchEvent(event)
+  if type(event) ~= "table" or not self._listeners then return end
+  local name = (type(event.getEventName) == "function" and event:getEventName()) or event._eventName or event.name
+  if not name then return end
+  local snap = {}
+  for i = 1, #self._listeners do snap[i] = self._listeners[i] end
+  for _, l in ipairs(snap) do
+    if type(l) == "table" and l._enabled ~= false and l._eventName == name and type(l._cb) == "function" then
+      local ok, err = pcall(l._cb, event)
+      if not ok then __host_log("[CustomEvent Error]", tostring(err)) end
+    end
+  end
+end
+function EventDispatcher:dispatchCustomEvent(name, data)
+  local ev = {
+    _eventName = tostring(name or ""),
+    _userData = data,
+    getEventName = function(s) return s._eventName end,
+    getUserData = function(s) return s._userData end,
+  }
+  self:dispatchEvent(ev)
+end
+function EventDispatcher:setEnabled(b) self._enabled = (b ~= false) end
+function EventDispatcher:isEnabled() return self._enabled ~= false end
 
 director_inst.getEventDispatcher = function(self)
   if not self._eventDispatcher then
@@ -8383,14 +9226,47 @@ local function set_listeners_paused(target, paused, recursive)
     end
   end
 end
+function EventDispatcher:addCustomEventListener(name, cb)
+  local listener = {
+    _eventName = tostring(name or ""),
+    _cb = cb,
+    _enabled = true,
+    setEnabled = function(s, b) s._enabled = (b ~= false) end,
+    isEnabled = function(s) return s._enabled ~= false end,
+  }
+  self:addEventListenerWithFixedPriority(listener, 1)
+  return listener
+end
 function EventDispatcher:pauseEventListenersForTarget(target, recursive)
   set_listeners_paused(target, true, recursive == true)
 end
 function EventDispatcher:resumeEventListenersForTarget(target, recursive)
   set_listeners_paused(target, false, recursive == true)
 end
-function EventDispatcher:dispatchEvent(event) end
-function EventDispatcher:dispatchCustomEvent(name, data) end
+function EventDispatcher:dispatchEvent(event)
+  if type(event) ~= "table" or not self._listeners or self._enabled == false then return end
+  local name = (type(event.getEventName) == "function" and event:getEventName()) or event._eventName or event.name
+  if not name then return end
+  local snap = {}
+  for i = 1, #self._listeners do snap[i] = self._listeners[i] end
+  for _, l in ipairs(snap) do
+    if type(l) == "table" and l._enabled ~= false and l._eventName == name and type(l._cb) == "function" then
+      local ok, err = pcall(l._cb, event)
+      if not ok then __host_log("[CustomEvent Error]", tostring(err)) end
+    end
+  end
+end
+function EventDispatcher:dispatchCustomEvent(name, data)
+  local ev = {
+    _eventName = tostring(name or ""),
+    _userData = data,
+    getEventName = function(s) return s._eventName end,
+    getUserData = function(s) return s._userData end,
+  }
+  self:dispatchEvent(ev)
+end
+function EventDispatcher:setEnabled(b) self._enabled = (b ~= false) end
+function EventDispatcher:isEnabled() return self._enabled ~= false end
 
 local __singleton_event_dispatcher = setmetatable({}, EventDispatcher)
 local function get_singleton_dispatcher(self)
@@ -9130,8 +10006,8 @@ do
         or rawget(node, "_clipRect") or rawget(node, "_stencil")
         or rawget(node, "_mask") or rawget(node, "maskLayer")
         or rawget(node, "_filters") or rawget(node, "_blendFunc")
-        or rawget(node, "_isGray") or rawget(node, "_flipX") or rawget(node, "_flipY")
-        or rawget(node, "_parallaxRatio") or rawget(node, "_skelPath")
+        or rawget(node, "_isGray") or rawget(node, "_shaderMode") or rawget(node, "_flipX") or rawget(node, "_flipY")
+        or rawget(node, "_parallaxRatio") or rawget(node, "_skelPath") or rawget(node, "_drawOps") or rawget(node, "_isParticle")
         or rawget(node, "_text") or rawget(node, "_titleText")
         or number(node, "_r", 0) ~= 0 or number(node, "_rotSkewY", 0) ~= 0
         or number(node, "_rotation3DX", 0) ~= 0 or number(node, "_rotation3DY", 0) ~= 0
@@ -9333,7 +10209,8 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
     anchorY = tonumber(rawget(node, "_ay")) or 0.5,
     ignoreAnchor = rawget(node, "_ignoreAnchor") == true,
     clipping = rawget(node, "_clipping") == true or rawget(node, "_clippingEnabled") == true,
-    gray = rawget(node, "_isGray") == true,
+    gray = rawget(node, "_isGray") == true or rawget(node, "_shaderMode") == "gray",
+    shaderMode = rawget(node, "_shaderMode"),
     color = color_obj,
     texture = rawget(node, "_texture") and tostring(rawget(node, "_texture")) or nil,
     bgImage = rawget(node, "_bgImage") and tostring(rawget(node, "_bgImage")) or nil,
@@ -9380,6 +10257,8 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
     item.skin = rawget(node, "_skin")
     item.spineRevision = rawget(node, "_spineRevision")
     item.animTime = rawget(node, "_animTime")
+    item.setupPoseRev = rawget(node, "_spineSetupPoseRev")
+    item.setupPoseMode = rawget(node, "_spineSetupPoseMode")
     local attTex = rawget(node, "_attachmentTextures")
     if type(attTex) == "table" and next(attTex) ~= nil then
       local copy = {}
@@ -9399,6 +10278,60 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
   item.shadowColor = round25_color(rawget(node, "_shadowColor"))
   item.shadowOffset = rawget(node, "_shadowOffset")
   item.shadowBlur = tonumber(rawget(node, "_shadowBlur"))
+  local drawOps = rawget(node, "_drawOps")
+  if type(drawOps) == "table" then
+    item.drawRev = tonumber(rawget(node, "_drawRev")) or 0
+    item.drawOps = drawOps
+  end
+  if rawget(node, "_isParticle") == true then
+    item.isParticle = true
+    item.particleRev = tonumber(rawget(node, "_particleRev")) or 0
+    item.particle = {
+      active = rawget(node, "_particleActive") ~= false,
+      resetCount = tonumber(rawget(node, "_particleResetCount")) or 0,
+      plist = rawget(node, "_particlePlist"),
+      preset = rawget(node, "_particlePreset"),
+      texture = rawget(node, "_particleTex"),
+      blendAdditive = rawget(node, "_blendAdditive"),
+      autoRemoveOnFinish = rawget(node, "_autoRemoveOnFinish"),
+      totalParticles = rawget(node, "_totalParticles"),
+      emissionRate = rawget(node, "_emissionRate"),
+      duration = rawget(node, "_duration"),
+      emitterMode = rawget(node, "_emitterMode"),
+      positionType = rawget(node, "_positionType"),
+      sourcePos = rawget(node, "_sourcePos"),
+      posVar = rawget(node, "_posVar"),
+      gravity = rawget(node, "_gravity"),
+      speed = rawget(node, "_speed"),
+      speedVar = rawget(node, "_speedVar"),
+      radialAccel = rawget(node, "_radialAccel"),
+      radialAccelVar = rawget(node, "_radialAccelVar"),
+      tangentialAccel = rawget(node, "_tangentialAccel"),
+      tangentialAccelVar = rawget(node, "_tangentialAccelVar"),
+      angle = rawget(node, "_angle"),
+      angleVar = rawget(node, "_angleVar"),
+      startSpin = rawget(node, "_startSpin"),
+      startSpinVar = rawget(node, "_startSpinVar"),
+      endSpin = rawget(node, "_endSpin"),
+      endSpinVar = rawget(node, "_endSpinVar"),
+      life = rawget(node, "_life"),
+      lifeVar = rawget(node, "_lifeVar"),
+      startSize = rawget(node, "_startSize"),
+      startSizeVar = rawget(node, "_startSizeVar"),
+      endSize = rawget(node, "_endSize"),
+      endSizeVar = rawget(node, "_endSizeVar"),
+      startColor = rawget(node, "_startColor"),
+      startColorVar = rawget(node, "_startColorVar"),
+      endColor = rawget(node, "_endColor"),
+      endColorVar = rawget(node, "_endColorVar"),
+      startRadius = rawget(node, "_startRadius"),
+      startRadiusVar = rawget(node, "_startRadiusVar"),
+      endRadius = rawget(node, "_endRadius"),
+      endRadiusVar = rawget(node, "_endRadiusVar"),
+      rotatePerSecond = rawget(node, "_rotatePerSecond"),
+      rotatePerSecondVar = rawget(node, "_rotatePerSecondVar"),
+    }
+  end
   local cmf = rawget(node, "_charMapFile")
   if type(cmf) == "string" and cmf ~= "" then
     item.charMapFile = cmf

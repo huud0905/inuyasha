@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸，你来这里做什么？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sesshomaru, ngươi đến đây làm gì?!",
             emotion = "2",
             sound     = "439.mp3",
         },
@@ -76,15 +76,15 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "别问无聊的问题，我是来取铁碎牙的。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đừng nhiều lời, ta đến để lấy Thiết Toái Nha.",
             sound     = "440.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -92,7 +92,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -101,8 +101,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你的右臂——是那个叫做“奈落”的家伙给你的吧？",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cánh tay phải của ngươi...là Naraku cho đúng không?",
             emotion = "2",
             sound     = "441.mp3",
             sound1    = "4411.mp3",
@@ -111,7 +111,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
             },
         },
     },
@@ -119,7 +119,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "弥勒",
+                tag    = "Miroku",
                 heroID = 12011006,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -128,8 +128,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "弥勒", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什么？！奈落？！",
+            tag       = "Miroku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cái gì?! Naraku?!",
             emotion = "2",
             sound     = "442.mp3",
         },
@@ -137,7 +137,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "弥勒",
+                tag    = "Miroku",
             },
         },
     },
@@ -145,7 +145,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
                 heroID = 12012005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -154,8 +154,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哼，乖乖的献上铁碎牙吧！",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ, ngoan ngoãn giao ra Thiết Toái Nha cho ta nào!",
             emotion = "9",
             sound     = "443.mp3",
         },
@@ -163,8 +163,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唔，好多妖怪！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ồ, nhiều yêu quái quá!",
             emotion = "2",
             sound     = "444.mp3",
             sound1    = "4441.mp3",

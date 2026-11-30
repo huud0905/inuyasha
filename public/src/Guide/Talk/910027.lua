@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "寺庙住持",   -- 本剧情主将唯一标识
+                tag    = "Trụ Trì Miếu",   -- 本剧情主将唯一标识
                 heroID = 12013056, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,26 +67,26 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "幸好有座寺庙，终于可以好好休息一下了。",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "May là có ngôi chùa, cuối cùng được nghỉ ngơi rồi.",
             sound     = "279.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "寺庙住持", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "刚才大家遭遇的是一种叫做“蜘蛛头”的妖怪，它们已经连续袭击了好几座村庄。",
+            tag       = "Trụ Trì Miếu", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Vừa nãy mọi người gặp phải là 'Nhện Đầu Người', bọn chúng đã tấn công mấy thôn làng.",
             sound     = "280.mp3",
         },
     },
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
             {
-                tag    = "寺庙住持",
+                tag    = "Trụ Trì Miếu",
             },
         },
     },
@@ -94,12 +94,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -108,8 +108,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "蜘蛛头袭击村庄？……怎么回事，根据我的感知，这附近应该没有四魂碎片才对。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nhện Đầu Người tấn công thôn?……Chuyện gì vậy, dựa vào cảm giác của ta, gần đây không có mảnh Ngọc Tứ Hồn mới đúng.",
             sound     = "281.mp3",
             sound1    = "2811.mp3",
         },
@@ -117,8 +117,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "所以嘛，休息一下就该继续赶路才对！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Bởi vậy, nghỉ tí rồi tiếp tục lên đường mới đúng!",
             emotion = "10",
             sound     = "282.mp3",
         },
@@ -126,7 +126,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -134,7 +134,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -143,16 +143,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "不要这样嘛……现在上路的话遇到可怕的蜘蛛头怎么办！我们留下来啦！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Như vậy nha……Bây giờ trên đường gặp phải Nhện Đầu Người thì sao! Chúng ta nghỉ chân ở đây đã!",
             sound     = "283.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "怎么回事，犬夜叉今天似乎跟平时不太一样。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Chuyện gì, Inuyasha hôm nay không giống với mọi khi.",
             sound     = "284.mp3",
             sound1    = "2841.mp3",
         },
@@ -160,7 +160,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -168,7 +168,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "寺庙住持",
+                tag    = "Trụ Trì Miếu",
                 heroID = 12013056,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -177,8 +177,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "寺庙住持", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "请各位放心，整个寺院已经被我布下了结界，蜘蛛头绝对无法闯进来。",
+            tag       = "Trụ Trì Miếu", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mọi người yên tâm, cả ngôi chùa đã được ta tạo kết giới, Nhện Đầu Người không thể vào được.",
             sound     = "285.mp3",
         },
     },

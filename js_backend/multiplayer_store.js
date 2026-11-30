@@ -405,7 +405,7 @@ export function buildRealOpponentFightInfo(
         ],
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
-        Pets: [],
+        Pets: conn ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId) : [],
       },
     ],
   };

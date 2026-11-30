@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -42,7 +42,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line1",
-            text = "众人继续踏上寻玉旅程",
+            text = "Mọi người tiếp tục hành trình tầm ngọc",
             size = 35,     -- 字体大小
             y    = 420,    -- 高度(总高1136)
         },
@@ -57,7 +57,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line2",
-            text = "数天后……",
+            text = "Nhiều ngày sau……",
             size = 35,
             y    = 320,
         },
@@ -98,8 +98,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "最近我的梦境中总会出现一个披着狒狒毛皮的人。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Gần đây trong mơ của mình hay xuất hiện một người khoác áo lông.",
             sound     = "323.mp3",
             sound1    = "3231.mp3",
         },
@@ -107,8 +107,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "狒狒毛皮？",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Da Vượn?",
             emotion = "2",
             sound     = "324.mp3",
         },
@@ -116,8 +116,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "他总是说些奇怪的话，而且还散发着浓烈的妖气。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hắn thường nói những lời kỳ quái, lại còn phát ra yêu khí nồng nặc.",
             sound     = "325.mp3",
             sound1    = "3251.mp3",
         },
@@ -125,10 +125,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "冥加",
+                tag    = "Myoga",
             },
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
             },
         },
     },
@@ -136,12 +136,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -150,8 +150,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "嗯？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ờ?!",
             emotion = "5",
             sound     = "326.mp3",
         },
@@ -159,16 +159,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "怎么啦，犬夜叉？ ",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Sao thế, Inuyasha?",
             emotion = "10",
             sound     = "327.mp3",
         },
     },
     {
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "刚才夜空掠过了一个妖怪的身影，带着浓浓的血腥气。我们赶快回枫之村一趟吧！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Bóng của một yêu quái vừa bay qua đầy mùi máu tanh. Chúng ta mau trở về Thôn Kaede nào.",
             emotion = "2",
             sound     = "328.mp3",
         },

@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -94,8 +94,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶……四魂碎片散落得到处都是，一旦被妖怪得到可就麻烦了！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đáng ghét……Mảnh Tứ Hồn rải rác khắp nơi, nếu bị yêu quái nhặt được thì phiền đó!",
             emotion = "2",
             sound     = "117.mp3",
             sound1    = "1171.mp3",
@@ -104,8 +104,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "喂！那边那个画风可疑的阴阳师，你怎么会出现在枫之村？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Này! Tên Onmyoji (Pháp Sư) khả nghi kia, sao ngươi lại xuất hiện ở Thôn Kaede?!",
             emotion = "10",
             sound     = "118.mp3",
         },
@@ -113,8 +113,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "画风可疑？！……可恶，你这只长着尖耳朵的现充才更可疑吧！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Khả nghi?! … …đồ tai nhọn như ngươi mới đáng ngờ đó!",
             emotion = "3",
             sound     = "119.mp3",
             sound1    = "1191.mp3",
@@ -123,8 +123,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哼，看来你要尝尝我的厉害才会说实话！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ, không khai à, thế đừng trách ta",
             emotion = "2",
             sound     = "120.mp3",
         },
@@ -132,14 +132,14 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
             },
         },
     },
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -147,12 +147,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "奇怪村民",
+                tag    = "Dân làng kỳ lạ",
                 heroID = 12013043,
                 pos    = DEFINE.right, -- 站右边
             },
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -166,7 +166,7 @@ local Talk_demo = {
          },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "奇怪村民",
+            tag   = "Dân làng kỳ lạ",
             -- 对话中用 "?=@" 表示玩家名称
             text  = "！！！",
             delay = 1,
@@ -174,9 +174,9 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "犬夜叉",
+            tag   = "Inuyasha",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "唔？！这些村民怎么回事？！",
+            text  = "Hử?! Chuyện gì xảy ra với dân làng?!",
             emotion = "5",
             sound = "121.mp3",
         },

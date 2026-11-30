@@ -319,7 +319,7 @@ if tempData then
     -- 兑换记录对应的配置信息
     require("Config.PvpShopModel")
     local configData = PvpShopModel.items[tempData.ShopId]
-    local allow, hint = false, string.format("配置表中没有ShopId为%d的记录", tempData.ShopId)
+    local allow, hint = false, string.format("Không tìm thấy mục ShopId %d trong cấu hình", tempData.ShopId)
     if configData then
         local tempLabeList = {}
 

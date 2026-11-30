@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "弥勒",   -- 本剧情主将唯一标识
+                tag    = "Miroku",   -- 本剧情主将唯一标识
                 heroID = 12011006, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "弥勒", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唔……没想到他会用这种方法来封印我的风穴。",
+            tag       = "Miroku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "……Không ngờ hắn dùng cách này để phong ấn Phong Huyệt của ta.",
             emotion = "4",
             sound     = "450.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ!",
             emotion = "4",
             sound     = "451.mp3",
         },
@@ -85,10 +85,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
             {
-                tag    = "弥勒",
+                tag    = "Miroku",
             },
         },
     },
@@ -96,12 +96,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
                 heroID = 12012005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -110,8 +110,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哼……这把刀，最终还是属于我杀生丸的！",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ……Đao này, cuối cùng cũng thuộc về Sesshomaru ta!",
             emotion = "9",
             sound     = "452.mp3",
         },
@@ -125,8 +125,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什么——杀生丸果然借助那只手臂拿起了铁碎牙！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cái gì...Sesshomaru nhờ sự hỗ trợ của cánh tay để có được Thiết Toái Nha!",
             emotion = "2",
             sound     = "453.mp3",
             sound1    = "4531.mp3",
@@ -135,7 +135,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
             },
         },
     },
@@ -143,7 +143,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -152,8 +152,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha!",
             emotion = "2",
             sound     = "454.mp3",
         },
@@ -161,8 +161,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸手里有铁碎牙，犬夜叉不是他的对手，我们快去帮忙！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thiết Toái Nha ở trong tay của Sesshomaru, Inuyasha không phải đối thủ của hắn, hãy mau đến giúp nào!",
             emotion = "2",
             sound     = "455.mp3",
             sound1    = "4551.mp3",

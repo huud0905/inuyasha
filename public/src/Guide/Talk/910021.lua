@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "满天",   -- 本剧情主将唯一标识
+                tag    = "Manten",   -- 本剧情主将唯一标识
                 heroID = 12012014, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,24 +67,24 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "满天", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "听说可爱小姑娘的血肉对头发的生长很有帮助。",
+            tag       = "Manten", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ngươi dễ thương như vậy, nghe nói máu thịt của ngươi sẽ rất tốt cho tóc!",
             sound     = "245.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "满天", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我要把你熬成汤，再涂在头发上。 ",
+            tag       = "Manten", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta sẽ đem ngươi đi hầm nhừ rồi xức lên đầu !",
             sound     = "246.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = " 那我还不如被吃了比较好！ ",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kinh dị quá! Vậy thì nuốt quách ta cho xong đi!",
             emotion = "2",
             sound     = "247.mp3",
         },

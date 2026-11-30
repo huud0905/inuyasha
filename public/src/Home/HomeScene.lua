@@ -587,8 +587,8 @@ function HomeScene:createSchedule()
                 end
             end
 
-            -- 防沉迷弹出提醒
-            local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eAntiAddiction)
+            -- 防沉迷弹出提醒 (disabled on Web)
+            local isOpen = false
             if isOpen then
                 if self.mFangChenMi <= 1 then
                     local onlineTime = NetworkResData:getOnlineTime()
@@ -3567,14 +3567,14 @@ function HomeScene:setTopBtnAttr()
                     needVisible = self:isShowIntegralRanking()
                 end
 
-                if btnInfo.muduleId == ModuleSub.eActivityTrailer or btnInfo.muduleId == ModuleSub.eCustomer then
-                    -- Hide CN-only Guopan webview icons on Web
+                if btnInfo.muduleId == ModuleSub.eActivityTrailer
+                    or btnInfo.muduleId == ModuleSub.eCustomer
+                    or btnInfo.muduleId == ModuleSub.eWechatFollow
+                    or btnInfo.muduleId == ModuleSub.eWechatGiftBag
+                    or btnInfo.muduleId == ModuleSub.eVipMail
+                    or btnInfo.muduleId == ModuleSub.eAntiAddiction then
+                    -- Hide CN-only SDK/WeChat/QQ/Anti-Addiction icons on Web
                     needVisible = false
-                end
-
-                if btnInfo.muduleId == ModuleSub.eAntiAddiction then -- 防沉迷
-                    -- 只要是成年就不再显示了
-                    needVisible = self.mFangChenMi <= 1
                 end
             end
             tempBtn:setVisible(needVisible)

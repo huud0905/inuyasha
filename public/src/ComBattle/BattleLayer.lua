@@ -73,7 +73,7 @@ function BattleLayer:ctor(params)
     --初始化逻辑线程
     if bd.ThreadCalc then
         if BattleData.game.LogicCore then
-            ui.showFlashView({text = "logic未删除！", duration = 5})
+            ui.showFlashView({text = "Chưa xóa logic trận đấu!", duration = 5})
         end
         BattleData.game.LogicCore = BattleLogicCalc:getInstance()
     end

@@ -12,7 +12,7 @@ items_count = 7,
 items = {
 [1] = {
 Id = 1,
-name = "A出生点",
+name = "Điểm xuất hiện A",
 isCanOccupy = false,
 X = 200,
 Y = 440,
@@ -20,7 +20,7 @@ pic = "syzb_11"
 },
 [2] = {
 Id = 2,
-name = "A1资源点",
+name = "Điểm tài nguyên A1",
 isCanOccupy = true,
 X = 440,
 Y = 175,
@@ -28,7 +28,7 @@ pic = "syzb_9"
 },
 [3] = {
 Id = 3,
-name = "A2资源点",
+name = "Điểm tài nguyên A2",
 isCanOccupy = true,
 X = 440,
 Y = 705,
@@ -36,7 +36,7 @@ pic = "syzb_12"
 },
 [4] = {
 Id = 4,
-name = "公共资源点",
+name = "Điểm Tài Nguyên Chung",
 isCanOccupy = true,
 X = 793,
 Y = 440,
@@ -44,7 +44,7 @@ pic = "syzb_13"
 },
 [5] = {
 Id = 5,
-name = "B2资源点",
+name = "Điểm tài nguyên B2",
 isCanOccupy = true,
 X = 1146,
 Y = 705,
@@ -52,7 +52,7 @@ pic = "syzb_14"
 },
 [6] = {
 Id = 6,
-name = "B1资源点",
+name = "Điểm tài nguyên B1",
 isCanOccupy = true,
 X = 1146,
 Y = 175,
@@ -60,7 +60,7 @@ pic = "syzb_15"
 },
 [7] = {
 Id = 7,
-name = "B出生点",
+name = "Điểm xuất hiện B",
 isCanOccupy = false,
 X = 1386,
 Y = 440,

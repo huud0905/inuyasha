@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "弥勒",   -- 本剧情主将唯一标识
+                tag    = "Miroku",   -- 本剧情主将唯一标识
                 heroID = 12011006, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,16 +67,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "弥勒", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唉,真是一些粗暴的家伙。",
+            tag       = "Miroku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đúng là một kẻ thô lỗ.",
             sound     = "401.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唔！好强烈的风！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ! Gió to quá!",
             emotion = "2",
             sound     = "402.mp3",
             sound1    = "4021.mp3",
@@ -85,10 +85,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
             },
             {
-                tag    = "弥勒",
+                tag    = "Miroku",
             },
         },
     },
@@ -96,12 +96,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -110,8 +110,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "糟了，我的脚踏车被那家伙偷走了。",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Toi rồi, xe đạp của ta bị trộm mất rồi.",
             emotion = "2",
             sound     = "403.mp3",
         },
@@ -119,8 +119,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "切，还管什么脚踏车啊。你自己都差点被他抓走了。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Xí, quên chiếc xe đạp đi. Ngươi suýt chút bị hắn bắt rồi.",
             emotion = "10",
             sound     = "404.mp3",
         },
@@ -128,8 +128,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "真是的，我一不注意，你就会出事。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Bó tay, ta không chú ý, thì ngươi đã gặp rắc rối rồi.",
             emotion = "10",
             sound     = "405.mp3",
         },
@@ -137,16 +137,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉……对不起嘛……",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha……Xin lỗi nha……",
             sound     = "406.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呃……其实我也不是担心你，是担心你身上的四魂之玉碎片。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ……Ta không lo cho ngươi, chỉ lo mảnh Ngọc Tứ Hồn trên người của ngươi.",
             emotion = "5",
             sound     = "407.mp3",
         },
@@ -154,8 +154,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我是说，四魂之玉的碎片……好像也被偷走了！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta nói, mảnh của Ngọc Tứ Hồn, hình như đã bị trộm rồi",
             sound     = "408.mp3",
         },
     },
@@ -168,8 +168,8 @@ local Talk_demo = {
    {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什么？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cái gì?!",
             emotion = "5",
             sound     = "409.mp3",
         },

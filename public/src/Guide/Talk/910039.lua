@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "桔梗，你要去哪里？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kikyo, ngươi muốn đi đâu?!",
             emotion = "2",
             sound     = "369.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "桔梗那充满怨念的灵魂，似乎十分眷念里陶利用灵骨和墓土塑造的躯体。当年到底发生了什么？ ",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Linh hồn Kikyo mang đầy hận thù, cơ thể được tạo ra từ xương và bùn đất từ ngôi mộ. Năm đó đã xảy ra chuyện gì?",
             sound     = "370.mp3",
             sound1    = "3701.mp3",
         },
@@ -85,8 +85,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "当年我以为能够借助四魂之玉成为人类，与桔梗生活下去。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Lúc đó ta cho rằng nhờ hỗ trợ của Ngọc Tứ Hồn để thành người, cùng Kikyo sống qua ngày.",
             emotion = "2",
             sound     = "371.mp3",
         },
@@ -94,8 +94,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "但是到了约定的那一天，桔梗却差点将我杀死。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đến đúng ngày hẹn, Kikyo suýt chút là tiêu diệt ta rồi.",
             emotion = "2",
             sound     = "372.mp3",
         },
@@ -103,8 +103,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "所以我才袭击枫之村，打算抢走四魂之玉……以至于后来被桔梗封印…… ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cho nên ta tấn công Thôn Kaede, tính cướp Ngọc Tứ Hồn……Sau đó bị Kikyo phong ấn……",
             emotion = "2",
             sound     = "373.mp3",
         },
@@ -112,8 +112,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "但刚才桔梗却说当年是你背叛了她。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Vừa nãy Kikyo nói năm xưa ngươi phản bội ả",
             sound     = "374.mp3",
             sound1    = "3741.mp3",
         },
@@ -121,8 +121,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "是啊……怎么会变成这样？这一切到底是怎么回事？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ừ……Sao lại thành như vậy? Chuyện gì đã xảy ra?",
             emotion = "2",
             sound     = "375.mp3",
         },

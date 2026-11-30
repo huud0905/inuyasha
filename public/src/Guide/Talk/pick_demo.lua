@@ -1,22 +1,22 @@
 local demo = {
 {
 talk = {
-tag    = "主角",
-text   = "这部分流程在另一个文件(Guide/Talk/pick_demo.lua)里。当然配置在同一个文件里也是可以的",
+tag    = "Nhân Vật Chính",
+text   = "Phần này của luồng hướng dẫn nằm trong tệp khác (Guide/Talk/pick_demo.lua)。Cũng có thể cấu hình chung trong cùng một tệp",
 sound  = "p_0032.mp3",
 sound1 = "p_0032m.mp3",
 },
 },
 {
 pick = {
-tips = "pick 功能可配置 2~3 条选项",
+tips = "Chức năng pick cho phép thiết lập 2~3 lựa chọn",
 { -- 选项1
 text = "1",
 next = {
 {
 talk = {
-tag = "主角",
-text = "使用子文件可以避免嵌套太深哦",
+tag = "Nhân Vật Chính",
+text = "Dùng tệp con để tránh lồng quá nhiều cấp nhé",
 },
 },
 },
@@ -27,7 +27,7 @@ next = {
 {
 textBD = {
 show = true,
-text = "选项2",
+text = "Lựa chọn 2",
 },
 },
 {
@@ -42,8 +42,8 @@ text = "3",
 next = {
 {
 talk = {
-tag = "主角",
-text = "选项3",
+tag = "Nhân Vật Chính",
+text = "Lựa chọn 3",
 },
 },
 },

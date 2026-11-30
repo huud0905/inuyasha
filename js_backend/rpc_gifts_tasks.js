@@ -433,13 +433,47 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
       return err(UNAVAILABLE);
     }
     state.DrawNums.push(amount);
+    const tierRewards = {
+      6: [
+        _resource(1606, 1, 16060019),
+        _resource(1301, 1, 13010509),
+        _resource(1304, 1, 13040509),
+        _resource(1605, 500, 16050065),
+        _resource(1603, 10, 16030008),
+        _resource(1605, 1000, 16050001),
+        _resource(1112, 1000000),
+      ],
+      30: [
+        _resource(1606, 1, 16060008),
+        _resource(1301, 1, 13010507),
+        _resource(1302, 1, 13020507),
+        _resource(1303, 1, 13030507),
+        _resource(1304, 1, 13040507),
+        _resource(1603, 10, 16030006),
+        _resource(1112, 3000000),
+      ],
+      98: [
+        _resource(1606, 1, 16060008),
+        _resource(1606, 1, 16060009),
+        _resource(1304, 1, 13040608),
+        _resource(1301, 1, 13010608),
+        _resource(1302, 1, 13020608),
+        _resource(1303, 1, 13030608),
+        _resource(1112, 3000000),
+      ],
+    };
+    const rewards =
+      tierRewards[amount] ??
+      apk_full_parity_engine.resolve_charge_box_reward(_player_level(conn, player_id)) ??
+      _welcome_resources();
     return _claim(
       conn,
       player_id,
       feature,
       state,
-      apk_full_parity_engine.resolve_charge_box_reward(_player_level(conn, player_id)) ?? _welcome_resources(),
-      ctx
+      rewards,
+      ctx,
+      { ChargeNum: state.ChargeNum, DrawNums: state.DrawNums }
     );
   }
 

@@ -470,7 +470,7 @@ local BattleScript = {
 			skill = {
 				pos = {1,3,4,6},
 				skillguide = 2,
-	            content = "怒气满时，点击头像，即可施放人物技能！",
+	            content = "Khi đầy Nộ, nhấn vào ảnh đại diện để thi triển tuyệt kỹ!",
 	            --sound = "9801.mp3",
 			},
 		},

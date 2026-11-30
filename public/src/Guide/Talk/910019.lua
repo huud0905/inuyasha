@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,16 +62,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "七宝，你是说那对雷兽兄弟已经杀了很多拥有四魂之玉碎片的妖怪？",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Shippo, ngươi nói anh em Lôi Thú đã diệt rất nhiều yêu quái sở hữu mảnh Ngọc Tứ Hồn sao?",
             sound     = "232.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "飞天、满天……听说这两只雷兽非常残暴，根本无可救药。",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hiten, Manten……Nghe nói hai tên này rất tàn bạo.",
             emotion = "2",
             sound     = "233.mp3",
         },
@@ -79,10 +79,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
             {
-                tag    = "冥加",
+                tag    = "Myoga",
             },
         },
     },
@@ -90,12 +90,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             {
-                tag    = "七宝",
+                tag    = "Shippo",
                 heroID = 12011009,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -104,8 +104,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "无论它们是什么人，只要打败他们，就能一口气搜集好几枚碎片。",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Bất luận bọn chúng là ai, chỉ cần hạ gục chúng, có thể tìm lại được mấy mảnh rồi.",
             sound     = "234.mp3",
             sound1    = "2341.mp3",
         },
@@ -113,8 +113,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "七宝", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "笑死人了，你们这个样子怎么可能是它们的对手？不如还是把你们的碎片都交给我吧！",
+            tag       = "Shippo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nực cười, bộ dạng các ngươi làm sao có thể là đối thủ của chúng? Chi bằng giao các mảnh ra cho ta là xong!",
             emotion = "2",
             sound     = "235.mp3",
         },
@@ -122,8 +122,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶，这是狐妖的咒术么？完全动不了了！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đáng ghét đây là bùa của Hồ Ly sao? Hoàn toàn không thể động đậy được!",
             emotion = "4",
             sound     = "236.mp3",
             sound1    = "2361.mp3",
@@ -132,7 +132,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
             },
         },
     },
@@ -140,7 +140,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -149,8 +149,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = " 七宝，快把碎片还给我！我生气了哦！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Shippo, trả cho ta mau! Ta giận đó nha!",
             emotion = "2",
             sound     = "237.mp3",
         },
@@ -158,7 +158,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -166,7 +166,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -175,8 +175,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = " 喂，阿篱，先帮我们把符咒撕掉再走啊！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Này, Kagome, hãy giúp ta xé bỏ bùa chú rồi hẳn đi!",
             emotion = "2",
             sound     = "238.mp3",
         },

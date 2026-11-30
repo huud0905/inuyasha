@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "七宝",   --剧情主将唯一标识
+                tag    = "Shippo",   --剧情主将唯一标识
                 heroID = 12011009, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,24 +62,24 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "七宝", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "阿篱，你没事了吧？",
+            tag       = "Shippo", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kagome, cậu không sao chứ?",
             sound     = "376.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "恩，还好。虽然有灵魂在身体里进进出出，但好像也没什么大碍。",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ừ, tốt. Tuy có linh hồn ra vào cơ thể, nhưng không có gì trở ngại cả.",
             sound     = "377.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "不过，跟桔梗重逢后的犬夜叉，独自眺望远方的时候却变多了。",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Nhưng, Kikyo sau khi gặp lại Inuyasha đã khác xưa rồi.",
             emotion = "10",
             sound     = "378.mp3",
         },
@@ -87,10 +87,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
             {
-                tag    = "七宝",
+                tag    = "Shippo",
             },
         },
     },
@@ -98,12 +98,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -112,8 +112,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "凭我的感觉，五十年前，一定有人在犬夜叉和桔梗之间动了手脚，所以才产生了某种误会……",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Dựa vào cảm giác của ta, 50 năm trước, nhất định có người đã bày trò giữa Inuyasha và Kikyo, mới gây ra hiểu lầm……",
             sound     = "379.mp3",
             sound1    = "3791.mp3",
         },

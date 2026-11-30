@@ -4,6 +4,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
+import * as mp from "./multiplayer_store.js";
 import {
   ok,
   err,
@@ -16,7 +17,8 @@ import {
 const _HANDLED = new Set([
   "activegift.activegift",
   "cardinfo.getinfo", "cardinfo.activity", "cardinfo.drawbuyreward",
-  "cardinfo.drawdailyreward", "daydayfund.invest",
+  "cardinfo.drawdailyreward", "cardinfo.drawweeklyreward", "cardinfo.generateorderid",
+  "daydayfund.getinfo", "daydayfund.invest", "daydayfund.harvest",
   "globalopencontestrank.getrank", "globalopencontestrank.getactiverank",
   "globalopencontestrank.drawreward", "globalwechatdate.getinfo",
   "limitthebounty.getinfo", "limitthebounty.receivedreward",
@@ -25,12 +27,19 @@ const _HANDLED = new Set([
   "oldplayer.getinfo", "oldplayer.receivedailyreward",
   "oldplayer.receivebackreward", "oldplayernewserver.getinfo",
   "oldplayernewserver.itemexchange", "oldplayernewserver.receivedoubledomain",
-  "oldplayernewserver.receivelvreward", "playercharge.getchargelist",
-  "playercharge.confirmorder", "playervit.receivevit", "shareinvite.facebookreceivereward",
-  "shareinvite.getwechatactivityconfig", "successtargetinfo.getinfo",
+  "oldplayernewserver.receivelvreward",
+  "playercharge.getchargelist", "playercharge.generateorderid", "playercharge.confirmorder",
+  "playervit.receivevit",
+  "shareinvite.addinvite", "shareinvite.getinviteinfo", "shareinvite.getsharereward",
+  "shareinvite.receiveevery", "shareinvite.receivereward",
+  "shareinvite.facebookreceivereward", "shareinvite.getwechatactivityconfig",
+  "startworkreward.getstartworkrewardinfo", "startworkreward.getstartworkreward",
+  "successtargetinfo.getinfo",
   "successtargetinfo.drawreward", "successtargetinfo.drawtotalreward",
   "successtargetinfo.getexchangeinfo", "successtargetinfo.exchange",
   "swdiamonds.getswdiamondinfo", "swdiamonds.getswdiamondreward",
+  "timedchargegift.getchargegiftinfo", "timedchargegift.receivechargegift",
+  "timedchargescore.getrewardlist", "timedchargescore.buygoods", "timedchargescore.exchange",
   "timedcriticalinfo.info", "timedcriticalinfo.reward",
   "timedhopetreeinfo.getinfo", "timedhopetreeinfo.drawreward",
   "timedinfo.getchargedaysinfo", "timedinfo.drawchargedaysreward",
@@ -38,9 +47,12 @@ const _HANDLED = new Set([
   "timedinfo.getchargetotalinfo", "timedinfo.drawchargetotalreward",
   "timedinfo.getusetotalinfo", "timedinfo.drawusetotalreward",
   "timedinfo.getacumulatedaysrewardinfo", "timedinfo.drawacumulatedaysreward",
+  "timedinfo.getdoublediamondinfo", "timedinfo.gettimelimitinfo",
+  "timedlimitexchange.getinfo", "timedlimitexchange.exchange",
   "timedluckdrawinfo.getinfo", "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
   "timedmoneytree.shaketree", "timedmoneytree.drawreward",
   "timedrecruitinfo.gettimedrecruitinfo", "timedrecruitinfo.recruit", "timedrecruitinfo.drawcreditreward", "timedrecruitinfo.drawgoldhero",
+  "timedscorerank.getinfo", "timedscorerank.getreward", "timedscorerank.drawreward",
   "timedsmashingeggsinfo.getrewardlist",
   "timedsmashingeggsinfo.getsmashingrecord",
   "timedsmashingeggsinfo.smashingeggs", "timedxssbinfo.getinfo",
@@ -53,6 +65,64 @@ const _HANDLED = new Set([
   "xhzw.receiverewardforonekey", "xhzw.refreshxhzwrewardlist",
   "yiyuan.join", "yiyuan.drawreward", "zcsf.zcsfinfo", "zcsf.zc",
 ]);
+
+const _CHARGE_PRODUCTS = [
+  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 60, GiveGamePoint: 0, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 300, GiveGamePoint: 30, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 980, GiveGamePoint: 120, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 1980, GiveGamePoint: 280, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 3280, GiveGamePoint: 520, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 6480, GiveGamePoint: 1280, FirstRatio: 2 },
+];
+
+const _CARD_MODELS = {
+  1: { CardId: 1, ProductId: "com.inuyasha.monthcard1", Price: 30, ContinueDays: 30, BuyDiamond: 9000, DailyDiamond: 3000, DailyGold: 500000, DailyGoodsId: 16050001, DailyGoodsNum: 200 },
+  2: { CardId: 2, ProductId: "com.inuyasha.monthcard2", Price: 50, ContinueDays: 30, BuyDiamond: 15000, DailyDiamond: 6000, DailyGold: 880000, DailyGoodsId: 16050065, DailyGoodsNum: 200 },
+};
+
+// VIP thresholds aligned with VipSlotRelation (slots at VIP 1/5/12/14) & VipModel (VIP 11..20)
+const _VIP_EXP_THRESHOLDS = [
+  0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500,
+  9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000,
+];
+
+const _DAYDAYFUND_VIP_MULT = [
+  100, 105, 110, 114, 120, 125, 130, 135, 140, 145, 150,
+  155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
+];
+
+function _calc_vip_level(vipExp) {
+  let lv = 0;
+  for (let i = 1; i < _VIP_EXP_THRESHOLDS.length; i += 1) {
+    if (vipExp >= _VIP_EXP_THRESHOLDS[i]) lv = i;
+  }
+  return lv;
+}
+
+function _parse_res_triple_str(str) {
+  const out = [];
+  for (const part of String(str || "").split("||")) {
+    const segs = part.trim().split(",").map((x) => Number(x.trim()));
+    if (segs.length >= 3 && Number.isFinite(segs[0]) && Number.isFinite(segs[2]) && segs[2] > 0) {
+      out.push(_reward_entry(segs[0], segs[2], segs[1] || 0));
+    }
+  }
+  return out;
+}
+
+function _record_global_charge_order(conn, orderEntry) {
+  if (!conn || !orderEntry) return;
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
+  if (!Array.isArray(ledger.orders)) ledger.orders = [];
+  const idx = ledger.orders.findIndex((o) => String(o.OrderId) === String(orderEntry.OrderId));
+  if (idx >= 0) {
+    ledger.orders[idx] = { ...ledger.orders[idx], ...orderEntry };
+  } else {
+    ledger.orders.unshift(orderEntry);
+  }
+  ledger.orders = ledger.orders.slice(0, 500);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", ledger);
+}
 
 const _INVALID = "Tham số không hợp lệ";
 const _UNAVAILABLE = "Phần thưởng chưa thể nhận";
@@ -178,25 +248,26 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   const item = _item(args);
   const [now, end_time] = _event_time();
 
-  // Monthly cards (RechargeScene -> CardInfo.GetInfo / Activity / DrawBuyReward / DrawDailyReward).
+  // Monthly cards (RechargeScene / MonthCardLayer -> CardInfo.*).
   if (key.startsWith("cardinfo.")) {
     const feature = "event_card";
     const today = Math.floor(now / 86400);
+    const thisWeek = Math.floor(now / (7 * 86400));
     let state = _state(conn, player_id, feature, {
       Cards: {
-        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
-        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
       },
     });
     if (!state.Cards || typeof state.Cards !== "object") {
       state.Cards = {
-        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
-        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 },
+        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
       };
     }
     const buildCardList = () =>
       [1, 2].map((cid) => {
-        const c = state.Cards[String(cid)] || { CardId: cid, ExpireTime: 0, BuyClaimed: false, DailyDay: -1 };
+        const c = state.Cards[String(cid)] || { CardId: cid, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
         const exp = _int(c.ExpireTime, 0);
         const active = exp > now;
         return {
@@ -204,47 +275,179 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           ExpireTime: exp,
           CanDrawBuyReward: active && !Boolean(c.BuyClaimed),
           CanDrawTodayReward: active && _int(c.DailyDay, -1) !== today,
+          CanDrawWeekReward: active && _int(c.WeeklyWeek, -1) !== thisWeek,
+          ContinuousReceiveDays: _int(c.ContinuousDays, 0),
         };
       });
 
     if (key === "cardinfo.getinfo") {
-      return ok(buildCardList());
+      const cardList = buildCardList();
+      return ok({ CardInfo: cardList });
     }
-    const cardId = _int(item.CardId ?? item.monthCardId ?? _arg(args, 0, 1), 1);
-    const cardKey = String(cardId === 2 ? 2 : 1);
-    const card = (state.Cards[cardKey] ??= { CardId: Number(cardKey), ExpireTime: 0, BuyClaimed: false, DailyDay: -1 });
+
+    const cardId = _int(item.CardId ?? item.monthCardId ?? _arg(args, 0, 1), 1) === 2 ? 2 : 1;
+    const cardKey = String(cardId);
+    const cardSpec = _CARD_MODELS[cardId] || _CARD_MODELS[1];
+    const card = (state.Cards[cardKey] ??= { CardId: cardId, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 });
+
+    if (key === "cardinfo.generateorderid") {
+      const orderId = `MC-${cardId}-${now}-${uuid4().slice(0, 8)}`;
+      const chargeState = _state(conn, player_id, "player_charge_events", {
+        Orders: [],
+        PendingOrders: {},
+        OrderHistory: [],
+        FirstUsedProducts: [],
+        VipEXP: 0,
+        TotalChargePoint: 0,
+      });
+      if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") {
+        chargeState.PendingOrders = {};
+      }
+      const pRow = mp.getPlayerRow(conn, player_id);
+      const pending = {
+        OrderId: orderId,
+        PlayerId: String(player_id),
+        PlayerName: String(pRow?.player_name || ctx?.player_name || "Chiến Binh"),
+        ServerId: mp.safeInt(pRow?.server_id, 1),
+        ProductId: cardSpec.ProductId,
+        IsMonthCard: true,
+        CardId: cardId,
+        ChargePoint: cardSpec.Price,
+        Status: 0,
+        CreatedAt: now,
+      };
+      chargeState.PendingOrders[orderId] = pending;
+      _save(conn, player_id, "player_charge_events", chargeState);
+      _record_global_charge_order(conn, pending);
+      return ok({
+        OrderId: orderId,
+        ProductId: cardSpec.ProductId,
+        CardId: cardId,
+        Price: cardSpec.Price,
+      });
+    }
 
     if (key === "cardinfo.activity") {
-      card.ExpireTime = Math.max(_int(card.ExpireTime, 0), now) + 30 * 86400;
+      card.ExpireTime = Math.max(_int(card.ExpireTime, 0), now) + cardSpec.ContinueDays * 86400;
       card.BuyClaimed = false;
       _save(conn, player_id, feature, state);
-      return ok(buildCardList());
+      return ok({ CardInfo: buildCardList() });
     }
     if (key === "cardinfo.drawbuyreward") {
       if (_int(card.ExpireTime, 0) <= now || card.BuyClaimed) {
         return err("Chưa kích hoạt hoặc đã nhận thưởng thẻ tháng");
       }
       card.BuyClaimed = true;
-      return _claim_res(feature, state, [_reward_entry(1111, cardId === 2 ? 600 : 300)], { CardInfo: buildCardList() });
+      return _claim_res(feature, state, [_reward_entry(1111, cardSpec.BuyDiamond)], { CardInfo: buildCardList() });
+    }
+    if (key === "cardinfo.drawweeklyreward") {
+      if (_int(card.ExpireTime, 0) <= now || _int(card.WeeklyWeek, -1) === thisWeek) {
+        return err("Chưa kích hoạt hoặc tuần này đã nhận thưởng thẻ tháng");
+      }
+      card.WeeklyWeek = thisWeek;
+      const weeklyRes = cardId === 2
+        ? [_reward_entry(1606, 30, 16060035), _reward_entry(1602, 1, 16020014)]
+        : [_reward_entry(1606, 30, 16060035)];
+      return _claim_res(feature, state, weeklyRes, { CardInfo: buildCardList() });
     }
     if (_int(card.ExpireTime, 0) <= now || _int(card.DailyDay, -1) === today) {
       return err("Chưa kích hoạt hoặc hôm nay đã nhận thưởng thẻ tháng");
     }
     card.DailyDay = today;
-    return _claim_res(feature, state, [_reward_entry(1111, cardId === 2 ? 120 : 100)], { CardInfo: buildCardList() });
+    card.ContinuousDays = _int(card.ContinuousDays, 0) + 1;
+    return _claim_res(
+      feature,
+      state,
+      [
+        _reward_entry(1111, cardSpec.DailyDiamond),
+        _reward_entry(1112, cardSpec.DailyGold),
+        _reward_entry(1605, cardSpec.DailyGoodsNum, cardSpec.DailyGoodsId),
+      ],
+      { CardInfo: buildCardList() },
+    );
   }
 
-  // Day-day fund investment.
-  if (key === "daydayfund.invest") {
+  // Day-day fund investment & harvest (CoinFundLayer -> Daydayfund.{GetInfo, Invest, Harvest}).
+  if (key.startsWith("daydayfund.")) {
     const feature = "dayday_fund";
-    let state = _state(conn, player_id, feature, { Invested: false });
-    if (state.Invested) {
-      return err(_UNAVAILABLE);
+    const today = Math.floor(now / 86400);
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const sharedHarvests = mp.loadSharedState(conn, mp.serverScope(sid), "shared_daydayfund_harvests", () => ({
+      list: [
+        { PlayerName: "Kagome", Multiple: 52 },
+        { PlayerName: "Sesshomaru", Multiple: 48 },
+        { PlayerName: "Kikyo", Multiple: 41 },
+      ],
+    }));
+    if (!Array.isArray(sharedHarvests.list)) sharedHarvests.list = [];
+
+    let state = _state(conn, player_id, feature, {
+      Day: today,
+      Invested: false,
+      Harvested: false,
+      Multiple: 0,
+      CooledTime: 0,
+    });
+    if (_int(state.Day, -1) !== today) {
+      state.Day = today;
+      state.Invested = false;
+      state.Harvested = false;
+      state.Multiple = 0;
+      state.CooledTime = 0;
     }
-    state.Invested = true;
-    state.InvestTime = now;
-    state.FundNum = Math.max(1, _player_level(conn, player_id)) * 1000;
-    return _claim_res(feature, state, [_reward_entry(1112, 1000)]);
+
+    const buildFundPayload = () => ({
+      Multiple: _int(state.Multiple, 0),
+      CooledTime: _int(state.CooledTime, 0),
+      IfDraw: Boolean(state.Invested && !state.Harvested),
+      HarvestList: sharedHarvests.list.slice(0, 20),
+    });
+
+    if (key === "daydayfund.getinfo") {
+      _save(conn, player_id, feature, state);
+      return ok(buildFundPayload());
+    }
+
+    if (key === "daydayfund.invest") {
+      if (state.Invested && !state.Harvested) {
+        return err("Bạn đã đầu tư hôm nay, hãy thu hoạch Quỹ Kim Tệ trước");
+      }
+      if (state.Harvested) {
+        return err("Hôm nay bạn đã hoàn thành đầu tư và thu hoạch Quỹ Kim Tệ");
+      }
+      const mult = 30 + Math.floor(Math.random() * 31); // DaydayfundModel: multipleMin=30..multipleMax=60
+      state.Invested = true;
+      state.Harvested = false;
+      state.InvestTime = now;
+      state.Multiple = mult;
+      state.CooledTime = now; // Immediately ready to harvest on Web
+      _save(conn, player_id, feature, state);
+      return ok(buildFundPayload());
+    }
+
+    if (key === "daydayfund.harvest") {
+      if (!state.Invested || state.Harvested) {
+        return err("Chưa đầu tư hoặc đã thu hoạch Quỹ Kim Tệ hôm nay");
+      }
+      const pRow = mp.getPlayerRow(conn, player_id);
+      const vipLv = Math.max(0, Math.min(20, mp.safeInt(pRow?.vip, 0)));
+      const multR = _DAYDAYFUND_VIP_MULT[vipLv] || 100;
+      const mult = Math.max(30, _int(state.Multiple, 35));
+      const baseGold = 100 * mult;
+      const totalGold = Math.floor((baseGold * multR) / 100);
+      state.Harvested = true;
+      state.CooledTime = 0;
+      const pName = String(pRow?.player_name || ctx?.player_name || "Chiến Binh");
+      sharedHarvests.list.unshift({ PlayerName: pName, Multiple: mult });
+      sharedHarvests.list = sharedHarvests.list.slice(0, 30);
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_daydayfund_harvests", sharedHarvests);
+      return _claim_res(
+        feature,
+        state,
+        [_reward_entry(1112, totalGold), _reward_entry(1111, 50)],
+        buildFundPayload(),
+      );
+    }
   }
 
   // Competition ranking.
@@ -317,6 +520,167 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     state.Claimed = true;
     return _claim_res(feature, state, [_reward_entry(1111, 20)]);
+  }
+
+  // Share & Invite (DailyShareLayer & InviteFriendLayer).
+  if (key.startsWith("shareinvite.")) {
+    const today = Math.floor(now / 86400);
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const feature = "share_invite";
+    const myCode = `INU${String(player_id || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase().padEnd(6, "0")}`;
+    let state = _state(conn, player_id, feature, {
+      InviteId: myCode,
+      FirstShared: false,
+      LastShareDay: -1,
+      BoundCode: "",
+      InvitedCount: 0,
+      RemainCount: 5,
+      CanReceiveCount: 0,
+      ReceivedList: [],
+      NotReceiveList: [],
+    });
+    if (!state.InviteId) state.InviteId = myCode;
+    if (!Array.isArray(state.ReceivedList)) state.ReceivedList = [];
+    if (!Array.isArray(state.NotReceiveList)) state.NotReceiveList = [];
+
+    // Register own invite code in shared server index so real players can invite each other
+    const sharedIdx = mp.loadSharedState(conn, mp.serverScope(sid), "shared_invite_codes", () => ({ byCode: {} }));
+    if (!sharedIdx.byCode || typeof sharedIdx.byCode !== "object") sharedIdx.byCode = {};
+    if (sharedIdx.byCode[state.InviteId] !== String(player_id)) {
+      sharedIdx.byCode[state.InviteId] = String(player_id);
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_invite_codes", sharedIdx);
+    }
+
+    if (key === "shareinvite.getsharereward") {
+      if (!state.FirstShared) {
+        state.FirstShared = true;
+        state.LastShareDay = today;
+        return _claim_res(feature, state, [_reward_entry(1111, 100), _reward_entry(1112, 50000)]);
+      }
+      if (_int(state.LastShareDay, -1) === today) {
+        return err("Hôm nay bạn đã nhận thưởng chia sẻ rồi");
+      }
+      state.LastShareDay = today;
+      return _claim_res(feature, state, [_reward_entry(1112, 50000)]);
+    }
+
+    if (key === "shareinvite.getinviteinfo") {
+      _save(conn, player_id, feature, state);
+      return ok({
+        InviteInfo: {
+          InviteId: state.InviteId,
+          ReceivedList: state.ReceivedList,
+          NotReceiveList: state.NotReceiveList,
+          RemainCount: Math.max(0, _int(state.RemainCount, 0)),
+          CanReceiveCount: Math.max(0, _int(state.CanReceiveCount, 0)),
+        },
+      });
+    }
+
+    if (key === "shareinvite.addinvite") {
+      const code = String(item.Code ?? _arg(args, 0, "")).trim().toUpperCase();
+      if (!code || code.length < 4) return err("Mã mời không hợp lệ");
+      if (code === state.InviteId) return err("Không thể nhập mã mời của chính mình");
+      if (state.BoundCode) return err("Bạn đã nhập mã mời trước đó");
+      state.BoundCode = code;
+      if (!state.NotReceiveList.includes(1) && !state.ReceivedList.includes(1)) {
+        state.NotReceiveList.push(1);
+      }
+      state.CanReceiveCount = Math.min(Math.max(1, _int(state.RemainCount, 5)), _int(state.CanReceiveCount, 0) + 1);
+
+      // Credit real inviter if found in shared server index
+      const inviterPid = sharedIdx.byCode[code];
+      if (inviterPid && String(inviterPid) !== String(player_id)) {
+        const invState = _state(conn, inviterPid, feature, {
+          InviteId: code,
+          InvitedCount: 0,
+          RemainCount: 5,
+          CanReceiveCount: 0,
+          ReceivedList: [],
+          NotReceiveList: [],
+        });
+        invState.InvitedCount = _int(invState.InvitedCount, 0) + 1;
+        invState.CanReceiveCount = Math.min(Math.max(1, _int(invState.RemainCount, 5)), _int(invState.CanReceiveCount, 0) + 1);
+        if (!Array.isArray(invState.NotReceiveList)) invState.NotReceiveList = [];
+        if (!Array.isArray(invState.ReceivedList)) invState.ReceivedList = [];
+        for (const condId of [1, 2, 3]) {
+          if (invState.InvitedCount >= condId && !invState.ReceivedList.includes(condId) && !invState.NotReceiveList.includes(condId)) {
+            invState.NotReceiveList.push(condId);
+          }
+        }
+        _save(conn, inviterPid, feature, invState);
+      }
+      return _claim_res(feature, state, [_reward_entry(1111, 100), _reward_entry(1112, 50000)], {
+        InviteInfo: {
+          InviteId: state.InviteId,
+          ReceivedList: state.ReceivedList,
+          NotReceiveList: state.NotReceiveList,
+          RemainCount: Math.max(0, _int(state.RemainCount, 0)),
+          CanReceiveCount: Math.max(0, _int(state.CanReceiveCount, 0)),
+        },
+      });
+    }
+
+    if (key === "shareinvite.receiveevery") {
+      if (_int(state.RemainCount, 0) <= 0 || _int(state.CanReceiveCount, 0) <= 0) {
+        return err("Chưa có lượt nhận thưởng mời bạn");
+      }
+      state.RemainCount = Math.max(0, _int(state.RemainCount, 0) - 1);
+      state.CanReceiveCount = Math.max(0, _int(state.CanReceiveCount, 0) - 1);
+      return _claim_res(feature, state, [_reward_entry(1111, 50), _reward_entry(1112, 20000)], {
+        RemainCount: state.RemainCount,
+        CanReceiveCount: state.CanReceiveCount,
+      });
+    }
+
+    if (key === "shareinvite.receivereward") {
+      const rewardId = _int(item.Id ?? _arg(args, 0, 1), 1);
+      if (state.ReceivedList.includes(rewardId)) {
+        return err("Phần thưởng mốc mời này đã nhận");
+      }
+      if (!state.NotReceiveList.includes(rewardId)) {
+        return err("Chưa đạt điều kiện nhận thưởng mốc mời này");
+      }
+      state.NotReceiveList = state.NotReceiveList.filter((x) => x !== rewardId);
+      state.ReceivedList.push(rewardId);
+      return _claim_res(feature, state, [_reward_entry(1111, 100 * Math.max(1, rewardId)), _reward_entry(1605, 5, 16050002)], {
+        ReceivedList: state.ReceivedList,
+        NotReceiveList: state.NotReceiveList,
+      });
+    }
+  }
+
+  // StartWorkReward (StartworkRewardLayer -> StartWorkReward.{GetStartworkRewardInfo, GetStartworkReward}).
+  if (key.startsWith("startworkreward.")) {
+    const feature = "startwork_reward";
+    const today = Math.floor(now / 86400);
+    // Monday = 1 .. Sunday = 7 (UTC+7 Vietnam time)
+    const vnDay = new Date((now + 7 * 3600) * 1000).getUTCDay();
+    const weekday = vnDay === 0 ? 7 : vnDay;
+    let state = _state(conn, player_id, feature, { LastClaimDay: -1 });
+    const weekdayRewards = {
+      1: { Diamond: 100, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }] },
+      2: { Diamond: 100, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 }] },
+      3: { Diamond: 150, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 80000 }] },
+      4: { Diamond: 150, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 2 }] },
+      5: { Diamond: 200, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
+      6: { Diamond: 250, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 250 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 3 }] },
+      7: { Diamond: 300, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 200000 }] },
+    };
+    if (key === "startworkreward.getstartworkrewardinfo") {
+      return ok({
+        StartWorkReward: Object.entries(weekdayRewards).map(([d, cfg]) => ({ [d]: cfg })),
+        CanReceive: _int(state.LastClaimDay, -1) !== today,
+        Weekday: weekday,
+      });
+    }
+    if (_int(state.LastClaimDay, -1) === today) {
+      return err("Hôm nay bạn đã nhận quà khởi công rồi");
+    }
+    state.LastClaimDay = today;
+    const todayCfg = weekdayRewards[weekday] || weekdayRewards[1];
+    const entries = todayCfg.Resource.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId));
+    return _claim_res(feature, state, entries, { Weekday: weekday, CanReceive: false });
   }
 
   // Bounty and time-spike login gifts.
@@ -533,22 +897,274 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     );
   }
 
+  // Real Recharge & VIP System (PlayerCharge.GetChargeList / GenerateOrderID / ConfirmOrder).
   if (key === "playercharge.getchargelist") {
     const feature = "player_charge_events";
-    const state = _state(conn, player_id, feature, { Orders: [] });
-    return ok(state.Orders ?? []);
+    const state = _state(conn, player_id, feature, {
+      Orders: [],
+      PendingOrders: {},
+      OrderHistory: [],
+      FirstUsedProducts: [],
+      VipEXP: 0,
+      TotalChargePoint: 0,
+    });
+    const usedFirst = new Set(Array.isArray(state.FirstUsedProducts) ? state.FirstUsedProducts.map(String) : []);
+    const list = _CHARGE_PRODUCTS.map((p) => {
+      const isFirst = !usedFirst.has(p.ProductId);
+      return {
+        ProductId: p.ProductId,
+        ChargePoint: p.ChargePoint,
+        GamePoint: p.GamePoint,
+        GiveGamePoint: isFirst ? p.GamePoint : p.GiveGamePoint,
+        IsFirst: isFirst,
+        Ratio: isFirst ? p.FirstRatio : 1,
+        DoubleFlag: isFirst ? 1 : 0,
+      };
+    });
+    return ok(list);
   }
+
+  if (key === "playercharge.generateorderid") {
+    const feature = "player_charge_events";
+    let state = _state(conn, player_id, feature, {
+      Orders: [],
+      PendingOrders: {},
+      OrderHistory: [],
+      FirstUsedProducts: [],
+      VipEXP: 0,
+      TotalChargePoint: 0,
+    });
+    if (!state.PendingOrders || typeof state.PendingOrders !== "object") state.PendingOrders = {};
+    const productId = String(item.ProductId ?? _arg(args, 0, _CHARGE_PRODUCTS[0].ProductId)).trim() || _CHARGE_PRODUCTS[0].ProductId;
+    const prod = _CHARGE_PRODUCTS.find((p) => p.ProductId === productId)
+      || _CHARGE_PRODUCTS.find((p) => String(p.ChargePoint) === productId)
+      || _CHARGE_PRODUCTS[0];
+    const orderId = `ORD-${prod.ChargePoint}-${now}-${uuid4().slice(0, 8)}`;
+    const pRow = mp.getPlayerRow(conn, player_id);
+    const pending = {
+      OrderId: orderId,
+      PlayerId: String(player_id),
+      PlayerName: String(pRow?.player_name || ctx?.player_name || "Chiến Binh"),
+      ServerId: mp.safeInt(pRow?.server_id, 1),
+      ProductId: prod.ProductId,
+      IsMonthCard: false,
+      CardId: 0,
+      ChargePoint: prod.ChargePoint,
+      Status: 0,
+      CreatedAt: now,
+    };
+    state.PendingOrders[orderId] = pending;
+    _save(conn, player_id, feature, state);
+    _record_global_charge_order(conn, pending);
+    // RechargeScene.lua:1528 expects a plain string OrderId for PlayerCharge.GenerateOrderID!
+    return ok(orderId);
+  }
+
   if (key === "playercharge.confirmorder") {
     const feature = "player_charge_events";
-    let state = _state(conn, player_id, feature, { Orders: [] });
-    const order = item.OrderId ?? item.Id ?? _arg(args, 0, "");
-    if (order) {
-      state.Orders.push(String(order));
-    } else {
-      state.Orders.push(`order-${now}`);
+    let state = _state(conn, player_id, feature, {
+      Orders: [],
+      PendingOrders: {},
+      OrderHistory: [],
+      FirstUsedProducts: [],
+      VipEXP: 0,
+      TotalChargePoint: 0,
+    });
+    if (!Array.isArray(state.Orders)) state.Orders = [];
+    if (!state.PendingOrders || typeof state.PendingOrders !== "object") state.PendingOrders = {};
+    if (!Array.isArray(state.OrderHistory)) state.OrderHistory = [];
+    if (!Array.isArray(state.FirstUsedProducts)) state.FirstUsedProducts = [];
+
+    const rawArg0 = item.OrderId ?? item.Id ?? _arg(args, 0, "");
+    const rawArg1 = item.ProductId ?? _arg(args, 1, "");
+    const rawStr = String(rawArg0 ?? "").trim();
+
+    // Idempotency guard: if this exact OrderId was already confirmed, return existing receipt without double-crediting
+    const existingDone = state.OrderHistory.find((o) => rawStr && String(o.OrderId) === rawStr && _int(o.Status, 0) === 1);
+    if (existingDone) {
+      return ok({
+        OrderId: existingDone.OrderId,
+        Status: 1,
+        AlreadyConfirmed: true,
+        TotalDiamond: existingDone.TotalDiamond,
+        Vip: existingDone.VipAfter,
+        VipEXP: existingDone.VipEXP,
+      });
     }
+
+    const pending = rawStr && state.PendingOrders[rawStr] ? state.PendingOrders[rawStr] : null;
+    let isMonthCard = Boolean(pending?.IsMonthCard);
+    let cardId = _int(pending?.CardId, 0);
+    let productId = String(pending?.ProductId || rawArg1 || "").trim();
+    let chargePoint = _int(pending?.ChargePoint, 0);
+
+    if (!pending) {
+      if (rawStr.startsWith("com.inuyasha.monthcard") || rawStr.startsWith("MC-")) {
+        isMonthCard = true;
+        cardId = rawStr.includes("2") ? 2 : 1;
+        const cSpec = _CARD_MODELS[cardId];
+        productId = cSpec.ProductId;
+        chargePoint = cSpec.Price;
+      } else {
+        const byProd = _CHARGE_PRODUCTS.find((p) => p.ProductId === rawStr || p.ProductId === productId);
+        const numericAmt = _int(rawArg0, 0);
+        const byAmt = numericAmt > 0 ? _CHARGE_PRODUCTS.find((p) => p.ChargePoint === numericAmt) : null;
+        if (byProd) {
+          productId = byProd.ProductId;
+          chargePoint = byProd.ChargePoint;
+        } else if (byAmt) {
+          productId = byAmt.ProductId;
+          chargePoint = byAmt.ChargePoint;
+        } else if (numericAmt > 0) {
+          productId = `com.inuyasha.tier${numericAmt}`;
+          chargePoint = numericAmt;
+        } else {
+          productId = _CHARGE_PRODUCTS[0].ProductId;
+          chargePoint = _CHARGE_PRODUCTS[0].ChargePoint;
+        }
+      }
+    }
+
+    const orderId = pending ? pending.OrderId : (rawStr && !/^\d+$/.test(rawStr) ? rawStr : `ORD-${chargePoint}-${now}-${uuid4().slice(0, 6)}`);
+    const prodSpec = _CHARGE_PRODUCTS.find((p) => p.ProductId === productId || p.ChargePoint === chargePoint) || null;
+    let baseDiamond = 0;
+    let bonusDiamond = 0;
+    let isFirstDouble = false;
+
+    if (isMonthCard) {
+      const cSpec = _CARD_MODELS[cardId === 2 ? 2 : 1];
+      baseDiamond = cSpec.Price * 10;
+      bonusDiamond = Math.max(0, cSpec.BuyDiamond - baseDiamond);
+      // Activate MonthCard in event_card
+      const cardState = _state(conn, player_id, "event_card", {
+        Cards: {
+          "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+          "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+        },
+      });
+      if (!cardState.Cards || typeof cardState.Cards !== "object") cardState.Cards = {};
+      const ck = String(cSpec.CardId);
+      const curCard = cardState.Cards[ck] || { CardId: cSpec.CardId, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
+      curCard.ExpireTime = Math.max(_int(curCard.ExpireTime, 0), now) + cSpec.ContinueDays * 86400;
+      curCard.BuyClaimed = false;
+      cardState.Cards[ck] = curCard;
+      _save(conn, player_id, "event_card", cardState);
+    } else {
+      baseDiamond = prodSpec ? prodSpec.GamePoint : chargePoint * 10;
+      if (!state.FirstUsedProducts.includes(productId)) {
+        isFirstDouble = true;
+        bonusDiamond = baseDiamond; // x2 first-time bonus
+        state.FirstUsedProducts.push(productId);
+      } else {
+        bonusDiamond = prodSpec ? prodSpec.GiveGamePoint : Math.floor(baseDiamond * 0.1);
+      }
+    }
+
+    const totalDiamond = Math.max(10, baseDiamond + bonusDiamond);
+    const vipExpGain = Math.max(10, chargePoint * 10);
+
+    // 1. Update players.diamond and players.vip in SQLite
+    const pRow = mp.getPlayerRow(conn, player_id);
+    const curDiamond = mp.safeInt(pRow?.diamond, 0);
+    const curVip = mp.safeInt(pRow?.vip, 0);
+    const nextDiamond = curDiamond + totalDiamond;
+    const nextVipExp = _int(state.VipEXP, 0) + vipExpGain;
+    const calcVip = _calc_vip_level(nextVipExp);
+    const nextVip = Math.max(curVip, calcVip);
+    conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, player_id]);
+
+    // 2. Update FirstCharge (player_charge)
+    const firstChargeState = _state(conn, player_id, "player_charge", { ChargeNum: 0, DrawNums: [] });
+    firstChargeState.ChargeNum = _int(firstChargeState.ChargeNum, 0) + chargePoint;
+    _save(conn, player_id, "player_charge", firstChargeState);
+
+    // 3. Update TimedInfo (timed_charge: Single / Total / Days / DoubleDiamond)
+    const today = Math.floor(now / 86400);
+    const timedCharge = _state(conn, player_id, "timed_charge", {
+      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+      DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
+    });
+    timedCharge.ChargeNum = _int(timedCharge.ChargeNum, 0) + chargePoint;
+    timedCharge.MaxSingle = Math.max(_int(timedCharge.MaxSingle, 0), chargePoint);
+    if (_int(timedCharge.LastChargeDay, -1) !== today) {
+      timedCharge.LastChargeDay = today;
+      timedCharge.ChargeDays = _int(timedCharge.ChargeDays, 0) + 1;
+    }
+    _save(conn, player_id, "timed_charge", timedCharge);
+
+    // 4. Update TimedChargeGift (single-recharge choice gift)
+    const giftState = _state(conn, player_id, "timed_charge_gift", { QualCounts: {}, ClaimedIds: [] });
+    if (!giftState.QualCounts || typeof giftState.QualCounts !== "object") giftState.QualCounts = {};
+    for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
+      if (chargePoint >= tierAmt) {
+        giftState.QualCounts[String(tierAmt)] = _int(giftState.QualCounts[String(tierAmt)], 0) + 1;
+      }
+    }
+    _save(conn, player_id, "timed_charge_gift", giftState);
+
+    // 5. Update TimedChargeScore & TimedScoreRank (shared server leaderboard)
+    const scoreState = _state(conn, player_id, "timed_charge_score", { Score: 0, Bought: {}, RankRewardClaimed: false });
+    scoreState.Score = _int(scoreState.Score, 0) + vipExpGain;
+    _save(conn, player_id, "timed_charge_score", scoreState);
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
+    if (!rankShared.scores || typeof rankShared.scores !== "object") rankShared.scores = {};
+    rankShared.scores[String(player_id)] = {
+      PlayerId: String(player_id),
+      PlayerName: String(pRow?.player_name || ctx?.player_name || "Chiến Binh"),
+      Score: scoreState.Score,
+      UpdatedAt: now,
+    };
+    mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", rankShared);
+
+    // 6. Save order record in player history & global Admin reconciliation ledger
+    state.VipEXP = nextVipExp;
+    state.TotalChargePoint = _int(state.TotalChargePoint, 0) + chargePoint;
+    if (!state.Orders.includes(orderId)) state.Orders.push(orderId);
+    delete state.PendingOrders[orderId];
+    const orderRecord = {
+      OrderId: orderId,
+      PlayerId: String(player_id),
+      PlayerName: String(pRow?.player_name || ctx?.player_name || "Chiến Binh"),
+      ServerId: sid,
+      ProductId: productId,
+      IsMonthCard: isMonthCard,
+      CardId: cardId,
+      ChargePoint: chargePoint,
+      BaseDiamond: baseDiamond,
+      BonusDiamond: bonusDiamond,
+      TotalDiamond: totalDiamond,
+      IsFirstDouble: isFirstDouble,
+      VipBefore: curVip,
+      VipAfter: nextVip,
+      VipEXP: nextVipExp,
+      Status: 1,
+      CreatedAt: pending?.CreatedAt || now,
+      ConfirmedAt: now,
+    };
+    state.OrderHistory.unshift(orderRecord);
+    state.OrderHistory = state.OrderHistory.slice(0, 100);
     _save(conn, player_id, feature, state);
-    return ok({ OrderId: state.Orders[state.Orders.length - 1], Status: 1 });
+    _record_global_charge_order(conn, orderRecord);
+
+    return ok(
+      {
+        OrderId: orderId,
+        Status: 1,
+        ChargePoint: chargePoint,
+        BaseDiamond: baseDiamond,
+        BonusDiamond: bonusDiamond,
+        TotalDiamond: totalDiamond,
+        IsFirstDouble: isFirstDouble,
+        Vip: nextVip,
+        VipEXP: nextVipExp,
+      },
+      {
+        Diamond: nextDiamond,
+        Vip: nextVip,
+        VipEXP: nextVipExp,
+      },
+    );
   }
 
   // Success-target milestones and token exchange.
@@ -915,6 +1531,316 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       };
       return _claim_res(feature, state, rewardMap[day] || [_reward_entry(1111, 200)]);
     }
+    if (key === "timedinfo.getdoublediamondinfo") {
+      const chargeEv = _state(conn, player_id, "player_charge_events", { FirstUsedProducts: [], TotalChargePoint: 0 });
+      const usedFirst = new Set(Array.isArray(chargeEv.FirstUsedProducts) ? chargeEv.FirstUsedProducts.map(String) : []);
+      const dblEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4407] }, end_time);
+      const drawNums = _CHARGE_PRODUCTS.map((p) => ({
+        Id: p.ChargePoint,
+        Status: usedFirst.has(p.ProductId) ? 2 : 0,
+      }));
+      return ok({
+        EndTime: dblEnd,
+        ChargeMaxMoney: _int(chargeEv.TotalChargePoint, _int(state.ChargeNum, 0)),
+        ChargeDoubleDiamonDrawNums: drawNums,
+      });
+    }
+    if (key === "timedinfo.gettimelimitinfo") {
+      const totalEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4402, 6301, 6401] }, end_time);
+      const singleEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4401, 6302, 6402] }, end_time);
+      const useEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4403, 6309, 6409] }, end_time);
+      const totalCharge = _int(state.ChargeNum, 0);
+      const maxSingle = Math.max(_int(state.MaxSingle, 0), totalCharge);
+      const useTotal = _int(state.UseNum, 0);
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      return ok({
+        HLHKTotalRecharge: totalEnd,
+        HLHKSingleRecharge: singleEnd,
+        HLHKUse: useEnd,
+        HLHKRecharge: totalEnd,
+        ChargeTotalReward: totalCharge,
+        UseTotalReward: useTotal,
+        ChargeMaxSingleReward: maxSingle,
+        ChargeTotalDrawNums: totalTiers.map((t) => ({
+          Id: t.Id,
+          Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= t.Id ? 1 : 0),
+          ResourceList: t.res,
+        })),
+        UseTotalDrawNums: totalTiers.map((t) => ({
+          Id: t.Id,
+          Status: state.UseClaimed.includes(t.Id) ? 2 : (useTotal >= t.Id ? 1 : 0),
+          ResourceList: t.res,
+        })),
+        ChargeSingleDrawNums: singleTiers.map((t) => ({
+          Id: t.Id,
+          Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= t.Id ? 1 : 0),
+          ResourceList: t.res,
+        })),
+        TabCode: ["ChargeTotalReward", "UseTotalReward", "ChargeSingleReward"],
+      });
+    }
+  }
+
+  // TimedChargeGift (TimedChargeGiftLayer -> GetChargeGiftInfo / ReceiveChargeGift).
+  if (key.startsWith("timedchargegift.")) {
+    const feature = "timed_charge_gift";
+    let state = _state(conn, player_id, feature, { QualCounts: {}, ClaimedIds: [] });
+    if (!state.QualCounts || typeof state.QualCounts !== "object") state.QualCounts = {};
+    if (!Array.isArray(state.ClaimedIds)) state.ClaimedIds = [];
+    const giftDefs = [
+      {
+        ChargeMoney: 30,
+        options: [
+          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 10 }] },
+          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 3 }] },
+        ],
+      },
+      {
+        ChargeMoney: 98,
+        options: [
+          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 980 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 8 }] },
+          { Id: 9802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 30 }] },
+        ],
+      },
+      {
+        ChargeMoney: 328,
+        options: [
+          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3280 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 25 }] },
+          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 80 }] },
+        ],
+      },
+    ];
+    if (key === "timedchargegift.getchargegiftinfo") {
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const giftEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4429, 6314, 6414] }, end_time);
+      const list = giftDefs.map((g) => {
+        const qual = _int(state.QualCounts[String(g.ChargeMoney)], 0);
+        const claimedInTier = g.options.filter((o) => state.ClaimedIds.includes(o.Id)).length;
+        const canCnt = Math.max(0, qual - claimedInTier);
+        return {
+          ChargeMoney: g.ChargeMoney,
+          CanReceiveCount: canCnt,
+          ChargeGiftRelInfo: g.options.map((o) => ({
+            Id: o.Id,
+            CanReceive: state.ClaimedIds.includes(o.Id) ? 1 : (canCnt > 0 ? 2 : 3),
+            BaseGameResource: o.BaseGameResource,
+          })),
+        };
+      });
+      return ok({ EndDate: giftEnd, ChargeGiftInfo: list });
+    }
+    const chosenId = _int(item.Id ?? _arg(args, 0, 0), 0);
+    let foundTier = null;
+    let foundOpt = null;
+    for (const g of giftDefs) {
+      const opt = g.options.find((o) => o.Id === chosenId);
+      if (opt) { foundTier = g; foundOpt = opt; break; }
+    }
+    if (!foundOpt || !foundTier) return err("Gói quà nạp không tồn tại");
+    if (state.ClaimedIds.includes(foundOpt.Id)) return err("Đã nhận gói quà này");
+    const qual = _int(state.QualCounts[String(foundTier.ChargeMoney)], 0);
+    const claimedInTier = foundTier.options.filter((o) => state.ClaimedIds.includes(o.Id)).length;
+    if (qual <= claimedInTier) return err("Chưa đạt điều kiện nạp để nhận gói quà này");
+    state.ClaimedIds.push(foundOpt.Id);
+    const entries = foundOpt.BaseGameResource.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId));
+    return _claim_res(feature, state, entries, { Id: foundOpt.Id });
+  }
+
+  // TimedLimitExchange (TimedExchange.lua -> GetInfo / Exchange).
+  if (key.startsWith("timedlimitexchange.")) {
+    const feature = "timed_limit_exchange";
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const sharedEx = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_exchange", () => ({ globalUsed: {} }));
+    if (!sharedEx.globalUsed || typeof sharedEx.globalUsed !== "object") sharedEx.globalUsed = {};
+    let state = _state(conn, player_id, feature, { personalUsed: {} });
+    if (!state.personalUsed || typeof state.personalUsed !== "object") state.personalUsed = {};
+
+    const exchangeDefs = [
+      {
+        Serial: 1,
+        GlobalMax: 500,
+        PersonalMax: 10,
+        NeedLv: 1,
+        NeedVIPLv: 0,
+        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 50 }],
+        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 10 }],
+      },
+      {
+        Serial: 2,
+        GlobalMax: 300,
+        PersonalMax: 5,
+        NeedLv: 1,
+        NeedVIPLv: 0,
+        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }],
+        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 3 }],
+      },
+      {
+        Serial: 3,
+        GlobalMax: 200,
+        PersonalMax: 5,
+        NeedLv: 1,
+        NeedVIPLv: 0,
+        NeedGameResourceList: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }],
+        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050016, Count: 5 }],
+      },
+    ];
+
+    const buildActivityList = () => exchangeDefs.map((d) => ({
+      Serial: d.Serial,
+      GlobalNum: Math.max(0, d.GlobalMax - _int(sharedEx.globalUsed[String(d.Serial)], 0)),
+      PersonalNum: Math.max(0, d.PersonalMax - _int(state.personalUsed[String(d.Serial)], 0)),
+      NeedLv: d.NeedLv,
+      NeedVIPLv: d.NeedVIPLv,
+      NeedGameResourceList: d.NeedGameResourceList,
+      ExchaneGameResourceList: d.ExchaneGameResourceList,
+    }));
+
+    const reqActId = _int(_arg(args, 0, 0), 0);
+    const exEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4406, 6303, 6403] }, end_time);
+
+    if (key === "timedlimitexchange.getinfo") {
+      return ok({ EndTime: exEnd, ActivityList: buildActivityList() });
+    }
+
+    const serial = _int(_arg(args, 1, _arg(args, 0, 1)), 1);
+    const count = Math.max(1, Math.min(99, _int(_arg(args, 2, 1), 1)));
+    const def = exchangeDefs.find((d) => d.Serial === serial);
+    if (!def) return err("Mục đổi thưởng không tồn tại");
+    const remGlobal = Math.max(0, def.GlobalMax - _int(sharedEx.globalUsed[String(serial)], 0));
+    const remPersonal = Math.max(0, def.PersonalMax - _int(state.personalUsed[String(serial)], 0));
+    if (count > remPersonal || count > remGlobal) return err("Đã hết lượt đổi thưởng");
+
+    const spendAv = {};
+    for (const need of def.NeedGameResourceList) {
+      const totalNeed = need.Count * count;
+      if (need.ResourceTypeSub === 1111) {
+        const [okSp, av] = spend_currency(conn, player_id, "diamond", totalNeed);
+        if (!okSp) return err("Không đủ Kim Cương để đổi thưởng");
+        Object.assign(spendAv, av);
+      } else if (need.ResourceTypeSub === 1112) {
+        const [okSp, av] = spend_currency(conn, player_id, "gold", totalNeed);
+        if (!okSp) return err("Không đủ Vàng để đổi thưởng");
+        Object.assign(spendAv, av);
+      }
+    }
+    state.personalUsed[String(serial)] = _int(state.personalUsed[String(serial)], 0) + count;
+    sharedEx.globalUsed[String(serial)] = _int(sharedEx.globalUsed[String(serial)], 0) + count;
+    mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_exchange", sharedEx);
+
+    const outEntries = def.ExchaneGameResourceList.map((r) => _reward_entry(r.ResourceTypeSub, r.Count * count, r.ModelId));
+    const [st, val, claimAv, msg] = _claim_res(feature, state, outEntries, {
+      EndTime: exEnd,
+      ActivityList: buildActivityList(),
+    });
+    return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
+  }
+
+  // TimedChargeScore (TimedPointsMallLayer -> GetRewardList / BuyGoods).
+  if (key.startsWith("timedchargescore.")) {
+    const feature = "timed_charge_score";
+    let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
+    if (!state.Bought || typeof state.Bought !== "object") state.Bought = {};
+    const mallDefs = [
+      { Reward: "1605,16050001,20", Discount: 8, NeedScore: 100, MaxNum: 20 },
+      { Reward: "1605,16050002,5", Discount: 8, NeedScore: 200, MaxNum: 10 },
+      { Reward: "1112,0,500000", Discount: 7, NeedScore: 150, MaxNum: 15 },
+      { Reward: "1507,15070601,5", Discount: 9, NeedScore: 500, MaxNum: 5 },
+    ];
+    const reqActId = _int(_arg(args, 0, 0), 0);
+    const mallEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4428, 6311, 6411] }, end_time);
+    const buildMallGoods = () => mallDefs.map((m, idx) => ({
+      Reward: m.Reward,
+      Discount: m.Discount,
+      NeedScore: m.NeedScore,
+      Num: Math.max(0, m.MaxNum - _int(state.Bought[String(idx + 1)], 0)),
+    }));
+    if (key === "timedchargescore.getrewardlist") {
+      return ok({ EndDate: mallEnd, Score: _int(state.Score, 0), GoodsInfo: buildMallGoods() });
+    }
+    const itemIndex = Math.max(1, _int(_arg(args, 1, _arg(args, 0, 1)), 1));
+    const count = Math.max(1, Math.min(99, _int(_arg(args, 2, 1), 1)));
+    const spec = mallDefs[itemIndex - 1];
+    if (!spec) return err("Vật phẩm Shop Tích Điểm không tồn tại");
+    const rem = Math.max(0, spec.MaxNum - _int(state.Bought[String(itemIndex)], 0));
+    if (count > rem) return err("Đã hết lượt mua vật phẩm này");
+    const totalScoreNeed = spec.NeedScore * count;
+    if (!temp_unlimited_config.is_unlimited() && _int(state.Score, 0) < totalScoreNeed) {
+      return err("Không đủ điểm tích lũy để đổi");
+    }
+    if (!temp_unlimited_config.is_unlimited()) {
+      state.Score = Math.max(0, _int(state.Score, 0) - totalScoreNeed);
+    }
+    state.Bought[String(itemIndex)] = _int(state.Bought[String(itemIndex)], 0) + count;
+    const baseEntries = _parse_res_triple_str(spec.Reward).map((e) => ({ ...e, Num: e.Num * count }));
+    return _claim_res(feature, state, baseEntries, {
+      EndDate: mallEnd,
+      Score: _int(state.Score, 0),
+      GoodsInfo: buildMallGoods(),
+    });
+  }
+
+  // TimedScoreRank (TimedActivityRankLayer -> GetInfo / GetReward).
+  if (key.startsWith("timedscorerank.")) {
+    const feature = "timed_charge_score";
+    const sid = mp.getPlayerServerId(conn, player_id);
+    let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
+    const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
+    const rawScores = rankShared.scores && typeof rankShared.scores === "object" ? Object.values(rankShared.scores) : [];
+    const rewardStrings = [
+      "1111,0,2000||1605,16050002,20",
+      "1111,0,1200||1605,16050002,12",
+      "1111,0,800||1605,16050002,8",
+      "1111,0,500||1605,16050001,20",
+      "1111,0,300||1605,16050001,10",
+    ];
+    const entries = rawScores.map((r) => ({
+      PlayerId: String(r.PlayerId || ""),
+      PlayerName: String(r.PlayerName || "Chiến Binh"),
+      Score: _int(r.Score, 0),
+    }));
+    const bots = [
+      { PlayerId: "bot-sr-1", PlayerName: "Sesshomaru", Score: 3000 },
+      { PlayerId: "bot-sr-2", PlayerName: "Kikyo", Score: 2000 },
+      { PlayerId: "bot-sr-3", PlayerName: "Naraku", Score: 1200 },
+    ];
+    for (const b of bots) {
+      if (entries.length >= 5) break;
+      if (!entries.some((e) => e.PlayerId === b.PlayerId)) entries.push(b);
+    }
+    entries.sort((a, b) => b.Score - a.Score);
+    const myScore = _int(state.Score, 0);
+    let myRank = 0;
+    entries.forEach((e, idx) => {
+      if (e.PlayerId === String(player_id)) myRank = idx + 1;
+    });
+    const reqActId = _int(_arg(args, 0, 0), 0);
+    const rankEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4430, 6313, 6413] }, end_time);
+    const rewardThreshold = 100;
+    const canRewardCount = myScore >= rewardThreshold && !state.RankRewardClaimed ? 1 : 0;
+
+    if (key === "timedscorerank.getinfo") {
+      return ok({
+        EndDate: rankEnd,
+        RewardScore: rewardThreshold,
+        CanRewardCount: canRewardCount,
+        LessScore: Math.max(0, rewardThreshold - myScore),
+        Rank: myRank,
+        Score: myScore,
+        RankList: entries.slice(0, 10).map((e, idx) => ({
+          Rank: idx + 1,
+          PlayerName: e.PlayerName,
+          Score: e.Score,
+          RewardList: rewardStrings[Math.min(idx, rewardStrings.length - 1)],
+        })),
+      });
+    }
+    if (canRewardCount <= 0) {
+      return err("Chưa đủ điểm tích lũy hoặc đã nhận thưởng BXH điểm");
+    }
+    state.RankRewardClaimed = true;
+    return _claim_res(feature, state, [_reward_entry(1111, 500), _reward_entry(1605, 10, 16050002)], {
+      CanRewardCount: 0,
+    });
   }
 
   // Daily dinner / free stamina & vitality (DinnerLayer -> PlayerVIT.ReceiveVIT).

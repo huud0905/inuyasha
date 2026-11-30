@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "枫姥姥",   -- 本剧情主将唯一标识
+                tag    = "Bà Kaede",   -- 本剧情主将唯一标识
                 heroID = 12011012, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,8 +62,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "这些村民到底想干什么，现在才想来除掉我是不是？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Dân làng ở đây đang nghĩ gì, giờ lại muốn tiêu diệt ta sao?",
             emotion = "2",
             sound     = "124.mp3",
         },
@@ -71,8 +71,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我可是不会手下留情的！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta không có nương tay đâu nhé!",
             emotion = "2",
             sound     = "125.mp3",
         },
@@ -80,8 +80,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "等等！你们千万不要伤害那些女孩！他们好像被什么东西操纵了！",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Khoan đã! Bọn họ chỉ là những con rối bị giựt dây!",
             emotion = "4",
             sound     = "126.mp3",
         },
@@ -89,8 +89,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "说什么梦话啊，你都差点被她们砍死了。",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mơ à, ngươi suýt bị họ chém rồi đấy.",
             emotion = "2",
             sound     = "127.mp3",
         },
@@ -98,8 +98,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你还不明白吗？犬夜叉。如果不打到在背后操纵她们的人……",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cậu vẫn chưa rõ sao? Inuyasha. Nếu không đánh bại kẻ phía sau thao túng họ……",
             emotion = "4",
             sound     = "128.mp3",
         },
@@ -107,7 +107,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -115,7 +115,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -123,9 +123,9 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "主角",
+            tag   = "Nhân Vật Chính",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "小心，这些村民又攻过来了！",
+            text  = "Cẩn thận, dân làng lại tấn công rồi!",
             emotion = "2",
             sound = "129.mp3",
             sound1    = "1291.mp3",

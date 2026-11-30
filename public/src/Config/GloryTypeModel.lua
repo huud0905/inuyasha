@@ -11,21 +11,21 @@ items_count = 3,
 items = {
 [1] = {
 ID = 1,
-name = "生命",
+name = "HP",
 pic = "rysd_009",
 addAttrEnumID = 432,
 addValue = 100
 },
 [2] = {
 ID = 2,
-name = "攻擊",
+name = "Công",
 pic = "rysd_008",
 addAttrEnumID = 431,
 addValue = 15
 },
 [3] = {
 ID = 3,
-name = "防禦",
+name = "Thủ",
 pic = "rysd_010",
 addAttrEnumID = 433,
 addValue = 5

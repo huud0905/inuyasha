@@ -19,7 +19,7 @@ items = {
 {
 ID = 0,
 name = "0",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 0,
 needGold = 0,
@@ -33,7 +33,7 @@ xunyuAddNum = 0
 {
 ID = 1,
 name = "1",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -47,7 +47,7 @@ xunyuAddNum = 0
 {
 ID = 2,
 name = "2",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -61,7 +61,7 @@ xunyuAddNum = 0
 {
 ID = 3,
 name = "3",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -75,7 +75,7 @@ xunyuAddNum = 0
 {
 ID = 4,
 name = "4",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -89,7 +89,7 @@ xunyuAddNum = 0
 {
 ID = 5,
 name = "5",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -103,7 +103,7 @@ xunyuAddNum = 0
 {
 ID = 6,
 name = "6",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -117,7 +117,7 @@ xunyuAddNum = 0
 {
 ID = 7,
 name = "7",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -131,7 +131,7 @@ xunyuAddNum = 0
 {
 ID = 8,
 name = "8",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -145,7 +145,7 @@ xunyuAddNum = 0
 {
 ID = 9,
 name = "9",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -159,7 +159,7 @@ xunyuAddNum = 0
 {
 ID = 10,
 name = "10",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -173,7 +173,7 @@ xunyuAddNum = 1
 {
 ID = 11,
 name = "11",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -187,7 +187,7 @@ xunyuAddNum = 1
 {
 ID = 12,
 name = "12",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 1500,
@@ -201,7 +201,7 @@ xunyuAddNum = 1
 {
 ID = 13,
 name = "13",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -215,7 +215,7 @@ xunyuAddNum = 1
 {
 ID = 14,
 name = "14",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -229,7 +229,7 @@ xunyuAddNum = 1
 {
 ID = 15,
 name = "15",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -243,7 +243,7 @@ xunyuAddNum = 1
 {
 ID = 16,
 name = "16",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -257,7 +257,7 @@ xunyuAddNum = 1
 {
 ID = 17,
 name = "17",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -271,7 +271,7 @@ xunyuAddNum = 1
 {
 ID = 18,
 name = "18",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -285,7 +285,7 @@ xunyuAddNum = 1
 {
 ID = 19,
 name = "19",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -299,7 +299,7 @@ xunyuAddNum = 1
 {
 ID = 20,
 name = "20",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -313,7 +313,7 @@ xunyuAddNum = 2
 {
 ID = 21,
 name = "21",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -327,7 +327,7 @@ xunyuAddNum = 2
 {
 ID = 22,
 name = "22",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -341,7 +341,7 @@ xunyuAddNum = 2
 {
 ID = 23,
 name = "23",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -355,7 +355,7 @@ xunyuAddNum = 2
 {
 ID = 24,
 name = "24",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 3000,
@@ -369,7 +369,7 @@ xunyuAddNum = 2
 {
 ID = 25,
 name = "25",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -383,7 +383,7 @@ xunyuAddNum = 2
 {
 ID = 26,
 name = "26",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -397,7 +397,7 @@ xunyuAddNum = 2
 {
 ID = 27,
 name = "27",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -411,7 +411,7 @@ xunyuAddNum = 2
 {
 ID = 28,
 name = "28",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -425,7 +425,7 @@ xunyuAddNum = 2
 {
 ID = 29,
 name = "29",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -439,7 +439,7 @@ xunyuAddNum = 2
 {
 ID = 30,
 name = "30",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -453,7 +453,7 @@ xunyuAddNum = 3
 {
 ID = 31,
 name = "31",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -467,7 +467,7 @@ xunyuAddNum = 3
 {
 ID = 32,
 name = "32",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -481,7 +481,7 @@ xunyuAddNum = 3
 {
 ID = 33,
 name = "33",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -495,7 +495,7 @@ xunyuAddNum = 3
 {
 ID = 34,
 name = "34",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -509,7 +509,7 @@ xunyuAddNum = 3
 {
 ID = 35,
 name = "35",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -523,7 +523,7 @@ xunyuAddNum = 3
 {
 ID = 36,
 name = "36",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 4500,
@@ -537,7 +537,7 @@ xunyuAddNum = 3
 {
 ID = 37,
 name = "37",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -551,7 +551,7 @@ xunyuAddNum = 3
 {
 ID = 38,
 name = "38",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -565,7 +565,7 @@ xunyuAddNum = 3
 {
 ID = 39,
 name = "39",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -579,7 +579,7 @@ xunyuAddNum = 3
 {
 ID = 40,
 name = "40",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -593,7 +593,7 @@ xunyuAddNum = 4
 {
 ID = 41,
 name = "41",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -607,7 +607,7 @@ xunyuAddNum = 4
 {
 ID = 42,
 name = "42",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -621,7 +621,7 @@ xunyuAddNum = 4
 {
 ID = 43,
 name = "43",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -635,7 +635,7 @@ xunyuAddNum = 4
 {
 ID = 44,
 name = "44",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -649,7 +649,7 @@ xunyuAddNum = 4
 {
 ID = 45,
 name = "45",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -663,7 +663,7 @@ xunyuAddNum = 4
 {
 ID = 46,
 name = "46",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -677,7 +677,7 @@ xunyuAddNum = 4
 {
 ID = 47,
 name = "47",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -691,7 +691,7 @@ xunyuAddNum = 4
 {
 ID = 48,
 name = "48",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 6000,
@@ -705,7 +705,7 @@ xunyuAddNum = 4
 {
 ID = 49,
 name = "49",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -719,7 +719,7 @@ xunyuAddNum = 4
 {
 ID = 50,
 name = "50",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -733,7 +733,7 @@ xunyuAddNum = 5
 {
 ID = 51,
 name = "51",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -747,7 +747,7 @@ xunyuAddNum = 5
 {
 ID = 52,
 name = "52",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -761,7 +761,7 @@ xunyuAddNum = 5
 {
 ID = 53,
 name = "53",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -775,7 +775,7 @@ xunyuAddNum = 5
 {
 ID = 54,
 name = "54",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -789,7 +789,7 @@ xunyuAddNum = 5
 {
 ID = 55,
 name = "55",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -803,7 +803,7 @@ xunyuAddNum = 5
 {
 ID = 56,
 name = "56",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -817,7 +817,7 @@ xunyuAddNum = 5
 {
 ID = 57,
 name = "57",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -831,7 +831,7 @@ xunyuAddNum = 5
 {
 ID = 58,
 name = "58",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -845,7 +845,7 @@ xunyuAddNum = 5
 {
 ID = 59,
 name = "59",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -859,7 +859,7 @@ xunyuAddNum = 5
 {
 ID = 60,
 name = "60",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 7500,
@@ -873,7 +873,7 @@ xunyuAddNum = 6
 {
 ID = 61,
 name = "61",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -887,7 +887,7 @@ xunyuAddNum = 6
 {
 ID = 62,
 name = "62",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -901,7 +901,7 @@ xunyuAddNum = 6
 {
 ID = 63,
 name = "63",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -915,7 +915,7 @@ xunyuAddNum = 6
 {
 ID = 64,
 name = "64",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -929,7 +929,7 @@ xunyuAddNum = 6
 {
 ID = 65,
 name = "65",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -943,7 +943,7 @@ xunyuAddNum = 6
 {
 ID = 66,
 name = "66",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -957,7 +957,7 @@ xunyuAddNum = 6
 {
 ID = 67,
 name = "67",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -971,7 +971,7 @@ xunyuAddNum = 6
 {
 ID = 68,
 name = "68",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -985,7 +985,7 @@ xunyuAddNum = 6
 {
 ID = 69,
 name = "69",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -999,7 +999,7 @@ xunyuAddNum = 6
 {
 ID = 70,
 name = "70",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -1013,7 +1013,7 @@ xunyuAddNum = 7
 {
 ID = 71,
 name = "71",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -1027,7 +1027,7 @@ xunyuAddNum = 7
 {
 ID = 72,
 name = "72",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 9000,
@@ -1041,7 +1041,7 @@ xunyuAddNum = 7
 {
 ID = 73,
 name = "73",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1055,7 +1055,7 @@ xunyuAddNum = 7
 {
 ID = 74,
 name = "74",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1069,7 +1069,7 @@ xunyuAddNum = 7
 {
 ID = 75,
 name = "75",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1083,7 +1083,7 @@ xunyuAddNum = 7
 {
 ID = 76,
 name = "76",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1097,7 +1097,7 @@ xunyuAddNum = 7
 {
 ID = 77,
 name = "77",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1111,7 +1111,7 @@ xunyuAddNum = 7
 {
 ID = 78,
 name = "78",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1125,7 +1125,7 @@ xunyuAddNum = 7
 {
 ID = 79,
 name = "79",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1139,7 +1139,7 @@ xunyuAddNum = 7
 {
 ID = 80,
 name = "80",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1153,7 +1153,7 @@ xunyuAddNum = 8
 {
 ID = 81,
 name = "81",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1167,7 +1167,7 @@ xunyuAddNum = 8
 {
 ID = 82,
 name = "82",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1181,7 +1181,7 @@ xunyuAddNum = 8
 {
 ID = 83,
 name = "83",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1195,7 +1195,7 @@ xunyuAddNum = 8
 {
 ID = 84,
 name = "84",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 11000,
@@ -1209,7 +1209,7 @@ xunyuAddNum = 8
 {
 ID = 85,
 name = "85",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1223,7 +1223,7 @@ xunyuAddNum = 8
 {
 ID = 86,
 name = "86",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1237,7 +1237,7 @@ xunyuAddNum = 8
 {
 ID = 87,
 name = "87",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1251,7 +1251,7 @@ xunyuAddNum = 8
 {
 ID = 88,
 name = "88",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1265,7 +1265,7 @@ xunyuAddNum = 8
 {
 ID = 89,
 name = "89",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1279,7 +1279,7 @@ xunyuAddNum = 8
 {
 ID = 90,
 name = "90",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1293,7 +1293,7 @@ xunyuAddNum = 9
 {
 ID = 91,
 name = "91",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1307,7 +1307,7 @@ xunyuAddNum = 9
 {
 ID = 92,
 name = "92",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1321,7 +1321,7 @@ xunyuAddNum = 9
 {
 ID = 93,
 name = "93",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1335,7 +1335,7 @@ xunyuAddNum = 9
 {
 ID = 94,
 name = "94",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1349,7 +1349,7 @@ xunyuAddNum = 9
 {
 ID = 95,
 name = "95",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1363,7 +1363,7 @@ xunyuAddNum = 9
 {
 ID = 96,
 name = "96",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 12500,
@@ -1377,7 +1377,7 @@ xunyuAddNum = 9
 {
 ID = 97,
 name = "97",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1391,7 +1391,7 @@ xunyuAddNum = 9
 {
 ID = 98,
 name = "98",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1405,7 +1405,7 @@ xunyuAddNum = 9
 {
 ID = 99,
 name = "99",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1419,7 +1419,7 @@ xunyuAddNum = 9
 {
 ID = 100,
 name = "100",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1433,7 +1433,7 @@ xunyuAddNum = 10
 {
 ID = 101,
 name = "101",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1447,7 +1447,7 @@ xunyuAddNum = 10
 {
 ID = 102,
 name = "102",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1461,7 +1461,7 @@ xunyuAddNum = 10
 {
 ID = 103,
 name = "103",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1475,7 +1475,7 @@ xunyuAddNum = 10
 {
 ID = 104,
 name = "104",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1489,7 +1489,7 @@ xunyuAddNum = 10
 {
 ID = 105,
 name = "105",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1503,7 +1503,7 @@ xunyuAddNum = 10
 {
 ID = 106,
 name = "106",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1517,7 +1517,7 @@ xunyuAddNum = 10
 {
 ID = 107,
 name = "107",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1531,7 +1531,7 @@ xunyuAddNum = 10
 {
 ID = 108,
 name = "108",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 14000,
@@ -1545,7 +1545,7 @@ xunyuAddNum = 10
 {
 ID = 109,
 name = "109",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1559,7 +1559,7 @@ xunyuAddNum = 10
 {
 ID = 110,
 name = "110",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1573,7 +1573,7 @@ xunyuAddNum = 11
 {
 ID = 111,
 name = "111",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1587,7 +1587,7 @@ xunyuAddNum = 11
 {
 ID = 112,
 name = "112",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1601,7 +1601,7 @@ xunyuAddNum = 11
 {
 ID = 113,
 name = "113",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1615,7 +1615,7 @@ xunyuAddNum = 11
 {
 ID = 114,
 name = "114",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1629,7 +1629,7 @@ xunyuAddNum = 11
 {
 ID = 115,
 name = "115",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1643,7 +1643,7 @@ xunyuAddNum = 11
 {
 ID = 116,
 name = "116",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1657,7 +1657,7 @@ xunyuAddNum = 11
 {
 ID = 117,
 name = "117",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1671,7 +1671,7 @@ xunyuAddNum = 11
 {
 ID = 118,
 name = "118",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1685,7 +1685,7 @@ xunyuAddNum = 11
 {
 ID = 119,
 name = "119",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1699,7 +1699,7 @@ xunyuAddNum = 11
 {
 ID = 120,
 name = "120",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 16000,
@@ -1713,7 +1713,7 @@ xunyuAddNum = 12
 {
 ID = 121,
 name = "121",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1727,7 +1727,7 @@ xunyuAddNum = 12
 {
 ID = 122,
 name = "122",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1741,7 +1741,7 @@ xunyuAddNum = 12
 {
 ID = 123,
 name = "123",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1755,7 +1755,7 @@ xunyuAddNum = 12
 {
 ID = 124,
 name = "124",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1769,7 +1769,7 @@ xunyuAddNum = 12
 {
 ID = 125,
 name = "125",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1783,7 +1783,7 @@ xunyuAddNum = 12
 {
 ID = 126,
 name = "126",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1797,7 +1797,7 @@ xunyuAddNum = 12
 {
 ID = 127,
 name = "127",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1811,7 +1811,7 @@ xunyuAddNum = 12
 {
 ID = 128,
 name = "128",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1825,7 +1825,7 @@ xunyuAddNum = 12
 {
 ID = 129,
 name = "129",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1839,7 +1839,7 @@ xunyuAddNum = 12
 {
 ID = 130,
 name = "130",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1853,7 +1853,7 @@ xunyuAddNum = 13
 {
 ID = 131,
 name = "131",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1867,7 +1867,7 @@ xunyuAddNum = 13
 {
 ID = 132,
 name = "132",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 17500,
@@ -1881,7 +1881,7 @@ xunyuAddNum = 13
 {
 ID = 133,
 name = "133",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1895,7 +1895,7 @@ xunyuAddNum = 13
 {
 ID = 134,
 name = "134",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1909,7 +1909,7 @@ xunyuAddNum = 13
 {
 ID = 135,
 name = "135",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1923,7 +1923,7 @@ xunyuAddNum = 13
 {
 ID = 136,
 name = "136",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1937,7 +1937,7 @@ xunyuAddNum = 13
 {
 ID = 137,
 name = "137",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1951,7 +1951,7 @@ xunyuAddNum = 13
 {
 ID = 138,
 name = "138",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1965,7 +1965,7 @@ xunyuAddNum = 13
 {
 ID = 139,
 name = "139",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1979,7 +1979,7 @@ xunyuAddNum = 13
 {
 ID = 140,
 name = "140",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -1993,7 +1993,7 @@ xunyuAddNum = 14
 {
 ID = 141,
 name = "141",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -2007,7 +2007,7 @@ xunyuAddNum = 14
 {
 ID = 142,
 name = "142",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -2021,7 +2021,7 @@ xunyuAddNum = 14
 {
 ID = 143,
 name = "143",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -2035,7 +2035,7 @@ xunyuAddNum = 14
 {
 ID = 144,
 name = "144",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 19000,
@@ -2049,7 +2049,7 @@ xunyuAddNum = 14
 {
 ID = 145,
 name = "145",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2063,7 +2063,7 @@ xunyuAddNum = 14
 {
 ID = 146,
 name = "146",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2077,7 +2077,7 @@ xunyuAddNum = 14
 {
 ID = 147,
 name = "147",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2091,7 +2091,7 @@ xunyuAddNum = 14
 {
 ID = 148,
 name = "148",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2105,7 +2105,7 @@ xunyuAddNum = 14
 {
 ID = 149,
 name = "149",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2119,7 +2119,7 @@ xunyuAddNum = 14
 {
 ID = 150,
 name = "150",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2133,7 +2133,7 @@ xunyuAddNum = 15
 {
 ID = 151,
 name = "151",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2147,7 +2147,7 @@ xunyuAddNum = 15
 {
 ID = 152,
 name = "152",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2161,7 +2161,7 @@ xunyuAddNum = 15
 {
 ID = 153,
 name = "153",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2175,7 +2175,7 @@ xunyuAddNum = 15
 {
 ID = 154,
 name = "154",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2189,7 +2189,7 @@ xunyuAddNum = 15
 {
 ID = 155,
 name = "155",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2203,7 +2203,7 @@ xunyuAddNum = 15
 {
 ID = 156,
 name = "156",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 21000,
@@ -2217,7 +2217,7 @@ xunyuAddNum = 15
 {
 ID = 157,
 name = "157",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2231,7 +2231,7 @@ xunyuAddNum = 15
 {
 ID = 158,
 name = "158",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2245,7 +2245,7 @@ xunyuAddNum = 15
 {
 ID = 159,
 name = "159",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2259,7 +2259,7 @@ xunyuAddNum = 15
 {
 ID = 160,
 name = "160",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2273,7 +2273,7 @@ xunyuAddNum = 16
 {
 ID = 161,
 name = "161",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2287,7 +2287,7 @@ xunyuAddNum = 16
 {
 ID = 162,
 name = "162",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2301,7 +2301,7 @@ xunyuAddNum = 16
 {
 ID = 163,
 name = "163",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2315,7 +2315,7 @@ xunyuAddNum = 16
 {
 ID = 164,
 name = "164",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2329,7 +2329,7 @@ xunyuAddNum = 16
 {
 ID = 165,
 name = "165",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2343,7 +2343,7 @@ xunyuAddNum = 16
 {
 ID = 166,
 name = "166",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2357,7 +2357,7 @@ xunyuAddNum = 16
 {
 ID = 167,
 name = "167",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2371,7 +2371,7 @@ xunyuAddNum = 16
 {
 ID = 168,
 name = "168",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 22500,
@@ -2385,7 +2385,7 @@ xunyuAddNum = 16
 {
 ID = 169,
 name = "169",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2399,7 +2399,7 @@ xunyuAddNum = 16
 {
 ID = 170,
 name = "170",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2413,7 +2413,7 @@ xunyuAddNum = 17
 {
 ID = 171,
 name = "171",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2427,7 +2427,7 @@ xunyuAddNum = 17
 {
 ID = 172,
 name = "172",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2441,7 +2441,7 @@ xunyuAddNum = 17
 {
 ID = 173,
 name = "173",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2455,7 +2455,7 @@ xunyuAddNum = 17
 {
 ID = 174,
 name = "174",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2469,7 +2469,7 @@ xunyuAddNum = 17
 {
 ID = 175,
 name = "175",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2483,7 +2483,7 @@ xunyuAddNum = 17
 {
 ID = 176,
 name = "176",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2497,7 +2497,7 @@ xunyuAddNum = 17
 {
 ID = 177,
 name = "177",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2511,7 +2511,7 @@ xunyuAddNum = 17
 {
 ID = 178,
 name = "178",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2525,7 +2525,7 @@ xunyuAddNum = 17
 {
 ID = 179,
 name = "179",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2539,7 +2539,7 @@ xunyuAddNum = 17
 {
 ID = 180,
 name = "180",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 24500,
@@ -2553,7 +2553,7 @@ xunyuAddNum = 18
 {
 ID = 181,
 name = "181",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2567,7 +2567,7 @@ xunyuAddNum = 18
 {
 ID = 182,
 name = "182",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2581,7 +2581,7 @@ xunyuAddNum = 18
 {
 ID = 183,
 name = "183",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2595,7 +2595,7 @@ xunyuAddNum = 18
 {
 ID = 184,
 name = "184",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2609,7 +2609,7 @@ xunyuAddNum = 18
 {
 ID = 185,
 name = "185",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2623,7 +2623,7 @@ xunyuAddNum = 18
 {
 ID = 186,
 name = "186",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2637,7 +2637,7 @@ xunyuAddNum = 18
 {
 ID = 187,
 name = "187",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2651,7 +2651,7 @@ xunyuAddNum = 18
 {
 ID = 188,
 name = "188",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2665,7 +2665,7 @@ xunyuAddNum = 18
 {
 ID = 189,
 name = "189",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2679,7 +2679,7 @@ xunyuAddNum = 18
 {
 ID = 190,
 name = "190",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2693,7 +2693,7 @@ xunyuAddNum = 19
 {
 ID = 191,
 name = "191",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2707,7 +2707,7 @@ xunyuAddNum = 19
 {
 ID = 192,
 name = "192",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 26000,
@@ -2721,7 +2721,7 @@ xunyuAddNum = 19
 {
 ID = 193,
 name = "193",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2735,7 +2735,7 @@ xunyuAddNum = 19
 {
 ID = 194,
 name = "194",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2749,7 +2749,7 @@ xunyuAddNum = 19
 {
 ID = 195,
 name = "195",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2763,7 +2763,7 @@ xunyuAddNum = 19
 {
 ID = 196,
 name = "196",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2777,7 +2777,7 @@ xunyuAddNum = 19
 {
 ID = 197,
 name = "197",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2791,7 +2791,7 @@ xunyuAddNum = 19
 {
 ID = 198,
 name = "198",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2805,7 +2805,7 @@ xunyuAddNum = 19
 {
 ID = 199,
 name = "199",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2819,7 +2819,7 @@ xunyuAddNum = 19
 {
 ID = 200,
 name = "200",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2833,7 +2833,7 @@ xunyuAddNum = 20
 {
 ID = 201,
 name = "201",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2847,7 +2847,7 @@ xunyuAddNum = 20
 {
 ID = 202,
 name = "202",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2861,7 +2861,7 @@ xunyuAddNum = 20
 {
 ID = 203,
 name = "203",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2875,7 +2875,7 @@ xunyuAddNum = 20
 {
 ID = 204,
 name = "204",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 28000,
@@ -2889,7 +2889,7 @@ xunyuAddNum = 20
 {
 ID = 205,
 name = "205",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2903,7 +2903,7 @@ xunyuAddNum = 20
 {
 ID = 206,
 name = "206",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2917,7 +2917,7 @@ xunyuAddNum = 20
 {
 ID = 207,
 name = "207",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2931,7 +2931,7 @@ xunyuAddNum = 20
 {
 ID = 208,
 name = "208",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2945,7 +2945,7 @@ xunyuAddNum = 20
 {
 ID = 209,
 name = "209",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2959,7 +2959,7 @@ xunyuAddNum = 20
 {
 ID = 210,
 name = "210",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2973,7 +2973,7 @@ xunyuAddNum = 21
 {
 ID = 211,
 name = "211",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -2987,7 +2987,7 @@ xunyuAddNum = 21
 {
 ID = 212,
 name = "212",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -3001,7 +3001,7 @@ xunyuAddNum = 21
 {
 ID = 213,
 name = "213",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -3015,7 +3015,7 @@ xunyuAddNum = 21
 {
 ID = 214,
 name = "214",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -3029,7 +3029,7 @@ xunyuAddNum = 21
 {
 ID = 215,
 name = "215",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -3043,7 +3043,7 @@ xunyuAddNum = 21
 {
 ID = 216,
 name = "216",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 29500,
@@ -3057,7 +3057,7 @@ xunyuAddNum = 21
 {
 ID = 217,
 name = "217",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3071,7 +3071,7 @@ xunyuAddNum = 21
 {
 ID = 218,
 name = "218",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3085,7 +3085,7 @@ xunyuAddNum = 21
 {
 ID = 219,
 name = "219",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3099,7 +3099,7 @@ xunyuAddNum = 21
 {
 ID = 220,
 name = "220",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3113,7 +3113,7 @@ xunyuAddNum = 22
 {
 ID = 221,
 name = "221",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3127,7 +3127,7 @@ xunyuAddNum = 22
 {
 ID = 222,
 name = "222",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3141,7 +3141,7 @@ xunyuAddNum = 22
 {
 ID = 223,
 name = "223",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3155,7 +3155,7 @@ xunyuAddNum = 22
 {
 ID = 224,
 name = "224",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3169,7 +3169,7 @@ xunyuAddNum = 22
 {
 ID = 225,
 name = "225",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3183,7 +3183,7 @@ xunyuAddNum = 22
 {
 ID = 226,
 name = "226",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3197,7 +3197,7 @@ xunyuAddNum = 22
 {
 ID = 227,
 name = "227",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3211,7 +3211,7 @@ xunyuAddNum = 22
 {
 ID = 228,
 name = "228",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 31500,
@@ -3225,7 +3225,7 @@ xunyuAddNum = 22
 {
 ID = 229,
 name = "229",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3239,7 +3239,7 @@ xunyuAddNum = 22
 {
 ID = 230,
 name = "230",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3253,7 +3253,7 @@ xunyuAddNum = 23
 {
 ID = 231,
 name = "231",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3267,7 +3267,7 @@ xunyuAddNum = 23
 {
 ID = 232,
 name = "232",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3281,7 +3281,7 @@ xunyuAddNum = 23
 {
 ID = 233,
 name = "233",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3295,7 +3295,7 @@ xunyuAddNum = 23
 {
 ID = 234,
 name = "234",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3309,7 +3309,7 @@ xunyuAddNum = 23
 {
 ID = 235,
 name = "235",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3323,7 +3323,7 @@ xunyuAddNum = 23
 {
 ID = 236,
 name = "236",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3337,7 +3337,7 @@ xunyuAddNum = 23
 {
 ID = 237,
 name = "237",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3351,7 +3351,7 @@ xunyuAddNum = 23
 {
 ID = 238,
 name = "238",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3365,7 +3365,7 @@ xunyuAddNum = 23
 {
 ID = 239,
 name = "239",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3379,7 +3379,7 @@ xunyuAddNum = 23
 {
 ID = 240,
 name = "240",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 33000,
@@ -3393,7 +3393,7 @@ xunyuAddNum = 24
 {
 ID = 241,
 name = "241",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3407,7 +3407,7 @@ xunyuAddNum = 24
 {
 ID = 242,
 name = "242",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3421,7 +3421,7 @@ xunyuAddNum = 24
 {
 ID = 243,
 name = "243",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3435,7 +3435,7 @@ xunyuAddNum = 24
 {
 ID = 244,
 name = "244",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3449,7 +3449,7 @@ xunyuAddNum = 24
 {
 ID = 245,
 name = "245",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3463,7 +3463,7 @@ xunyuAddNum = 24
 {
 ID = 246,
 name = "246",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3477,7 +3477,7 @@ xunyuAddNum = 24
 {
 ID = 247,
 name = "247",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3491,7 +3491,7 @@ xunyuAddNum = 24
 {
 ID = 248,
 name = "248",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3505,7 +3505,7 @@ xunyuAddNum = 24
 {
 ID = 249,
 name = "249",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3519,7 +3519,7 @@ xunyuAddNum = 24
 {
 ID = 250,
 name = "250",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3533,7 +3533,7 @@ xunyuAddNum = 25
 {
 ID = 251,
 name = "251",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3547,7 +3547,7 @@ xunyuAddNum = 25
 {
 ID = 252,
 name = "252",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 35000,
@@ -3561,7 +3561,7 @@ xunyuAddNum = 25
 {
 ID = 253,
 name = "253",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3575,7 +3575,7 @@ xunyuAddNum = 25
 {
 ID = 254,
 name = "254",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3589,7 +3589,7 @@ xunyuAddNum = 25
 {
 ID = 255,
 name = "255",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3603,7 +3603,7 @@ xunyuAddNum = 25
 {
 ID = 256,
 name = "256",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3617,7 +3617,7 @@ xunyuAddNum = 25
 {
 ID = 257,
 name = "257",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3631,7 +3631,7 @@ xunyuAddNum = 25
 {
 ID = 258,
 name = "258",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3645,7 +3645,7 @@ xunyuAddNum = 25
 {
 ID = 259,
 name = "259",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3659,7 +3659,7 @@ xunyuAddNum = 25
 {
 ID = 260,
 name = "260",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3673,7 +3673,7 @@ xunyuAddNum = 26
 {
 ID = 261,
 name = "261",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3687,7 +3687,7 @@ xunyuAddNum = 26
 {
 ID = 262,
 name = "262",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3701,7 +3701,7 @@ xunyuAddNum = 26
 {
 ID = 263,
 name = "263",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3715,7 +3715,7 @@ xunyuAddNum = 26
 {
 ID = 264,
 name = "264",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 37000,
@@ -3729,7 +3729,7 @@ xunyuAddNum = 26
 {
 ID = 265,
 name = "265",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3743,7 +3743,7 @@ xunyuAddNum = 26
 {
 ID = 266,
 name = "266",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3757,7 +3757,7 @@ xunyuAddNum = 26
 {
 ID = 267,
 name = "267",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3771,7 +3771,7 @@ xunyuAddNum = 26
 {
 ID = 268,
 name = "268",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3785,7 +3785,7 @@ xunyuAddNum = 26
 {
 ID = 269,
 name = "269",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3799,7 +3799,7 @@ xunyuAddNum = 26
 {
 ID = 270,
 name = "270",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3813,7 +3813,7 @@ xunyuAddNum = 27
 {
 ID = 271,
 name = "271",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3827,7 +3827,7 @@ xunyuAddNum = 27
 {
 ID = 272,
 name = "272",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3841,7 +3841,7 @@ xunyuAddNum = 27
 {
 ID = 273,
 name = "273",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3855,7 +3855,7 @@ xunyuAddNum = 27
 {
 ID = 274,
 name = "274",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3869,7 +3869,7 @@ xunyuAddNum = 27
 {
 ID = 275,
 name = "275",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3883,7 +3883,7 @@ xunyuAddNum = 27
 {
 ID = 276,
 name = "276",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 38500,
@@ -3897,7 +3897,7 @@ xunyuAddNum = 27
 {
 ID = 277,
 name = "277",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3911,7 +3911,7 @@ xunyuAddNum = 27
 {
 ID = 278,
 name = "278",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3925,7 +3925,7 @@ xunyuAddNum = 27
 {
 ID = 279,
 name = "279",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3939,7 +3939,7 @@ xunyuAddNum = 27
 {
 ID = 280,
 name = "280",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3953,7 +3953,7 @@ xunyuAddNum = 28
 {
 ID = 281,
 name = "281",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3967,7 +3967,7 @@ xunyuAddNum = 28
 {
 ID = 282,
 name = "282",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3981,7 +3981,7 @@ xunyuAddNum = 28
 {
 ID = 283,
 name = "283",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -3995,7 +3995,7 @@ xunyuAddNum = 28
 {
 ID = 284,
 name = "284",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -4009,7 +4009,7 @@ xunyuAddNum = 28
 {
 ID = 285,
 name = "285",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -4023,7 +4023,7 @@ xunyuAddNum = 28
 {
 ID = 286,
 name = "286",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -4037,7 +4037,7 @@ xunyuAddNum = 28
 {
 ID = 287,
 name = "287",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -4051,7 +4051,7 @@ xunyuAddNum = 28
 {
 ID = 288,
 name = "288",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 40500,
@@ -4065,7 +4065,7 @@ xunyuAddNum = 28
 {
 ID = 289,
 name = "289",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4079,7 +4079,7 @@ xunyuAddNum = 28
 {
 ID = 290,
 name = "290",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4093,7 +4093,7 @@ xunyuAddNum = 29
 {
 ID = 291,
 name = "291",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4107,7 +4107,7 @@ xunyuAddNum = 29
 {
 ID = 292,
 name = "292",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4121,7 +4121,7 @@ xunyuAddNum = 29
 {
 ID = 293,
 name = "293",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4135,7 +4135,7 @@ xunyuAddNum = 29
 {
 ID = 294,
 name = "294",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4149,7 +4149,7 @@ xunyuAddNum = 29
 {
 ID = 295,
 name = "295",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4163,7 +4163,7 @@ xunyuAddNum = 29
 {
 ID = 296,
 name = "296",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4177,7 +4177,7 @@ xunyuAddNum = 29
 {
 ID = 297,
 name = "297",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4191,7 +4191,7 @@ xunyuAddNum = 29
 {
 ID = 298,
 name = "298",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4205,7 +4205,7 @@ xunyuAddNum = 29
 {
 ID = 299,
 name = "299",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4219,7 +4219,7 @@ xunyuAddNum = 29
 {
 ID = 300,
 name = "300",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4233,7 +4233,7 @@ xunyuAddNum = 30
 {
 ID = 301,
 name = "301",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4247,7 +4247,7 @@ xunyuAddNum = 30
 {
 ID = 302,
 name = "302",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4261,7 +4261,7 @@ xunyuAddNum = 30
 {
 ID = 303,
 name = "303",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4275,7 +4275,7 @@ xunyuAddNum = 30
 {
 ID = 304,
 name = "304",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4289,7 +4289,7 @@ xunyuAddNum = 30
 {
 ID = 305,
 name = "305",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4303,7 +4303,7 @@ xunyuAddNum = 30
 {
 ID = 306,
 name = "306",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4317,7 +4317,7 @@ xunyuAddNum = 30
 {
 ID = 307,
 name = "307",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4331,7 +4331,7 @@ xunyuAddNum = 30
 {
 ID = 308,
 name = "308",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4345,7 +4345,7 @@ xunyuAddNum = 30
 {
 ID = 309,
 name = "309",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4359,7 +4359,7 @@ xunyuAddNum = 30
 {
 ID = 310,
 name = "310",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4373,7 +4373,7 @@ xunyuAddNum = 31
 {
 ID = 311,
 name = "311",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4387,7 +4387,7 @@ xunyuAddNum = 31
 {
 ID = 312,
 name = "312",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4401,7 +4401,7 @@ xunyuAddNum = 31
 {
 ID = 313,
 name = "313",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4415,7 +4415,7 @@ xunyuAddNum = 31
 {
 ID = 314,
 name = "314",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4429,7 +4429,7 @@ xunyuAddNum = 31
 {
 ID = 315,
 name = "315",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4443,7 +4443,7 @@ xunyuAddNum = 31
 {
 ID = 316,
 name = "316",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4457,7 +4457,7 @@ xunyuAddNum = 31
 {
 ID = 317,
 name = "317",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4471,7 +4471,7 @@ xunyuAddNum = 31
 {
 ID = 318,
 name = "318",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4485,7 +4485,7 @@ xunyuAddNum = 31
 {
 ID = 319,
 name = "319",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4499,7 +4499,7 @@ xunyuAddNum = 31
 {
 ID = 320,
 name = "320",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4513,7 +4513,7 @@ xunyuAddNum = 32
 {
 ID = 321,
 name = "321",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4527,7 +4527,7 @@ xunyuAddNum = 32
 {
 ID = 322,
 name = "322",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4541,7 +4541,7 @@ xunyuAddNum = 32
 {
 ID = 323,
 name = "323",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4555,7 +4555,7 @@ xunyuAddNum = 32
 {
 ID = 324,
 name = "324",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4569,7 +4569,7 @@ xunyuAddNum = 32
 {
 ID = 325,
 name = "325",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4583,7 +4583,7 @@ xunyuAddNum = 32
 {
 ID = 326,
 name = "326",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4597,7 +4597,7 @@ xunyuAddNum = 32
 {
 ID = 327,
 name = "327",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4611,7 +4611,7 @@ xunyuAddNum = 32
 {
 ID = 328,
 name = "328",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4625,7 +4625,7 @@ xunyuAddNum = 32
 {
 ID = 329,
 name = "329",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4639,7 +4639,7 @@ xunyuAddNum = 32
 {
 ID = 330,
 name = "330",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4653,7 +4653,7 @@ xunyuAddNum = 33
 {
 ID = 331,
 name = "331",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4667,7 +4667,7 @@ xunyuAddNum = 33
 {
 ID = 332,
 name = "332",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4681,7 +4681,7 @@ xunyuAddNum = 33
 {
 ID = 333,
 name = "333",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4695,7 +4695,7 @@ xunyuAddNum = 33
 {
 ID = 334,
 name = "334",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4709,7 +4709,7 @@ xunyuAddNum = 33
 {
 ID = 335,
 name = "335",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4723,7 +4723,7 @@ xunyuAddNum = 33
 {
 ID = 336,
 name = "336",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4737,7 +4737,7 @@ xunyuAddNum = 33
 {
 ID = 337,
 name = "337",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4751,7 +4751,7 @@ xunyuAddNum = 33
 {
 ID = 338,
 name = "338",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4765,7 +4765,7 @@ xunyuAddNum = 33
 {
 ID = 339,
 name = "339",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4779,7 +4779,7 @@ xunyuAddNum = 33
 {
 ID = 340,
 name = "340",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4793,7 +4793,7 @@ xunyuAddNum = 34
 {
 ID = 341,
 name = "341",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4807,7 +4807,7 @@ xunyuAddNum = 34
 {
 ID = 342,
 name = "342",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4821,7 +4821,7 @@ xunyuAddNum = 34
 {
 ID = 343,
 name = "343",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4835,7 +4835,7 @@ xunyuAddNum = 34
 {
 ID = 344,
 name = "344",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4849,7 +4849,7 @@ xunyuAddNum = 34
 {
 ID = 345,
 name = "345",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4863,7 +4863,7 @@ xunyuAddNum = 34
 {
 ID = 346,
 name = "346",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4877,7 +4877,7 @@ xunyuAddNum = 34
 {
 ID = 347,
 name = "347",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4891,7 +4891,7 @@ xunyuAddNum = 34
 {
 ID = 348,
 name = "348",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4905,7 +4905,7 @@ xunyuAddNum = 34
 {
 ID = 349,
 name = "349",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4919,7 +4919,7 @@ xunyuAddNum = 34
 {
 ID = 350,
 name = "350",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4933,7 +4933,7 @@ xunyuAddNum = 35
 {
 ID = 351,
 name = "351",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4947,7 +4947,7 @@ xunyuAddNum = 35
 {
 ID = 352,
 name = "352",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4961,7 +4961,7 @@ xunyuAddNum = 35
 {
 ID = 353,
 name = "353",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4975,7 +4975,7 @@ xunyuAddNum = 35
 {
 ID = 354,
 name = "354",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -4989,7 +4989,7 @@ xunyuAddNum = 35
 {
 ID = 355,
 name = "355",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5003,7 +5003,7 @@ xunyuAddNum = 35
 {
 ID = 356,
 name = "356",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5017,7 +5017,7 @@ xunyuAddNum = 35
 {
 ID = 357,
 name = "357",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5031,7 +5031,7 @@ xunyuAddNum = 35
 {
 ID = 358,
 name = "358",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5045,7 +5045,7 @@ xunyuAddNum = 35
 {
 ID = 359,
 name = "359",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5059,7 +5059,7 @@ xunyuAddNum = 35
 {
 ID = 360,
 name = "360",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5073,7 +5073,7 @@ xunyuAddNum = 36
 {
 ID = 361,
 name = "361",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5087,7 +5087,7 @@ xunyuAddNum = 36
 {
 ID = 362,
 name = "362",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5101,7 +5101,7 @@ xunyuAddNum = 36
 {
 ID = 363,
 name = "363",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5115,7 +5115,7 @@ xunyuAddNum = 36
 {
 ID = 364,
 name = "364",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5129,7 +5129,7 @@ xunyuAddNum = 36
 {
 ID = 365,
 name = "365",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5143,7 +5143,7 @@ xunyuAddNum = 36
 {
 ID = 366,
 name = "366",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5157,7 +5157,7 @@ xunyuAddNum = 36
 {
 ID = 367,
 name = "367",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5171,7 +5171,7 @@ xunyuAddNum = 36
 {
 ID = 368,
 name = "368",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5185,7 +5185,7 @@ xunyuAddNum = 36
 {
 ID = 369,
 name = "369",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5199,7 +5199,7 @@ xunyuAddNum = 36
 {
 ID = 370,
 name = "370",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5213,7 +5213,7 @@ xunyuAddNum = 37
 {
 ID = 371,
 name = "371",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5227,7 +5227,7 @@ xunyuAddNum = 37
 {
 ID = 372,
 name = "372",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5241,7 +5241,7 @@ xunyuAddNum = 37
 {
 ID = 373,
 name = "373",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5255,7 +5255,7 @@ xunyuAddNum = 37
 {
 ID = 374,
 name = "374",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5269,7 +5269,7 @@ xunyuAddNum = 37
 {
 ID = 375,
 name = "375",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5283,7 +5283,7 @@ xunyuAddNum = 37
 {
 ID = 376,
 name = "376",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5297,7 +5297,7 @@ xunyuAddNum = 37
 {
 ID = 377,
 name = "377",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5311,7 +5311,7 @@ xunyuAddNum = 37
 {
 ID = 378,
 name = "378",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5325,7 +5325,7 @@ xunyuAddNum = 37
 {
 ID = 379,
 name = "379",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5339,7 +5339,7 @@ xunyuAddNum = 37
 {
 ID = 380,
 name = "380",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5353,7 +5353,7 @@ xunyuAddNum = 38
 {
 ID = 381,
 name = "381",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5367,7 +5367,7 @@ xunyuAddNum = 38
 {
 ID = 382,
 name = "382",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5381,7 +5381,7 @@ xunyuAddNum = 38
 {
 ID = 383,
 name = "383",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5395,7 +5395,7 @@ xunyuAddNum = 38
 {
 ID = 384,
 name = "384",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5409,7 +5409,7 @@ xunyuAddNum = 38
 {
 ID = 385,
 name = "385",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5423,7 +5423,7 @@ xunyuAddNum = 38
 {
 ID = 386,
 name = "386",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5437,7 +5437,7 @@ xunyuAddNum = 38
 {
 ID = 387,
 name = "387",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5451,7 +5451,7 @@ xunyuAddNum = 38
 {
 ID = 388,
 name = "388",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5465,7 +5465,7 @@ xunyuAddNum = 38
 {
 ID = 389,
 name = "389",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5479,7 +5479,7 @@ xunyuAddNum = 38
 {
 ID = 390,
 name = "390",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5493,7 +5493,7 @@ xunyuAddNum = 39
 {
 ID = 391,
 name = "391",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5507,7 +5507,7 @@ xunyuAddNum = 39
 {
 ID = 392,
 name = "392",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5521,7 +5521,7 @@ xunyuAddNum = 39
 {
 ID = 393,
 name = "393",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5535,7 +5535,7 @@ xunyuAddNum = 39
 {
 ID = 394,
 name = "394",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5549,7 +5549,7 @@ xunyuAddNum = 39
 {
 ID = 395,
 name = "395",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5563,7 +5563,7 @@ xunyuAddNum = 39
 {
 ID = 396,
 name = "396",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5577,7 +5577,7 @@ xunyuAddNum = 39
 {
 ID = 397,
 name = "397",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5591,7 +5591,7 @@ xunyuAddNum = 39
 {
 ID = 398,
 name = "398",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5605,7 +5605,7 @@ xunyuAddNum = 39
 {
 ID = 399,
 name = "399",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5619,7 +5619,7 @@ xunyuAddNum = 39
 {
 ID = 400,
 name = "400",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5633,7 +5633,7 @@ xunyuAddNum = 40
 {
 ID = 401,
 name = "401",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5647,7 +5647,7 @@ xunyuAddNum = 40
 {
 ID = 402,
 name = "402",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5661,7 +5661,7 @@ xunyuAddNum = 40
 {
 ID = 403,
 name = "403",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5675,7 +5675,7 @@ xunyuAddNum = 40
 {
 ID = 404,
 name = "404",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5689,7 +5689,7 @@ xunyuAddNum = 40
 {
 ID = 405,
 name = "405",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5703,7 +5703,7 @@ xunyuAddNum = 40
 {
 ID = 406,
 name = "406",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5717,7 +5717,7 @@ xunyuAddNum = 40
 {
 ID = 407,
 name = "407",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5731,7 +5731,7 @@ xunyuAddNum = 40
 {
 ID = 408,
 name = "408",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5745,7 +5745,7 @@ xunyuAddNum = 40
 {
 ID = 409,
 name = "409",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5759,7 +5759,7 @@ xunyuAddNum = 40
 {
 ID = 410,
 name = "410",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5773,7 +5773,7 @@ xunyuAddNum = 41
 {
 ID = 411,
 name = "411",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5787,7 +5787,7 @@ xunyuAddNum = 41
 {
 ID = 412,
 name = "412",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5801,7 +5801,7 @@ xunyuAddNum = 41
 {
 ID = 413,
 name = "413",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5815,7 +5815,7 @@ xunyuAddNum = 41
 {
 ID = 414,
 name = "414",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5829,7 +5829,7 @@ xunyuAddNum = 41
 {
 ID = 415,
 name = "415",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5843,7 +5843,7 @@ xunyuAddNum = 41
 {
 ID = 416,
 name = "416",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5857,7 +5857,7 @@ xunyuAddNum = 41
 {
 ID = 417,
 name = "417",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5871,7 +5871,7 @@ xunyuAddNum = 41
 {
 ID = 418,
 name = "418",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5885,7 +5885,7 @@ xunyuAddNum = 41
 {
 ID = 419,
 name = "419",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5899,7 +5899,7 @@ xunyuAddNum = 41
 {
 ID = 420,
 name = "420",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5913,7 +5913,7 @@ xunyuAddNum = 42
 {
 ID = 421,
 name = "421",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5927,7 +5927,7 @@ xunyuAddNum = 42
 {
 ID = 422,
 name = "422",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5941,7 +5941,7 @@ xunyuAddNum = 42
 {
 ID = 423,
 name = "423",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5955,7 +5955,7 @@ xunyuAddNum = 42
 {
 ID = 424,
 name = "424",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5969,7 +5969,7 @@ xunyuAddNum = 42
 {
 ID = 425,
 name = "425",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5983,7 +5983,7 @@ xunyuAddNum = 42
 {
 ID = 426,
 name = "426",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -5997,7 +5997,7 @@ xunyuAddNum = 42
 {
 ID = 427,
 name = "427",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6011,7 +6011,7 @@ xunyuAddNum = 42
 {
 ID = 428,
 name = "428",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6025,7 +6025,7 @@ xunyuAddNum = 42
 {
 ID = 429,
 name = "429",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6039,7 +6039,7 @@ xunyuAddNum = 42
 {
 ID = 430,
 name = "430",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6053,7 +6053,7 @@ xunyuAddNum = 43
 {
 ID = 431,
 name = "431",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6067,7 +6067,7 @@ xunyuAddNum = 43
 {
 ID = 432,
 name = "432",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6081,7 +6081,7 @@ xunyuAddNum = 43
 {
 ID = 433,
 name = "433",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6095,7 +6095,7 @@ xunyuAddNum = 43
 {
 ID = 434,
 name = "434",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6109,7 +6109,7 @@ xunyuAddNum = 43
 {
 ID = 435,
 name = "435",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6123,7 +6123,7 @@ xunyuAddNum = 43
 {
 ID = 436,
 name = "436",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6137,7 +6137,7 @@ xunyuAddNum = 43
 {
 ID = 437,
 name = "437",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6151,7 +6151,7 @@ xunyuAddNum = 43
 {
 ID = 438,
 name = "438",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6165,7 +6165,7 @@ xunyuAddNum = 43
 {
 ID = 439,
 name = "439",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6179,7 +6179,7 @@ xunyuAddNum = 43
 {
 ID = 440,
 name = "440",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6193,7 +6193,7 @@ xunyuAddNum = 44
 {
 ID = 441,
 name = "441",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6207,7 +6207,7 @@ xunyuAddNum = 44
 {
 ID = 442,
 name = "442",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6221,7 +6221,7 @@ xunyuAddNum = 44
 {
 ID = 443,
 name = "443",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6235,7 +6235,7 @@ xunyuAddNum = 44
 {
 ID = 444,
 name = "444",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6249,7 +6249,7 @@ xunyuAddNum = 44
 {
 ID = 445,
 name = "445",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6263,7 +6263,7 @@ xunyuAddNum = 44
 {
 ID = 446,
 name = "446",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6277,7 +6277,7 @@ xunyuAddNum = 44
 {
 ID = 447,
 name = "447",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6291,7 +6291,7 @@ xunyuAddNum = 44
 {
 ID = 448,
 name = "448",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6305,7 +6305,7 @@ xunyuAddNum = 44
 {
 ID = 449,
 name = "449",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6319,7 +6319,7 @@ xunyuAddNum = 44
 {
 ID = 450,
 name = "450",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6333,7 +6333,7 @@ xunyuAddNum = 45
 {
 ID = 451,
 name = "451",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6347,7 +6347,7 @@ xunyuAddNum = 45
 {
 ID = 452,
 name = "452",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6361,7 +6361,7 @@ xunyuAddNum = 45
 {
 ID = 453,
 name = "453",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6375,7 +6375,7 @@ xunyuAddNum = 45
 {
 ID = 454,
 name = "454",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6389,7 +6389,7 @@ xunyuAddNum = 45
 {
 ID = 455,
 name = "455",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6403,7 +6403,7 @@ xunyuAddNum = 45
 {
 ID = 456,
 name = "456",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6417,7 +6417,7 @@ xunyuAddNum = 45
 {
 ID = 457,
 name = "457",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6431,7 +6431,7 @@ xunyuAddNum = 45
 {
 ID = 458,
 name = "458",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6445,7 +6445,7 @@ xunyuAddNum = 45
 {
 ID = 459,
 name = "459",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6459,7 +6459,7 @@ xunyuAddNum = 45
 {
 ID = 460,
 name = "460",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6473,7 +6473,7 @@ xunyuAddNum = 46
 {
 ID = 461,
 name = "461",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6487,7 +6487,7 @@ xunyuAddNum = 46
 {
 ID = 462,
 name = "462",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6501,7 +6501,7 @@ xunyuAddNum = 46
 {
 ID = 463,
 name = "463",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6515,7 +6515,7 @@ xunyuAddNum = 46
 {
 ID = 464,
 name = "464",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6529,7 +6529,7 @@ xunyuAddNum = 46
 {
 ID = 465,
 name = "465",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6543,7 +6543,7 @@ xunyuAddNum = 46
 {
 ID = 466,
 name = "466",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6557,7 +6557,7 @@ xunyuAddNum = 46
 {
 ID = 467,
 name = "467",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6571,7 +6571,7 @@ xunyuAddNum = 46
 {
 ID = 468,
 name = "468",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6585,7 +6585,7 @@ xunyuAddNum = 46
 {
 ID = 469,
 name = "469",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6599,7 +6599,7 @@ xunyuAddNum = 46
 {
 ID = 470,
 name = "470",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6613,7 +6613,7 @@ xunyuAddNum = 47
 {
 ID = 471,
 name = "471",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6627,7 +6627,7 @@ xunyuAddNum = 47
 {
 ID = 472,
 name = "472",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6641,7 +6641,7 @@ xunyuAddNum = 47
 {
 ID = 473,
 name = "473",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6655,7 +6655,7 @@ xunyuAddNum = 47
 {
 ID = 474,
 name = "474",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6669,7 +6669,7 @@ xunyuAddNum = 47
 {
 ID = 475,
 name = "475",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6683,7 +6683,7 @@ xunyuAddNum = 47
 {
 ID = 476,
 name = "476",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6697,7 +6697,7 @@ xunyuAddNum = 47
 {
 ID = 477,
 name = "477",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6711,7 +6711,7 @@ xunyuAddNum = 47
 {
 ID = 478,
 name = "478",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6725,7 +6725,7 @@ xunyuAddNum = 47
 {
 ID = 479,
 name = "479",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6739,7 +6739,7 @@ xunyuAddNum = 47
 {
 ID = 480,
 name = "480",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6753,7 +6753,7 @@ xunyuAddNum = 48
 {
 ID = 481,
 name = "481",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6767,7 +6767,7 @@ xunyuAddNum = 48
 {
 ID = 482,
 name = "482",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6781,7 +6781,7 @@ xunyuAddNum = 48
 {
 ID = 483,
 name = "483",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6795,7 +6795,7 @@ xunyuAddNum = 48
 {
 ID = 484,
 name = "484",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6809,7 +6809,7 @@ xunyuAddNum = 48
 {
 ID = 485,
 name = "485",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6823,7 +6823,7 @@ xunyuAddNum = 48
 {
 ID = 486,
 name = "486",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6837,7 +6837,7 @@ xunyuAddNum = 48
 {
 ID = 487,
 name = "487",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6851,7 +6851,7 @@ xunyuAddNum = 48
 {
 ID = 488,
 name = "488",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6865,7 +6865,7 @@ xunyuAddNum = 48
 {
 ID = 489,
 name = "489",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6879,7 +6879,7 @@ xunyuAddNum = 48
 {
 ID = 490,
 name = "490",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6893,7 +6893,7 @@ xunyuAddNum = 49
 {
 ID = 491,
 name = "491",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6907,7 +6907,7 @@ xunyuAddNum = 49
 {
 ID = 492,
 name = "492",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6921,7 +6921,7 @@ xunyuAddNum = 49
 {
 ID = 493,
 name = "493",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6935,7 +6935,7 @@ xunyuAddNum = 49
 {
 ID = 494,
 name = "494",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6949,7 +6949,7 @@ xunyuAddNum = 49
 {
 ID = 495,
 name = "495",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6963,7 +6963,7 @@ xunyuAddNum = 49
 {
 ID = 496,
 name = "496",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6977,7 +6977,7 @@ xunyuAddNum = 49
 {
 ID = 497,
 name = "497",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -6991,7 +6991,7 @@ xunyuAddNum = 49
 {
 ID = 498,
 name = "498",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7005,7 +7005,7 @@ xunyuAddNum = 49
 {
 ID = 499,
 name = "499",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7019,7 +7019,7 @@ xunyuAddNum = 49
 {
 ID = 500,
 name = "500",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7033,7 +7033,7 @@ xunyuAddNum = 50
 {
 ID = 501,
 name = "501",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7047,7 +7047,7 @@ xunyuAddNum = 50
 {
 ID = 502,
 name = "502",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7061,7 +7061,7 @@ xunyuAddNum = 50
 {
 ID = 503,
 name = "503",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7075,7 +7075,7 @@ xunyuAddNum = 50
 {
 ID = 504,
 name = "504",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7089,7 +7089,7 @@ xunyuAddNum = 50
 {
 ID = 505,
 name = "505",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7103,7 +7103,7 @@ xunyuAddNum = 50
 {
 ID = 506,
 name = "506",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7117,7 +7117,7 @@ xunyuAddNum = 50
 {
 ID = 507,
 name = "507",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7131,7 +7131,7 @@ xunyuAddNum = 50
 {
 ID = 508,
 name = "508",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7145,7 +7145,7 @@ xunyuAddNum = 50
 {
 ID = 509,
 name = "509",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7159,7 +7159,7 @@ xunyuAddNum = 50
 {
 ID = 510,
 name = "510",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7173,7 +7173,7 @@ xunyuAddNum = 51
 {
 ID = 511,
 name = "511",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7187,7 +7187,7 @@ xunyuAddNum = 51
 {
 ID = 512,
 name = "512",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7201,7 +7201,7 @@ xunyuAddNum = 51
 {
 ID = 513,
 name = "513",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7215,7 +7215,7 @@ xunyuAddNum = 51
 {
 ID = 514,
 name = "514",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7229,7 +7229,7 @@ xunyuAddNum = 51
 {
 ID = 515,
 name = "515",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7243,7 +7243,7 @@ xunyuAddNum = 51
 {
 ID = 516,
 name = "516",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7257,7 +7257,7 @@ xunyuAddNum = 51
 {
 ID = 517,
 name = "517",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7271,7 +7271,7 @@ xunyuAddNum = 51
 {
 ID = 518,
 name = "518",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7285,7 +7285,7 @@ xunyuAddNum = 51
 {
 ID = 519,
 name = "519",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7299,7 +7299,7 @@ xunyuAddNum = 51
 {
 ID = 520,
 name = "520",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7313,7 +7313,7 @@ xunyuAddNum = 52
 {
 ID = 521,
 name = "521",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7327,7 +7327,7 @@ xunyuAddNum = 52
 {
 ID = 522,
 name = "522",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7341,7 +7341,7 @@ xunyuAddNum = 52
 {
 ID = 523,
 name = "523",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7355,7 +7355,7 @@ xunyuAddNum = 52
 {
 ID = 524,
 name = "524",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7369,7 +7369,7 @@ xunyuAddNum = 52
 {
 ID = 525,
 name = "525",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7383,7 +7383,7 @@ xunyuAddNum = 52
 {
 ID = 526,
 name = "526",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7397,7 +7397,7 @@ xunyuAddNum = 52
 {
 ID = 527,
 name = "527",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7411,7 +7411,7 @@ xunyuAddNum = 52
 {
 ID = 528,
 name = "528",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7425,7 +7425,7 @@ xunyuAddNum = 52
 {
 ID = 529,
 name = "529",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7439,7 +7439,7 @@ xunyuAddNum = 52
 {
 ID = 530,
 name = "530",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7453,7 +7453,7 @@ xunyuAddNum = 53
 {
 ID = 531,
 name = "531",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7467,7 +7467,7 @@ xunyuAddNum = 53
 {
 ID = 532,
 name = "532",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7481,7 +7481,7 @@ xunyuAddNum = 53
 {
 ID = 533,
 name = "533",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7495,7 +7495,7 @@ xunyuAddNum = 53
 {
 ID = 534,
 name = "534",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7509,7 +7509,7 @@ xunyuAddNum = 53
 {
 ID = 535,
 name = "535",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7523,7 +7523,7 @@ xunyuAddNum = 53
 {
 ID = 536,
 name = "536",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7537,7 +7537,7 @@ xunyuAddNum = 53
 {
 ID = 537,
 name = "537",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7551,7 +7551,7 @@ xunyuAddNum = 53
 {
 ID = 538,
 name = "538",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7565,7 +7565,7 @@ xunyuAddNum = 53
 {
 ID = 539,
 name = "539",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7579,7 +7579,7 @@ xunyuAddNum = 53
 {
 ID = 540,
 name = "540",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7593,7 +7593,7 @@ xunyuAddNum = 54
 {
 ID = 541,
 name = "541",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7607,7 +7607,7 @@ xunyuAddNum = 54
 {
 ID = 542,
 name = "542",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7621,7 +7621,7 @@ xunyuAddNum = 54
 {
 ID = 543,
 name = "543",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7635,7 +7635,7 @@ xunyuAddNum = 54
 {
 ID = 544,
 name = "544",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7649,7 +7649,7 @@ xunyuAddNum = 54
 {
 ID = 545,
 name = "545",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7663,7 +7663,7 @@ xunyuAddNum = 54
 {
 ID = 546,
 name = "546",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7677,7 +7677,7 @@ xunyuAddNum = 54
 {
 ID = 547,
 name = "547",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7691,7 +7691,7 @@ xunyuAddNum = 54
 {
 ID = 548,
 name = "548",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7705,7 +7705,7 @@ xunyuAddNum = 54
 {
 ID = 549,
 name = "549",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7719,7 +7719,7 @@ xunyuAddNum = 54
 {
 ID = 550,
 name = "550",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7733,7 +7733,7 @@ xunyuAddNum = 55
 {
 ID = 551,
 name = "551",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7747,7 +7747,7 @@ xunyuAddNum = 55
 {
 ID = 552,
 name = "552",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7761,7 +7761,7 @@ xunyuAddNum = 55
 {
 ID = 553,
 name = "553",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7775,7 +7775,7 @@ xunyuAddNum = 55
 {
 ID = 554,
 name = "554",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7789,7 +7789,7 @@ xunyuAddNum = 55
 {
 ID = 555,
 name = "555",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7803,7 +7803,7 @@ xunyuAddNum = 55
 {
 ID = 556,
 name = "556",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7817,7 +7817,7 @@ xunyuAddNum = 55
 {
 ID = 557,
 name = "557",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7831,7 +7831,7 @@ xunyuAddNum = 55
 {
 ID = 558,
 name = "558",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7845,7 +7845,7 @@ xunyuAddNum = 55
 {
 ID = 559,
 name = "559",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7859,7 +7859,7 @@ xunyuAddNum = 55
 {
 ID = 560,
 name = "560",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7873,7 +7873,7 @@ xunyuAddNum = 56
 {
 ID = 561,
 name = "561",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7887,7 +7887,7 @@ xunyuAddNum = 56
 {
 ID = 562,
 name = "562",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7901,7 +7901,7 @@ xunyuAddNum = 56
 {
 ID = 563,
 name = "563",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7915,7 +7915,7 @@ xunyuAddNum = 56
 {
 ID = 564,
 name = "564",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7929,7 +7929,7 @@ xunyuAddNum = 56
 {
 ID = 565,
 name = "565",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7943,7 +7943,7 @@ xunyuAddNum = 56
 {
 ID = 566,
 name = "566",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7957,7 +7957,7 @@ xunyuAddNum = 56
 {
 ID = 567,
 name = "567",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7971,7 +7971,7 @@ xunyuAddNum = 56
 {
 ID = 568,
 name = "568",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7985,7 +7985,7 @@ xunyuAddNum = 56
 {
 ID = 569,
 name = "569",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -7999,7 +7999,7 @@ xunyuAddNum = 56
 {
 ID = 570,
 name = "570",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8013,7 +8013,7 @@ xunyuAddNum = 57
 {
 ID = 571,
 name = "571",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8027,7 +8027,7 @@ xunyuAddNum = 57
 {
 ID = 572,
 name = "572",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8041,7 +8041,7 @@ xunyuAddNum = 57
 {
 ID = 573,
 name = "573",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8055,7 +8055,7 @@ xunyuAddNum = 57
 {
 ID = 574,
 name = "574",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8069,7 +8069,7 @@ xunyuAddNum = 57
 {
 ID = 575,
 name = "575",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8083,7 +8083,7 @@ xunyuAddNum = 57
 {
 ID = 576,
 name = "576",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8097,7 +8097,7 @@ xunyuAddNum = 57
 {
 ID = 577,
 name = "577",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8111,7 +8111,7 @@ xunyuAddNum = 57
 {
 ID = 578,
 name = "578",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8125,7 +8125,7 @@ xunyuAddNum = 57
 {
 ID = 579,
 name = "579",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8139,7 +8139,7 @@ xunyuAddNum = 57
 {
 ID = 580,
 name = "580",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 42500,
@@ -8153,7 +8153,7 @@ xunyuAddNum = 58
 {
 ID = 581,
 name = "581",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8167,7 +8167,7 @@ xunyuAddNum = 58
 {
 ID = 582,
 name = "582",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8181,7 +8181,7 @@ xunyuAddNum = 58
 {
 ID = 583,
 name = "583",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8195,7 +8195,7 @@ xunyuAddNum = 58
 {
 ID = 584,
 name = "584",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8209,7 +8209,7 @@ xunyuAddNum = 58
 {
 ID = 585,
 name = "585",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8223,7 +8223,7 @@ xunyuAddNum = 58
 {
 ID = 586,
 name = "586",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8237,7 +8237,7 @@ xunyuAddNum = 58
 {
 ID = 587,
 name = "587",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8251,7 +8251,7 @@ xunyuAddNum = 58
 {
 ID = 588,
 name = "588",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8265,7 +8265,7 @@ xunyuAddNum = 58
 {
 ID = 589,
 name = "589",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8279,7 +8279,7 @@ xunyuAddNum = 58
 {
 ID = 590,
 name = "590",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8293,7 +8293,7 @@ xunyuAddNum = 59
 {
 ID = 591,
 name = "591",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8307,7 +8307,7 @@ xunyuAddNum = 59
 {
 ID = 592,
 name = "592",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 51000,
@@ -8321,7 +8321,7 @@ xunyuAddNum = 59
 {
 ID = 593,
 name = "593",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8335,7 +8335,7 @@ xunyuAddNum = 59
 {
 ID = 594,
 name = "594",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8349,7 +8349,7 @@ xunyuAddNum = 59
 {
 ID = 595,
 name = "595",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8363,7 +8363,7 @@ xunyuAddNum = 59
 {
 ID = 596,
 name = "596",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8377,7 +8377,7 @@ xunyuAddNum = 59
 {
 ID = 597,
 name = "597",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8391,7 +8391,7 @@ xunyuAddNum = 59
 {
 ID = 598,
 name = "598",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8405,7 +8405,7 @@ xunyuAddNum = 59
 {
 ID = 599,
 name = "599",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8419,7 +8419,7 @@ xunyuAddNum = 59
 {
 ID = 600,
 name = "600",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8433,7 +8433,7 @@ xunyuAddNum = 60
 {
 ID = 601,
 name = "601",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8447,7 +8447,7 @@ xunyuAddNum = 60
 {
 ID = 602,
 name = "602",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8461,7 +8461,7 @@ xunyuAddNum = 60
 {
 ID = 603,
 name = "603",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8475,7 +8475,7 @@ xunyuAddNum = 60
 {
 ID = 604,
 name = "604",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 58500,
@@ -8489,7 +8489,7 @@ xunyuAddNum = 60
 {
 ID = 605,
 name = "605",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8503,7 +8503,7 @@ xunyuAddNum = 60
 {
 ID = 606,
 name = "606",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8517,7 +8517,7 @@ xunyuAddNum = 60
 {
 ID = 607,
 name = "607",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8531,7 +8531,7 @@ xunyuAddNum = 60
 {
 ID = 608,
 name = "608",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8545,7 +8545,7 @@ xunyuAddNum = 60
 {
 ID = 609,
 name = "609",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8559,7 +8559,7 @@ xunyuAddNum = 60
 {
 ID = 610,
 name = "610",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8573,7 +8573,7 @@ xunyuAddNum = 61
 {
 ID = 611,
 name = "611",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8587,7 +8587,7 @@ xunyuAddNum = 61
 {
 ID = 612,
 name = "612",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8601,7 +8601,7 @@ xunyuAddNum = 61
 {
 ID = 613,
 name = "613",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8615,7 +8615,7 @@ xunyuAddNum = 61
 {
 ID = 614,
 name = "614",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8629,7 +8629,7 @@ xunyuAddNum = 61
 {
 ID = 615,
 name = "615",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8643,7 +8643,7 @@ xunyuAddNum = 61
 {
 ID = 616,
 name = "616",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 64500,
@@ -8657,7 +8657,7 @@ xunyuAddNum = 61
 {
 ID = 617,
 name = "617",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8671,7 +8671,7 @@ xunyuAddNum = 61
 {
 ID = 618,
 name = "618",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8685,7 +8685,7 @@ xunyuAddNum = 61
 {
 ID = 619,
 name = "619",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8699,7 +8699,7 @@ xunyuAddNum = 61
 {
 ID = 620,
 name = "620",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8713,7 +8713,7 @@ xunyuAddNum = 62
 {
 ID = 621,
 name = "621",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8727,7 +8727,7 @@ xunyuAddNum = 62
 {
 ID = 622,
 name = "622",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8741,7 +8741,7 @@ xunyuAddNum = 62
 {
 ID = 623,
 name = "623",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8755,7 +8755,7 @@ xunyuAddNum = 62
 {
 ID = 624,
 name = "624",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8769,7 +8769,7 @@ xunyuAddNum = 62
 {
 ID = 625,
 name = "625",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8783,7 +8783,7 @@ xunyuAddNum = 62
 {
 ID = 626,
 name = "626",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8797,7 +8797,7 @@ xunyuAddNum = 62
 {
 ID = 627,
 name = "627",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8811,7 +8811,7 @@ xunyuAddNum = 62
 {
 ID = 628,
 name = "628",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 67500,
@@ -8825,7 +8825,7 @@ xunyuAddNum = 62
 {
 ID = 629,
 name = "629",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8839,7 +8839,7 @@ xunyuAddNum = 62
 {
 ID = 630,
 name = "630",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8853,7 +8853,7 @@ xunyuAddNum = 63
 {
 ID = 631,
 name = "631",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8867,7 +8867,7 @@ xunyuAddNum = 63
 {
 ID = 632,
 name = "632",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8881,7 +8881,7 @@ xunyuAddNum = 63
 {
 ID = 633,
 name = "633",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8895,7 +8895,7 @@ xunyuAddNum = 63
 {
 ID = 634,
 name = "634",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8909,7 +8909,7 @@ xunyuAddNum = 63
 {
 ID = 635,
 name = "635",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8923,7 +8923,7 @@ xunyuAddNum = 63
 {
 ID = 636,
 name = "636",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8937,7 +8937,7 @@ xunyuAddNum = 63
 {
 ID = 637,
 name = "637",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8951,7 +8951,7 @@ xunyuAddNum = 63
 {
 ID = 638,
 name = "638",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8965,7 +8965,7 @@ xunyuAddNum = 63
 {
 ID = 639,
 name = "639",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8979,7 +8979,7 @@ xunyuAddNum = 63
 {
 ID = 640,
 name = "640",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 71000,
@@ -8993,7 +8993,7 @@ xunyuAddNum = 64
 {
 ID = 641,
 name = "641",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9007,7 +9007,7 @@ xunyuAddNum = 64
 {
 ID = 642,
 name = "642",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9021,7 +9021,7 @@ xunyuAddNum = 64
 {
 ID = 643,
 name = "643",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9035,7 +9035,7 @@ xunyuAddNum = 64
 {
 ID = 644,
 name = "644",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9049,7 +9049,7 @@ xunyuAddNum = 64
 {
 ID = 645,
 name = "645",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9063,7 +9063,7 @@ xunyuAddNum = 64
 {
 ID = 646,
 name = "646",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9077,7 +9077,7 @@ xunyuAddNum = 64
 {
 ID = 647,
 name = "647",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9091,7 +9091,7 @@ xunyuAddNum = 64
 {
 ID = 648,
 name = "648",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9105,7 +9105,7 @@ xunyuAddNum = 64
 {
 ID = 649,
 name = "649",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9119,7 +9119,7 @@ xunyuAddNum = 64
 {
 ID = 650,
 name = "650",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9133,7 +9133,7 @@ xunyuAddNum = 65
 {
 ID = 651,
 name = "651",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9147,7 +9147,7 @@ xunyuAddNum = 65
 {
 ID = 652,
 name = "652",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 74500,
@@ -9161,7 +9161,7 @@ xunyuAddNum = 65
 {
 ID = 653,
 name = "653",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9175,7 +9175,7 @@ xunyuAddNum = 65
 {
 ID = 654,
 name = "654",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9189,7 +9189,7 @@ xunyuAddNum = 65
 {
 ID = 655,
 name = "655",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9203,7 +9203,7 @@ xunyuAddNum = 65
 {
 ID = 656,
 name = "656",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9217,7 +9217,7 @@ xunyuAddNum = 65
 {
 ID = 657,
 name = "657",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9231,7 +9231,7 @@ xunyuAddNum = 65
 {
 ID = 658,
 name = "658",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9245,7 +9245,7 @@ xunyuAddNum = 65
 {
 ID = 659,
 name = "659",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9259,7 +9259,7 @@ xunyuAddNum = 65
 {
 ID = 660,
 name = "660",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9273,7 +9273,7 @@ xunyuAddNum = 66
 {
 ID = 661,
 name = "661",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9287,7 +9287,7 @@ xunyuAddNum = 66
 {
 ID = 662,
 name = "662",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9301,7 +9301,7 @@ xunyuAddNum = 66
 {
 ID = 663,
 name = "663",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9315,7 +9315,7 @@ xunyuAddNum = 66
 {
 ID = 664,
 name = "664",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 78500,
@@ -9329,7 +9329,7 @@ xunyuAddNum = 66
 {
 ID = 665,
 name = "665",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9343,7 +9343,7 @@ xunyuAddNum = 66
 {
 ID = 666,
 name = "666",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9357,7 +9357,7 @@ xunyuAddNum = 66
 {
 ID = 667,
 name = "667",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9371,7 +9371,7 @@ xunyuAddNum = 66
 {
 ID = 668,
 name = "668",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9385,7 +9385,7 @@ xunyuAddNum = 66
 {
 ID = 669,
 name = "669",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9399,7 +9399,7 @@ xunyuAddNum = 66
 {
 ID = 670,
 name = "670",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9413,7 +9413,7 @@ xunyuAddNum = 67
 {
 ID = 671,
 name = "671",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9427,7 +9427,7 @@ xunyuAddNum = 67
 {
 ID = 672,
 name = "672",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9441,7 +9441,7 @@ xunyuAddNum = 67
 {
 ID = 673,
 name = "673",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9455,7 +9455,7 @@ xunyuAddNum = 67
 {
 ID = 674,
 name = "674",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9469,7 +9469,7 @@ xunyuAddNum = 67
 {
 ID = 675,
 name = "675",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9483,7 +9483,7 @@ xunyuAddNum = 67
 {
 ID = 676,
 name = "676",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 82500,
@@ -9497,7 +9497,7 @@ xunyuAddNum = 67
 {
 ID = 677,
 name = "677",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9511,7 +9511,7 @@ xunyuAddNum = 67
 {
 ID = 678,
 name = "678",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9525,7 +9525,7 @@ xunyuAddNum = 67
 {
 ID = 679,
 name = "679",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9539,7 +9539,7 @@ xunyuAddNum = 67
 {
 ID = 680,
 name = "680",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9553,7 +9553,7 @@ xunyuAddNum = 68
 {
 ID = 681,
 name = "681",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9567,7 +9567,7 @@ xunyuAddNum = 68
 {
 ID = 682,
 name = "682",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9581,7 +9581,7 @@ xunyuAddNum = 68
 {
 ID = 683,
 name = "683",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9595,7 +9595,7 @@ xunyuAddNum = 68
 {
 ID = 684,
 name = "684",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9609,7 +9609,7 @@ xunyuAddNum = 68
 {
 ID = 685,
 name = "685",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9623,7 +9623,7 @@ xunyuAddNum = 68
 {
 ID = 686,
 name = "686",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9637,7 +9637,7 @@ xunyuAddNum = 68
 {
 ID = 687,
 name = "687",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9651,7 +9651,7 @@ xunyuAddNum = 68
 {
 ID = 688,
 name = "688",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 86500,
@@ -9665,7 +9665,7 @@ xunyuAddNum = 68
 {
 ID = 689,
 name = "689",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9679,7 +9679,7 @@ xunyuAddNum = 68
 {
 ID = 690,
 name = "690",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9693,7 +9693,7 @@ xunyuAddNum = 69
 {
 ID = 691,
 name = "691",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9707,7 +9707,7 @@ xunyuAddNum = 69
 {
 ID = 692,
 name = "692",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9721,7 +9721,7 @@ xunyuAddNum = 69
 {
 ID = 693,
 name = "693",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9735,7 +9735,7 @@ xunyuAddNum = 69
 {
 ID = 694,
 name = "694",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9749,7 +9749,7 @@ xunyuAddNum = 69
 {
 ID = 695,
 name = "695",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9763,7 +9763,7 @@ xunyuAddNum = 69
 {
 ID = 696,
 name = "696",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9777,7 +9777,7 @@ xunyuAddNum = 69
 {
 ID = 697,
 name = "697",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9791,7 +9791,7 @@ xunyuAddNum = 69
 {
 ID = 698,
 name = "698",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9805,7 +9805,7 @@ xunyuAddNum = 69
 {
 ID = 699,
 name = "699",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9819,7 +9819,7 @@ xunyuAddNum = 69
 {
 ID = 700,
 name = "700",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 91000,
@@ -9833,7 +9833,7 @@ xunyuAddNum = 70
 {
 ID = 701,
 name = "701",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9847,7 +9847,7 @@ xunyuAddNum = 70
 {
 ID = 702,
 name = "702",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9861,7 +9861,7 @@ xunyuAddNum = 70
 {
 ID = 703,
 name = "703",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9875,7 +9875,7 @@ xunyuAddNum = 70
 {
 ID = 704,
 name = "704",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9889,7 +9889,7 @@ xunyuAddNum = 70
 {
 ID = 705,
 name = "705",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9903,7 +9903,7 @@ xunyuAddNum = 70
 {
 ID = 706,
 name = "706",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9917,7 +9917,7 @@ xunyuAddNum = 70
 {
 ID = 707,
 name = "707",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9931,7 +9931,7 @@ xunyuAddNum = 70
 {
 ID = 708,
 name = "708",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9945,7 +9945,7 @@ xunyuAddNum = 70
 {
 ID = 709,
 name = "709",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9959,7 +9959,7 @@ xunyuAddNum = 70
 {
 ID = 710,
 name = "710",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9973,7 +9973,7 @@ xunyuAddNum = 71
 {
 ID = 711,
 name = "711",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -9987,7 +9987,7 @@ xunyuAddNum = 71
 {
 ID = 712,
 name = "712",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 95500,
@@ -10001,7 +10001,7 @@ xunyuAddNum = 71
 {
 ID = 713,
 name = "713",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10015,7 +10015,7 @@ xunyuAddNum = 71
 {
 ID = 714,
 name = "714",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10029,7 +10029,7 @@ xunyuAddNum = 71
 {
 ID = 715,
 name = "715",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10043,7 +10043,7 @@ xunyuAddNum = 71
 {
 ID = 716,
 name = "716",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10057,7 +10057,7 @@ xunyuAddNum = 71
 {
 ID = 717,
 name = "717",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10071,7 +10071,7 @@ xunyuAddNum = 71
 {
 ID = 718,
 name = "718",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10085,7 +10085,7 @@ xunyuAddNum = 71
 {
 ID = 719,
 name = "719",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10099,7 +10099,7 @@ xunyuAddNum = 71
 {
 ID = 720,
 name = "720",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10113,7 +10113,7 @@ xunyuAddNum = 72
 {
 ID = 721,
 name = "721",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10127,7 +10127,7 @@ xunyuAddNum = 72
 {
 ID = 722,
 name = "722",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10141,7 +10141,7 @@ xunyuAddNum = 72
 {
 ID = 723,
 name = "723",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10155,7 +10155,7 @@ xunyuAddNum = 72
 {
 ID = 724,
 name = "724",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 100000,
@@ -10169,7 +10169,7 @@ xunyuAddNum = 72
 {
 ID = 725,
 name = "725",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10183,7 +10183,7 @@ xunyuAddNum = 72
 {
 ID = 726,
 name = "726",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10197,7 +10197,7 @@ xunyuAddNum = 72
 {
 ID = 727,
 name = "727",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10211,7 +10211,7 @@ xunyuAddNum = 72
 {
 ID = 728,
 name = "728",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10225,7 +10225,7 @@ xunyuAddNum = 72
 {
 ID = 729,
 name = "729",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10239,7 +10239,7 @@ xunyuAddNum = 72
 {
 ID = 730,
 name = "730",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10253,7 +10253,7 @@ xunyuAddNum = 73
 {
 ID = 731,
 name = "731",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10267,7 +10267,7 @@ xunyuAddNum = 73
 {
 ID = 732,
 name = "732",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10281,7 +10281,7 @@ xunyuAddNum = 73
 {
 ID = 733,
 name = "733",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10295,7 +10295,7 @@ xunyuAddNum = 73
 {
 ID = 734,
 name = "734",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10309,7 +10309,7 @@ xunyuAddNum = 73
 {
 ID = 735,
 name = "735",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10323,7 +10323,7 @@ xunyuAddNum = 73
 {
 ID = 736,
 name = "736",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 105000,
@@ -10337,7 +10337,7 @@ xunyuAddNum = 73
 {
 ID = 737,
 name = "737",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10351,7 +10351,7 @@ xunyuAddNum = 73
 {
 ID = 738,
 name = "738",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10365,7 +10365,7 @@ xunyuAddNum = 73
 {
 ID = 739,
 name = "739",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10379,7 +10379,7 @@ xunyuAddNum = 73
 {
 ID = 740,
 name = "740",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10393,7 +10393,7 @@ xunyuAddNum = 74
 {
 ID = 741,
 name = "741",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10407,7 +10407,7 @@ xunyuAddNum = 74
 {
 ID = 742,
 name = "742",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10421,7 +10421,7 @@ xunyuAddNum = 74
 {
 ID = 743,
 name = "743",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10435,7 +10435,7 @@ xunyuAddNum = 74
 {
 ID = 744,
 name = "744",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10449,7 +10449,7 @@ xunyuAddNum = 74
 {
 ID = 745,
 name = "745",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10463,7 +10463,7 @@ xunyuAddNum = 74
 {
 ID = 746,
 name = "746",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10477,7 +10477,7 @@ xunyuAddNum = 74
 {
 ID = 747,
 name = "747",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10491,7 +10491,7 @@ xunyuAddNum = 74
 {
 ID = 748,
 name = "748",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 110500,
@@ -10505,7 +10505,7 @@ xunyuAddNum = 74
 {
 ID = 749,
 name = "749",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10519,7 +10519,7 @@ xunyuAddNum = 74
 {
 ID = 750,
 name = "750",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10533,7 +10533,7 @@ xunyuAddNum = 75
 {
 ID = 751,
 name = "751",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10547,7 +10547,7 @@ xunyuAddNum = 75
 {
 ID = 752,
 name = "752",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10561,7 +10561,7 @@ xunyuAddNum = 75
 {
 ID = 753,
 name = "753",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10575,7 +10575,7 @@ xunyuAddNum = 75
 {
 ID = 754,
 name = "754",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10589,7 +10589,7 @@ xunyuAddNum = 75
 {
 ID = 755,
 name = "755",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10603,7 +10603,7 @@ xunyuAddNum = 75
 {
 ID = 756,
 name = "756",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10617,7 +10617,7 @@ xunyuAddNum = 75
 {
 ID = 757,
 name = "757",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10631,7 +10631,7 @@ xunyuAddNum = 75
 {
 ID = 758,
 name = "758",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10645,7 +10645,7 @@ xunyuAddNum = 75
 {
 ID = 759,
 name = "759",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10659,7 +10659,7 @@ xunyuAddNum = 75
 {
 ID = 760,
 name = "760",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 116000,
@@ -10673,7 +10673,7 @@ xunyuAddNum = 76
 {
 ID = 761,
 name = "761",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10687,7 +10687,7 @@ xunyuAddNum = 76
 {
 ID = 762,
 name = "762",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10701,7 +10701,7 @@ xunyuAddNum = 76
 {
 ID = 763,
 name = "763",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10715,7 +10715,7 @@ xunyuAddNum = 76
 {
 ID = 764,
 name = "764",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10729,7 +10729,7 @@ xunyuAddNum = 76
 {
 ID = 765,
 name = "765",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10743,7 +10743,7 @@ xunyuAddNum = 76
 {
 ID = 766,
 name = "766",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10757,7 +10757,7 @@ xunyuAddNum = 76
 {
 ID = 767,
 name = "767",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10771,7 +10771,7 @@ xunyuAddNum = 76
 {
 ID = 768,
 name = "768",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10785,7 +10785,7 @@ xunyuAddNum = 76
 {
 ID = 769,
 name = "769",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10799,7 +10799,7 @@ xunyuAddNum = 76
 {
 ID = 770,
 name = "770",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10813,7 +10813,7 @@ xunyuAddNum = 77
 {
 ID = 771,
 name = "771",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10827,7 +10827,7 @@ xunyuAddNum = 77
 {
 ID = 772,
 name = "772",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 121500,
@@ -10841,7 +10841,7 @@ xunyuAddNum = 77
 {
 ID = 773,
 name = "773",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10855,7 +10855,7 @@ xunyuAddNum = 77
 {
 ID = 774,
 name = "774",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10869,7 +10869,7 @@ xunyuAddNum = 77
 {
 ID = 775,
 name = "775",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10883,7 +10883,7 @@ xunyuAddNum = 77
 {
 ID = 776,
 name = "776",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10897,7 +10897,7 @@ xunyuAddNum = 77
 {
 ID = 777,
 name = "777",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10911,7 +10911,7 @@ xunyuAddNum = 77
 {
 ID = 778,
 name = "778",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10925,7 +10925,7 @@ xunyuAddNum = 77
 {
 ID = 779,
 name = "779",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10939,7 +10939,7 @@ xunyuAddNum = 77
 {
 ID = 780,
 name = "780",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10953,7 +10953,7 @@ xunyuAddNum = 78
 {
 ID = 781,
 name = "781",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10967,7 +10967,7 @@ xunyuAddNum = 78
 {
 ID = 782,
 name = "782",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10981,7 +10981,7 @@ xunyuAddNum = 78
 {
 ID = 783,
 name = "783",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -10995,7 +10995,7 @@ xunyuAddNum = 78
 {
 ID = 784,
 name = "784",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 127500,
@@ -11009,7 +11009,7 @@ xunyuAddNum = 78
 {
 ID = 785,
 name = "785",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11023,7 +11023,7 @@ xunyuAddNum = 78
 {
 ID = 786,
 name = "786",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11037,7 +11037,7 @@ xunyuAddNum = 78
 {
 ID = 787,
 name = "787",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11051,7 +11051,7 @@ xunyuAddNum = 78
 {
 ID = 788,
 name = "788",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11065,7 +11065,7 @@ xunyuAddNum = 78
 {
 ID = 789,
 name = "789",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11079,7 +11079,7 @@ xunyuAddNum = 78
 {
 ID = 790,
 name = "790",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11093,7 +11093,7 @@ xunyuAddNum = 79
 {
 ID = 791,
 name = "791",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11107,7 +11107,7 @@ xunyuAddNum = 79
 {
 ID = 792,
 name = "792",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11121,7 +11121,7 @@ xunyuAddNum = 79
 {
 ID = 793,
 name = "793",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11135,7 +11135,7 @@ xunyuAddNum = 79
 {
 ID = 794,
 name = "794",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11149,7 +11149,7 @@ xunyuAddNum = 79
 {
 ID = 795,
 name = "795",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11163,7 +11163,7 @@ xunyuAddNum = 79
 {
 ID = 796,
 name = "796",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 134000,
@@ -11177,7 +11177,7 @@ xunyuAddNum = 79
 {
 ID = 797,
 name = "797",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11191,7 +11191,7 @@ xunyuAddNum = 79
 {
 ID = 798,
 name = "798",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11205,7 +11205,7 @@ xunyuAddNum = 79
 {
 ID = 799,
 name = "799",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11219,7 +11219,7 @@ xunyuAddNum = 79
 {
 ID = 800,
 name = "800",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11233,7 +11233,7 @@ xunyuAddNum = 80
 {
 ID = 801,
 name = "801",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11247,7 +11247,7 @@ xunyuAddNum = 80
 {
 ID = 802,
 name = "802",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11261,7 +11261,7 @@ xunyuAddNum = 80
 {
 ID = 803,
 name = "803",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11275,7 +11275,7 @@ xunyuAddNum = 80
 {
 ID = 804,
 name = "804",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11289,7 +11289,7 @@ xunyuAddNum = 80
 {
 ID = 805,
 name = "805",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11303,7 +11303,7 @@ xunyuAddNum = 80
 {
 ID = 806,
 name = "806",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11317,7 +11317,7 @@ xunyuAddNum = 80
 {
 ID = 807,
 name = "807",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11331,7 +11331,7 @@ xunyuAddNum = 80
 {
 ID = 808,
 name = "808",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 141000,
@@ -11345,7 +11345,7 @@ xunyuAddNum = 80
 {
 ID = 809,
 name = "809",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11359,7 +11359,7 @@ xunyuAddNum = 80
 {
 ID = 810,
 name = "810",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11373,7 +11373,7 @@ xunyuAddNum = 81
 {
 ID = 811,
 name = "811",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11387,7 +11387,7 @@ xunyuAddNum = 81
 {
 ID = 812,
 name = "812",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11401,7 +11401,7 @@ xunyuAddNum = 81
 {
 ID = 813,
 name = "813",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11415,7 +11415,7 @@ xunyuAddNum = 81
 {
 ID = 814,
 name = "814",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11429,7 +11429,7 @@ xunyuAddNum = 81
 {
 ID = 815,
 name = "815",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11443,7 +11443,7 @@ xunyuAddNum = 81
 {
 ID = 816,
 name = "816",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11457,7 +11457,7 @@ xunyuAddNum = 81
 {
 ID = 817,
 name = "817",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11471,7 +11471,7 @@ xunyuAddNum = 81
 {
 ID = 818,
 name = "818",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11485,7 +11485,7 @@ xunyuAddNum = 81
 {
 ID = 819,
 name = "819",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11499,7 +11499,7 @@ xunyuAddNum = 81
 {
 ID = 820,
 name = "820",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 148000,
@@ -11513,7 +11513,7 @@ xunyuAddNum = 82
 {
 ID = 821,
 name = "821",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11527,7 +11527,7 @@ xunyuAddNum = 82
 {
 ID = 822,
 name = "822",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11541,7 +11541,7 @@ xunyuAddNum = 82
 {
 ID = 823,
 name = "823",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11555,7 +11555,7 @@ xunyuAddNum = 82
 {
 ID = 824,
 name = "824",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11569,7 +11569,7 @@ xunyuAddNum = 82
 {
 ID = 825,
 name = "825",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11583,7 +11583,7 @@ xunyuAddNum = 82
 {
 ID = 826,
 name = "826",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11597,7 +11597,7 @@ xunyuAddNum = 82
 {
 ID = 827,
 name = "827",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11611,7 +11611,7 @@ xunyuAddNum = 82
 {
 ID = 828,
 name = "828",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11625,7 +11625,7 @@ xunyuAddNum = 82
 {
 ID = 829,
 name = "829",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11639,7 +11639,7 @@ xunyuAddNum = 82
 {
 ID = 830,
 name = "830",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11653,7 +11653,7 @@ xunyuAddNum = 83
 {
 ID = 831,
 name = "831",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11667,7 +11667,7 @@ xunyuAddNum = 83
 {
 ID = 832,
 name = "832",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 155500,
@@ -11681,7 +11681,7 @@ xunyuAddNum = 83
 {
 ID = 833,
 name = "833",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11695,7 +11695,7 @@ xunyuAddNum = 83
 {
 ID = 834,
 name = "834",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11709,7 +11709,7 @@ xunyuAddNum = 83
 {
 ID = 835,
 name = "835",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11723,7 +11723,7 @@ xunyuAddNum = 83
 {
 ID = 836,
 name = "836",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11737,7 +11737,7 @@ xunyuAddNum = 83
 {
 ID = 837,
 name = "837",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11751,7 +11751,7 @@ xunyuAddNum = 83
 {
 ID = 838,
 name = "838",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11765,7 +11765,7 @@ xunyuAddNum = 83
 {
 ID = 839,
 name = "839",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11779,7 +11779,7 @@ xunyuAddNum = 83
 {
 ID = 840,
 name = "840",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11793,7 +11793,7 @@ xunyuAddNum = 84
 {
 ID = 841,
 name = "841",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11807,7 +11807,7 @@ xunyuAddNum = 84
 {
 ID = 842,
 name = "842",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11821,7 +11821,7 @@ xunyuAddNum = 84
 {
 ID = 843,
 name = "843",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11835,7 +11835,7 @@ xunyuAddNum = 84
 {
 ID = 844,
 name = "844",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 163000,
@@ -11849,7 +11849,7 @@ xunyuAddNum = 84
 {
 ID = 845,
 name = "845",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11863,7 +11863,7 @@ xunyuAddNum = 84
 {
 ID = 846,
 name = "846",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11877,7 +11877,7 @@ xunyuAddNum = 84
 {
 ID = 847,
 name = "847",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11891,7 +11891,7 @@ xunyuAddNum = 84
 {
 ID = 848,
 name = "848",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11905,7 +11905,7 @@ xunyuAddNum = 84
 {
 ID = 849,
 name = "849",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11919,7 +11919,7 @@ xunyuAddNum = 84
 {
 ID = 850,
 name = "850",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11933,7 +11933,7 @@ xunyuAddNum = 85
 {
 ID = 851,
 name = "851",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11947,7 +11947,7 @@ xunyuAddNum = 85
 {
 ID = 852,
 name = "852",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11961,7 +11961,7 @@ xunyuAddNum = 85
 {
 ID = 853,
 name = "853",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11975,7 +11975,7 @@ xunyuAddNum = 85
 {
 ID = 854,
 name = "854",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -11989,7 +11989,7 @@ xunyuAddNum = 85
 {
 ID = 855,
 name = "855",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -12003,7 +12003,7 @@ xunyuAddNum = 85
 {
 ID = 856,
 name = "856",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 171000,
@@ -12017,7 +12017,7 @@ xunyuAddNum = 85
 {
 ID = 857,
 name = "857",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12031,7 +12031,7 @@ xunyuAddNum = 85
 {
 ID = 858,
 name = "858",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12045,7 +12045,7 @@ xunyuAddNum = 85
 {
 ID = 859,
 name = "859",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12059,7 +12059,7 @@ xunyuAddNum = 85
 {
 ID = 860,
 name = "860",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12073,7 +12073,7 @@ xunyuAddNum = 86
 {
 ID = 861,
 name = "861",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12087,7 +12087,7 @@ xunyuAddNum = 86
 {
 ID = 862,
 name = "862",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12101,7 +12101,7 @@ xunyuAddNum = 86
 {
 ID = 863,
 name = "863",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12115,7 +12115,7 @@ xunyuAddNum = 86
 {
 ID = 864,
 name = "864",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12129,7 +12129,7 @@ xunyuAddNum = 86
 {
 ID = 865,
 name = "865",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12143,7 +12143,7 @@ xunyuAddNum = 86
 {
 ID = 866,
 name = "866",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12157,7 +12157,7 @@ xunyuAddNum = 86
 {
 ID = 867,
 name = "867",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12171,7 +12171,7 @@ xunyuAddNum = 86
 {
 ID = 868,
 name = "868",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 179500,
@@ -12185,7 +12185,7 @@ xunyuAddNum = 86
 {
 ID = 869,
 name = "869",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12199,7 +12199,7 @@ xunyuAddNum = 86
 {
 ID = 870,
 name = "870",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12213,7 +12213,7 @@ xunyuAddNum = 87
 {
 ID = 871,
 name = "871",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12227,7 +12227,7 @@ xunyuAddNum = 87
 {
 ID = 872,
 name = "872",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12241,7 +12241,7 @@ xunyuAddNum = 87
 {
 ID = 873,
 name = "873",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12255,7 +12255,7 @@ xunyuAddNum = 87
 {
 ID = 874,
 name = "874",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12269,7 +12269,7 @@ xunyuAddNum = 87
 {
 ID = 875,
 name = "875",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12283,7 +12283,7 @@ xunyuAddNum = 87
 {
 ID = 876,
 name = "876",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12297,7 +12297,7 @@ xunyuAddNum = 87
 {
 ID = 877,
 name = "877",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12311,7 +12311,7 @@ xunyuAddNum = 87
 {
 ID = 878,
 name = "878",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12325,7 +12325,7 @@ xunyuAddNum = 87
 {
 ID = 879,
 name = "879",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12339,7 +12339,7 @@ xunyuAddNum = 87
 {
 ID = 880,
 name = "880",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 188500,
@@ -12353,7 +12353,7 @@ xunyuAddNum = 88
 {
 ID = 881,
 name = "881",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12367,7 +12367,7 @@ xunyuAddNum = 88
 {
 ID = 882,
 name = "882",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12381,7 +12381,7 @@ xunyuAddNum = 88
 {
 ID = 883,
 name = "883",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12395,7 +12395,7 @@ xunyuAddNum = 88
 {
 ID = 884,
 name = "884",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12409,7 +12409,7 @@ xunyuAddNum = 88
 {
 ID = 885,
 name = "885",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12423,7 +12423,7 @@ xunyuAddNum = 88
 {
 ID = 886,
 name = "886",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12437,7 +12437,7 @@ xunyuAddNum = 88
 {
 ID = 887,
 name = "887",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12451,7 +12451,7 @@ xunyuAddNum = 88
 {
 ID = 888,
 name = "888",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12465,7 +12465,7 @@ xunyuAddNum = 88
 {
 ID = 889,
 name = "889",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12479,7 +12479,7 @@ xunyuAddNum = 88
 {
 ID = 890,
 name = "890",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12493,7 +12493,7 @@ xunyuAddNum = 89
 {
 ID = 891,
 name = "891",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12507,7 +12507,7 @@ xunyuAddNum = 89
 {
 ID = 892,
 name = "892",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 198000,
@@ -12521,7 +12521,7 @@ xunyuAddNum = 89
 {
 ID = 893,
 name = "893",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12535,7 +12535,7 @@ xunyuAddNum = 89
 {
 ID = 894,
 name = "894",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12549,7 +12549,7 @@ xunyuAddNum = 89
 {
 ID = 895,
 name = "895",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12563,7 +12563,7 @@ xunyuAddNum = 89
 {
 ID = 896,
 name = "896",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12577,7 +12577,7 @@ xunyuAddNum = 89
 {
 ID = 897,
 name = "897",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12591,7 +12591,7 @@ xunyuAddNum = 89
 {
 ID = 898,
 name = "898",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12605,7 +12605,7 @@ xunyuAddNum = 89
 {
 ID = 899,
 name = "899",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12619,7 +12619,7 @@ xunyuAddNum = 89
 {
 ID = 900,
 name = "900",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12633,7 +12633,7 @@ xunyuAddNum = 90
 {
 ID = 901,
 name = "901",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12647,7 +12647,7 @@ xunyuAddNum = 90
 {
 ID = 902,
 name = "902",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12661,7 +12661,7 @@ xunyuAddNum = 90
 {
 ID = 903,
 name = "903",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12675,7 +12675,7 @@ xunyuAddNum = 90
 {
 ID = 904,
 name = "904",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 208000,
@@ -12689,7 +12689,7 @@ xunyuAddNum = 90
 {
 ID = 905,
 name = "905",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12703,7 +12703,7 @@ xunyuAddNum = 90
 {
 ID = 906,
 name = "906",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12717,7 +12717,7 @@ xunyuAddNum = 90
 {
 ID = 907,
 name = "907",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12731,7 +12731,7 @@ xunyuAddNum = 90
 {
 ID = 908,
 name = "908",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12745,7 +12745,7 @@ xunyuAddNum = 90
 {
 ID = 909,
 name = "909",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12759,7 +12759,7 @@ xunyuAddNum = 90
 {
 ID = 910,
 name = "910",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12773,7 +12773,7 @@ xunyuAddNum = 91
 {
 ID = 911,
 name = "911",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12787,7 +12787,7 @@ xunyuAddNum = 91
 {
 ID = 912,
 name = "912",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12801,7 +12801,7 @@ xunyuAddNum = 91
 {
 ID = 913,
 name = "913",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12815,7 +12815,7 @@ xunyuAddNum = 91
 {
 ID = 914,
 name = "914",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12829,7 +12829,7 @@ xunyuAddNum = 91
 {
 ID = 915,
 name = "915",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12843,7 +12843,7 @@ xunyuAddNum = 91
 {
 ID = 916,
 name = "916",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 218500,
@@ -12857,7 +12857,7 @@ xunyuAddNum = 91
 {
 ID = 917,
 name = "917",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12871,7 +12871,7 @@ xunyuAddNum = 91
 {
 ID = 918,
 name = "918",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12885,7 +12885,7 @@ xunyuAddNum = 91
 {
 ID = 919,
 name = "919",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12899,7 +12899,7 @@ xunyuAddNum = 91
 {
 ID = 920,
 name = "920",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12913,7 +12913,7 @@ xunyuAddNum = 92
 {
 ID = 921,
 name = "921",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12927,7 +12927,7 @@ xunyuAddNum = 92
 {
 ID = 922,
 name = "922",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12941,7 +12941,7 @@ xunyuAddNum = 92
 {
 ID = 923,
 name = "923",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12955,7 +12955,7 @@ xunyuAddNum = 92
 {
 ID = 924,
 name = "924",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12969,7 +12969,7 @@ xunyuAddNum = 92
 {
 ID = 925,
 name = "925",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12983,7 +12983,7 @@ xunyuAddNum = 92
 {
 ID = 926,
 name = "926",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -12997,7 +12997,7 @@ xunyuAddNum = 92
 {
 ID = 927,
 name = "927",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -13011,7 +13011,7 @@ xunyuAddNum = 92
 {
 ID = 928,
 name = "928",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 229500,
@@ -13025,7 +13025,7 @@ xunyuAddNum = 92
 {
 ID = 929,
 name = "929",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13039,7 +13039,7 @@ xunyuAddNum = 92
 {
 ID = 930,
 name = "930",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13053,7 +13053,7 @@ xunyuAddNum = 93
 {
 ID = 931,
 name = "931",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13067,7 +13067,7 @@ xunyuAddNum = 93
 {
 ID = 932,
 name = "932",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13081,7 +13081,7 @@ xunyuAddNum = 93
 {
 ID = 933,
 name = "933",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13095,7 +13095,7 @@ xunyuAddNum = 93
 {
 ID = 934,
 name = "934",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13109,7 +13109,7 @@ xunyuAddNum = 93
 {
 ID = 935,
 name = "935",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13123,7 +13123,7 @@ xunyuAddNum = 93
 {
 ID = 936,
 name = "936",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13137,7 +13137,7 @@ xunyuAddNum = 93
 {
 ID = 937,
 name = "937",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13151,7 +13151,7 @@ xunyuAddNum = 93
 {
 ID = 938,
 name = "938",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13165,7 +13165,7 @@ xunyuAddNum = 93
 {
 ID = 939,
 name = "939",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13179,7 +13179,7 @@ xunyuAddNum = 93
 {
 ID = 940,
 name = "940",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 241000,
@@ -13193,7 +13193,7 @@ xunyuAddNum = 94
 {
 ID = 941,
 name = "941",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13207,7 +13207,7 @@ xunyuAddNum = 94
 {
 ID = 942,
 name = "942",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13221,7 +13221,7 @@ xunyuAddNum = 94
 {
 ID = 943,
 name = "943",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13235,7 +13235,7 @@ xunyuAddNum = 94
 {
 ID = 944,
 name = "944",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13249,7 +13249,7 @@ xunyuAddNum = 94
 {
 ID = 945,
 name = "945",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13263,7 +13263,7 @@ xunyuAddNum = 94
 {
 ID = 946,
 name = "946",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13277,7 +13277,7 @@ xunyuAddNum = 94
 {
 ID = 947,
 name = "947",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13291,7 +13291,7 @@ xunyuAddNum = 94
 {
 ID = 948,
 name = "948",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13305,7 +13305,7 @@ xunyuAddNum = 94
 {
 ID = 949,
 name = "949",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13319,7 +13319,7 @@ xunyuAddNum = 94
 {
 ID = 950,
 name = "950",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13333,7 +13333,7 @@ xunyuAddNum = 95
 {
 ID = 951,
 name = "951",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13347,7 +13347,7 @@ xunyuAddNum = 95
 {
 ID = 952,
 name = "952",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 253000,
@@ -13361,7 +13361,7 @@ xunyuAddNum = 95
 {
 ID = 953,
 name = "953",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13375,7 +13375,7 @@ xunyuAddNum = 95
 {
 ID = 954,
 name = "954",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13389,7 +13389,7 @@ xunyuAddNum = 95
 {
 ID = 955,
 name = "955",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13403,7 +13403,7 @@ xunyuAddNum = 95
 {
 ID = 956,
 name = "956",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13417,7 +13417,7 @@ xunyuAddNum = 95
 {
 ID = 957,
 name = "957",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13431,7 +13431,7 @@ xunyuAddNum = 95
 {
 ID = 958,
 name = "958",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13445,7 +13445,7 @@ xunyuAddNum = 95
 {
 ID = 959,
 name = "959",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13459,7 +13459,7 @@ xunyuAddNum = 95
 {
 ID = 960,
 name = "960",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13473,7 +13473,7 @@ xunyuAddNum = 96
 {
 ID = 961,
 name = "961",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13487,7 +13487,7 @@ xunyuAddNum = 96
 {
 ID = 962,
 name = "962",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13501,7 +13501,7 @@ xunyuAddNum = 96
 {
 ID = 963,
 name = "963",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13515,7 +13515,7 @@ xunyuAddNum = 96
 {
 ID = 964,
 name = "964",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 265500,
@@ -13529,7 +13529,7 @@ xunyuAddNum = 96
 {
 ID = 965,
 name = "965",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13543,7 +13543,7 @@ xunyuAddNum = 96
 {
 ID = 966,
 name = "966",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13557,7 +13557,7 @@ xunyuAddNum = 96
 {
 ID = 967,
 name = "967",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13571,7 +13571,7 @@ xunyuAddNum = 96
 {
 ID = 968,
 name = "968",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13585,7 +13585,7 @@ xunyuAddNum = 96
 {
 ID = 969,
 name = "969",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13599,7 +13599,7 @@ xunyuAddNum = 96
 {
 ID = 970,
 name = "970",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13613,7 +13613,7 @@ xunyuAddNum = 97
 {
 ID = 971,
 name = "971",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13627,7 +13627,7 @@ xunyuAddNum = 97
 {
 ID = 972,
 name = "972",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13641,7 +13641,7 @@ xunyuAddNum = 97
 {
 ID = 973,
 name = "973",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13655,7 +13655,7 @@ xunyuAddNum = 97
 {
 ID = 974,
 name = "974",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13669,7 +13669,7 @@ xunyuAddNum = 97
 {
 ID = 975,
 name = "975",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13683,7 +13683,7 @@ xunyuAddNum = 97
 {
 ID = 976,
 name = "976",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 279000,
@@ -13697,7 +13697,7 @@ xunyuAddNum = 97
 {
 ID = 977,
 name = "977",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13711,7 +13711,7 @@ xunyuAddNum = 97
 {
 ID = 978,
 name = "978",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13725,7 +13725,7 @@ xunyuAddNum = 97
 {
 ID = 979,
 name = "979",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13739,7 +13739,7 @@ xunyuAddNum = 97
 {
 ID = 980,
 name = "980",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13753,7 +13753,7 @@ xunyuAddNum = 98
 {
 ID = 981,
 name = "981",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13767,7 +13767,7 @@ xunyuAddNum = 98
 {
 ID = 982,
 name = "982",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13781,7 +13781,7 @@ xunyuAddNum = 98
 {
 ID = 983,
 name = "983",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13795,7 +13795,7 @@ xunyuAddNum = 98
 {
 ID = 984,
 name = "984",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13809,7 +13809,7 @@ xunyuAddNum = 98
 {
 ID = 985,
 name = "985",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13823,7 +13823,7 @@ xunyuAddNum = 98
 {
 ID = 986,
 name = "986",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13837,7 +13837,7 @@ xunyuAddNum = 98
 {
 ID = 987,
 name = "987",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13851,7 +13851,7 @@ xunyuAddNum = 98
 {
 ID = 988,
 name = "988",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 293000,
@@ -13865,7 +13865,7 @@ xunyuAddNum = 98
 {
 ID = 989,
 name = "989",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13879,7 +13879,7 @@ xunyuAddNum = 98
 {
 ID = 990,
 name = "990",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13893,7 +13893,7 @@ xunyuAddNum = 99
 {
 ID = 991,
 name = "991",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13907,7 +13907,7 @@ xunyuAddNum = 99
 {
 ID = 992,
 name = "992",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13921,7 +13921,7 @@ xunyuAddNum = 99
 {
 ID = 993,
 name = "993",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13935,7 +13935,7 @@ xunyuAddNum = 99
 {
 ID = 994,
 name = "994",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13949,7 +13949,7 @@ xunyuAddNum = 99
 {
 ID = 995,
 name = "995",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13963,7 +13963,7 @@ xunyuAddNum = 99
 {
 ID = 996,
 name = "996",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13977,7 +13977,7 @@ xunyuAddNum = 99
 {
 ID = 997,
 name = "997",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -13991,7 +13991,7 @@ xunyuAddNum = 99
 {
 ID = 998,
 name = "998",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -14005,7 +14005,7 @@ xunyuAddNum = 99
 {
 ID = 999,
 name = "999",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,
@@ -14019,7 +14019,7 @@ xunyuAddNum = 99
 {
 ID = 1000,
 name = "1000",
-intro = "暂无",
+intro = "Tạm chưa có",
 needLV = 1,
 needStar = 3,
 needGold = 307500,

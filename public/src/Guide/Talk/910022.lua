@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "戈薇",   -- 本剧情主将唯一标识
+                tag    = "Kagome",   -- 本剧情主将唯一标识
                 heroID = 12011005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "满天",   -- 本剧情主将唯一标识
+                tag    = "Manten",   -- 本剧情主将唯一标识
                 heroID = 12012014, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "满天", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶，我会叫哥哥好好教训你们的！",
+            tag       = "Manten", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ, anh ta sẽ cho các ngươi một bài học!",
             sound     = "250.mp3",
         },
     },
@@ -81,8 +81,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哎呀，放开我！ ",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ui da, mau thả ta ra!",
             emotion = "9",
             sound     = "251.mp3",
         },
@@ -90,7 +90,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
             },
         },
     },
@@ -98,7 +98,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -107,8 +107,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = " 阿篱！！！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kagome!!!",
             emotion = "2",
             sound     = "252.mp3",
         },

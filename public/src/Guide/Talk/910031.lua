@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "寺庙住持",   -- 本剧情主将唯一标识
+                tag    = "Trụ Trì Miếu",   -- 本剧情主将唯一标识
                 heroID = 12013056, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "寺庙住持", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "四魂之玉的碎片……终于被我得到了。",
+            tag       = "Trụ Trì Miếu", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Cuối cùng ta đã có được mảnh của Ngọc Tứ Hồn.",
             emotion = "6",
             sound     = "304.mp3",
         },
@@ -76,8 +76,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "果然！原来你就是幕后主使！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ồ! Thì ra người đứng phía sau là ngươi!",
             emotion = "2",
             sound     = "305.mp3",
             sound1    = "3051.mp3",
@@ -92,8 +92,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "寺庙住持", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哈哈，因为我早就听说你们会带着四魂之玉的碎片经过这附近，去死吧！",
+            tag       = "Trụ Trì Miếu", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Haha, do ta nghe nói các ngươi sẽ đem mảnh Ngọc Tứ Hồn đi ngang đây. Tiếp chiêu nào!",
             emotion = "6",
             sound     = "306.mp3",
         },
@@ -101,8 +101,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "大家小心！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mọi người cẩn thận!",
             emotion = "2",
             sound     = "307.mp3",
             sound1    = "3071.mp3",

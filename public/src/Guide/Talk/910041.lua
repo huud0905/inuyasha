@@ -35,7 +35,7 @@ local Talk_demo = {
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -68,8 +68,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "这是哪里？犬夜叉——阿篱——七宝！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đây là đâu? Inuyasha...Kagome...Shippo!",
             sound     = "380.mp3",
             sound1    = "3801.mp3",
         },
@@ -78,7 +78,7 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "背负了巫女翠子的使命，努力寻找四魂之玉的直灵…… ",
+            text      = "Sứ mệnh của Midoriko, cố gắng tìm Naohi (phần Ánh Sáng) của Ngọc Tứ Hồn……",
             sound     = "381.mp3",
         },
     },
@@ -86,15 +86,15 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你或许无法相信，你为翠子效力的善念，正好违背了四魂之玉的渴求。",
+            text      = "Có thể ngươi không tin, ngươi làm theo ý của Midoriko, chính là làm trái với đòi hỏi của Ngọc Tứ Hồn.",
             sound     = "382.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "又是你！你在胡说些什么！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Lại là ngươi! Ngươi đang nói gì vậy!",
             emotion = "2",
             sound     = "383.mp3",
             sound1    = "3831.mp3",
@@ -104,7 +104,7 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "当年翠子与万妖同归于尽，双方的灵魂都融入了四魂之玉。 ",
+            text      = "Năm đó Midoriko và Banyo cùng hủy diệt, hồn của đôi bên đều nhập vào Ngọc Tứ Hồn.",
             sound     = "384.mp3",
         },
     },
@@ -118,7 +118,7 @@ local Talk_demo = {
         -- 说话
         talk = {
             tag       = "？？？", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "而作为四魂之玉的一部分，你应该感受一下，善与恶之间到底谁更强大！",
+            text      = "Là 1 phần của Ngọc Tứ Hồn, ngươi nên cảm nhận thử, giữa thiện và ác bên nào mạnh hơn!",
             sound     = "385.mp3",
         },
     },
@@ -133,7 +133,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "曲灵",
+                tag    = "Magatsuhi",
                 heroID = 12013053,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -142,7 +142,7 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "曲灵", -- 谁说话，使用"主将出现"时配置的tag
+            tag       = "Magatsuhi", -- 谁说话，使用"主将出现"时配置的tag
             text      = "…… ",
             delay     = 1,
         },
@@ -150,8 +150,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "这是什么东西？！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đây là gì?!",
             emotion = "2",
             sound     = "387.mp3",
             sound1    = "3871.mp3",

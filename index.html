@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="InuYasha">
   <meta name="format-detection" content="telephone=no">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="manifest" href="manifest.json?v=20261129r">
+  <link rel="manifest" href="manifest.json?v=20261130r119">
   <link rel="apple-touch-icon" sizes="180x180" href="public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="public/res/ui/icon.png">
   <script>
@@ -949,7 +949,7 @@
 
       // Verify local cache really has assets; if OS evicted it, mark unfinished so StartGameScene re-downloads
       caches
-        .open("inu-assets-v7")
+        .open("inu-assets-v8")
         .then(function (cache) {
           return cache.keys();
         })
@@ -985,24 +985,25 @@
             return;
           }
 
+          var buildVer = "?v=20261130r119";
           var urls = [
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
             location.origin + "/public/libs/spine21.js",
             location.origin + "/public/libs/lua_polyfills.lua",
-            location.origin + "/public/src/lua_boot_bundle.json",
-            location.origin + "/public/src/chunks/chunks_manifest.json",
+            location.origin + "/public/src/lua_boot_bundle.json" + buildVer,
+            location.origin + "/public/src/chunks/chunks_manifest.json" + buildVer,
             assetBase + "/public/res/UTMCAFETA.ttf",
             assetBase + "/public/res/ui/icon.png",
-            assetBase + "/public/res/res_index.json"
+            assetBase + "/public/res/res_index.json" + buildVer
           ];
           for (var i = 0; i <= 15; i++) {
             var num = i < 10 ? "0" + i : String(i);
-            urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json");
+            urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json" + buildVer);
           }
 
           try {
-            var res = await fetch(assetBase + "/public/res/res_index.json");
+            var res = await fetch(assetBase + "/public/res/res_index.json" + buildVer);
             if (res.ok) {
               var idxJson = await res.json();
               var list = Array.isArray(idxJson)
@@ -1062,6 +1063,6 @@
       window.addEventListener("keydown", keepScreenAwake, { passive: true });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261130r116"></script>
+  <script type="module" src="src/main.js?v=20261130r119"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ items_count = 4,
 items = {
 [1] = {
 ID = 1,
-name = "基础奖励",
+name = "Thưởng Cơ Bản",
 oddsMin = 1,
 oddsMax = 3467,
 bonusMultiple = 1,
@@ -20,7 +20,7 @@ pic = ""
 },
 [2] = {
 ID = 2,
-name = "基础奖励+额外道具",
+name = "Thưởng Cơ Bản+Vật Phẩm Bổ Sung",
 oddsMin = 3468,
 oddsMax = 6000,
 bonusMultiple = 1,
@@ -28,7 +28,7 @@ pic = ""
 },
 [3] = {
 ID = 3,
-name = "基础奖励暴击2倍",
+name = "Thưởng Cơ Bản Bạo Kích ×2",
 oddsMin = 6001,
 oddsMax = 8667,
 bonusMultiple = 2,
@@ -36,7 +36,7 @@ pic = "bj1"
 },
 [4] = {
 ID = 4,
-name = "基础奖励暴击4倍",
+name = "Thưởng Cơ Bản Bạo Kích ×4",
 oddsMin = 8668,
 oddsMax = 10000,
 bonusMultiple = 4,

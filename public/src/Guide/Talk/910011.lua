@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "邪见",   -- 本剧情主将唯一标识
+                tag    = "Jaken",   -- 本剧情主将唯一标识
                 heroID = 12012006, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -47,7 +47,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line1",
-            text = "在众人踏上寻玉之旅的同时",
+            text = "Trên đường Tầm Ngọc",
             size = 35,     -- 字体大小
             y    = 420,    -- 高度(总高1136)
         },
@@ -62,7 +62,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line2",
-            text = "野外某处",
+            text = "Nơi hoang dã",
             size = 35,
             y    = 320,
         },
@@ -103,32 +103,32 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸少爷……",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thiếu gia Sesshomaru……",
             sound     = "165.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "什么事？",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Chuyện gì?!",
             sound     = "166.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我认为犬夜叉肯定知道您父亲墓地的所在。",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tôi nghĩ InuYasha biết chỗ chôn cất của cha ngài.",
             sound     = "167.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉……我不想提起这个名字呢…… ",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Inuyasha……Đừng khiến ta phải nhớ đến tên bán yêu đáng ghét đó.",
             emotion = "9",
             sound     = "168.mp3",
         },
@@ -136,8 +136,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "请、请原谅我……          ",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hãy tha thứ cho tôi……",
             emotion = "8",
             sound     = "169.mp3",
         },
@@ -145,24 +145,24 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "何况那家伙已经死了。在五十年前，就已经被巫女桔梗封印了。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tên này xem như đã chết, nghe bảo đã bị Kikyo phong ấn 50 năm trước",
             sound     = "170.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "但最近那封印已经解除了……",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thuộc hạ nghe nói phong ấn đã được giải trừ…",
             sound     = "171.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "解除了？……哼。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đã giải trừ?...... Hừ.",
             emotion = "9",
             sound     = "172.mp3",
         },

@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "父亲的城府可真深，竟然还为这把刀设下了封印。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mộ huyệt của cha thật lớn, lại còn phong ấn cả thanh đao này.",
             sound     = "198.mp3",
         },
     },
@@ -81,8 +81,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉，快去拔起铁碎牙，我来拖住杀生丸！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "InuYasha, mau rút Thiết Toái Nha ra, để ta cầm chân Sesshomaru!",
             emotion = "2",
             sound     = "199.mp3",
             sound1    = "1991.mp3",

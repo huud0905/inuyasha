@@ -1,6 +1,6 @@
 /** Persistent bot accounts and treasure-loot helpers for InuYasha Web. */
 
-import { hashPw, loadItems, nowTs, uuid4 } from "./runtime_env.js";
+import { hashPw, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -1000,10 +1000,121 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
         ],
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
-        Pets: [],
+        Pets: buildBattlePetsArray(conn, playerId, targetId),
       },
     ],
   };
+}
+
+let _battlePetModelLuaMap = null;
+let _battlePetTalTreeLuaMap = null;
+function _getBattlePetModelsLua() {
+  if (!_battlePetModelLuaMap) {
+    try { _battlePetModelLuaMap = parseLuaItemsTable(loadCfg("PetModel.lua")); } catch { _battlePetModelLuaMap = {}; }
+  }
+  return _battlePetModelLuaMap;
+}
+function _getBattlePetTalTreeLua() {
+  if (!_battlePetTalTreeLuaMap) {
+    try { _battlePetTalTreeLuaMap = parseLuaItemsTable(loadCfg("PetTalTreeModel.lua")); } catch { _battlePetTalTreeLuaMap = {}; }
+  }
+  return _battlePetTalTreeLuaMap;
+}
+
+function _loadPlayerPetStateRaw(conn, playerId) {
+  if (!conn || !playerId) return null;
+  try {
+    const row = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pet'", [String(playerId)])
+      .fetchone();
+    if (!row) return null;
+    const raw = row.data_json !== undefined ? row.data_json : row[0];
+    if (!raw) return null;
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels) {
+  const petState = _loadPlayerPetStateRaw(conn, pid);
+  if (!petState) return false;
+  const slotPets = petState.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
+  const petsList = Array.isArray(petState.Pets) ? petState.Pets : [];
+  if (petsList.length === 0) return false;
+  const petById = new Map(petsList.map((p) => [String(p?.Id || ""), p]));
+  let added = false;
+
+  for (let slotIdx = 1; slotIdx <= 6; slotIdx += 1) {
+    const pet = petById.get(String(slotPets[String(slotIdx)] || ""));
+    if (!pet) continue;
+    const pm = petModels[String(pet.ModelId)] || petModels[pet.ModelId] || {};
+    const lv = Math.max(1, _toIntOrNull(pet.Lv) || 1);
+    const upR = Number(pm.upR ?? 0.1);
+    const hp = Math.max(100, Math.round(Number(pm.HPBase ?? 1000) * (1 + (lv - 1) * upR)));
+    const ap = Math.max(20, Math.round(Number(pm.APBase ?? 200) * (1 + (lv - 1) * upR)));
+    const def = Math.max(10, Math.round(Number(pm.DEFBase ?? 100) * (1 + (lv - 1) * upR)));
+    const buffIds = [];
+    const baseBuff = _toIntOrNull(pm.atkBuffID) || 0;
+    if (baseBuff > 0) buffIds.push(baseBuff);
+    for (const tal of Array.isArray(pet.TalentInfoList) ? pet.TalentInfoList : []) {
+      const tRow = talModels[String(tal?.TalentID)] || talModels[tal?.TalentID];
+      const tBuff = _toIntOrNull(tRow?.buffID) || 0;
+      if (tBuff > 0 && !buffIds.includes(tBuff)) buffIds.push(tBuff);
+    }
+    out[offset + slotIdx - 1] = {
+      Id: String(pet.Id),
+      HeroModelId: _toIntOrNull(pet.ModelId) || 24010401,
+      NpcName: String(pm.name || ""),
+      Quality: _toIntOrNull(pm.quality) || 10,
+      Lv: lv,
+      Step: _toIntOrNull(pet.Layer) || 0,
+      FormationId: offset + slotIdx,
+      HP: hp,
+      TotalHp: hp,
+      AP: ap,
+      DEF: def,
+      RP: 0,
+      FSP: 0,
+      HIT: 10000,
+      DOD: 0,
+      CRI: 0,
+      TEN: 0,
+      BLO: 0,
+      BOG: 0,
+      CRId: 0,
+      TEND: 0,
+      DAM: 0,
+      CP: 0,
+      BCP: 0,
+      CPR: 0,
+      BCPR: 0,
+      DAMADD: 0,
+      DAMCUT: 0,
+      DAMADDR: 0,
+      DAMCUTR: 0,
+      RaceId: 0,
+      NAId: 0,
+      RAId: 0,
+      BuffList: buffIds.join(","),
+    };
+    added = true;
+  }
+  return added;
+}
+
+export function buildBattlePetsArray(conn, playerId, enemyPlayerId = null) {
+  if (!conn) return [];
+  const petModels = _getBattlePetModelsLua();
+  const talModels = _getBattlePetTalTreeLua();
+  const out = Array.from({ length: 12 }, () => ({}));
+  const hasPlayer = _populateBattlePetsSide(conn, playerId, out, 0, petModels, talModels);
+  const hasEnemy = enemyPlayerId && String(enemyPlayerId) !== String(playerId)
+    ? _populateBattlePetsSide(conn, enemyPlayerId, out, 6, petModels, talModels)
+    : false;
+  if (!hasPlayer && !hasEnemy) return [];
+  return out;
 }
 
 export function _player_value(conn, playerId, field, defaultVal = 0) {

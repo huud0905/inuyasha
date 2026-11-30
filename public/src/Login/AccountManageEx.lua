@@ -190,14 +190,14 @@ function AccountManage:parseResponseData(request)
     if (request.status == -1) then
         retValue.Message = TR("请检查当前网络连接是否成功")
     elseif (request.status == 503 or request.status == 404) then
-    retValue.Message = ("服务器维护（站点关闭)")
+    retValue.Message = ("Máy chủ đang bảo trì (tạm đóng)")
 elseif (request.status == 500) then
-retValue.Message = ("服务器内部错误")
+retValue.Message = ("Lỗi máy chủ nội bộ")
 end
 end
 if retValue.State and retValue.State < 0 and retValue.State ~= -9999 and retValue.State ~= -1110009 then
     ui.showFlashView({image = nil, text = AccountStatus[retValue.State] or
-    string.format("发生未知错误(%d),请稍候重试!", retValue.State)})
+    string.format("Đã xảy ra lỗi không xác định (%d), vui lòng thử lại sau!", retValue.State)})
 end
 dump(retValue)
 return retValue

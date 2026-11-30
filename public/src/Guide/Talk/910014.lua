@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "冥加",   -- 本剧情主将唯一标识
+                tag    = "Myoga",   -- 本剧情主将唯一标识
                 heroID = 12011010, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "冥加", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "看来杀生丸已经通过黑珍珠结界前往老爷的墓地了！",
+            tag       = "Myoga", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Chắc Sesshomaru đã thông qua Hắc Trân Châu để đến mộ của Lão Gia!",
             emotion = "2",
             sound     = "190.mp3",
         },
@@ -76,7 +76,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "冥加",
+                tag    = "Myoga",
             },
         },
     },
@@ -84,7 +84,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -93,8 +93,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "可恶……阿篱，那边太危险了，你在这里等我们！ ",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Kagome, trong đó nguy hiểm lắm, cứ ở ngoài này đợi...",
             emotion = "2",
             sound     = "191.mp3",
         },
@@ -102,8 +102,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "你还在拖拖拉拉什么啊，我先过去了！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Còn chần chờ gì nữa, muốn vô thì vô lẹ lên.",
             emotion = "2",
             sound     = "192.mp3",
         },
@@ -117,8 +117,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "喂喂！杀生丸在那里面啊！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Này! Sesshomaru đang ở trong đó!",
             emotion = "2",
             sound     = "193.mp3",
         },

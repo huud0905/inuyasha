@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "杀生丸",   -- 本剧情主将唯一标识
+                tag    = "Sesshomaru",   -- 本剧情主将唯一标识
                 heroID = 12012005, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "邪见",   -- 本剧情主将唯一标识
+                tag    = "Jaken",   -- 本剧情主将唯一标识
                 heroID = 12012006, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -67,8 +67,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "杀生丸少爷，犬夜叉那小子好像昏过去了。",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Thiếu gia Sesshomaru, Inuyasha hình như ngất rồi.",
             emotion = "6",
             sound     = "463.mp3",
         },
@@ -76,32 +76,32 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我劝你不要靠近他。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ta khuyên ngươi đừng đến gần hắn.",
             sound     = "464.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "（虽然这家伙受了重伤，但我只要靠近一步，他就会拼命反击。而且他身旁那个阴阳师……）",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "(Tuy tên này đã trọng thương, chỉ cần đứng gần, hắn sẽ phản đòn. Bên cạnh hắn còn có Onmyoji (Pháp Sư)……)",
             sound     = "465.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "杀生丸", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "邪见，我们回去吧。既然我现在不能再碰铁碎牙，留在这里也没用了。",
+            tag       = "Sesshomaru", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Jaken, chúng ta về thôi. Hiện giờ không thể chạm vào Thiết Toái Nha, ở đây cũng vô dụng.",
             sound     = "466.mp3",
         },
     },
     {
         -- 说话
         talk = {
-            tag       = "邪见", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "遵命，少爷。",
+            tag       = "Jaken", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tuân lệnh, thiếu gia.",
             emotion = "8",
             sound     = "467.mp3",
         },
@@ -109,10 +109,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "邪见",
+                tag    = "Jaken",
             },
             {
-                tag    = "杀生丸",
+                tag    = "Sesshomaru",
             },
         },
     },
@@ -120,7 +120,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -129,8 +129,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呼……终于让杀生丸知难而退了……",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Phù……Cuối cùng Sesshomaru thấy khó mà từ bỏ……",
             emotion = "2",
             sound     = "468.mp3",
             sound1    = "4681.mp3",

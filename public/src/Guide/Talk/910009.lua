@@ -24,12 +24,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -62,8 +62,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "犬夜叉，终于找到你们了！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "InuYasha, cuối cùng cũng tìm được các cậu!",
             sound     = "143.mp3",
             sound1    = "1431.mp3",
         },
@@ -71,8 +71,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "又是你这家伙……阿篱说那个叫做逆发结罗的目标是我们两个，跟你有什么关系？",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Lại là ngươi…Kagome nói mục tiêu của Yura là bọn ta. Liên quan gì đến ngươi?",
             emotion = "10",
             sound     = "144.mp3",
         },
@@ -80,8 +80,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我要抢回她偷走的四魂碎片！",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Chúng ta cần lấy lại mảnh Ngọc Tứ Hồn mà ả đã trộm!",
             sound     = "145.mp3",
             sound1    = "1451.mp3",
         },
@@ -95,8 +95,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "呃？等一下，四魂碎片被抢走了？！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Hừ? Đợi đã, Mảnh Tứ Hồn bị cướp rồi sao?",
             emotion = "5",
             sound     = "146.mp3",
         },
@@ -104,7 +104,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -112,7 +112,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -121,8 +121,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "戈薇", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "我可以看到这些发光的头发，只要沿着这些头发的方向去找，一定能找到逆发结罗！",
+            tag       = "Kagome", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mình thấy tóc phát sáng, chỉ cần theo hướng của đám tóc phát sáng, nhất định sẽ tìm được Yura!",
             emotion = "8",
             sound     = "147.mp3",
         },

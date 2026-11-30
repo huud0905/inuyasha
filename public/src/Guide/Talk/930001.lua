@@ -22,12 +22,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "枫姥姥",   -- 本剧情主将唯一标识
+                tag    = "Bà Kaede",   -- 本剧情主将唯一标识
                 heroID = 12011012, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -105,16 +105,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哈哈哈！终于解脱了！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Ha ha ha! Cuối cùng thoát rồi!",
             emotion = "9",
             sound     = "101.mp3",
         },
     },
     {
         talk = {
-            tag       = "枫姥姥", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "桔梗姐姐的封印之箭……消失了！",
+            tag       = "Bà Kaede", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Mũi Tên….. Biến mất rồi!",
             emotion = "9",
             sound     = "102.mp3",
         },
@@ -122,10 +122,10 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
             {
-                tag    = "枫姥姥",
+                tag    = "Bà Kaede",
             },
         },
     },
@@ -133,12 +133,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "主角",
+                tag    = "Nhân Vật Chính",
                 heroID = 0,
                 pos    = DEFINE.left, -- 站右边
             },
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
                 heroID = 12011004,
                 pos    = DEFINE.right, -- 站右边
             },
@@ -146,27 +146,27 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "主角",
+            tag   = "Nhân Vật Chính",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "四魂之玉果然在这里！什么……这只妖怪把玉吞进体内了？！",
+            text  = "Ngọc Tứ Hồn quả nhiên ở đây! Cái gì……Yêu quái đã nuốt ngọc vào người sao?!",
             sound = "103.mp3",
             sound1    = "1031.mp3",
         },
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "犬夜叉",
+            tag   = "Inuyasha",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "嗯？一个阴阳师？！你这家伙是谁啊？！",
+            text  = "Ơ? Một Onmyoji (Pháp Sư)? Ngươi là ai?!",
             emotion = "10",
             sound = "104.mp3",
         },
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "主角",
+            tag   = "Nhân Vật Chính",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "现在不是自我介绍的时候，赶快杀了这只强行卖肉的老妖婆啊！",
+            text  = "Ai rảnh mà giới thiệu, mau tiêu diệt mụ Yêu Rết!",
             emotion = "2",
             sound = "105.mp3",
             sound1    = "1051.mp3",

@@ -29,12 +29,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "主角",   -- 本剧情主将唯一标识
+                tag    = "Nhân Vật Chính",   -- 本剧情主将唯一标识
                 heroID = 0, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "奈落",   -- 本剧情主将唯一标识
+                tag    = "Naraku",   -- 本剧情主将唯一标识
                 heroID = 12012052, -- 主角
                 name   = "???",
                 pos    = DEFINE.right, -- 站左边
@@ -48,7 +48,7 @@ local Talk_demo = {
         -- 打字机
         typer = {
             tag  = "line1",
-            text = "当天深夜……",
+            text = "Tối hôm đó……",
             size = 35,     -- 字体大小
             y    = 350,    -- 高度(总高1136)
         },
@@ -89,8 +89,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "主角", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "……什么声音？！唔，已经是深夜了？",
+            tag       = "Nhân Vật Chính", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "……Tiếng gì? Ơ, đã là nửa đêm rồi sao?",
             sound     = "286.mp3",
             sound1    = "2861.mp3",
         },
@@ -98,8 +98,8 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "奈落", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "果然是四魂之玉的气息。看来翠子的法力还真是强大啊，竟让直灵拥有了血肉之躯……",
+            tag       = "Naraku", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Đúng là hơi của Ngọc Tứ Hồn. Xem ra pháp lực của Midoriko đã mạnh hơn, Naohi đã có được hình người……",
             sound     = "287.mp3",
         },
     },

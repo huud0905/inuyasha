@@ -22,12 +22,12 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "犬夜叉",   -- 本剧情主将唯一标识
+                tag    = "Inuyasha",   -- 本剧情主将唯一标识
                 heroID = 12011004, -- 主角
                 pos    = DEFINE.left, -- 站左边
             },
             { -- 因为支持多个，所以这里多一层括号
-                tag    = "逆发结罗",   -- 本剧情主将唯一标识
+                tag    = "Yura Tóc Ngược",   -- 本剧情主将唯一标识
                 heroID = 12011022, -- 主角
                 pos    = DEFINE.right, -- 站左边
             },
@@ -60,16 +60,16 @@ local Talk_demo = {
     {
         -- 说话
         talk = {
-            tag       = "犬夜叉", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "唔——！",
+            tag       = "Inuyasha", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Umm...!",
             emotion = "4",
             sound     = "160.mp3",
         },
     },
     {
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "哼，我可是不死之身！",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Haha, ta là bất tử!",
             emotion = "9",
             sound     = "161.mp3",
         },
@@ -82,8 +82,8 @@ local Talk_demo = {
                     },
     {
         talk = {
-            tag       = "逆发结罗", -- 谁说话，使用"主将出现"时配置的tag
-            text      = "受死吧——！",
+            tag       = "Yura Tóc Ngược", -- 谁说话，使用"主将出现"时配置的tag
+            text      = "Tiếp chiêu nào...!",
             emotion = "10",
             sound     = "162.mp3",
         },
@@ -91,7 +91,7 @@ local Talk_demo = {
     {
         heroOut = {
             {
-                tag    = "犬夜叉",
+                tag    = "Inuyasha",
             },
         },
     },
@@ -99,7 +99,7 @@ local Talk_demo = {
         -- 主将出现(可多个)
         heroIn = {
             {
-                tag    = "戈薇",
+                tag    = "Kagome",
                 heroID = 12011005,
                 pos    = DEFINE.left, -- 站右边
             },
@@ -107,9 +107,9 @@ local Talk_demo = {
     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "戈薇",
+            tag   = "Kagome",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "就是这个！",
+            text  = "Là nó!",
             emotion = "8",
             sound = "163.mp3",
         },
@@ -122,9 +122,9 @@ local Talk_demo = {
                     },
     {
         talk = {  -- talk 会激活该主将
-            tag   = "逆发结罗",
+            tag   = "Yura Tóc Ngược",
             -- 对话中用 "?=@" 表示玩家名称
-            text  = "什——什么？！",
+            text  = "Cái gì?!",
             emotion = "8",
             sound = "164.mp3",
         },

@@ -16,7 +16,7 @@ items_count = 108,
 items = {
 [25020101] = {
 ID = 25020101,
-name = "命中靈珠Ⅰ",
+name = "Linh Châu Chính XácⅠ",
 colorLV = 1,
 typeID = 1,
 initialAttr = "301|40",
@@ -28,7 +28,7 @@ price = "1112,0,1000"
 },
 [25020201] = {
 ID = 25020201,
-name = "閃避靈珠Ⅰ",
+name = "Linh Châu Né Tránh Ⅰ",
 colorLV = 1,
 typeID = 2,
 initialAttr = "302|30",
@@ -40,7 +40,7 @@ price = "1112,0,1000"
 },
 [25020301] = {
 ID = 25020301,
-name = "暴擊靈珠Ⅰ",
+name = "Linh Châu Chí MạngⅠ",
 colorLV = 1,
 typeID = 3,
 initialAttr = "303|40",
@@ -52,7 +52,7 @@ price = "1112,0,1000"
 },
 [25020401] = {
 ID = 25020401,
-name = "抗暴靈珠Ⅰ",
+name = "Linh Châu Kháng Bạo KíchⅠ",
 colorLV = 1,
 typeID = 4,
 initialAttr = "304|40",
@@ -64,7 +64,7 @@ price = "1112,0,1000"
 },
 [25020501] = {
 ID = 25020501,
-name = "格擋靈珠Ⅰ",
+name = "Linh Châu Đỡ ĐònⅠ",
 colorLV = 1,
 typeID = 5,
 initialAttr = "305|40",
@@ -76,7 +76,7 @@ price = "1112,0,1000"
 },
 [25020601] = {
 ID = 25020601,
-name = "破擊靈珠Ⅰ",
+name = "Linh Châu Phá KíchⅠ",
 colorLV = 1,
 typeID = 6,
 initialAttr = "306|40",
@@ -88,7 +88,7 @@ price = "1112,0,1000"
 },
 [25020701] = {
 ID = 25020701,
-name = "必殺靈珠Ⅰ",
+name = "Linh Châu Tất SátⅠ",
 colorLV = 1,
 typeID = 7,
 initialAttr = "307|90",
@@ -100,7 +100,7 @@ price = "1112,0,1000"
 },
 [25020801] = {
 ID = 25020801,
-name = "守護靈珠Ⅰ",
+name = "Linh Châu Hộ VệⅠ",
 colorLV = 1,
 typeID = 8,
 initialAttr = "308|90",
@@ -112,7 +112,7 @@ price = "1112,0,1000"
 },
 [25020901] = {
 ID = 25020901,
-name = "攻擊靈珠Ⅰ",
+name = "Linh Châu Tấn CôngⅠ",
 colorLV = 1,
 typeID = 9,
 initialAttr = "431|210",
@@ -124,7 +124,7 @@ price = "1112,0,1000"
 },
 [25021001] = {
 ID = 25021001,
-name = "防禦靈珠Ⅰ",
+name = "Linh Châu Phòng Thủ Ⅰ",
 colorLV = 1,
 typeID = 10,
 initialAttr = "433|70",
@@ -136,7 +136,7 @@ price = "1112,0,1000"
 },
 [25021101] = {
 ID = 25021101,
-name = "血量靈珠Ⅰ",
+name = "Linh Châu Sinh Lực Ⅰ",
 colorLV = 1,
 typeID = 11,
 initialAttr = "432|1450",
@@ -148,7 +148,7 @@ price = "1112,0,1000"
 },
 [25021201] = {
 ID = 25021201,
-name = "治療靈珠Ⅰ",
+name = "Linh Châu Trị LiệuⅠ",
 colorLV = 1,
 typeID = 12,
 initialAttr = "404|140",
@@ -160,7 +160,7 @@ price = "1112,0,1000"
 },
 [25021301] = {
 ID = 25021301,
-name = "癒合靈珠Ⅰ",
+name = "Linh Châu Hồi PhụcⅠ",
 colorLV = 1,
 typeID = 13,
 initialAttr = "405|140",
@@ -172,7 +172,7 @@ price = "1112,0,1000"
 },
 [25021401] = {
 ID = 25021401,
-name = "傷害靈珠Ⅰ",
+name = "Linh Châu Sát ThươngⅠ",
 colorLV = 1,
 typeID = 14,
 initialAttr = "408|140",
@@ -184,7 +184,7 @@ price = "1112,0,1000"
 },
 [25021501] = {
 ID = 25021501,
-name = "免傷靈珠Ⅰ",
+name = "Linh Châu Giảm Sát ThươngⅠ",
 colorLV = 1,
 typeID = 15,
 initialAttr = "409|140",
@@ -196,7 +196,7 @@ price = "1112,0,1000"
 },
 [25020102] = {
 ID = 25020102,
-name = "命中靈珠Ⅱ",
+name = "Linh Châu Chính XácⅡ",
 colorLV = 2,
 typeID = 1,
 initialAttr = "301|110",
@@ -208,7 +208,7 @@ price = "1112,0,2000"
 },
 [25020202] = {
 ID = 25020202,
-name = "閃避靈珠Ⅱ",
+name = "Linh Châu Né Tránh Ⅱ",
 colorLV = 2,
 typeID = 2,
 initialAttr = "302|90",
@@ -220,7 +220,7 @@ price = "1112,0,2000"
 },
 [25020302] = {
 ID = 25020302,
-name = "暴擊靈珠Ⅱ",
+name = "Linh Châu Chí MạngⅡ",
 colorLV = 2,
 typeID = 3,
 initialAttr = "303|110",
@@ -232,7 +232,7 @@ price = "1112,0,2000"
 },
 [25020402] = {
 ID = 25020402,
-name = "抗暴靈珠Ⅱ",
+name = "Linh Châu Kháng Bạo KíchⅡ",
 colorLV = 2,
 typeID = 4,
 initialAttr = "304|110",
@@ -244,7 +244,7 @@ price = "1112,0,2000"
 },
 [25020502] = {
 ID = 25020502,
-name = "格擋靈珠Ⅱ",
+name = "Linh Châu Đỡ ĐònⅡ",
 colorLV = 2,
 typeID = 5,
 initialAttr = "305|110",
@@ -256,7 +256,7 @@ price = "1112,0,2000"
 },
 [25020602] = {
 ID = 25020602,
-name = "破擊靈珠Ⅱ",
+name = "Linh Châu Phá KíchⅡ",
 colorLV = 2,
 typeID = 6,
 initialAttr = "306|110",
@@ -268,7 +268,7 @@ price = "1112,0,2000"
 },
 [25020702] = {
 ID = 25020702,
-name = "必殺靈珠Ⅱ",
+name = "Linh Châu Tất SátⅡ",
 colorLV = 2,
 typeID = 7,
 initialAttr = "307|260",
@@ -280,7 +280,7 @@ price = "1112,0,2000"
 },
 [25020802] = {
 ID = 25020802,
-name = "守護靈珠Ⅱ",
+name = "Linh Châu Hộ VệⅡ",
 colorLV = 2,
 typeID = 8,
 initialAttr = "308|260",
@@ -292,7 +292,7 @@ price = "1112,0,2000"
 },
 [25020902] = {
 ID = 25020902,
-name = "攻擊靈珠Ⅱ",
+name = "Linh Châu Tấn CôngⅡ",
 colorLV = 2,
 typeID = 9,
 initialAttr = "431|620",
@@ -304,7 +304,7 @@ price = "1112,0,2000"
 },
 [25021002] = {
 ID = 25021002,
-name = "防禦靈珠Ⅱ",
+name = "Linh Châu Phòng Thủ Ⅱ",
 colorLV = 2,
 typeID = 10,
 initialAttr = "433|210",
@@ -316,7 +316,7 @@ price = "1112,0,2000"
 },
 [25021102] = {
 ID = 25021102,
-name = "血量靈珠Ⅱ",
+name = "Linh Châu Sinh Lực Ⅱ",
 colorLV = 2,
 typeID = 11,
 initialAttr = "432|4350",
@@ -328,7 +328,7 @@ price = "1112,0,2000"
 },
 [25021202] = {
 ID = 25021202,
-name = "治療靈珠Ⅱ",
+name = "Linh Châu Trị LiệuⅡ",
 colorLV = 2,
 typeID = 12,
 initialAttr = "404|410",
@@ -340,7 +340,7 @@ price = "1112,0,2000"
 },
 [25021302] = {
 ID = 25021302,
-name = "癒合靈珠Ⅱ",
+name = "Linh Châu Hồi PhụcⅡ",
 colorLV = 2,
 typeID = 13,
 initialAttr = "405|410",
@@ -352,7 +352,7 @@ price = "1112,0,2000"
 },
 [25021402] = {
 ID = 25021402,
-name = "傷害靈珠Ⅱ",
+name = "Linh Châu Sát ThươngⅡ",
 colorLV = 2,
 typeID = 14,
 initialAttr = "408|410",
@@ -364,7 +364,7 @@ price = "1112,0,2000"
 },
 [25021502] = {
 ID = 25021502,
-name = "免傷靈珠Ⅱ",
+name = "Linh Châu Giảm Sát ThươngⅡ",
 colorLV = 2,
 typeID = 15,
 initialAttr = "409|410",
@@ -376,7 +376,7 @@ price = "1112,0,2000"
 },
 [25020103] = {
 ID = 25020103,
-name = "命中靈珠Ⅲ",
+name = "Linh Châu Chính XácⅢ",
 colorLV = 3,
 typeID = 1,
 initialAttr = "301|210",
@@ -388,7 +388,7 @@ price = "1112,0,3000"
 },
 [25020203] = {
 ID = 25020203,
-name = "閃避靈珠Ⅲ",
+name = "Linh Châu Né Tránh Ⅲ",
 colorLV = 3,
 typeID = 2,
 initialAttr = "302|170",
@@ -400,7 +400,7 @@ price = "1112,0,3000"
 },
 [25020303] = {
 ID = 25020303,
-name = "暴擊靈珠Ⅲ",
+name = "Linh Châu Chí MạngⅢ",
 colorLV = 3,
 typeID = 3,
 initialAttr = "303|210",
@@ -412,7 +412,7 @@ price = "1112,0,3000"
 },
 [25020403] = {
 ID = 25020403,
-name = "抗暴靈珠Ⅲ",
+name = "Linh Châu Kháng Bạo KíchⅢ",
 colorLV = 3,
 typeID = 4,
 initialAttr = "304|210",
@@ -424,7 +424,7 @@ price = "1112,0,3000"
 },
 [25020503] = {
 ID = 25020503,
-name = "格擋靈珠Ⅲ",
+name = "Linh Châu Đỡ ĐònⅢ",
 colorLV = 3,
 typeID = 5,
 initialAttr = "305|210",
@@ -436,7 +436,7 @@ price = "1112,0,3000"
 },
 [25020603] = {
 ID = 25020603,
-name = "破擊靈珠Ⅲ",
+name = "Linh Châu Phá KíchⅢ",
 colorLV = 3,
 typeID = 6,
 initialAttr = "306|210",
@@ -448,7 +448,7 @@ price = "1112,0,3000"
 },
 [25020703] = {
 ID = 25020703,
-name = "必殺靈珠Ⅲ",
+name = "Linh Châu Tất SátⅢ",
 colorLV = 3,
 typeID = 7,
 initialAttr = "307|510",
@@ -460,7 +460,7 @@ price = "1112,0,3000"
 },
 [25020803] = {
 ID = 25020803,
-name = "守護靈珠Ⅲ",
+name = "Linh Châu Hộ VệⅢ",
 colorLV = 3,
 typeID = 8,
 initialAttr = "308|510",
@@ -472,7 +472,7 @@ price = "1112,0,3000"
 },
 [25020903] = {
 ID = 25020903,
-name = "攻擊靈珠Ⅲ",
+name = "Linh Châu Tấn CôngⅢ",
 colorLV = 3,
 typeID = 9,
 initialAttr = "431|1240",
@@ -484,7 +484,7 @@ price = "1112,0,3000"
 },
 [25021003] = {
 ID = 25021003,
-name = "防禦靈珠Ⅲ",
+name = "Linh Châu Phòng Thủ Ⅲ",
 colorLV = 3,
 typeID = 10,
 initialAttr = "433|430",
@@ -496,7 +496,7 @@ price = "1112,0,3000"
 },
 [25021103] = {
 ID = 25021103,
-name = "血量靈珠Ⅲ",
+name = "Linh Châu Sinh Lực Ⅲ",
 colorLV = 3,
 typeID = 11,
 initialAttr = "432|8700",
@@ -508,7 +508,7 @@ price = "1112,0,3000"
 },
 [25021203] = {
 ID = 25021203,
-name = "治療靈珠Ⅲ",
+name = "Linh Châu Trị LiệuⅢ",
 colorLV = 3,
 typeID = 12,
 initialAttr = "404|810",
@@ -520,7 +520,7 @@ price = "1112,0,3000"
 },
 [25021303] = {
 ID = 25021303,
-name = "癒合靈珠Ⅲ",
+name = "Linh Châu Hồi PhụcⅢ",
 colorLV = 3,
 typeID = 13,
 initialAttr = "405|810",
@@ -532,7 +532,7 @@ price = "1112,0,3000"
 },
 [25021403] = {
 ID = 25021403,
-name = "傷害靈珠Ⅲ",
+name = "Linh Châu Sát ThươngⅢ",
 colorLV = 3,
 typeID = 14,
 initialAttr = "408|810",
@@ -544,7 +544,7 @@ price = "1112,0,3000"
 },
 [25021503] = {
 ID = 25021503,
-name = "免傷靈珠Ⅲ",
+name = "Linh Châu Giảm Sát ThươngⅢ",
 colorLV = 3,
 typeID = 15,
 initialAttr = "409|810",
@@ -556,7 +556,7 @@ price = "1112,0,3000"
 },
 [25020104] = {
 ID = 25020104,
-name = "命中靈珠Ⅳ",
+name = "Linh Châu Chính XácⅣ",
 colorLV = 4,
 typeID = 1,
 initialAttr = "301|360",
@@ -568,7 +568,7 @@ price = "1112,0,4000"
 },
 [25020204] = {
 ID = 25020204,
-name = "閃避靈珠Ⅳ",
+name = "Linh Châu Né Tránh Ⅳ",
 colorLV = 4,
 typeID = 2,
 initialAttr = "302|290",
@@ -580,7 +580,7 @@ price = "1112,0,4000"
 },
 [25020304] = {
 ID = 25020304,
-name = "暴擊靈珠Ⅳ",
+name = "Linh Châu Chí MạngⅣ",
 colorLV = 4,
 typeID = 3,
 initialAttr = "303|360",
@@ -592,7 +592,7 @@ price = "1112,0,4000"
 },
 [25020404] = {
 ID = 25020404,
-name = "抗暴靈珠Ⅳ",
+name = "Linh Châu Kháng Bạo KíchⅣ",
 colorLV = 4,
 typeID = 4,
 initialAttr = "304|360",
@@ -604,7 +604,7 @@ price = "1112,0,4000"
 },
 [25020504] = {
 ID = 25020504,
-name = "格擋靈珠Ⅳ",
+name = "Linh Châu Đỡ ĐònⅣ",
 colorLV = 4,
 typeID = 5,
 initialAttr = "305|360",
@@ -616,7 +616,7 @@ price = "1112,0,4000"
 },
 [25020604] = {
 ID = 25020604,
-name = "破擊靈珠Ⅳ",
+name = "Linh Châu Phá KíchⅣ",
 colorLV = 4,
 typeID = 6,
 initialAttr = "306|360",
@@ -628,7 +628,7 @@ price = "1112,0,4000"
 },
 [25020704] = {
 ID = 25020704,
-name = "必殺靈珠Ⅳ",
+name = "Linh Châu Tất SátⅣ",
 colorLV = 4,
 typeID = 7,
 initialAttr = "307|860",
@@ -640,7 +640,7 @@ price = "1112,0,4000"
 },
 [25020804] = {
 ID = 25020804,
-name = "守護靈珠Ⅳ",
+name = "Linh Châu Hộ VệⅣ",
 colorLV = 4,
 typeID = 8,
 initialAttr = "308|860",
@@ -652,7 +652,7 @@ price = "1112,0,4000"
 },
 [25020904] = {
 ID = 25020904,
-name = "攻擊靈珠Ⅳ",
+name = "Linh Châu Tấn CôngⅣ",
 colorLV = 4,
 typeID = 9,
 initialAttr = "431|2070",
@@ -664,7 +664,7 @@ price = "1112,0,4000"
 },
 [25021004] = {
 ID = 25021004,
-name = "防禦靈珠Ⅳ",
+name = "Linh Châu Phòng Thủ Ⅳ",
 colorLV = 4,
 typeID = 10,
 initialAttr = "433|710",
@@ -676,7 +676,7 @@ price = "1112,0,4000"
 },
 [25021104] = {
 ID = 25021104,
-name = "血量靈珠Ⅳ",
+name = "Linh Châu Sinh Lực Ⅳ",
 colorLV = 4,
 typeID = 11,
 initialAttr = "432|14500",
@@ -688,7 +688,7 @@ price = "1112,0,4000"
 },
 [25021204] = {
 ID = 25021204,
-name = "治療靈珠Ⅳ",
+name = "Linh Châu Trị LiệuⅣ",
 colorLV = 4,
 typeID = 12,
 initialAttr = "404|1360",
@@ -700,7 +700,7 @@ price = "1112,0,4000"
 },
 [25021304] = {
 ID = 25021304,
-name = "癒合靈珠Ⅳ",
+name = "Linh Châu Hồi PhụcⅣ",
 colorLV = 4,
 typeID = 13,
 initialAttr = "405|1360",
@@ -712,7 +712,7 @@ price = "1112,0,4000"
 },
 [25021404] = {
 ID = 25021404,
-name = "傷害靈珠Ⅳ",
+name = "Linh Châu Sát ThươngⅣ",
 colorLV = 4,
 typeID = 14,
 initialAttr = "408|1360",
@@ -724,7 +724,7 @@ price = "1112,0,4000"
 },
 [25021504] = {
 ID = 25021504,
-name = "免傷靈珠Ⅳ",
+name = "Linh Châu Giảm Sát ThươngⅣ",
 colorLV = 4,
 typeID = 15,
 initialAttr = "409|1360",
@@ -736,7 +736,7 @@ price = "1112,0,4000"
 },
 [25020105] = {
 ID = 25020105,
-name = "命中靈珠Ⅴ",
+name = "Linh Châu Chính XácⅤ",
 colorLV = 5,
 typeID = 1,
 initialAttr = "301|540",
@@ -748,7 +748,7 @@ price = "1112,0,5000"
 },
 [25020205] = {
 ID = 25020205,
-name = "閃避靈珠Ⅴ",
+name = "Linh Châu Né Tránh Ⅴ",
 colorLV = 5,
 typeID = 2,
 initialAttr = "302|430",
@@ -760,7 +760,7 @@ price = "1112,0,5000"
 },
 [25020305] = {
 ID = 25020305,
-name = "暴擊靈珠Ⅴ",
+name = "Linh Châu Chí MạngⅤ",
 colorLV = 5,
 typeID = 3,
 initialAttr = "303|540",
@@ -772,7 +772,7 @@ price = "1112,0,5000"
 },
 [25020405] = {
 ID = 25020405,
-name = "抗暴靈珠Ⅴ",
+name = "Linh Châu Kháng Bạo KíchⅤ",
 colorLV = 5,
 typeID = 4,
 initialAttr = "304|540",
@@ -784,7 +784,7 @@ price = "1112,0,5000"
 },
 [25020505] = {
 ID = 25020505,
-name = "格擋靈珠Ⅴ",
+name = "Linh Châu Đỡ ĐònⅤ",
 colorLV = 5,
 typeID = 5,
 initialAttr = "305|540",
@@ -796,7 +796,7 @@ price = "1112,0,5000"
 },
 [25020605] = {
 ID = 25020605,
-name = "破擊靈珠Ⅴ",
+name = "Linh Châu Phá KíchⅤ",
 colorLV = 5,
 typeID = 6,
 initialAttr = "306|540",
@@ -808,7 +808,7 @@ price = "1112,0,5000"
 },
 [25020705] = {
 ID = 25020705,
-name = "必殺靈珠Ⅴ",
+name = "Linh Châu Tất SátⅤ",
 colorLV = 5,
 typeID = 7,
 initialAttr = "307|1290",
@@ -820,7 +820,7 @@ price = "1112,0,5000"
 },
 [25020805] = {
 ID = 25020805,
-name = "守護靈珠Ⅴ",
+name = "Linh Châu Hộ VệⅤ",
 colorLV = 5,
 typeID = 8,
 initialAttr = "308|1290",
@@ -832,7 +832,7 @@ price = "1112,0,5000"
 },
 [25020905] = {
 ID = 25020905,
-name = "攻擊靈珠Ⅴ",
+name = "Linh Châu Tấn CôngⅤ",
 colorLV = 5,
 typeID = 9,
 initialAttr = "431|3110",
@@ -844,7 +844,7 @@ price = "1112,0,5000"
 },
 [25021005] = {
 ID = 25021005,
-name = "防禦靈珠Ⅴ",
+name = "Linh Châu Phòng Thủ Ⅴ",
 colorLV = 5,
 typeID = 10,
 initialAttr = "433|1070",
@@ -856,7 +856,7 @@ price = "1112,0,5000"
 },
 [25021105] = {
 ID = 25021105,
-name = "血量靈珠Ⅴ",
+name = "Linh Châu Sinh Lực Ⅴ",
 colorLV = 5,
 typeID = 11,
 initialAttr = "432|21750",
@@ -868,7 +868,7 @@ price = "1112,0,5000"
 },
 [25021205] = {
 ID = 25021205,
-name = "治療靈珠Ⅴ",
+name = "Linh Châu Trị LiệuⅤ",
 colorLV = 5,
 typeID = 12,
 initialAttr = "404|2040",
@@ -880,7 +880,7 @@ price = "1112,0,5000"
 },
 [25021305] = {
 ID = 25021305,
-name = "癒合靈珠Ⅴ",
+name = "Linh Châu Hồi PhụcⅤ",
 colorLV = 5,
 typeID = 13,
 initialAttr = "405|2040",
@@ -892,7 +892,7 @@ price = "1112,0,5000"
 },
 [25021405] = {
 ID = 25021405,
-name = "傷害靈珠Ⅴ",
+name = "Linh Châu Sát ThươngⅤ",
 colorLV = 5,
 typeID = 14,
 initialAttr = "408|2040",
@@ -904,7 +904,7 @@ price = "1112,0,5000"
 },
 [25021505] = {
 ID = 25021505,
-name = "免傷靈珠Ⅴ",
+name = "Linh Châu Giảm Sát ThươngⅤ",
 colorLV = 5,
 typeID = 15,
 initialAttr = "409|2040",
@@ -916,7 +916,7 @@ price = "1112,0,5000"
 },
 [25020106] = {
 ID = 25020106,
-name = "命中靈珠Ⅵ",
+name = "Linh Châu Chính XácⅥ",
 colorLV = 6,
 typeID = 1,
 initialAttr = "301|750",
@@ -928,7 +928,7 @@ price = "1112,0,6000"
 },
 [25020206] = {
 ID = 25020206,
-name = "閃避靈珠Ⅵ",
+name = "Linh Châu Né Tránh Ⅵ",
 colorLV = 6,
 typeID = 2,
 initialAttr = "302|600",
@@ -940,7 +940,7 @@ price = "1112,0,6000"
 },
 [25020306] = {
 ID = 25020306,
-name = "暴擊靈珠Ⅵ",
+name = "Linh Châu Chí MạngⅥ",
 colorLV = 6,
 typeID = 3,
 initialAttr = "303|750",
@@ -952,7 +952,7 @@ price = "1112,0,6000"
 },
 [25020406] = {
 ID = 25020406,
-name = "抗暴靈珠Ⅵ",
+name = "Linh Châu Kháng Chí MạngⅥ",
 colorLV = 6,
 typeID = 4,
 initialAttr = "304|750",
@@ -964,7 +964,7 @@ price = "1112,0,6000"
 },
 [25020506] = {
 ID = 25020506,
-name = "格擋靈珠Ⅵ",
+name = "Linh Châu Đỡ ĐònⅥ",
 colorLV = 6,
 typeID = 5,
 initialAttr = "305|750",
@@ -976,7 +976,7 @@ price = "1112,0,6000"
 },
 [25020606] = {
 ID = 25020606,
-name = "破擊靈珠Ⅵ",
+name = "Linh Châu Phá KíchⅥ",
 colorLV = 6,
 typeID = 6,
 initialAttr = "306|750",
@@ -988,7 +988,7 @@ price = "1112,0,6000"
 },
 [25020706] = {
 ID = 25020706,
-name = "必殺靈珠Ⅵ",
+name = "Linh Châu Tất SátⅥ",
 colorLV = 6,
 typeID = 7,
 initialAttr = "307|1800",
@@ -1000,7 +1000,7 @@ price = "1112,0,6000"
 },
 [25020806] = {
 ID = 25020806,
-name = "守護靈珠Ⅵ",
+name = "Linh Châu Hộ VệⅥ",
 colorLV = 6,
 typeID = 8,
 initialAttr = "308|1800",
@@ -1012,7 +1012,7 @@ price = "1112,0,6000"
 },
 [25020906] = {
 ID = 25020906,
-name = "攻擊靈珠Ⅵ",
+name = "Linh Châu Tấn CôngⅥ",
 colorLV = 6,
 typeID = 9,
 initialAttr = "431|4350",
@@ -1024,7 +1024,7 @@ price = "1112,0,6000"
 },
 [25021006] = {
 ID = 25021006,
-name = "防禦靈珠Ⅵ",
+name = "Linh Châu Phòng Thủ Ⅵ",
 colorLV = 6,
 typeID = 10,
 initialAttr = "433|1500",
@@ -1036,7 +1036,7 @@ price = "1112,0,6000"
 },
 [25021106] = {
 ID = 25021106,
-name = "血量靈珠Ⅵ",
+name = "Linh Châu Sinh Lực Ⅵ",
 colorLV = 6,
 typeID = 11,
 initialAttr = "432|30450",
@@ -1048,7 +1048,7 @@ price = "1112,0,6000"
 },
 [25021206] = {
 ID = 25021206,
-name = "治療靈珠Ⅵ",
+name = "Linh Châu Trị LiệuⅥ",
 colorLV = 6,
 typeID = 12,
 initialAttr = "404|2850",
@@ -1060,7 +1060,7 @@ price = "1112,0,6000"
 },
 [25021306] = {
 ID = 25021306,
-name = "癒合靈珠Ⅵ",
+name = "Linh Châu Hồi PhụcⅥ",
 colorLV = 6,
 typeID = 13,
 initialAttr = "405|2850",
@@ -1072,7 +1072,7 @@ price = "1112,0,6000"
 },
 [25021406] = {
 ID = 25021406,
-name = "傷害靈珠Ⅵ",
+name = "Linh Châu Sát ThươngⅥ",
 colorLV = 6,
 typeID = 14,
 initialAttr = "408|2850",
@@ -1084,7 +1084,7 @@ price = "1112,0,6000"
 },
 [25021506] = {
 ID = 25021506,
-name = "免傷靈珠Ⅵ",
+name = "Linh Châu Giảm Sát ThươngⅥ",
 colorLV = 6,
 typeID = 15,
 initialAttr = "409|2850",
@@ -1096,7 +1096,7 @@ price = "1112,0,6000"
 },
 [25020107] = {
 ID = 25020107,
-name = "命中靈珠Ⅶ",
+name = "Linh Châu Chính XácⅦ",
 colorLV = 7,
 typeID = 1,
 initialAttr = "301|1000",
@@ -1108,7 +1108,7 @@ price = "1112,0,7000"
 },
 [25020207] = {
 ID = 25020207,
-name = "閃避靈珠Ⅶ",
+name = "Linh Châu Né Tránh Ⅶ",
 colorLV = 7,
 typeID = 2,
 initialAttr = "302|800",
@@ -1120,7 +1120,7 @@ price = "1112,0,7000"
 },
 [25020307] = {
 ID = 25020307,
-name = "暴擊靈珠Ⅶ",
+name = "Linh Châu Chí MạngⅦ",
 colorLV = 7,
 typeID = 3,
 initialAttr = "303|1000",
@@ -1132,7 +1132,7 @@ price = "1112,0,7000"
 },
 [25020407] = {
 ID = 25020407,
-name = "抗暴靈珠Ⅶ",
+name = "Linh Châu Kháng Chí MạngⅦ",
 colorLV = 7,
 typeID = 4,
 initialAttr = "304|1000",
@@ -1144,7 +1144,7 @@ price = "1112,0,7000"
 },
 [25020507] = {
 ID = 25020507,
-name = "格擋靈珠Ⅶ",
+name = "Linh Châu Đỡ ĐònⅦ",
 colorLV = 7,
 typeID = 5,
 initialAttr = "305|1000",
@@ -1156,7 +1156,7 @@ price = "1112,0,7000"
 },
 [25020607] = {
 ID = 25020607,
-name = "破擊靈珠Ⅶ",
+name = "Linh Châu Phá KíchⅦ",
 colorLV = 7,
 typeID = 6,
 initialAttr = "306|1000",
@@ -1168,7 +1168,7 @@ price = "1112,0,7000"
 },
 [25020707] = {
 ID = 25020707,
-name = "必殺靈珠Ⅶ",
+name = "Linh Châu Tất SátⅦ",
 colorLV = 7,
 typeID = 7,
 initialAttr = "307|2400",
@@ -1180,7 +1180,7 @@ price = "1112,0,7000"
 },
 [25020807] = {
 ID = 25020807,
-name = "守護靈珠Ⅶ",
+name = "Linh Châu Hộ VệⅦ",
 colorLV = 7,
 typeID = 8,
 initialAttr = "308|2400",
@@ -1192,7 +1192,7 @@ price = "1112,0,7000"
 },
 [25020907] = {
 ID = 25020907,
-name = "攻擊靈珠Ⅶ",
+name = "Linh Châu Tấn CôngⅦ",
 colorLV = 7,
 typeID = 9,
 initialAttr = "431|5800",
@@ -1204,7 +1204,7 @@ price = "1112,0,7000"
 },
 [25021007] = {
 ID = 25021007,
-name = "防禦靈珠Ⅶ",
+name = "Linh Châu Phòng Thủ Ⅶ",
 colorLV = 7,
 typeID = 10,
 initialAttr = "433|2000",
@@ -1216,7 +1216,7 @@ price = "1112,0,7000"
 },
 [25021107] = {
 ID = 25021107,
-name = "血量靈珠Ⅶ",
+name = "Linh Châu Sinh Lực Ⅶ",
 colorLV = 7,
 typeID = 11,
 initialAttr = "432|40600",
@@ -1228,7 +1228,7 @@ price = "1112,0,7000"
 },
 [25021207] = {
 ID = 25021207,
-name = "治療靈珠Ⅶ",
+name = "Linh Châu Trị LiệuⅦ",
 colorLV = 7,
 typeID = 12,
 initialAttr = "404|3800",
@@ -1240,7 +1240,7 @@ price = "1112,0,7000"
 },
 [25021307] = {
 ID = 25021307,
-name = "癒合靈珠Ⅶ",
+name = "Linh Châu Hồi PhụcⅦ",
 colorLV = 7,
 typeID = 13,
 initialAttr = "405|3800",
@@ -1252,7 +1252,7 @@ price = "1112,0,7000"
 },
 [25021407] = {
 ID = 25021407,
-name = "傷害靈珠Ⅶ",
+name = "Linh Châu Sát ThươngⅦ",
 colorLV = 7,
 typeID = 14,
 initialAttr = "408|3800",
@@ -1264,7 +1264,7 @@ price = "1112,0,7000"
 },
 [25021507] = {
 ID = 25021507,
-name = "免傷靈珠Ⅶ",
+name = "Linh Châu Giảm Sát ThươngⅦ",
 colorLV = 7,
 typeID = 15,
 initialAttr = "409|3800",
@@ -1276,7 +1276,7 @@ price = "1112,0,7000"
 },
 [25020001] = {
 ID = 25020001,
-name = "低級經驗靈珠",
+name = "Linh Châu Kinh Nghiệm Sơ Cấp",
 colorLV = 1,
 typeID = 16,
 initialAttr = "301|0",
@@ -1288,7 +1288,7 @@ price = "1112,0,1000"
 },
 [25020002] = {
 ID = 25020002,
-name = "中級經驗靈珠",
+name = "Linh Châu Kinh Nghiệm Trung Cấp",
 colorLV = 2,
 typeID = 16,
 initialAttr = "301|0",
@@ -1300,7 +1300,7 @@ price = "1112,0,2000"
 },
 [25020003] = {
 ID = 25020003,
-name = "高級經驗靈珠",
+name = "Linh Châu Kinh Nghiệm Cao Cấp",
 colorLV = 3,
 typeID = 16,
 initialAttr = "301|0",

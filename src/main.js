@@ -1,24 +1,23 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261130r115';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261130r116';
-import './cocos_shim/CocosCoreShim.js?v=20261129j';
-import './cocos_shim/CocosUISpineAudioShim.js';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261128c';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261130r119';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261130r119';
+import './cocos_shim/CocosCoreShim.js?v=20261130r119';
+import './cocos_shim/CocosUISpineAudioShim.js?v=20261130r119';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261130r119';
 import {
   getOrCreateSpineNode,
   preloadSpine,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261129j';
+} from './cocos_shim/SpineRenderer.js?v=20261130r119';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
 
 const PLISTS = [
   'resManual/ui_renwuqianghua.plist',
-  'resManual/ui_login_renwuxuanzhe.plist',
   'resManual/tupo_start.plist',
   'resManual/skill_particle_snow2.plist',
   'resManual/skill_particle_snow.plist',
@@ -116,6 +115,550 @@ function numbers(value) {
   return String(value || '').match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];
 }
 
+const particlePlistCache = new Map();
+const particlePlistPending = new Set();
+const activeParticleSystems = new Set();
+let fallbackParticleTexture = null;
+let sharedGrayFilter = null;
+let sharedBlackFilter = null;
+
+function getSharedGrayFilter() {
+  if (!sharedGrayFilter && PIXI?.ColorMatrixFilter) {
+    const f = new PIXI.ColorMatrixFilter();
+    f.matrix = [
+      0.299, 0.587, 0.114, 0, 0,
+      0.299, 0.587, 0.114, 0, 0,
+      0.299, 0.587, 0.114, 0, 0,
+      0,     0,     0,     1, 0,
+    ];
+    sharedGrayFilter = f;
+  }
+  return sharedGrayFilter;
+}
+
+function getSharedBlackFilter() {
+  if (!sharedBlackFilter && PIXI?.ColorMatrixFilter) {
+    const f = new PIXI.ColorMatrixFilter();
+    f.matrix = [
+      0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+    sharedBlackFilter = f;
+  }
+  return sharedBlackFilter;
+}
+
+function applyNodeShaderFilter(display, node) {
+  if (!display || display.destroyed || !node) return;
+  const target = display._simpleSprite || display._nineSlicePlane ||
+    display._progressSprite || display._sceneSpine || display;
+  if (!target || target.destroyed) return;
+  const mode = node.shaderMode === 'black'
+    ? 'black'
+    : ((node.gray || node.shaderMode === 'gray') ? 'gray' : null);
+  if (target._appliedShaderMode === mode) return;
+  target._appliedShaderMode = mode;
+
+  const grayF = sharedGrayFilter;
+  const blackF = sharedBlackFilter;
+  const current = Array.isArray(target.filters)
+    ? target.filters.filter((f) => f && f !== grayF && f !== blackF)
+    : [];
+  const nextFilter = mode === 'black'
+    ? getSharedBlackFilter()
+    : (mode === 'gray' ? getSharedGrayFilter() : null);
+  if (nextFilter) current.push(nextFilter);
+  target.filters = current.length > 0 ? current : null;
+}
+
+function clamp01(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n >= 1 ? 1 : n;
+}
+
+function renderDrawNodeGraphics(gfx, node) {
+  if (!gfx || gfx.destroyed) return;
+  gfx.clear();
+  const ops = Array.isArray(node?.drawOps) ? node.drawOps : [];
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    if (!op || !op.kind) continue;
+    const kind = op.kind;
+    if (kind === 'line' || kind === 'segment') {
+      const w = Math.max(1, Number(op.w) || 2);
+      const rgb = Number(op.rgb) || 0;
+      const a = clamp01(op.a ?? 1);
+      gfx.lineStyle({
+        width: w,
+        color: rgb,
+        alpha: a,
+        cap: PIXI.LINE_CAP ? PIXI.LINE_CAP.ROUND : 'round',
+        join: PIXI.LINE_JOIN ? PIXI.LINE_JOIN.ROUND : 'round',
+      });
+      gfx.moveTo(Number(op.x1) || 0, -(Number(op.y1) || 0));
+      gfx.lineTo(Number(op.x2) || 0, -(Number(op.y2) || 0));
+    } else if (kind === 'dot') {
+      gfx.lineStyle(0);
+      gfx.beginFill(Number(op.rgb) || 0xffffff, clamp01(op.a ?? 1));
+      gfx.drawCircle(Number(op.x) || 0, -(Number(op.y) || 0), Math.max(0.5, Number(op.rad) || 2));
+      gfx.endFill();
+    } else if (kind === 'rect' || kind === 'solidRect') {
+      const x1 = Number(op.x1) || 0;
+      const y1 = -(Number(op.y1) || 0);
+      const x2 = Number(op.x2) || 0;
+      const y2 = -(Number(op.y2) || 0);
+      const rx = Math.min(x1, x2);
+      const ry = Math.min(y1, y2);
+      const rw = Math.abs(x2 - x1);
+      const rh = Math.abs(y2 - y1);
+      const rgb = Number(op.rgb) || 0;
+      const a = clamp01(op.a ?? 1);
+      if (kind === 'solidRect') {
+        gfx.lineStyle(0);
+        gfx.beginFill(rgb, a);
+        gfx.drawRect(rx, ry, rw, rh);
+        gfx.endFill();
+      } else {
+        gfx.lineStyle(Math.max(1, Number(op.w) || 2), rgb, a);
+        gfx.drawRect(rx, ry, rw, rh);
+      }
+    } else if (kind === 'poly') {
+      const pts = Array.isArray(op.pts) ? op.pts : [];
+      if (pts.length < 4) continue;
+      const flipped = new Array(pts.length);
+      for (let j = 0; j < pts.length; j += 2) {
+        flipped[j] = Number(pts[j]) || 0;
+        flipped[j + 1] = -(Number(pts[j + 1]) || 0);
+      }
+      const fa = clamp01(op.fa ?? 0);
+      const bw = Number(op.bw) || 0;
+      const ba = clamp01(op.ba ?? 0);
+      if (bw > 0 && ba > 0) {
+        gfx.lineStyle(bw, Number(op.bc) || 0, ba);
+      } else {
+        gfx.lineStyle(0);
+      }
+      if (fa > 0) {
+        gfx.beginFill(Number(op.fc) || 0, fa);
+      }
+      if (op.closed || fa > 0) {
+        gfx.drawPolygon(flipped);
+      } else {
+        gfx.moveTo(flipped[0], flipped[1]);
+        for (let j = 2; j < flipped.length; j += 2) {
+          gfx.lineTo(flipped[j], flipped[j + 1]);
+        }
+      }
+      if (fa > 0) {
+        gfx.endFill();
+      }
+    } else if (kind === 'circle') {
+      const cx = Number(op.x) || 0;
+      const cy = -(Number(op.y) || 0);
+      const rad = Math.max(0.5, Number(op.rad) || 4);
+      const rx = rad * Math.abs(Number(op.sx) || 1);
+      const ry = rad * Math.abs(Number(op.sy) || 1);
+      const rgb = Number(op.rgb) || 0xffffff;
+      const a = clamp01(op.a ?? 1);
+      if (op.solid) {
+        gfx.lineStyle(0);
+        gfx.beginFill(rgb, a);
+        gfx.drawEllipse(cx, cy, rx, ry);
+        gfx.endFill();
+      } else {
+        gfx.lineStyle(Math.max(1, Number(op.w) || 2), rgb, a);
+        gfx.drawEllipse(cx, cy, rx, ry);
+        if (op.lineToCenter) {
+          const ang = Number(op.ang) || 0;
+          gfx.moveTo(cx, cy);
+          gfx.lineTo(cx + Math.cos(ang) * rx, cy - Math.sin(ang) * ry);
+        }
+      }
+    }
+  }
+}
+
+function getFallbackParticleTexture() {
+  if (fallbackParticleTexture && !fallbackParticleTexture.destroyed) return fallbackParticleTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 32, 32);
+  }
+  fallbackParticleTexture = PIXI.Texture.from(canvas);
+  return fallbackParticleTexture;
+}
+
+function normalizeParticlePlistKey(rawPath) {
+  return String(rawPath || '').trim().replace(/\\/g, '/')
+    .replace(/^\/+/, '').replace(/^public\/res\//i, '').replace(/^res\//i, '');
+}
+
+function parseParticlePlistDict(data) {
+  const num = (k, def = 0) => {
+    const v = Number(data[k]);
+    return Number.isFinite(v) ? v : def;
+  };
+  return {
+    emitterMode: num('emitterType', 0),
+    totalParticles: Math.max(1, Math.round(num('maxParticles', 30))),
+    duration: num('duration', -1),
+    life: Math.max(0.05, num('particleLifespan', 1.2)),
+    lifeVar: Math.max(0, num('particleLifespanVariance', 0)),
+    angle: num('angle', 90),
+    angleVar: num('angleVariance', 0),
+    speed: num('speed', 0),
+    speedVar: num('speedVariance', 0),
+    gravity: { x: num('gravityx', 0), y: num('gravityy', 0) },
+    radialAccel: num('radialAcceleration', 0),
+    radialAccelVar: num('radialAccelVariance', 0),
+    tangentialAccel: num('tangentialAcceleration', 0),
+    tangentialAccelVar: num('tangentialAccelVariance', 0),
+    posVar: { x: num('sourcePositionVariancex', 0), y: num('sourcePositionVariancey', 0) },
+    startSize: num('startParticleSize', 20),
+    startSizeVar: num('startParticleSizeVariance', 0),
+    endSize: num('finishParticleSize', -1),
+    endSizeVar: num('finishParticleSizeVariance', 0),
+    startSpin: num('rotationStart', 0),
+    startSpinVar: num('rotationStartVariance', 0),
+    endSpin: num('rotationEnd', 0),
+    endSpinVar: num('rotationEndVariance', 0),
+    startRadius: num('maxRadius', 0),
+    startRadiusVar: num('maxRadiusVariance', 0),
+    endRadius: num('minRadius', 0),
+    endRadiusVar: num('minRadiusVariance', 0),
+    rotatePerSecond: num('rotatePerSecond', 0),
+    rotatePerSecondVar: num('rotatePerSecondVariance', 0),
+    startColor: {
+      r: clamp01(num('startColorRed', 1)),
+      g: clamp01(num('startColorGreen', 1)),
+      b: clamp01(num('startColorBlue', 1)),
+      a: clamp01(num('startColorAlpha', 1)),
+    },
+    startColorVar: {
+      r: clamp01(num('startColorVarianceRed', 0)),
+      g: clamp01(num('startColorVarianceGreen', 0)),
+      b: clamp01(num('startColorVarianceBlue', 0)),
+      a: clamp01(num('startColorVarianceAlpha', 0)),
+    },
+    endColor: {
+      r: clamp01(num('finishColorRed', 1)),
+      g: clamp01(num('finishColorGreen', 1)),
+      b: clamp01(num('finishColorBlue', 1)),
+      a: clamp01(num('finishColorAlpha', 0)),
+    },
+    endColorVar: {
+      r: clamp01(num('finishColorVarianceRed', 0)),
+      g: clamp01(num('finishColorVarianceGreen', 0)),
+      b: clamp01(num('finishColorVarianceBlue', 0)),
+      a: clamp01(num('finishColorVarianceAlpha', 0)),
+    },
+    blendAdditive: num('blendFuncDestination', 771) === 1,
+    texture: String(data.textureFileName || '').trim(),
+  };
+}
+
+function lookupParticlePlist(rawPath) {
+  if (!rawPath) return null;
+  const clean = normalizeParticlePlistKey(rawPath);
+  const base = clean.split('/').pop();
+  return particlePlistCache.get(clean) ||
+    particlePlistCache.get(base) ||
+    particlePlistCache.get(clean.toLowerCase()) ||
+    particlePlistCache.get(base.toLowerCase()) ||
+    null;
+}
+
+function ensureParticlePlistLoaded(rawPath) {
+  if (!rawPath) return;
+  if (lookupParticlePlist(rawPath)) return;
+  const clean = normalizeParticlePlistKey(rawPath);
+  const base = clean.split('/').pop();
+  const resolved = resIndex?.sizes?.[clean] ? clean :
+    (resIndex?.byName?.[clean] || resIndex?.byName?.[base] ||
+     resIndex?.byName?.[clean.toLowerCase()] || resIndex?.byName?.[base.toLowerCase()] ||
+     (clean.includes('/') ? clean : `resManual/${clean}`));
+  if (!resolved || particlePlistPending.has(resolved)) return;
+  particlePlistPending.add(resolved);
+  void loadPlist(resolved).finally(() => {
+    particlePlistPending.delete(resolved);
+  });
+}
+
+function buildEffectiveParticleConfig(pNode) {
+  const plistCfg = pNode?.plist ? lookupParticlePlist(pNode.plist) : null;
+  if (pNode?.plist && !plistCfg) ensureParticlePlistLoaded(pNode.plist);
+  const base = plistCfg || {
+    emitterMode: 0,
+    totalParticles: 36,
+    duration: -1,
+    life: 1.4,
+    lifeVar: 0.3,
+    angle: 90,
+    angleVar: 25,
+    speed: 65,
+    speedVar: 20,
+    gravity: { x: 0, y: 0 },
+    radialAccel: 0,
+    radialAccelVar: 0,
+    tangentialAccel: 0,
+    tangentialAccelVar: 0,
+    posVar: { x: 10, y: 10 },
+    startSize: 22,
+    startSizeVar: 6,
+    endSize: -1,
+    endSizeVar: 0,
+    startSpin: 0,
+    startSpinVar: 0,
+    endSpin: 0,
+    endSpinVar: 0,
+    startRadius: 0,
+    startRadiusVar: 0,
+    endRadius: 0,
+    endRadiusVar: 0,
+    rotatePerSecond: 0,
+    rotatePerSecondVar: 0,
+    startColor: { r: 1, g: 1, b: 1, a: 1 },
+    startColorVar: { r: 0, g: 0, b: 0, a: 0 },
+    endColor: { r: 1, g: 1, b: 1, a: 0 },
+    endColorVar: { r: 0, g: 0, b: 0, a: 0 },
+    blendAdditive: true,
+    texture: '',
+  };
+  const cfg = {
+    ...base,
+    sourcePos: pNode?.sourcePos ? { x: Number(pNode.sourcePos.x) || 0, y: Number(pNode.sourcePos.y) || 0 } : { x: 0, y: 0 },
+    posVar: pNode?.posVar ? { x: Number(pNode.posVar.x) || 0, y: Number(pNode.posVar.y) || 0 } : { ...base.posVar },
+    gravity: pNode?.gravity ? { x: Number(pNode.gravity.x) || 0, y: Number(pNode.gravity.y) || 0 } : { ...base.gravity },
+    startColor: pNode?.startColor ? { ...pNode.startColor } : { ...base.startColor },
+    startColorVar: pNode?.startColorVar ? { ...pNode.startColorVar } : { ...base.startColorVar },
+    endColor: pNode?.endColor ? { ...pNode.endColor } : { ...base.endColor },
+    endColorVar: pNode?.endColorVar ? { ...pNode.endColorVar } : { ...base.endColorVar },
+  };
+  for (const key of [
+    'emitterMode', 'totalParticles', 'emissionRate', 'duration', 'life', 'lifeVar',
+    'angle', 'angleVar', 'speed', 'speedVar', 'radialAccel', 'radialAccelVar',
+    'tangentialAccel', 'tangentialAccelVar', 'startSize', 'startSizeVar', 'endSize', 'endSizeVar',
+    'startSpin', 'startSpinVar', 'endSpin', 'endSpinVar',
+    'startRadius', 'startRadiusVar', 'endRadius', 'endRadiusVar',
+    'rotatePerSecond', 'rotatePerSecondVar', 'blendAdditive',
+  ]) {
+    if (pNode?.[key] !== undefined) cfg[key] = pNode[key];
+  }
+  if (pNode?.texture) cfg.texture = pNode.texture;
+  cfg.maxParticles = Math.min(120, Math.max(1, Math.round(Number(cfg.totalParticles) || 30)));
+  const avgLife = Math.max(0.15, (Number(cfg.life) || 0) + (Number(cfg.lifeVar) || 0) * 0.5);
+  cfg.emissionRate = Number(cfg.emissionRate) > 0
+    ? Math.min(120, Number(cfg.emissionRate))
+    : Math.min(120, cfg.maxParticles / avgLife);
+  cfg.active = pNode?.active !== false;
+  cfg.resetCount = Number(pNode?.resetCount) || 0;
+  cfg.plistReady = !pNode?.plist || Boolean(plistCfg);
+  return cfg;
+}
+
+function syncParticleNode(display, node) {
+  let state = display._particleState;
+  const pNode = node.particle || {};
+  if (!state) {
+    const layer = new PIXI.Container();
+    display.addChild(layer);
+    state = {
+      display,
+      layer,
+      particles: [],
+      pool: [],
+      elapsed: 0,
+      emitAccum: 0,
+      lastResetCount: -1,
+      lastRev: -1,
+      textureName: '',
+      texture: null,
+      cfg: null,
+    };
+    display._particleState = state;
+    activeParticleSystems.add(state);
+  }
+  const needsRebuildCfg = !state.cfg || state.lastRev !== (node.particleRev ?? 0) ||
+    (!state.cfg.plistReady && Boolean(pNode.plist && lookupParticlePlist(pNode.plist)));
+  if (needsRebuildCfg) {
+    state.cfg = buildEffectiveParticleConfig(pNode);
+    state.lastRev = node.particleRev ?? 0;
+    const texName = state.cfg.texture || '';
+    if (texName !== state.textureName || !state.texture) {
+      state.textureName = texName;
+      const resolved = texName ? resolveCocosTexture(texName) : null;
+      state.texture = (resolved && resolved !== PIXI.Texture.EMPTY) ? resolved : getFallbackParticleTexture();
+      for (const p of state.particles) p.sprite.texture = state.texture;
+      for (const sp of state.pool) sp.texture = state.texture;
+    }
+    if (state.lastResetCount !== state.cfg.resetCount) {
+      state.lastResetCount = state.cfg.resetCount;
+      state.elapsed = 0;
+      state.emitAccum = 0;
+    }
+  }
+}
+
+function spawnOneParticle(state, cfg) {
+  const randVar = (v) => (v ? (Math.random() * 2 - 1) * v : 0);
+  const life = Math.max(0.12, (Number(cfg.life) || 0) + randVar(Number(cfg.lifeVar) || 0));
+  const sx = (cfg.sourcePos?.x || 0) + randVar(cfg.posVar?.x || 0);
+  const sy = -((cfg.sourcePos?.y || 0) + randVar(cfg.posVar?.y || 0));
+  const angDeg = (Number(cfg.angle) || 0) + randVar(Number(cfg.angleVar) || 0);
+  const angRad = (angDeg * Math.PI) / 180;
+  const spd = Math.max(0, (Number(cfg.speed) || 0) + randVar(Number(cfg.speedVar) || 0));
+
+  const startSize = Math.max(2, (Number(cfg.startSize) || 18) + randVar(Number(cfg.startSizeVar) || 0));
+  const rawEndSize = Number(cfg.endSize);
+  const endSize = rawEndSize < 0 ? startSize : Math.max(0, rawEndSize + randVar(Number(cfg.endSizeVar) || 0));
+
+  const startSpin = (Number(cfg.startSpin) || 0) + randVar(Number(cfg.startSpinVar) || 0);
+  const endSpin = (Number(cfg.endSpin) || 0) + randVar(Number(cfg.endSpinVar) || 0);
+
+  const sc = cfg.startColor || { r: 1, g: 1, b: 1, a: 1 };
+  const scv = cfg.startColorVar || { r: 0, g: 0, b: 0, a: 0 };
+  const ec = cfg.endColor || { r: 1, g: 1, b: 1, a: 0 };
+  const ecv = cfg.endColorVar || { r: 0, g: 0, b: 0, a: 0 };
+
+  const sr = clamp01(sc.r + randVar(scv.r));
+  const sg = clamp01(sc.g + randVar(scv.g));
+  const sb = clamp01(sc.b + randVar(scv.b));
+  const sa = clamp01(sc.a + randVar(scv.a));
+  const er = clamp01(ec.r + randVar(ecv.r));
+  const eg = clamp01(ec.g + randVar(ecv.g));
+  const eb = clamp01(ec.b + randVar(ecv.b));
+  const ea = clamp01(ec.a + randVar(ecv.a));
+
+  let sprite = state.pool.pop();
+  if (!sprite || sprite.destroyed) {
+    sprite = new PIXI.Sprite(state.texture || getFallbackParticleTexture());
+    sprite.anchor.set(0.5, 0.5);
+  } else {
+    sprite.texture = state.texture || getFallbackParticleTexture();
+  }
+  sprite.blendMode = cfg.blendAdditive ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL;
+  sprite.visible = true;
+  if (sprite.parent !== state.layer) state.layer.addChild(sprite);
+
+  const p = {
+    sprite,
+    age: 0,
+    life,
+    x: sx,
+    y: sy,
+    ox: cfg.sourcePos?.x || 0,
+    oy: -(cfg.sourcePos?.y || 0),
+    vx: Math.cos(angRad) * spd,
+    vy: -Math.sin(angRad) * spd,
+    radialAccel: (Number(cfg.radialAccel) || 0) + randVar(Number(cfg.radialAccelVar) || 0),
+    tangentialAccel: (Number(cfg.tangentialAccel) || 0) + randVar(Number(cfg.tangentialAccelVar) || 0),
+    radius: Math.max(0, (Number(cfg.startRadius) || 0) + randVar(Number(cfg.startRadiusVar) || 0)),
+    endRadius: Math.max(0, (Number(cfg.endRadius) || 0) + randVar(Number(cfg.endRadiusVar) || 0)),
+    orbitAngle: angRad,
+    rotPerSec: ((Number(cfg.rotatePerSecond) || 0) + randVar(Number(cfg.rotatePerSecondVar) || 0)) * Math.PI / 180,
+    startSize,
+    endSize,
+    startSpin,
+    endSpin,
+    sr, sg, sb, sa,
+    er, eg, eb, ea,
+  };
+  state.particles.push(p);
+}
+
+function tickActiveParticles(dt, stage) {
+  if (!dt || dt <= 0 || activeParticleSystems.size === 0) return;
+  const safeDt = Math.min(0.05, dt);
+  for (const state of [...activeParticleSystems]) {
+    const display = state.display;
+    if (!display || display.destroyed || !state.layer || state.layer.destroyed) {
+      activeParticleSystems.delete(state);
+      continue;
+    }
+    if (!isDisplayEffectivelyVisible(display, stage)) continue;
+    const cfg = state.cfg;
+    if (!cfg) continue;
+
+    // Emit new particles while active and within duration
+    const canEmit = cfg.active && (cfg.duration < 0 || state.elapsed < cfg.duration);
+    if (canEmit) {
+      state.elapsed += safeDt;
+      state.emitAccum += cfg.emissionRate * safeDt;
+      let spawned = 0;
+      while (state.emitAccum >= 1 && state.particles.length < cfg.maxParticles && spawned < 12) {
+        state.emitAccum -= 1;
+        spawnOneParticle(state, cfg);
+        spawned++;
+      }
+      if (state.emitAccum > 4) state.emitAccum = 4;
+    }
+
+    const gx = Number(cfg.gravity?.x) || 0;
+    const gy = -(Number(cfg.gravity?.y) || 0);
+    const isRadiusMode = Number(cfg.emitterMode) === 1;
+    const texW = Math.max(1, state.texture?.width || 32);
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.age += safeDt;
+      if (p.age >= p.life) {
+        p.sprite.visible = false;
+        state.particles.splice(i, 1);
+        state.pool.push(p.sprite);
+        continue;
+      }
+      const t = p.age / p.life;
+      if (isRadiusMode) {
+        p.orbitAngle += p.rotPerSec * safeDt;
+        const r = p.radius + (p.endRadius - p.radius) * t;
+        p.x = p.ox + Math.cos(p.orbitAngle) * r;
+        p.y = p.oy - Math.sin(p.orbitAngle) * r;
+      } else {
+        let ax = gx;
+        let ay = gy;
+        if (p.radialAccel !== 0 || p.tangentialAccel !== 0) {
+          const dx = p.x - p.ox;
+          const dy = p.y - p.oy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ax += nx * p.radialAccel - ny * p.tangentialAccel;
+            ay += ny * p.radialAccel + nx * p.tangentialAccel;
+          }
+        }
+        p.vx += ax * safeDt;
+        p.vy += ay * safeDt;
+        p.x += p.vx * safeDt;
+        p.y += p.vy * safeDt;
+      }
+      const size = Math.max(1, p.startSize + (p.endSize - p.startSize) * t);
+      const scale = size / texW;
+      const r = Math.round(clamp01(p.sr + (p.er - p.sr) * t) * 255);
+      const g = Math.round(clamp01(p.sg + (p.eg - p.sg) * t) * 255);
+      const b = Math.round(clamp01(p.sb + (p.eb - p.sb) * t) * 255);
+      const a = clamp01(p.sa + (p.ea - p.sa) * t);
+
+      p.sprite.position.set(p.x, p.y);
+      p.sprite.scale.set(scale, scale);
+      p.sprite.angle = p.startSpin + (p.endSpin - p.startSpin) * t;
+      p.sprite.tint = (r << 16) | (g << 8) | b;
+      p.sprite.alpha = a;
+    }
+  }
+}
+
 async function loadPlist(relativePath) {
   try {
     const plistUrl = new URL(`public/res/${relativePath}`, document.baseURI);
@@ -129,6 +672,14 @@ async function loadPlist(relativePath) {
     if (!data) return;
 
     if (!data.frames && !data.metadata) {
+      if (data.maxParticles !== undefined || data.particleLifespan !== undefined || data.emitterType !== undefined) {
+        const cleanKey = normalizeParticlePlistKey(relativePath);
+        const baseKey = cleanKey.split('/').pop();
+        const parsed = parseParticlePlistDict(data);
+        for (const k of [cleanKey, baseKey, cleanKey.toLowerCase(), baseKey.toLowerCase()]) {
+          if (k) particlePlistCache.set(k, parsed);
+        }
+      }
       return;
     }
 
@@ -318,6 +869,10 @@ function parseNodeColor(color, fallback = 0xffffff) {
 function destroyOldDisplayTree(node) {
   if (!node) return;
   cleanupRtMask(node);
+  if (node._particleState) {
+    activeParticleSystems.delete(node._particleState);
+    node._particleState = null;
+  }
   if (node._cocosNodeId && displayById.get(node._cocosNodeId) === node) {
     displayById.delete(node._cocosNodeId);
   }
@@ -1652,6 +2207,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           display.addChildAt(plane, 0);
           display._nineSlicePlane = plane;
           display._tintTarget = plane;
+          if (display._sceneNode) applyNodeShaderFilter(display, display._sceneNode);
         };
         if (texture.valid) {
           mountNineSlice();
@@ -1780,6 +2336,15 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
     display._sceneSpine = getOrCreateSpineNode(node);
     display._sceneSpine.scale.set(node.flipX ? -1 : 1, node.flipY ? -1 : 1);
     display.addChild(display._sceneSpine);
+  } else if (baseClass === 'cc.DrawNode' || Array.isArray(node.drawOps)) {
+    display = new PIXI.Container();
+    const gfx = new PIXI.Graphics();
+    display.addChild(gfx);
+    display._drawGraphics = gfx;
+    renderDrawNodeGraphics(gfx, node);
+  } else if (node.isParticle || /particlesystem|particlefire|particlesnow|particlerain|particlesmoke/i.test(nodeType)) {
+    display = new PIXI.Container();
+    syncParticleNode(display, node);
   } else if (/button|menuitem/i.test(nodeType)) {
     const container = new PIXI.Container();
     const w = nodeW > 0 ? nodeW : 120;
@@ -1878,6 +2443,8 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
   if (node.visible === false) {
     display.visible = false;
   }
+
+  applyNodeShaderFilter(display, node);
 
   const isInteractive = node.interactive || /button|menuitem/i.test(nodeType);
   if (isInteractive) {
@@ -1993,6 +2560,7 @@ const ownSceneFields = [
   'rotationSkewY', 'inverted', 'swallowsTouches',
   'hasTouchListener', 'hasButtonCallback',
   'charMapFile', 'charMapW', 'charMapH', 'charMapStart', 'cascadeOpacity',
+  'isParticle',
 ];
 
 function sameGraphRecord(a, b, fields) {
@@ -2459,10 +3027,19 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
   if (display._sceneSpine &&
       (node.anim !== previous.anim || node.loop !== previous.loop ||
        node.skin !== previous.skin || node.spineRevision !== previous.spineRevision ||
+       node.setupPoseRev !== previous.setupPoseRev ||
        node.visible !== previous.visible || node.timeScale !== previous.timeScale ||
        node.attachmentTextures !== previous.attachmentTextures ||
        node.mixes !== previous.mixes)) {
     getOrCreateSpineNode(node);
+  }
+  if (display._drawGraphics &&
+      (node.drawRev !== previous.drawRev ||
+       (node.drawOps?.length || 0) !== (previous.drawOps?.length || 0))) {
+    renderDrawNodeGraphics(display._drawGraphics, node);
+  }
+  if (display._particleState) {
+    syncParticleNode(display, node);
   }
   if (display._sceneSpine) {
     display._sceneSpine.scale.set(node.flipX ? -1 : 1, node.flipY ? -1 : 1);
@@ -2529,6 +3106,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
     if (display._opacityFill) display._opacityFill.alpha = 1;
   }
   display.visible = node.visible !== false;
+  applyNodeShaderFilter(display, node);
   if (display._tintTarget) {
     display._tintTarget.tint = node.color != null && canTintSceneTexture(node)
       ? parseNodeColor(node.color, 0xffffff)
@@ -2603,7 +3181,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261130r112');
+    const res = await fetch('public/res/res_index.json?v=20261130r119');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -2751,12 +3329,11 @@ async function start() {
   installHostExtensions(vm);
 
   const loginPlists = PLISTS.filter(path =>
-    path === 'resManual/ui_login_renwuxuanzhe.plist' ||
     path === 'resManual/effect_ui_skill_display.plist'
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261130r112');
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261130r119');
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -2793,7 +3370,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261130r112');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261130r119');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
@@ -3266,6 +3843,10 @@ async function start() {
           stepDt,
           director._app.stage,
           Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1)
+        );
+        tickActiveParticles(
+          stepDt * Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1),
+          director._app.stage
         );
         if (didSyncGraph && activeRtMasks.size > 0) {
           updateActiveRtMasks(director._app.renderer, director._app.stage);
