@@ -138,11 +138,11 @@ function FairPvpRankLayer:showTabLayer()
         	end
 
         	local myRankInfo = self.mData[tag].MyRank
-        	if myRankInfo.Rank > 0 then
+        	if myRankInfo and (myRankInfo.Rank or 0) > 0 then
         		local winRatio = 100 * (myRankInfo.WinRatio or 0)
 
         		self.mMyRankLabel:setString(string.format(TR("我的排名:#00FF00%d #FFFFFF胜率:#00FF00%0.f%%#FFFFFF 积分:#00FF00%d#FFFFFF"), 
-        			myRankInfo.Rank, winRatio, myRankInfo.FightScore))
+        			myRankInfo.Rank or 0, winRatio, myRankInfo.FightScore or myRankInfo.Score or myRankInfo.Point or 0))
         	else
         		self.mMyRankLabel:setString(TR("暂无排名"))
         	end
@@ -254,7 +254,7 @@ function FairPvpRankLayer:createListCell(index, data, tag)
 
     -- 所在区
     local guildLabel = ui.newLabel({
-        text        = string.format("%s",data.Zone),
+        text        = string.format("%s", data.Zone or data.ServerName or "S1"),
         size        = 22,
         font        = _FONT_PANGWA,
         needOutLine = true,
@@ -265,7 +265,7 @@ function FairPvpRankLayer:createListCell(index, data, tag)
 
     -- 积分
     local integralLabel = ui.newLabel({
-        text        = string.format(TR("积分：#00FF00%s"),data.FightScore or 0),
+        text        = string.format(TR("积分：#00FF00%s"), data.FightScore or data.Score or data.Point or 0),
         size        = 22,
         font        = _FONT_PANGWA,
         needOutLine = true,
@@ -275,7 +275,7 @@ function FairPvpRankLayer:createListCell(index, data, tag)
     cellBgSprite:addChild(integralLabel)
 
     -- 胜率
-    local winRatio = math.floor(data.WinRatio * 100 + 0.5)
+    local winRatio = math.floor((data.WinRatio or 0) * 100 + 0.5)
     local oddsLabel = ui.newLabel({
         text        = string.format(TR("胜率:%s%%"), winRatio),
         size        = 24,

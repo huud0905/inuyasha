@@ -263,7 +263,7 @@ function GodDomainRankLayer:createSeasonView(index, data, tag)
     cellBgSprite:addChild(btnEffect)
 
     -- 胜率
-    local winRatio = math.floor(data.WinRatio * 100 + 0.5)
+    local winRatio = math.floor((data.WinRatio or 0) * 100 + 0.5)
     local oddsLabel = ui.newLabel({
         text        = string.format(TR("胜率:%s%%"), winRatio),
         size        = 24,
@@ -332,8 +332,8 @@ function GodDomainRankLayer:showSelfInfo(parent)
         myRankLable:setPosition(240, 18)
         myRankLable:setString(TR("暂无排名"))
     else
-        local winRatio = math.floor(self.rankInfo.WinRatio * 100 + 0.5)
-        myRankLable:setString(string.format(TR("我的排名:#00FF00%d #FFFFFF胜率:#00FF00%s%%#FFFFFF 积分:#00FF00%d#FFFFFF"), self.rankInfo.Rank,winRatio,self.rankInfo.FightScore))
+        local winRatio = math.floor((self.rankInfo.WinRatio or 0) * 100 + 0.5)
+        myRankLable:setString(string.format(TR("我的排名:#00FF00%d #FFFFFF胜率:#00FF00%s%%#FFFFFF 积分:#00FF00%d#FFFFFF"), self.rankInfo.Rank or 0, winRatio, self.rankInfo.FightScore or self.rankInfo.Score or 0))
     end
 end
 

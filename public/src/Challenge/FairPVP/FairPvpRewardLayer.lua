@@ -114,16 +114,16 @@ function FairPvpRewardLayer:showReward()
         tempListView:setDirection(ccui.ScrollViewDir.horizontal)
         tempListView:setBounceEnabled(true)
         tempListView:setGravity(ccui.ListViewGravity.centerVertical)
-        tempListView:setContentSize(cc.size(290, cellSize.height))
+        tempListView:setContentSize(cc.size(310, cellSize.height))
         tempListView:setChildrenActionType(ui.LISTVIEW_ACTION_NONE)
         tempListView:setAnchorPoint(cc.p(0, 0))
-        tempListView:setPosition(20, 0)
+        tempListView:setPosition(14, 0)
         tempListView:setPropagateTouchEvents(true)
         custom_item:addChild(tempListView)
     
         for i,v in ipairs(reward) do
             local item_layout = ccui.Layout:create()
-            item_layout:setContentSize(110, cellSize.height)
+            item_layout:setContentSize(98, cellSize.height)
     
             local tempCardNode = createCardNode({
                 resourceTypeSub = v.resourcetypeSub,
@@ -132,7 +132,8 @@ function FairPvpRewardLayer:showReward()
                 cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
                 isTouch         = true,
             })
-            tempCardNode:setPosition(cc.p(120 / 2, cellSize.height * 0.62))
+            tempCardNode:setScale(0.84)
+            tempCardNode:setPosition(cc.p(49, cellSize.height * 0.60))
             item_layout:addChild(tempCardNode)
     
             tempListView:pushBackCustomItem(item_layout)
@@ -147,11 +148,12 @@ function FairPvpRewardLayer:showReward()
         local desLabel = ui.newLabel({
             text        = string.format(TR("每日获胜#00FF00%s#FFFFFF场,可领取奖励"), data.winNum),
             font        = _FONT_PANGWA,
-            size        = 22,
+            size        = 20,
             needOutLine = true,
+            dimensions  = cc.size(210, 0),
         })
         desLabel:setAnchorPoint(cc.p(0, 0.5))
-        desLabel:setPosition(cc.p(320, cellSize.height * 0.55))
+        desLabel:setPosition(cc.p(334, cellSize.height * 0.55))
         custom_item:addChild(desLabel)
     
         local canDarw = false

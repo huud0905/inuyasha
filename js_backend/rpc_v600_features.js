@@ -118,6 +118,7 @@ function updateWallet(conn, playerId, field, delta) {
 function getPlayerRankEntry(conn, playerId, rank = 1, score = 1000) {
   const p = getPlayerRow(conn, playerId);
   const { guild } = mp.getPlayerGuild(conn, playerId, p.server_id);
+  const sName = `S${toInt(p.server_id, 1)} - Khuyển Dạ Xoa`;
   return {
     Rank: rank,
     PlayerId: playerId,
@@ -130,12 +131,15 @@ function getPlayerRankEntry(conn, playerId, rank = 1, score = 1000) {
     HeadImageId: toInt(p.head_image_id, 12010001),
     FashionModelId: toInt(p.fashion_model_id, 0),
     GuildName: guild ? String(guild.Name || "") : "",
-    ServerName: `S${toInt(p.server_id, 1)}`,
+    ServerName: sName,
+    Zone: sName,
     Point: score,
     Score: score,
+    FightScore: score,
     Glory: score,
     Prestige: score,
     WinNum: Math.max(1, Math.floor(score / 100)),
+    WinRatio: 0.85,
   };
 }
 
@@ -154,11 +158,14 @@ function buildRankList(conn, playerId, myScore = 1500) {
     FashionModelId: b.FashionModelId || 0,
     GuildName: b.GuildName || "",
     ServerName: b.ServerName || "Hòa Bình S1",
+    Zone: b.ServerName || "Hòa Bình S1",
     Point: Math.max(100, myScore - (i + 1) * 120),
     Score: Math.max(100, myScore - (i + 1) * 120),
+    FightScore: Math.max(100, myScore - (i + 1) * 120),
     Glory: Math.max(100, myScore - (i + 1) * 120),
     Prestige: Math.max(100, myScore - (i + 1) * 120),
     WinNum: Math.max(1, 10 - i),
+    WinRatio: Math.max(0.45, 0.78 - i * 0.05),
   }));
   return [me, ...bots];
 }
@@ -2180,6 +2187,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ State: 2 });
     }
+    if (method === "cancelmatch" || method === "cancel") {
+      st.State = st.TeamInfo ? 1 : 0;
+      save_feature_state(conn, playerId, "v600_goddomain", st);
+      return ok({ State: st.State });
+    }
   }
 
   if (module === "goddomain") {
@@ -2194,10 +2206,13 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         ModelId: st.PlaneModelId,
         MountLv: st.MountLv,
         SlotInfo: st.SlotInfo,
-        RewardState: st.RewardState,
-        ScoreRewardState: st.ScoreRewardState,
-        WinNum: st.WinNum,
-        Score: st.Score,
+        RewardState: st.RewardState || "",
+        ScoreRewardState: st.ScoreRewardState || "",
+        GainReward: st.ScoreRewardState || "",
+        GainNum: toInt(st.Score, 0),
+        ChallengeNum: toInt(st.Score, 0),
+        WinNum: toInt(st.WinNum, 0),
+        Score: toInt(st.Score, 0),
       });
     }
     if (method === "drawfirstenterreward") {

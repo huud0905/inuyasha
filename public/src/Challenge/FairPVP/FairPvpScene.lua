@@ -87,8 +87,10 @@ function FairPvpScene:createUI( ... )
             end
         },
         {-- 战报
-            normalImage = "c_50056.png",
-            scale       = 0.85,
+            normalImage = "c_76.png",
+            text        = "Chiến Báo",
+            fontSize    = 18,
+            scale       = 0.72,
             position    = cc.p(360, self.mSize.height * 0.92),
             clickAction = function()
                 local tempLayer = require("Challenge.FairPVP.FairPvpBattleRecordLayer").new()

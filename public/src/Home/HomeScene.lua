@@ -193,6 +193,11 @@ end
 
 --检测是否显示超级月卡图标
 function HomeScene:isShowMonthCardIcon()
+    -- Ẩn icon 超值月卡 tiếng Trung trùng lặp trên HomeScene (Thẻ Tháng đã có trong Nạp & Thông tin NV)
+    return false
+end
+
+function HomeScene:_unused_isShowMonthCardIcon()
     local monthCardInfos = LocalData:getMonthCardInfos()
     if monthCardInfos then
         local monthCardInfoItem = monthCardInfos[NetworkResData:getPlayerInfo(false).PlayerId]

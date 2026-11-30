@@ -1355,6 +1355,15 @@ end
 function GodDomainHelper:cancelMatch(callFunc, errorFunc)
     if (self.socketMgr ~= nil) then
         self.socketMgr:sendMessage({ModuleName = "GodDomain", MethodName = "Cancel", Parameters = {}, callback = callFunc, errorback = errorFunc})
+    else
+        HttpRequest("GodDomainTeam", "CancelMatch", {}, function(response)
+            if self.Cache then
+                self.Cache:set("GodDomainState", 1)
+            end
+            if callFunc then
+                callFunc()
+            end
+        end)
     end
 end
 

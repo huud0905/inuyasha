@@ -290,16 +290,21 @@ end
 function GoodsView:setClickEffect( isShow )
     if isShow then
         if tolua.isnull(self.mClickEffect) then
-            self.mClickEffect = ui.newSprite("c_58.png")
-            self.mClickEffect:setScale(1.5)
-            self.mClickEffect:setOpacity(100)
-            self.mClickEffect:setPosition(cc.p(0, 150))
-            self:addChild(self.mClickEffect, 5)
+            self.mClickEffect = ui.newButton({
+                normalImage = "c_58.png",
+                position    = cc.p(0, 150),
+                scale       = 1.5,
+                clickAction = function()
+                    local _ = self.mClickAction and self.mClickAction(self)
+                end,
+            })
+            self.mClickEffect:setOpacity(180)
+            self:addChild(self.mClickEffect, 8)
         
             -- 执行动画
             local array = {
-                cc.Spawn:create({cc.ScaleTo:create(1, 2), cc.FadeIn:create(1)}),
-                cc.Spawn:create({cc.ScaleTo:create(1, 1.5),cc.FadeTo:create(1, 100)}),
+                cc.Spawn:create({cc.ScaleTo:create(1, 1.8), cc.FadeIn:create(1)}),
+                cc.Spawn:create({cc.ScaleTo:create(1, 1.4), cc.FadeTo:create(1, 160)}),
             }
             self.mClickEffect:runAction(cc.RepeatForever:create(cc.Sequence:create(array)))
         end
@@ -441,9 +446,15 @@ function MoveSoulLayer:ctor( ... )
         local _ = self.mCostLabel and self.mCostLabel:setString("")
     end
 
+    -- 背景图 (thêm TRƯỚC tab và nút để không che mất touch!)
+    local tempSprite = ui.newScale9Sprite("c_50.jpg")
+    tempSprite:setPreferredSize(cc.size(1100, 510))
+    tempSprite:setPosition(cc.p(self.mBgSize.width / 2, self.mBgSize.height * 0.42))
+    self.mBgSprite:addChild(tempSprite, 0)
+
     -- 标签页
     local tempItem = {
-        {tag = PageIdx.eHero,     text = TR("学员")},
+        {tag = PageIdx.eHero,     text = "Tướng"},
         {tag = PageIdx.eTreasure, text = TR("宝物")},
     }
     local tempTabView = require("Common.TabView").new({
@@ -457,13 +468,7 @@ function MoveSoulLayer:ctor( ... )
         cellHandler         = cellForPage,
     })
     tempTabView:setPosition(cc.p(30, self.mBgSize.height * 0.81))
-    self.mBgSprite:addChild(tempTabView)
-
-    -- 背景图
-    local tempSprite = ui.newScale9Sprite("c_50.jpg")
-    tempSprite:setPreferredSize(cc.size(1100, 510))
-    tempSprite:setPosition(cc.p(self.mBgSize.width / 2, self.mBgSize.height * 0.42))
-    self.mBgSprite:addChild(tempSprite)
+    self.mBgSprite:addChild(tempTabView, 10)
 
     -- 规则按钮
     local tempRuleBtn = ui.newButton({
@@ -474,7 +479,7 @@ function MoveSoulLayer:ctor( ... )
             ui.showRole(RuleDescription.eMoveSoul[self.mSelectedIdx])
         end
     })
-    self.mBgSprite:addChild(tempRuleBtn)
+    self.mBgSprite:addChild(tempRuleBtn, 10)
 
     -- 开始移魂
     local tempStartMoveSoulBtn = ui.newButton({
@@ -518,7 +523,7 @@ function MoveSoulLayer:ctor( ... )
             end)
         end
     })
-    self.mBgSprite:addChild(tempStartMoveSoulBtn)
+    self.mBgSprite:addChild(tempStartMoveSoulBtn, 10)
 end
 
 function MoveSoulLayer:getRandomGoods( count, exceptList )

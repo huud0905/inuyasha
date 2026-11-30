@@ -995,15 +995,17 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     desBgSprite:setAnchorPoint(cc.p(0.5, 1))
     desBgSprite:setPosition(parentSize.width / 2, 490)
     parent:addChild(desBgSprite)
-    --月卡值图名
-    local valueSpriteNames = 
-    {   
-        "sc_68.png",
-        "sc_69.png",
-    }
-    local valueSprite = ui.newSprite(valueSpriteNames[index])
-    valueSprite:setPosition(190, 240)
-    desBgSprite:addChild(valueSprite)
+    --月卡标题（越南语）
+    local cardTitles = { "Thẻ Tháng Nhỏ", "Thẻ Tháng Lớn" }
+    local valueLabel = ui.newLabel({
+        text        = cardTitles[index] or "Thẻ Tháng",
+        font        = _FONT_PANGWA,
+        size        = 28,
+        color       = ColorList.ccGold,
+        needOutLine = true,
+    })
+    valueLabel:setPosition(195, 240)
+    desBgSprite:addChild(valueLabel)
     --描述文本
     local desTextList = 
     {   
@@ -1036,10 +1038,16 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
         startPosY = startPosY - desTextLabel:getContentSize().height - 5
         desBgSprite:addChild(desTextLabel)
     end
-    --可领取月卡小宝箱提示图
-    local getTipSprite = ui.newSprite("sc_72.png")
-    getTipSprite:setPosition(cc.p(120, 30))
-    desBgSprite:addChild(getTipSprite)
+    --可领取月卡小宝箱提示（越南语）
+    local getTipLabel = ui.newLabel({
+        text        = "Rương Nhỏ Mỗi Ngày",
+        font        = _FONT_PANGWA,
+        size        = 20,
+        color       = ColorList.ccGold,
+        needOutLine = true,
+    })
+    getTipLabel:setPosition(cc.p(115, 30))
+    desBgSprite:addChild(getTipLabel)
     --小宝箱按钮
     local smallBoxBtn = ui.newButton({
         normalImage = "sc_71.png",
@@ -1072,10 +1080,16 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     end
     desBgSprite:addChild(smallBoxBtn)
 
-    --可领取月卡大宝箱提示图
-    local getTip2Sprite = ui.newSprite("sc_73.png")
-    getTip2Sprite:setPosition(cc.p(190, 150))
-    parent:addChild(getTip2Sprite)
+    --可领取月卡大宝箱提示（越南语）
+    local getTip2Label = ui.newLabel({
+        text        = "Rương Lớn Thẻ Tháng",
+        font        = _FONT_PANGWA,
+        size        = 22,
+        color       = ColorList.ccGold,
+        needOutLine = true,
+    })
+    getTip2Label:setPosition(cc.p(185, 150))
+    parent:addChild(getTip2Label)
 
     --大宝箱按钮
     local bigBoxBtn = ui.newButton({

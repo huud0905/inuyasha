@@ -101,15 +101,17 @@ function RoleInforLayer:ctor(alterInforCallBack)
         monthDay:setString(string.format(TR("{fbfe00}月卡所剩天数: {ffffff}%d{fbfe00} 天"), roleInforData.MonthCardExpireTime))
     end
 
+    local rawUid = tostring(NetworkResData:getUserLoginInfo().UserID or "")
+    local shortUid = string.len(rawUid) > 12 and (string.sub(rawUid, 1, 12) .. "...") or rawUid
     local userIdLabel = ui.newLabel({
-        text        = string.format("UID:%s",NetworkResData:getUserLoginInfo().UserID),
-        size        = 24,
+        text        = string.format("UID: %s", shortUid),
+        size        = 20,
         needOutLine = true,
         font        = _FONT_PANGWA,
         color       = ColorList.ccGold,
     })
     userIdLabel:setAnchorPoint(cc.p(0,0.5))
-    userIdLabel:setPosition(cc.p(self.mBgSize.width * 0.35,self.mBgSize.height * 0.44))
+    userIdLabel:setPosition(cc.p(self.mBgSize.width * 0.04, self.mBgSize.height * 0.36))
     self.mBgSprite:addChild(userIdLabel)
 
         --灰色底图

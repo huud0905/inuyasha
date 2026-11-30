@@ -1121,9 +1121,9 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = item.imageName,     -- 背景图片的文件名
             labelStr    = item.name,          -- 需要显示的字符串
-            fontSize    = 26,                 -- 字体大小(可选参数), 默认为24
+            fontSize    = 22,                 -- 字体大小(可选参数), 默认为24
             fontName    = _FONT_TITLE,        -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-            labelWidth  = 100,                --  显示label的宽度(可选参数)，默认为背景图的宽度
+            labelWidth  = 80,                 --  显示label的宽度(可选参数)，默认为背景图的宽度
             color       = ColorList.ccWhite,  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
             alignType   = ui.TEXT_ALIGN_LEFT, --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
             offsetRate  = 1.03,               --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
@@ -1137,12 +1137,12 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
         tempLabel = ui.newLabel({
             text        = item.value,
             font        = _FONT_PANGWA,
-            size        = 27,
+            size        = 24,
             color       = cc.c3b(0xF5, 0xC5, 0x35) or cc.c3b(0x06, 0xff, 0x00),
             needOutLine = true,
         })
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
-        tempLabel:setPosition(cc.p(posX + 70,posY))
+        tempLabel:setPosition(cc.p(posX + 108, posY))
         node:addChild(tempLabel)
     end
 
