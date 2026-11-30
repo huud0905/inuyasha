@@ -177,14 +177,14 @@ function buildRankList(conn, playerId, myScore = 1500) {
 // ============================================================================
 
 const PET_SHOP_DEBRIS_POOL = [
-  { ModelId: 15070601, Sub: 1507, Num: 5, Price: 200, SellType: 1123 }, // Amaterasu debris
-  { ModelId: 15070602, Sub: 1507, Num: 5, Price: 200, SellType: 1123 },
-  { ModelId: 15070501, Sub: 1507, Num: 10, Price: 120, SellType: 1123 },
-  { ModelId: 15070401, Sub: 1507, Num: 10, Price: 80, SellType: 1123 },
-  { ModelId: 16050001, Sub: 1605, Num: 20, Price: 50, SellType: 1123 },
+  { ModelId: 15070601, Sub: 1507, Num: 5, Price: 200, SellType: 2404 }, // Amaterasu debris
+  { ModelId: 15070602, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
+  { ModelId: 15070501, Sub: 1507, Num: 10, Price: 120, SellType: 2404 },
+  { ModelId: 15070401, Sub: 1507, Num: 10, Price: 80, SellType: 2404 },
+  { ModelId: 16050001, Sub: 1605, Num: 20, Price: 50, SellType: 2404 },
   { ModelId: 16050002, Sub: 1605, Num: 10, Price: 60, SellType: 1111 },
-  { ModelId: 15070605, Sub: 1507, Num: 5, Price: 200, SellType: 1123 },
-  { ModelId: 15070606, Sub: 1507, Num: 5, Price: 200, SellType: 1123 },
+  { ModelId: 15070605, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
+  { ModelId: 15070606, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
 ];
 
 function buildPetShopList(revision = 0) {
@@ -289,7 +289,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     pet.BuffId = 0;
     pet.CanUseTalNum = Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded);
     pet.TotalNum = pet.CanUseTalNum;
-    const reward = { PlayerAttr: [{ ResourceTypeSub: 1124, Num: Math.max(100, refunded * 50) }] };
+    const reward = { PlayerAttr: [{ ResourceTypeSub: 2404, Num: Math.max(100, refunded * 50) }] };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     save_feature_state(conn, playerId, "pet", petState);
     av.PetInfo = petState.Pets;
@@ -331,8 +331,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const cnt = Math.max(1, removed.length);
     const reward = {
       PlayerAttr: [
-        { ResourceTypeSub: 1123, Num: cnt * 200 },
-        { ResourceTypeSub: 1124, Num: cnt * 300 },
+        { ResourceTypeSub: 2404, Num: cnt * 200 },
+        { ResourceTypeSub: 2403, Num: cnt * 300 },
       ],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
@@ -356,7 +356,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const reward = {
       PlayerAttr: [
         { ResourceTypeSub: 1112, Num: 20000 },
-        { ResourceTypeSub: 1124, Num: 500 },
+        { ResourceTypeSub: 2403, Num: 500 },
       ],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
@@ -380,7 +380,12 @@ function handlePetShop(conn, playerId, method, data, ctx) {
   if (temp_unlimited_config.is_unlimited()) {
     state.FreeCount = Math.max(99, toInt(state.FreeCount, 99));
   }
-  if (!Array.isArray(state.PetShopGoodsList) || state.PetShopGoodsList.length === 0 || !state.PetShopGoodsList[0]?.OutResourceStr) {
+  if (
+    !Array.isArray(state.PetShopGoodsList) ||
+    state.PetShopGoodsList.length === 0 ||
+    !state.PetShopGoodsList[0]?.OutResourceStr ||
+    state.PetShopGoodsList.some((g) => toInt(g.SellTypeId, 0) === 1123)
+  ) {
     state.PetShopGoodsList = buildPetShopList(toInt(state.Revision, 0));
   }
 
@@ -411,6 +416,24 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     const goodsId = toInt(arg(data, 0, 1), 1);
     const item = (state.PetShopGoodsList || []).find((g) => toInt(g.Id, 0) === goodsId);
     if (!item) return err("Không tìm thấy vật phẩm trong Cửa Hàng Sủng Vật");
+    if (toInt(item.IsSell, 0) === 1) return err("Vật phẩm đã bán");
+
+    const sellType = toInt(item.SellTypeId ?? item.BuyResourceTypeSub, 2404);
+    const price = Math.max(0, toInt(item.BuyNum ?? item.CurrPrice, 0));
+    let spendAv = {};
+    if (!temp_unlimited_config.is_unlimited() && price > 0) {
+      if (sellType === 1111) {
+        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", price);
+        if (!okSpend) return err("Không đủ Kim Cương", spent);
+        spendAv = spent || {};
+      } else if (sellType === 2404) {
+        const wallet = load_feature_state(conn, playerId, "v600_wallet", () => ({}));
+        const curCoin = toInt(wallet.PetCoin, 0);
+        if (curCoin < price) return err("Không đủ Xu Sủng Vật");
+        spendAv.PetCoin = updateWallet(conn, playerId, "PetCoin", -price);
+      }
+    }
+
     item.IsSell = 1;
     item.BuyCount = toInt(item.BuyCount, 0) + 1;
     const reward = {
@@ -423,6 +446,7 @@ function handlePetShop(conn, playerId, method, data, ctx) {
       }],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    Object.assign(av, spendAv);
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     return ok({ BaseGetGameResourceList: [reward], PetShopGoodsList: state.PetShopGoodsList }, av);
   }

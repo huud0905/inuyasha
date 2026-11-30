@@ -214,43 +214,55 @@ export class InuYashaGameDO {
 
     const turso = this._getTursoClient();
     if (turso) {
-      try {
-        const resList = await turso.executeBatch(
-          TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-        );
-        let hasAccounts = false;
-        for (let i = 0; i < TURSO_TABLES.length; i++) {
-          const table = TURSO_TABLES[i];
-          const tableData = resList[i] || { cols: [], rows: [] };
-          if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
-          insertTableRows(this._baseConn, table, tableData);
-        }
-        if (!hasAccounts) {
-          const rec = new TursoWriteRecorderConn(this._baseConn);
-          initDbSchema(rec);
-          const writes = rec.drainWrites();
-          if (writes.length > 0) {
-            for (let i = 0; i < writes.length; i += 30) {
-              await turso.executeBatch(writes.slice(i, i + 30));
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const resList = await turso.executeBatch(
+            TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
+          );
+          let hasAccounts = false;
+          for (let i = 0; i < TURSO_TABLES.length; i++) {
+            const table = TURSO_TABLES[i];
+            const tableData = resList[i] || { cols: [], rows: [] };
+            if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
+            insertTableRows(this._baseConn, table, tableData);
+          }
+          if (!hasAccounts) {
+            const rec = new TursoWriteRecorderConn(this._baseConn);
+            initDbSchema(rec);
+            const writes = rec.drainWrites();
+            if (writes.length > 0) {
+              for (let i = 0; i < writes.length; i += 30) {
+                await turso.executeBatch(writes.slice(i, i + 30));
+              }
+            }
+          } else {
+            try {
+              const rec = new TursoWriteRecorderConn(this._baseConn);
+              ensureFullPlayerLvRelation(rec);
+              const writes = rec.drainWrites();
+              if (writes.length > 0) {
+                for (let i = 0; i < writes.length; i += 30) {
+                  await turso.executeBatch(writes.slice(i, i + 30));
+                }
+              }
+            } catch (lvErr) {
+              console.warn("[worker.js DO] ensureFullPlayerLvRelation sync warning:", lvErr);
             }
           }
-        } else {
-          const rec = new TursoWriteRecorderConn(this._baseConn);
-          ensureFullPlayerLvRelation(rec);
-          const writes = rec.drainWrites();
-          if (writes.length > 0) {
-            for (let i = 0; i < writes.length; i += 30) {
-              await turso.executeBatch(writes.slice(i, i + 30));
-            }
-          }
+          this._tursoHydrated = true;
+          this._tursoError = null;
+          return;
+        } catch (err) {
+          lastErr = err;
+          this._tursoError = String(err?.message || err);
+          console.error(`[worker.js DO] Turso hydration failed (attempt ${attempt + 1}):`, err);
         }
-        this._tursoHydrated = true;
-        this._tursoError = null;
-        return;
-      } catch (err) {
-        this._tursoError = String(err?.message || err);
-        console.error("[worker.js DO] Turso hydration failed:", err);
       }
+      // Never fall back to an empty RAM DB when Turso is configured; reset so next request retries cleanly.
+      this._memDb = null;
+      this._baseConn = null;
+      throw lastErr || new Error("Turso hydration failed");
     }
     initDbSchema(this._baseConn);
   }
@@ -1275,7 +1287,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v39");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v40");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
