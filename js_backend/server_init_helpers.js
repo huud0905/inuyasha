@@ -900,6 +900,8 @@ export function getPlayerFullInit(conn, playerId) {
   const godindiaState = readFeatureJson("v600_godindia", { Big: [], Small: [] }) || { Big: [], Small: [] };
   const fashionState = readFeatureJson("fashion", { FashionInfo: [] }) || { FashionInfo: [] };
   const upRedState = readFeatureJson("v600_upred", { Step: 0 }) || { Step: 0 };
+  const rebornState = readFeatureJson("reborn", { heroes: {} }) || { heroes: {} };
+  const rebornHeroes = rebornState.heroes && typeof rebornState.heroes === "object" ? rebornState.heroes : {};
 
   const playerInfo = {
     PlayerId: pDict.player_id,
@@ -973,6 +975,16 @@ export function getPlayerFullInit(conn, playerId) {
       ? safeParseJson(h.skills_json, [{ id: h.hero_model_id * 10 + 1, level: 1 }])
       : [{ id: h.hero_model_id * 10 + 1, level: 1 }];
     const dMeta = demonHeroes[String(h.id)] || {};
+    const hmCfg = HERO_MODELS[h.hero_model_id] || null;
+    const baseRebornId = (Math.trunc(Number(hmCfg?.rebornClassID ?? 0)) || 13) * 1000;
+    const rbMeta = rebornHeroes[String(h.id)] || null;
+    const rawRebornId = Math.trunc(Number(rbMeta?.RebornId ?? 0));
+    const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
+    const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
+    const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
+      const f = rawSteps.find((s) => Math.trunc(Number(s?.Num ?? 0)) === i + 1);
+      return { Num: i + 1, Status: Math.trunc(Number(f?.Status ?? 0)) ? 1 : 0 };
+    });
     heroes.push({
       Id: h.id,
       HeroModelId: h.hero_model_id,
@@ -980,6 +992,8 @@ export function getPlayerFullInit(conn, playerId) {
       Step: h.step,
       LiantiLv: h.lianti_lv,
       WarfareColorLv: h.warfare_color_lv,
+      RebornId: rebornId,
+      RebornStepInfo: rebornStepInfo,
       DemonLv: Math.trunc(Number(dMeta.DemonLv ?? 0)),
       DemonBuffId: Math.trunc(Number(dMeta.DemonBuffId ?? 0)),
       DemonBuff: String(dMeta.DemonBuff || ""),

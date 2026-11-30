@@ -104,8 +104,13 @@ function RebirthLayer:loadRebirthData( ... )
 end
 
 function RebirthLayer:setOperateType( ... )
-	if self.mHero and not self.mHero.RebornStepInfo then
-		self.mHero.RebornStepInfo = {}
+	if self.mHero and (not self.mHero.RebornStepInfo or #self.mHero.RebornStepInfo == 0) then
+		self.mHero.RebornStepInfo = {
+			{ Num = 1, Status = 0 },
+			{ Num = 2, Status = 0 },
+			{ Num = 3, Status = 0 },
+			{ Num = 4, Status = 0 },
+		}
 	end
 	local isOneKeyActive = false
 	for i,v in ipairs((self.mHero and self.mHero.RebornStepInfo) or {}) do

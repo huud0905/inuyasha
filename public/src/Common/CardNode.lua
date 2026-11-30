@@ -415,8 +415,9 @@ function CardNode:setHero(heroInfo, cardShowAttrs, isBigCard, specialHeroName, f
             elseif item == CardShowAttr.eSelected then
                 self:setSelectedImg()
             elseif item == CardShowAttr.eRebirth then
-                if heroInfo.RebornId then
-                    self:setRebirth(RebornLvModel.items[heroInfo.RebornId].rebornNum)
+                local rbModel = heroInfo.RebornId and RebornLvModel.items[heroInfo.RebornId]
+                if rbModel and rbModel.rebornNum then
+                    self:setRebirth(rbModel.rebornNum)
                 end
             elseif item == CardShowAttr.eRank then
                 self:setRank(PVPInterLv)

@@ -33,8 +33,8 @@ function RebirthDashiLayer:ctor()
 
         local hero = NetworkResData:getHero(v.HeroId)
         if hero then
-            if hero.RebornId then
-                heroStep = RebornLvModel.items[hero.RebornId].rebornNum
+            if hero.RebornId and RebornLvModel.items[hero.RebornId] then
+                heroStep = RebornLvModel.items[hero.RebornId].rebornNum or 0
             end
 
             local bgCell = ui.newScale9Sprite("c_82.png")
