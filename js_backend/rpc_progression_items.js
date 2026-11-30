@@ -296,9 +296,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     "getinfo", "refreshtgoodslist", "rebornshopbuygoods", "givereborncoin", "givereborngoods",
   ].includes(method)) {
     const state = _state(conn, player_id, "rebornshop", emptyState);
+    const wallet = _state(conn, player_id, "v600_wallet", emptyState);
     const nowSec = Math.floor(Date.now() / 1000);
     let goods = _list(state.RebornShopGoodsData);
-    let coin = _int(state.RebornCoin);
+    let coin = Math.max(_int(wallet.RebornCoin, 0), _int(state.RebornCoin, 0));
     if (temp_unlimited_config.is_unlimited()) {
       coin = Math.max(coin, 999_999);
     }
@@ -323,10 +324,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         if (extras.length >= 4) break;
       }
       const fallbackExtras = [
-        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010201, SellNum: 3, BuyNum: 40 },
-        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010202, SellNum: 3, BuyNum: 40 },
-        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010203, SellNum: 3, BuyNum: 40 },
-        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050065, SellNum: 50, BuyNum: 50 },
+        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010301, SellNum: 3, BuyNum: 40 }, // Hương Mộc
+        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010302, SellNum: 3, BuyNum: 40 }, // Rượu Thuốc
+        { SellResourceTypeSub: 2701, SellGoodsModelId: 27010303, SellNum: 3, BuyNum: 40 }, // Cửa Sắc
+        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050065, SellNum: 50, BuyNum: 50 }, // Đan Chuyển Sinh
       ];
       while (extras.length < 4) extras.push(fallbackExtras[extras.length]);
       return [...guaranteed, ...extras].map((it, idx) => ({
@@ -344,8 +345,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const value = arg(data, 0, {});
     const item = _dict(value);
     let rewardList = [];
+    const hasInvalidFallback = goods.some((g) => _int(g?.SellGoodsModelId, 0) === 27010201);
 
-    if (method === "refreshtgoodslist" || goods.length === 0 || !goods[0]?.SellGoodsModelId) {
+    if (method === "refreshtgoodslist" || goods.length === 0 || !goods[0]?.SellGoodsModelId || hasInvalidFallback) {
       goods = buildShopGoods();
     } else if (method === "givereborncoin") {
       coin += Math.max(0, _int(get(item, "Num", isDict(value) ? 1 : value), 1));
@@ -355,26 +357,40 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const rts = model_id >= 27010000 && model_id < 27020000 ? 2701 : 1605;
       const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: model_id, ModelId: model_id, Num: qty, Count: qty }] };
       Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
-      rewardList = [rw];
+      rewardList = rts === 2701
+        ? [{ RebornGoods: [{ ResourceTypeSub: 2701, ModelId: model_id, Num: qty }] }]
+        : [rw];
     } else if (method === "rebornshopbuygoods") {
       const goods_id = _int(get(item, "Id", isDict(value) ? 0 : value), 0);
       const row = goods.find((entry) => _int(_dict(entry).Id) === goods_id);
-      if (isDict(row) && Object.keys(row).length > 0 && _int(row.IsSell, 0) === 0) {
-        const price = Math.max(0, _int(row.BuyNum, 25));
-        if (temp_unlimited_config.is_unlimited() || coin >= price) {
-          if (!temp_unlimited_config.is_unlimited()) coin -= price;
-          row.IsSell = 1;
-          const mid = _int(row.SellGoodsModelId, 27010101);
-          const rts = _int(row.SellResourceTypeSub, mid >= 27010000 && mid < 27020000 ? 2701 : 1605);
-          const qty = Math.max(1, _int(row.SellNum, 1));
-          const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: mid, ModelId: mid, Num: qty, Count: qty }] };
-          Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
-          rewardList = [rw];
-        }
+      if (!isDict(row) || Object.keys(row).length === 0) {
+        return err("Không tìm thấy vật phẩm trong Shop Chuyển Sinh!");
       }
+      if (_int(row.IsSell, 0) !== 0) {
+        return err("Vật phẩm này đã được mua rồi!");
+      }
+      const price = Math.max(0, _int(row.BuyNum, 25));
+      if (!temp_unlimited_config.is_unlimited() && coin < price) {
+        return err("Không đủ Linh Tinh Chuyển Sinh!");
+      }
+      if (!temp_unlimited_config.is_unlimited()) {
+        coin = Math.max(0, coin - price);
+      }
+      row.IsSell = 1;
+      const mid = _int(row.SellGoodsModelId, 27010101);
+      const rts = _int(row.SellResourceTypeSub, mid >= 27010000 && mid < 27020000 ? 2701 : 1605);
+      const qty = Math.max(1, _int(row.SellNum, 1));
+      const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: mid, ModelId: mid, Num: qty, Count: qty }] };
+      Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
+      rewardList = rts === 2701
+        ? [{ RebornGoods: [{ ResourceTypeSub: 2701, ModelId: mid, Num: qty }] }]
+        : [rw];
     }
     state.RebornShopGoodsData = goods;
     state.RebornCoin = coin;
+    wallet.RebornCoin = coin;
+    avatar.RebornCoin = coin;
+    _save(conn, player_id, "v600_wallet", wallet);
     _save(conn, player_id, "rebornshop", state);
     return ok({
       RebornShopGoodsData: goods,

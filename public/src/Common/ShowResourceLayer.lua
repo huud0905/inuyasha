@@ -111,8 +111,8 @@ function ShowResourceLayer:showEffect(list)
 end
 
 function ShowResourceLayer:analysisData(resourceList)
-	if resourceList == nil then
-		return
+	if resourceList == nil or not resourceList[1] then
+		return {}
 	end
 
 	local list = {}
