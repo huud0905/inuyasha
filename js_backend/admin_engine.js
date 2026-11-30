@@ -590,18 +590,18 @@ export function saveGlobalRewardCampaigns(conn, list) {
   return list;
 }
 
-const CURRENCY_CATALOG = [
-  { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 24 },
-  { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23 },
-  { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 22 },
-  { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 21 },
-  { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 20 },
-  { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 19 },
-  { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 18 },
-  { id: 0, rts: 2404, name: "Xu Sủng Vật (PetCoin)", kind: "currency", badge: "Tiền tệ v600", quality: 17 },
-  { id: 0, rts: 2403, name: "EXP Sủng Vật (PetEXP)", kind: "currency", badge: "Tiền tệ v600", quality: 16 },
-  { id: 0, rts: 1127, name: "Vinh Dự Thần Vực", kind: "currency", badge: "Tiền tệ v600", quality: 15 },
-  { id: 0, rts: 1128, name: "Linh Tinh Chuyển Sinh", kind: "currency", badge: "Tiền tệ v600", quality: 14 },
+export const CURRENCY_CATALOG = [
+  { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 24, iconUrl: "/public/res/ui/db_1111.png", desc: "Mua shop, quay tướng, reset lượt & tham gia sự kiện" },
+  { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23, iconUrl: "/public/res/ui/db_1112.png", desc: "Cường hóa trang bị, nâng cấp tướng & kỹ năng" },
+  { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 22, iconUrl: "/public/res/ui/db_1102.png", desc: "Vượt ải Chiến Dịch & quét mảnh trang bị" },
+  { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 21, iconUrl: "/public/res/ui/db_1103.png", desc: "Đấu trường, Đoạt Bảo & hoạt động hằng ngày" },
+  { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 20, iconUrl: "/public/res/ui/db_1115.png", desc: "Đổi tướng, bảo vật & tài nguyên Shop Đấu Trường" },
+  { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 19, iconUrl: "/public/res/ui/db_1116.png", desc: "Đổi mảnh tướng hiếm tại Thần Bí Thương Điếm" },
+  { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 18, iconUrl: "/public/res/ui/db_1117.png", desc: "Tăng cấp tướng & đột phá lực chiến nhanh" },
+  { id: 0, rts: 2404, name: "Xu Sủng Vật (PetCoin)", kind: "currency", badge: "Tiền tệ v600", quality: 17, iconUrl: "/public/res/ui/db_2404.png", desc: "Mua mảnh Pet & Nội Đan (16050096) ở Shop Sủng Vật" },
+  { id: 0, rts: 2403, name: "EXP Sủng Vật (PetEXP)", kind: "currency", badge: "Tiền tệ v600", quality: 16, iconUrl: "/public/res/ui/db_2403.png", desc: "Nâng cấp Sủng Vật 2.0 & mở nhánh Thiên Phú" },
+  { id: 0, rts: 1127, name: "Vinh Dự Thần Vực", kind: "currency", badge: "Tiền tệ v600", quality: 15, iconUrl: "/public/res/ui/db_1127.png", desc: "Đổi Yêu Đan & vật phẩm quý tại Shop Thần Vực" },
+  { id: 0, rts: 1128, name: "Linh Tinh Chuyển Sinh", kind: "currency", badge: "Tiền tệ v600", quality: 14, iconUrl: "/public/res/ui/db_1128.png", desc: "Đổi nguyên liệu Chuyển Sinh ở Shop Chuyển Sinh" },
 ];
 
 const CURRENCY_NAME_MAP = new Map([
@@ -609,6 +609,103 @@ const CURRENCY_NAME_MAP = new Map([
   [1123, "Xu Sủng Vật (PetCoin)"],
   [1124, "EXP Sủng Vật (PetEXP)"],
 ]);
+
+const CURRENCY_ICON_MAP = new Map([
+  ...CURRENCY_CATALOG.map((c) => [c.rts, c.iconUrl]),
+  [1123, "/public/res/ui/db_2404.png"],
+  [1124, "/public/res/ui/db_2403.png"],
+]);
+
+// Deterministic icon overrides verified 100% against public/res/res_index.json (works on Cloudflare Workers without fs)
+const GOODS_C_PREFIX_PICS = new Set(["50030", "50031", "50032"]);
+const GOODS_ICON_FALLBACK_BY_ID = new Map([
+  [15070608, "/public/res/ui/mpet_10601.png"],
+  [16080002, "/public/res/ui/tx_11.png"],
+  [16080003, "/public/res/ui/tx_12.png"],
+]);
+const GOODS_MISSING_NUMERIC_PICS = new Set([
+  "50005", "50019", "50091", "50108", "50109", "50110", "50111",
+  "61142", "61143", "61144", "61145", "61146", "61147", "61148", "61149",
+  "61150", "61151", "61152", "61153", "61154", "61155", "61156", "61157", "61158",
+]);
+
+function normalizePicFile(rawPic) {
+  const s = String(rawPic || "").trim().replace(/^.*\//, "");
+  if (!s || s === "0") return "";
+  return /\.(png|jpg|jpeg|webp)$/i.test(s) ? s : `${s}.png`;
+}
+
+function resolveCatalogIconUrl(kindKey, row, id) {
+  if (kindKey === "currency") {
+    return CURRENCY_ICON_MAP.get(mp.safeInt(id, 0)) || "/public/res/ui/db_1111.png";
+  }
+  if (GOODS_ICON_FALLBACK_BY_ID.has(id)) {
+    return GOODS_ICON_FALLBACK_BY_ID.get(id);
+  }
+  if (kindKey === "hero") {
+    const f = normalizePicFile(row.smallPic || row.pic || row.headPic);
+    return f ? `/public/res/ui/${f}` : "/public/res/ui/xy_s_0059.png";
+  }
+  if (kindKey === "fashion" || kindKey === "demon_fashion") {
+    const f = normalizePicFile(row.headerPic || row.pic || row.icon);
+    return f ? `/public/res/ui/${f}` : "/public/res/ui/tx_11.png";
+  }
+  if (kindKey === "pet") {
+    const f = normalizePicFile(row.minPic || row.pic || row.icon);
+    return f ? `/public/res/ui/${f}` : "/public/res/ui/mpet_10101.png";
+  }
+  if (kindKey === "zhenjue") {
+    const f = normalizePicFile(row.icon || row.pic);
+    return f ? `/public/res/ui/${f}` : "/public/res/ui/zjs_11101.png";
+  }
+  if (kindKey === "goods" || kindKey === "hero_debris" || kindKey === "pet_debris" || kindKey === "demon_debris") {
+    const raw = String(row.pic || row.smallPic || row.icon || "").trim().replace(/^.*\//, "").replace(/\.png$/i, "");
+    if (!raw || raw === "0") {
+      return kindKey === "pet_debris" ? "/public/res/ui/mpet_10601.png" : "/public/res/ui/dj_50001.png";
+    }
+    if (GOODS_C_PREFIX_PICS.has(raw)) return `/public/res/ui/c_${raw}.png`;
+    if (GOODS_MISSING_NUMERIC_PICS.has(raw)) {
+      return raw.startsWith("6") ? "/public/res/ui/dj_60001.png" : "/public/res/ui/dj_50001.png";
+    }
+    if (/^\d+$/.test(raw)) return `/public/res/ui/dj_${raw}.png`;
+    return `/public/res/ui/${raw}.png`;
+  }
+  const f = normalizePicFile(row.pic || row.smallPic || row.headerPic || row.icon);
+  return f ? `/public/res/ui/${f}` : "/public/res/ui/dj_50001.png";
+}
+
+const DEFAULT_KIND_DESCS = {
+  hero: "Chiến binh xuất trận trong đội hình chính",
+  hero_debris: "Ghép đủ số mảnh để triệu hồi hoặc đột phá Tướng",
+  pet: "Sủng Vật 2.0 hỗ trợ chiến đấu & kích hoạt Thiên Phú",
+  pet_debris: "Mảnh ghép Sủng Vật dùng triệu hồi & tăng sao Pet",
+  zhenjue: "Yêu Hồn khảm đội hình tăng kỹ năng & thuộc tính",
+  fashion: "Thời Trang nhân vật chính tăng thuộc tính toàn đội",
+  demon_fashion: "Trang phục Yêu Hóa v600 mở khóa kỹ năng & ngoại hình đặc biệt",
+  demon_debris: "Mảnh Yêu Hóa dùng kích hoạt & nâng bậc Yêu Hóa",
+  godindia_big: "Đại Thần Ấn khảm nạm tăng lực chiến & thuộc tính đội hình",
+  godindia_small: "Tiểu Thần Ấn khảm nạm bổ trợ chỉ số chiến đấu",
+  chip: "Yêu Đan Thần Vực lắp phi hành khí tăng chỉ số & hiệu ứng",
+  reborn_goods: "Nguyên liệu quý dùng cho tính năng Chuyển Sinh",
+  goods: "Vật phẩm tiêu hao / tài nguyên nâng cấp trong túi đồ",
+  equip: "Trang bị chiến đấu tăng Công, Thủ, HP cho Tướng",
+  treasure: "Bảo Vật tăng chỉ số thuộc tính & kích duyên Tướng",
+};
+
+function resolveCatalogDesc(kindKey, row) {
+  const candidates = [row.intro, row.description, row.des, row.atkIntroTemplate, row.warfareDes];
+  for (const c of candidates) {
+    if (c === undefined || c === null) continue;
+    const cleaned = String(c)
+      .replace(/%s/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleaned && cleaned !== "0" && cleaned.toLowerCase() !== "null") {
+      return cleaned.slice(0, 160);
+    }
+  }
+  return DEFAULT_KIND_DESCS[kindKey] || "";
+}
 
 const _LUA_CATALOG_CACHE = new Map();
 function loadCatalogRows(luaFile, jsonFallback = null) {
@@ -1042,11 +1139,22 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
   if (k === "all" || k === "currency") {
     for (const c of CURRENCY_CATALOG) {
       const n = normText(c.name);
-      if (qNorm && !n.includes(qNorm) && !String(c.rts).includes(rawQ)) continue;
+      const dNorm = normText(c.desc || "");
+      if (qNorm && !n.includes(qNorm) && !dNorm.includes(qNorm) && !String(c.rts).includes(rawQ)) continue;
       const score = !qNorm ? 100 + c.quality : n === qNorm ? 1000 : n.startsWith(qNorm) ? 600 : 250;
       scored.push({
         score,
-        item: { id: 0, name: c.name, rts: c.rts, quality: c.quality, kind: "currency", badge: c.badge, icon: "💎" },
+        item: {
+          id: 0,
+          name: c.name,
+          rts: c.rts,
+          quality: c.quality,
+          kind: "currency",
+          badge: c.badge,
+          icon: "💎",
+          iconUrl: c.iconUrl,
+          desc: c.desc,
+        },
       });
     }
   }
@@ -1067,6 +1175,8 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
           ? spec.rts
           : rowTypeId || spec.rts;
       const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
+      const iconUrl = resolveCatalogIconUrl(kindKey, row, id);
+      const desc = resolveCatalogDesc(kindKey, row);
       let score = quality + Math.max(0, 8 - spec.priority) * 5;
       if (qNorm) {
         if (n === qNorm) score += 1000;
@@ -1076,13 +1186,17 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
       }
       scored.push({
         score,
-        item: { id, name, rts, quality, kind: kindKey, badge: spec.badge, icon: spec.icon },
+        item: { id, name, rts, quality, kind: kindKey, badge: spec.badge, icon: spec.icon, iconUrl, desc },
       });
     }
   }
 
   scored.sort((a, b) => b.score - a.score || b.item.quality - a.item.quality || a.item.id - b.item.id);
   return scored.slice(0, limit).map((s) => s.item);
+}
+
+export function getAdminCatalog(kind = "all", query = "", limit = 250) {
+  return searchCatalog(kind, query, limit);
 }
 
 export function getAdminDashboard(conn, runtimeInfo = {}) {
@@ -1121,9 +1235,10 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       mutedCount: Object.keys(chatModeration.muted || {}).length,
       auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
-      version: runtimeInfo.version || "r119",
+      version: runtimeInfo.version || "r120",
       serverTime: nowTs(),
     },
+    currencies: CURRENCY_CATALOG,
     systemConfig,
     events,
     activeTimedActivityOpenInfo: activeEvents,

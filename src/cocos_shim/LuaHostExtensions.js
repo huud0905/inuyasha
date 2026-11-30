@@ -118,7 +118,7 @@ export function installHostExtensions(vm) {
     '_touchEnabled', '_pages', 'mContainerNode', 'mIsVertical', 'mTouchEnabled',
     'mItemInfos', 'mItemCount', 'mSelItemOnMiddle', 'pos',
     '_clipping', '_clippingEnabled', '_clipRect', 'width', 'height',
-    '_skin', '_spineRevision', '_animTime', '_isGray', '_shaderMode', '_spineSetupPoseRev', '_spineSetupPoseMode',
+    '_skin', '_spineRevision', '_animTime', '_isGray', '_shaderMode', '_blendMode', '_spineSetupPoseRev', '_spineSetupPoseMode',
     '_richRuns', '_richSummary', 'mTitleLabel',
     '_rendererScaleX', '_rendererScaleY', '_rendererOpacity',
     '_rotSkewY', '_timeScale', '_inverted', '_eventListeners', 'swallow',
@@ -296,6 +296,7 @@ export function installHostExtensions(vm) {
 
     optionalString(item, 'shaderMode', '_shaderMode');
     if (item.shaderMode === 'gray') item.gray = true;
+    optionalString(item, 'blendMode', '_blendMode');
 
     graphRawGet(node, '_c');
     if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
@@ -4406,7 +4407,33 @@ function NodeMethods:setAlphaThreshold(a) self._alphaThreshold = a; return self 
 function NodeMethods:setStencil(s) self._stencil = s; return self end
 function NodeMethods:setFlippedX(f) self._flipX = f; return self end
 function NodeMethods:setFlippedY(f) self._flipY = f; return self end
-function NodeMethods:setBlendFunc(src, dst) return self end
+function NodeMethods:setBlendFunc(src, dst)
+  local s, d = src, dst
+  if type(src) == "table" then
+    s = src.src or src[1]
+    d = src.dst or src[2]
+  end
+  s = tonumber(s) or 1
+  d = tonumber(d) or 0x0303
+  self._blendFunc = { src = s, dst = d }
+  if d == 1 then
+    self._blendMode = "add"
+    self._blendAdditive = true
+  elseif s == 0x0306 then
+    self._blendMode = "multiply"
+    self._blendAdditive = false
+  elseif (s == 1 and d == 0x0301) or s == 0x0307 then
+    self._blendMode = "screen"
+    self._blendAdditive = false
+  else
+    self._blendMode = nil
+    self._blendAdditive = false
+  end
+  return self
+end
+function NodeMethods:getBlendFunc()
+  return rawget(self, "_blendFunc") or { src = 1, dst = 0x0303 }
+end
 function NodeMethods:setPercent(p)
   p = tonumber(p) or 0
   if p ~= p then p = 0 end
@@ -7384,8 +7411,28 @@ do
   end
 
   gl = gl or {}
-  if type(gl.getError) ~= "function" then
-    gl.getError = function() return 0 end
+  if type(rawget(gl, "getError")) ~= "function" then
+    rawset(gl, "getError", function() return 0 end)
+  end
+  local gl_consts = {
+    ZERO = 0,
+    ONE = 1,
+    SRC_COLOR = 0x0300,
+    ONE_MINUS_SRC_COLOR = 0x0301,
+    SRC_ALPHA = 0x0302,
+    ONE_MINUS_SRC_ALPHA = 0x0303,
+    DST_ALPHA = 0x0304,
+    ONE_MINUS_DST_ALPHA = 0x0305,
+    DST_COLOR = 0x0306,
+    ONE_MINUS_DST_COLOR = 0x0307,
+  }
+  for k, v in pairs(gl_consts) do
+    if type(rawget(gl, k)) ~= "number" then rawset(gl, k, v) end
+  end
+  if type(rawget(cc, "blendFunc")) ~= "function" then
+    rawset(cc, "blendFunc", function(src, dst)
+      return { src = tonumber(src) or 1, dst = tonumber(dst) or 0x0303 }
+    end)
   end
 
   cc.GLProgram = cc.GLProgram or {}
@@ -10211,6 +10258,7 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
     clipping = rawget(node, "_clipping") == true or rawget(node, "_clippingEnabled") == true,
     gray = rawget(node, "_isGray") == true or rawget(node, "_shaderMode") == "gray",
     shaderMode = rawget(node, "_shaderMode"),
+    blendMode = rawget(node, "_blendMode"),
     color = color_obj,
     texture = rawget(node, "_texture") and tostring(rawget(node, "_texture")) or nil,
     bgImage = rawget(node, "_bgImage") and tostring(rawget(node, "_bgImage")) or nil,

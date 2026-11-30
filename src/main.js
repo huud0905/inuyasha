@@ -1,17 +1,17 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261130r119';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261130r119';
-import './cocos_shim/CocosCoreShim.js?v=20261130r119';
-import './cocos_shim/CocosUISpineAudioShim.js?v=20261130r119';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261130r119';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261130r120';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261130r120';
+import './cocos_shim/CocosCoreShim.js?v=20261130r120';
+import './cocos_shim/CocosUISpineAudioShim.js?v=20261130r120';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261130r120';
 import {
   getOrCreateSpineNode,
   preloadSpine,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261130r119';
+} from './cocos_shim/SpineRenderer.js?v=20261130r120';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -171,6 +171,23 @@ function applyNodeShaderFilter(display, node) {
     : (mode === 'gray' ? getSharedGrayFilter() : null);
   if (nextFilter) current.push(nextFilter);
   target.filters = current.length > 0 ? current : null;
+}
+
+function resolvePixiBlendMode(blendMode) {
+  if (blendMode === 'add') return PIXI.BLEND_MODES.ADD;
+  if (blendMode === 'multiply') return PIXI.BLEND_MODES.MULTIPLY;
+  if (blendMode === 'screen') return PIXI.BLEND_MODES.SCREEN;
+  return PIXI.BLEND_MODES.NORMAL;
+}
+
+function applyNodeBlendMode(display, node) {
+  if (!display || display.destroyed || !node) return;
+  const target = display._simpleSprite || display._nineSlicePlane || display._progressSprite;
+  if (!target || target.destroyed) return;
+  const pixiBlend = resolvePixiBlendMode(node.blendMode);
+  if (target.blendMode !== pixiBlend) {
+    target.blendMode = pixiBlend;
+  }
 }
 
 function clamp01(v) {
@@ -2207,7 +2224,10 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           display.addChildAt(plane, 0);
           display._nineSlicePlane = plane;
           display._tintTarget = plane;
-          if (display._sceneNode) applyNodeShaderFilter(display, display._sceneNode);
+          if (display._sceneNode) {
+            applyNodeShaderFilter(display, display._sceneNode);
+            applyNodeBlendMode(display, display._sceneNode);
+          }
         };
         if (texture.valid) {
           mountNineSlice();
@@ -2445,6 +2465,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
   }
 
   applyNodeShaderFilter(display, node);
+  applyNodeBlendMode(display, node);
 
   const isInteractive = node.interactive || /button|menuitem/i.test(nodeType);
   if (isInteractive) {
@@ -3107,6 +3128,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
   }
   display.visible = node.visible !== false;
   applyNodeShaderFilter(display, node);
+  applyNodeBlendMode(display, node);
   if (display._tintTarget) {
     display._tintTarget.tint = node.color != null && canTintSceneTexture(node)
       ? parseNodeColor(node.color, 0xffffff)
@@ -3181,7 +3203,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261130r119');
+    const res = await fetch('public/res/res_index.json?v=20261130r120');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -3333,7 +3355,7 @@ async function start() {
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261130r119');
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261130r120');
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -3370,7 +3392,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261130r119');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261130r120');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

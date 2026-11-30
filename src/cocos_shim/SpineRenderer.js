@@ -66,6 +66,54 @@ const isUnlockEffect = (path) => /(?:^|[/\\])effect_ui_dengjikaifang\.skel$/i.te
 const isSkillTitleEffect = (path) => /(?:^|[/\\])effect_zitiqieping_ziti\d*\.skel$/i.test(String(path || ''));
 const overrideTextureCache = new Map();
 
+// Fix spine21.js binary additive-blending bug:
+// parseSpine21Binary() sets boolean `slot.additive = true`, whereas SkeletonJson.readSkeletonData()
+// checks `slotMap["additive"] == "true"` (in JS, `true == "true"` is false!), silently stripping
+// additive blending from 238/504 .skel files (868 VFX slots) and causing opaque black boxes in battle.
+export function ensureSpine21BlendPatch(spine) {
+  const proto = spine?.SkeletonJson?.prototype;
+  if (!proto || proto._inuBlendPatched || typeof proto.readSkeletonData !== 'function') return;
+  const origReadSkeletonData = proto.readSkeletonData;
+  proto.readSkeletonData = function (root, name) {
+    const slotBlends = [];
+    if (root && Array.isArray(root.slots)) {
+      for (let i = 0; i < root.slots.length; i++) {
+        const s = root.slots[i];
+        if (!s || typeof s !== 'object') continue;
+        const rawBlend = typeof s.blend === 'string' ? s.blend.toLowerCase() : '';
+        if (s.additive === true || s.additive === 'true' || s.additive === 1 || rawBlend === 'additive') {
+          s.additive = 'true';
+        }
+        if (rawBlend === 'multiply' || rawBlend === 'screen') {
+          slotBlends.push([i, rawBlend]);
+        }
+      }
+    }
+    const skeletonData = origReadSkeletonData.call(this, root, name);
+    if (skeletonData && Array.isArray(skeletonData.slots)) {
+      for (let i = 0; i < slotBlends.length; i++) {
+        const [idx, mode] = slotBlends[i];
+        if (skeletonData.slots[idx]) skeletonData.slots[idx].blendMode = mode;
+      }
+    }
+    return skeletonData;
+  };
+  proto._inuBlendPatched = true;
+}
+
+function resolveSpineSlotBlendMode(slot, container) {
+  const nodeMode = container?._nodeBlendMode || null;
+  if (nodeMode === 'add') return PIXI.BLEND_MODES.ADD;
+  if (nodeMode === 'multiply') return PIXI.BLEND_MODES.MULTIPLY;
+  if (nodeMode === 'screen') return PIXI.BLEND_MODES.SCREEN;
+  if (slot?.data?.additiveBlending && !isUnlockEffect(container?._spinePath)) {
+    return PIXI.BLEND_MODES.ADD;
+  }
+  if (slot?.data?.blendMode === 'multiply') return PIXI.BLEND_MODES.MULTIPLY;
+  if (slot?.data?.blendMode === 'screen') return PIXI.BLEND_MODES.SCREEN;
+  return PIXI.BLEND_MODES.NORMAL;
+}
+
 function createVietnameseSkillTexture(rawText) {
   const canvas = document.createElement('canvas');
   canvas.width = 984;
@@ -172,6 +220,7 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       if (!spine) {
         throw new Error('window.spine is not defined (spine21.js missing)');
       }
+      ensureSpine21BlendPatch(spine);
 
       const skelUrl = `public/res/${resolvedSkel}`;
       const skelRes = await fetch(skelUrl);
@@ -470,8 +519,7 @@ function updateSpineMeshes(container, data) {
 
     mesh.alpha = a;
     mesh.tint = (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
-    const additive = slot.data.additiveBlending && !isUnlockEffect(container._spinePath);
-    mesh.blendMode = additive ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL;
+    mesh.blendMode = resolveSpineSlotBlendMode(slot, container);
     mesh.visible = true;
 
     activeMeshCount++;
@@ -502,11 +550,16 @@ export function getOrCreateSpineNode(node) {
   const timeScale = Number(node.timeScale ?? 1);
   const attachmentTextures = node.attachmentTextures || null;
   const mixes = node.mixes || null;
+  const nodeBlendMode = node.blendMode || null;
   const existing = instanceCache.get(key);
   if (existing && !existing.destroyed &&
       existing._spinePath === skelPath && existing._spineAtlas === atlasPath) {
     existing._timeScale = Number.isFinite(timeScale) ? timeScale : 1;
     existing._requestedAnimTime = requestedAnimTime;
+    if (existing._nodeBlendMode !== nodeBlendMode) {
+      existing._nodeBlendMode = nodeBlendMode;
+      existing._needsMeshSync = true;
+    }
     const visible = node.visible !== false;
     if (existing.visible !== visible || !activeSpineContainers.has(existing)) {
       existing._meshAccum = 0;
@@ -566,6 +619,7 @@ export function getOrCreateSpineNode(node) {
   container._requestedAnimTime = requestedAnimTime;
   container._attachmentTextures = attachmentTextures ? { ...attachmentTextures } : null;
   container._mixes = mixes ? { ...mixes } : null;
+  container._nodeBlendMode = nodeBlendMode;
   container._requestedSkin = skin;
   container._requestedRevision = revision;
   container._requestedSetupPoseRev = setupPoseRev;
