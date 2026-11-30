@@ -1,4 +1,4 @@
-import { nowTs, uuid4, getR25Config, loadCfg } from "./runtime_env.js";
+import { nowTs, uuid4, getR25Config, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -772,6 +772,18 @@ function handleShop(conn, player_id, key, data, ctx) {
     return ok(value, resultAvatar);
 }
 
+let _goodsLuaMap = null;
+function getGoodsLuaRow(modelId) {
+    if (!_goodsLuaMap) {
+        try {
+            _goodsLuaMap = parseLuaItemsTable(loadCfg("GoodsModel.lua"));
+        } catch {
+            _goodsLuaMap = {};
+        }
+    }
+    return _goodsLuaMap[String(modelId)] || _goodsLuaMap[modelId] || null;
+}
+
 function handleGoodsUse(conn, player_id, data, ctx) {
     if (data.length < 3) return err("Thiếu tham số sử dụng vật phẩm");
     const entityId = String(data[0]);
@@ -780,13 +792,37 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
 
     const row = conn.execute(
-        "SELECT num FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
+        "SELECT num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
         [player_id, entityId, modelId],
     ).fetchone();
-    if (row == null || integer(row.num) < count) return err("Số lượng vật phẩm không đủ");
+    if (row == null || integer(row.num ?? row[0]) < count) return err("Số lượng vật phẩm không đủ");
 
     const updateGoods = ctx.upsert_player_goods;
-    const updated = updateGoods ? updateGoods(conn, player_id, "props", modelId, -count) : null;
+    if (modelId >= 15070000 && modelId < 15080000) {
+        const luaRow = getGoodsLuaRow(modelId);
+        const maxNum = Math.max(1, integer(luaRow?.maxNum, 10));
+        const outputModelId = integer(luaRow?.outputModelID, 24010000 + (modelId % 10000));
+        const petsCreated = Math.floor(count / maxNum);
+        if (petsCreated < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
+        const usedCount = petsCreated * maxNum;
+        const updated = updateGoods ? updateGoods(conn, player_id, "pet_debris", modelId, -usedCount) : null;
+        const reward = {
+            Pet: [{
+                ResourceTypeSub: 2401,
+                PetModelId: outputModelId,
+                ModelId: outputModelId,
+                Num: petsCreated,
+                Count: petsCreated,
+            }],
+        };
+        const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+        avatar.GoodsPetDebrisInfo = { [modelId]: updated ?? [] };
+        avatar.GoodsInfo = { [modelId]: updated ?? [] };
+        return ok({ BaseGetGameResourceList: [reward] }, avatar);
+    }
+
+    const cat = String(row.category ?? row[1] ?? "props");
+    const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -count) : null;
     const reward = apk_config_engine.resolve_goods_use_rewards(modelId, count);
     const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
     avatar.GoodsInfo = { [modelId]: updated ?? [] };
