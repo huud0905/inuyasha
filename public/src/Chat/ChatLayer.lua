@@ -603,7 +603,7 @@ function ChatLayer:createItem(data, miniLayer)
 
             --玩家是否是vip
             if messageInfo.Vip > 0 and messageInfo.Vip < SUPER_VIP_LEVEL then
-                messageName = messageName .. "{fbfe00}会员" .. messageInfo.Vip
+                messageName = messageName .. "{fbfe00}VIP" .. messageInfo.Vip
             elseif messageInfo.Vip > 0 and messageInfo.Vip >= SUPER_VIP_LEVEL then
                 messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (messageInfo.Vip - SUPER_VIP_LEVEL + 1)
             end
@@ -636,7 +636,7 @@ function ChatLayer:createItem(data, miniLayer)
         end
         --玩家是否是vip
         if info.vip > 0 and info.vip < SUPER_VIP_LEVEL then
-            messageName = messageName .. "{fbfe00}会员" .. info.vip
+            messageName = messageName .. "{fbfe00}VIP" .. info.vip
         elseif info.vip > 0 and info.vip >= SUPER_VIP_LEVEL then
             messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (info.vip - SUPER_VIP_LEVEL + 1)
         end
@@ -1404,7 +1404,7 @@ function ChatLayer:createPlayerInfo( data )
     --如果玩家是vip需要显示
     local name = data.From.Name
     if info.vip > 0 and info.vip < SUPER_VIP_LEVEL then
-        name = name .. "{fbfe00}会员" .. info.vip
+        name = name .. "{fbfe00}VIP" .. info.vip
     elseif info.vip > 0 and info.vip >= SUPER_VIP_LEVEL then
         name = name .. " {lt_10.png}" .. "{fbfe00,UTMCAFETA.ttf}" .. (info.vip - SUPER_VIP_LEVEL + 1)
     end

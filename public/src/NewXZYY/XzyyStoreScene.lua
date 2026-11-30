@@ -376,7 +376,7 @@ function XzyyStoreScene:createItems()
                     if event and event.Status == 0 then
                         self.mEquipmentInfor = event.Value.EquipShopInfo
                         self.mFeats = event.Value.Feats
-                        self.mZhangong:setString(string.format("当前战功:{db_1124.png}%d",event.Value.Feats))
+                        self.mZhangong:setString(string.format("Chiến Công hiện có:{db_1124.png}%d",event.Value.Feats))
 
                         --从装备缓存里边删掉消耗掉的装备
                         NetworkResData:deleteEquipItems(equipment)

@@ -325,13 +325,13 @@ function HeroSelectLayer:createSlideCellView(cell, page)
             end
 
             if i == 1 then
-                tempStr = tempStr .. ColorList.white .. "(进阶"
+                tempStr = tempStr .. ColorList.white .. "(Đột Phá"
                 if currentHero.RebornId then
-                    tempStr = tempStr .. ",转生"
+                    tempStr = tempStr .. ", Chuyển Sinh"
                 end
 
                 if currentHero.DemonLv then
-                    tempStr = tempStr .. ",妖化"
+                    tempStr = tempStr .. ", Yêu Hóa"
                 end
                 tempStr = tempStr .. ")"
             end

@@ -2847,7 +2847,7 @@ function CardNode:setHeroRace(heroModel)
                 end
                 nameOffset = cc.p(3, -11)
                 typeOffset = cc.p(3, -9)
-            elseif heroModel.quality == 18 and HeroModel.specialType ~= 255 then
+            elseif heroModel.quality == 18 and heroModel.specialType ~= 255 then
                 tempBgImg = "c_237.png"
                 nameOffset = cc.p(3, -11)
                 typeOffset = cc.p(3, -9)

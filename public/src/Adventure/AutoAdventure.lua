@@ -123,7 +123,7 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
 
             if NetworkResData:getPlayerInfo().VIT < VitConfig.items[1].perUseNum then
                 node:stopAllActions()
-                self.textLabel:setString(TR("体力不足"))
+                self.textLabel:setString(TR("Không đủ Thể Lực"))
                 showStaOrVitNotEnough(ResourcetypeSub.eVIT)
                 return
             end
@@ -256,7 +256,7 @@ end
 function AutoAdventure:runAutoFight()
     if NetworkResData:getPlayerInfo().VIT < VitConfig.items[1].perUseNum then
         self.node:stopAllActions()
-        self.textLabel:setString("体力不足")
+        self.textLabel:setString("Không đủ Thể Lực")
         showStaOrVitNotEnough(ResourcetypeSub.eVIT)
         return
     end

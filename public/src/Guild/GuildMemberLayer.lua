@@ -159,7 +159,7 @@ function GuildMemberLayer:newMemberView()
         avatar:setPosition(80, parentSize.height * 0.6)
         parent:addChild(avatar)
 
-        local vipStr = model["Vip"] > 10 and string.format("超级会员%d",model["Vip"] - 10) or string.format("会员%d",model["Vip"])
+        local vipStr = model["Vip"] > 10 and string.format("Siêu VIP%d",model["Vip"] - 10) or string.format("VIP%d",model["Vip"])
         local vipLv = ui.newLabel({
             text        = vipStr,
             size        = 22,

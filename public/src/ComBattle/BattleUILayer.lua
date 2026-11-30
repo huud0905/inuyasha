@@ -179,9 +179,9 @@ function BattleUILayer:ctor(params)
     -- roundSprite:setScale(bd.MinScale)
     -- roundSprite:setPosition(cc.p(bd.cx - 50 *bd.MinScale , bd.height - 38 *bd.MinScale))
     --回合数
-    self.roundLabel = cc.Label:createWithTTF("1/"..bd.getBattleRoundMax().."回合" , _FONT_PANGWA , 35)
+    self.roundLabel = cc.Label:createWithTTF("1/"..bd.getBattleRoundMax().." Hiệp" , _FONT_PANGWA , 35)
     -- self.roundLabel = bd.createLabel({
-    --     text = "1/"..bd.getBattleRoundMax().."回合",
+    --     text = "1/"..bd.getBattleRoundMax().." Hiệp",
     --     --color = ColorList.ccBlack,
     --     size = 35,
     --     --anchorPoint = cc.p(0, 1),
@@ -218,7 +218,7 @@ function BattleUILayer:setSkipButtonEnable(value)
 end
 
 function BattleUILayer:refreshRoundLabel( ... )
-    self.roundLabel:setString(string.format("%d/%d回合",BattleData.stage.round or 1 , bd.getBattleRoundMax()))
+    self.roundLabel:setString(string.format("%d/%d Hiệp",BattleData.stage.round or 1 , bd.getBattleRoundMax()))
 end
 
 function BattleUILayer:onExit( ... )

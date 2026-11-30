@@ -233,9 +233,9 @@ function GuildApplyMgrLayer:createListItem(info)
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
         local text
         if info["Vip"] >= SUPER_VIP_LEVEL then
-            text = string.format("超级会员%d", info["Vip"] - SUPER_VIP_LEVEL + 1)
+            text = string.format("Siêu VIP%d", info["Vip"] - SUPER_VIP_LEVEL + 1)
         else
-            text = string.format("会员%d", info["Vip"])
+            text = string.format("VIP%d", info["Vip"])
         end
         table.insert(labelInfo,
         {   -- Vip等级

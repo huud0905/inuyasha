@@ -77,7 +77,7 @@ function TabView:ctor(params)
 
         -- 标题位置
         titlePosRateX = params.titlePosRateX or 0.5,
-        titlePosRateY = params.titlePosRateY or 0.42,
+        titlePosRateY = params.titlePosRateY or 0.5,
 
         -- 字体大小
         fontSize = params.fontSize,
@@ -131,7 +131,7 @@ function TabView:initUI(params)
     local pageSize = params.cellSize
     local buttonSize = Ctrl.getImageSize(normalImage)
     local index = params.default
-    local fontSize = params.fontSize or 28
+    local fontSize = params.fontSize or 22
     local fontColor = cc.c3b(255, 255, 255)
     local outlineColor = cc.c4b(0, 0, 0, 255)
     local autoLayout = true

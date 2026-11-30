@@ -5,7 +5,7 @@
  * to Turso with ZERO schema migrations and ZERO Cloudflare DO SQLite writes.
  */
 
-import { getEnvVar, loadItems, nowTs, uuid4 } from "./runtime_env.js";
+import { getEnvVar, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import { grant_reward_list } from "./rpc_common.js";
 
@@ -40,14 +40,22 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 6701, OrderNum: 17, IfOpen: 0, Name: "Bảng Xếp Hạng (LeaderBoard)" },
   { SubModuleId: 6300, OrderNum: 18, IfOpen: 0, Name: "Vui Noel / Lễ Hội (Festival)" },
   { SubModuleId: 6400, OrderNum: 19, IfOpen: 0, Name: "Hoạt Động Chung (CommonHoliday)" },
-  { SubModuleId: 7400, OrderNum: 20, IfOpen: 0, Name: "Thú Cưng (Pet)" },
-  { SubModuleId: 7500, OrderNum: 21, IfOpen: 0, Name: "Thú Cưng Xuất Chiến (PetOut)" },
-  { SubModuleId: 2717, OrderNum: 22, IfOpen: 0, Name: "Chia Sẻ Facebook (Đã bỏ)" },
-  { SubModuleId: 2714, OrderNum: 23, IfOpen: 0, Name: "Chia Sẻ WeChat (CN)" },
-  { SubModuleId: 2715, OrderNum: 24, IfOpen: 0, Name: "Chia Sẻ Weibo (CN)" },
-  { SubModuleId: 4100, OrderNum: 25, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
-  { SubModuleId: 5900, OrderNum: 26, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
-  { SubModuleId: 9600, OrderNum: 27, IfOpen: 0, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
+  { SubModuleId: 7400, OrderNum: 20, IfOpen: 1, Name: "Sủng Vật (Pet 2.0)" },
+  { SubModuleId: 7500, OrderNum: 21, IfOpen: 1, Name: "Sủng Vật Chi Nguyên (PetOut)" },
+  { SubModuleId: 8300, OrderNum: 22, IfOpen: 1, Name: "Thành Trên Mây (Thần Vực)" },
+  { SubModuleId: 9800, OrderNum: 23, IfOpen: 1, Name: "Săn Theo Đội (TeamHunt)" },
+  { SubModuleId: 9900, OrderNum: 24, IfOpen: 1, Name: "Di Hồn (MoveSoul)" },
+  { SubModuleId: 10101, OrderNum: 25, IfOpen: 1, Name: "Vạn Kim Cương (Đại Phú Ông)" },
+  { SubModuleId: 10301, OrderNum: 26, IfOpen: 1, Name: "Vạn Cổ Đại Hội (Đấu Công Bằng)" },
+  { SubModuleId: 10501, OrderNum: 27, IfOpen: 1, Name: "Yêu Hóa (Demon)" },
+  { SubModuleId: 10601, OrderNum: 28, IfOpen: 1, Name: "Thần Khí (GodWeapon)" },
+  { SubModuleId: 11001, OrderNum: 29, IfOpen: 1, Name: "Bí Cảnh (Uncharted)" },
+  { SubModuleId: 2717, OrderNum: 30, IfOpen: 0, Name: "Chia Sẻ Facebook (Đã bỏ)" },
+  { SubModuleId: 2714, OrderNum: 31, IfOpen: 0, Name: "Chia Sẻ WeChat (CN)" },
+  { SubModuleId: 2715, OrderNum: 32, IfOpen: 0, Name: "Chia Sẻ Weibo (CN)" },
+  { SubModuleId: 4100, OrderNum: 33, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
+  { SubModuleId: 5900, OrderNum: 34, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
+  { SubModuleId: 9600, OrderNum: 35, IfOpen: 0, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
 ];
 
 export const EVENT_PRESETS = [
@@ -532,16 +540,48 @@ export function saveGlobalRewardCampaigns(conn, list) {
 }
 
 const CURRENCY_CATALOG = [
-  { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 20 },
-  { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 19 },
-  { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 18 },
-  { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 17 },
-  { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 16 },
-  { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 15 },
-  { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 14 },
+  { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 24 },
+  { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23 },
+  { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 22 },
+  { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 21 },
+  { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 20 },
+  { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 19 },
+  { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 18 },
+  { id: 0, rts: 2404, name: "Xu Sủng Vật (PetCoin)", kind: "currency", badge: "Tiền tệ v600", quality: 17 },
+  { id: 0, rts: 2403, name: "EXP Sủng Vật (PetEXP)", kind: "currency", badge: "Tiền tệ v600", quality: 16 },
+  { id: 0, rts: 1127, name: "Vinh Dự Thần Vực", kind: "currency", badge: "Tiền tệ v600", quality: 15 },
+  { id: 0, rts: 1128, name: "Linh Tinh Chuyển Sinh", kind: "currency", badge: "Tiền tệ v600", quality: 14 },
 ];
 
-const CURRENCY_NAME_MAP = new Map(CURRENCY_CATALOG.map((c) => [c.rts, c.name]));
+const CURRENCY_NAME_MAP = new Map([
+  ...CURRENCY_CATALOG.map((c) => [c.rts, c.name]),
+  [1123, "Xu Sủng Vật (PetCoin)"],
+  [1124, "EXP Sủng Vật (PetEXP)"],
+]);
+
+const _LUA_CATALOG_CACHE = new Map();
+function loadCatalogRows(luaFile, jsonFallback = null) {
+  const key = luaFile || jsonFallback;
+  if (_LUA_CATALOG_CACHE.has(key)) return _LUA_CATALOG_CACHE.get(key);
+  let rows = [];
+  if (luaFile) {
+    try {
+      const raw = loadCfg(luaFile);
+      if (typeof raw === "string") {
+        const parsed = parseLuaItemsTable(raw);
+        rows = Object.values(parsed || {});
+      }
+    } catch (_) {}
+  }
+  if (rows.length === 0 && jsonFallback) {
+    try {
+      const items = loadItems(jsonFallback) || {};
+      rows = Array.isArray(items) ? items : Object.values(items);
+    } catch (_) {}
+  }
+  _LUA_CATALOG_CACHE.set(key, rows);
+  return rows;
+}
 
 function normText(s) {
   return String(s || "")
@@ -557,9 +597,21 @@ let _modelNameIndex = null;
 function getModelNameIndex() {
   if (_modelNameIndex) return _modelNameIndex;
   const idx = new Map();
-  for (const file of ["HeroModel.json", "GoodsModel.json", "EquipModel.json", "TreasureModel.json"]) {
-    const items = loadItems(file) || {};
-    const list = Array.isArray(items) ? items : Object.values(items);
+  const sources = [
+    ["HeroModel.lua", "HeroModel.json"],
+    ["GoodsModel.lua", "GoodsModel.json"],
+    ["EquipModel.lua", "EquipModel.json"],
+    ["TreasureModel.lua", "TreasureModel.json"],
+    ["PetModel.lua", null],
+    ["ZhenjueModel.lua", null],
+    ["FashionModel.lua", null],
+    ["DemonFashionModel.lua", null],
+    ["GodindiaBigModel.lua", null],
+    ["GodindiaSmallModel.lua", null],
+    ["GoddomainChipModel.lua", null],
+  ];
+  for (const [luaFile, jsonFile] of sources) {
+    const list = loadCatalogRows(luaFile, jsonFile);
     for (const row of list) {
       if (!row || typeof row !== "object") continue;
       const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
@@ -576,7 +628,7 @@ function getModelNameIndex() {
 export function resolveResourceName(rts, mid = 0) {
   const r = mp.safeInt(rts, 0);
   const m = mp.safeInt(mid, 0);
-  if (r < 1200 && CURRENCY_NAME_MAP.has(r)) return CURRENCY_NAME_MAP.get(r);
+  if ((r < 1200 || r === 2403 || r === 2404) && CURRENCY_NAME_MAP.has(r)) return CURRENCY_NAME_MAP.get(r);
   if (m > 0) {
     const found = getModelNameIndex().get(m);
     if (found) return found;
@@ -889,14 +941,49 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
     const t = mp.safeInt(row.typeID, 0);
     return t === 1501 || (id >= 15010000 && id < 15020000);
   };
-  const map = {
-    hero: { file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1 },
-    hero_debris: { file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 2, filter: isHeroDebrisRow },
-    goods: { file: "GoodsModel.json", rts: 1605, badge: "Vật phẩm", icon: "🎒", priority: 3, filter: (row, id) => !isHeroDebrisRow(row, id) },
-    equip: { file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 4 },
-    treasure: { file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 5 },
+  const isPetDebrisRow = (row, id) => {
+    const t = mp.safeInt(row.typeID, 0);
+    return t === 1507 || (id >= 15070000 && id < 15080000);
   };
-  const targets = k === "all" ? Object.entries(map) : (map[k] ? [[k, map[k]]] : []);
+  const isDemonDebrisRow = (row, id) => {
+    const t = mp.safeInt(row.typeID, 0);
+    return t === 1508 || (id >= 15080000 && id < 15090000);
+  };
+  const map = {
+    hero: { lua: "HeroModel.lua", file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1 },
+    hero_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 2, filter: isHeroDebrisRow },
+    pet: { lua: "PetModel.lua", file: null, rts: 2401, badge: "Sủng Vật", icon: "🐾", priority: 2 },
+    pet_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1507, badge: "Mảnh Sủng Vật", icon: "🐾", priority: 3, filter: isPetDebrisRow },
+    zhenjue: { lua: "ZhenjueModel.lua", file: null, rts: 1801, badge: "Yêu Hồn", icon: "🔮", priority: 3 },
+    fashion: { lua: "FashionModel.lua", file: null, rts: 1901, badge: "Thời Trang", icon: "👘", priority: 3 },
+    demon_fashion: { lua: "DemonFashionModel.lua", file: null, rts: 2901, badge: "Yêu Hóa", icon: "👹", priority: 3 },
+    demon_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1508, badge: "Mảnh Yêu Hóa", icon: "👹", priority: 4, filter: isDemonDebrisRow },
+    godindia_big: { lua: "GodindiaBigModel.lua", file: null, rts: 3000, badge: "Đại Thần Ấn", icon: "🔱", priority: 4 },
+    godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 4 },
+    chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan Thần Vực", icon: "💎", priority: 4 },
+    goods: {
+      lua: "GoodsModel.lua",
+      file: "GoodsModel.json",
+      rts: 1605,
+      badge: "Vật phẩm",
+      icon: "🎒",
+      priority: 5,
+      filter: (row, id) => !isHeroDebrisRow(row, id) && !isPetDebrisRow(row, id) && !isDemonDebrisRow(row, id),
+    },
+    equip: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 6 },
+    treasure: { lua: "TreasureModel.lua", file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 7 },
+  };
+  let targets;
+  if (k === "all") {
+    targets = Object.entries(map);
+  } else if (k === "godindia") {
+    targets = [
+      ["godindia_big", map.godindia_big],
+      ["godindia_small", map.godindia_small],
+    ];
+  } else {
+    targets = map[k] ? [[k, map[k]]] : [];
+  }
   const scored = [];
 
   if (k === "all" || k === "currency") {
@@ -912,8 +999,7 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
   }
 
   for (const [kindKey, spec] of targets) {
-    const items = loadItems(spec.file) || {};
-    const list = Array.isArray(items) ? items : Object.values(items);
+    const list = loadCatalogRows(spec.lua, spec.file);
     for (const row of list) {
       if (!row || typeof row !== "object") continue;
       const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
@@ -922,9 +1008,13 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
       const name = String(row.name || row.Name || `#${id}`).trim();
       const n = normText(name);
       if (qNorm && !n.includes(qNorm) && !String(id).includes(rawQ)) continue;
-      const rts = mp.safeInt(row.typeID, spec.rts) || spec.rts;
-      const quality = mp.safeInt(row.quality ?? row.colorLV, 0);
-      let score = quality + (6 - spec.priority) * 5;
+      const rowTypeId = mp.safeInt(row.typeID, 0);
+      const rts =
+        spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
+          ? spec.rts
+          : rowTypeId || spec.rts;
+      const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
+      let score = quality + Math.max(0, 8 - spec.priority) * 5;
       if (qNorm) {
         if (n === qNorm) score += 1000;
         else if (n.startsWith(qNorm)) score += 500;
@@ -1076,11 +1166,18 @@ function toRewardGroups(list) {
   const equips = [];
   const heroes = [];
   const treasures = [];
+  const pets = [];
+  const zhenjues = [];
+  const fashions = [];
+  const chips = [];
+  const demonFashions = [];
+  const godindiaBigs = [];
+  const godindiaSmalls = [];
   for (const r of list || []) {
     const rts = mp.safeInt(r.ResourceTypeSub, 1111);
     const mid = mp.safeInt(r.ModelId ?? r.GoodsModelId, 0);
     const num = Math.max(1, mp.safeInt(r.Num ?? r.Count, 1));
-    if (rts < 1200) {
+    if (rts < 1200 || rts === 2403 || rts === 2404) {
       playerAttrs.push({ ResourceTypeSub: rts, Num: num });
     } else if (rts === 1201) {
       heroes.push({ HeroModelId: mid, ResourceTypeSub: rts, Num: num });
@@ -1088,8 +1185,22 @@ function toRewardGroups(list) {
       equips.push({ EquipModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts >= 1400 && rts < 1500) {
       treasures.push({ TreasureModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 1801) {
+      zhenjues.push({ ModelId: mid, ZhenjueModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 1901) {
+      fashions.push({ ModelId: mid, FashionModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 2401) {
+      pets.push({ ModelId: mid, PetModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 2801) {
+      chips.push({ ModelId: mid, ChipModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 2901) {
+      demonFashions.push({ ModelId: mid, DemonFashionModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 3000) {
+      godindiaBigs.push({ ModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 3001) {
+      godindiaSmalls.push({ ModelId: mid, ResourceTypeSub: rts, Num: num });
     } else {
-      goods.push({ GoodsModelId: mid, ResourceTypeSub: rts, Num: num });
+      goods.push({ GoodsModelId: mid, ModelId: mid, ResourceTypeSub: rts, Num: num });
     }
   }
   const group = {};
@@ -1098,6 +1209,13 @@ function toRewardGroups(list) {
   if (equips.length) group.Equip = equips;
   if (heroes.length) group.Hero = heroes;
   if (treasures.length) group.Treasure = treasures;
+  if (pets.length) group.Pet = pets;
+  if (zhenjues.length) group.Zhenjue = zhenjues;
+  if (fashions.length) group.Fashion = fashions;
+  if (chips.length) group.Chip = chips;
+  if (demonFashions.length) group.DemonFashion = demonFashions;
+  if (godindiaBigs.length) group.GodindiaBig = godindiaBigs;
+  if (godindiaSmalls.length) group.GodindiaSmall = godindiaSmalls;
   return [group];
 }
 

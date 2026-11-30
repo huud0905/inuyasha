@@ -111,8 +111,9 @@ function CareWeiXinRedBagLayer:createUI()
 			image2 		= "wxhb_14.png",
 		},
 		[PageType.eSigned] 	  = {
-			image1 		= "wxhb_26.png",
-			image2 		= "wxhb_25.png",
+			image1 		= "c_10.png",
+			image2 		= "c_9.png",
+			text        = "Điểm Danh",
 		}
 	}
 
@@ -159,9 +160,13 @@ function CareWeiXinRedBagLayer:createUI()
 
 			--添加按钮
 			local tempBtn
+			local tabCfg = tempInfo[v._type]
 			tempBtn = ui.newButton({
-				normalImage 	= tempInfo[v._type].image1,
-				lightedImage 	= tempInfo[v._type].image2,
+				normalImage 	= tabCfg.image1,
+				lightedImage 	= tabCfg.image2,
+				text            = tabCfg.text,
+				fontSize        = tabCfg.text and 17 or nil,
+				scale           = tabCfg.text and 0.82 or nil,
 			    position 		= tempPoint,
 			    clickAction 	= function()
 			    	swithPage(tempBtn:getTag())

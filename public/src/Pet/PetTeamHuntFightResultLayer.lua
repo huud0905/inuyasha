@@ -13,7 +13,7 @@ function PetTeamHuntFightResultLayer:ctor( ... )
     self.mData = require("Pet.PetTeamHuntData")
     self.mFightInfo = self.mData:getFightCacheInfo()
 
-    if self.mFightInfo.IsWinFight then
+    if self.mFightInfo and (self.mFightInfo.IsWinFight == true or self.mFightInfo.IsWinFight == 1 or self.mFightInfo.IsWin == 1 or self.mFightInfo.IsWin == true) then
         self:createSuccessView()
     else
         self:createFailView()
@@ -118,12 +118,30 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
     })
     tempEffect:setScale(Adapter.MinScale)
 
-    local tempPoint = {Adapter.AutoPosX(266), Adapter.AutoPosX(870)}
-    for i, v in ipairs({"xcw_16.png", "xcw_17.png"}) do
-        local tempSprite = ui.newSprite(v)
-        tempSprite:setPosition(cc.p(tempPoint[i], Adapter.AutoPosY(300)))
-        tempSprite:setScale(Adapter.MinScale)
-        self:addChild(tempSprite)
+    local tempPoint = {Adapter.AutoPosX(250), Adapter.AutoPosX(886)}
+    local sideDefs = {
+        { text = "Phe Ta", color = cc.c3b(0x66, 0xEE, 0xFF) },
+        { text = "Phe Địch", color = cc.c3b(0xFF, 0x66, 0x66) },
+    }
+    for i, info in ipairs(sideDefs) do
+        local pill = ui.newScale9Sprite("c_12.png")
+        pill:setContentSize(cc.size(130, 44))
+        pill:setPosition(cc.p(tempPoint[i], Adapter.AutoPosY(300)))
+        pill:setScale(Adapter.MinScale)
+        self:addChild(pill)
+
+        local sideLbl = ui.newLabel({
+            text = info.text,
+            font = _FONT_PANGWA,
+            size = 24,
+            color = info.color,
+            needOutLine = true,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_VALIGN_CENTER,
+            x = 65,
+            y = 22,
+        })
+        pill:addChild(sideLbl)
     end
 
     tempPoint = {Adapter.AutoPosX(416), Adapter.AutoPosX(720)}
@@ -162,12 +180,24 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
                 tempSuccess = true
             end
     
-            local file = tempSuccess and "xcw_03.png" or "xcw_04.png"
-            local tempSprite = ui.newSprite(file)
-            tempSprite:setScale(2)
-            tempSprite:setPosition(cc.p(20, tempSize.height * 0.75))
-            tempCard:addChild(tempSprite, 5)
-            tempSprite:runAction(cc.ScaleTo:create(0.15, 1))
+            local badgeNode = ui.newScale9Sprite("c_12.png")
+            badgeNode:setContentSize(cc.size(66, 26))
+            badgeNode:setScale(1.8)
+            badgeNode:setPosition(cc.p(34, tempSize.height - 14))
+            tempCard:addChild(badgeNode, 5)
+            local badgeLbl = ui.newLabel({
+                text = tempSuccess and "Thắng" or "Thua",
+                font = _FONT_PANGWA,
+                size = 18,
+                color = tempSuccess and cc.c3b(0x70, 0xFF, 0x50) or cc.c3b(0xFF, 0x55, 0x55),
+                needOutLine = true,
+                align = ui.TEXT_ALIGN_CENTER,
+                valign = ui.TEXT_VALIGN_CENTER,
+                x = 33,
+                y = 13,
+            })
+            badgeNode:addChild(badgeLbl)
+            badgeNode:runAction(cc.ScaleTo:create(0.15, 1))
     
             -- 失败的时候要加个效果
             if not tempSuccess then
@@ -180,7 +210,9 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
         end
 
         local replayBtn = ui.newButton({
-            normalImage = "xcw_02.png",
+            normalImage = "c_76.png",
+            text = "Xem Lại",
+            fontSize = 20,
             clickAction = function ( ... )
                 local tempInfo = self.mData:getFightObjsByRound(round)
                 if tempInfo then
@@ -190,8 +222,8 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
                 end
             end
         })
-        replayBtn:setScale(Adapter.MinScale)
-        replayBtn:setPosition(cc.p(cc.p(display.cx, Adapter.AutoPosY(580 - round * 140))))
+        replayBtn:setScale(0.78 * Adapter.MinScale)
+        replayBtn:setPosition(cc.p(display.cx, Adapter.AutoPosY(580 - round * 140)))
         self:addChild(replayBtn)
     end
 

@@ -137,6 +137,27 @@ function _group_resources(resources) {
     } else if (resource_type >= 1401 && resource_type <= 1402) {
       category = "Treasure";
       entry.TreasureModelId = entry.TreasureModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 1801) {
+      category = "Zhenjue";
+      entry.ZhenjueModelId = entry.ZhenjueModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 1901) {
+      category = "Fashion";
+      entry.FashionModelId = entry.FashionModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 2401) {
+      category = "Pet";
+      entry.PetModelId = entry.PetModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 2403 || resource_type === 2404) {
+      category = "PlayerAttr";
+    } else if (resource_type === 2801) {
+      category = "Chip";
+      entry.ChipModelId = entry.ChipModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 2901) {
+      category = "DemonFashion";
+      entry.DemonFashionModelId = entry.DemonFashionModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 3000) {
+      category = "GodindiaBig";
+    } else if (resource_type === 3001) {
+      category = "GodindiaSmall";
     } else if (resource_type >= 1500) {
       category = "Goods";
       if (entry.ModelId === undefined) entry.ModelId = 0;

@@ -1370,7 +1370,7 @@ function PetMainScene:createOperateUpLv( operateId )
 
             local calcValue = visible and ConfigFunc:calcPetAttrValue(self.mCurPetConfigData.petGrow,o.fightattr,o.value,v.lv) or 0
             valueLabel = ui.newLabel({
-            text = v.lv < petUpLvMax and calcValue or TR("已到最高"),
+            text = v.lv < petUpLvMax and calcValue or TR("Đã tối đa"),
             color = ColorList.ccGreen,
             size = 22,
             font = _FONT_PANGWA,
@@ -1468,7 +1468,7 @@ for i,v in ipairs({[1] = self.mCurPetInfo.Lv,[2] = self.mCurPetInfo.Lv + 1}) do
     labelList[i][1]:setVisible(true)
     for k,o in pairs(formatData) do
         local attrValue = ConfigFunc:calcPetAttrValue(self.mCurPetConfigData.petGrow,o.fightattr,o.value,v)
-        labelList[i][o.fightattr]:setString(tostring(v < petUpLvMax and attrValue or TR("已到最高")))
+        labelList[i][o.fightattr]:setString(tostring(v < petUpLvMax and attrValue or TR("Đã tối đa")))
         labelList[i][o.fightattr]:setVisible(true)
     end
 end
@@ -1502,7 +1502,7 @@ end
 for k,o in pairs(formatData) do
     local attrValue = ConfigFunc:calcPetAttrValue(self.mCurPetConfigData.petGrow,o.fightattr,o.value,v)
     if v > petUpLvMax then
-        labelList[i][o.fightattr]:setString("已到最高")
+        labelList[i][o.fightattr]:setString("Đã tối đa")
     else
     local curNum = tonumber(labelList[i][o.fightattr]:getString())
     if curNum ~= attrValue then

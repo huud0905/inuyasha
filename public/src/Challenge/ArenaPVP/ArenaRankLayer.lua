@@ -248,7 +248,7 @@ function ArenaRankLayer:refreshListItem(index)
             tempGuild = TR("无公会")
         end
         tempLabel = ui.newLabel({
-            text = string.format("公会:%s", tempGuild) ,
+            text = string.format("Bang: %s", tempGuild) ,
             font = _FONT_DEFAULT,                 -- 显示的字体, 默认为 _FONT_DEFAULT
             size = 24,                          -- 显示字体的大小,默认为24号字
             color = ColorList.ccGold,           -- 显示的颜色，默认为 ColorList.ccWhite

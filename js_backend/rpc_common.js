@@ -107,6 +107,8 @@ const FEATURE_ATTR_SUB_MAP = new Map([
   [1124, "PetEXP"],
   [1127, "GodDomainGlory"],
   [1128, "RebornCoin"],
+  [2403, "PetEXP"],
+  [2404, "PetCoin"],
 ]);
 const REWARD_KINDS = new Set([
   "PlayerAttr",
@@ -116,6 +118,7 @@ const REWARD_KINDS = new Set([
   "Hero",
   "Pet",
   "Zhenjue",
+  "Fashion",
   "Chip",
   "DemonFashion",
   "GodindiaBig",
@@ -299,10 +302,12 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const dfMap = (avatar.DemonFashionDebris ??= {});
               dfMap[String(modelIdInt)] = updatedList;
             } else if (
+              resourceType === 1505 ||
               resourceType === RESOURCETYPE_SUB.eNewZhenJueDebris ||
-              (modelIdInt >= 15060000 && modelIdInt < 15070000)
+              (modelIdInt >= 15050000 && modelIdInt < 15070000)
             ) {
-              const updatedList = ctx.upsert_player_goods(conn, player_id, "zhenjue_debris", modelIdInt, num);
+              const cat = modelIdInt >= 15060000 ? "fashion_debris" : "zhenjue_debris";
+              const updatedList = ctx.upsert_player_goods(conn, player_id, cat, modelIdInt, num);
               const zjMap = (avatar.GoodsZhenjueDebrisInfo ??= {});
               zjMap[String(modelIdInt)] = updatedList;
             } else {
@@ -429,6 +434,25 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               (avatar.ZhenjueInfo ??= []).push(zjObj);
             }
             save_feature_state(conn, player_id, "v600_zhenjue", zjState);
+            break;
+          }
+
+          case "Fashion": {
+            const modelId = goodsInteger(entry.ModelId ?? entry.FashionModelId ?? 19010001) || 19010001;
+            const fState = load_feature_state(conn, player_id, "fashion", () => ({ FashionInfo: [] }));
+            if (!Array.isArray(fState.FashionInfo)) fState.FashionInfo = [];
+            for (let index = 0; index < num; index += 1) {
+              const exists = fState.FashionInfo.some((f) => goodsInteger(f?.ModelId) === modelId);
+              if (!exists) {
+                fState.FashionInfo.push({
+                  Id: entry.Id || uuid4(),
+                  ModelId: modelId,
+                  Step: goodsInteger(entry.Step ?? 0),
+                });
+              }
+            }
+            save_feature_state(conn, player_id, "fashion", fState);
+            avatar.FashionInfo = fState.FashionInfo;
             break;
           }
 

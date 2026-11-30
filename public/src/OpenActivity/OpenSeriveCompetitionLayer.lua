@@ -494,7 +494,7 @@ function OpenSeriveCompetitionLayer:createLabelByDay(day)
           end
       end
   end
-  local bottomTxtList = {"最高等级","最多关卡星数","最高排名","最强装备","最高伤害","最多神兵地穴星数","最强战力"}
+  local bottomTxtList = {"Cấp cao nhất","Nhiều sao ải nhất","Hạng cao nhất","Trang bị mạnh nhất","Sát thương cao nhất","Nhiều sao Địa Huyệt nhất","Chiến lực cao nhất"}
   if bottomTxtList[day] then
       self.mLable3:setString(string.format(TR("%s"),bottomTxtList[day]))
   end

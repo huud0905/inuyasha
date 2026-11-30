@@ -139,7 +139,7 @@ function RechargeScene:createLeftView()
     self.mLeftTabInfoList = {}
     -- 判断是否开启VIP模块
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eVIP, Name = "会员", Type = leftTabType.eVip})
+        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eVIP, Name = "VIP", Type = leftTabType.eVip})
 
         if self.mDefaultModuleSub == ModuleSub.eVIP then
             defaultIndex = #self.mLeftTabInfoList
@@ -1893,7 +1893,7 @@ function RechargeScene:requestTestRecharge(chargePoint)
      HttpRequest("PlayerCharge", "ConfirmOrder", {chargePoint}, function(response)
         LoadingWait:ends()
         if response.Status == 0 then 
-            ui.showFlashView({text = "充值成功"})
+            ui.showFlashView({text = "Nạp thành công"})
         end
     end)
 end

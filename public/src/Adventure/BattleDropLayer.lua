@@ -652,7 +652,7 @@ function BattleDropLayer:isSatisfyFight(itemData, isConFight)
     if isConFight then
         fightCount = itemData.conFightCount
         if itemData.starCount > self.mNodeInfo.StarCount then
-            ui.showFlashView({parent = self, image = nil, text = string.format("请完成%d星单次挑战", itemData.starCount)})
+            ui.showFlashView({parent = self, image = nil, text = string.format("Hãy hoàn thành thử thách %d sao", itemData.starCount)})
             return false
         end
     end

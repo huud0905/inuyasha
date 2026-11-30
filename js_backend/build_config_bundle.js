@@ -112,6 +112,8 @@ if (fs.existsSync(r25Path)) {
 const REFERENCED_LUA = [
   "HeroModel.lua",
   "EquipModel.lua",
+  "GoodsModel.lua",
+  "TreasureModel.lua",
   "PetModel.lua",
   "PetTalTreeModel.lua",
   "UpRedModel.lua",

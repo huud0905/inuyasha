@@ -228,7 +228,7 @@ function GGZJHeroHireLayer:createTabView(viewSize)
                 label:setVisible(true)
             else
                 if #self.mData[self.mCurTab] < 1 then
-                    label:setString("无共享佣兵,招募系统神将作战吧")
+                    label:setString("Chưa có lính thuê, hãy chiêu mộ Thần Tướng hệ thống!")
                     label:setVisible(true)
                 else
                     label:setVisible(false)
@@ -278,7 +278,7 @@ function GGZJHeroHireLayer:createPageContext(tag, idx, size)
     if table.maxn(dataset) < 1 then
         local label = ui.createLabelWithBg{
             bgFilename  = "c_136.png",
-            labelStr    = TR("无共享佣兵,招募系统神将作战吧"),
+            labelStr    = TR("Chưa có lính thuê, hãy chiêu mộ Thần Tướng hệ thống!"),
             fontSize    = 32,
             fontName    = _FONT_PANGWA,
             needOutLine = true,

@@ -1169,6 +1169,10 @@
                     <option value="1103">Hoạt Lực</option>
                     <option value="1115">Danh Vọng (PVP)</option>
                     <option value="1116">Mảnh Hồn</option>
+                    <option value="2404">Xu Sủng Vật (PetCoin)</option>
+                    <option value="2403">EXP Sủng Vật (PetEXP)</option>
+                    <option value="1127">Vinh Dự Thần Vực</option>
+                    <option value="1128">Linh Tinh Chuyển Sinh</option>
                   </select>
                   <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:120px;">
                   <button class="btn btn-sm btn-green" id="btn-add-curr">Thêm</button>
@@ -1176,18 +1180,26 @@
               </div>
 
               <div class="card-sub">
-                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / BẢO VẬT</div>
+                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / SỦNG VẬT / YÊU HỒN / THỜI TRANG / YÊU HÓA / THẦN ẤN / VẬT PHẨM</div>
                 <div class="row-flex">
-                  <select id="cat-kind" style="width:142px;">
+                  <select id="cat-kind" style="width:155px;">
                     <option value="all">Tất cả</option>
                     <option value="hero">Tướng</option>
                     <option value="hero_debris">Mảnh Tướng</option>
+                    <option value="pet">Sủng Vật (Pet 2.0)</option>
+                    <option value="pet_debris">Mảnh Sủng Vật</option>
+                    <option value="zhenjue">Yêu Hồn</option>
+                    <option value="fashion">Thời Trang</option>
+                    <option value="demon_fashion">Yêu Hóa (Demon)</option>
+                    <option value="demon_debris">Mảnh Yêu Hóa</option>
+                    <option value="godindia">Thần Ấn</option>
+                    <option value="chip">Yêu Đan Thần Vực</option>
                     <option value="goods">Vật Phẩm</option>
                     <option value="equip">Trang Bị</option>
                     <option value="treasure">Bảo Vật</option>
                     <option value="currency">Tiền Tệ</option>
                   </select>
-                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
+                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: Amaterasu, InuYasha, Yêu Hồn, Thần Ấn)..." style="flex:1;">
                   <button class="btn btn-sm" id="btn-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
                   <input type="number" id="cat-qty" value="1" min="1" style="width:72px;" title="Số lượng">
                   <button class="btn btn-sm btn-green" id="btn-cat-search">Tìm</button>
@@ -1456,21 +1468,31 @@
                 <button class="btn btn-sm gc-quick-btn" data-rts="1102" data-mid="0" data-num="100" data-name="Thể Lực (VIT)"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-flame"/></svg> + 100 Thể Lực</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-hexagon"/></svg> + 10 Đá Đột Phá</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-scroll"/></svg> + 10 Thẻ Chiêu Mộ</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="2401" data-mid="24010601" data-num="1" data-name="Amaterasu (Hồng Sủng Vật)"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-flame"/></svg> + Amaterasu</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="2404" data-mid="0" data-num="5000" data-name="Xu Sủng Vật"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-coins"/></svg> + 5K Xu Sủng Vật</button>
                 <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
               </div>
 
-              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / MẢNH TƯỚNG / VẬT PHẨM / TRANG BỊ / TIỀN TỆ</div>
+              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / SỦNG VẬT / YÊU HỒN / THỜI TRANG / YÊU HÓA / THẦN ẤN / VẬT PHẨM</div>
               <div class="row-flex" style="margin-bottom:8px;">
-                <select id="gc-cat-kind" style="width:142px;">
+                <select id="gc-cat-kind" style="width:155px;">
                   <option value="all">Tất cả</option>
                   <option value="hero">Tướng</option>
                   <option value="hero_debris">Mảnh Tướng</option>
+                  <option value="pet">Sủng Vật (Pet 2.0)</option>
+                  <option value="pet_debris">Mảnh Sủng Vật</option>
+                  <option value="zhenjue">Yêu Hồn</option>
+                  <option value="fashion">Thời Trang</option>
+                  <option value="demon_fashion">Yêu Hóa (Demon)</option>
+                  <option value="demon_debris">Mảnh Yêu Hóa</option>
+                  <option value="godindia">Thần Ấn</option>
+                  <option value="chip">Yêu Đan Thần Vực</option>
                   <option value="goods">Vật Phẩm</option>
                   <option value="equip">Trang Bị</option>
                   <option value="treasure">Bảo Vật</option>
                   <option value="currency">Tiền Tệ</option>
                 </select>
-                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: InuYasha, Mảnh Kagome, Đá Đột Phá)..." style="flex:1;">
+                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: Amaterasu, InuYasha, Yêu Hồn, Thần Ấn)..." style="flex:1;">
                 <button class="btn btn-sm" id="btn-gc-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
                 <input type="number" id="gc-cat-qty" value="1" min="1" style="width:86px;" title="Số lượng">
                 <button class="btn btn-sm btn-green" id="btn-gc-cat-search">Tìm</button>
@@ -1644,10 +1666,18 @@
                   <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm Vật Phẩm / Tướng Để Thêm Vào Mốc</div>
                   <div class="row-flex" style="margin-bottom:6px;">
                     <select id="rank-cat-tier" style="width:130px;" title="Chọn mốc nhận vật phẩm"></select>
-                    <select id="rank-cat-kind" style="width:120px;">
+                    <select id="rank-cat-kind" style="width:140px;">
                       <option value="all">Tất cả</option>
                       <option value="hero">Tướng</option>
                       <option value="hero_debris">Mảnh Tướng</option>
+                      <option value="pet">Sủng Vật (Pet 2.0)</option>
+                      <option value="pet_debris">Mảnh Sủng Vật</option>
+                      <option value="zhenjue">Yêu Hồn</option>
+                      <option value="fashion">Thời Trang</option>
+                      <option value="demon_fashion">Yêu Hóa (Demon)</option>
+                      <option value="demon_debris">Mảnh Yêu Hóa</option>
+                      <option value="godindia">Thần Ấn</option>
+                      <option value="chip">Yêu Đan Thần Vực</option>
                       <option value="goods">Vật Phẩm</option>
                       <option value="equip">Trang Bị</option>
                       <option value="treasure">Bảo Vật</option>
@@ -1846,6 +1876,12 @@
         1115: "Danh Vọng (PVP)",
         1116: "Mảnh Hồn",
         1117: "Đá Hồn (EXP Tướng)",
+        1123: "Xu Sủng Vật (PetCoin)",
+        1124: "EXP Sủng Vật (PetEXP)",
+        1127: "Vinh Dự Thần Vực",
+        1128: "Linh Tinh Chuyển Sinh",
+        2403: "EXP Sủng Vật (PetEXP)",
+        2404: "Xu Sủng Vật (PetCoin)",
       };
 
       function rewardIcon(rts) {
@@ -1857,8 +1893,15 @@
         if (n === 1115) return ico("swords", "ico-sm");
         if (n === 1116) return ico("orb", "ico-sm");
         if (n === 1117) return ico("sparkles", "ico-sm");
+        if (n === 1123 || n === 2404) return ico("coins", "ico-sm");
+        if (n === 1124 || n === 2403) return ico("sparkles", "ico-sm");
+        if (n === 1127 || n === 1128) return ico("gem", "ico-sm");
         if (n === 1201) return ico("user", "ico-sm");
-        if (n === 1501) return ico("grid", "ico-sm");
+        if (n === 1501 || n === 1507 || n === 1508) return ico("grid", "ico-sm");
+        if (n === 1801 || n === 2801) return ico("orb", "ico-sm");
+        if (n === 1901 || n === 2901) return ico("sparkles", "ico-sm");
+        if (n === 2401) return ico("flame", "ico-sm");
+        if (n === 3000 || n === 3001) return ico("gem", "ico-sm");
         if (n >= 1300 && n < 1400) return ico("swords", "ico-sm");
         if (n >= 1400 && n < 1500) return ico("scroll", "ico-sm");
         return ico("package", "ico-sm");
@@ -3757,6 +3800,10 @@
                   <option value="1103">Hoạt Lực</option>
                   <option value="1115">Danh Vọng (PVP)</option>
                   <option value="1116">Mảnh Hồn</option>
+                  <option value="2404">Xu Sủng Vật (PetCoin)</option>
+                  <option value="2403">EXP Sủng Vật (PetEXP)</option>
+                  <option value="1127">Vinh Dự Thần Vực</option>
+                  <option value="1128">Linh Tinh Chuyển Sinh</option>
                 </select>
                 <input type="number" class="rt-curr-amt" data-ti="${ti}" value="500" min="1" style="width:95px;padding:6px 8px;">
                 <button class="btn btn-sm btn-green rt-add-curr" data-ti="${ti}">+ Thêm</button>

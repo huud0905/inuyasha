@@ -356,12 +356,25 @@ end
 function PetTeamHuntFightScene:setCardSuccessOrFailMark( ... )
 	local isSuccess = self.mData:isSuccessThisRound(self.mRound)
 	
-	local function setMark( tempCard, markFile )
-		local tempSprite = ui.newSprite(markFile)
-		tempSprite:setScale(2)
-		tempSprite:setPosition(cc.p(20, tempCard:getContentSize().height * 0.75))
-		tempCard:addChild(tempSprite, 5)
-		tempSprite:runAction(cc.Sequence:create(cc.ScaleTo:create(0.15, 1), cc.CallFunc:create(function ( ... )
+	local function setMark( tempCard, isWin )
+		local badgeNode = ui.newScale9Sprite("c_12.png")
+		badgeNode:setContentSize(cc.size(66, 26))
+		badgeNode:setScale(1.8)
+		badgeNode:setPosition(cc.p(34, tempCard:getContentSize().height - 14))
+		tempCard:addChild(badgeNode, 5)
+		local badgeLbl = ui.newLabel({
+			text = isWin and "Thắng" or "Thua",
+			font = _FONT_PANGWA,
+			size = 18,
+			color = isWin and cc.c3b(0x70, 0xFF, 0x50) or cc.c3b(0xFF, 0x55, 0x55),
+			needOutLine = true,
+			align = ui.TEXT_ALIGN_CENTER,
+			valign = ui.TEXT_VALIGN_CENTER,
+			x = 33,
+			y = 13,
+		})
+		badgeNode:addChild(badgeLbl)
+		badgeNode:runAction(cc.Sequence:create(cc.ScaleTo:create(0.15, 1), cc.CallFunc:create(function ( ... )
 			tempCard:setLocalZOrder(1)
 		end)))
 	end
@@ -372,9 +385,8 @@ function PetTeamHuntFightScene:setCardSuccessOrFailMark( ... )
 			tempSuccess = true
 		end
 
-		local file = tempSuccess and "xcw_03.png" or "xcw_04.png"
 		local tempCard = self.mHeroList[v[self.mRound]]
-		setMark(tempCard, file)
+		setMark(tempCard, tempSuccess)
 
 		-- 失败的时候要加个效果
 		if not tempSuccess then

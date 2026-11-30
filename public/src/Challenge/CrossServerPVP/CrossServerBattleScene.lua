@@ -1353,7 +1353,7 @@ function CrossServerBattleScene:createPromotionBattleView( ... )
     end, 1.0)
 
     local rewardLab = ui.newLabel({
-        text        = string.format("%s奖励:",upgradeData.name),
+        text        = string.format("Thưởng %s:",upgradeData.name),
         size        = 22,
         needOutLine = true,
         font        = _FONT_PANGWA,

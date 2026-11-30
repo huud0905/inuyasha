@@ -69,7 +69,7 @@ function GuildPvpChangePlayerLayer:loadListView( ... )
         tempCard:setScale(0.85)
         tempLayout:addChild(tempCard)
 
-        local vipStr = data.Vip > 10 and string.format("超级会员%d", data.Vip - 10) or string.format("会员%d", data.Vip)
+        local vipStr = data.Vip > 10 and string.format("Siêu VIP%d", data.Vip - 10) or string.format("VIP%d", data.Vip)
         local vipLv = ui.newLabel({
             text        = vipStr,
             size        = 18,

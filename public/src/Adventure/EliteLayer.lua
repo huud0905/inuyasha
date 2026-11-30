@@ -424,7 +424,7 @@ function EliteLayer:isEliteNodeOpen(elite)
     local player = NetworkResData:getPlayerInfo()
     if player.Lv < elite.model.needLV then
         ui.showFlashView({parent = self.mParentLayer, image = nil,
-            text = string.format("角色等级达到%d级解锁", elite.model.needLV)})
+            text = string.format("Đạt Lv%d để mở khóa", elite.model.needLV)})
         print("等级不够")
         return false
     end

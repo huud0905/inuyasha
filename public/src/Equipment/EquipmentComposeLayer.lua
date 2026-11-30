@@ -1106,7 +1106,7 @@ function EquipmentComposeLayer:requestCompose()
 
     --材料是否足够
     if #self.mSelectEquipment < #self.mPosList then
-        ui.showFlashView(TR("材料不足 ！"))
+        ui.showFlashView(TR("材料不足！"))
 
         -- 新手引导逻辑开始
         -- 如果材料不足并且处于新手引导中，那么直接跳过这一步

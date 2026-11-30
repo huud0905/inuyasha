@@ -566,10 +566,6 @@ function ui.newButton(params)
         button:setTitleFontSize(params.fontSize or ui.DEFAULT_FONT_SIZE)
         button:setTitleFontName(params.fontName or _FONT_BUTTON)
         --]]
-        if string.utf8len(params.text) == 2 then
-            params.text = string.utf8sub(params.text, 1, 1) .. "    " .. string.utf8sub(params.text, 2, 2)
-        end
-
         local titleLabel = ui.newLabel({
             text = params.text,
             font = params.fontName or _FONT_BUTTON,
@@ -627,12 +623,7 @@ function ui.newButton(params)
     -- 修改Label
     function button:setTitleText(text)
         if self.mTitleLabel then
-            local tempStr = text
-            if string.utf8len(tempStr) == 2 then
-                tempStr = string.utf8sub(text, 1, 1) .. " " .. string.utf8sub(text, 2, 2)
-            end
-
-            self.mTitleLabel:setString(tempStr)
+            self.mTitleLabel:setString(text)
         end
     end
 

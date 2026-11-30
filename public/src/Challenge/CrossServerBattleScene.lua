@@ -299,7 +299,7 @@ end
 local downY = 45 * Adapter.MinScale
 -- 每日奖励
 tempLab = ui.newLabel({
-text = TR"每日奖励:",
+text = TR("每日奖励:"),
 size = 22 * Adapter.MinScale,
 font = _FONT_LiSHU,
 })
@@ -811,7 +811,7 @@ cellRoot:addChild(tempSprite)
 
 local loseVictorNum = self:calcVictorNum(data.BeforeRate,data.BeforeLv,data.AfterRate,data.AfterLv,data.IsUp)
 local tempLab = ui.newLabel({
-text = string.format("%s你已经%s%d%s天没有参加跨服战,胜点损失:%s%d",ColorList.green,ColorList.red,data.TimeDownDays,ColorList.green,ColorList.red,loseVictorNum),
+text = string.format("%sBạn đã %s%d%s ngày chưa tham gia Liên Server, trừ điểm: %s%d",ColorList.green,ColorList.red,data.TimeDownDays,ColorList.green,ColorList.red,loseVictorNum),
 size = 20 * Adapter.MinScale,
 })
 tempLab:align(display.LEFT_CENTER,10 * Adapter.MinScale,cellSize.height / 2)
@@ -1223,7 +1223,7 @@ timeDownValueLab:setAnchorPoint(cc.p(0,0.5))
 end, 1.0)
 
 local rewardLab = ui.newLabel({
-text = string.format("%s奖励:",upgradeData.name),
+text = string.format("Thưởng %s:",upgradeData.name),
 size = 22,
 needOutLine = true,
 })

@@ -279,8 +279,8 @@ end
 function MysticalStoreScene:createTabView()
     local tabInfo = 
     {  
-        [StoreType.eNormal] = {tag = StoreType.eNormal, text = "普\n通\n商\n店"},
-        [StoreType.eSenior] = {tag = StoreType.eSenior, text = "高\n级\n商\n店"},
+        [StoreType.eNormal] = {tag = StoreType.eNormal, text = "Shop\nThường"},
+        [StoreType.eSenior] = {tag = StoreType.eSenior, text = "Shop\nCao Cấp"},
     }
 --    if  NetworkResData:getPlayerInfo().Vip >= MysteryshopConfig.items[1].SVipShopSeeNeedVip then
 --        tabInfo[StoreType.eSVip] = {tag = StoreType.eSVip, text = "神\n兵\n商\n店"}

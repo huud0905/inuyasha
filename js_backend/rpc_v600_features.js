@@ -588,6 +588,7 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     const fightPayload = {
       IsWin: 1,
+      IsWinFight: true,
       FightInfo: [roundEntry, roundEntry, roundEntry],
       TargetCsHp: [10000, 0, 10000, 0, 10000, 0],
       TargetTotalHp: [10000, 10000, 10000, 10000, 10000, 10000],

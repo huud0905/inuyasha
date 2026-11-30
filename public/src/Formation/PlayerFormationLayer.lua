@@ -1074,7 +1074,7 @@ function PlayerFormationLayer:createBigHeroView()
                         -- 重新设置资质的显示位置
                         local tempLabel = cardAttrControl[CardShowAttr.eQuality] and cardAttrControl[CardShowAttr.eQuality].label or nil
                         if tempLabel then
-                            tempLabel:setPosition(cc.p(cardSize.width * 0.74, cardSize.height * 0.9))
+                            tempLabel:setPosition(cc.p(cardSize.width * 0.5, cardSize.height * 0.9))
                         end
                     end
 
@@ -1238,9 +1238,9 @@ function PlayerFormationLayer:createBigHeroView()
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = item.imageName,   -- 背景图片的文件名
             labelStr    = item.name,       -- 需要显示的字符串
-            fontSize    = 22,              -- 字体大小(可选参数), 默认为24
+            fontSize    = 20,              -- 字体大小(可选参数), 默认为24
             fontName    = _FONT_PANGWA,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-            labelWidth  = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
+            labelWidth  = 75,           --  显示label的宽度(可选参数)，默认为背景图的宽度
             color       = ColorList.ccWhite,  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
             alignType   = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
             offsetRate  = 1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
@@ -1255,13 +1255,13 @@ function PlayerFormationLayer:createBigHeroView()
             text        = "",                          -- 显示的内容
             font        = _FONT_PANGWA,                -- 显示的字体, 默认为 _FONT_DEFAULT
             needOutLine = true,
-            size        = 24,                          -- 显示字体的大小,默认为24号字
+            size        = 21,                          -- 显示字体的大小,默认为24号字
             color       = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
             align       = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
             valign      = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-            x           = tempSize.width * 0.3 + 15,           -- x坐标， 默认为0
+            x           = tempSize.width * 0.48 + 8,           -- x坐标， 默认为0
             y           = tempSize.height / 2,            -- y坐标，默认为0
-            dimensions  = cc.size(150, 40),      -- 显示区域大小，默认不设置大小
+            dimensions  = cc.size(130, 40),      -- 显示区域大小，默认不设置大小
         })
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
         tempBgSprite:addChild(tempLabel)

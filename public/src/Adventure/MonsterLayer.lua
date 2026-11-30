@@ -620,7 +620,7 @@ function MonsterLayer:refreshListView()
             titleFont = _FONT_DEFAULT  -- 使用默认字体并用阴影
             _needOutLine = false
             _needShadow = true
-            itemTitle = string.format("%s的妖王战斗", bossInfo.PlayerName)
+            itemTitle = string.format("Trận Yêu Vương của %s", bossInfo.PlayerName)
         end
 
         local lvItem = ccui.Layout:create()
