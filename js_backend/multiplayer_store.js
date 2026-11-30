@@ -454,11 +454,12 @@ export function getServerNotices(conn, serverId = 1) {
   ];
   const extra = Array.isArray(custom.list) ? custom.list : [];
   if (custom.override) {
-    return extra
+    const filtered = extra
       .filter((n) => !n.ServerId || safeInt(n.ServerId, 0) === sid)
-      .map((n) => ({ ...n, ServerId: sid }));
+      .map((n) => ({ ...n, Pic: n.Pic || "npcbs_12011004.png", ServerId: sid }));
+    if (filtered.length > 0) return filtered;
   }
-  return [...extra, ...defaults];
+  return [...extra.map((n) => ({ ...n, Pic: n.Pic || "npcbs_12011004.png" })), ...defaults];
 }
 
 // ---------------------------------------------------------------------------
