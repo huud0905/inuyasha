@@ -405,9 +405,14 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
 
 export function getAdminModules(conn) {
   const saved = conn
-    ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({ overrides: {} }))
-    : { overrides: {} };
-  const overrides = saved.overrides && typeof saved.overrides === "object" ? saved.overrides : {};
+    ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({ overrides: {}, v600PetMigrated: true }))
+    : { overrides: {}, v600PetMigrated: true };
+  const overrides = saved.overrides && typeof saved.overrides === "object" ? { ...saved.overrides } : {};
+  if (conn && !saved.v600PetMigrated) {
+    delete overrides["7400"];
+    delete overrides["7500"];
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", { overrides, v600PetMigrated: true });
+  }
   const result = DEFAULT_MODULES.map((m) => ({
     ...m,
     IfOpen: overrides[String(m.SubModuleId)] !== undefined ? (overrides[String(m.SubModuleId)] ? 1 : 0) : m.IfOpen,
@@ -488,7 +493,7 @@ export function saveAdminModules(conn, modules) {
     const id = mp.safeInt(m.SubModuleId, 0);
     if (id > 0) overrides[String(id)] = m.IfOpen ? 1 : 0;
   }
-  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", { overrides });
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", { overrides, v600PetMigrated: true });
   return getAdminModules(conn);
 }
 
