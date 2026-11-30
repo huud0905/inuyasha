@@ -856,6 +856,35 @@ export function computeRedDotInfo(conn, playerId) {
       red["2400"] = 1;
     }
   }
+
+  try {
+    const dailyRow = conn
+      .execute(
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'daily_tasks'",
+        [playerId]
+      )
+      .fetchone();
+    if (dailyRow) {
+      const dailyState = safeParseJson(dailyRow.data_json ?? dailyRow[0], null);
+      if (dailyState && typeof dailyState === "object") {
+        const nowDay = Math.floor((nowTs() + 25200) / 86400);
+        if (Number(dailyState.Day) === nowDay) {
+          const hasClaimableTask = Array.isArray(dailyState.TasksInfo) &&
+            dailyState.TasksInfo.some((t) => Boolean(t?.CanDrawCredit));
+          const totalCred = Math.max(0, Number(dailyState.TotalCredit ?? 0));
+          const hasClaimableChest = Array.isArray(dailyState.RewardInfo) &&
+            dailyState.RewardInfo.some(
+              (c) => Number(c?.Status ?? 0) === 1 || (Number(c?.Status ?? 0) === 0 && totalCred >= Number(c?.NeedCredit ?? 999999))
+            );
+          if (hasClaimableTask || hasClaimableChest) {
+            red["3000"] = 1;
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore daily_tasks red dot error
+  }
   return red;
 }
 

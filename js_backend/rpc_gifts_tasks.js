@@ -197,65 +197,139 @@ function _claim(conn, player_id, feature, state, resources, ctx, value = null) {
 
 function _player_level(conn, player_id) {
   const row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone();
-  return row ? Number(row[0] ?? 0) : 0;
+  return row ? Math.max(1, Number(row[0] ?? row.lv ?? 1)) : 1;
 }
 
-function _daily_rpc(conn, player_id, method, args, ctx, now) {
+function _daily_day_index(now = nowTs()) {
+  // Use UTC+7 (Vietnam midnight) for daily reset consistency
+  return Math.floor((Number(now || nowTs()) + 25200) / 86400);
+}
+
+function _normalize_daily_state(conn, player_id, now = nowTs()) {
   const feature = "daily_tasks";
-  const day = Math.floor(now / 86400);
+  const day = _daily_day_index(now);
+  const pLv = _player_level(conn, player_id);
   let state = load_feature_state(
     conn,
     player_id,
     feature,
-    () => apk_story_fap_engine.build_daily_tasks_for_level(day, _player_level(conn, player_id))
+    () => apk_story_fap_engine.build_daily_tasks_for_level(day, pLv)
   );
-  if (state.Day !== day) {
-    state = apk_story_fap_engine.build_daily_tasks_for_level(day, _player_level(conn, player_id));
-    save_feature_state(conn, player_id, feature, state);
-  }
-  if ((state.TasksInfo ?? []).length < 5 || (state.RewardInfo ?? []).length < 5) {
-    const upgraded = apk_story_fap_engine.build_daily_tasks_for_level(day, _player_level(conn, player_id));
-    const old_tasks = {};
-    for (const row of state.TasksInfo ?? []) {
-      old_tasks[row.Id] = row;
-    }
-    for (const task of upgraded.TasksInfo ?? []) {
-      const old = old_tasks[task.Id];
-      if (old) {
-        Object.assign(task, old);
-      }
-    }
-    const old_chests = {};
-    for (const row of state.RewardInfo ?? []) {
-      old_chests[row.Id] = row;
-    }
-    for (const chest of upgraded.RewardInfo ?? []) {
-      const old = old_chests[chest.Id];
-      if (old) {
-        Object.assign(chest, old);
-      }
-    }
-    upgraded.TotalCredit = state.TotalCredit ?? upgraded.TotalCredit;
-    state = upgraded;
-    save_feature_state(conn, player_id, feature, state);
+  let dirty = false;
+
+  if (!state || typeof state !== "object" || Number(state.Day) !== day) {
+    state = apk_story_fap_engine.build_daily_tasks_for_level(day, pLv);
+    dirty = true;
   }
 
-  for (const task of state.TasksInfo ?? []) {
-    if ("ReachedNum" in task && (task.Num ?? 0) === 0) {
-      task.Num = Number(task.ReachedNum);
+  const template = apk_story_fap_engine.build_daily_tasks_for_level(day, pLv);
+  const templateTasks = Array.isArray(template.TasksInfo) ? template.TasksInfo : [];
+  const existingTasks = Array.isArray(state.TasksInfo) ? state.TasksInfo : [];
+
+  if (existingTasks.length < templateTasks.length || (state.RewardInfo ?? []).length < 5) {
+    const oldById = new Map();
+    for (const row of existingTasks) {
+      if (row && row.Id !== undefined) oldById.set(Number(row.Id), row);
     }
-    task.CanDrawCredit = task.Status === 0 && Number(task.Num ?? 0) >= Number(task.NeedReachedNum ?? 1);
+    for (const task of templateTasks) {
+      const old = oldById.get(Number(task.Id));
+      if (old) {
+        const oldNum = Math.max(0, Number(old.Num ?? old.ReachedNum ?? 0));
+        const need = Math.max(1, Number(task.NeedReachedNum ?? old.NeedReachedNum ?? 1));
+        task.Num = Math.min(need, oldNum);
+        task.ReachedNum = task.Num;
+        task.Status = Number(old.Status ?? 0);
+        task.CanDrawCredit = Boolean(old.CanDrawCredit);
+      }
+    }
+    const oldChests = new Map();
+    for (const row of state.RewardInfo ?? []) {
+      if (row && (row.Id !== undefined || row.NeedCredit !== undefined)) {
+        oldChests.set(Number(row.NeedCredit ?? row.Id), row);
+      }
+    }
+    for (const chest of template.RewardInfo ?? []) {
+      const old = oldChests.get(Number(chest.NeedCredit ?? chest.Id));
+      if (old) {
+        chest.Status = Number(old.Status ?? 0);
+      }
+    }
+    template.TotalCredit = Math.max(0, Number(state.TotalCredit ?? 0));
+    state = template;
+    dirty = true;
   }
+
+  let hasClaimable = false;
+  for (const task of state.TasksInfo ?? []) {
+    const need = Math.max(1, Number(task.NeedReachedNum ?? 1));
+    let num = Math.max(0, Number(task.Num ?? task.ReachedNum ?? 0));
+    if (num > need) num = need;
+    if (Number(task.Num) !== num) {
+      task.Num = num;
+      dirty = true;
+    }
+    if (Number(task.ReachedNum) !== num) {
+      task.ReachedNum = num;
+      dirty = true;
+    }
+
+    const curStatus = Number(task.Status ?? 0);
+    const curCanDraw = Boolean(task.CanDrawCredit);
+    if (curStatus === 1 && !curCanDraw) {
+      // Already claimed: keep completed + claimed
+      if (task.Num < need) {
+        task.Num = need;
+        task.ReachedNum = need;
+        dirty = true;
+      }
+    } else if (num >= need) {
+      // Reached target and waiting for claim
+      if (curStatus !== 1 || !curCanDraw) {
+        task.Status = 1;
+        task.CanDrawCredit = true;
+        dirty = true;
+      }
+      hasClaimable = true;
+    } else {
+      // In progress (fixes legacy state where CanDrawCredit was erroneously initialized true at Num=0)
+      if (curStatus !== 0 || curCanDraw) {
+        task.Status = 0;
+        task.CanDrawCredit = false;
+        dirty = true;
+      }
+    }
+  }
+
+  state.TotalCredit = Math.max(0, Number(state.TotalCredit ?? 0));
   for (const chest of state.RewardInfo ?? []) {
     chest.NeedCredit ??= chest.Id;
+    if (Number(chest.Status ?? 0) === 0 && state.TotalCredit >= Number(chest.NeedCredit ?? 0)) {
+      chest.Status = 1;
+      dirty = true;
+    }
+    if (Number(chest.Status ?? 0) === 1) {
+      hasClaimable = true;
+    }
   }
 
-  const value = {};
-  for (const name of ["TasksInfo", "TotalCredit", "RewardInfo"]) {
-    value[name] = state[name];
+  if (dirty) {
+    save_feature_state(conn, player_id, feature, state);
   }
+  return { state, feature, pLv, hasClaimable };
+}
+
+function _daily_rpc(conn, player_id, method, args, ctx, now) {
+  const { state, feature, pLv } = _normalize_daily_state(conn, player_id, now);
+
+  const buildValue = () => ({
+    TasksInfo: state.TasksInfo,
+    TotalCredit: state.TotalCredit,
+    RewardInfo: state.RewardInfo,
+    RPlayerLv: pLv,
+  });
+
   if (method === "getdaliytaskinfo") {
-    return ok(value);
+    return ok(buildValue());
   }
 
   const target_id = _integer(args, 0);
@@ -269,15 +343,39 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
       return err(UNAVAILABLE);
     }
     chest.Status = 2;
-    return _claim(conn, player_id, feature, state, chest.ResourceList, ctx, value);
+    return _claim(conn, player_id, feature, state, chest.ResourceList, ctx, buildValue());
   }
 
-  const tasks = state.TasksInfo.filter(
-    (task) =>
-      task.Status === 0 &&
-      (method === "onekeyalldone" || task.Id === target_id) &&
-      (method !== "getcredit" || task.CanDrawCredit)
-  );
+  let tasks = [];
+  if (method === "getcredit") {
+    tasks = state.TasksInfo.filter(
+      (task) =>
+        task.Id === target_id &&
+        (Boolean(task.CanDrawCredit) ||
+          (Number(task.Status ?? 0) === 0 && Number(task.Num ?? 0) >= Number(task.NeedReachedNum ?? 1)))
+    );
+  } else if (method === "onekeydone") {
+    tasks = state.TasksInfo.filter(
+      (task) => task.Id === target_id && (Number(task.Status ?? 0) === 0 || Boolean(task.CanDrawCredit))
+    );
+    if (tasks.length > 0 && Number(tasks[0].Status ?? 0) === 0) {
+      const [spentOk, spentAv] = spend_currency(conn, player_id, "diamond", 10);
+      if (!spentOk) {
+        return err("Kim cương không đủ", spentAv);
+      }
+    }
+  } else if (method === "onekeyalldone") {
+    tasks = state.TasksInfo.filter(
+      (task) => Number(task.Status ?? 0) === 0 || Boolean(task.CanDrawCredit)
+    );
+    if (tasks.some((task) => Number(task.Status ?? 0) === 0)) {
+      const [spentOk, spentAv] = spend_currency(conn, player_id, "diamond", 200);
+      if (!spentOk) {
+        return err("Kim cương không đủ", spentAv);
+      }
+    }
+  }
+
   if (tasks.length === 0) {
     return err(UNAVAILABLE);
   }
@@ -285,22 +383,16 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
   const resources = [];
   let credit = 0;
   for (const task of tasks) {
-    const claiming_credit = task.Status === 0;
-    task.ReachedNum = task.NeedReachedNum;
-    task.Num = task.ReachedNum;
-    if (claiming_credit) {
-      task.Status = 1;
-      task.CanDrawCredit = false;
-      resources.push(...(task.ResourceList ?? []));
-    } else {
-      task.Status = 2;
-      task.CanDrawCredit = false;
-    }
-    credit += task.Credit;
+    const need = Math.max(1, Number(task.NeedReachedNum ?? 1));
+    task.ReachedNum = need;
+    task.Num = need;
+    task.Status = 1;
+    task.CanDrawCredit = false;
+    resources.push(...(task.ResourceList ?? []));
+    credit += Number(task.Credit ?? 0);
   }
 
   state.TotalCredit += credit;
-  value.TotalCredit = state.TotalCredit;
   for (const chest of state.RewardInfo ?? []) {
     if (chest.Status === 0 && state.TotalCredit >= chest.NeedCredit) {
       chest.Status = 1;
@@ -308,7 +400,299 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
   }
 
   conn.execute("UPDATE players SET credit = COALESCE(credit, 0) + ? WHERE player_id = ?", [credit, player_id]);
-  return _claim(conn, player_id, feature, state, resources, ctx, value);
+  const res = _claim(conn, player_id, feature, state, resources, ctx, buildValue());
+  const av = res[2] && typeof res[2] === "object" ? res[2] : {};
+  const stillHasClaimable =
+    state.TasksInfo.some((t) => Boolean(t.CanDrawCredit)) ||
+    state.RewardInfo.some((c) => Number(c.Status ?? 0) === 1);
+  av.RedDotInfo = { ...(av.RedDotInfo || {}), "3000": stillHasClaimable ? 1 : 0 };
+  res[2] = av;
+  return res;
+}
+
+const VIT_GOODS_IDS = new Set([16030006, 16030007]);
+const STA_GOODS_IDS = new Set([16030008, 16030009]);
+
+export function record_daily_task_progress(
+  conn,
+  player_id,
+  rpc_key,
+  req_data = [],
+  rpc_val = null,
+  diamond_spent = 0,
+  now = nowTs()
+) {
+  if (!conn || !player_id || !rpc_key) return { updated: false, hasClaimable: false };
+  const key = String(rpc_key).toLowerCase();
+  if (
+    key.startsWith("player.login") ||
+    key === "player.newplayer" ||
+    key === "player.getinitdata" ||
+    key === "player.getinfo" ||
+    key === "player.beat" ||
+    key.startsWith("dailytaskinfo.get") ||
+    key === "dailytaskinfo.drawreward"
+  ) {
+    return { updated: false, hasClaimable: false };
+  }
+
+  const args = Array.isArray(req_data) ? req_data : [];
+  const val = rpc_val && typeof rpc_val === "object" ? rpc_val : {};
+  const increments = new Map();
+  const add = (taskId, delta = 1) => {
+    const inc = Math.max(0, Math.trunc(Number(delta || 0)));
+    if (inc > 0) {
+      increments.set(taskId, (increments.get(taskId) || 0) + inc);
+    }
+  };
+
+  // ID 1: 30 lần chiến Ải Thường
+  if (key === "battle.fight") {
+    if (val.IsSuccess !== "False" && val.IsSuccess !== false) add(1, 1);
+  } else if (key === "battle.confight") {
+    const cnt = Math.max(
+      1,
+      Math.trunc(
+        Number(
+          Array.isArray(val.ConFightResultList) && val.ConFightResultList.length > 0
+            ? val.ConFightResultList.length
+            : (args[3] ?? args[2] ?? 1)
+        )
+      )
+    );
+    add(1, cnt);
+  } else if (key === "battle.onekeysweep" || key === "battle.hiautofight") {
+    add(1, Math.max(1, Math.trunc(Number(val.FightCount ?? args[1] ?? 5))));
+  }
+
+  // ID 2: 3 lần chiến Ải Tinh Anh
+  if (key === "elitebattle.fight") {
+    if (val.IsSuccess !== "False" && val.IsSuccess !== false) add(2, 1);
+  } else if (key === "elitebattle.confight") {
+    add(2, Math.max(1, Math.trunc(Number(args[1] ?? args[2] ?? 3))));
+  }
+
+  // ID 3: 5 lần Đoạt Bảo
+  if (key === "treasureloot.treasureloot") {
+    add(3, 1);
+  } else if (key === "treasureloot.treasurelootforcount") {
+    const cnt = Array.isArray(val.ChoiceGameResource) && val.ChoiceGameResource.length > 0
+      ? val.ChoiceGameResource.length
+      : Math.max(1, Math.trunc(Number(args[1] ?? 5)));
+    add(3, cnt);
+  } else if (key === "treasureloot.treasurelootforonekey") {
+    const cnt = Number(val.TotalLootCount || (Array.isArray(val.ChoiceGameResource) ? val.ChoiceGameResource.length : 0) || 5);
+    add(3, Math.max(1, Math.trunc(cnt)));
+  }
+
+  // ID 4: 1 lần thắp sao Ngộ Đạo
+  if (
+    key === "lightenstar.lightenstar" ||
+    key === "lightenstar.lightenstarforonekey" ||
+    key === "lightenstar.lighten"
+  ) {
+    add(4, 1);
+  }
+
+  // ID 5: 5 lần Quyết Đấu
+  if (key === "pvp.pvpfight" || key === "pvp.fight") {
+    add(5, 1);
+  } else if (key === "pvp.pvpfightforonekey" || key === "pvp.confight") {
+    add(5, Math.max(1, Math.trunc(Number(val.FightCount ?? val.Count ?? args[1] ?? 5))));
+  }
+
+  // ID 6: 3 lần Đấu Võ
+  if (key === "gddh.rankwrestlerace" || key === "pvpinter.fightformatch" || key === "pvpinter.fightforuping") {
+    add(6, 1);
+  } else if (key === "gddh.onekeychallenge") {
+    const cnt = Array.isArray(val.FightResultList) && val.FightResultList.length > 0 ? val.FightResultList.length : 3;
+    add(6, cnt);
+  }
+
+  // ID 7: 4 lần khiêu chiến Yêu Vương
+  if (key === "bossbattle.fight" || key === "crusadeinfo.fight") {
+    add(7, 1);
+  } else if (key === "bossbattle.confight") {
+    add(7, Math.max(1, Math.trunc(Number(args[1] ?? 4))));
+  }
+
+  // ID 8: 5 lần Ước (GoddessKiss / Xhzw)
+  if (key === "xhzw.xhzwturn") {
+    add(8, 1);
+  } else if (key === "xhzw.receiverewardforonekey") {
+    add(8, Math.max(1, Math.trunc(Number(val.TurnCount ?? args[0] ?? 5))));
+  }
+
+  // ID 9: 1 lần khiêu chiến Kho Vàng (GGZJ)
+  if (key === "ggzj.fight" || key === "ggzj.confight") {
+    add(9, 1);
+  }
+
+  // ID 10: Cung cấp 1 Lính Thuê cho Công Hội
+  if (key === "guild.guildshare" || key === "teambattleholdinfo.herohold") {
+    add(10, 1);
+  }
+
+  // ID 11: Tặng Hoạt Lực cho 10 người bạn
+  if (
+    key === "friend.sendsta" ||
+    key === "friend.sendandgetsta" ||
+    key === "friend.givefriendsta" ||
+    key === "friendmessage.sendfriendsta"
+  ) {
+    add(11, 1);
+  } else if (key === "friend.batchsendfriendsta" || key === "friendmessage.batchsendfriendsta") {
+    const cnt = Array.isArray(args[0]) ? args[0].length : 5;
+    add(11, Math.max(1, cnt));
+  } else if (key === "friend.batchreceiveandsendsta" || key === "friendmessage.batchreceiveandsendsta") {
+    const cnt = Array.isArray(val.SendPlayerIds) ? val.SendPlayerIds.length : (Array.isArray(args[0]) ? args[0].length : 5);
+    add(11, Math.max(1, cnt));
+  } else if (
+    key === "friend.onekeysendsta" ||
+    key === "friend.onekeysendandgetsta" ||
+    key === "friend.onekeygivesta"
+  ) {
+    add(11, 10);
+  }
+
+  // ID 12: 1 lần tăng cấp Điện Tứ Hồn
+  if (key === "glory.glorylvup" || key === "glory.glorylvupforonekey") {
+    add(12, 1);
+  }
+
+  // ID 13 & ID 22: 5 lần mua Thể Lực / Hoạt Lực
+  if (key === "shopgoods.buygoods") {
+    const mid = Math.trunc(Number(val.GoodsModelId ?? args[0] ?? 0));
+    const cnt = Math.max(1, Math.trunc(Number(args[1] ?? 1)));
+    if (VIT_GOODS_IDS.has(mid)) add(13, cnt);
+    if (STA_GOODS_IDS.has(mid)) add(22, cnt);
+  }
+
+  // ID 15: 1 lần xây dựng Công Hội
+  if (
+    key === "guild.guildbuild" ||
+    key === "guild.guildbuildinglvup" ||
+    key === "guild.guildcontribute"
+  ) {
+    add(15, 1);
+  }
+
+  // ID 16: 3 lần Chiêu Tài
+  if (key === "zcsf.zc" || key === "timedmoneytree.shaketree" || key === "timedmoneytree.buy") {
+    add(16, 1);
+  }
+
+  // ID 17: 40 lần Tầm Ngọc (Explore)
+  if (key === "explore.explore") {
+    add(17, 1);
+  } else if (key === "explore.onekeyexplore") {
+    const cnt = Number(val.ExploreCount ?? val.Count ?? args[0] ?? 10);
+    add(17, Math.max(1, Math.trunc(cnt)));
+  }
+
+  // ID 21: 1 lần khiêu chiến Mộ Thần Binh
+  if (key === "bddinfo.fight" || key === "bddinfo.onekeythreestar" || key === "bddinfo.onekeymax") {
+    add(21, 1);
+  }
+
+  // ID 23: Dùng 300 Kim Cương
+  if (diamond_spent > 0) {
+    add(23, diamond_spent);
+  }
+
+  // ID 24: 1 lần mua tại Shop Bí Ẩn (MysteryShop thường)
+  if (key === "mysteryshop.mysteryshopbuygoods" || key === "mysteryshop.buygoods") {
+    add(24, 1);
+  }
+
+  // ID 26: 1 lần mua tại Shop Giờ Vàng (Trader / Senior / SVIP MysteryShop)
+  if (
+    key === "traderinfo.buygoods" ||
+    key === "mysteryshopsenior.mysteryshopbuygoods" ||
+    key === "mysteryshopsvip.mysteryshopbuygoods"
+  ) {
+    add(26, 1);
+  }
+
+  // ID 27: 1 lần cường hóa Trang Bị (Equip / Treasure)
+  if (
+    key === "equip.equiplvupforcount" ||
+    key === "equip.onekeyequiplvup" ||
+    key === "equip.equipstepup" ||
+    key === "equip.equipcolorleadup" ||
+    key === "treasure.treasurelvup" ||
+    key === "treasure.treasurestepup" ||
+    key === "treasure.onekeytreasurelvup"
+  ) {
+    add(27, 1);
+  }
+
+  // ID 28: 1 lần tăng LV Tướng
+  if (
+    key === "hero.herolvup" ||
+    key === "hero.herostepup" ||
+    key === "newwraith.lvup"
+  ) {
+    add(28, 1);
+  }
+
+  // ID 30: 1 lần khiêu chiến Kho Báu Bí Ẩn (XXBZ / Uncharted)
+  if (key === "xxbz.fight" || key === "uncharted.fight" || key === "uncharted.occupy") {
+    add(30, 1);
+  }
+
+  // ID 34: 1 lần tham gia phụ bản Tổ Đội
+  if (
+    key === "teambattleinfo.fight" ||
+    key === "teambattleinfo.fightformatch" ||
+    key === "teamcopyinfo.fightformatch" ||
+    key === "teamhuntinfo.fight" ||
+    key === "teamhuntinfo.fightformatch" ||
+    key === "teamhuntinfo.fightforhighmatch" ||
+    key === "guildfb.fight"
+  ) {
+    add(34, 1);
+  }
+
+  if (increments.size === 0) {
+    return { updated: false, hasClaimable: false };
+  }
+
+  const { state, feature } = _normalize_daily_state(conn, player_id, now);
+  let changed = false;
+  let newlyCompleted = false;
+
+  for (const task of state.TasksInfo ?? []) {
+    const tid = Number(task.Id);
+    const delta = increments.get(tid) || 0;
+    if (delta <= 0 || Number(task.Status ?? 0) !== 0) continue;
+
+    const need = Math.max(1, Number(task.NeedReachedNum ?? 1));
+    const prev = Math.max(0, Number(task.Num ?? 0));
+    const next = Math.min(need, prev + delta);
+    if (next !== prev) {
+      task.Num = next;
+      task.ReachedNum = next;
+      changed = true;
+    }
+    if (next >= need) {
+      task.Status = 1;
+      task.CanDrawCredit = true;
+      changed = true;
+      newlyCompleted = true;
+    }
+  }
+
+  if (changed) {
+    save_feature_state(conn, player_id, feature, state);
+  }
+
+  const hasClaimable =
+    newlyCompleted ||
+    (state.TasksInfo ?? []).some((t) => Boolean(t.CanDrawCredit)) ||
+    (state.RewardInfo ?? []).some((c) => Number(c.Status ?? 0) === 1);
+
+  return { updated: changed, hasClaimable };
 }
 
 export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {

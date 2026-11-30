@@ -140,11 +140,55 @@ function corsHeaders() {
   };
 }
 
+function isAllowedAdminOrigin(originHeader, request) {
+  if (!originHeader) return true;
+  try {
+    const reqOrigin = resolveOrigin(request);
+    if (originHeader === reqOrigin) return true;
+    const parsed = new URL(originHeader);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "inuyasha-web.huud09052009.workers.dev" ||
+      host === "localhost" ||
+      host === "127.0.0.1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function adminCorsHeaders(request) {
+  const originHeader = request?.headers?.get("Origin") || "";
+  const allowedOrigin = originHeader && isAllowedAdminOrigin(originHeader, request)
+    ? originHeader
+    : (request ? resolveOrigin(request) : "https://inuyasha-web.huud09052009.workers.dev");
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, X-Requested-With",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+  };
+}
+
 function jsonResponse(data, statusCode = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status: statusCode,
     headers: {
       ...corsHeaders(),
+      "Content-Type": "application/json; charset=utf-8",
+      ...extraHeaders,
+    },
+  });
+}
+
+function adminJsonResponse(request, data, statusCode = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status: statusCode,
+    headers: {
+      ...adminCorsHeaders(request),
       "Content-Type": "application/json; charset=utf-8",
       ...extraHeaders,
     },
@@ -170,7 +214,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r125";
+const APP_VERSION = "r126";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -226,6 +270,16 @@ function pruneChatHistory(hist) {
   return out;
 }
 
+const ADMIN_RATE_LIMIT = Object.freeze({
+  windowMs: 60 * 1000,
+  maxReqPerWindow: 120,
+  failWindowMs: 5 * 60 * 1000,
+  maxFailedAttempts: 8,
+  lockoutMs: 5 * 60 * 1000,
+});
+
+const TURSO_HYDRATE_PAGE_SIZE = 2000;
+
 export class InuYashaGameDO {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -236,8 +290,77 @@ export class InuYashaGameDO {
     this._tursoError = null;
     this._chatClients = new Map();
     this._chatHistory = { world: [], guild: {}, private: {} };
+    this._adminRateMap = new Map();
     this._spSeq = 0;
     this._txChain = Promise.resolve();
+  }
+
+  _getClientIp(request) {
+    const cfIp = String(request?.headers?.get("CF-Connecting-IP") || "").trim();
+    if (cfIp) return cfIp;
+    const xff = String(request?.headers?.get("X-Forwarded-For") || "").split(",")[0].trim();
+    return xff || "unknown";
+  }
+
+  _getAdminRateEntry(ip, nowMs) {
+    if (this._adminRateMap.size > 250) {
+      for (const [k, v] of this._adminRateMap.entries()) {
+        if (nowMs - v.windowStart > ADMIN_RATE_LIMIT.failWindowMs && nowMs > v.lockedUntil) {
+          this._adminRateMap.delete(k);
+        }
+      }
+    }
+    let entry = this._adminRateMap.get(ip);
+    if (!entry) {
+      entry = {
+        windowStart: nowMs,
+        reqCount: 0,
+        failWindowStart: nowMs,
+        failCount: 0,
+        lockedUntil: 0,
+      };
+      this._adminRateMap.set(ip, entry);
+    }
+    if (nowMs - entry.windowStart >= ADMIN_RATE_LIMIT.windowMs) {
+      entry.windowStart = nowMs;
+      entry.reqCount = 0;
+    }
+    if (nowMs - entry.failWindowStart >= ADMIN_RATE_LIMIT.failWindowMs) {
+      entry.failWindowStart = nowMs;
+      entry.failCount = 0;
+    }
+    return entry;
+  }
+
+  _checkAdminRateLimit(request) {
+    const nowMs = Date.now();
+    const ip = this._getClientIp(request);
+    const entry = this._getAdminRateEntry(ip, nowMs);
+    if (entry.lockedUntil > nowMs) {
+      const retryAfter = Math.max(1, Math.ceil((entry.lockedUntil - nowMs) / 1000));
+      return { blocked: true, retryAfter, reason: `Quá nhiều lần nhập sai mã Admin. Vui lòng thử lại sau ${retryAfter}s.` };
+    }
+    entry.reqCount += 1;
+    if (entry.reqCount > ADMIN_RATE_LIMIT.maxReqPerWindow) {
+      const retryAfter = Math.max(1, Math.ceil((entry.windowStart + ADMIN_RATE_LIMIT.windowMs - nowMs) / 1000));
+      return { blocked: true, retryAfter, reason: `Quá nhiều yêu cầu Admin từ IP này. Thử lại sau ${retryAfter}s.` };
+    }
+    return { blocked: false, ip };
+  }
+
+  _recordAdminAuthResult(request, success) {
+    const nowMs = Date.now();
+    const ip = this._getClientIp(request);
+    const entry = this._getAdminRateEntry(ip, nowMs);
+    if (success) {
+      entry.failCount = 0;
+      entry.lockedUntil = 0;
+      return;
+    }
+    entry.failCount += 1;
+    if (entry.failCount >= ADMIN_RATE_LIMIT.maxFailedAttempts) {
+      entry.lockedUntil = nowMs + ADMIN_RATE_LIMIT.lockoutMs;
+    }
   }
 
   _enqueueTx(task) {
@@ -246,9 +369,21 @@ export class InuYashaGameDO {
     return run;
   }
 
-  async _runWithTursoTx(fn) {
+  async _runWithTursoTx(fn, options = {}) {
     return this._enqueueTx(async () => {
       await this._ensureMemDb();
+      if (options?.readOnly) {
+        const roConn = {
+          execute: (sql, params) => this._baseConn.execute(sql, params),
+          executemany: (sql, seq) => this._baseConn.executemany(sql, seq),
+          exec: (sql) => this._baseConn.exec(sql),
+          cursor: () => this._baseConn.cursor(),
+          commit: () => {},
+          rollback: () => {},
+          close: () => {},
+        };
+        return await fn(roConn, { getConnection: () => roConn });
+      }
       const turso = this._getTursoClient();
       const useRec = Boolean(turso && this._tursoHydrated);
       const spName = `sp_do_${++this._spSeq}`;
@@ -318,6 +453,24 @@ export class InuYashaGameDO {
     return client.isConfigured() ? client : null;
   }
 
+  async _hydrateTablePaginated(turso, table, pageSize = TURSO_HYDRATE_PAGE_SIZE) {
+    let offset = 0;
+    let totalRows = 0;
+    while (true) {
+      const [tableData] = await turso.executeBatch([
+        { sql: `SELECT * FROM "${table}" LIMIT ? OFFSET ?`, params: [pageSize, offset] },
+      ]);
+      const data = tableData || { cols: [], rows: [] };
+      if (data.rows.length > 0) {
+        insertTableRows(this._baseConn, table, data);
+        totalRows += data.rows.length;
+      }
+      if (data.rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return totalRows;
+  }
+
   async _ensureMemDb() {
     if (this._memDb && this._baseConn) return;
     const SQL = await getSqlJs();
@@ -327,26 +480,25 @@ export class InuYashaGameDO {
     const turso = this._getTursoClient();
     if (turso) {
       let lastErr = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
+          if (attempt > 0) {
+            this._memDb = new SQL.Database(getBaseSchemaBytes());
+            this._baseConn = new SqlJsConnection(this._memDb);
+          }
           let hasAccounts = false;
-          // Chunked hydration (max 4 tables per pipeline) to avoid oversized single-batch Turso payloads on cold start
-          const tableChunks = [
-            TURSO_CORE_TABLES,
-            TURSO_PLAYER_TABLES.slice(0, 3),
-            TURSO_PLAYER_TABLES.slice(3, 6),
-            TURSO_PLAYER_TABLES.slice(6),
-          ];
-          for (const chunk of tableChunks) {
-            const resList = await turso.executeBatch(
-              chunk.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-            );
-            for (let i = 0; i < chunk.length; i++) {
-              const table = chunk[i];
-              const tableData = resList[i] || { cols: [], rows: [] };
-              if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
-              insertTableRows(this._baseConn, table, tableData);
-            }
+          // Chunked hydration for core tables + paginated hydration for large player tables
+          const coreRes = await turso.executeBatch(
+            TURSO_CORE_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
+          );
+          for (let i = 0; i < TURSO_CORE_TABLES.length; i++) {
+            const table = TURSO_CORE_TABLES[i];
+            const tableData = coreRes[i] || { cols: [], rows: [] };
+            if (table === "accounts" && tableData.rows.length > 0) hasAccounts = true;
+            insertTableRows(this._baseConn, table, tableData);
+          }
+          for (const table of TURSO_PLAYER_TABLES) {
+            await this._hydrateTablePaginated(turso, table, TURSO_HYDRATE_PAGE_SIZE);
           }
           if (!hasAccounts) {
             const rec = new TursoWriteRecorderConn(this._baseConn);
@@ -383,6 +535,9 @@ export class InuYashaGameDO {
           lastErr = err;
           this._tursoError = String(err?.message || err);
           console.error(`[worker.js DO] Turso hydration failed (attempt ${attempt + 1}):`, err);
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 250 * Math.pow(3, attempt)));
+          }
         }
       }
       // Never fall back to an empty RAM DB when Turso is configured; reset so next request retries cleanly.
@@ -812,11 +967,12 @@ export class InuYashaGameDO {
   async fetch(request) {
     try {
       setRuntimeEnv(this.env);
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 200, headers: corsHeaders() });
-      }
       const url = new URL(request.url);
       const pathLower = url.pathname.toLowerCase();
+      if (request.method === "OPTIONS") {
+        const hdrs = pathLower.startsWith("/api/admin/") ? adminCorsHeaders(request) : corsHeaders();
+        return new Response(null, { status: 200, headers: hdrs });
+      }
       if (
         pathLower === "/api/chat" ||
         pathLower === "/chat" ||
@@ -851,17 +1007,36 @@ export class InuYashaGameDO {
       }
 
       if (pathLower.startsWith("/api/admin/")) {
+        const withAdminHeaders = (resp) => {
+          const hdrs = new Headers(resp.headers);
+          for (const [k, v] of Object.entries(adminCorsHeaders(request))) {
+            hdrs.set(k, v);
+          }
+          return new Response(resp.body, { status: resp.status, headers: hdrs });
+        };
+
+        const rl = this._checkAdminRateLimit(request);
+        if (rl.blocked) {
+          return adminJsonResponse(
+            request,
+            { ok: false, error: rl.reason },
+            429,
+            { "Retry-After": String(rl.retryAfter) }
+          );
+        }
+
         const expectedSecret = String(this.env?.ADMIN_SECRET || "").trim();
         if (!expectedSecret) {
-          return jsonResponse({ ok: false, error: "ADMIN_SECRET chưa được cấu hình trên Cloudflare Worker" }, 503);
+          return adminJsonResponse(request, { ok: false, error: "ADMIN_SECRET chưa được cấu hình trên Cloudflare Worker" }, 503);
         }
         const providedKey = String(request.headers.get("X-Admin-Key") || "").trim();
         let match = providedKey.length === expectedSecret.length;
         for (let i = 0; i < Math.max(providedKey.length, expectedSecret.length); i++) {
           if ((providedKey.charCodeAt(i) || 0) !== (expectedSecret.charCodeAt(i) || 0)) match = false;
         }
+        this._recordAdminAuthResult(request, match);
         if (!match) {
-          return jsonResponse({ ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
+          return adminJsonResponse(request, { ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
         }
 
         const sub = pathLower.slice("/api/admin/".length);
@@ -870,13 +1045,13 @@ export class InuYashaGameDO {
           try {
             body = JSON.parse(bodyStr);
           } catch {
-            return jsonResponse({ ok: false, error: "Payload JSON không hợp lệ!" }, 400);
+            return adminJsonResponse(request, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
           }
         }
 
         try {
           const flushWrites = async () => {};
-          return await this._runWithTursoTx(async (conn) => {
+          const adminResp = await this._runWithTursoTx(async (conn) => {
             if (sub === "dashboard" && request.method === "GET") {
               const dash = admin_engine.getAdminDashboard(conn, {
                 chatOnline: this._chatClients.size,
@@ -1251,9 +1426,10 @@ export class InuYashaGameDO {
             }
 
             return jsonResponse({ ok: false, error: `Unknown admin route: ${sub}` }, 404);
-          });
+          }, { readOnly: request.method === "GET" });
+          return withAdminHeaders(adminResp);
         } catch (adminErr) {
-          return jsonResponse({ ok: false, error: String(adminErr?.message || adminErr) }, 400);
+          return adminJsonResponse(request, { ok: false, error: String(adminErr?.message || adminErr) }, 400);
         }
       }
 
@@ -1503,12 +1679,12 @@ export default {
   async fetch(request, env, ctx) {
     setRuntimeEnv(env);
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 200, headers: corsHeaders() });
-    }
-
     const url = new URL(request.url);
     const pathLower = url.pathname.toLowerCase();
+    if (request.method === "OPTIONS") {
+      const hdrs = pathLower.startsWith("/api/admin/") ? adminCorsHeaders(request) : corsHeaders();
+      return new Response(null, { status: 200, headers: hdrs });
+    }
     const isApi =
       pathLower === "/api/health" ||
       pathLower === "/api/live-sync" ||
@@ -1534,7 +1710,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v54");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v55");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

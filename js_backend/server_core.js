@@ -29,7 +29,7 @@ import {
   checkLevelUp,
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
-import { handle_gifts_rpc } from "./rpc_gifts_tasks.js";
+import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
 import { handle_progression_rpc } from "./rpc_progression_items.js";
 import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
@@ -463,6 +463,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
           statusCode: 200,
           data: formatRpcResponse({}, null, -1, `Tài khoản đã bị cấm chơi${ban.reason ? `: ${ban.reason}` : "!"}`),
         };
+      }
+    }
+
+    if (player_id && typeof conn === "object" && conn !== null) {
+      conn.__dailyDiamondSpent = 0;
+    }
+    let diamondBefore = 0;
+    if (player_id) {
+      try {
+        const dRowPre = queryOne(conn, "SELECT diamond FROM players WHERE player_id = ?", [player_id]);
+        diamondBefore = dRowPre ? safeInt(dRowPre.diamond, 0) : 0;
+      } catch {
+        diamondBefore = 0;
       }
     }
 
@@ -2242,13 +2255,49 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
     }
 
+    if (player_id && rpcResponseObj && safeInt(rpcResponseObj.Status, 0) === 0) {
+      try {
+        let diamondAfter = diamondBefore;
+        const dRowPost = queryOne(conn, "SELECT diamond FROM players WHERE player_id = ?", [player_id]);
+        if (dRowPost) diamondAfter = safeInt(dRowPost.diamond, diamondBefore);
+        const recordedSpent = typeof conn === "object" && conn !== null ? safeInt(conn.__dailyDiamondSpent, 0) : 0;
+        const diamondSpent = Math.max(0, diamondBefore - diamondAfter, recordedSpent);
+        const dailyTrack = record_daily_task_progress(
+          conn,
+          player_id,
+          key,
+          data,
+          rpcResponseObj.Value,
+          diamondSpent
+        );
+        if (dailyTrack?.updated && typeof conn.commit === "function") {
+          conn.commit();
+        }
+        if (dailyTrack?.hasClaimable) {
+          if (!rpcResponseObj.Avatar || typeof rpcResponseObj.Avatar !== "object") {
+            rpcResponseObj.Avatar = {};
+          }
+          rpcResponseObj.Avatar.RedDotInfo = {
+            ...(rpcResponseObj.Avatar.RedDotInfo || {}),
+            "3000": 1,
+          };
+        }
+      } catch (dailyErr) {
+        console.warn("[server_core.js] daily task progress tracking warning:", dailyErr?.message || dailyErr);
+      }
+    }
+
     if (player_id && rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
       const existingRd = rpcResponseObj.Avatar.RedDotInfo;
-      if (!existingRd || existingRd["2400"] === undefined) {
+      if (!existingRd || existingRd["2400"] === undefined || existingRd["3000"] === undefined) {
         try {
           const rd = computeRedDotInfo(conn, player_id);
-          if (rd && rd["2400"]) {
-            rpcResponseObj.Avatar.RedDotInfo = { ...(existingRd || {}), "2400": 1 };
+          if (rd && (rd["2400"] || rd["3000"])) {
+            rpcResponseObj.Avatar.RedDotInfo = {
+              ...(existingRd || {}),
+              ...(rd["2400"] && existingRd?.["2400"] === undefined ? { "2400": 1 } : {}),
+              ...(rd["3000"] && existingRd?.["3000"] === undefined ? { "3000": 1 } : {}),
+            };
           }
         } catch {
           // ignore red dot computation error

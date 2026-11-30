@@ -196,6 +196,9 @@ export function spend_currency(conn, player_id, field_col, amount) {
       `UPDATE players SET ${field_col} = ? WHERE player_id = ?`,
       [val, player_id],
     );
+    if (field_col === "diamond" && amount > 0 && typeof conn === "object" && conn !== null) {
+      conn.__dailyDiamondSpent = (conn.__dailyDiamondSpent || 0) + Math.trunc(Number(amount));
+    }
     return [true, Object.fromEntries(keys.map((k) => [k, val]))];
   }
 
@@ -209,6 +212,10 @@ export function spend_currency(conn, player_id, field_col, amount) {
     [amount, player_id, amount],
   ).fetchall();
   if (rows.length === 0) return [false, {}];
+
+  if (field_col === "diamond" && amount > 0 && typeof conn === "object" && conn !== null) {
+    conn.__dailyDiamondSpent = (conn.__dailyDiamondSpent || 0) + Math.trunc(Number(amount));
+  }
 
   const val = rows[0][0];
   return [true, Object.fromEntries(keys.map((k) => [k, val]))];

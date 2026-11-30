@@ -1288,7 +1288,6 @@ export function build_daily_tasks_for_level(day, player_lv) {
         return fixed === true || fixed === 1 || fixed === "1";
     });
     task_rows.sort((a, b) => _int(_fieldD(a, ["ID", "Id", "id"], 0)) - _int(_fieldD(b, ["ID", "Id", "id"], 0)));
-    task_rows = task_rows.slice(0, 10);
 
     const reward_rows = _rows("DailytaskRewardModel.json");
     const exp_rows = _load_items("DailytaskExpRelation.json");
@@ -1311,13 +1310,14 @@ export function build_daily_tasks_for_level(day, player_lv) {
         const loop_num = _int(_fieldD(row, ["loopNum", "LoopNum"], 1), 1);
         const credit = _int(_fieldD(row, ["outputCredit", "OutputCredit"], 0));
         const gold_factor = _int(_fieldD(row, ["goldFactor", "GoldFactor"], 1), 1);
-        const goldNum = gold_factor * Math.max(10, pLvInt) * 20;
+        const goldNum = gold_factor * Math.max(1, pLvInt);
         const expNum = Math.max(20, Math.floor(base_exp / 3) + pLvInt * 5);
         tasks.push({
             Id: task_id,
-            Num: task_id === 1 ? loop_num : 0,
+            Num: 0,
+            ReachedNum: 0,
             Status: 0,
-            CanDrawCredit: true,
+            CanDrawCredit: false,
             Credit: credit,
             NeedReachedNum: loop_num,
             ResourceList: [

@@ -441,6 +441,8 @@ export class TursoHttpClient {
     let res = null;
     let lastErr = null;
     for (let attempt = 0; attempt < 3; attempt++) {
+      const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => ac.abort(new Error("Turso HTTP request timed out")), 12000) : null;
       try {
         res = await fetch(this.pipelineUrl, {
           method: "POST",
@@ -449,6 +451,7 @@ export class TursoHttpClient {
             "Content-Type": "application/json",
           },
           body: payload,
+          ...(ac ? { signal: ac.signal } : {}),
         });
         if (res.ok) break;
         if (![429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(res.status) || attempt === 2) {
@@ -460,8 +463,10 @@ export class TursoHttpClient {
         if (attempt === 2 || String(err?.message || "").startsWith("Turso HTTP ")) {
           throw err;
         }
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      await new Promise((r) => setTimeout(r, 120 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 150 * Math.pow(2, attempt)));
     }
     if (!res || !res.ok) {
       throw lastErr || new Error("Turso request failed");
