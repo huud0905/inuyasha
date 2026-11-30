@@ -1533,8 +1533,8 @@ function PlayerFormationLayer:createSlotHero(parent)
     tempScrView:addChild(parentNode)
 
     parent:runAction(cc.Sequence:create(cc.DelayTime:create(0.1), cc.CallFunc:create(function()
+        local _ok, _err = pcall(function()
         if not foundObjInFormationInstance(self) then
-            self.mActionCreateEnd = true
             return
         end
 
@@ -1602,14 +1602,20 @@ function PlayerFormationLayer:createSlotHero(parent)
 
                     -- 获取当前妖化等级总共可以选择多少个buff
                     local maxBuffCnt = 0
-                    for k, v in pairs(DemonBuffModel.items[hero.HeroModelId]) do
-                        if hero.DemonLv >= k then
-                            maxBuffCnt = maxBuffCnt + 1
+                    local demonLv = (hero and hero.DemonLv) or 0
+                    local demonBuffList = hero and DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[hero.HeroModelId]
+                    if demonBuffList then
+                        for k, v in pairs(demonBuffList) do
+                            if demonLv >= k then
+                                maxBuffCnt = maxBuffCnt + 1
+                            end
                         end
                     end
-                    maxBuffCnt = math.min(maxBuffCnt, tempDemonModel[hero.DemonLv].selectableBuffNum)
+                    local demonStepCfg = tempDemonModel[demonLv]
+                    local selectableMax = demonStepCfg and demonStepCfg.selectableBuffNum or 0
+                    maxBuffCnt = math.min(maxBuffCnt, selectableMax)
 
-                    if maxBuffCnt > #splitStrBySep(hero.DemonBuff or "", ",") then
+                    if maxBuffCnt > #splitStrBySep(hero and hero.DemonBuff or "", ",") then
                         -- 判断是否需要添加小红点
                         local tempBtnSize = tempBtn:getContentSize()
                         local tempRedDotSprite = ui.createBubble({
@@ -1703,23 +1709,28 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             -- 非主角才有妖化特效
-            if self.mSelectedIndex > 1 and hero.DemonBuff then
-                local tempHeroBuff = DemonBuffModel.items[hero.HeroModelId]
-                local function getBuffInfo( buffId )
-                    for k, v in pairs(tempHeroBuff) do
-                        if buffId == v.buffID then
-                            return v
+            if self.mSelectedIndex > 1 and hero and hero.DemonBuff and hero.DemonBuff ~= "" then
+                local tempHeroBuff = DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[hero.HeroModelId]
+                if tempHeroBuff then
+                    local function getBuffInfo( buffId )
+                        for k, v in pairs(tempHeroBuff) do
+                            if buffId == v.buffID then
+                                return v
+                            end
                         end
                     end
-                end
 
-                local tempStr = ""
-                for i, v in ipairs(splitStrBySep(hero.DemonBuff, ",")) do
-                    tempStr = tempStr .. getBuffInfo(tonumber(v)).buffDes .. "   "
-                end
+                    local tempStr = ""
+                    for i, v in ipairs(splitStrBySep(hero.DemonBuff, ",")) do
+                        local bInfo = getBuffInfo(tonumber(v))
+                        if bInfo and bInfo.buffDes then
+                            tempStr = tempStr .. bInfo.buffDes .. "   "
+                        end
+                    end
 
-                if tempStr ~= "" then
-                    createSkillInfo({name = TR("妖化特效"), intro = tempStr}, "c_50058.png")
+                    if tempStr ~= "" then
+                        createSkillInfo({name = TR("妖化特效"), intro = tempStr}, "c_50058.png")
+                    end
                 end
             end
             parentPosY = parentPosY - 15
@@ -1735,54 +1746,69 @@ function PlayerFormationLayer:createSlotHero(parent)
             createRightPageTitle(TR("属性详情"), cc.p(tempSize.width / 2, parentPosY), parentNode)
             parentPosY = parentPosY - titleBgSize.height
 
-            local propertyInfo = tempSlot.Property -- 属性详情
+            local propertyInfo = (tempSlot and tempSlot.Property) or {} -- 属性详情
             local propertyList = {
-                {name="攻击", str="AP"}, {name="防御", str="DEF"}, 
-                {name="血量", str="HP"}, {name=nil, str=""},-- 空白填充 排版需要
-                {name="先手值", str="FSP"}, {name="怒气", str="RP"},
-                {name="暴击", str="CRI"}, {name="抗暴", str="TEN"},
-                {name="命中", str="HIT"}, {name="闪避", str="DOD"},
-                {name="格挡", str="BLO"}, {name="必杀", str="CRId"},
-                {name="破击", str="BOG"}, {name="守护", str="TEND"},
-                {name="伤害加成", str="DAMADD"}, {name="伤害减免", str="DAMCUT"},
-                {name="伤害加成", str="DAMADDR"}, {name="伤害减免", str="DAMCUTR"},
-                {name="治疗加成", str="CP"}, {name="被治疗加成", str="BCP"},
-                {name="治疗加成", str="CPR"}, {name="被治疗加成", str="BCPR"},
+                {name=TR("攻击"), str="AP"}, {name=TR("防御"), str="DEF"},
+                {name=TR("血量"), str="HP"}, {name=nil, str=""},-- 空白填充 排版需要
+                {name=TR("先手值"), str="FSP"}, {name=TR("怒气"), str="RP"},
+                {name=TR("暴击"), str="CRI"}, {name=TR("抗暴"), str="TEN"},
+                {name=TR("命中"), str="HIT"}, {name=TR("闪避"), str="DOD"},
+                {name=TR("格挡"), str="BLO"}, {name=TR("必杀"), str="CRId"},
+                {name=TR("破击"), str="BOG"}, {name=TR("守护"), str="TEND"},
+                {name=TR("伤害加成"), str="DAMADD"}, {name=TR("伤害减免"), str="DAMCUT"},
+                {name=TR("伤害加成"), str="DAMADDR"}, {name=TR("伤害减免"), str="DAMCUTR"},
+                {name=TR("治疗加成"), str="CP"}, {name=TR("被治疗加成"), str="BCP"},
+                {name=TR("治疗加成"), str="CPR"}, {name=TR("被治疗加成"), str="BCPR"},
             }
             for k, property in ipairs(propertyList) do
                 local posx = (k-1)%2*250+80
-                local str  = propertyInfo[property.str]
+                local rawVal = propertyInfo[property.str]
+                if rawVal == nil and tempSlot and property.str ~= "" then
+                    rawVal = tempSlot[property.str]
+                end
+                local str = tostring(rawVal or 0)
 
-                if property.str == "DAMADDR" or 
+                if property.str == "DAMADDR" or
                     property.str == "DAMCUTR" or
                     property.str == "CPR" or
                     property.str == "BCPR" then
-                    str = tostring(propertyInfo[property.str]/100).."%"
+                    str = tostring((tonumber(rawVal) or 0)/100).."%"
                 end
 
-                -- 攻 AP = AP1 * (APR1 / 10000) + AP2 * (APR2 / 10000 + 1) + APAdd
-                if property.str == "AP" then 
-                    local APValue = propertyInfo.AP1 * (propertyInfo.APR1 / 10000) + propertyInfo.AP2 * (propertyInfo.APR2 / 10000 + 1) + propertyInfo.APAdd
-                    APValue = APValue + propertyInfo.APHero * (propertyInfo.APHeroR / 10000)
-                    str = string.format("%d", APValue)
+                -- 攻 AP
+                if property.str == "AP" then
+                    if propertyInfo.AP1 then
+                        local APValue = (propertyInfo.AP1 or 0) * ((propertyInfo.APR1 or 0) / 10000) + (propertyInfo.AP2 or 0) * ((propertyInfo.APR2 or 0) / 10000 + 1) + (propertyInfo.APAdd or 0)
+                        APValue = APValue + (propertyInfo.APHero or 0) * ((propertyInfo.APHeroR or 0) / 10000)
+                        str = string.format("%d", APValue)
+                    else
+                        str = string.format("%d", (tempSlot and tempSlot.AP) or (hero and hero.AP) or 0)
+                    end
                 end
 
-                -- 防御 DEF = DEF1 * (DEFR1 / 10000) + DEF2 * (DEFR2 / 10000 + 1) + DEFAdd
-                if property.str == "DEF" then 
-                    local DEFValue = propertyInfo.DEF1 * (propertyInfo.DEFR1 / 10000) + propertyInfo.DEF2 * (propertyInfo.DEFR2 / 10000 + 1) + propertyInfo.DEFAdd
-                    DEFValue = DEFValue + propertyInfo.APHero * (propertyInfo.APHeroR / 10000)
-                    str = string.format("%d", DEFValue)
+                -- 防御 DEF
+                if property.str == "DEF" then
+                    if propertyInfo.DEF1 then
+                        local DEFValue = (propertyInfo.DEF1 or 0) * ((propertyInfo.DEFR1 or 0) / 10000) + (propertyInfo.DEF2 or 0) * ((propertyInfo.DEFR2 or 0) / 10000 + 1) + (propertyInfo.DEFAdd or 0)
+                        DEFValue = DEFValue + (propertyInfo.APHero or 0) * ((propertyInfo.APHeroR or 0) / 10000)
+                        str = string.format("%d", DEFValue)
+                    else
+                        str = string.format("%d", (tempSlot and tempSlot.DEF) or (hero and hero.DEF) or 0)
+                    end
                 end
 
-                -- 血 HP = HP1 * (HPR1 / 10000) + HP2 * (HPR2 / 10000 + 1) + HPAdd
-                if property.str == "HP" then 
-                    local APValue = propertyInfo.AP1 * (propertyInfo.APR1 / 10000) + propertyInfo.AP2 * (propertyInfo.APR2 / 10000 + 1) + propertyInfo.APAdd
-                    APValue = APValue + propertyInfo.APHero * (propertyInfo.APHeroR / 10000)
-                    
-                    local HPValue = propertyInfo.HP1 * (propertyInfo.HPR1 / 10000) + propertyInfo.HP2 * (propertyInfo.HPR2 / 10000 + 1) + propertyInfo.HPAdd
-                    HPValue = HPValue + propertyInfo.HPHero * (propertyInfo.HPHeroR / 10000)
-                    HPValue = HPValue + APValue * (propertyInfo.APToHPHeroR / 10000)
-                    str = string.format("%d", HPValue)
+                -- 血 HP
+                if property.str == "HP" then
+                    if propertyInfo.HP1 then
+                        local APValue = (propertyInfo.AP1 or 0) * ((propertyInfo.APR1 or 0) / 10000) + (propertyInfo.AP2 or 0) * ((propertyInfo.APR2 or 0) / 10000 + 1) + (propertyInfo.APAdd or 0)
+                        APValue = APValue + (propertyInfo.APHero or 0) * ((propertyInfo.APHeroR or 0) / 10000)
+                        local HPValue = (propertyInfo.HP1 or 0) * ((propertyInfo.HPR1 or 0) / 10000) + (propertyInfo.HP2 or 0) * ((propertyInfo.HPR2 or 0) / 10000 + 1) + (propertyInfo.HPAdd or 0)
+                        HPValue = HPValue + (propertyInfo.HPHero or 0) * ((propertyInfo.HPHeroR or 0) / 10000)
+                        HPValue = HPValue + APValue * ((propertyInfo.APToHPHeroR or 0) / 10000)
+                        str = string.format("%d", HPValue)
+                    else
+                        str = string.format("%d", (tempSlot and tempSlot.HP) or (hero and hero.HP) or 0)
+                    end
                 end
 
                 local propertyLabel = ui.newLabel({
@@ -1982,6 +2008,10 @@ function PlayerFormationLayer:createSlotHero(parent)
         --
         tempScrView:setInnerContainerSize(cc.size(tempSize.width, offset))
         tempScrView:jumpToTop()
+        end)
+        if not _ok then
+            print("[PlayerFormationLayer:createSlotHero] error:", _err)
+        end
         self.mActionCreateEnd = true
         end)))
 end
@@ -2884,8 +2914,8 @@ function PlayerFormationLayer:createEquipAttr(parent, equipType)
     end
 
     parent:runAction(cc.Sequence:create(cc.DelayTime:create(0.1), cc.CallFunc:create(function()
+        local _ok, _err = pcall(function()
         if not foundObjInFormationInstance(self) then
-            self.mActionCreateEnd = true
             return
         end
 
@@ -2900,6 +2930,8 @@ function PlayerFormationLayer:createEquipAttr(parent, equipType)
         parentNode:setPosition(cc.p(0, offset))
         tempScrView:setInnerContainerSize(cc.size(scrViewWidth, offset))
         tempScrView:jumpToTop()
+        end)
+        if not _ok then print("[PlayerFormationLayer:createSlotEquip] error:", _err) end
         self.mActionCreateEnd = true
     end)))
 end
@@ -3127,12 +3159,14 @@ function PlayerFormationLayer:createSlotNewWraith(parent)
 
     self.mActionCreateEnd = false
     parent:runAction(cc.Sequence:create(cc.DelayTime:create(0.1), cc.CallFunc:create(function()
+        local _ok, _err = pcall(function()
         if not foundObjInFormationInstance(self) then
-            self.mActionCreateEnd = true
             return
         end
 
         createNewWraithLayer()
+        end)
+        if not _ok then print("[PlayerFormationLayer:createSlotNewWraith] error:", _err) end
         self.mActionCreateEnd = true
     end)))
 
@@ -3333,12 +3367,14 @@ function PlayerFormationLayer:createSlotGem(parent)
 
     self.mActionCreateEnd = false
     parent:runAction(cc.Sequence:create(cc.DelayTime:create(0.1), cc.CallFunc:create(function()
+        local _ok, _err = pcall(function()
         if not foundObjInFormationInstance(self) then
-            self.mActionCreateEnd = true
             return
         end
 
         createGemLayer()
+        end)
+        if not _ok then print("[PlayerFormationLayer:createSlotGem] error:", _err) end
         self.mActionCreateEnd = true
     end)))
 

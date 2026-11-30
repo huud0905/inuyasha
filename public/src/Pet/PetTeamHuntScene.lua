@@ -213,9 +213,11 @@ function PetTeamHuntScene:createUI( ... )
     self.mNodeRoot:addChild(self.matchCost)
 
 	local btnInfo =	{
-		{	
-			normalImage = "xcw_21.png",
-			position 	= cc.p(70, 500),
+		{
+			normalImage = "c_76.png",
+			text        = TR("宠物商城"),
+			fontSize    = 20,
+			position 	= cc.p(82, 500),
 			clickAction = function ( ... )
 				local layer = require("Pet.PetStoreLayer").new(function ( ... )
 					self.mBgLayer:refreshPlayerAttrs()
@@ -224,8 +226,10 @@ function PetTeamHuntScene:createUI( ... )
 			end
 		},
 		{
-			normalImage = "xcw_19.png",
-			position = cc.p(70, 400),
+			normalImage = "c_76.png",
+			text        = TR("宠物背包"),
+			fontSize    = 20,
+			position = cc.p(82, 420),
 			clickAction = function ( ... )
 				local layer = require("Pet.PetBagLayer").new({})
 				self:addChild(layer)
@@ -328,7 +332,11 @@ end
 
 function PetTeamHuntScene:createPetInfo( isRefresh )
 	local tempInfo = self.mData:getInfo()
-	local petModel = PetModel.items[tempInfo.HuntInfo.PetId]
+	local petId = tempInfo and tempInfo.HuntInfo and tempInfo.HuntInfo.PetId
+	local petModel = (petId and PetModel.items[petId]) or PetModel.items[24010601]
+	if not petModel then
+		return
+	end
 
 	-- 名字
 	local tempStr = string.format(TR("等级%d  %s%s"), 1, GetColorByQuality(petModel.quality, 2), petModel.name)

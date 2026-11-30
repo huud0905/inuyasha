@@ -283,10 +283,31 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return ok({ BeginDate: begin, EndDate: end });
   }
   if (key === "wechat.getinfo") {
-    return ok({ WeChatActivityConfig: { BeginTime: now, EndTime: end_time } });
+    return ok({
+      BeginDate: now - 86400,
+      EndDate: end_time,
+      IsReward: false,
+      WeChatActivityConfig: {
+        BeginDate: now - 86400,
+        EndDate: end_time,
+        BeginTime: now - 86400,
+        EndTime: end_time,
+        Content: "Theo dõi và nhận quà ưu đãi hàng ngày trong Khuyển Dạ Xoa!",
+      },
+    });
   }
   if (key === "shareinvite.getwechatactivityconfig") {
-    return ok({ WeChatActivityConfig: { BeginTime: now, EndTime: end_time } });
+    return ok({
+      BeginDate: now - 86400,
+      EndDate: end_time,
+      WeChatActivityConfig: {
+        BeginDate: now - 86400,
+        EndDate: end_time,
+        BeginTime: now - 86400,
+        EndTime: end_time,
+        Content: "Chào mừng đến với sự kiện Quà Tặng Khuyển Dạ Xoa!",
+      },
+    });
   }
   if (key === "shareinvite.facebookreceivereward") {
     const feature = "facebook_invite";
@@ -656,21 +677,36 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
   }
 
-  // Trial diamond activity.
+  // Trial diamond activity (ShiWanDiamond / Vạn Kim Cương).
   if (key === "swdiamonds.getswdiamondinfo" || key === "swdiamonds.getswdiamondreward") {
     const feature = "trial_diamonds";
-    let state = _state(conn, player_id, feature, { Claimed: false });
-    const resources = [_reward_entry(1111, 30)];
+    const swDays = [
+      1, 2, 3, 4, 5, 6, 7, 9, 12, 16, 20, 25, 30, 40, 50, 60, 75,
+      90, 105, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400,
+    ];
+    let state = _state(conn, player_id, feature, { LoginDays: 7, ClaimedDays: [] });
+    if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
+    const loginDays = Math.max(1, _int(state.LoginDays || 7));
+    const buildSwList = () =>
+      swDays.map((d) => ({
+        Days: d,
+        Status: state.ClaimedDays.includes(d) ? 2 : (d <= loginDays ? 1 : 0),
+      }));
     if (key.endsWith(".getswdiamondinfo")) {
-      return ok({ BaseGameResource: _groups(resources) });
+      return ok({ LoginDays: loginDays, SwDiamondInfo: buildSwList() });
     }
-    if (state.Claimed) {
+    const reqDays = Math.max(1, _int(_arg(data, 0, 1)));
+    if (state.ClaimedDays.includes(reqDays)) {
       return err(_UNAVAILABLE);
     }
-    state.Claimed = true;
-    return _claim_res(feature, state, resources,
-      { BaseGameResource: _groups(resources) },
-    );
+    state.ClaimedDays.push(reqDays);
+    const diamondAmt = reqDays * 1000;
+    const resources = [_reward_entry(1111, diamondAmt)];
+    return _claim_res(feature, state, resources, {
+      LoginDays: loginDays,
+      SwDiamondInfo: buildSwList(),
+      BaseGameResource: _groups(resources),
+    });
   }
 
   // Timed critical tasks.

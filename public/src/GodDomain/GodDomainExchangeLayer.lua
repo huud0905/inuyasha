@@ -64,11 +64,12 @@ function GodDomainExchangeLayer:createUI()
         position    = cc.p(830, 45),
         text        = TR("刷 新 x 1"),
         clickAction = function()
-            local useDiamond = self.mStoreInfo.RefreshUseDiamond[1]
-            local useResource = self.mStoreInfo.RefreshUseResource[1]
-            
-            local tokenCount = NetworkResData:getGoodsCountByModelId(useResource.ModelId)
-            if NetworkResData:getPlayerInfo().Diamond < useDiamond.Count and tokenCount <= 0 then
+            local useDiamond = self.mStoreInfo.RefreshUseDiamond and self.mStoreInfo.RefreshUseDiamond[1]
+            local useResource = self.mStoreInfo.RefreshUseResource and self.mStoreInfo.RefreshUseResource[1]
+            local needDia = (useDiamond and (useDiamond.Count or useDiamond.num)) or 20
+            local tokenModelId = (useResource and (useResource.ModelId or useResource.modelId)) or 16050010
+            local tokenCount = NetworkResData:getGoodsCountByModelId(tokenModelId) or 0
+            if (NetworkResData:getPlayerInfo().Diamond or 0) < needDia and tokenCount <= 0 then
                 ui.showFlashView({parent = self, text = TR("钻石不足！"),})
                 return
             end
@@ -260,12 +261,16 @@ function GodDomainExchangeLayer:updateLayer()
             return
         end
 
-        local tokenCount = NetworkResData:getGoodsCountByModelId(storeInfo.RefreshUseResource[1].ModelId)
-        if tokenCount and tokenCount >= storeInfo.RefreshUseResource[1].Count then
-            self.mFreeRefershLabel:setString(string.format(TR("拥有刷新令:{06ff00}%d"),tokenCount))
+        local resItem = storeInfo.RefreshUseResource and storeInfo.RefreshUseResource[1]
+        local diaItem = storeInfo.RefreshUseDiamond and storeInfo.RefreshUseDiamond[1]
+        local needToken = (resItem and (resItem.Count or resItem.num)) or 1
+        local needDia = (diaItem and (diaItem.Count or diaItem.num)) or 20
+        local tokenCount = resItem and NetworkResData:getGoodsCountByModelId(resItem.ModelId or resItem.modelId or 16050010) or 0
+        if tokenCount and tokenCount >= needToken then
+            self.mFreeRefershLabel:setString(string.format(TR("拥有刷新令: {06ff00}%d"), tokenCount))
         else
             self.mFreeRefershLabel:setString(string.format(TR("消耗{06ff00}%d{ffffff}{%s}刷新一次"),
-                storeInfo.RefreshUseDiamond[1].Count, GetPlayerAttrImage(ResourcetypeSub.eDiamond)))
+                needDia, GetPlayerAttrImage(ResourcetypeSub.eDiamond)))
         end
     end
     self.mBtnRefresh:setVisible(true)
@@ -274,7 +279,8 @@ end
 
 -- 普通商店中下一次刷新需要使用钻石的提示
 function GodDomainExchangeLayer:useDiamondHint()
-    local tokenCount = NetworkResData:getGoodsCountByModelId(self.mStoreInfo.RefreshUseResource[1].ModelId)
+    local resItem = self.mStoreInfo and self.mStoreInfo.RefreshUseResource and self.mStoreInfo.RefreshUseResource[1]
+    local tokenCount = resItem and NetworkResData:getGoodsCountByModelId(resItem.ModelId or resItem.modelId or 16050010) or 0
     if not self.mIsShowHint and tokenCount == 0 then
         self.mIsShowHint = true
         ui.showFlashView({parent = self, text = TR("下次刷新将花费钻石!")})

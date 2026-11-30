@@ -452,8 +452,11 @@ function GodDomainStartScene:refreshPlaneInfo()
     local currPlaneModelId = GodDomainHelper:getMountModelId()
     local currPlaneLv = GodDomainHelper:getMountLv()
 
-    local modelConfig = GoddomainMountModel.items[currPlaneModelId]
-    local levelConfig = GoddomainMountLvRelation.items[currPlaneLv]
+    local modelConfig = GoddomainMountModel.items[currPlaneModelId] or GoddomainMountModel.items[26010001]
+    local levelConfig = GoddomainMountLvRelation.items[currPlaneLv] or GoddomainMountLvRelation.items[1]
+    if not modelConfig or not levelConfig then
+        return
+    end
 
     -- 飞机
     if self.mPlaneNode then

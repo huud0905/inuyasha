@@ -168,7 +168,7 @@ function SystemLayer:ctor(onCloseCallback)
             end,
         },
         {
-            normalImage = "xt_20.png",
+            normalImage = "xt_20_movesoul.png",
             title       = TR("移魂"),
             muduleId    = ModuleSub.eHeroChange,
             clickAction = function(parameters)
@@ -178,9 +178,12 @@ function SystemLayer:ctor(onCloseCallback)
                     return
                 end
 
-                self:removeFromParent()
+                local scene = cc.Director:getInstance():getRunningScene()
                 local tempLayer = require("System.MoveSoulLayer").new()
-                cc.Director:getInstance():getRunningScene():addChild(tempLayer)
+                if scene and tempLayer then
+                    scene:addChild(tempLayer, 20)
+                end
+                self:removeFromParent()
             end,
         },
     }

@@ -220,7 +220,8 @@ function GodDomainTeamLayer:refreshTeamInfo()
         local headPoint = cc.p(200 + (i - 1) * 120, 460)
 
         -- 队员的信息
-        local info = self.mTeamInfo and self.mTeamInfo.TeamMember[i]
+        local members = self.mTeamInfo and (self.mTeamInfo.TeamMember or self.mTeamInfo.Members)
+        local info = members and members[i]
         if info then
             -- 玩家头像
             self.mHeaderList[i] = createCardNode({

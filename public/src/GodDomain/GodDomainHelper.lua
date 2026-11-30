@@ -28,7 +28,7 @@ GodDomainHelper = {
 
     -- 玩家拥有的法器列表
     mountList = {},
-    currMountModelId = 24010001,
+    currMountModelId = 26010001,
     currMountLv = 1,
     currMountSkillSlotInfo = {},
 
@@ -282,7 +282,7 @@ function GodDomainHelper:resetCache()
     self.battleResultData = nil
     self.allResList = clone(GoddomainPointModel.items)
     self.mountList = {}
-    self.currMountModelId = 24010001
+    self.currMountModelId = 26010001
     self.currMountLv = 1
     self.currMountSkillSlotInfo = {}
     self.mBuffUpdateList = {}
@@ -1178,8 +1178,10 @@ end
 
 -- 对外接口: 保存玩家的法器模型id
 function GodDomainHelper:setMountModelId(mountModelId)
-    if (mountModelId ~= nil) then
+    if mountModelId ~= nil and GoddomainMountModel and GoddomainMountModel.items and GoddomainMountModel.items[mountModelId] then
         self.currMountModelId = mountModelId
+    elseif not (GoddomainMountModel and GoddomainMountModel.items and GoddomainMountModel.items[self.currMountModelId]) then
+        self.currMountModelId = 26010001
     end
 end
 

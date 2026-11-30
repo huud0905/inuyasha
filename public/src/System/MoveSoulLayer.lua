@@ -351,7 +351,15 @@ function GoodsView:setSkeletonBlack( ... )
         end
         return glProCache:getGLProgram(GlProgramName)
     end
-    self.mSkeleton:setGLProgram(createOrGetShader())
+    local ok = pcall(function()
+        local prog = createOrGetShader()
+        if prog and self.mSkeleton and self.mSkeleton.setGLProgram then
+            self.mSkeleton:setGLProgram(prog)
+        end
+    end)
+    if not ok and self.mSkeleton and self.mSkeleton.setColor then
+        self.mSkeleton:setColor(cc.c3b(45, 45, 45))
+    end
 end
 
 -- 移魂成功后的展示

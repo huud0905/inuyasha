@@ -240,9 +240,9 @@ end
 
 -- Đồ Họa (Low 30 FPS / Medium 45 FPS / High 60 FPS)
 local gfxOptions = {
-    { key = "low",    label = "Low 30",  toast = "Đồ Họa: Low (30 FPS)",    x = w * 0.39 },
-    { key = "medium", label = "Med 45",  toast = "Đồ Họa: Medium (45 FPS)", x = w * 0.61 },
-    { key = "high",   label = "High 60", toast = "Đồ Họa: High (60 FPS)",   x = w * 0.83 },
+    { key = "low",    label = "Thấp 30", toast = "Đồ Họa: Thấp (30 FPS)", x = w * 0.39 },
+    { key = "medium", label = "Vừa 45",  toast = "Đồ Họa: Vừa (45 FPS)",  x = w * 0.61 },
+    { key = "high",   label = "Cao 60",  toast = "Đồ Họa: Cao (60 FPS)",  x = w * 0.83 },
 }
 local gfxButtons = {}
 local function getCurrentGfx()

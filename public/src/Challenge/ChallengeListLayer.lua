@@ -253,10 +253,11 @@ function ChallengeListLayer:ctor(onCloseCallback)
                     HttpRequest("PVPinterTop", "Open", {}, function ( retVal )
                         LoadingWait:ends()
                         if retVal and retVal.Status == 0 then
-                            if retVal.Value and retVal.Value.IsOpen <= 0 then
+                            local isOpenVal = retVal.Value and tonumber(retVal.Value.IsOpen) or 0
+                            if isOpenVal <= 0 then
                                 game.replaceScene(require("Challenge.CrossServerPVP.CSBSecondScene").new())
                             else
-                                game.replaceScene(require("Challenge.CrossServerPVP.CrossServerBattleScene").new(retVal.Value.LastPvpinterTop))
+                                game.replaceScene(require("Challenge.CrossServerPVP.CrossServerBattleScene").new(retVal.Value.LastPvpinterTop or 0))
                             end
                         end
                     end)

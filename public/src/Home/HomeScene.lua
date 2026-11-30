@@ -2084,8 +2084,10 @@ function HomeScene:createBottomLayer()
                 nextLvExpTotal = PlayerLvRelation.items[player.Lv + 1].EXPTotal
             end
         end
-        progBar:setMaxValue(math.max(0, nextLvExpTotal - currLvExpTotal))
-        progBar:setCurrValue(player.EXP - currLvExpTotal)
+        local maxVal = math.max(1, nextLvExpTotal - currLvExpTotal)
+        local curVal = math.max(0, math.min(maxVal, (player.EXP or 0) - currLvExpTotal))
+        progBar:setMaxValue(maxVal)
+        progBar:setCurrValue(curVal)
     end
 
     local expProgressBar = require("Common.ProgressBar").new({
@@ -3558,6 +3560,11 @@ function HomeScene:setTopBtnAttr()
 
                 if btnInfo.muduleId == ModuleSub.eIntegralRanking then
                     needVisible = self:isShowIntegralRanking()
+                end
+
+                if btnInfo.muduleId == ModuleSub.eActivityTrailer or btnInfo.muduleId == ModuleSub.eCustomer then
+                    -- Hide CN-only Guopan webview icons on Web
+                    needVisible = false
                 end
 
                 if btnInfo.muduleId == ModuleSub.eAntiAddiction then -- 防沉迷

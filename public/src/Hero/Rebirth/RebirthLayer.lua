@@ -46,17 +46,30 @@ end
 
 -- 组装下转生信息
 function RebirthLayer:loadRebirthData( ... )
-	if not RebornLvModel.items[self.mHero.RebornId + 1] then
+	local curRebornId = tonumber(self.mHero and self.mHero.RebornId) or 0
+	if not RebornLvModel.items[curRebornId] then
+		local clsId = (self.mHeroModel and tonumber(self.mHeroModel.rebornClassID)) or 13
+		if RebornLvModel.items[clsId * 1000] then
+			curRebornId = clsId * 1000
+		else
+			curRebornId = 13000
+		end
+		if self.mHero then
+			self.mHero.RebornId = curRebornId
+		end
+	end
+
+	if not RebornLvModel.items[curRebornId + 1] then
 		self.mIsMaxReborn = true
 	end
 
-	self.mRebirthModel = RebornLvModel.items[self.mHero.RebornId]
-	self.mSlotModel = RebornSlotRelation.items[self.mHero.RebornId]
+	self.mRebirthModel = RebornLvModel.items[curRebornId]
+	self.mSlotModel = RebornSlotRelation and RebornSlotRelation.items and RebornSlotRelation.items[curRebornId] or nil
 
 	--操作消耗, 进阶,转生
-	self.mRebirthCost = AnalysisStrResList(self.mRebirthModel.useStr)
-	if self.mHeroModel.specialType ~= 255 then
-		if self.mRebirthModel.useSameHeroNum > 0 then
+	self.mRebirthCost = AnalysisStrResList((self.mRebirthModel and self.mRebirthModel.useStr) or "")
+	if self.mHeroModel and self.mHeroModel.specialType ~= 255 then
+		if self.mRebirthModel and (self.mRebirthModel.useSameHeroNum or 0) > 0 then
 			table.insert(self.mRebirthCost,{
 				resourcetypeSub = ResourcetypeSub.eHero,
 				modelId 		= self.mHero.HeroModelId,
@@ -69,13 +82,13 @@ function RebirthLayer:loadRebirthData( ... )
 	self.mRebirthAddAttrList = {}
 
 	local IdList = {}
-	local rebornId = self.mHero.RebornId
+	local rebornId = curRebornId
 	while(RebornLvModel.items[rebornId]) do
 		table.insert(IdList,rebornId)
 		rebornId = rebornId - 1
 	end
 
-	rebornId = self.mHero.RebornId + 1
+	rebornId = curRebornId + 1
 	while(RebornLvModel.items[rebornId]) do
 		table.insert(IdList,rebornId)
 		rebornId = rebornId + 1

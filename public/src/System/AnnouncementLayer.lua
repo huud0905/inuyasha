@@ -551,8 +551,50 @@ function AnnouncementLayer:createUI( ... )
                     if id then
                         IPlatform:getInstance():closeWebView(id)
                     end
-                    --打开webview
-                    id = IPlatform:getInstance():openWebView(x, y, w, h, v.Content)
+                    -- Render notice directly in Cocos canvas (Web does not have native Android WebView)
+                    if self.mNoticeContentScroll and not tolua.isnull(self.mNoticeContentScroll) then
+                        self.mNoticeContentScroll:removeFromParent()
+                        self.mNoticeContentScroll = nil
+                    end
+                    local viewW = 620
+                    local viewH = (self.jumpBt and 340 or 420)
+                    local scroll = ccui.ScrollView:create()
+                    scroll:setDirection(ccui.ScrollViewDir.vertical)
+                    scroll:setBounceEnabled(true)
+                    scroll:setContentSize(cc.size(viewW, viewH))
+                    scroll:setPosition(cc.p(385, self.jumpBt and 120 or 65))
+                    self.mBgSprite:addChild(scroll, 5)
+                    self.mNoticeContentScroll = scroll
+
+                    local titleStr = tostring(v.Title or v.TagName or TR("游戏公告"))
+                    local bodyStr = tostring(v.Content or "")
+                    bodyStr = string.gsub(bodyStr, "<[^>]+>", "")
+
+                    local titleLbl = ui.newLabel({
+                        text = titleStr,
+                        size = 28,
+                        color = cc.c3b(0x7A, 0x16, 0x0A),
+                        font = _FONT_PANGWA,
+                        dimensions = cc.size(viewW - 24, 0),
+                    })
+                    titleLbl:setAnchorPoint(cc.p(0, 1))
+                    local bodyLbl = ui.newLabel({
+                        text = bodyStr,
+                        size = 22,
+                        color = cc.c3b(0x2B, 0x1B, 0x10),
+                        font = _FONT_DEFAULT,
+                        dimensions = cc.size(viewW - 24, 0),
+                    })
+                    bodyLbl:setAnchorPoint(cc.p(0, 1))
+
+                    local tH = math.max(36, titleLbl:getContentSize().height)
+                    local bH = math.max(60, bodyLbl:getContentSize().height)
+                    local innerH = math.max(viewH, tH + bH + 40)
+                    scroll:setInnerContainerSize(cc.size(viewW, innerH))
+                    titleLbl:setPosition(cc.p(12, innerH - 12))
+                    bodyLbl:setPosition(cc.p(12, innerH - 12 - tH - 14))
+                    scroll:addChild(titleLbl)
+                    scroll:addChild(bodyLbl)
 
                 end
             })

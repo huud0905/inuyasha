@@ -414,6 +414,8 @@ function handlePetShop(conn, playerId, method, data, ctx) {
   return null;
 }
 
+const TEAMHUNT_PET_IDS = [24010601, 24010602, 24010603, 24010604, 24010605, 24010606, 24010607, 24010501];
+
 function buildTeamHuntDefaultBase() {
   return {
     FightCount: 5,
@@ -421,10 +423,11 @@ function buildTeamHuntDefaultBase() {
     RefreshCount: 5,
     IsAllInviteFlg: 0,
     HuntInfo: {
+      PetId: 24010601,
       Difficulty: 1,
       TargetInfo: [
-        { Id: 1, Name: "Yêu Lang", ModelId: 24010401, FAP: 18000, FightOrder: 1 },
-        { Id: 2, Name: "Bạch Hổ", ModelId: 24010501, FAP: 26000, FightOrder: 2 },
+        { Id: 1, Name: "Huyền Vũ Thần Quy", ModelId: 24010401, FAP: 18000, FightOrder: 1 },
+        { Id: 2, Name: "Thần Thú Bạch Hổ", ModelId: 24010501, FAP: 26000, FightOrder: 2 },
         { Id: 3, Name: "Amaterasu", ModelId: 24010601, FAP: 35000, FightOrder: 3 },
       ],
     },
@@ -452,6 +455,12 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
     LastFight: null,
   }));
   if (!state.Base) state.Base = buildTeamHuntDefaultBase();
+  if (!state.Base.HuntInfo || typeof state.Base.HuntInfo !== "object") {
+    state.Base.HuntInfo = buildTeamHuntDefaultBase().HuntInfo;
+  }
+  if (!toInt(state.Base.HuntInfo.PetId, 0) || !TEAMHUNT_PET_IDS.includes(toInt(state.Base.HuntInfo.PetId, 0))) {
+    state.Base.HuntInfo.PetId = 24010601;
+  }
   if (!Array.isArray(state.Team)) state.Team = [];
 
   if (method === "getinfo") {
@@ -501,6 +510,8 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
 
   if (method === "refreshtamhunt") {
     state.Base.RefreshCount = Math.max(0, toInt(state.Base.RefreshCount, 5) - 1);
+    const curIdx = Math.max(0, TEAMHUNT_PET_IDS.indexOf(toInt(state.Base.HuntInfo.PetId, 24010601)));
+    state.Base.HuntInfo.PetId = TEAMHUNT_PET_IDS[(curIdx + 1) % TEAMHUNT_PET_IDS.length];
     state.Base.HuntInfo.Difficulty = ((toInt(state.Base.HuntInfo.Difficulty, 1)) % 3) + 1;
     save_feature_state(conn, playerId, "v600_teamhunt", state);
     return ok(state.Base);
@@ -1603,15 +1614,21 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
 
 function handleFairPvp(conn, playerId, module, method, data, ctx) {
   const now = nowTs();
+  const defaultHeroPool = [
+    12011004, 12012005, 12013005, 12011003, 12012004, 12011002,
+    12012003, 12013003, 12013004, 12011005, 12011006, 12011007,
+  ];
   const st = load_feature_state(conn, playerId, "v600_fairpvp", () => ({
     State: 0,
     FightCount: 10,
+    ChallengeNum: 0,
     BuyCount: 0,
     WinNum: 0,
     Point: 1000,
     Rank: 1,
     RewardState: "",
     SeasonEndTime: now + 7 * 86400,
+    HeroModelIdInfo: defaultHeroPool,
     FairpvpFormationInfo: {
       Formation1: 12011004,
       Formation2: 12012005,
@@ -1623,6 +1640,11 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     },
     Reports: [],
   }));
+  if (st.ChallengeNum === undefined || st.ChallengeNum === null) st.ChallengeNum = 0;
+  if (st.BuyCount === undefined || st.BuyCount === null) st.BuyCount = 0;
+  if (!Array.isArray(st.HeroModelIdInfo) || st.HeroModelIdInfo.length === 0) {
+    st.HeroModelIdInfo = defaultHeroPool;
+  }
 
   if (module === "fairpvp") {
     if (method === "getfairpvpdata") {
@@ -1642,6 +1664,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const bot = rank_fixtures()[0];
       st.WinNum = toInt(st.WinNum, 0) + 1;
       st.Point = toInt(st.Point, 1000) + 35;
+      st.ChallengeNum = toInt(st.ChallengeNum, 0) + 1;
       st.FightCount = Math.max(0, toInt(st.FightCount, 10) - 1);
       st.Reports.unshift({
         Id: fightId,
@@ -1912,6 +1935,19 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
 // 11. GODDOMAIN (THẦN VỰC TRANH BÁ) + TEAM + CHIPS (HTTP & SOCKET COMPATIBLE)
 // ============================================================================
 
+function buildDefaultGodDomainShopGoods() {
+  return [
+    { Index: 1, Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 10 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 100 }], IfCanBuy: 1 },
+    { Index: 2, Goods: [{ ResourceTypeSub: 1507, ModelId: 15070601, Count: 5 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 250 }], IfCanBuy: 1 },
+    { Index: 3, Goods: [{ ResourceTypeSub: 1508, ModelId: 15080001, Count: 5 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 300 }], IfCanBuy: 1 },
+    { Index: 4, Goods: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 150 }], IfCanBuy: 1 },
+    { Index: 5, Goods: [{ ResourceTypeSub: 1605, ModelId: 16050003, Count: 5 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 200 }], IfCanBuy: 1 },
+    { Index: 6, Goods: [{ ResourceTypeSub: 1605, ModelId: 16050065, Count: 20 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 200 }], IfCanBuy: 1 },
+    { Index: 7, Goods: [{ ResourceTypeSub: 1507, ModelId: 15070605, Count: 5 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 250 }], IfCanBuy: 1 },
+    { Index: 8, Goods: [{ ResourceTypeSub: 1605, ModelId: 16050095, Count: 10 }], Consume: [{ ResourceTypeSub: 1127, ModelId: 0, Count: 180 }], IfCanBuy: 1 },
+  ];
+}
+
 function loadGodDomainState(conn, playerId) {
   const now = nowTs();
   const st = load_feature_state(conn, playerId, "v600_goddomain", () => ({
@@ -1922,10 +1958,10 @@ function loadGodDomainState(conn, playerId) {
     EndTime: now + 7 * 86400,
     FirstEnterRewardState: 0,
     HangUpResetTime: 0,
-    PlaneModelId: 10001,
-    ModelId: 10001,
+    PlaneModelId: 26010001,
+    ModelId: 26010001,
     MountLv: 1,
-    Mounts: [{ MountModelId: 10001, Lv: 1 }],
+    Mounts: [{ MountModelId: 26010001, Lv: 1 }],
     SlotInfo: [
       { SlotId: 1, ChipId: EMPTY_ENTITY_ID, ChipModelId: 0, ChipLv: 1, ChipExp: 0 },
       { SlotId: 2, ChipId: EMPTY_ENTITY_ID, ChipModelId: 0, ChipLv: 1, ChipExp: 0 },
@@ -1939,15 +1975,27 @@ function loadGodDomainState(conn, playerId) {
     Glory: 1000,
     CurrentPointId: 1,
     TeamInfo: null,
-    ShopGoods: [
-      { Index: 1, GoodsModelId: 16050001, Num: 10, Price: 100, IfCanBuy: true },
-      { Index: 2, GoodsModelId: 15070601, Num: 5, Price: 250, IfCanBuy: true },
-      { Index: 3, GoodsModelId: 15080001, Num: 5, Price: 300, IfCanBuy: true },
-    ],
+    ShopGoods: buildDefaultGodDomainShopGoods(),
   }));
+  const pm = toInt(st.PlaneModelId, 0);
+  if (pm < 26010001 || pm > 26010005) {
+    st.PlaneModelId = 26010001;
+    st.ModelId = 26010001;
+  }
+  if (toInt(st.MountLv, 0) < 1) st.MountLv = 1;
   if (!Array.isArray(st.SlotInfo)) st.SlotInfo = [];
-  if (!Array.isArray(st.Mounts)) st.Mounts = [{ MountModelId: 10001, Lv: 1 }];
-  if (!Array.isArray(st.ShopGoods)) st.ShopGoods = [];
+  if (!Array.isArray(st.Mounts) || st.Mounts.length === 0 || toInt(st.Mounts[0]?.MountModelId, 0) < 26010001) {
+    st.Mounts = [{ MountModelId: 26010001, Lv: st.MountLv }];
+  }
+  if (!Array.isArray(st.ShopGoods) || st.ShopGoods.length === 0 || !Array.isArray(st.ShopGoods[0]?.Goods)) {
+    st.ShopGoods = buildDefaultGodDomainShopGoods();
+  }
+  if (st.TeamInfo && typeof st.TeamInfo === "object") {
+    const members = Array.isArray(st.TeamInfo.TeamMember) ? st.TeamInfo.TeamMember
+      : (Array.isArray(st.TeamInfo.Members) ? st.TeamInfo.Members : []);
+    st.TeamInfo.TeamMember = members;
+    st.TeamInfo.Members = members;
+  }
   return st;
 }
 
@@ -2046,26 +2094,26 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
   }
 
   if (module === "goddomainteam") {
+    const mkTeam = (tid = uuid4()) => {
+      const m = [makeTeamHuntMember(conn, playerId, 1, 1)];
+      return {
+        TeamId: tid,
+        LeaderId: playerId,
+        TeamMember: m,
+        Members: m,
+        ChatText: [],
+      };
+    };
     if (method === "createteam") {
       st.State = 1;
       st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
-      st.TeamInfo = {
-        TeamId: uuid4(),
-        LeaderId: playerId,
-        Members: [makeTeamHuntMember(conn, playerId, 1, 1)],
-        ChatText: [],
-      };
+      st.TeamInfo = mkTeam();
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "getmyteaminfo") {
       if (!st.TeamInfo) {
-        st.TeamInfo = {
-          TeamId: uuid4(),
-          LeaderId: playerId,
-          Members: [makeTeamHuntMember(conn, playerId, 1, 1)],
-          ChatText: [],
-        };
+        st.TeamInfo = mkTeam();
       }
       return ok({ TeamInfo: st.TeamInfo });
     }
@@ -2079,20 +2127,16 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     if (method === "enterteam") {
       st.State = 1;
       if (!st.TeamInfo) {
-        st.TeamInfo = {
-          TeamId: toStr(arg(data, 0, uuid4())),
-          LeaderId: playerId,
-          Members: [makeTeamHuntMember(conn, playerId, 1, 1)],
-          ChatText: [],
-        };
+        st.TeamInfo = mkTeam(toStr(arg(data, 0, uuid4())));
       }
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "kickoutteam") {
       const targetId = toStr(arg(data, 0, ""));
-      if (st.TeamInfo && Array.isArray(st.TeamInfo.Members)) {
-        st.TeamInfo.Members = st.TeamInfo.Members.filter((m) => String(m.PlayerId) !== targetId);
+      if (st.TeamInfo && Array.isArray(st.TeamInfo.TeamMember)) {
+        st.TeamInfo.TeamMember = st.TeamInfo.TeamMember.filter((m) => String(m.PlayerId) !== targetId);
+        st.TeamInfo.Members = st.TeamInfo.TeamMember;
       }
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
@@ -2156,11 +2200,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ MountInfo: st.Mounts });
     }
     if (method === "goddomainmountcombat") {
-      const mountModelId = toInt(arg(data, 0, 10001), 10001);
-      st.PlaneModelId = mountModelId;
-      st.ModelId = mountModelId;
-      if (!st.Mounts.some((m) => toInt(m.MountModelId, 0) === mountModelId)) {
-        st.Mounts.push({ MountModelId: mountModelId, Lv: 1 });
+      const mountModelId = toInt(arg(data, 0, 26010001), 26010001);
+      st.PlaneModelId = (mountModelId >= 26010001 && mountModelId <= 26010005) ? mountModelId : 26010001;
+      st.ModelId = st.PlaneModelId;
+      if (!st.Mounts.some((m) => toInt(m.MountModelId, 0) === st.PlaneModelId)) {
+        st.Mounts.push({ MountModelId: st.PlaneModelId, Lv: 1 });
       }
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ PlaneModelId: st.PlaneModelId, ModelId: st.ModelId, MountLv: st.MountLv, SlotInfo: st.SlotInfo });
@@ -2200,28 +2244,28 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
       return ok({ Formation: JSON.stringify({ SlotInfos: slots, PlayerInfo: getPlayerRow(conn, playerId) }) });
     }
+    const shopPayload = () => ({
+      GoodsInfo: st.ShopGoods,
+      RefreshUseResource: [{ ResourceTypeSub: 1605, ModelId: 16050010, Count: 1 }],
+      RefreshUseDiamond: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 20 }],
+    });
     if (method === "goddomainshopinfo") {
-      return ok({
-        GoodsInfo: st.ShopGoods,
-        RefreshUseResource: [{ resourceTypeSub: 1605, modelId: 16050010, num: 1 }],
-      });
+      return ok(shopPayload());
     }
     if (method === "refreshgoddomainshop") {
-      st.ShopGoods = st.ShopGoods.map((g) => ({ ...g, IfCanBuy: true }));
+      st.ShopGoods = st.ShopGoods.map((g) => ({ ...g, IfCanBuy: 1 }));
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ GoodsInfo: st.ShopGoods });
+      return ok(shopPayload());
     }
     if (method === "goddomainbuyshopgoods") {
       const idx = toInt(arg(data, 0, 1), 1);
       const item = st.ShopGoods.find((g) => toInt(g.Index, 0) === idx) || st.ShopGoods[0];
-      if (item) item.IfCanBuy = false;
-      const modelId = toInt(item?.GoodsModelId, 16050001);
-      const subType = modelId >= 15080000 ? RESOURCETYPE_SUB.eDemonFashionDebris
-        : modelId >= 15070000 ? RESOURCETYPE_SUB.ePetDebris : 1605;
-      const reward = { Goods: [{ ResourceTypeSub: subType, GoodsModelId: modelId, ModelId: modelId, Num: toInt(item?.Num, 5), Count: toInt(item?.Num, 5) }] };
+      if (item) item.IfCanBuy = 0;
+      const g0 = Array.isArray(item?.Goods) && item.Goods[0] ? item.Goods[0] : { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 };
+      const reward = { Goods: [{ ResourceTypeSub: toInt(g0.ResourceTypeSub, 1605), GoodsModelId: toInt(g0.ModelId, 16050001), ModelId: toInt(g0.ModelId, 16050001), Num: toInt(g0.Count, 5), Count: toInt(g0.Count, 5) }] };
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ Index: idx, IfCanBuy: false, BaseGetGameResourceList: [reward] }, av);
+      return ok({ Index: idx, IfCanBuy: 0, BaseGetGameResourceList: [reward] }, av);
     }
 
     // Real-time / SocketMng map RPCs (also work smoothly via HTTP poll!)

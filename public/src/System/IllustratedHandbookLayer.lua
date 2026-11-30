@@ -571,7 +571,7 @@ function IllustratedHandbookLayer:createPet( ... )
             widget:addChild(groupBg)
     
             local tempLabel = ui.newLabel({
-                text        = colorLV2Text(i) .. TR("宠物"),
+                text        = colorLV2Text(i) .. " " .. TR("宠物"),
                 x           = 25,
                 y           = titleBgSize.height / 2,
                 font        = _FONT_PANGWA,
@@ -665,7 +665,7 @@ function IllustratedHandbookLayer:createYaoHun( ... )
             widget:addChild(groupBg)
     
             local tempLabel = ui.newLabel({
-                text        = colorLV2Text(i) .. TR("妖魂"),
+                text        = colorLV2Text(i) .. " " .. TR("妖魂"),
                 x           = 25,
                 y           = titleBgSize.height / 2,
                 font        = _FONT_PANGWA,

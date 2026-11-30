@@ -103,7 +103,7 @@ function EmbattleLayer:ctor(param)
         
         --需要显示改位置布阵顺序的信息
         local indexLabel = ui.newLabel({
-           text = k .. TR("号位"),
+           text = TR("号位") .. " " .. k,
            size = 26,
            outlineColor = ColorList.ccOutline,
            outlineSize = 2,
