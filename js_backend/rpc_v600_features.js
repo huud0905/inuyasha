@@ -580,8 +580,8 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
     const roundEntry = { ...roundFight, IsWinFight: 1 };
     const reward = {
       PlayerAttr: [
-        { ResourceTypeSub: 1123, Num: 150 },
-        { ResourceTypeSub: 1124, Num: 250 },
+        { ResourceTypeSub: 2404, Num: 150 },
+        { ResourceTypeSub: 2403, Num: 250 },
       ],
       Goods: [{ ResourceTypeSub: RESOURCETYPE_SUB.ePetDebris, GoodsModelId: 15070601, ModelId: 15070601, Num: 3, Count: 3 }],
     };
