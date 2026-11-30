@@ -2479,6 +2479,7 @@ local optional_data_fields = {
   curBt = true, curBtnRoadBox = true, mListView1 = true, mListView2 = true, updateButtonFunc = true,
   showNodeView = true, awardShowNode = true, awardListBg = true, noneTipSprite = true,
   refreshPlayerInfo = true, updateProgress = true, reddotCheck1 = true, reddotCheck2 = true,
+  redDot = true, liubianNode = true, beginPos = true,
   callBack = true, timeCheckFlag = true, addUIFuncVec = true,
   model = true, markLabel = true, propNode = true, ifLead = true, equipIdFinally = true,
   needEquipColor = true, callFunc = true, guideCallback = true, popup = true, plusSprite = true,
