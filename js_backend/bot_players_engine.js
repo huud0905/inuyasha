@@ -1260,18 +1260,10 @@ export function perform_treasure_loot(
     selectedDebris = 15040101;
   }
 
-  const goldGain = 5000 * runs;
-  const expGain = 300 * runs;
-  const newGold = _player_value(conn, playerId, "gold") + goldGain;
-  const newHexp = _player_value(conn, playerId, "hero_exp") + expGain;
-  _player_update(conn, playerId, "gold", newGold);
-  _player_update(conn, playerId, "hero_exp", newHexp);
-
+  const goldPerRun = 5000;
+  const expPerRun = 300;
   const [unlimited, unlimitedValue] = _unlimited_stamina();
   const stamina = _player_value(conn, playerId, "sta");
-  const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * runs);
-  _player_update(conn, playerId, "sta", newSta);
-  const lvAv = _level_up(conn, playerId, 25 * runs, ctx || {});
 
   const debrisRts = _debris_rts(selectedDebris);
   const bonusGoods = {};
@@ -1284,10 +1276,14 @@ export function perform_treasure_loot(
     }
   }
 
+  let actualRuns = runs;
+  let extraGoldFromFlips = 0;
+  let extraHeroExpFromFlips = 0;
   let updated;
   let value;
 
   if (modeNorm === "single") {
+    actualRuns = 1;
     // Diminishing drop rate as player already owns more of this rare shard
     const dropProb = Math.max(0.15, 0.75 / (1.0 + ownedQty));
     const lootSuccess = Math.random() < dropProb ? 1 : 0;
@@ -1317,8 +1313,8 @@ export function perform_treasure_loot(
       BaseGetGameResourceList: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: goldGain },
-            { ResourceTypeSub: 1101, Num: expGain },
+            { ResourceTypeSub: 1112, Num: goldPerRun },
+            { ResourceTypeSub: 1101, Num: expPerRun },
             { ResourceTypeSub: 1103, Num: 0 },
           ],
         },
@@ -1328,8 +1324,7 @@ export function perform_treasure_loot(
     };
   } else if (modeNorm === "count") {
     runs = Math.max(1, Math.min(10, Math.trunc(Number(count || 10))));
-    const goldPerRun = 5000;
-    const expPerRun = 300;
+    actualRuns = runs;
     const rollDrops = [
       [16050001, 10],
       [16050020, 5],
@@ -1381,46 +1376,139 @@ export function perform_treasure_loot(
       ],
     };
   } else {
+    // One-Key Treasure Loot: probabilistic drops with progressive pity so it is NOT 100%
+    // per attempt (mixes realistic Thành công & Thất bại rows with card-flip rewards),
+    // yet guaranteed to finish collecting every missing shard while STA permits.
     const owned = new Set(
-      get_treasure_debris_list(conn, playerId).map((item) => Number(item.TreasureDebrisModelId)),
+      get_treasure_debris_list(conn, playerId)
+        .filter((item) => Number(item.Num || 0) > 0)
+        .map((item) => Number(item.TreasureDebrisModelId)),
     );
     const candidates = shardIds.length > 0 ? shardIds : [selectedDebris];
-    let lootedIds = candidates.filter((sid) => !owned.has(sid));
-    if (lootedIds.length === 0) {
-      lootedIds = [...candidates];
+    let targetShards = candidates.filter((sid) => !owned.has(sid));
+    if (targetShards.length === 0) {
+      targetShards = [...candidates];
     }
-    for (const sid of lootedIds) {
-      grant_treasure_debris(conn, playerId, sid, 1);
-    }
-    updated = get_treasure_debris_avatar_map(conn, playerId, lootedIds);
-    bonusGoods["16050001"] = _grant_loot_bonus_goods(conn, playerId, 16050001, 50, ctx);
-    bonusGoods["16050020"] = _grant_loot_bonus_goods(conn, playerId, 16050020, 20, ctx);
+
     const expTmid = Math.trunc(Number(treasureId) / 10000) === 1401 ? 14010803 : 14020803;
-    bonusTreasures.push(_grant_loot_treasure(conn, playerId, expTmid));
-    const onekeyChoices = lootedIds.map((sid) => ({
-      ResourceTypeSub: _debris_rts(sid),
-      ModelId: sid,
-      Num: 1,
-    }));
+    const expTrts = Math.trunc(expTmid / 10000);
+    const flipPool = [
+      { kind: "goods", rts: 1605, mid: 16050001, num: 10 },
+      { kind: "goods", rts: 1605, mid: 16050020, num: 5 },
+      { kind: "gold", rts: 1112, mid: 0, num: 15000 },
+      { kind: "hero_exp", rts: 1117, mid: 0, num: 1000 },
+      { kind: "treasure", rts: expTrts, mid: expTmid, num: 1 },
+      { kind: "goods", rts: 1605, mid: 16050001, num: 15 },
+      { kind: "goods", rts: 1605, mid: 16050020, num: 8 },
+    ];
+    const rollFlipReward = () => flipPool[Math.floor(Math.random() * flipPool.length)];
+
+    const maxAttemptsBySta = unlimited
+      ? Math.max(targetShards.length * 4, 20)
+      : Math.max(1, Math.floor(Math.max(0, stamina) / 2));
+
+    // Progressive pity curve per shard: 1st try 45%, 2nd try 70%, 3rd try 100% guaranteed.
+    // On multi-shard runs with enough STA, ensure at least 1 realistic miss so it never looks
+    // artificially locked to 100% every run while still guaranteeing all missing shards drop.
+    const PITY_PROBS = [0.45, 0.70, 1.0];
+    const onekeyChoices = [];
     const lootInfo = {};
-    for (let i = 0; i < lootedIds.length; i += 1) {
-      lootInfo[String(i + 1)] = lootedIds[i];
+    const grantedShards = [];
+    const flipGoodsTotals = new Map();
+    let totalAttempts = 0;
+    let missCount = 0;
+    let lastAttemptedShard = targetShards[targetShards.length - 1];
+
+    for (let sIdx = 0; sIdx < targetShards.length; sIdx += 1) {
+      const sid = targetShards[sIdx];
+      let triesForShard = 0;
+      let obtained = false;
+      const remainingShardsAfter = targetShards.length - 1 - sIdx;
+
+      while (!obtained && totalAttempts < maxAttemptsBySta) {
+        totalAttempts += 1;
+        triesForShard += 1;
+        lastAttemptedShard = sid;
+
+        const remainingStaAttemptsAfterThis = maxAttemptsBySta - totalAttempts;
+        const mustSucceedNow = remainingStaAttemptsAfterThis <= remainingShardsAfter;
+        const baseProb = PITY_PROBS[Math.min(triesForShard - 1, PITY_PROBS.length - 1)];
+
+        // Avoid 100% streak on multi-shard runs when plenty of STA remains
+        const forceOneMiss =
+          targetShards.length >= 2 &&
+          sIdx === targetShards.length - 1 &&
+          missCount === 0 &&
+          triesForShard === 1 &&
+          remainingStaAttemptsAfterThis >= 1;
+
+        const success = mustSucceedNow || (!forceOneMiss && Math.random() < baseProb);
+        if (success) {
+          obtained = true;
+          lootInfo[String(totalAttempts)] = sid;
+          grant_treasure_debris(conn, playerId, sid, 1);
+          grantedShards.push(sid);
+        } else {
+          missCount += 1;
+        }
+
+        // Card-flip bonus item for this attempt (always a real resource/item, not duplicating the shard)
+        const flip = rollFlipReward();
+        onekeyChoices.push({
+          ResourceTypeSub: flip.rts,
+          ModelId: flip.mid,
+          Num: flip.num,
+        });
+        if (flip.kind === "goods") {
+          flipGoodsTotals.set(flip.mid, (flipGoodsTotals.get(flip.mid) || 0) + flip.num);
+        } else if (flip.kind === "gold") {
+          extraGoldFromFlips += flip.num;
+        } else if (flip.kind === "hero_exp") {
+          extraHeroExpFromFlips += flip.num;
+        } else if (flip.kind === "treasure") {
+          bonusTreasures.push(_grant_loot_treasure(conn, playerId, flip.mid));
+        }
+      }
+      if (totalAttempts >= maxAttemptsBySta) {
+        break;
+      }
     }
+
+    actualRuns = Math.max(1, totalAttempts);
+    for (const [mid, qty] of flipGoodsTotals.entries()) {
+      bonusGoods[String(mid)] = _grant_loot_bonus_goods(conn, playerId, mid, qty, ctx);
+    }
+    updated = get_treasure_debris_avatar_map(
+      conn,
+      playerId,
+      grantedShards.length > 0 ? grantedShards : targetShards,
+    );
     value = {
-      LastTreasureModelId: lootedIds[lootedIds.length - 1],
-      TotalLootCount: lootedIds.length,
+      LastTreasureModelId: lastAttemptedShard,
+      TotalLootCount: actualRuns,
       LootInfo: lootInfo,
       ChoiceGameResource: onekeyChoices,
       BaseGameResource: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: goldGain },
-            { ResourceTypeSub: 1101, Num: expGain },
+            { ResourceTypeSub: 1112, Num: goldPerRun },
+            { ResourceTypeSub: 1101, Num: expPerRun },
           ],
         },
       ],
     };
   }
+
+  const goldGain = goldPerRun * actualRuns + extraGoldFromFlips;
+  const expGain = expPerRun * actualRuns + extraHeroExpFromFlips;
+  const newGold = _player_value(conn, playerId, "gold") + goldGain;
+  const newHexp = _player_value(conn, playerId, "hero_exp") + expGain;
+  _player_update(conn, playerId, "gold", newGold);
+  _player_update(conn, playerId, "hero_exp", newHexp);
+
+  const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * actualRuns);
+  _player_update(conn, playerId, "sta", newSta);
+  const lvAv = _level_up(conn, playerId, 25 * actualRuns, ctx || {});
 
   const avatar = {
     TreasureDebrisInfo: updated,
