@@ -111,7 +111,7 @@ function RoleInforLayer:ctor(alterInforCallBack)
         color       = ColorList.ccGold,
     })
     userIdLabel:setAnchorPoint(cc.p(0,0.5))
-    userIdLabel:setPosition(cc.p(self.mBgSize.width * 0.04, self.mBgSize.height * 0.36))
+    userIdLabel:setPosition(cc.p(self.mBgSize.width * 0.44, self.mBgSize.height * 0.54))
     self.mBgSprite:addChild(userIdLabel)
 
         --灰色底图

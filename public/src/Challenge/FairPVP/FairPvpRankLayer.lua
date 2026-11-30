@@ -139,10 +139,10 @@ function FairPvpRankLayer:showTabLayer()
 
         	local myRankInfo = self.mData[tag].MyRank
         	if myRankInfo and (myRankInfo.Rank or 0) > 0 then
-        		local winRatio = 100 * (myRankInfo.WinRatio or 0)
+        		local winRatio = math.floor(100 * (myRankInfo.WinRatio or 0) + 0.5)
 
-        		self.mMyRankLabel:setString(string.format(TR("我的排名:#00FF00%d #FFFFFF胜率:#00FF00%0.f%%#FFFFFF 积分:#00FF00%d#FFFFFF"), 
-        			myRankInfo.Rank or 0, winRatio, myRankInfo.FightScore or myRankInfo.Score or myRankInfo.Point or 0))
+        		self.mMyRankLabel:setString(string.format(TR("我的排名:#00FF00%d #FFFFFF胜率:#00FF00%s%%#FFFFFF 积分:#00FF00%d#FFFFFF"), 
+        			myRankInfo.Rank or 0, tostring(winRatio), myRankInfo.FightScore or myRankInfo.Score or myRankInfo.Point or 0))
         	else
         		self.mMyRankLabel:setString(TR("暂无排名"))
         	end

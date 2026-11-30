@@ -251,16 +251,18 @@ function GodDomainRankLayer:createSeasonView(index, data, tag)
     cellBgSprite:addChild(integralLabel)
 
     -- 飞行器头像
-    local MountModelId = data.MountModelId ~= 0 and data.MountModelId or 24010002
-    local baseInfo = GoddomainMountModel.items[MountModelId]
-    local btnEffect = ui.newEffect({
-        effectName  = baseInfo.pic,
-        scale       = 0.6,
-        loop        = true,
-        endRelease  = false,
-    })
-    btnEffect:setPosition(620, cellSize.height / 2)
-    cellBgSprite:addChild(btnEffect)
+    local MountModelId = (data.MountModelId and data.MountModelId ~= 0) and data.MountModelId or 26010001
+    local baseInfo = GoddomainMountModel.items[MountModelId] or GoddomainMountModel.items[26010001]
+    if baseInfo and baseInfo.pic then
+        local btnEffect = ui.newEffect({
+            effectName  = baseInfo.pic,
+            scale       = 0.6,
+            loop        = true,
+            endRelease  = false,
+        })
+        btnEffect:setPosition(620, cellSize.height / 2)
+        cellBgSprite:addChild(btnEffect)
+    end
 
     -- 胜率
     local winRatio = math.floor((data.WinRatio or 0) * 100 + 0.5)

@@ -492,7 +492,7 @@ function MoveSoulLayer:ctor( ... )
                 local tempInfo = v:getGoodsInfo()
                 if not tempInfo.Id or not IdIsValid(tempInfo.Id) then
                     ui.showFlashView({text = string.format(TR("请先选择你要移魂的%s!"), 
-                        self.mSelectedIdx == PageIdx.eHero and TR("学员") or TR("宝物"))})
+                        self.mSelectedIdx == PageIdx.eHero and "Tướng" or TR("宝物"))})
                     return
                 end
             end
@@ -604,7 +604,7 @@ function MoveSoulLayer:setGoodsViewEvent( ... )
     local function clickAction( idx, goodsView )
         if idx == PickIdx.eRight and not checkSelectedHero(self.mGoodsView[PickIdx.eLeft]:getGoodsInfo()) then
             ui.showFlashView({text = string.format(TR("请先选择你要移魂的%s!"), 
-                        self.mSelectedIdx == PageIdx.eHero and TR("学员") or TR("宝物"))})
+                        self.mSelectedIdx == PageIdx.eHero and "Tướng" or TR("宝物"))})
             return
         end
 
@@ -653,8 +653,11 @@ function MoveSoulLayer:setBtn( ... )
             end
         },
         [PageIdx.eTreasure] = {
-            normalImage = "c_50057.png",
-            position    = cc.p(95, self.mBgSize.height * 0.73),
+            normalImage = "c_76.png",
+            text        = "Duyên B.Vật",
+            fontSize    = 18,
+            scale       = 0.72,
+            position    = cc.p(110, self.mBgSize.height * 0.73),
             clickAction = function ( ... )
                 local tempLayer = require("System.TreasurePrLayer").new()
                 self:addChild(tempLayer)
