@@ -887,6 +887,12 @@ export function _default_pvp_inter_state() {
 
 export function _normalize_pvp_inter_info(info) {
   if (!Object.hasOwn(info, "Level")) info.Level = 1;
+  if (info.TodayWinCount === undefined || info.TodayWinCount === null) {
+    info.TodayWinCount = integer(get(info, "WinCount", 0));
+  }
+  if (!info.WinBox || typeof info.WinBox !== "object") {
+    info.WinBox = {};
+  }
   let lv = integer(get(info, "Lv", info.Level));
   if (lv > 20 && lv !== 100) lv -= 20;
   if (lv === 100) lv = 8;

@@ -5,6 +5,10 @@
     创建时间：2017.03.31
 -- ]]
 
+require("Config.HeroChangeTranslateRelation")
+require("Config.HeroChangeRelation")
+require("Config.TreasureChangeRelation")
+
 local PickIdx = {
     eLeft  = 1,
     eRight = 2,

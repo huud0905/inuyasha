@@ -104,8 +104,11 @@ function RebirthLayer:loadRebirthData( ... )
 end
 
 function RebirthLayer:setOperateType( ... )
+	if self.mHero and not self.mHero.RebornStepInfo then
+		self.mHero.RebornStepInfo = {}
+	end
 	local isOneKeyActive = false
-	for i,v in ipairs(self.mHero.RebornStepInfo) do
+	for i,v in ipairs((self.mHero and self.mHero.RebornStepInfo) or {}) do
 		if v.Status ~= 1 then
 			isOneKeyActive = true
 			break
@@ -208,8 +211,8 @@ function RebirthLayer:getAttrAddition( rebirthId,stepInfo )
     end
 
     local stepAttrStr = ""
-    for i,v in ipairs(stepInfo) do
-    	if v.Status == 1 then
+    for i,v in ipairs(stepInfo or {}) do
+    	if v.Status == 1 and slotModel and slotModel[v.Num] then
     		stepAttrStr = string.format("%s%s,",stepAttrStr,slotModel[v.Num].attrStr)
     	end
     end

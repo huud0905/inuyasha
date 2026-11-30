@@ -605,25 +605,27 @@ function AnnouncementLayer:createUI( ... )
 
 
         --创建左边的人物
-        local actor = cc.Sprite:create(v.Pic)
-        --actor
-        actor:setScale(0.36)
-        bt:getExtendNode2():addChild(actor)
-        actor:setPosition(-40,-50)
-        actor:setAnchorPoint(1,0)
-        --actor:getTexture():generateMipmap()
-        --七宝的图需要放大一点
-        if v.Pic == "npcbs_12011009.png" then
-            actor:setScale(0.4)
+        local picName = (v.Pic and v.Pic ~= "") and v.Pic or "npcbs_12011004.png"
+        local actor = cc.Sprite:create(picName)
+        if actor then
+            actor:setScale(0.36)
+            bt:getExtendNode2():addChild(actor)
+            actor:setPosition(-40,-50)
+            actor:setAnchorPoint(1,0)
+            if picName == "npcbs_12011009.png" then
+                actor:setScale(0.4)
+            end
         end
 
         --创建TAG
-        if v.SmallPic then
+        if v.SmallPic and v.SmallPic ~= "" then
             local tag = cc.Sprite:create(v.SmallPic)
-            tag:setPosition(85,25)
-            tag:setScale(1.5)
-            tag:setLocalZOrder(1)
-            bt:getExtendNode2():addChild(tag)
+            if tag then
+                tag:setPosition(85,25)
+                tag:setScale(1.5)
+                tag:setLocalZOrder(1)
+                bt:getExtendNode2():addChild(tag)
+            end
         end
 
 

@@ -394,8 +394,8 @@ end
 
 -- 宝箱奖励
 function CrossServerBattleScene:createBoxRewards( ... )
-    local pvpinterLv = selfData.mCrossServerInfo.PVPinterInfo.Lv
-    local WinCount = selfData.mCrossServerInfo.PVPinterInfo.TodayWinCount
+    local pvpinterLv = selfData.mCrossServerInfo.PVPinterInfo.Lv or 1
+    local WinCount = tonumber(selfData.mCrossServerInfo.PVPinterInfo.TodayWinCount or selfData.mCrossServerInfo.PVPinterInfo.WinCount) or 0
 
     local rewardsItems = {}
     for k,v in pairs(PvpinterWinBoxModel.items[pvpinterLv]) do

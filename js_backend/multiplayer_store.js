@@ -425,6 +425,7 @@ export function getServerNotices(conn, serverId = 1) {
       NoticeId: 1,
       TagName: "Liên Server",
       Title: "Khai Mở Liên Server S1 & S2",
+      Pic: "npcbs_12011004.png",
       Content:
         "Chào mừng đến với Khuyển Dạ Xoa! Đã mở cụm S1 - Khuyển Dạ Xoa và S2 - Sát Sinh Hoàn với đầy đủ Khiêu Chiến Liên Server, Bang Hội chung và Chat Trực Tuyến.",
       SubModuleId: 0,

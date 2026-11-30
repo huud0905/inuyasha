@@ -188,10 +188,13 @@ function buildPetShopList(revision = 0) {
       ResourceTypeSub: pick.Sub,
       Num: pick.Num,
       Count: pick.Num,
+      OutResourceStr: `${pick.Sub},${pick.ModelId},${pick.Num}`,
+      UseResourceStr: `${pick.SellType},0,${pick.Price}`,
       BuyResourceTypeSub: pick.SellType,
       SellTypeId: pick.SellType,
       BuyNum: pick.Price,
       CurrPrice: pick.Price,
+      IfCanBuy: 1,
       IsSell: 0,
       BuyCount: 0,
     };
@@ -368,6 +371,9 @@ function handlePetShop(conn, playerId, method, data, ctx) {
   if (temp_unlimited_config.is_unlimited()) {
     state.FreeCount = Math.max(99, toInt(state.FreeCount, 99));
   }
+  if (!Array.isArray(state.PetShopGoodsList) || state.PetShopGoodsList.length === 0 || !state.PetShopGoodsList[0]?.OutResourceStr) {
+    state.PetShopGoodsList = buildPetShopList(toInt(state.Revision, 0));
+  }
 
   if (method === "getinfo") {
     save_feature_state(conn, playerId, "v600_pet_shop", state);
@@ -416,6 +422,14 @@ function handlePetShop(conn, playerId, method, data, ctx) {
 
 const TEAMHUNT_PET_IDS = [24010601, 24010602, 24010603, 24010604, 24010605, 24010606, 24010607, 24010501];
 
+function buildTeamHuntDefaultTargets() {
+  return [
+    { Id: 1, Name: "Yêu Lang Vương", Lv: 50, HeroModelId: 12011004, HeadImageId: 12011004, FashionModelId: 0, PVPInterLv: 1, ServerName: "S1 - Khuyển Dạ Xoa", ModelId: 24010401, FAP: 18000, FightOrder: 1 },
+    { Id: 2, Name: "Bạch Hổ Thần", Lv: 55, HeroModelId: 12012005, HeadImageId: 12012005, FashionModelId: 0, PVPInterLv: 2, ServerName: "S1 - Khuyển Dạ Xoa", ModelId: 24010501, FAP: 26000, FightOrder: 2 },
+    { Id: 3, Name: "Thiên Chiếu Hộ Vệ", Lv: 60, HeroModelId: 12013005, HeadImageId: 12013005, FashionModelId: 0, PVPInterLv: 3, ServerName: "S1 - Khuyển Dạ Xoa", ModelId: 24010601, FAP: 35000, FightOrder: 3 },
+  ];
+}
+
 function buildTeamHuntDefaultBase() {
   return {
     FightCount: 5,
@@ -425,11 +439,7 @@ function buildTeamHuntDefaultBase() {
     HuntInfo: {
       PetId: 24010601,
       Difficulty: 1,
-      TargetInfo: [
-        { Id: 1, Name: "Huyền Vũ Thần Quy", ModelId: 24010401, FAP: 18000, FightOrder: 1 },
-        { Id: 2, Name: "Thần Thú Bạch Hổ", ModelId: 24010501, FAP: 26000, FightOrder: 2 },
-        { Id: 3, Name: "Amaterasu", ModelId: 24010601, FAP: 35000, FightOrder: 3 },
-      ],
+      TargetInfo: buildTeamHuntDefaultTargets(),
     },
   };
 }
@@ -460,6 +470,9 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
   }
   if (!toInt(state.Base.HuntInfo.PetId, 0) || !TEAMHUNT_PET_IDS.includes(toInt(state.Base.HuntInfo.PetId, 0))) {
     state.Base.HuntInfo.PetId = 24010601;
+  }
+  if (!Array.isArray(state.Base.HuntInfo.TargetInfo) || state.Base.HuntInfo.TargetInfo.length === 0 || !state.Base.HuntInfo.TargetInfo[0]?.Lv) {
+    state.Base.HuntInfo.TargetInfo = buildTeamHuntDefaultTargets();
   }
   if (!Array.isArray(state.Team)) state.Team = [];
 

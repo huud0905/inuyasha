@@ -377,12 +377,12 @@ end
 function PetTeamHuntData:_newRequest( method, args, callback, failCallback )
 	LoadingWait:begin()
     HttpRequest("TeamhuntInfo", method, args, function( retVal )
+        LoadingWait:ends()
         if retVal and retVal.Status == 0 then
             local _ = callback and callback(retVal.Value)
         else
-        	local _ = failCallback and failCallback(retVal.Status)
+        	local _ = failCallback and failCallback(retVal and retVal.Status)
         end
-        LoadingWait:ends()
     end)
 end
 

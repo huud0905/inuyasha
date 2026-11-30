@@ -215,7 +215,7 @@ function PetTeamHuntScene:createUI( ... )
 	local btnInfo =	{
 		{
 			normalImage = "c_76.png",
-			text        = TR("宠物商城"),
+			text        = TR("宠物商店"),
 			fontSize    = 20,
 			position 	= cc.p(82, 500),
 			clickAction = function ( ... )
@@ -498,9 +498,10 @@ local function createPlayerCard( playerInfo )
 	})
 	local tempSize = tempCard:getContentSize()
 
-	local quality = GetResourceQuality(ResourcetypeSub.eHero, playerInfo.HeroModelId or playerInfo.HeadImageId)
+	local heroMid = playerInfo.HeroModelId or playerInfo.HeadImageId or 12011004
+	local quality = GetResourceQuality(ResourcetypeSub.eHero, heroMid) or 10
 	local tempLabel = ui.newLabel({
-		text 		= string.format(TR("%d %s%s"), playerInfo.Lv, GetColorByQuality(quality, 2, true), playerInfo.Name),
+		text 		= string.format(TR("%d %s%s"), tonumber(playerInfo.Lv) or 50, GetColorByQuality(quality, 2, true), tostring(playerInfo.Name or "")),
 		font 		= _FONT_PANGWA,
 		size 		= 20,
 		needOutLine = true,
@@ -510,15 +511,15 @@ local function createPlayerCard( playerInfo )
 
 	-- 显示公会或者服务器
 	local tempStr = playerInfo.ServerName
-	if not tempStr then
-		tempStr = playerInfo.Guild
+	if not tempStr or tempStr == "" then
+		tempStr = playerInfo.Guild or ""
 		if tempStr == "" then
 			tempStr = TR("暂无公会")
 		end
 	end
 	
 	tempLabel = ui.newLabel({
-		text 		= string.format(TR("%s"), tempStr),
+		text 		= string.format(TR("%s"), tostring(tempStr)),
 		font 		= _FONT_PANGWA,
 		size 		= 20,
 		needOutLine = true,
@@ -527,7 +528,7 @@ local function createPlayerCard( playerInfo )
 	tempCard:addChild(tempLabel)
 
 	tempLabel = ui.newLabel({
-		text 		= string.format(TR("战力:%s%s"), ColorList.green, NumberToBigUnit(playerInfo.FAP, 1)),
+		text 		= string.format(TR("战力:%s%s"), ColorList.green, NumberToBigUnit(tonumber(playerInfo.FAP) or 10000, 1)),
 		font 		= _FONT_PANGWA,
 		size 		= 20,
 		needOutLine = true,
