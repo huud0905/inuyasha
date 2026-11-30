@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="InuYasha">
   <meta name="format-detection" content="telephone=no">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="manifest" href="manifest.json?v=20261130r120">
+  <link rel="manifest" href="manifest.json?v=20261130r121">
   <link rel="apple-touch-icon" sizes="180x180" href="public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="public/res/ui/icon.png">
   <script>
@@ -524,7 +524,7 @@
 
   <script src="public/libs/fengari-web.js"></script>
   <script src="public/libs/pixi.min.js"></script>
-  <script src="public/libs/spine21.js"></script>
+  <script src="public/libs/spine21.js?v=20261130r121"></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
@@ -985,11 +985,11 @@
             return;
           }
 
-          var buildVer = "?v=20261130r120";
+          var buildVer = "?v=20261130r121";
           var urls = [
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
-            location.origin + "/public/libs/spine21.js",
+            location.origin + "/public/libs/spine21.js" + buildVer,
             location.origin + "/public/libs/lua_polyfills.lua",
             location.origin + "/public/src/lua_boot_bundle.json" + buildVer,
             location.origin + "/public/src/chunks/chunks_manifest.json" + buildVer,
@@ -1026,8 +1026,25 @@
         }
       };
 
+      var hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+        try {
+          if (sessionStorage.getItem("inu_sw_reloaded_r121") === "1") return;
+          sessionStorage.setItem("inu_sw_reloaded_r121", "1");
+        } catch (e) {}
+        location.reload();
+      });
+
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js").catch(function () {
+        navigator.serviceWorker.register("./sw.js").then(function (reg) {
+          if (reg && typeof reg.update === "function") {
+            reg.update().catch(function () {});
+          }
+        }).catch(function () {
           sync.finished = true;
         });
       });
@@ -1063,6 +1080,6 @@
       window.addEventListener("keydown", keepScreenAwake, { passive: true });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261130r120"></script>
+  <script type="module" src="src/main.js?v=20261130r121"></script>
 </body>
 </html>

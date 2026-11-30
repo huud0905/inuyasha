@@ -1776,7 +1776,7 @@ spine.SkeletonJson.prototype = {
 			}
 
 			slotData.attachmentName = slotMap["attachment"];
-			slotData.additiveBlending = slotMap["additive"] && slotMap["additive"] == "true";
+			slotData.additiveBlending = slotMap["additive"] === true || slotMap["additive"] == "true";
 
 			skeletonData.slots.push(slotData);
 		}

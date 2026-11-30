@@ -1,5 +1,5 @@
 // Round 28d LuaVMHost on-demand fallback SHA-256 6e587f6612fbef1aa55cff290db760c6570bc023dc04917c796a3884a3e7f062
-import { LuaBridge } from './LuaBridge.js?v=20261130r120';
+import { LuaBridge } from './LuaBridge.js?v=20261130r121';
 
 /*
  * LuaVMHost reuses the Cocos bootstrap in LuaBridge. Call preloadManifest()

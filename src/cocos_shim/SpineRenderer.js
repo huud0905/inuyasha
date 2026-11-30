@@ -247,7 +247,8 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           // Directory-qualified atlas pages take precedence over basename
           // aliases, which may identify a page belonging to another atlas.
           const resolvedPage = resIndex?.sizes?.[path] ? path : resolveResPath(path);
-          const textureUrl = `public/res/${resolvedPage}`;
+          const vfxCacheBust = /(?:^|\/)(?:effect_|effcet_)[^/]+\.png$/i.test(resolvedPage) ? '?v=20261130r121' : '';
+          const textureUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
           pageUrls.set(page, textureUrl);
           page.rendererObject = PIXI.utils?.BaseTextureCache?.[textureUrl] || PIXI.BaseTexture.from(textureUrl, {
             alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,

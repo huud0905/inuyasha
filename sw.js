@@ -1,5 +1,6 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v8";
+const CODE_CACHE = "inu-code-v121";
+const VFX_BUILD_TAG = "v=20261130r121";
 
 function isApiPath(pathname) {
   const p = pathname.toLowerCase();
@@ -13,10 +14,12 @@ function isApiPath(pathname) {
 }
 
 function isImmutableAssetPath(pathname) {
-  if (pathname.toLowerCase() === "/public/res/res_index.json") return false;
+  const p = pathname.toLowerCase();
+  if (p === "/public/res/res_index.json") return false;
+  if (p === "/public/libs/spine21.js") return false;
   return (
-    pathname.startsWith("/public/res/") ||
-    pathname.startsWith("/public/libs/")
+    p.startsWith("/public/res/") ||
+    p.startsWith("/public/libs/")
   );
 }
 
@@ -35,6 +38,26 @@ self.addEventListener("activate", (event) => {
             .map((k) => caches.delete(k))
         )
       )
+      .then(async () => {
+        try {
+          const assetCache = await caches.open(ASSETS_CACHE);
+          const reqs = await assetCache.keys();
+          const stale = reqs.filter((req) => {
+            const href = req.url || "";
+            const lower = href.toLowerCase();
+            if (lower.includes("/public/libs/spine21.js")) return true;
+            if (
+              (lower.includes("/public/res/animation/effect_") ||
+                lower.includes("/public/res/animation/effcet_")) &&
+              !href.includes(VFX_BUILD_TAG)
+            ) {
+              return true;
+            }
+            return false;
+          });
+          await Promise.all(stale.map((req) => assetCache.delete(req)));
+        } catch {}
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -112,8 +135,11 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(networkFirstCode(req));
       return;
     }
-    if (url.pathname.startsWith("/src/")) {
-      event.respondWith(staleWhileRevalidateCode(req));
+    if (
+      url.pathname.startsWith("/src/") ||
+      url.pathname.toLowerCase() === "/public/libs/spine21.js"
+    ) {
+      event.respondWith(networkFirstCode(req));
       return;
     }
   }
