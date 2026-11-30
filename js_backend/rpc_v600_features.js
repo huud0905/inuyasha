@@ -181,7 +181,7 @@ const PET_SHOP_DEBRIS_POOL = [
   { ModelId: 15070602, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
   { ModelId: 15070501, Sub: 1507, Num: 10, Price: 120, SellType: 2404 },
   { ModelId: 15070401, Sub: 1507, Num: 10, Price: 80, SellType: 2404 },
-  { ModelId: 16050001, Sub: 1605, Num: 20, Price: 50, SellType: 2404 },
+  { ModelId: 16050096, Sub: 1605, Num: 200, Price: 50, SellType: 2404 },
   { ModelId: 16050002, Sub: 1605, Num: 10, Price: 60, SellType: 1111 },
   { ModelId: 15070605, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
   { ModelId: 15070606, Sub: 1507, Num: 5, Price: 200, SellType: 2404 },
@@ -390,7 +390,8 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     !Array.isArray(state.PetShopGoodsList) ||
     state.PetShopGoodsList.length === 0 ||
     !state.PetShopGoodsList[0]?.OutResourceStr ||
-    state.PetShopGoodsList.some((g) => toInt(g.SellTypeId, 0) === 1123)
+    state.PetShopGoodsList.some((g) => toInt(g.SellTypeId, 0) === 1123) ||
+    !state.PetShopGoodsList.some((g) => toInt(g.GoodsModelId, 0) === 16050096)
   ) {
     state.PetShopGoodsList = buildPetShopList(toInt(state.Revision, 0));
   }
@@ -622,7 +623,10 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
         { ResourceTypeSub: 2404, Num: 150 },
         { ResourceTypeSub: 2403, Num: 250 },
       ],
-      Goods: [{ ResourceTypeSub: RESOURCETYPE_SUB.ePetDebris, GoodsModelId: 15070601, ModelId: 15070601, Num: 3, Count: 3 }],
+      Goods: [
+        { ResourceTypeSub: RESOURCETYPE_SUB.ePetDebris, GoodsModelId: 15070601, ModelId: 15070601, Num: 3, Count: 3 },
+        { ResourceTypeSub: 1605, GoodsModelId: 16050096, ModelId: 16050096, Num: 450, Count: 450 },
+      ],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     const fightPayload = {
