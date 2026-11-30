@@ -10,7 +10,7 @@ import * as mp from "./multiplayer_store.js";
 import { grant_reward_list } from "./rpc_common.js";
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
-  unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "1") !== "0",
+  unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "0") !== "0",
   redRecruitEnabled: getEnvVar("INU_RED_RECRUIT", "1") !== "0",
   storyDifficultyMult: 1.0,
   storyGoldMult: 1.0,

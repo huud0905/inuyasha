@@ -421,7 +421,19 @@ export function ensureFullPlayerLvRelation(conn) {
   }
 
   const targetMaxLv = plvSeed.reduce((mx, row) => Math.max(mx, row[0]), 0);
-  if (curCount >= plvSeed.length && curMaxLv >= targetMaxLv) {
+  const sampleRow = plvSeed.find((row) => row[0] === 53) || plvSeed[plvSeed.length - 1];
+  let sampleMatches = true;
+  if (sampleRow) {
+    try {
+      const dbSample = cursor
+        .execute("SELECT exp_total FROM player_lv_relation WHERE lv = ?", [sampleRow[0]])
+        .fetchone();
+      sampleMatches = Boolean(dbSample && Number(dbSample.exp_total ?? dbSample[0]) === Number(sampleRow[1]));
+    } catch {
+      sampleMatches = false;
+    }
+  }
+  if (curCount >= plvSeed.length && curMaxLv >= targetMaxLv && sampleMatches) {
     return 0;
   }
 
@@ -914,9 +926,9 @@ export function getPlayerFullInit(conn, playerId) {
     Gold: pDict.gold,
     Diamond: pDict.diamond,
     VIT: pDict.vit,
-    VITMaxNum: pDict.vit_max,
+    VITMaxNum: !temp_unlimited_config.is_unlimited() && Number(pDict.vit_max || 0) >= 99999 ? 200 : pDict.vit_max,
     STA: pDict.sta,
-    STAMaxNum: pDict.sta_max,
+    STAMaxNum: !temp_unlimited_config.is_unlimited() && Number(pDict.sta_max || 0) >= 99999 ? 20 : pDict.sta_max,
     FAP: pDict.fap,
     HeroEXP: pDict.hero_exp,
     HeroCoin: pDict.hero_coin,
@@ -1589,7 +1601,7 @@ export function checkLevelUp(conn, playerId, addedExp) {
       [newExp]
     )
     .fetchone();
-  const newLv = lvlRow ? lvlRow.lv : oldLv;
+  const newLv = Math.max(oldLv, lvlRow ? Number(lvlRow.lv) : oldLv);
 
   let staReward = 0;
   if (newLv > oldLv) {

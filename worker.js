@@ -14,6 +14,7 @@ import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import { getBaseSchemaBytes } from "./js_backend/base_schema_bytes.js";
 import {
   initDbSchema,
+  ensureFullPlayerLvRelation,
   handleSdkRequest,
   handleSdkTursoRequest,
   handleServerlistRequest,
@@ -227,6 +228,15 @@ export class InuYashaGameDO {
         if (!hasAccounts) {
           const rec = new TursoWriteRecorderConn(this._baseConn);
           initDbSchema(rec);
+          const writes = rec.drainWrites();
+          if (writes.length > 0) {
+            for (let i = 0; i < writes.length; i += 30) {
+              await turso.executeBatch(writes.slice(i, i + 30));
+            }
+          }
+        } else {
+          const rec = new TursoWriteRecorderConn(this._baseConn);
+          ensureFullPlayerLvRelation(rec);
           const writes = rec.drainWrites();
           if (writes.length > 0) {
             for (let i = 0; i < writes.length; i += 30) {
@@ -1265,7 +1275,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v38");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v39");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

@@ -1794,7 +1794,7 @@ export function roll_explore_rewards(player_lv, runs) {
   const reward_models = _load_items("ExploreRewardModel.json") || [];
   const drop_text_rows = _load_items("ExploreDropTextRelation.json") || [];
 
-  const lv = Math.max(1, Math.min(100, parseInt(player_lv, 10)));
+  const lv = Math.max(1, Math.min(120, parseInt(player_lv, 10)));
   const baseList = Array.isArray(base_rows)
     ? base_rows
     : Object.values(base_rows);

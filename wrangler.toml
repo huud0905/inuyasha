@@ -3,7 +3,7 @@ main = "worker.js"
 compatibility_date = "2025-02-01"
 
 [vars]
-INU_UNLIMITED_MODE = "1"
+INU_UNLIMITED_MODE = "0"
 INU_RED_RECRUIT = "1"
 TURSO_DATABASE_URL = "libsql://inuyasha-huud0905.aws-ap-northeast-1.turso.io"
 

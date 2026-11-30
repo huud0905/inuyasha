@@ -1,7 +1,7 @@
 import { getEnvVar, loadItems, uuid4 } from "./runtime_env.js";
 import * as admin_engine from "./admin_engine.js";
 
-export const UNLIMITED_MODE = getEnvVar("INU_UNLIMITED_MODE", "1") !== "0";
+export const UNLIMITED_MODE = getEnvVar("INU_UNLIMITED_MODE", "0") !== "0";
 export const RED_HERO_RECRUIT_ENABLED = getEnvVar("INU_RED_RECRUIT", "1") !== "0";
 
 export const UNLIMITED_CURRENCY = 999_999_999;
