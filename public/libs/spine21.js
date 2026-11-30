@@ -3032,10 +3032,35 @@ spine.SkeletonBounds.prototype = {
 
       // DrawOrder timelines
       var dotc = readVarInt(true);
+      if (dotc > 0) anim.drawOrder = [];
       for (var i = 0; i < dotc; i++) {
         var oc = readVarInt(true);
-        for (var ii = 0; ii < oc; ii++) { readVarInt(true); readVarInt(true); }
-        readFloat();
+        var rawOffsets = [];
+        for (var ii = 0; ii < oc; ii++) {
+          var doSlotIdx = readVarInt(true);
+          var doOff = readVarInt(true);
+          if (doSlotIdx >= 0 && doSlotIdx < root.slots.length) {
+            var targetIdx = doSlotIdx + doOff;
+            if (targetIdx >= 0 && targetIdx < root.slots.length) {
+              rawOffsets.push({ idx: doSlotIdx, slot: root.slots[doSlotIdx].name, offset: doOff });
+            }
+          }
+        }
+        var doTime = readFloat();
+        if (oc === 0 || rawOffsets.length === 0) {
+          anim.drawOrder.push({ time: doTime });
+        } else {
+          rawOffsets.sort(function (a, b) { return a.idx - b.idx; });
+          var offsets = [];
+          var seenIdx = -1;
+          for (var ii = 0; ii < rawOffsets.length; ii++) {
+            if (rawOffsets[ii].idx !== seenIdx) {
+              seenIdx = rawOffsets[ii].idx;
+              offsets.push({ slot: rawOffsets[ii].slot, offset: rawOffsets[ii].offset });
+            }
+          }
+          anim.drawOrder.push({ time: doTime, offsets: offsets });
+        }
       }
 
       // Event timelines
