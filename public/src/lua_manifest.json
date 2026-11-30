@@ -1,6 +1,6 @@
 {
   "total_files": 1375,
-  "total_size_bytes": 31137192,
+  "total_size_bytes": 31141991,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -135,7 +135,7 @@
     {
       "path": "Bag/BagExHeroDebris.lua",
       "module": "Bag.BagExHeroDebris",
-      "size": 748
+      "size": 794
     },
     {
       "path": "Bag/BagExpandTipLayer.lua",
@@ -185,7 +185,7 @@
     {
       "path": "Bag/BagScene.lua",
       "module": "Bag.BagScene",
-      "size": 104049
+      "size": 108802
     },
     {
       "path": "Bag/FashionChoiceLayer.lua",

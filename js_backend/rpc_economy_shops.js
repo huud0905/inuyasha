@@ -827,7 +827,124 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     const reward = apk_config_engine.resolve_goods_use_rewards(modelId, count);
     const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
     avatar.GoodsInfo = { [modelId]: updated ?? [] };
+    if (modelId >= 15010000 && modelId < 15020000) {
+        avatar.GoodsHeroDebrisInfo = { [modelId]: updated ?? [] };
+    }
     return ok({ BaseGetGameResourceList: [reward] }, avatar);
+}
+
+function getPlayerHeroBagLimit(conn, player_id) {
+    if (temp_unlimited_config.is_unlimited()) {
+        return temp_unlimited_config.UNLIMITED_BAG_SIZE;
+    }
+    const baseSize = 100; // BagModel[5] ("Tướng"): initSize = 100, perExpandSize = 5
+    const perExpand = 5;
+    let expandNum = 0;
+    try {
+        const bagState = load_feature_state(conn, player_id, "bag", emptyObject);
+        const rawExp = bagState?.Expands?.["5"] ?? bagState?.Expands?.[5] ?? 0;
+        expandNum = Math.max(0, integer(rawExp, 0));
+    } catch {
+        expandNum = 0;
+    }
+    return baseSize + expandNum * perExpand;
+}
+
+function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
+    const heroBagLimit = getPlayerHeroBagLimit(conn, player_id);
+    const heroCountRow = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ?",
+        [player_id],
+    ).fetchone();
+    const currentHeroCount = Math.max(0, integer(heroCountRow ? (heroCountRow.cnt ?? heroCountRow[0]) : 0, 0));
+    let remainingSlots = heroBagLimit - currentHeroCount;
+    if (remainingSlots <= 0) {
+        return err("Túi Tướng đã đầy, hãy giải phóng chỗ trống trước!");
+    }
+
+    const rows = conn.execute(
+        `
+        SELECT id, category, goods_model_id, num
+        FROM player_goods
+        WHERE player_id = ? AND goods_model_id >= 15010000 AND goods_model_id < 15020000 AND num > 0
+        `,
+        [player_id],
+    ).fetchall();
+
+    const eligible = [];
+    for (const r of rows) {
+        const modelId = integer(r.goods_model_id ?? r[2], 0);
+        const num = integer(r.num ?? r[3], 0);
+        const cat = String(r.category ?? r[1] ?? "hero_debris");
+        if (modelId <= 0 || num <= 0) continue;
+        const luaRow = getGoodsLuaRow(modelId);
+        const maxNum = integer(luaRow?.maxNum, 0);
+        const outputModelId = integer(luaRow?.outputModelID, 0);
+        const quality = integer(luaRow?.quality, 0);
+        if (maxNum < 1 || outputModelId < 12010000) continue;
+        if (num >= maxNum) {
+            eligible.push({ modelId, num, cat, maxNum, outputModelId, quality });
+        }
+    }
+
+    if (eligible.length === 0) {
+        return err("Không có mảnh tướng nào đủ điều kiện hợp thành!");
+    }
+
+    // Prioritize higher quality heroes first, then deterministic modelId ascending
+    eligible.sort((a, b) => (b.quality - a.quality) || (a.modelId - b.modelId));
+
+    const updateGoods = ctx.upsert_player_goods;
+    const heroRewards = [];
+    const updatedGoodsMap = {};
+    let totalCreated = 0;
+    let typeCount = 0;
+    let stoppedByBagFull = false;
+
+    for (const item of eligible) {
+        if (remainingSlots <= 0) {
+            stoppedByBagFull = true;
+            break;
+        }
+        const canMake = Math.floor(item.num / item.maxNum);
+        const toMake = Math.min(canMake, remainingSlots);
+        if (toMake <= 0) {
+            stoppedByBagFull = true;
+            break;
+        }
+        if (toMake < canMake) {
+            stoppedByBagFull = true;
+        }
+        const usedCount = toMake * item.maxNum;
+        const updated = updateGoods ? updateGoods(conn, player_id, item.cat, item.modelId, -usedCount) : [];
+        updatedGoodsMap[String(item.modelId)] = updated ?? [];
+        heroRewards.push({
+            ResourceTypeSub: 1201,
+            HeroModelId: item.outputModelId,
+            ModelId: item.outputModelId,
+            Num: toMake,
+            Count: toMake,
+        });
+        totalCreated += toMake;
+        typeCount += 1;
+        remainingSlots -= toMake;
+    }
+
+    if (totalCreated === 0) {
+        return err("Không có mảnh tướng nào đủ điều kiện hợp thành!");
+    }
+
+    const reward = { Hero: heroRewards };
+    const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+    avatar.GoodsHeroDebrisInfo = { ...(avatar.GoodsHeroDebrisInfo ?? {}), ...updatedGoodsMap };
+    avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...updatedGoodsMap };
+
+    return ok({
+        BaseGetGameResourceList: [reward],
+        CompoundCount: totalCreated,
+        TypeCount: typeCount,
+        StoppedByBagFull: stoppedByBagFull,
+    }, avatar);
 }
 
 function handleMysteryShop(conn, player_id, key, data, ctx) {
@@ -1001,6 +1118,8 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             return handleShop(conn, player_id, key, data, ctx);
         case "goods.goodsuse":
             return handleGoodsUse(conn, player_id, data, ctx);
+        case "goods.goodsbatchcompoundhero":
+            return handleGoodsBatchCompoundHero(conn, player_id, data, ctx);
     }
 
     if (key.includes("mystery")) return handleMysteryShop(conn, player_id, key, data, ctx);

@@ -62,6 +62,7 @@ local OptionBtnTag = {
     eHeroLvUp      = 10,    -- 人物升级
     eHeroBreakup   = 11,    -- 人物突破
     eDisassemble   = 12,    -- 炼化
+    eQuickFuse     = 13,    -- 一键合成
 }
 
 local cntOfRow  = 4     -- 行
@@ -678,10 +679,16 @@ function BagScene:createOptionButtons()
             text = TR("转化"),
             clickAction = handler(self, self.onBtnDisassmble),
         },
+        [OptionBtnTag.eQuickFuse] = {
+            text = TR("H.Thành Nhanh"),
+            normalImage = "c_7.png",
+            fontSize = 20,
+            clickAction = handler(self, self.onBtnQuickFuseClicked),
+        },
     }
 
     for i, v in ipairs(btnInfo) do
-        v.normalImage   = "c_76.png"
+        v.normalImage   = v.normalImage or "c_76.png"
         v.textColor     = ColorList.ccWhite
         v.outlineColor  = ColorList.ccOutline
         -- v.fontSize      = 32
@@ -1221,13 +1228,33 @@ function BagScene:refreshOptionButtons(tabTag, data)
     local enableBtns = BagTabInfo[tabTag].getOptBtnFunc(self, data, OptionBtnTag)
 
     -- 摆放按钮
-    local btnSize = cc.size(163, 60)
-    local midPosX, btnSpace = 795, 30
-    local xPos = midPosX + btnSize.width/2 - ((#enableBtns) * (btnSize.width + btnSpace) - btnSpace)/2
-    for _, v in ipairs(enableBtns) do
-        self.mOptionButtons[v]:setPosition(xPos, 65)
-        self.mOptionButtons[v]:setVisible(true)
-        xPos = xPos + (btnSize.width + btnSpace)
+    if #enableBtns >= 3 then
+        local midPosX = 792
+        local btnSpace = (#enableBtns >= 4) and 16 or 28
+        local widths = {}
+        local totalWidth = 0
+        for idx, v in ipairs(enableBtns) do
+            local w = (v == OptionBtnTag.eQuickFuse) and 157 or 124
+            widths[idx] = w
+            totalWidth = totalWidth + w
+        end
+        totalWidth = totalWidth + (#enableBtns - 1) * btnSpace
+        local curLeft = midPosX - totalWidth / 2
+        for idx, v in ipairs(enableBtns) do
+            local w = widths[idx]
+            self.mOptionButtons[v]:setPosition(curLeft + w / 2, 65)
+            self.mOptionButtons[v]:setVisible(true)
+            curLeft = curLeft + w + btnSpace
+        end
+    else
+        local btnSize = cc.size(163, 60)
+        local midPosX, btnSpace = 795, 30
+        local xPos = midPosX + btnSize.width/2 - ((#enableBtns) * (btnSize.width + btnSpace) - btnSpace)/2
+        for _, v in ipairs(enableBtns) do
+            self.mOptionButtons[v]:setPosition(xPos, 65)
+            self.mOptionButtons[v]:setVisible(true)
+            xPos = xPos + (btnSize.width + btnSpace)
+        end
     end
 end
 
@@ -2405,6 +2432,44 @@ function BagScene:onBtnFuseClicked()
     end
 end
 
+-- 点击一键合成（批量合成所有可合成的人物碎片）
+function BagScene:onBtnQuickFuseClicked()
+    local debrisList = self.mGoodsData[BagSceneTab.eHeroDebris] or {}
+    local hasCanFuse = false
+    for _, v in ipairs(debrisList) do
+        local model = v and v.GoodsModelId and GoodsModel.items[v.GoodsModelId]
+        if model and model.maxNum and model.maxNum > 0 and (v.Num or 0) >= model.maxNum then
+            hasCanFuse = true
+            break
+        end
+    end
+    if not hasCanFuse then
+        return ui.showFlashView({parent = self, text = TR("Không có mảnh tướng nào đủ điều kiện hợp thành!")})
+    end
+
+    local bagInfo = NetworkResData:getAllBagInfo()
+    local heroBag = bagInfo and bagInfo[BagType.eHero]
+    if heroBag and heroBag.Size and heroBag.Size > 0 then
+        local params = self.mParams
+        local isHaveSpace = checkBagSpace{
+            checkBag = {BagType.eHero},
+            switchType = 1,
+            expantCallback = function()
+                self.mBagData = NetworkResData:getAllBagInfo()
+                self:refreshView()
+            end,
+            callback = function()
+                cc.Director:getInstance():replaceScene(require("Bag.BagScene").new(params))
+            end
+        }
+        if not isHaveSpace then
+            return
+        end
+    end
+
+    self:requestBatchCompoundHero()
+end
+
 -- 点击查看详情
 function BagScene:onBtnDetailsClicked()
     local function cacheOK()
@@ -2673,6 +2738,64 @@ function BagScene:responseUseGood(result, id, title)
         else
             ui.showFlashView{parent = self, text = TR("使用成功"),}
         end
+    end
+end
+
+-- 批量合成所有可合成的人物碎片
+function BagScene:requestBatchCompoundHero()
+    if self.mBatchCompounding then
+        return
+    end
+    self.mBatchCompounding = true
+    LoadingWait:begin(self)
+    HttpRequest("Goods", "GoodsBatchCompoundHero", {}, function(result)
+        self.mBatchCompounding = false
+        self:responseBatchCompoundHero(result)
+    end)
+end
+
+function BagScene:responseBatchCompoundHero(result)
+    LoadingWait:ends()
+    if result and result.Status == 0 then
+        self:loadData()
+        self.mLastSelectedInfo = {
+            tab = BagSceneTab.eHeroDebris,
+            page = 1,
+            index = 1,
+        }
+        self:refreshView()
+
+        local val = result.Value or {}
+        local rewardList = val.BaseGetGameResourceList or {{}}
+        local compoundCount = tonumber(val.CompoundCount) or 0
+        local typeCount = tonumber(val.TypeCount) or 0
+        local stoppedByBagFull = val.StoppedByBagFull == true
+
+        local summaryText
+        if compoundCount > 0 then
+            if stoppedByBagFull then
+                summaryText = string.format(TR("Đã hợp thành %d tướng (tạm dừng do Túi Tướng đã đầy)!"), compoundCount)
+            elseif typeCount > 0 then
+                summaryText = string.format(TR("Hợp thành nhanh thành công %d tướng (%d loại)!"), compoundCount, typeCount)
+            else
+                summaryText = string.format(TR("Hợp thành nhanh thành công %d tướng!"), compoundCount)
+            end
+        else
+            summaryText = TR("Hợp thành thành công!")
+        end
+
+        if type(rewardList[1]) == "table" and table.nums(rewardList[1]) > 0 then
+            local messageBoxLayer = require("Common.MessageBoxLayer").new({
+                bgImage         = "c_43.png",
+                closeBtnImage   = "c_15.png",
+                title           = TR("H.Thành Nhanh"),
+                middleBtnTitle  = TR("确定"),
+            })
+            self:addChild(messageBoxLayer)
+            messageBoxLayer:showGetGameResoureList(rewardList, summaryText)
+        end
+
+        ui.showFlashView({parent = self, text = summaryText})
     end
 end
 
