@@ -113,6 +113,7 @@ const REFERENCED_LUA = [
   "HeroModel.lua",
   "EquipModel.lua",
   "GoodsModel.lua",
+  "RebornGoodsModel.lua",
   "TreasureModel.lua",
   "PetModel.lua",
   "PetTalTreeModel.lua",

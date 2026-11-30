@@ -600,6 +600,7 @@ function getModelNameIndex() {
   const sources = [
     ["HeroModel.lua", "HeroModel.json"],
     ["GoodsModel.lua", "GoodsModel.json"],
+    ["RebornGoodsModel.lua", null],
     ["EquipModel.lua", "EquipModel.json"],
     ["TreasureModel.lua", "TreasureModel.json"],
     ["PetModel.lua", null],
@@ -961,6 +962,7 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
     godindia_big: { lua: "GodindiaBigModel.lua", file: null, rts: 3000, badge: "Đại Thần Ấn", icon: "🔱", priority: 4 },
     godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 4 },
     chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan Thần Vực", icon: "💎", priority: 4 },
+    reborn_goods: { lua: "RebornGoodsModel.lua", file: null, rts: 2701, badge: "VL Chuyển Sinh", icon: "🎎", priority: 4 },
     goods: {
       lua: "GoodsModel.lua",
       file: "GoodsModel.json",

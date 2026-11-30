@@ -95,6 +95,7 @@ export const RESOURCETYPE_SUB = Object.freeze({
   ePetDebris: 1507,
   eDemonFashionDebris: 1508,
   ePet: 2401,
+  eRebornGoods: 2701,
   eChip: 2801,
   eDemonFashion: 2901,
   eGodIndiaBig: 3000,
@@ -294,6 +295,18 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 (avatar.TreasureDebrisInfo ??= {}),
                 bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, [modelIdInt]),
               );
+            } else if (
+              resourceType === RESOURCETYPE_SUB.eRebornGoods ||
+              (modelIdInt >= 27010000 && modelIdInt < 27020000)
+            ) {
+              const updatedList = ctx.upsert_player_goods(conn, player_id, "reborn_goods", modelIdInt, num);
+              const mapped = (Array.isArray(updatedList) ? updatedList : []).map((row) => ({
+                ...row,
+                ModelId: modelIdInt,
+                GoodsModelId: modelIdInt,
+              }));
+              const rbMap = (avatar.RebornGoodsList ??= {});
+              rbMap[String(modelIdInt)] = mapped;
             } else if (
               resourceType === RESOURCETYPE_SUB.eDemonFashionDebris ||
               (modelIdInt >= 15080000 && modelIdInt < 15090000)

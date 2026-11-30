@@ -1184,7 +1184,18 @@ export function getPlayerFullInit(conn, playerId) {
     ZoneInfo: { ZoneOffset: 25200 },
     WarfarespiritInfo: [],
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
-    RebornGoodsList: [],
+    RebornGoodsList: cur
+      .execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'reborn_goods' AND num > 0",
+        [playerId]
+      )
+      .fetchall()
+      .map((r) => ({
+        Id: r.id ?? r[0],
+        ModelId: Math.trunc(Number(r.goods_model_id ?? r[1] ?? 0)),
+        GoodsModelId: Math.trunc(Number(r.goods_model_id ?? r[1] ?? 0)),
+        Num: Math.trunc(Number(r.num ?? r[2] ?? 0)),
+      })),
     RebornnComposeStatus: [],
     TimedActivityOpenInfo: admin_engine.getActiveTimedActivityOpenInfo(conn),
   };
