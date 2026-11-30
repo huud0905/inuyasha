@@ -1084,7 +1084,7 @@ function PlayerFormationLayer:createBigHeroView()
                             isTouchEnabled  = true
                         })
                         card:setPosition(cc.p(cardSize.width * 0.2, cardSize.height * 0.3))
-                        tempHeroNode:addChild(card)
+                        tempHeroNode:addChild(card, 100)
 
                         -- 创建宠物
                         if tempSlot.Pet and next(tempSlot.Pet)~=nil then
