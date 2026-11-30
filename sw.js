@@ -1,6 +1,6 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v122";
-const VFX_BUILD_TAG = "v=20261130r122";
+const CODE_CACHE = "inu-code-v123";
+const VFX_BUILD_TAG = "v=20261130r123";
 
 function isApiPath(pathname) {
   const p = pathname.toLowerCase();

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="InuYasha">
   <meta name="format-detection" content="telephone=no">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="manifest" href="manifest.json?v=20261130r122">
+  <link rel="manifest" href="manifest.json?v=20261130r123">
   <link rel="apple-touch-icon" sizes="180x180" href="public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="public/res/ui/icon.png">
   <script>
@@ -524,7 +524,7 @@
 
   <script src="public/libs/fengari-web.js"></script>
   <script src="public/libs/pixi.min.js"></script>
-  <script src="public/libs/spine21.js?v=20261130r122"></script>
+  <script src="public/libs/spine21.js?v=20261130r123"></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
@@ -985,7 +985,7 @@
             return;
           }
 
-          var buildVer = "?v=20261130r122";
+          var buildVer = "?v=20261130r123";
           var urls = [
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
@@ -1033,8 +1033,8 @@
           return;
         }
         try {
-          if (sessionStorage.getItem("inu_sw_reloaded_r122") === "1") return;
-          sessionStorage.setItem("inu_sw_reloaded_r122", "1");
+          if (sessionStorage.getItem("inu_sw_reloaded_r123") === "1") return;
+          sessionStorage.setItem("inu_sw_reloaded_r123", "1");
         } catch (e) {}
         location.reload();
       });
@@ -1080,6 +1080,6 @@
       window.addEventListener("keydown", keepScreenAwake, { passive: true });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261130r122"></script>
+  <script type="module" src="src/main.js?v=20261130r123"></script>
 </body>
 </html>
