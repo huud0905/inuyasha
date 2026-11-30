@@ -1534,7 +1534,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v48");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v49");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
