@@ -35,7 +35,7 @@ import { handle_progression_rpc } from "./rpc_progression_items.js";
 import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc } from "./rpc_events_activities.js";
-import { handle_v600_features_rpc } from "./rpc_v600_features.js";
+import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
 import { grant_reward_list } from "./rpc_common.js";
 
 function safeInt(val, fallback = 0) {
@@ -922,7 +922,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               ],
               RandNum: 12345,
               IsPVP: false,
-              Pets: rpc_v600_features.buildBattlePetsArray(conn, player_id),
+              Pets: buildBattlePetsArray(conn, player_id),
             },
           ],
         },
