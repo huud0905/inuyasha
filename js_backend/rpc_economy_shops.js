@@ -15,6 +15,7 @@ import {
     mystery_stock,
 } from "./rpc_common.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
+import * as rpc_v600_features from "./rpc_v600_features.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -346,7 +347,7 @@ export function _round32g_fight_info(
             ],
             RandNum: 12345,
             IsPVP: pvp,
-            Pets: [],
+            Pets: rpc_v600_features.buildBattlePetsArray(conn, player_id),
         }],
     };
 }

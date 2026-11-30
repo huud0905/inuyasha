@@ -15,7 +15,7 @@
  *  12. SocketMng / Heartbeat compatibility (Player.Beat & GodDomain real-time RPCs)
  */
 
-import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS } from "./runtime_env.js";
+import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
 import {
@@ -254,7 +254,13 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + lvGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    return ok({ ...pet, PetInfo: pet }, { PetInfo: petState.Pets });
+    const av = { PetInfo: petState.Pets };
+    if (typeof ctx?.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    }
+    return ok({ ...pet, PetInfo: pet }, av);
   }
 
   if (method === "activetal") {
@@ -2474,4 +2480,78 @@ export function handle_v600_features_rpc(conn, player_id, key, data, ctx = null)
   }
 
   return null;
+}
+
+let _petModelLuaMap = null;
+let _petTalTreeLuaMap = null;
+function getPetModelsLua() {
+  if (!_petModelLuaMap) {
+    try { _petModelLuaMap = parseLuaItemsTable(loadCfg("PetModel.lua")); } catch { _petModelLuaMap = {}; }
+  }
+  return _petModelLuaMap;
+}
+function getPetTalTreeLua() {
+  if (!_petTalTreeLuaMap) {
+    try { _petTalTreeLuaMap = parseLuaItemsTable(loadCfg("PetTalTreeModel.lua")); } catch { _petTalTreeLuaMap = {}; }
+  }
+  return _petTalTreeLuaMap;
+}
+
+export function buildBattlePetsArray(conn, playerId) {
+  const petState = migratePlayerPetsV2(conn, playerId);
+  const slotPets = petState?.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
+  const petById = new Map((Array.isArray(petState?.Pets) ? petState.Pets : []).map((p) => [String(p.Id), p]));
+  const hasAny = [1, 2, 3, 4, 5, 6].some((slotIdx) => petById.has(String(slotPets[String(slotIdx)] || "")));
+  if (!hasAny) return [];
+
+  const petModels = getPetModelsLua();
+  const talModels = getPetTalTreeLua();
+  const out = Array.from({ length: 12 }, () => ({}));
+  for (let slotIdx = 1; slotIdx <= 6; slotIdx++) {
+    const pet = petById.get(String(slotPets[String(slotIdx)] || ""));
+    if (!pet) continue;
+    const pm = petModels[String(pet.ModelId)] || petModels[pet.ModelId] || {};
+    const lv = Math.max(1, toInt(pet.Lv, 1));
+    const upR = Number(pm.upR ?? 0.1);
+    const hp = Math.max(100, Math.round(Number(pm.HPBase ?? 1000) * (1 + (lv - 1) * upR)));
+    const ap = Math.max(20, Math.round(Number(pm.APBase ?? 200) * (1 + (lv - 1) * upR)));
+    const def = Math.max(10, Math.round(Number(pm.DEFBase ?? 100) * (1 + (lv - 1) * upR)));
+    const buffIds = [];
+    const baseBuff = toInt(pm.atkBuffID, 0);
+    if (baseBuff > 0) buffIds.push(baseBuff);
+    for (const tal of Array.isArray(pet.TalentInfoList) ? pet.TalentInfoList : []) {
+      const tRow = talModels[String(tal.TalentID)] || talModels[tal.TalentID];
+      const tBuff = toInt(tRow?.buffID, 0);
+      if (tBuff > 0 && !buffIds.includes(tBuff)) buffIds.push(tBuff);
+    }
+    out[slotIdx - 1] = {
+      Id: String(pet.Id),
+      HeroModelId: toInt(pet.ModelId, 24010401),
+      NpcName: String(pm.name || ""),
+      Quality: toInt(pm.quality, 10),
+      Lv: lv,
+      Step: toInt(pet.Layer, 0),
+      FormationId: slotIdx,
+      HP: hp,
+      TotalHp: hp,
+      AP: ap,
+      DEF: def,
+      RP: 0,
+      FSP: 0,
+      HIT: 10000,
+      DOD: 0,
+      CRI: 0,
+      TEN: 0,
+      BLO: 0,
+      BOG: 0,
+      CRId: 0,
+      TEND: 0,
+      DAM: 0,
+      CP: 0,
+      NAId: 0,
+      RAId: 0,
+      BuffList: buffIds.join(","),
+    };
+  }
+  return out;
 }

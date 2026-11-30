@@ -922,7 +922,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               ],
               RandNum: 12345,
               IsPVP: false,
-              Pets: [],
+              Pets: rpc_v600_features.buildBattlePetsArray(conn, player_id),
             },
           ],
         },

@@ -220,7 +220,7 @@ function PetTrainLayer:reBuildLvUpView(parent)
         {text = "", pos = cc.p(lvUpBackSize.width * 0.7, lvUpBackSize.height * 0.6), color = ColorList.ccGreen},
         {text = "", pos = cc.p(lvUpBackSize.width * 0.7, lvUpBackSize.height * 0.5), color = ColorList.ccGreen},
     }
-    for i, v in pairs(tempInfor) do
+    for i, v in ipairs(tempInfor) do
         local inforLable = ui.newLabel({
             text        = v.text,
             font        = _FONT_DEFAULT,

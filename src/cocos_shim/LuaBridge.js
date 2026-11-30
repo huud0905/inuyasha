@@ -522,7 +522,22 @@ cc.MenuItem = make_class("cc.MenuItem")
 cc.MenuItemImage = make_class("cc.MenuItemImage")
 cc.MenuItemLabel = make_class("cc.MenuItemLabel")
 cc.MenuItemSprite = make_class("cc.MenuItemSprite")
-cc.DrawNode = make_class("cc.DrawNode")
+cc.DrawNode = make_class("cc.DrawNode", {
+  setLineWidth = function(self, w) self._lineWidth = w or 1 end,
+  drawLine = function(self, origin, dest, color)
+    self._drawOps = self._drawOps or {}
+    table.insert(self._drawOps, { kind = "line", origin = origin, dest = dest, color = color, width = self._lineWidth or 2 })
+  end,
+  drawSegment = function(self, from, to, radius, color)
+    self._drawOps = self._drawOps or {}
+    table.insert(self._drawOps, { kind = "line", origin = from, dest = to, color = color, width = (radius or 1) * 2 })
+  end,
+  drawDot = function(self, pos, radius, color) end,
+  drawRect = function(self, origin, dest, color) end,
+  drawSolidRect = function(self, origin, dest, color) end,
+  drawPolygon = function(self, verts, count, fillColor, borderWidth, borderColor) end,
+  clear = function(self) self._drawOps = {} end
+})
 cc.ClippingNode = make_class("cc.ClippingNode")
 cc.ParallaxNode = make_class("cc.ParallaxNode")
 cc.ProgressTimer = make_class("cc.ProgressTimer")
