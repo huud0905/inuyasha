@@ -83,8 +83,10 @@ export function _round32g_reward(gold = 2000, goods = 1, model = 16050001, resou
 export function _round32g_claim(conn, player_id, ctx, feature, state, value, rewards, avatar = null) {
     const received = rewards.length > 0 ? grant_reward_list(conn, player_id, rewards, ctx) : {};
     const goods = { ...avatar?.GoodsInfo, ...received?.GoodsInfo };
+    const rebornGoods = { ...avatar?.RebornGoodsList, ...received?.RebornGoodsList };
     const resultAvatar = { ...avatar, ...received };
     if (Object.keys(goods).length > 0) resultAvatar.GoodsInfo = goods;
+    if (Object.keys(rebornGoods).length > 0) resultAvatar.RebornGoodsList = rebornGoods;
     save_feature_state(conn, player_id, feature, state);
     return ok({ ...value, BaseGetGameResourceList: rewards }, resultAvatar);
 }

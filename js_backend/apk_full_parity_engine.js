@@ -102,6 +102,7 @@ function _parse_res_full(res_str) {
         Equip: [],
         Treasure: [],
         Goods: [],
+        RebornGoods: [],
     };
     if (!res_str) return result;
     const parts = String(res_str).replace(/\|\|/g, "|").split("|");
@@ -137,6 +138,14 @@ function _parse_res_full(res_str) {
                 Num: amount,
                 Count: amount,
             });
+        } else if (rtype === 2701 || (model_id >= 27010000 && model_id < 27020000)) {
+            result.RebornGoods.push({
+                ResourceTypeSub: 2701,
+                RebornGoodsModelId: model_id,
+                ModelId: model_id,
+                Num: amount,
+                Count: amount,
+            });
         } else if (1500 <= rtype && rtype <= 1699) {
             result.Goods.push({
                 ResourceTypeSub: rtype,
@@ -165,6 +174,19 @@ function _flat_list_from_parsed(parsed) {
                 ResourceTypeSub: entry.ResourceTypeSub ?? 1605,
                 GoodsModelId: entry.GoodsModelId ?? entry.ModelId ?? 0,
                 ModelId: entry.ModelId ?? entry.GoodsModelId ?? 0,
+                Num: num,
+                Count: num,
+            });
+        }
+    }
+    for (const entry of parsed.RebornGoods || []) {
+        if (entry && typeof entry === "object") {
+            const num = entry.Num ?? 0;
+            const modelId = entry.ModelId ?? entry.RebornGoodsModelId ?? 0;
+            result.push({
+                ResourceTypeSub: entry.ResourceTypeSub ?? 2701,
+                RebornGoodsModelId: modelId,
+                ModelId: modelId,
                 Num: num,
                 Count: num,
             });
@@ -271,7 +293,9 @@ export function flat_list_to_grant_groups(flat) {
     for (const entry of flat || []) {
         if (!entry || typeof entry !== "object") continue;
         let kind = null;
-        if ("ResourceTypeSub" in entry && !("GoodsModelId" in entry) && !("EquipModelId" in entry) && !("TreasureModelId" in entry) && !("HeroModelId" in entry)) {
+        if ("RebornGoodsModelId" in entry || entry.ResourceTypeSub === 2701) {
+            kind = "RebornGoods";
+        } else if ("ResourceTypeSub" in entry && !("GoodsModelId" in entry) && !("EquipModelId" in entry) && !("TreasureModelId" in entry) && !("HeroModelId" in entry)) {
             kind = "PlayerAttr";
         } else if ("GoodsModelId" in entry) {
             kind = "Goods";

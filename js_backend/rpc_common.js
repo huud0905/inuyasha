@@ -114,6 +114,7 @@ const FEATURE_ATTR_SUB_MAP = new Map([
 const REWARD_KINDS = new Set([
   "PlayerAttr",
   "Goods",
+  "RebornGoods",
   "Equip",
   "Treasure",
   "Hero",
@@ -277,6 +278,20 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const val = rows[0][0];
               Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
             }
+            break;
+          }
+
+          case "RebornGoods": {
+            const modelIdInt = goodsInteger(entry.RebornGoodsModelId ?? entry.ModelId ?? entry.GoodsModelId);
+            if (modelIdInt <= 0) break;
+            const updatedList = ctx.upsert_player_goods(conn, player_id, "reborn_goods", modelIdInt, num);
+            const mapped = (Array.isArray(updatedList) ? updatedList : []).map((row) => ({
+              ...row,
+              ModelId: modelIdInt,
+              GoodsModelId: modelIdInt,
+            }));
+            const rbMap = (avatar.RebornGoodsList ??= {});
+            rbMap[String(modelIdInt)] = mapped;
             break;
           }
 
