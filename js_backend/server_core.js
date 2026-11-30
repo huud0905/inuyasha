@@ -1945,7 +1945,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       let remain_num = Math.max(0, Number(exp_state.RemainNum ?? max_num));
       if (remain_num < max_num) {
-        if (Number(exp_state.RecoverTime || 0) <= now_ts) {
+        const prevRecover = Number(exp_state.RecoverTime || 0);
+        if (prevRecover > 0 && prevRecover <= now_ts) {
+          const gained = 1 + Math.floor((now_ts - prevRecover) / 900);
+          remain_num = Math.min(max_num, remain_num + gained);
+          exp_state.RemainNum = remain_num;
+          exp_state.RecoverTime = remain_num < max_num ? prevRecover + gained * 900 : 0;
+        } else if (prevRecover <= 0) {
           exp_state.RecoverTime = now_ts + 900;
         }
       } else {

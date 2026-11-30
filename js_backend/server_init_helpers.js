@@ -865,6 +865,7 @@ export function getPlayerFullInit(conn, playerId) {
   if (!pRow) return {};
 
   temp_unlimited_config.ensure_player_unlimited(conn, playerId);
+  checkLevelUp(conn, playerId, 0);
   pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
   let pDict = { ...pRow };
 
@@ -1649,6 +1650,24 @@ export function checkLevelUp(conn, playerId, addedExp) {
       const [slots, totalFap] = recalcPlayerSlots(conn, playerId);
       av.SlotInfo = slots;
       av.FAP = totalFap;
+    }
+    try {
+      const lvGain = newLv - oldLv;
+      const expRow = cur
+        .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'explore'", [playerId])
+        .fetchone();
+      const expState = expRow && (expRow.data_json ?? expRow[0]) ? JSON.parse(expRow.data_json ?? expRow[0]) : {};
+      const curRemain = Math.max(0, Number(expState.RemainNum ?? 15));
+      expState.RemainNum = curRemain + lvGain * 5;
+      if (expState.RemainNum >= Number(expState.MaxNum ?? 25)) expState.RecoverTime = 0;
+      cur.execute(
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, 'explore', ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+        [playerId, JSON.stringify(expState)]
+      );
+    } catch {
+      // non-fatal explore bonus sync
     }
   }
   return av;
