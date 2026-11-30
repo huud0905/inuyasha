@@ -35,26 +35,26 @@ local leftTopPos = cc.p(middlePos.x - containerSize.width/2, middlePos.y + conta
 local rightBottomPos = cc.p(middlePos.x + containerSize.width/2, middlePos.y - containerSize.height/2)
 
 local function ConvertPosition(x, y)
-x = x or 0
-y = y or 0
+    x = x or 0
+    y = y or 0
 
-x = leftTopPos.x + (x * containerSize.width / CONFIG_SCREEN_WIDTH)
-y = rightBottomPos.y + (y * containerSize.height / CONFIG_SCREEN_HEIGHT)
+   x = leftTopPos.x + (x * containerSize.width / CONFIG_SCREEN_WIDTH)
+   y = rightBottomPos.y + (y * containerSize.height / CONFIG_SCREEN_HEIGHT)
 
-return cc.p(x, y)
+    return cc.p(x, y)
 end
 
 local XunYuScene = class("XunYuScene", function(params)
-return Ctrl.newFrame({
-name= "XunYuScene",
-background= "gh_47.jpg",
-})
+    return Ctrl.newFrame({
+        name= "XunYuScene",
+        background= "gh_47.jpg",
+    })
 end)
 
 --[[
 params:
 {
-onCloseCallback = function
+    onCloseCallback = function
 }
 --]]
 function XunYuScene:ctor(params)
@@ -75,22 +75,22 @@ function XunYuScene:ctor(params)
     local moduleSub = ModuleSubModel.items[ModuleSub.ePracticeOneKeyExplore]
     local player = NetworkResData:getPlayerInfo()
     self.model = {
-    player = player,
-    -- 恢复
-    restore_interval = ExploreConfig.items[1].restoreFightNumDaily,
-    restore_time = 0,
-    -- 购买
-    buy_max = VipModel.items[player.Vip].exploreMaxNum,
-    buy_num = 0,
-    -- 寻玉
-    xun_max = ExploreConfig.items[1].fightNumMax,
-    xun_num = player.XYCurCount or 0,
-    xun_run = false,
-    xun_pending = 0,
-    xun_day_num = 0,  -- 今日次数
-    -- 一键寻玉
-    auto_state = false,
-    auto_viplv = moduleSub.advancedOpenVIPLv,
+        player = player,
+        -- 恢复
+        restore_interval = ExploreConfig.items[1].restoreFightNumDaily,
+        restore_time = 0,
+        -- 购买
+        buy_max = VipModel.items[player.Vip].exploreMaxNum,
+        buy_num = 0,
+        -- 寻玉
+        xun_max = ExploreConfig.items[1].fightNumMax,
+        xun_num = player.XYCurCount or 0,
+        xun_run = false,
+        xun_pending = 0,
+        xun_day_num = 0,  -- 今日次数
+        -- 一键寻玉
+        auto_state = false,
+        auto_viplv = moduleSub.advancedOpenVIPLv,
     }
     self.handler = {}
     self._rview_lane = 0
@@ -112,287 +112,335 @@ function XunYuScene:ctor(params)
 
 
     local function autoPos(x, y)
-    x = x or 0
-    y = y or 0
+        x = x or 0
+        y = y or 0
 
-    x = x / CONFIG_SCREEN_WIDTH * containerSize.width + leftTopPos.x
-    y = y / CONFIG_SCREEN_HEIGHT * containerSize.height + rightBottomPos.y
+        x = x / CONFIG_SCREEN_WIDTH * containerSize.width + leftTopPos.x
+        y = y / CONFIG_SCREEN_HEIGHT * containerSize.height + rightBottomPos.y
 
-    return cc.p(x, y)
-end
+        return cc.p(x, y)
+    end
 
--- hd
-local pos11 = autoPos(930, 325)
-local pos12 = autoPos(-250, 300)
+    -- hd
+    local pos11 = autoPos(930, 325)
+    local pos12 = autoPos(-250, 300)
 
-local pos21 = autoPos(930, 325)
-local pos22 = autoPos(-250, 150)
+    local pos21 = autoPos(930, 325)
+    local pos22 = autoPos(-250, 150)
 
-local pos31 = autoPos(930, 325)
-local pos32 = autoPos(-250, -120)
+    local pos31 = autoPos(930, 325)
+    local pos32 = autoPos(-250, -120)
 
-local pos41 = autoPos(930, 325)
-local pos42 = autoPos(0, -100)
+    local pos41 = autoPos(930, 325)
+    local pos42 = autoPos(0, -100)
 
-local pos51 = autoPos(930, 325)
-local pos52 = autoPos(400, -120)
-self.model.action_hd_list = {
-{
-node = nil,
-image = "xy_hd1.png",
-[1] = {x= pos11.x, y= pos11.y, scale= 0.2, fade= 255},
-[4] = {x= pos12.x, y= pos12.y, scale= 2.0, fade= 255},
-},
-{
-node = nil,
-image = "xy_hd2.png",
-[1] = {x= pos21.x, y= pos21.y, scale= 0.2, fade= 255},
-[4] = {x= pos22.x, y= pos22.y, scale= 2.0, fade= 255},
-},
-{
-node = nil,
-image = "xy_hd3.png",
+    local pos51 = autoPos(930, 325)
+    local pos52 = autoPos(400, -120)
+    self.model.action_hd_list = {
+        {
+            node = nil,
+            image = "xy_hd1.png",
+            [1] = {x= pos11.x, y= pos11.y, scale= 0.2, fade= 255},
+            [4] = {x= pos12.x, y= pos12.y, scale= 2.0, fade= 255},
+        },
+        {
+            node = nil,
+            image = "xy_hd2.png",
+            [1] = {x= pos21.x, y= pos21.y, scale= 0.2, fade= 255},
+            [4] = {x= pos22.x, y= pos22.y, scale= 2.0, fade= 255},
+        },
+        {
+            node = nil,
+            image = "xy_hd3.png",
 
-[1] = {x= pos31.x, y= pos31.y, scale= 0.2, fade= 255},
-[4] = {x= pos32.x, y= pos32.y, scale= 2.0, fade= 255},
-},
-{
-node = nil,
-image = "xy_hd4.png",
-[1] = {x= pos41.x, y= pos41.y, scale= 0.2, fade= 255},
-[4] = {x= pos42.x, y= pos42.y, scale= 2.0, fade= 255},
-},
-{
-node = nil,
-image = "xy_hd5.png",
-[1] = {x= pos51.x, y= pos51.y, scale= 0.2, fade= 255},
-[4] = {x= pos52.x, y= pos52.y, scale= 2.0, fade= 255},
-},
-}
-self:tweenHaiDao()
+            [1] = {x= pos31.x, y= pos31.y, scale= 0.2, fade= 255},
+            [4] = {x= pos32.x, y= pos32.y, scale= 2.0, fade= 255},
+        },
+        {
+            node = nil,
+            image = "xy_hd4.png",
+            [1] = {x= pos41.x, y= pos41.y, scale= 0.2, fade= 255},
+            [4] = {x= pos42.x, y= pos42.y, scale= 2.0, fade= 255},
+        },
+        {
+            node = nil,
+            image = "xy_hd5.png",
+            [1] = {x= pos51.x, y= pos51.y, scale= 0.2, fade= 255},
+            [4] = {x= pos52.x, y= pos52.y, scale= 2.0, fade= 255},
+        },
+    }
+    self:tweenHaiDao()
 
--- yc
-local pos11 = autoPos(400, 530)
-local pos12 = autoPos(0, 630)
+    -- yc
+    local pos11 = autoPos(400, 530)
+    local pos12 = autoPos(0, 630)
 
-local pos21 = autoPos(630, 400)
-local pos22 = autoPos(400, 430)
+    local pos21 = autoPos(630, 400)
+    local pos22 = autoPos(400, 430)
 
-local pos31 = autoPos(900, 460)
-local pos32 = autoPos(1300, 560)
+    local pos31 = autoPos(900, 460)
+    local pos32 = autoPos(1300, 560)
 
-local pos41 = autoPos(850, 550)
-local pos42 = autoPos(1000, 700)
-self.model.action_yc_list = {
-{
-node = nil,
-image = "xy_yc1.png",
-[1] = {x= pos11.x, y= pos11.y, scale= 1.0, fade= 0},
-[4] = {x= pos12.x, y= pos12.y, scale= 2.0, fade= 0},
-},
---[[{
-node = nil,
-image = "xy_yc2.png",
-[1] = {x= 660, y= 450, scale= 1.0, fade= 0},
-[4] = {x= 500, y= 490, scale= 2.0, fade= 0},
-},--]]
-{
-node = nil,
-image = "xy_yc3.png",
-[1] = {x= pos21.x, y= pos21.y, scale= 0.8, fade= 0},
-[4] = {x= pos22.x, y= pos22.y, scale= 1.6, fade= 0},
-},
-{
-node = nil,
-image = "xy_yc4.png",
-[1] = {x= pos31.x, y= pos31.y, scale= 1.0, fade= 0},
-[4] = {x= pos32.x, y= pos32.y, scale= 2.0, fade= 0},
-},
-{
-node = nil,
-image = "xy_yc5.png",
-[1] = {x= pos41.x, y= pos41.y, scale= 1.0, fade= 0},
-[4] = {x= pos42.x, y= pos42.y, scale= 2.0, fade= 0},
-},
-}
-self:tweenYunCai()
+    local pos41 = autoPos(850, 550)
+    local pos42 = autoPos(1000, 700)
+    self.model.action_yc_list = {
+        {
+            node = nil,
+            image = "xy_yc1.png",
+            [1] = {x= pos11.x, y= pos11.y, scale= 1.0, fade= 0},
+            [4] = {x= pos12.x, y= pos12.y, scale= 2.0, fade= 0},
+        },
+        --[[{
+            node = nil,
+            image = "xy_yc2.png",
+            [1] = {x= 660, y= 450, scale= 1.0, fade= 0},
+            [4] = {x= 500, y= 490, scale= 2.0, fade= 0},
+        },--]]
+        {
+            node = nil,
+            image = "xy_yc3.png",
+            [1] = {x= pos21.x, y= pos21.y, scale= 0.8, fade= 0},
+            [4] = {x= pos22.x, y= pos22.y, scale= 1.6, fade= 0},
+        },
+        {
+            node = nil,
+            image = "xy_yc4.png",
+            [1] = {x= pos31.x, y= pos31.y, scale= 1.0, fade= 0},
+            [4] = {x= pos32.x, y= pos32.y, scale= 2.0, fade= 0},
+        },
+        {
+            node = nil,
+            image = "xy_yc5.png",
+            [1] = {x= pos41.x, y= pos41.y, scale= 1.0, fade= 0},
+            [4] = {x= pos42.x, y= pos42.y, scale= 2.0, fade= 0},
+        },
+    }
+    self:tweenYunCai()
 
--- 初始化界面
-self:initUI()
+    -- 初始化界面
+    self:initUI()
 end
 
 -- 创建顶部进度条
 function XunYuScene:createScoreProcess()
     local rewardsItems = clone(ExploreRewardNumsRelation.items)
     table.sort(rewardsItems, function(a, b)
-    -- 看似ID，实则次数
-    return a.ID < b.ID
-end)
+        -- 看似ID，实则次数
+        return a.ID < b.ID
+    end)
 
--- 以次数为索引
-local rewardModelIndexByScore = {}
-for _, v in pairs(rewardsItems) do
-    rewardModelIndexByScore[v.ID] = clone(v)
-    rewardModelIndexByScore[v.ID].rewards = AnalysisStrResList(v.rewards)
-end
-
-local function getBoxImageByStatus(score, status)
-status = status or 0
-
-local idx = 1
-for i, v in ipairs(rewardsItems) do
-    if v.ID == score then
-        idx = i
-        break
-    end
-end
-
-local img = {
--- [1]  = "dj_20005.png",
--- [2]  = "dj_20003.png",
-[1] = "dj_20001.png",
-[2] = "c_105.png",
-[3] = "c_106.png",
-}
-
-local imgOpen = {
--- [1]  = "c_101.png",
--- [2]  = "c_100.png",
-[1] = "c_102.png",
-[2] = "c_103.png",
-[3] = "c_104.png",
-}
-
-if status == 2 then -- 已领取
-    return imgOpen[idx]
-else
-return img[idx]
-end
-
-return "dj_20005.png"
-end
-
--- 绿色底图
-local baseNode = ui.newSprite("xy_11.png")
-
--- 宝箱点击响应
-local boxClickAction = function(btn)
-local score = btn:getTag()
-
-local layer
-layer = require("Task.TaskRewardPreviewLayer").new{
-rewards = rewardModelIndexByScore[score].rewards,
-status  = btn.status,
-score   = score,
-fmt     = TR("寻玉达到%s%d次%s可领取"),
-callback = function ()
-if btn.status == 1 then
-    self:requestNumReward(score, function()
-    ui.showFlashView{ parent = self, text = TR("领取成功") }
-    baseNode:setBoxStatus(score, 2)
-    layer:removeFromParent(true)
-end)
-elseif btn.status == 2 then
-return ui.showFlashView{text = TR("已领取") }
-else
-return ui.showFlashView{text = TR("未达到领取要求")}
-end
-end
-}
-self:addChild(layer)
-end
-
-local boxWidth = 80
-local barWidth = Ctrl.getImageSize("xy_11.png").width
-local boxCnt = #rewardsItems       -- 宝箱数量
-local boxBtns, boxStatus = {}, {}  -- 保存宝箱按钮和宝箱状态
-
-if boxCnt > 0 then
-    local xPos, xOffset = 0, barWidth / (boxCnt - 1)
-    for _, v in ipairs(rewardsItems) do
-        -- 创建宝箱
-        local boxBtn = ui.newButton{
-        normalImage = getBoxImageByStatus(v.ID, 0),
-        position    = cc.p(xPos, 15),
-        clickAction = boxClickAction,
-        }
-        boxBtn:setTag(v.ID)
-        baseNode:addChild(boxBtn, 1)
-
-        boxBtns[v.ID] = boxBtn  -- 以积分为键值保存宝箱按钮
-        boxBtn.status = 0
-
-        -- 积分描述
-        local label = ui.newLabel{
-        text    = string.format(TR("%d次"), v.ID),
-        font    = _FONT_PANGWA,
-        color   = ColorList.ccGold,
-        x       = xPos,
-        y       = -8,
-        needOutLine = true,
-        }
-        baseNode:addChild(label, 1)
-        boxBtn.label = label
-
-        xPos = xPos + xOffset
-    end
-end
-
--- 设置宝箱状态(0:不可领取  1:可领取   2:已领取)
-function baseNode.setBoxStatus(_, score, status)
-    local btn = boxBtns[score]
-    if tolua.isnull(btn) then
-        return
+    -- 以次数为索引
+    local rewardModelIndexByScore = {}
+    for _, v in pairs(rewardsItems) do
+        rewardModelIndexByScore[v.ID] = clone(v)
+        rewardModelIndexByScore[v.ID].rewards = AnalysisStrResList(v.rewards)
     end
 
-    btn.status = status
+    local function getBoxImageByStatus(score, status)
+        status = status or 0
 
-    -- 加载宝箱状态对应图片(关闭/打开)
-    btn:loadTextureNormal(getBoxImageByStatus(score, status))
-    btn:loadTexturePressed(getBoxImageByStatus(score, status))
-
-    btn:stopAllActions()
-
-    if status == 1 then -- 可领取
-        if tolua.isnull(btn.flash) then -- 可领取发光
-            btn.flash = ui.newEffect({
-            parent     = baseNode,
-            effectName = "effect_ui_meirihuodong",
-            position   = cc.p(btn:getPositionX() - 1, 15),
-            loop       = true,
-            })
-            btn.flash:setAnchorPoint(cc.p(0.5, 0.5))
+        local idx = 1
+        for i, v in ipairs(rewardsItems) do
+            if v.ID == score then
+                idx = i
+                break
+            end
         end
 
-        -- 宝箱晃动actions
-        local digress = 5
-        local rotateLeft = cc.RotateTo:create(0.1, -digress)
-        local rotateRight= cc.RotateTo:create(0.1, digress)
+        local img = {
+            -- [1]  = "dj_20005.png",
+            -- [2]  = "dj_20003.png",
+            [1] = "dj_20001.png",
+            [2] = "c_105.png",
+            [3] = "c_106.png",
+        }
 
-        local act = cc.Sequence:create(
-        rotateLeft,
-        rotateRight,
-        rotateLeft,
-        rotateRight,
-        rotateLeft,
-        cc.RotateTo:create(0.05, 0),
-        cc.DelayTime:create(1.2))
+        local imgOpen = {
+            -- [1]  = "c_101.png",
+            -- [2]  = "c_100.png",
+            [1] = "c_102.png",
+            [2] = "c_103.png",
+            [3] = "c_104.png",
+        }
 
-        btn:runAction(cc.RepeatForever:create(act))
-    else
-    if not tolua.isnull(btn.flash) then
-        btn.flash:removeFromParent()
-        btn.flash = nil
+        if status == 2 then -- 已领取
+            return imgOpen[idx]
+        else
+            return img[idx]
+        end
+
+        return "dj_20005.png"
     end
-end
-end
 
--- 获得宝箱状态
-function baseNode.getBoxStatus(_, score)
-    return boxBtns[score] and boxBtns[score].status
-end
+    local progressSize = Ctrl.getImageSize("xy_11.png")
+    -- 绿色底图
+    local baseNode = ccui.Widget:create()
+    baseNode:setAnchorPoint(cc.p(0.5,0.5))
+    baseNode:setContentSize(progressSize)
 
-return baseNode
+    local progressNode = require("Common.ProgressBar").new({
+        bgImage = "xy_10.png",
+        barImage = "xy_11.png",
+        currValue = 0,
+        maxValue = #rewardsItems + 1,
+        barType = ProgressBarType.eHorizontal,
+    })
+    progressNode:setPosition(cc.p(progressSize.width * 0.5, -45))
+    baseNode:addChild(progressNode)
+
+    local cursorSprite = ui.newSprite("xy_yc6.png")
+    cursorSprite:setPosition(cc.p(0,10))
+    progressNode:addChild(cursorSprite)
+
+    -- 宝箱点击响应
+    local boxClickAction = function(btn)
+        local score = btn:getTag()
+
+        local layer
+        layer = require("Task.TaskRewardPreviewLayer").new{
+            rewards = rewardModelIndexByScore[score].rewards,
+            status  = btn.status,
+            score   = score,
+            fmt     = TR("寻玉达到%s%d次%s可领取"),
+            callback = function ()
+                if btn.status == 1 then
+                    self:requestNumReward(score, function()
+                        ui.showFlashView{ parent = self, text = TR("领取成功") }
+                        baseNode:setBoxStatus(score, 2)
+                        layer:removeFromParent(true)
+                    end)
+                elseif btn.status == 2 then
+                    return ui.showFlashView{text = TR("已领取") }
+                else
+                    return ui.showFlashView{text = TR("未达到领取要求")}
+                end
+            end
+        }
+        self:addChild(layer)
+    end
+
+    local boxWidth = 80
+    local barWidth = progressSize.width
+    local boxCnt = #rewardsItems       -- 宝箱数量
+    local maxNums = rewardsItems[table.maxn(rewardsItems)].ID
+    local boxBtns, boxStatus = {}, {}  -- 保存宝箱按钮和宝箱状态
+
+    local percentList = {1/4,2/4,3/4,1}
+
+    if boxCnt > 0 then
+        for i, v in ipairs(rewardsItems) do
+            local xPos = barWidth * percentList[i]
+            -- 创建宝箱
+            local boxBtn = ui.newButton{
+                normalImage = getBoxImageByStatus(v.ID, 0),
+                position    = cc.p(xPos, 15),
+                clickAction = boxClickAction,
+            }
+            boxBtn:setTag(v.ID)
+            baseNode:addChild(boxBtn, 1)
+
+            boxBtns[v.ID] = boxBtn  -- 以积分为键值保存宝箱按钮
+            boxBtn.status = 0
+
+            -- 积分描述
+            local label = ui.newLabel{
+                text    = string.format(TR("%d次"), v.ID),
+                font    = _FONT_PANGWA,
+                color   = ColorList.ccGold,
+                x       = xPos,
+                y       = -8,
+                needOutLine = true,
+            }
+            baseNode:addChild(label, 1)
+            boxBtn.label = label
+        end
+    end
+
+    -- 设置宝箱状态(0:不可领取  1:可领取   2:已领取)
+    function baseNode.setBoxStatus(_, score, status,curNums)
+        local btn = boxBtns[score]
+        if tolua.isnull(btn) then
+            return
+        end
+
+        btn.status = status
+
+        -- 加载宝箱状态对应图片(关闭/打开)
+        btn:loadTextureNormal(getBoxImageByStatus(score, status))
+        btn:loadTexturePressed(getBoxImageByStatus(score, status))
+
+        if curNums then
+            local progressVal = 0
+            for i,v in ipairs(rewardsItems) do
+                local diffVal = rewardsItems[i - 1] and rewardsItems[i - 1].ID or 0
+                if curNums - diffVal >= 0 then
+                    progressVal = progressVal + (math.min(curNums - diffVal,v.ID - diffVal) / (v.ID - diffVal))
+                else
+                    break
+                end
+            end
+
+            local rewardMaxNum = rewardsItems[table.maxn(rewardsItems)].ID
+            if curNums > rewardMaxNum then
+                local totalXunNum = self.model.xun_max
+                local tempTab = ExploreResetUseRelation.items
+                for i = 1,self.model.buy_max do
+                    if not tempTab[i] then
+                        totalXunNum = totalXunNum + tempTab[table.maxn(tempTab)].buyNum
+                    else
+                        totalXunNum = totalXunNum + tempTab[i].buyNum
+                    end
+                end
+                progressVal = progressVal + (curNums - rewardMaxNum) / 80--(totalXunNum - rewardMaxNum)
+            end
+            progressNode:setCurrValue(progressVal)
+
+            local cursorPosX = barWidth * progressVal / 4
+            cursorSprite:setPosition(cc.p(cursorPosX,15))
+        end
+
+        btn:stopAllActions()
+
+        if status == 1 then -- 可领取
+            if tolua.isnull(btn.flash) then -- 可领取发光
+                btn.flash = ui.newEffect({
+                    parent     = baseNode,
+                    effectName = "effect_ui_meirihuodong",
+                    position   = cc.p(btn:getPositionX() - 1, 15),
+                    loop       = true,
+                })
+                btn.flash:setAnchorPoint(cc.p(0.5, 0.5))
+            end
+
+            -- 宝箱晃动actions
+            local digress = 5
+            local rotateLeft = cc.RotateTo:create(0.1, -digress)
+            local rotateRight= cc.RotateTo:create(0.1, digress)
+
+            local act = cc.Sequence:create(
+                rotateLeft,
+                rotateRight,
+                rotateLeft,
+                rotateRight,
+                rotateLeft,
+                cc.RotateTo:create(0.05, 0),
+                cc.DelayTime:create(1.2))
+
+            btn:runAction(cc.RepeatForever:create(act))
+        else
+            if not tolua.isnull(btn.flash) then
+                btn.flash:removeFromParent()
+                btn.flash = nil
+            end
+        end
+    end
+
+    -- 获得宝箱状态
+    function baseNode.getBoxStatus(_, score)
+        return boxBtns[score] and boxBtns[score].status
+    end
+
+    return baseNode
 end
 
 -- 点击宝箱
@@ -434,9 +482,9 @@ function XunYuScene:onClose()
         if self.mParams.onCloseCallback then
             return self.mParams.onCloseCallback()
         else
-        self:removeSelf()
+            self:removeSelf()
+        end
     end
-end
 end
 
 
@@ -450,339 +498,256 @@ function XunYuScene:initUI()
     parent:addChild(backSprite1)
 
     backSprite1:runAction(cc.RepeatForever:create(cc.Sequence:create({
-    cc.CallFunc:create(function()
-    self:effectShuiBo()
-    self:effectWu()
-end),
-cc.DelayTime:create(0.45)
-})))
+        cc.CallFunc:create(function()
+            self:effectShuiBo()
+            self:effectWu()
+        end),
+        cc.DelayTime:create(0.45)
+    })))
 
 
-local wrapper = Ctrl.newNode()
-wrapper:setContentSize(nodeSize)
-parent:addChild(wrapper, 1)
-parent = wrapper
-self._wrapper = wrapper
+    local wrapper = Ctrl.newNode()
+    wrapper:setContentSize(nodeSize)
+    parent:addChild(wrapper, 1)
+    parent = wrapper
+    self._wrapper = wrapper
 
--- 太阳
-ui.newEffect({
-parent     = backSprite1,
-effectName = "effect_ui_xunyu",
-scale      = 0.7 / 2,
-loop       = true,
-animation  = "taiyang",
-position   = cc.p(376, 260),
-})
+    -- 太阳
+    ui.newEffect({
+        parent     = backSprite1,
+        effectName = "effect_ui_xunyu",
+        scale      = 0.7 / 2,
+        loop       = true,
+        animation  = "taiyang",
+        position   = cc.p(376, 260),
+    })
 
-for i, v in ipairs(self.model.action_hd_list) do
-    v.node = ui.newSprite(v.image)
-    parent:addChild(v.node)
-    self:runPresetAction(v["node"], v[1], v[2])
-end
-
-for i, v in ipairs(self.model.action_yc_list) do
-    v.node = ui.newSprite(v.image)
-    parent:addChild(v.node)
-    self:runPresetAction(v["node"], v[1], v[2])
-end
-
-local qiu = ui.newEffect({
-parent = backSprite1,
-effectName = "effect_ui_xunyu",
---scale = 0.70,
-loop = true,
-animation= "qiu",
-position = cc.p(90, 180),
-})
-qiu:setScale(0.7 / 2)
-self._qiu = qiu
-
---------------- 顶部横条 ------------
-local bannerSprite = ui.newSprite("xy_2.png")
-bannerSprite:align(display.LEFT_TOP, leftTopPos.x, leftTopPos.y)
-parent:addChild(bannerSprite)
-
-local offsetY = 25
-local fontColor = cc.c3b(200, 245, 245)
-
-local restoreText = ui.newLabel({
-text       = TR("次数恢复："),
-needShadow = true,
-size       = 22,
-color      = fontColor,
-})
-restoreText:align(display.LEFT_CENTER, 50, offsetY)
-bannerSprite:addChild(restoreText)
-
--- 恢复时间
-local restoreValue = ui.newLabel({
-text       = formatTime(self.model.restore_time, {hour= false}),
-needShadow = true,
-size       = 22,
-color      = fontColor,
-})
-restoreValue:align(display.LEFT_CENTER, 240, offsetY)
-bannerSprite:addChild(restoreValue)
-
-local xunyuText = ui.newLabel({
-text       = TR("累计次数："),
-needShadow = true,
-size       = 22,
-color      = fontColor,
-})
-xunyuText:align(display.LEFT_CENTER, 350, offsetY)
-bannerSprite:addChild(xunyuText)
-
--- 当日寻玉次数
-local xunyuValue = ui.newLabel({
-text       = "",
-needShadow = true,
-size       = 22,
-color      = fontColor,
-})
-xunyuValue:align(display.LEFT_CENTER, 560, offsetY)
-bannerSprite:addChild(xunyuValue)
-
--- "一键寻玉"
-local autoText = Ctrl.newLiteral({
-text       = TR("一键寻玉"),
-needShadow = true,
-size       = 22,
-color      = fontColor,
-})
-autoText:align(display.LEFT_CENTER, 720, offsetY)
-bannerSprite:addChild(autoText, 1)
-
--- check box
-local autoBtn = Ctrl.newToggleButton({
-selected   = false,
-tapHandler = function(sender, event)
-if self.model.player.Vip < self.model.auto_viplv then
-    sender:setSelectedState(false)
-    CacheData:set("XunYuScene.auto_state", nil)
-    ui.showFlashView(TR("VIP等级不足"))
-elseif event == "selected" then
-self.model.auto_state = true
-CacheData:set("XunYuScene.auto_state", true, 0)
-else
-self.model.auto_state = false
-CacheData:set("XunYuScene.auto_state", nil)
-end
-end,
-})
-autoBtn:setScale(0.8)
-autoBtn:setPosition(680, offsetY+4)
-bannerSprite:addChild(autoBtn)
-
-if CacheData:get("XunYuScene.auto_state") then
-    autoBtn:setSelectedState(true)
-    self.model.auto_state = true
-end
---
---    local autoLv = ui.newLabel({
---        text       = string.format(TR("(VIP%d开启)"), self.model.auto_viplv),
---        size       = 20,
---        color      = cc.c3b(0xff, 0xff, 0x66),
---        needShadow = true,
---    })
---    autoLv:align(display.LEFT_CENTER, 815, offsetY)
---    bannerSprite:addChild(autoLv)
----------------------------------------------------
-
-
-self.mProssTime = require("Common.ProgressBar").new({
-barImage = "xy_4.png",
-bgImage = "xy_5.png",
-currValue = 1,
-maxValue = 10000,
-barType = ProgressBarType.eHorizontal,
-color = ColorList.ccWhite,
-needLabel = true
-})
-self.mProssTime:setAnchorPoint(display.ANCHOR_POINTS[display.LEFT_BOTTOM])
-self.mProssTime:setPosition(cc.p(leftTopPos.x, rightBottomPos.y))
-parent:addChild(self.mProssTime, 1)
-
---    local expSprite = ui.newScale9Sprite("xy_5.png")
---    expSprite:setContentSize(cc.size(containerSize.width, 32))
---    expSprite:align(display.LEFT_BOTTOM, leftTopPos.x, rightBottomPos.y)
---    parent:addChild(expSprite, 1)
---    self.expSprite = expSprite
---
---    local expLoading = ui.newLoadingBar("xy_4.png")
---    local originalSize = expLoading:getContentSize()
---    expLoading:setScale9Enabled(true)
---    expLoading:setContentSize(cc.size(nodeSize.width, 22))
---    expLoading:setCapInsets(cc.rect(2, 0, originalSize.width-4, originalSize.height))
---    expLoading:align(display.LEFT_BOTTOM, 0, 2)
---
---    expSprite:addChild(expLoading, 1)
---    expSprite.expLoading = expLoading
-
---    local expText = ui.newLabel({
---        text  = "0/0",
---        size  = 22,
---        font  = _FONT_DEFAULT,
---        color = ColorList.ccWhite,
---    })
---    expText:setPosition(nodeSize.width/2, 12)
---    expSprite:addChild(expText, 2)
---    expSprite.expText = expText
-
-self.handler.player_exp = function(noAction)
-require("Config.PlayerLvRelation")
-local level = self.model.player.Lv
-local currLvExpTotal, nextLvExpTotal = 0, 0
-if level <= PlayerLvRelation.items_count and level > 0 then
-    currLvExpTotal = PlayerLvRelation.items[level].EXPTotal
-    if PlayerLvRelation.items[level + 1] then
-        nextLvExpTotal = PlayerLvRelation.items[level + 1].EXPTotal
+    for i, v in ipairs(self.model.action_hd_list) do
+        v.node = ui.newSprite(v.image)
+        parent:addChild(v.node)
+        self:runPresetAction(v["node"], v[1], v[2])
     end
-end
 
-local currValue, currMax = math.max(self.model.player.EXP-currLvExpTotal, 0), nextLvExpTotal-currLvExpTotal
---        local prevValue, prevMax = self.expSprite.value, self.expSprite.max
-
-
---        dump(currValue)
---        dump(currMax)
-self.mProssTime:setMaxValue(currMax)
-self.mProssTime:setCurrValue(currValue, noAction)
---        if prevValue then
---            local time, duration = 0, 0.5
---            self.expSprite:unscheduleUpdate()
---            self.expSprite:scheduleUpdateWithPriorityLua(function(delta)
---                local ratio, value, max = 0, 0, 0
---                time = time + delta
---                if time < duration then
---                    ratio = time / duration
---                else
---                    ratio = 1
---                    self.expSprite.value = currValue
---                    self.expSprite.max = currMax
---                    self.expSprite:unscheduleUpdate()
---                end
---                local factor = 1-math.sin(math.pi*ratio)
---
---                if currMax == prevMax then
---                    value = (currValue - prevValue) * ratio + prevValue
---                    max = currMax
---                elseif currMax > prevMax then
---                    local ratio1 = (prevMax - prevValue) / prevMax
---                    local ratio2 = currValue / currMax
---                    local point = duration * (ratio1 / (ratio1+ratio2))
---                    if time < point then
---                        ratio = time / point
---                        value = (prevMax - prevValue) * ratio + prevValue
---                        max = prevMax
---                    else
---                        ratio = (time-point) / (duration-point)
---                        value = currValue * ratio
---                        max = currMax
---                    end
---                end
---
---                self.expSprite.expLoading:setColor(cc.c3b(255, 255*factor, 255))
-----                self.expSprite.expLoading:setPercent(value / max * 100)
---                self.expSprite.expText:setString(string.format("%d/%d", value, max))
---            end, 0)
---        else
---            self.expSprite.expLoading:setPercent(currValue/currMax*100)
---            self.expSprite.expText:setString(string.format("%d/%d", currValue, currMax))
---            self.expSprite.value = currValue
---            self.expSprite.max = currMax
---        end
-end
-self.handler.player_exp(true)
-
--- 创建宝箱
-local progressBar = self:createScoreProcess()
-progressBar:setAnchorPoint(cc.p(0.5, 0.5))
-progressBar:setPosition(middlePos.x, leftTopPos.y - 85)
-parent:addChild(progressBar, 2)
-self.mProgressBar = progressBar
-
--- 战役按钮
-local battleBtn = ui.newButton({
-normalImage= "c_147.png",
-clickAction= function()
-if not self.model.request_running then
-    game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNormal), "CCTransitionShrinkGrow", 0.3)
-end
-end,
-})
-battleBtn:setPosition(ConvertPosition(1050, 460))
-parent:addChild(battleBtn, 1)
-
-local function clickHandler(sender, event)
--- 新手引导 --
-local otherGuideId = GuideMng:getOtherGuideId()
-if otherGuideId then
-    local eventId = GuideMng:getGuideEventID(otherGuideId)  -- 需要进行的非主引导
-    if eventId == 1633 then -- 箭头指向“寻玉”按钮
-        self:nextStep(eventId)
+    for i, v in ipairs(self.model.action_yc_list) do
+        v.node = ui.newSprite(v.image)
+        parent:addChild(v.node)
+        self:runPresetAction(v["node"], v[1], v[2])
     end
-end
--------------
 
-if self.model.xun_num > 0 then
-    if self.model.xun_run then
-        self:requestXunyu()
-    elseif checkBagSpace() then
-        self:requestXunyu()
+    local qiu = ui.newEffect({
+        parent = backSprite1,
+        effectName = "effect_ui_xunyu",
+        --scale = 0.70,
+        loop = true,
+        animation= "qiu",
+        position = cc.p(90, 180),
+    })
+    qiu:setScale(0.7 / 2)
+    self._qiu = qiu
+
+    --------------- 顶部横条 ------------
+    local bannerSprite = ui.newSprite("xy_2.png")
+    bannerSprite:align(display.LEFT_TOP, leftTopPos.x, leftTopPos.y)
+    parent:addChild(bannerSprite)
+
+    local offsetY = 25
+    local fontColor = cc.c3b(200, 245, 245)
+
+    local restoreText = ui.newLabel({
+        text       = TR("次数恢复："),
+        needShadow = true,
+        size       = 22,
+        color      = fontColor,
+    })
+    restoreText:align(display.LEFT_CENTER, 150, offsetY)
+    bannerSprite:addChild(restoreText)
+
+    -- 恢复时间
+    local restoreValue = ui.newLabel({
+        text       = formatTime(self.model.restore_time, {hour= false}),
+        needShadow = true,
+        size       = 22,
+        color      = fontColor,
+    })
+    restoreValue:align(display.LEFT_CENTER, 260, offsetY)
+    bannerSprite:addChild(restoreValue)
+
+    local xunyuText = ui.newLabel({
+        text       = TR("累计次数："),
+        needShadow = true,
+        size       = 22,
+        color      = fontColor,
+    })
+    xunyuText:align(display.LEFT_CENTER, 400, offsetY)
+    bannerSprite:addChild(xunyuText)
+
+    -- 当日寻玉次数
+    local xunyuValue = ui.newLabel({
+        text       = "",
+        needShadow = true,
+        size       = 22,
+        color      = fontColor,
+    })
+    xunyuValue:align(display.LEFT_CENTER, 505, offsetY)
+    bannerSprite:addChild(xunyuValue)
+
+    -- "一键寻玉"
+    local autoText = Ctrl.newLiteral({
+        text       = TR("一键寻玉"),
+        needShadow = true,
+        size       = 22,
+        color      = fontColor,
+    })
+    autoText:align(display.LEFT_CENTER, 720, offsetY)
+    bannerSprite:addChild(autoText, 1)
+
+    -- check box
+    local autoBtn = Ctrl.newToggleButton({
+        selected   = false,
+        tapHandler = function(sender, event)
+            if self.model.player.Vip < self.model.auto_viplv then
+                sender:setSelectedState(false)
+                CacheData:set("XunYuScene.auto_state", nil)
+                ui.showFlashView(TR("会员等级不足"))
+            elseif event == "selected" then
+                self.model.auto_state = true
+                CacheData:set("XunYuScene.auto_state", true, 0)
+            else
+                self.model.auto_state = false
+                CacheData:set("XunYuScene.auto_state", nil)
+            end
+        end,
+    })
+    autoBtn:setScale(0.8)
+    autoBtn:setPosition(680, offsetY+4)
+    bannerSprite:addChild(autoBtn)
+
+    if CacheData:get("XunYuScene.auto_state") then
+        autoBtn:setSelectedState(true)
+        self.model.auto_state = true
     end
-else
-self:showBuyBox()
-end
-end
-self.handler.xun_yu = clickHandler
+    ---------------------------------------------------
 
--- 创建透明按钮(支持大范围点击进行寻玉)
-local xunyuBtn1 = ui.newButton({
-normalImage = "null.png",
-size        = cc.size(nodeSize.width, containerSize.height - 32 - 50),
-clickAction = clickHandler,
-position    = middlePos,
-})
-parent:addChild(xunyuBtn1)
 
--- 寻玉按钮
-local xunyuBtn2 = ui.newButton({
-normalImage= "xy_1.png",
-clickAction= clickHandler,
-})
-xunyuBtn2:setPosition(ConvertPosition(940, 120))
-parent:addChild(xunyuBtn2)
-self.mXunYunBtn = xunyuBtn2
+    self.mProssTime = require("Common.ProgressBar").new({
+        barImage = "xy_4.png",
+        bgImage = "xy_5.png",
+        currValue = 1,
+        maxValue = 10000,
+        barType = ProgressBarType.eHorizontal,
+        color = ColorList.ccWhite,
+        needLabel = true
+    })
+    self.mProssTime:setAnchorPoint(display.ANCHOR_POINTS[display.LEFT_BOTTOM])
+    self.mProssTime:setPosition(cc.p(leftTopPos.x, rightBottomPos.y))
+    parent:addChild(self.mProssTime, 1)
 
-local btnSize = xunyuBtn2:getContentSize()
+    self.handler.player_exp = function(noAction)
+        require("Config.PlayerLvRelation")
+        local level = self.model.player.Lv
+        local currLvExpTotal, nextLvExpTotal = 0, 0
+        if level <= PlayerLvRelation.items_count and level > 0 then
+            currLvExpTotal = PlayerLvRelation.items[level].EXPTotal
+            if PlayerLvRelation.items[level + 1] then
+                nextLvExpTotal = PlayerLvRelation.items[level + 1].EXPTotal
+            end
+        end
 
--- 黑底
-local bgFrame = ui.newSprite("sy_100.png")
-bgFrame:setPosition(btnSize.width / 2, 20)
-xunyuBtn2:addChild(bgFrame)
+        local currValue, currMax = math.max(self.model.player.EXP-currLvExpTotal, 0), math.max(0, nextLvExpTotal - currLvExpTotal)
 
--- 寻玉按钮上显示剩余次数
-local remainLabel = ui.newLabel{
-color = ColorList.ccGold,
-x     = btnSize.width / 2,
-y     = 20,
-size  = 26,
-}
-remainLabel:setAnchorPoint(cc.p(0.5, 0.5))
-xunyuBtn2:addChild(remainLabel)
+        self.mProssTime:setMaxValue(currMax)
+        self.mProssTime:setCurrValue(currValue, noAction)
+    end
+    self.handler.player_exp(true)
 
-self.handler.xun_num = function()
--- 设置顶部累计次数
-xunyuValue:setString(tostring(self.model.xun_day_num))
+    -- 创建宝箱
+    local progressBar = self:createScoreProcess()
+    progressBar:setAnchorPoint(cc.p(0.5, 0.5))
+    progressBar:setPosition(middlePos.x, leftTopPos.y - 95)
+    parent:addChild(progressBar, 2)
+    self.mProgressBar = progressBar
 
--- 设置剩余次数
-remainLabel:setString(string.format("%s/%s", self.model.xun_num, self.model.xun_max))
-end
+    -- 战役按钮
+    local battleBtn = ui.newButton({
+        normalImage= "c_147.png",
+        clickAction= function()
+            if not self.model.request_running then
+                game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNormal), "CCTransitionShrinkGrow", 0.3)
+            end
+        end,
+    })
+    battleBtn:setPosition(ConvertPosition(1050, 460))
+    parent:addChild(battleBtn, 1)
 
-self.handler.restore_time = function()
-restoreValue:setString(formatTime(self.model.restore_time, {hour= false}))
-end
+    local function clickHandler(sender, event)
+        -- 新手引导 --
+        local otherGuideId = GuideMng:getOtherGuideId()
+            if otherGuideId then
+                local eventId = GuideMng:getGuideEventID(otherGuideId)  -- 需要进行的非主引导
+                if eventId == 1633 then -- 箭头指向“寻玉”按钮
+                self:nextStep(eventId)
+            end
+        end
+        -------------
+
+        if self.model.xun_num > 0 then
+            if self.model.xun_run then
+            self:requestXunyu()
+            elseif checkBagSpace() then
+                self:requestXunyu()
+            end
+        else
+            self:showBuyBox()
+        end
+    end
+    self.handler.xun_yu = clickHandler
+
+    -- 创建透明按钮(支持大范围点击进行寻玉)
+    local xunyuBtn1 = ui.newButton({
+        normalImage = "null.png",
+        size        = cc.size(nodeSize.width, containerSize.height - 32 - 50),
+        clickAction = clickHandler,
+        position    = middlePos,
+    })
+    parent:addChild(xunyuBtn1)
+
+    -- 寻玉按钮
+    local xunyuBtn2 = ui.newButton({
+        normalImage= "xy_1.png",
+        clickAction= clickHandler,
+    })
+    xunyuBtn2:setPosition(ConvertPosition(940, 120))
+    parent:addChild(xunyuBtn2)
+    self.mXunYunBtn = xunyuBtn2
+
+    local btnSize = xunyuBtn2:getContentSize()
+
+    -- 黑底
+    local bgFrame = ui.newSprite("sy_100.png")
+    bgFrame:setPosition(btnSize.width / 2, 20)
+    xunyuBtn2:addChild(bgFrame)
+
+    -- 寻玉按钮上显示剩余次数
+    local remainLabel = ui.newLabel{
+        color = ColorList.ccGold,
+        x     = btnSize.width / 2,
+        y     = 20,
+        size  = 26,
+    }
+    remainLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    xunyuBtn2:addChild(remainLabel)
+
+    self.handler.xun_num = function()
+        -- 设置顶部累计次数
+        xunyuValue:setString(tostring(self.model.xun_day_num))
+
+        -- 设置剩余次数
+        remainLabel:setString(string.format("%s/%s", self.model.xun_num, self.model.xun_max))
+    end
+
+    self.handler.restore_time = function()
+        restoreValue:setString(formatTime(self.model.restore_time, {hour= false}))
+    end
 end
 
 
@@ -812,30 +777,30 @@ function XunYuScene:newEffect(params)
         config.skeleton = queue[1] -- 复用之前的骨骼动画
         table.remove(queue, 1)
     elseif not queue then
-    self.model.effect_queue[key] = {}
-end
+        self.model.effect_queue[key] = {}
+    end
 
-config.endRelease = false
-config.endListener = nil
-config.completeListener = function(state)
-config.skeleton:setVisible(false)
-config.skeleton:removeAllChildren()
+    config.endRelease = false
+    config.endListener = nil
+    config.completeListener = function(state)
+        config.skeleton:setVisible(false)
+        config.skeleton:removeAllChildren()
 
--- 动作完成后添加可复用队列
-table.insert(self.model.effect_queue[key], config.skeleton)
-end
+        -- 动作完成后添加可复用队列
+        table.insert(self.model.effect_queue[key], config.skeleton)
+    end
 
-if config.skeleton then
-    config.skeleton:stopAllActions()
-    config.skeleton:setPosition(config.position)
-    config.skeleton:setVisible(true)
-    config.startListener = nil
-    SkeletonAnimation.action(config)
-else
-config.skeleton = ui.newEffect(config)
-end
+    if config.skeleton then
+        config.skeleton:stopAllActions()
+        config.skeleton:setPosition(config.position)
+                config.skeleton:setVisible(true)
+            config.startListener = nil
+        SkeletonAnimation.action(config)
+    else
+        config.skeleton = ui.newEffect(config)
+    end
 
-return config.skeleton
+    return config.skeleton
 end
 
 
@@ -846,26 +811,26 @@ function XunYuScene:showRView(rewardConfig, baselist, dropConfig, droplist)
     local x, y = 470 + lane * 30, 260 + lane * 45
 
     local namelist = {
-    [ResourcetypeSub.eGold]    = TR("金币"),
-    [ResourcetypeSub.eEXP]     = TR("经验"),
-    [ResourcetypeSub.eHeroExp] = TR("魂晶"),
+        [ResourcetypeSub.eGold]    = TR("金币"),
+        [ResourcetypeSub.eEXP]     = TR("经验"),
+        [ResourcetypeSub.eHeroExp] = TR("魂晶"),
     }
 
     local config = {
-    parent     = parent,
-    effectName = "effect_ui_xunyu",
-    animation  = "guangtiao",
-    position   = ConvertPosition(x, y),
+        parent     = parent,
+        effectName = "effect_ui_xunyu",
+        animation  = "guangtiao",
+        position   = ConvertPosition(x, y),
     }
     for i, v in ipairs(baselist) do
         local rotation = i % 2 > 0 and 0 or 180
 
         local itemName = namelist[v.ResourceTypeSub] or Ctrl.getItemName({type= v.ResourceTypeSub})
         local text = ui.newLabel({
-        text       = string.format(TR("获得 {FFFF66}%s +%s"), itemName, v.Num),
-        size       = 24,
-        color      = ColorList.ccWhite,
-        needShadow = true,
+            text       = string.format(TR("获得 {FFFF66}%s +%s"), itemName, v.Num),
+            size       = 24,
+            color      = ColorList.ccWhite,
+            needShadow = true,
         })
         text:setAnchorPoint(cc.p(0, 0.5))
         text:setRotation(rotation)
@@ -898,36 +863,36 @@ function XunYuScene:showRView(rewardConfig, baselist, dropConfig, droplist)
         node:setOpacity(0)
         node:setScale(4.0)
         node:runAction(cc.Sequence:create({
-        cc.EaseExponentialIn:create(cc.Spawn:create({
-        cc.FadeTo:create(0.4, 255),
-        cc.ScaleTo:create(0.4, 1.0),
-        })),
-        cc.DelayTime:create(0.4),
-        cc.FadeOut:create(0.2),
-        cc.CallFunc:create(function()
-        node:removeFromParent()
-    end)
+            cc.EaseExponentialIn:create(cc.Spawn:create({
+                cc.FadeTo:create(0.4, 255),
+                cc.ScaleTo:create(0.4, 1.0),
+            })),
+            cc.DelayTime:create(0.4),
+            cc.FadeOut:create(0.2),
+            cc.CallFunc:create(function()
+                node:removeFromParent()
+            end)
+        }))
+    end
+
+
+    local function finishHandler()
+        self.model.action_running = false
+        if dropConfig and #droplist > 0 then
+            self:showDropBox(dropConfig, droplist)
+        end
+    end
+    parent:runAction(cc.Sequence:create({
+        cc.DelayTime:create(0.9),
+        cc.CallFunc:create(finishHandler),
     }))
-end
-
-
-local function finishHandler()
-self.model.action_running = false
-if dropConfig and #droplist > 0 then
-    self:showDropBox(dropConfig, droplist)
-end
-end
-parent:runAction(cc.Sequence:create({
-cc.DelayTime:create(0.9),
-cc.CallFunc:create(finishHandler),
-}))
 end
 
 function XunYuScene:showBuyBox()
     local frame = Ctrl.newFrame({
-    name= "MessageBoxLayer",
-    background= "c_43.png",
-    title = TR("购买次数"),
+        name= "MessageBoxLayer",
+        background= "c_43.png",
+        title = TR("购买次数"),
     })
 
     local parent = frame:getInnerContainer()
@@ -956,85 +921,81 @@ function XunYuScene:showBuyBox()
             message = string.format(TR("是否花费 {db_1111.png}{FF0000}%d{000000} 钻石购买 {FF0000}%d{000000} 次寻玉次数？"),
             config.useDiamond, config.buyNum)
         else
-        message = TR("今日购买次数已用完！")
+            message = TR("今日购买次数已用完！")
+        end
+
+        local desc1Text = ui.newLabel({
+            text= string.format(TR("当前可购买次数：{FF0000}%d{000000}，拥有钻石：{db_1111.png}{FF0000}%d"),
+            buy_max-buy_num,
+            self.model.player.Diamond),
+            size= 22,
+            color= ColorList.ccBlack,
+        })
+        desc1Text:setPosition(nodeSize.width/2, nodeSize.height-100)
+        container:addChild(desc1Text)
+
+        local desc2Text = ui.newLabel({
+            text= message,
+            size= 22,
+            color= ColorList.ccBlack,
+        })
+        desc2Text:align(display.CENTER, nodeSize.width/2, nodeSize.height-140)
+        container:addChild(desc2Text)
+    else
+        local desc1Text = ui.newLabel({
+            text= string.format(TR("当前可购买次数：{FF0000}%d"), math.max(buy_max-buy_num, 0)),
+            font= _FONT_DEFAULT,
+            size= 22,
+            color= ColorList.ccBlack,
+        })
+        desc1Text:setPosition(nodeSize.width/2, nodeSize.height-100)
+        container:addChild(desc1Text)
+
+        local desc2Text = ui.newLabel({
+            text= TR("是否充值提升{FF0000}VIP{000000}等级，增加可购买次数？"),
+            font= _FONT_DEFAULT,
+            size= 22,
+            color= ColorList.ccBlack,
+        })
+        desc2Text:align(display.CENTER, nodeSize.width/2, nodeSize.height-140)
+        container:addChild(desc2Text)
     end
 
-    local desc1Text = ui.newLabel({
-    text= string.format(TR("当前可购买次数：{FF0000}%d{000000}，拥有钻石：{db_1111.png}{FF0000}%d"),
-    buy_max-buy_num,
-    self.model.player.Diamond),
-    size= 22,
-    color= ColorList.ccBlack,
-    dimensions = cc.size(400,0)
+
+    local confirmBtn = ui.newButton({
+        normalImage= "c_7.png",
+        text= buyable and TR("购买") or TR("充值"),
+        clickAction= function()
+            if buyable then
+                if self.model.player.Diamond < buy_config.useDiamond then
+                    ui.showFlashView(TR("钻石不足"))
+                else
+                    self:requestBuy()
+                end
+            else
+                game.replaceScene(require("Store.RechargeScene").new(function()
+                    game.replaceScene(require("Practice.XunYuScene").new())
+                end), "CCtransitionCrossFade", 0.3)
+            end
+        end,
     })
-    desc1Text:setPosition(nodeSize.width/2, nodeSize.height-100)
-    container:addChild(desc1Text)
+    confirmBtn:setPosition(nodeSize.width/2 - 100, 60)
+    container:addChild(confirmBtn)
 
-    local desc2Text = ui.newLabel({
-    text= message,
-    size= 22,
-    color= ColorList.ccBlack,
-    dimensions = cc.size(400,0)
+
+    local cancelBtn = ui.newButton({
+        normalImage = "c_77.png",
+        text = TR("去冒险"),
+        clickAction = function()
+            game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNormal))
+        end
     })
-    desc2Text:align(display.CENTER, nodeSize.width/2, nodeSize.height-160)
-    container:addChild(desc2Text)
-else
-local desc1Text = ui.newLabel({
-text= string.format(TR("当前可购买次数：{FF0000}%d"), math.max(buy_max-buy_num, 0)),
-font= _FONT_DEFAULT,
-size= 22,
-color= ColorList.ccBlack,
-dimensions = cc.size(400,0)
-})
-desc1Text:setPosition(nodeSize.width/2, nodeSize.height-100)
-container:addChild(desc1Text)
-
-local desc2Text = ui.newLabel({
-text= TR("是否充值提升{FF0000}VIP{000000}等级，增加可购买次数？"),
-font= _FONT_DEFAULT,
-size= 22,
-color= ColorList.ccBlack,
-dimensions = cc.size(400,0)
-})
-desc2Text:align(display.CENTER, nodeSize.width/2, nodeSize.height-160)
-container:addChild(desc2Text)
-end
+    cancelBtn:setPosition(nodeSize.width/2 + 100, 60)
+    container:addChild(cancelBtn)
 
 
-local confirmBtn = ui.newButton({
-normalImage= "c_7.png",
-text= buyable and TR("购买") or TR("充值"),
-clickAction= function()
-if buyable then
-    if self.model.player.Diamond < buy_config.useDiamond then
-        ui.showFlashView(TR("钻石不足"))
-    else
-    self:requestBuy()
-end
-else
-game.replaceScene(require("Store.RechargeScene").new(function()
-game.replaceScene(require("Practice.XunYuScene").new())
-end), "CCtransitionCrossFade", 0.3)
-end
-end,
-})
-confirmBtn:setPosition(nodeSize.width/2 + 100, 60)
-container:addChild(confirmBtn)
-
-
-local cancelBtn = ui.newButton({
-normalImage= "c_7.png",
-text= TR("取消"),
-clickAction= function()
-frame:removeSelf()
-end
-})
-cancelBtn:setPosition(nodeSize.width/2 - 100, 60)
-container:addChild(cancelBtn)
-
-
-frame:addSelf()
-self._buyview = frame
+    frame:addSelf()
+    self._buyview = frame
 end
 
 
@@ -1044,95 +1005,95 @@ function XunYuScene:showDropBox(dropConfig, droplist)
     if model.GoodsModelId then
         model.modelId = model.GoodsModelId
     elseif model.HeroModelId then
-    model.ResourceTypeSub = ResourcetypeSub.eHero
-    model.modelId = model.HeroModelId
-elseif model.EquipModelId then
-require("Config.EquipModel")
-model.ResourceTypeSub = EquipModel.items[model.EquipModelId].typeID
-model.modelId = model.EquipModelId
-elseif model.TreasureModelId then
-model.modelId = model.TreasureModelId
-elseif model.TreasureDebrisModelId then
-model.modelId = model.TreasureDebrisModelId
-end
+        model.ResourceTypeSub = ResourcetypeSub.eHero
+        model.modelId = model.HeroModelId
+    elseif model.EquipModelId then
+        require("Config.EquipModel")
+        model.ResourceTypeSub = EquipModel.items[model.EquipModelId].typeID
+        model.modelId = model.EquipModelId
+    elseif model.TreasureModelId then
+        model.modelId = model.TreasureModelId
+    elseif model.TreasureDebrisModelId then
+        model.modelId = model.TreasureDebrisModelId
+    end
 
-local itemNode = createCardNode({
-resourceTypeSub = model.ResourceTypeSub,
-modelId         = model.modelId,
-num             = model.Num,
-cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
-isTouch         = true,
-})
-itemNode:setOpacity(0)
-itemNode:setPosition(display.cx, display.cy)
-itemNode:setScale(Adapter.MinScale)
-self:addChild(itemNode, 30)
+    local itemNode = createCardNode({
+        resourceTypeSub = model.ResourceTypeSub,
+        modelId         = model.modelId,
+        num             = model.Num,
+        cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
+        isTouch         = true,
+    })
+    itemNode:setOpacity(0)
+    itemNode:setPosition(display.cx, display.cy)
+    itemNode:setScale(Adapter.MinScale)
+    self:addChild(itemNode, 30)
 
-itemNode:runAction(cc.Sequence:create(
-cc.FadeIn:create(0.2),
-cc.DelayTime:create(0.6),
-cc.Spawn:create(
-cc.FadeOut:create(0.3),
-cc.MoveBy:create(0.3, cc.p(0, 100 * Adapter.MinScale))
-),
-cc.CallFunc:create(function()
-itemNode:removeFromParent()
-end)
-))
+    itemNode:runAction(cc.Sequence:create(
+        cc.FadeIn:create(0.2),
+        cc.DelayTime:create(0.6),
+        cc.Spawn:create(
+            cc.FadeOut:create(0.3),
+            cc.MoveBy:create(0.3, cc.p(0, 100 * Adapter.MinScale))
+        ),
+        cc.CallFunc:create(function()
+            itemNode:removeFromParent()
+        end)
+    ))
 end
 
 
 function XunYuScene:requestSync()
     self.model.request_block = true
     self:newRequest({
-    module= "Explore",
-    method= "GetInfo",
-    callback= self.handleSync,
-    context= self,
+        module= "Explore",
+        method= "GetInfo",
+        callback= self.handleSync,
+        context= self,
     })
 end
 
 
 function XunYuScene:handleSync(ok, content)
     if not ok then return end
-        self.model.request_block = false
+    self.model.request_block = false
 
-        local now = NetworkResData:getCurrentTime()
-        XunYuRecoverTime = content["RecoverTime"]
-        self.model.restore_time = XunYuRecoverTime - now
-        self.model.buy_num = content["ResetNum"]
-        self.model.buy_max = content["MaxResetNum"]
-        self.model.xun_num = content["RemainNum"]
-        self.model.xun_max = content["MaxNum"]
-        self.model.xun_day_num = content["DailyNum"]
+    local now = NetworkResData:getCurrentTime()
+    XunYuRecoverTime = content["RecoverTime"]
+    self.model.restore_time = XunYuRecoverTime - now
+    self.model.buy_num = content["ResetNum"]
+    self.model.buy_max = content["MaxResetNum"]
+    self.model.xun_num = content["RemainNum"]
+    self.model.xun_max = content["MaxNum"]
+    self.model.xun_day_num = content["DailyNum"]
 
-        -- 已领取的次数奖励
-        if content["DrawnNums"] then
-            local dailyDraw = string.split(content["DrawnNums"], ",")
-            self.model.draw_rewards = {}
-            for _, v in ipairs(dailyDraw) do
-                self.model.draw_rewards[v] = true
-            end
-        end
-
-        local activedReward   -- 可领取的次数奖励
-        if content["DailyNum"] and self.model.draw_rewards then
-            local dailyNum = content["DailyNum"]
-            for _, v in pairs(ExploreRewardNumsRelation.items) do
-                if dailyNum >= v.ID then
-                    if not self.model.draw_rewards[tostring(v.ID)] then
-                        self.mProgressBar:setBoxStatus(v.ID, 1)
-                    else
-                    self.mProgressBar:setBoxStatus(v.ID, 2)
-                end
-            else
-            self.mProgressBar:setBoxStatus(v.ID, 0)
+    -- 已领取的次数奖励
+    if content["DrawnNums"] then
+        local dailyDraw = string.split(content["DrawnNums"], ",")
+        self.model.draw_rewards = {}
+        for _, v in ipairs(dailyDraw) do
+            self.model.draw_rewards[v] = true
         end
     end
-end
 
-self.handler.xun_num()
-self:setTimeEvent(true)
+    local activedReward   -- 可领取的次数奖励
+    if content["DailyNum"] and self.model.draw_rewards then
+        local dailyNum = content["DailyNum"]
+        for _, v in pairs(ExploreRewardNumsRelation.items) do
+            if dailyNum >= v.ID then
+                if not self.model.draw_rewards[tostring(v.ID)] then
+                    self.mProgressBar:setBoxStatus(v.ID,1,dailyNum)
+                else
+                    self.mProgressBar:setBoxStatus(v.ID,2,dailyNum)
+                end
+            else
+                self.mProgressBar:setBoxStatus(v.ID,0,dailyNum)
+            end
+        end
+    end
+
+    self.handler.xun_num()
+    self:setTimeEvent(true)
 end
 
 
@@ -1140,10 +1101,10 @@ end
 function XunYuScene:requestBuy()
     self.model.request_block = true
     self:newRequest({
-    module= "Explore",
-    method= "BuyExploreNum",
-    callback= self.handleBuy,
-    context= self,
+        module= "Explore",
+        method= "BuyExploreNum",
+        callback= self.handleBuy,
+        context= self,
     })
 end
 
@@ -1153,47 +1114,47 @@ function XunYuScene:handleBuy(ok, content)
 
     if not ok then return end
 
-        local now = NetworkResData:getCurrentTime()
-        self.model.restore_time = content["RecoverTime"] - now
-        self.model.buy_num = content["ResetNum"]
-        self.model.buy_max = content["MaxResetNum"]
-        self.model.xun_num = content["RemainNum"]
-        self.model.xun_max = content["MaxNum"]
+    local now = NetworkResData:getCurrentTime()
+    self.model.restore_time = content["RecoverTime"] - now
+    self.model.buy_num = content["ResetNum"]
+    self.model.buy_max = content["MaxResetNum"]
+    self.model.xun_num = content["RemainNum"]
+    self.model.xun_max = content["MaxNum"]
 
-        self.handler.xun_num()
+    self.handler.xun_num()
 
-        self._buyview:removeSelf()
-    end
+    self._buyview:removeSelf()
+end
 
 
-    -- 请求一次寻玉
-    function XunYuScene:requestXunyu()
-        --LoadingWait:begin(self)
-        if not self.model.xun_run then
-            self.model.xun_run = true
+-- 请求一次寻玉
+function XunYuScene:requestXunyu()
+    --LoadingWait:begin(self)
+    if not self.model.xun_run then
+        self.model.xun_run = true
 
-            playEffect("sound_bailingwudao.mp3")
-            self:newRequest({
+        playEffect("sound_bailingwudao.mp3")
+        self:newRequest({
             module   = "Explore",
             method   = self.model.auto_state and "OneKeyExplore" or "Explore",
             callback = self.handleXunyu,
             context  = self,
-            })
+        })
 
-            local function finishHandler()
+        local function finishHandler()
             if self.model.request_running then
                 self:runXunyuAction(finishHandler)
             end
         end
         self:runXunyuAction(finishHandler)
     elseif not self.model.auto_state then
-        self.model.xun_pending = math.min((self.model.xun_pending or 0) + 1, 20)
+    self.model.xun_pending = math.min((self.model.xun_pending or 0) + 1, 20)
     end
 end
 
 
 function XunYuScene:handleXunyu(ok, content)
-    --    LoadingWait:ends()
+--    LoadingWait:ends()
     self.model.xun_run = false
     if not ok then
         self.model.xun_pending = 0
@@ -1229,7 +1190,7 @@ function XunYuScene:handleXunyu(ok, content)
     local baseConfig = ExploreBaseAwardsRelation.items[index]
     local dropConfig = ExploreDropTextRelation.items[dropId]
     local rewardConfig = ExploreRewardModel.items[rewardId] or {
-    bonusMultiple = 1,
+        bonusMultiple = 1,
     }
 
     if not self.model.auto_state then
@@ -1242,129 +1203,129 @@ function XunYuScene:handleXunyu(ok, content)
                         if z.ResourceTypeSub == ResourcetypeSub.eGold then
                             key = "dropGold"
                         elseif z.ResourceTypeSub == ResourcetypeSub.eEXP then
-                        key = "dropExp"
-                    elseif z.ResourceTypeSub == ResourcetypeSub.eHeroExp then
-                    key = "dropHeroExp"
-                end
-                if key then
-                    local num = baseConfig[key] * rewardConfig.bonusMultiple
-                    if z.Num > num then
-                        local item = copyTable(z)
-                        z.Num = num
-                        item.Num = item.Num - num
-                        table.insert(droplist, item)
-                    end
-                    if z.Num > 0 then
-                        table.insert(baselist, z)
+                            key = "dropExp"
+                        elseif z.ResourceTypeSub == ResourcetypeSub.eHeroExp then
+                            key = "dropHeroExp"
+                        end
+                        if key then
+                            local num = baseConfig[key] * rewardConfig.bonusMultiple
+                            if z.Num > num then
+                                local item = copyTable(z)
+                                z.Num = num
+                                item.Num = item.Num - num
+                                table.insert(droplist, item)
+                            end
+                            if z.Num > 0 then
+                                table.insert(baselist, z)
+                            end
+                        else
+                            table.insert(droplist, z)
+                        end
                     end
                 else
-                table.insert(droplist, z)
+                    for _, z in ipairs(w) do
+                        table.insert(droplist, z)
+                    end
+                end
             end
         end
+
+        self:showRView(rewardConfig, baselist, dropConfig, droplist)
     else
-    for _, z in ipairs(w) do
-        table.insert(droplist, z)
+        ShowRewardGoods(resourceList)
     end
-end
-end
-end
 
-self:showRView(rewardConfig, baselist, dropConfig, droplist)
-else
-ShowRewardGoods(resourceList)
-end
-
--- 已领取的次数奖励
-if content["DrawnNums"] then
-    local dailyDraw = string.split(content["DrawnNums"], ",")
-    self.model.draw_rewards = {}
-    for _, v in ipairs(dailyDraw) do
-        self.model.draw_rewards[v] = true
-    end
-end
-
-local activedReward   -- 可领取的次数奖励
-if content["DailyNum"] and self.model.draw_rewards then
-    local dailyNum = content["DailyNum"]
-    for _, v in pairs(ExploreRewardNumsRelation.items) do
-        if dailyNum >= v.ID then
-            if not self.model.draw_rewards[tostring(v.ID)] then
-                self.mProgressBar:setBoxStatus(v.ID, 1)
-            else
-            self.mProgressBar:setBoxStatus(v.ID, 2)
+    -- 已领取的次数奖励
+    if content["DrawnNums"] then
+        local dailyDraw = string.split(content["DrawnNums"], ",")
+        self.model.draw_rewards = {}
+        for _, v in ipairs(dailyDraw) do
+            self.model.draw_rewards[v] = true
         end
-    else
-    self.mProgressBar:setBoxStatus(v.ID, 0)
-end
-end
-end
+    end
 
--- 检查升级情况
-local showedUpgrade = NetworkResData:showUpdateLayer(function()
--- 检查是否有新功能开始，如果有显示跳转页面
-if GuideMng:checkModuleJump() then
-end
-end)
+    local activedReward   -- 可领取的次数奖励
+    if content["DailyNum"] and self.model.draw_rewards then
+        local dailyNum = content["DailyNum"]
+        for _, v in pairs(ExploreRewardNumsRelation.items) do
+            if dailyNum >= v.ID then
+                if not self.model.draw_rewards[tostring(v.ID)] then
+                    self.mProgressBar:setBoxStatus(v.ID,1,dailyNum)
+                else
+                    self.mProgressBar:setBoxStatus(v.ID,2,dailyNum)
+                end
+            else
+                self.mProgressBar:setBoxStatus(v.ID,0,dailyNum)
+            end
+        end
+    end
+
+    -- 检查升级情况
+    local showedUpgrade = NetworkResData:showUpdateLayer(function()
+        -- 检查是否有新功能开始，如果有显示跳转页面
+        if GuideMng:checkModuleJump() then
+        end
+    end)
 if showedUpgrade or self.model.auto_state or (self.model.xun_num or 0) <= 0 then
-    self.model.xun_pending = 0
+self.model.xun_pending = 0
 elseif (self.model.xun_pending or 0) > 0 then
-    self.model.xun_pending = self.model.xun_pending - 1
-    self:requestXunyu()
+self.model.xun_pending = self.model.xun_pending - 1
+self:requestXunyu()
 end
 end
 
 
 function XunYuScene:runXunyuAction(callback)
     local function runPresetAction(from, to)
-    local hd_list = self.model.action_hd_list
-    local yc_list = self.model.action_yc_list
-    for i=1, math.max(#hd_list, #yc_list) do
-        local x, y = hd_list[i], yc_list[i]
-        if x then self:runPresetAction(x["node"], x[from], x[to]) end
+        local hd_list = self.model.action_hd_list
+        local yc_list = self.model.action_yc_list
+        for i=1, math.max(#hd_list, #yc_list) do
+            local x, y = hd_list[i], yc_list[i]
+            if x then self:runPresetAction(x["node"], x[from], x[to]) end
             if y then self:runPresetAction(y["node"], y[from], y[to]) end
-            end
         end
+    end
 
-        SkeletonAnimation.update({skeleton= self._qiu, speed= 4.0})
+    SkeletonAnimation.update({skeleton= self._qiu, speed= 4.0})
 
-        local parent = self:getInnerContainer()
-        local nodeSize = parent:getContentSize()
-        local quad = cc.ParticleSystemQuad:create("effect_ui_zhangjie_lizi.plist")
-        quad:setPosition(nodeSize.width/3*2, nodeSize.height/4)
-        quad:setPosVar(cc.p(5 * Adapter.MinScale, nodeSize.height/4))
-        quad:setRotation(-20)
-        quad:setGravity(cc.p(-3000, 0))
-        quad:setStartSize(100)
-        quad:setEndSize(130)
-        parent:addChild(quad)
+    local parent = self:getInnerContainer()
+    local nodeSize = parent:getContentSize()
+    local quad = cc.ParticleSystemQuad:create("effect_ui_zhangjie_lizi.plist")
+    quad:setPosition(nodeSize.width/3*2, nodeSize.height/4)
+    quad:setPosVar(cc.p(5 * Adapter.MinScale, nodeSize.height/4))
+    quad:setRotation(-20)
+    quad:setGravity(cc.p(-3000, 0))
+    quad:setStartSize(100)
+    quad:setEndSize(130)
+    parent:addChild(quad)
 
-        if self._quad then self._quad:removeFromParent() end
-            self._quad = quad
+    if self._quad then self._quad:removeFromParent() end
+    self._quad = quad
 
-            self.model.action_running = true
-            self:runAction(cc.Sequence:create({
-            cc.CallFunc:create(function()
+    self.model.action_running = true
+    self:runAction(cc.Sequence:create({
+        cc.CallFunc:create(function()
             runPresetAction(3, 4)
         end),
         cc.DelayTime:create(0.51),
         cc.CallFunc:create(function()
-        self:tweenHaiDao()
-        runPresetAction(1, 2)
-    end),
-    cc.DelayTime:create(0.51),
-    cc.CallFunc:create(function()
-    if self._quad then
-        self._quad:removeFromParent()
-        self._quad = false
-    end
-    SkeletonAnimation.update({skeleton= self._qiu, speed= 1.0})
-    if self.model.request_running then
-        self:runXunyuAction(callback)
-    else
-    return callback and callback()
-end
-end),
-}))
+            self:tweenHaiDao()
+            runPresetAction(1, 2)
+        end),
+        cc.DelayTime:create(0.51),
+        cc.CallFunc:create(function()
+            if self._quad then
+                self._quad:removeFromParent()
+                self._quad = false
+            end
+            SkeletonAnimation.update({skeleton= self._qiu, speed= 1.0})
+            if self.model.request_running then
+                self:runXunyuAction(callback)
+            else
+                return callback and callback()
+            end
+        end),
+    }))
 end
 
 
@@ -1377,15 +1338,15 @@ function XunYuScene:runPresetAction(obj, src, dst, callback)
 
     obj:stopAllActions()
     obj:runAction(cc.Sequence:create({
-    cc.Spawn:create({
-    cc.MoveTo:create(duration, cc.p(dst.x, dst.y)),
-    cc.ScaleTo:create(duration, dst.scale),
-    cc.FadeTo:create(duration, dst.fade),
-    }),
-    cc.CallFunc:create(function()
-    return callback and callback()
-end)
-}))
+        cc.Spawn:create({
+            cc.MoveTo:create(duration, cc.p(dst.x, dst.y)),
+            cc.ScaleTo:create(duration, dst.scale),
+            cc.FadeTo:create(duration, dst.fade),
+        }),
+        cc.CallFunc:create(function()
+            return callback and callback()
+        end)
+    }))
 end
 
 
@@ -1447,11 +1408,11 @@ function XunYuScene:effectShuiBo()
     local parent = self:getInnerContainer()
     local names = {"shuibo1", "shuibo2", "shuibo3"}
     local config = {
-    parent = parent,
-    effectName = "effect_ui_xunyu",
-    scale = 0.7,
-    rotation= 45,
-    endRelease = true,
+        parent = parent,
+        effectName = "effect_ui_xunyu",
+        scale = 0.7,
+        rotation= 45,
+        endRelease = true,
     }
 
     for i=1, 2 do
@@ -1466,11 +1427,11 @@ end
 function XunYuScene:effectWu()
     local parent = self:getInnerContainer()
     self:newEffect({
-    parent     = parent,
-    effectName = "effect_ui_xunyu",
-    animation  = "wu",
-    endRelease = true,
-    position   = cc.p(math.random(150, 1080), math.random(120, 340)),
+        parent     = parent,
+        effectName = "effect_ui_xunyu",
+        animation  = "wu",
+        endRelease = true,
+        position   = cc.p(math.random(150, 1080), math.random(120, 340)),
     })
 end
 
@@ -1479,18 +1440,18 @@ end
 function XunYuScene:requestNumReward(num, callback)
     self.model.request_block = true
     self:newRequest({
-    module   = "Explore",
-    method   = "DrawDailyReward",
-    data     = {num},
-    callback = function(ok, content)
-    self.model.request_block = false
-    if not ok then
-        return
-    end
+        module   = "Explore",
+        method   = "DrawDailyReward",
+        data     = {num},
+        callback = function(ok, content)
+            self.model.request_block = false
+            if not ok then
+                return
+            end
 
-    local _ = callback and callback()
-end,
-})
+            local _ = callback and callback()
+        end,
+    })
 end
 
 -- 网络请求
@@ -1501,28 +1462,28 @@ function XunYuScene:newRequest(config)
     end
 
     HttpRequest(config.module, config.method, config.data, function(retVal)
-    self.model.request_running = false
-    if self.model.request_block then
-        LoadingWait:ends()
-    end
+        self.model.request_running = false
+        if self.model.request_block then
+            LoadingWait:ends()
+        end
 
-    local args = {}
-    if config.context then table.insert(args, config.context) end
+        local args = {}
+        if config.context then table.insert(args, config.context) end
 
         if retVal then
             if retVal.Status == 0 then
                 table.insert(args, true)
                 table.insert(args, retVal.Value)
             else
-            table.insert(args, false)
-            table.insert(args, retVal.Status)
-        end
+                table.insert(args, false)
+                table.insert(args, retVal.Status)
+            end
 
-        config.callback(unpack(args))
-    else
-    print("[error] no response")
-end
-end)
+            config.callback(unpack(args))
+        else
+            print("[error] no response")
+        end
+    end)
 end
 
 
@@ -1530,47 +1491,47 @@ end
 --- 执行该页面当前的引导步骤
 function XunYuScene:executeGuide()
     local function createGuideLayer(eventId)
-    if self.mGuideLayer then
-        self.mGuideLayer:setGuideInfo({
-        eventID = eventId,
-        getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-        getClickRectCb = handler(self, self.getClickRect),
-        nextStepCb = handler(self, self.nextStep),
-        })
-    else
-    self.mGuideLayer = require("Guide.GuideLayer").new({
-    eventID = eventId,
-    getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-    getClickRectCb = handler(self, self.getClickRect),
-    nextStepCb = handler(self, self.nextStep),
-    })
-    self.mGuideLayer:setPosition(cc.p(0, 0))
-    self:addChild(self.mGuideLayer)
-end
-end
-
-local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
-if otherGuideId then
-    local eventId = GuideMng:getGuideEventID(otherGuideId)
-    print("GuideMng:getGuideEventID(otherGuideId)", eventId)
-    if eventId == 1633 then -- 箭头指向“寻玉”按钮
-        createGuideLayer(eventId)
-        return
+        if self.mGuideLayer then
+            self.mGuideLayer:setGuideInfo({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+        else
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mGuideLayer)
+        end
     end
-end
 
--- 如果当前步骤没有在该页面内，则不需要引导页面对象了
-if self.mGuideLayer then
-    self.mGuideLayer:removeFromParent()
-    self.mGuideLayer = nil
-end
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if otherGuideId then
+        local eventId = GuideMng:getGuideEventID(otherGuideId)
+        print("GuideMng:getGuideEventID(otherGuideId)", eventId)
+        if eventId == 1633 then -- 箭头指向“寻玉”按钮
+            createGuideLayer(eventId)
+            return
+        end
+    end
+
+    -- 如果当前步骤没有在该页面内，则不需要引导页面对象了
+    if self.mGuideLayer then
+        self.mGuideLayer:removeFromParent()
+        self.mGuideLayer = nil
+    end
 end
 
 --- 获取引导的透明区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function XunYuScene:getGuideCrystalRect(eventId)
     if eventId == 1633 then -- 箭头指向大厅的“寻玉”按钮
         return getControlWorldSpaceRect(self.mXunYunBtn)
@@ -1582,8 +1543,8 @@ end
 --- 获取引导的点击区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function XunYuScene:getClickRect(eventId)
     if eventId == 1633 then -- 箭头指向大厅的“寻玉”按钮
         return getControlWorldSpaceRect(self.mXunYunBtn)
@@ -1595,8 +1556,8 @@ end
 --- 执行下一步引导
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function XunYuScene:nextStep(eventId, guideId)
     if eventId == 1633 then -- 箭头指向大厅的“寻玉”按钮
         local otherGuideId = guideId or GuideMng:getOtherGuideId()  -- 需要进行的非主引导

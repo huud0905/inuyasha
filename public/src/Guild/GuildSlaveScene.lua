@@ -12,11 +12,11 @@ local Ctrl = require("Common.Ctrl")
 
 
 local GuildSlaveScene = class("GuildSlaveScene", function()
-return Ctrl.newFrame({
-name= "GuildSlaveScene",
-title= TR("公会佣兵"),
-attrs= {ResourcetypeSub.eGold, ResourcetypeSub.eDiamond},
-})
+    return Ctrl.newFrame({
+        name= "GuildSlaveScene",
+        title= TR("公会佣兵"),
+        attrs= {ResourcetypeSub.eGold, ResourcetypeSub.eDiamond},
+    })
 end)
 
 
@@ -46,22 +46,22 @@ function GuildSlaveScene:ctor(params)
     self.nodes = {}
     self.handler = {}
     self.model = {
-    -- 阵容列表
-    slotlist = dataset,
-    -- 共享列表
-    slavelist = nil,
-    -- 共享学员
-    shareHero = dataset[2],
-    -- 共享学员的位置
-    shareSlot = nil,
-    --
-    shareInterval = 0,
-    shareGold = 0,
-    shareTime = 0,
-    startTime = 0,
-    nowTime = 0,
-    -- tab
-    tabindex = 1,
+        -- 阵容列表
+        slotlist = dataset,
+        -- 共享列表
+        slavelist = nil,
+        -- 共享学员
+        shareHero = dataset[2],
+        -- 共享学员的位置
+        shareSlot = nil,
+        --
+        shareInterval = 0,
+        shareGold = 0,
+        shareTime = 0,
+        startTime = 0,
+        nowTime = 0,
+        -- tab
+        tabindex = 1,
     }
 
     self:initUI()
@@ -89,9 +89,8 @@ function GuildSlaveScene:initUI()
 
 
     local descLabel = ui.newLabel({
-    text= TR("只有上阵战将才能共享成为佣兵，主角不能共享"),
-    size= 26, color= ColorList.ccBlack,
-    dimensions = cc.size(600,0)
+        text= TR("只有上阵战将才能共享成为佣兵，主角不能共享"),
+        size= 26, color= ColorList.ccBlack,
     })
     descLabel:align(display.LEFT_BOTTOM, 410, 530)
     parent:addChild(descLabel)
@@ -104,32 +103,32 @@ function GuildSlaveScene:initUI()
     parent:addChild(backSprite)
 
     local function cellHandler(parent, index)
-    local handlers = {self.newOwnedSlave, self.newGuildSlave}
-    local parentSize = parent:getContentSize()
-    handlers[index](self, parent, parentSize)
-    self.model.tabindex = index
-end
+        local handlers = {self.newOwnedSlave, self.newGuildSlave}
+        local parentSize = parent:getContentSize()
+        handlers[index](self, parent, parentSize)
+        self.model.tabindex = index
+    end
 
-local TabView = require("Common.TabView")
-local tabview = TabView.new({
-default= currLayer,
-tabList= {
-{text= TR("我的佣兵"), x= 20, y= cellSize.height},
-{text= TR("公会佣兵"), x= 180, y= cellSize.height},
-},
-cellSize = cellSize,
-cellHandler = cellHandler,
-changedHandler= function(index)
-if index == 1 then
-    descLabel:setString(TR("只有上阵战将才能共享成为佣兵，主角不能共享"))
-else
-descLabel:setString(TR("公会佣兵可在勇闯金库的活动里面招募"))
-end
-end,
-})
+    local TabView = require("Common.TabView")
+    local tabview = TabView.new({
+        default= currLayer,
+        tabList= {
+            {text= TR("我的佣兵"), x= 20, y= cellSize.height},
+            {text= TR("公会佣兵"), x= 180, y= cellSize.height},
+        },
+        cellSize = cellSize,
+        cellHandler = cellHandler,
+        changedHandler= function(index)
+            if index == 1 then
+                descLabel:setString(TR("只有上阵战将才能共享成为佣兵，主角不能共享"))
+            else
+                descLabel:setString(TR("公会佣兵可在勇闯金库的活动里面招募"))
+            end
+        end,
+    })
 
-tabview:align(display.LEFT_BOTTOM, 16, 10)
-parent:addChild(tabview)
+    tabview:align(display.LEFT_BOTTOM, 16, 10)
+    parent:addChild(tabview)
 end
 
 
@@ -147,10 +146,10 @@ function GuildSlaveScene:newGuildSlave(container, nodeSize)
 
     local emptySprite = ui.newSprite("c_136.png")
     local emptyLabel = ui.newLabel({
-    text        = TR("暂无任何信息"),
-    font        = _FONT_PANGWA,
-    size        = 28,
-    needOutLine = true,
+        text        = TR("暂无任何信息"),
+        font        = _FONT_PANGWA,
+        size        = 28,
+        needOutLine = true,
     })
     emptyLabel:setPosition(350, 100)
 
@@ -162,39 +161,39 @@ function GuildSlaveScene:newGuildSlave(container, nodeSize)
 
 
     local function cellHandler(parent, index, model)
-    local nodes= {}
+        local nodes= {}
 
-    for i, v in ipairs(model) do
-        local slave = self:newSlaveItem(v)
-        table.insert(nodes, slave)
+        for i, v in ipairs(model) do
+            local slave = self:newSlaveItem(v)
+            table.insert(nodes, slave)
+        end
+
+        local container = Ctrl.newWidget()
+        Ctrl.linearLayout({parent= container, nodes= nodes, direction= "horizontal", margin= 20})
+        container:align(display.LEFT_BOTTOM, 0, 0)
+        parent:addChild(container)
     end
 
-    local container = Ctrl.newWidget()
-    Ctrl.linearLayout({parent= container, nodes= nodes, direction= "horizontal", margin= 20})
-    container:align(display.LEFT_BOTTOM, 0, 0)
-    parent:addChild(container)
-end
+    local viewSize = cc.size(1075, 500)
+    local cellSize = cc.size(1075, 143)
 
-local viewSize = cc.size(1075, 500)
-local cellSize = cc.size(1075, 143)
+    local listview = ui.newListView({
+        direction= "vertical",
+        viewSize= viewSize,
+        margin= 4,
+        itemSize= cellSize,
+        cellHandler= cellHandler,
+    })
+    listview:align(display.LEFT_BOTTOM, 5, 0)
+    background:addChild(listview)
 
-local listview = ui.newListView({
-direction= "vertical",
-viewSize= viewSize,
-margin= 4,
-itemSize= cellSize,
-cellHandler= cellHandler,
-})
-listview:align(display.LEFT_BOTTOM, 5, 0)
-background:addChild(listview)
+    self.handler.slavelist = function(to)
+        if not to then return end
+        emptySprite:setVisible(#to < 1)
+        listview:reloadData(Ctrl.slice(to, 3))
+    end
 
-self.handler.slavelist = function(to)
-if not to then return end
-    emptySprite:setVisible(#to < 1)
-    listview:reloadData(Ctrl.slice(to, 3))
-end
-
-self.handler.slavelist(self.model.slavelist)
+    self.handler.slavelist(self.model.slavelist)
 end
 
 
@@ -211,10 +210,10 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
     container:addChild(leftSprite)
 
     local titleLabel = ui.newLabel({
-    text        = TR("佣兵列表"),
-    size        = 28,
-    font        = _FONT_PANGWA,
-    needOutLine = true,
+        text        = TR("佣兵列表"),
+        size        = 28,
+        font        = _FONT_PANGWA,
+        needOutLine = true,
     })
     titleLabel:setPosition(leftSize.width/2, leftSize.height-30)
     leftSprite:addChild(titleLabel)
@@ -228,174 +227,174 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
     --selectedSprite:setVisible(false)
 
     local function clickHandler(sender)
-    local model = sender.model
-    if not self.model.shareSlot then
-        self.model.shareHero = model
-        self.handler.shareHero(model)
-        local x, y = sender:getPosition()
-        selectedSprite:align(display.CENTER, x, y)
-    else
-    ui.showFlashView(TR("每日仅能共享一个佣兵"))
-end
-end
-
-for i, v in ipairs(self.model.slotlist) do
-    local slave = self:newSlaveItem(v, clickHandler)
-    slave:setOpacity(0)
-    table.insert(heroNodes, slave)
-end
-
-Ctrl.tableLayout({
-parent= slotNode,
-nodes= heroNodes, col= 2, row= 0,
-padding= {top= 0, right= 0, bottom= 10, left= 15},
-})
-slotNode:align(display.CENTER_TOP, leftSize.width/2, leftSize.height-55)
-leftSprite:addChild(slotNode)
-
-
-selectedSprite:setVisible(false)
-Ctrl.foreach(
-Ctrl.slice(heroNodes, 2),
-function(key, value, nextcall)
-local callback = Ctrl.wait("event", #value, nextcall)
-
-for i, v in ipairs(value) do
-    local x, y = v:getPosition()
-    v:setPosition(cc.p(x, y+80))
-    v:runAction(cc.Sequence:create({
-    cc.Spawn:create({cc.MoveTo:create(0.3, cc.p(x, y)), cc.FadeIn:create(0.3)}),
-    cc.CallFunc:create(callback)
-    }))
-end
-end,
-function()
-if self.model.shareHero and self.model.shareHero.Slot then
-    selectedSprite:setPosition(heroNodes[self.model.shareHero.Slot]:getPosition())
-    --selectedSprite:setVisible(true)
-end
-selectedSprite:setVisible(true)
-end)
-
-
-
-local rightSprite = ui.newSprite("gh_9.png")
-local rightSize = rightSprite:getContentSize()
-rightSprite:align(display.RIGHT_BOTTOM, nodeSize.width-5, 2)
-container:addChild(rightSprite)
-
-local timeLabel = ui.newLabel({
-text= string.format(TR("共享时间：%s"),
-formatTime(self.model.shareTime)),
-size= 24,
-color= ColorList.ccBlack,
-})
-timeLabel:setVisible(self.model.shareTime > 0)
-timeLabel:align(display.LEFT_CENTER, 105, rightSize.height-36)
-rightSprite:addChild(timeLabel)
-
-
-local slaveLabel = ui.newLabel({
-text= TR("每分钟收入："),
-size= 24, color= ColorList.ccBlack,
-})
-slaveLabel:align(display.RIGHT_CENTER, rightSize.width/2, rightSize.height-70)
-rightSprite:addChild(slaveLabel)
-
-local slaveValue = Ctrl.newCountNode({
-type= ResourcetypeSub.eGold,
-value= self.model.shareGold,
-color= ColorList.ccBlack, size= 26,
-})
-slaveValue:align(display.LEFT_CENTER, rightSize.width/2, rightSize.height-70)
-rightSprite:addChild(slaveValue)
-
-local function updateIncome()
-local model = self.model
-
-local interval = model.shareInterval or 0
-local gold = model.shareGold or 0
-local time = model.shareTime or 0
-
-local income = 0
-
-if interval < 1 or time < 1 then
-    income = gold
-else
-income = math.floor(time / interval) * gold
-end
-
-slaveValue:setValue(income, false)
-end
-self.handler.shareGold = updateIncome
-self.handler.shareInterval = updateIncome
-self.handler.shareTime = function(time)
-timeLabel:setVisible(time > 0)
-timeLabel:setString(string.format(TR("共享时间：%s"), formatTime(time)))
-updateIncome()
-end
-
-
-local figureNode = self:newFigureNode(self.model.shareHero)
-figureNode:setHero(self.model.shareHero)
-figureNode:align(display.CENTER, rightSize.width/2, 270)
-rightSprite:addChild(figureNode)
-
-local confirmBtn = ui.newButton({
-normalImage= "c_7.png",
-text= TR("确定"),
-clickAction= function()
-self:requestShare(self.model.shareHero.Slot)
-end,
-})
-confirmBtn:setPosition(rightSize.width/2, 50)
-rightSprite:addChild(confirmBtn)
-
-self.handler.shareHero = function(hero)
-if not hero then return end
-
-    local fap = hero.FAP or 0
-    local list = GuildShareRelation.items
-    local model, income = nil, 0
-
-    for i, v in ipairs(list) do
-        if fap >= v["FAPMin"] and fap < v["FAPMax"] then
-            model = v
+        local model = sender.model
+        if not self.model.shareSlot then
+            self.model.shareHero = model
+            self.handler.shareHero(model)
+            local x, y = sender:getPosition()
+            selectedSprite:align(display.CENTER, x, y)
+        else
+            ui.showFlashView(TR("每日仅能共享一个佣兵"))
         end
     end
 
-    if model then
-        self.model.shareInterval = model["validIncomeInterval"]
-        self.model.shareGold = model["validIncomeOnceGold"]
-    else
-    self.model.shareInterval = 0
-    self.model.shareGold = 0
-end
-self.handler.shareTime(0)
-
-figureNode:setHero(hero)
-end
-
-self.handler.shareSlot = function(to)
-if to then
-    local modelId = self.model.shareHero.HeroModelId
-    slaveLabel:setString(TR("佣兵收入："))
-    confirmBtn:setVisible(false)
-    for i, v in ipairs(heroNodes) do
-        if v.model.HeroModelId == modelId then
-            v.selectedSprite:setVisible(true)
-            selectedSprite:setPosition(v:getPosition())
-        else
-        v.selectedSprite:setVisible(false)
+    for i, v in ipairs(self.model.slotlist) do
+        local slave = self:newSlaveItem(v, clickHandler)
+        slave:setOpacity(0)
+        table.insert(heroNodes, slave)
     end
-end
-self:onTimer(0)
-else
-slaveLabel:setString(TR("每分钟收入："))
-confirmBtn:setVisible(true)
-end
-end
-self.handler.shareSlot(self.model.shareSlot)
+
+    Ctrl.tableLayout({
+        parent= slotNode,
+        nodes= heroNodes, col= 2, row= 0,
+        padding= {top= 0, right= 0, bottom= 10, left= 15},
+    })
+    slotNode:align(display.CENTER_TOP, leftSize.width/2, leftSize.height-55)
+    leftSprite:addChild(slotNode)
+
+
+    selectedSprite:setVisible(false)
+    Ctrl.foreach(
+    Ctrl.slice(heroNodes, 2),
+    function(key, value, nextcall)
+        local callback = Ctrl.wait("event", #value, nextcall)
+
+        for i, v in ipairs(value) do
+            local x, y = v:getPosition()
+            v:setPosition(cc.p(x, y+80))
+            v:runAction(cc.Sequence:create({
+                cc.Spawn:create({cc.MoveTo:create(0.3, cc.p(x, y)), cc.FadeIn:create(0.3)}),
+                cc.CallFunc:create(callback)
+            }))
+        end
+    end,
+    function()
+        if self.model.shareHero and self.model.shareHero.Slot then
+            selectedSprite:setPosition(heroNodes[self.model.shareHero.Slot]:getPosition())
+            --selectedSprite:setVisible(true)
+        end
+        selectedSprite:setVisible(true)
+    end)
+
+
+
+    local rightSprite = ui.newSprite("gh_9.png")
+    local rightSize = rightSprite:getContentSize()
+    rightSprite:align(display.RIGHT_BOTTOM, nodeSize.width-5, 2)
+    container:addChild(rightSprite)
+
+    local timeLabel = ui.newLabel({
+        text= string.format(TR("共享时间：%s"),
+        formatTime(self.model.shareTime)),
+        size= 24,
+        color= ColorList.ccBlack,
+    })
+    timeLabel:setVisible(self.model.shareTime > 0)
+    timeLabel:align(display.LEFT_CENTER, 105, rightSize.height-36)
+    rightSprite:addChild(timeLabel)
+
+
+    local slaveLabel = ui.newLabel({
+        text= TR("每分钟收入："),
+        size= 24, color= ColorList.ccBlack,
+    })
+    slaveLabel:align(display.RIGHT_CENTER, rightSize.width/2, rightSize.height-70)
+    rightSprite:addChild(slaveLabel)
+
+    local slaveValue = Ctrl.newCountNode({
+        type= ResourcetypeSub.eGold,
+        value= self.model.shareGold,
+        color= ColorList.ccBlack, size= 26,
+    })
+    slaveValue:align(display.LEFT_CENTER, rightSize.width/2, rightSize.height-70)
+    rightSprite:addChild(slaveValue)
+
+    local function updateIncome()
+        local model = self.model
+
+        local interval = model.shareInterval or 0
+        local gold = model.shareGold or 0
+        local time = model.shareTime or 0
+
+        local income = 0
+
+        if interval < 1 or time < 1 then
+            income = gold
+        else
+            income = math.floor(time / interval) * gold
+        end
+
+        slaveValue:setValue(income, false)
+    end
+    self.handler.shareGold = updateIncome
+    self.handler.shareInterval = updateIncome
+    self.handler.shareTime = function(time)
+        timeLabel:setVisible(time > 0)
+        timeLabel:setString(string.format(TR("共享时间：%s"), formatTime(time)))
+        updateIncome()
+    end
+
+
+    local figureNode = self:newFigureNode(self.model.shareHero)
+    figureNode:setHero(self.model.shareHero)
+    figureNode:align(display.CENTER, rightSize.width/2, 270)
+    rightSprite:addChild(figureNode)
+
+    local confirmBtn = ui.newButton({
+        normalImage= "c_7.png",
+        text= TR("确定"),
+        clickAction= function()
+            self:requestShare(self.model.shareHero.Slot)
+        end,
+    })
+    confirmBtn:setPosition(rightSize.width/2, 50)
+    rightSprite:addChild(confirmBtn)
+
+    self.handler.shareHero = function(hero)
+        if not hero then return end
+
+        local fap = hero.FAP or 0
+        local list = GuildShareRelation.items
+        local model, income = nil, 0
+
+        for i, v in ipairs(list) do
+            if fap >= v["FAPMin"] and fap < v["FAPMax"] then
+                model = v
+            end
+        end
+
+        if model then
+            self.model.shareInterval = model["validIncomeInterval"]
+            self.model.shareGold = model["validIncomeOnceGold"]
+        else
+            self.model.shareInterval = 0
+            self.model.shareGold = 0
+        end
+        self.handler.shareTime(0)
+
+        figureNode:setHero(hero)
+    end
+
+    self.handler.shareSlot = function(to)
+        if to then
+            local modelId = self.model.shareHero.HeroModelId
+            slaveLabel:setString(TR("佣兵收入："))
+            confirmBtn:setVisible(false)
+            for i, v in ipairs(heroNodes) do
+                if v.model.HeroModelId == modelId then
+                    v.selectedSprite:setVisible(true)
+                    selectedSprite:setPosition(v:getPosition())
+                else
+                    v.selectedSprite:setVisible(false)
+                end
+            end
+            self:onTimer(0)
+        else
+            slaveLabel:setString(TR("每分钟收入："))
+            confirmBtn:setVisible(true)
+        end
+    end
+    self.handler.shareSlot(self.model.shareSlot)
 end
 
 
@@ -412,11 +411,11 @@ function GuildSlaveScene:newSlaveItem(model, callback)
 
         -- 从属
         local ownLabel = ui.newLabel({
-        text        = TR("所属:"),
-        font        = _FONT_PANGWA,
-        size        = 20,
-        needOutLine = true,
-        outlineSize = 1,
+            text        = TR("所属:"),
+            font        = _FONT_PANGWA,
+            size        = 20,
+            needOutLine = true,
+            outlineSize = 1,
         })
         ownLabel:setPosition(150, 30+offset)
         container:addChild(ownLabel)
@@ -426,112 +425,112 @@ function GuildSlaveScene:newSlaveItem(model, callback)
         container:addChild(ownSprite)
 
         local ownValue = ui.newLabel({
-        text       = model["PlayerName"],
-        size       = 22,
-        needShadow = true,
+            text       = model["PlayerName"],
+            size       = 22,
+            needShadow = true,
         })
         ownValue:align(display.CENTER, backSize.width/2, backSize.height/2)
         ownSprite:addChild(ownValue)
     else
-    local isPlayer = Ctrl.isPlayerModel(model.HeroModelId)
-    local function clickHandler()
-    if not container.isPlayer then
-        callback(container)
+        local isPlayer = Ctrl.isPlayerModel(model.HeroModelId)
+        local function clickHandler()
+            if not container.isPlayer then
+                callback(container)
+            end
+        end
+        -- owned
+        --container = ui.newImageView("gh_7.png")
+        container = ui.newButton({
+            normalImage= "gh_7.png",
+            clickAction= clickHandler,
+        })
+        container:setPressedActionEnabled(false)
+        container.isPlayer = isPlayer
+
+        if isPlayer then
+            local dimColor = cc.c3b(155, 255, 255)
+            container:getRendererNormal():setColor(dimColor)
+            container:getRendererClicked():setColor(dimColor)
+            model.Step = 0
+        end
+
+        avatarNode = require("Common.CardNode").new({
+            isTouchEnabled= true,
+            onClickCallback= clickHandler,
+        })
+
+        offset = 0
+
+        -- 等级
+        local levelLabel = ui.newLabel({
+            text        = TR("等级:"),
+            font        = _FONT_PANGWA,
+            size        = 20,
+            needOutLine = true,
+            outlineSize = 1,
+        })
+        levelLabel:setPosition(150, 30+offset)
+        container:addChild(levelLabel)
+
+        local levelSprite = ui.newSprite("dz_4.png")
+        levelSprite:setCascadeOpacityEnabled(true)
+        levelSprite:align(display.LEFT_CENTER, 180, 30+offset)
+        container:addChild(levelSprite)
+
+        local levelValue = ui.newLabel({
+            text       = model["Lv"],
+            size       = 22,
+            color      = cc.c3b(255, 255, 120),
+            needShadow = true,
+        })
+        levelValue:align(display.LEFT_CENTER, 20, backSize.height/2)
+        levelSprite:addChild(levelValue)
+
+        local selectedSprite = ui.newSprite("gh_55.png")
+        selectedSprite:setVisible(false)
+        selectedSprite:align(display.LEFT_TOP, 0, 120)
+        container:addChild(selectedSprite, 7)
+        container.selectedSprite = selectedSprite
+        container.model = model
     end
-end
--- owned
---container = ui.newImageView("gh_7.png")
-container = ui.newButton({
-normalImage= "gh_7.png",
-clickAction= clickHandler,
-})
-container:setPressedActionEnabled(false)
-container.isPlayer = isPlayer
-
-if isPlayer then
-    local dimColor = cc.c3b(155, 255, 255)
-    container:getRendererNormal():setColor(dimColor)
-    container:getRendererClicked():setColor(dimColor)
-    model.Step = 0
-end
-
-avatarNode = require("Common.CardNode").new({
-isTouchEnabled= true,
-onClickCallback= clickHandler,
-})
-
-offset = 0
-
--- 等级
-local levelLabel = ui.newLabel({
-text        = TR("等级:"),
-font        = _FONT_PANGWA,
-size        = 20,
-needOutLine = true,
-outlineSize = 1,
-})
-levelLabel:setPosition(150, 30+offset)
-container:addChild(levelLabel)
-
-local levelSprite = ui.newSprite("dz_4.png")
-levelSprite:setCascadeOpacityEnabled(true)
-levelSprite:align(display.LEFT_CENTER, 180, 30+offset)
-container:addChild(levelSprite)
-
-local levelValue = ui.newLabel({
-text       = "lv."..model["Lv"],
-size       = 22,
-color      = cc.c3b(255, 255, 120),
-needShadow = true,
-})
-levelValue:align(display.LEFT_CENTER, 20, backSize.height/2)
-levelSprite:addChild(levelValue)
-
-local selectedSprite = ui.newSprite("gh_55.png")
-selectedSprite:setVisible(false)
-selectedSprite:align(display.LEFT_TOP, 0, 120)
-container:addChild(selectedSprite, 7)
-container.selectedSprite = selectedSprite
-container.model = model
-end
 
 
-avatarNode:setHero({HeroModelId= model["HeroModelId"]}, {CardShowAttr.eBorder})
-avatarNode:setPosition(60, 60+offset)
-container:addChild(avatarNode)
+    avatarNode:setHero({HeroModelId= model["HeroModelId"]}, {CardShowAttr.eBorder})
+    avatarNode:setPosition(60, 60+offset)
+    container:addChild(avatarNode)
 
 
-local nameLabel = Ctrl.newNameLabel(model, {font = callback and _FONT_DEFAULT or _FONT_PANGWA})
-nameLabel:align(display.LEFT_CENTER, 125, 90+offset)
-container:addChild(nameLabel)
+    local nameLabel = Ctrl.newNameLabel(model, {font = callback and _FONT_DEFAULT or _FONT_PANGWA})
+    nameLabel:align(display.LEFT_CENTER, 125, 90+offset)
+    container:addChild(nameLabel)
 
--- 品级
-local battleLabel = ui.newLabel({
-text        = TR("战力:"),
-font        = _FONT_PANGWA,
-size        = 20,
-needOutLine = true,
-outlineSize = 1,
-})
-battleLabel:setPosition(150, 60+offset)
-container:addChild(battleLabel)
+    -- 品级
+    local battleLabel = ui.newLabel({
+        text        = TR("战力:"),
+        font        = _FONT_PANGWA,
+        size        = 20,
+        needOutLine = true,
+        outlineSize = 1,
+    })
+    battleLabel:setPosition(150, 60+offset)
+    container:addChild(battleLabel)
 
-local battleSprite = ui.newSprite("dz_4.png")
-battleSprite:setCascadeOpacityEnabled(true)
-battleSprite:align(display.LEFT_CENTER, 180, 60+offset)
-container:addChild(battleSprite)
+    local battleSprite = ui.newSprite("dz_4.png")
+    battleSprite:setCascadeOpacityEnabled(true)
+    battleSprite:align(display.LEFT_CENTER, 180, 60+offset)
+    container:addChild(battleSprite)
 
-local battleValue = ui.newLabel({
-text       = model["FAP"],
-size       = 22,
-needShadow = true,
-})
-battleValue:align(display.LEFT_CENTER, 20, backSize.height/2)
-battleSprite:addChild(battleValue)
+    local battleValue = ui.newLabel({
+        text       = model["FAP"],
+        size       = 22,
+        needShadow = true,
+    })
+    battleValue:align(display.LEFT_CENTER, 20, backSize.height/2)
+    battleSprite:addChild(battleValue)
 
-container:setCascadeOpacityEnabled(true)
+    container:setCascadeOpacityEnabled(true)
 
-return container
+    return container
 end
 
 
@@ -547,9 +546,9 @@ function GuildSlaveScene:newFigureNode(heroModelId)
     container:addChild(nameSprite)
 
     local nameLabel = ui.newLabel({
-    font       = isNeedDefault(heroModelId) and _FONT_DEFAULT or _FONT_PANGWA,
-    size       = 26,
-    needShadow = true,
+        font       = isNeedDefault(heroModelId) and _FONT_DEFAULT or _FONT_PANGWA,
+        size       = 26,
+        needShadow = true,
     })
     nameLabel:align(display.CENTER_BOTTOM, nameSize.width/2, 0)
     nameSprite:addChild(nameLabel)
@@ -563,19 +562,19 @@ function GuildSlaveScene:newFigureNode(heroModelId)
         end
         if not model then return end
 
-            local modelId = model["HeroModelId"]
-            local nodeSize = self:getContentSize()
+        local modelId = model["HeroModelId"]
+        local nodeSize = self:getContentSize()
 
-            local figureNode = figure.createFigure({
+        local figureNode = figure.createFigure({
             heroModelID= modelId,
             scale= 0.7,
             clickAction= function(event, x, y, contains, cardNode)
-            if event == "ended" then
-                Ctrl.showItemInfo({
-                type= ResourcetypeSub.eHero, id= modelId,
-                })
-            end
-        end,
+                if event == "ended" then
+                    Ctrl.showItemInfo({
+                        type= ResourcetypeSub.eHero, id= modelId,
+                    })
+                end
+            end,
         })
 
         if figureNode then
@@ -611,10 +610,10 @@ end
 
 function GuildSlaveScene:requestSync()
     self:newRequest({
-    module= "Guild",
-    method= "GetGuildShare",
-    callback= self.handleSync,
-    context= self,
+        module= "Guild",
+        method= "GetGuildShare",
+        callback= self.handleSync,
+        context= self,
     })
 end
 
@@ -622,29 +621,29 @@ end
 function GuildSlaveScene:handleSync(ok, content)
     if not ok then return end
 
-        local model = self.model
-        local handler = self.handler
+    local model = self.model
+    local handler = self.handler
 
-        local shareHero = nil
-        local shareTime = content["ShareTime"]
-        local shareId = content["ShareId"]
-        local shareInfo = content["GuildShareInfo"]
+    local shareHero = nil
+    local shareTime = content["ShareTime"]
+    local shareId = content["ShareId"]
+    local shareInfo = content["GuildShareInfo"]
 
-        for i, v in ipairs(shareInfo) do
-            v["Name"] = Ctrl.getItemName({type= ResourcetypeSub.eHero, id= v.HeroModelId})
-            if shareId and v["ShareId"] == shareId then
-                shareHero = v
-                for i, v in ipairs(model.slotlist) do
-                    if v["HeroModelId"] == shareHero["HeroModelId"] and v["Lv"] == shareHero["Lv"] and v["Step"] == shareHero["Step"] then
-                        shareHero["Slot"] = i
-                        break
-                    end
+    for i, v in ipairs(shareInfo) do
+        v["Name"] = Ctrl.getItemName({type= ResourcetypeSub.eHero, id= v.HeroModelId})
+        if shareId and v["ShareId"] == shareId then
+            shareHero = v
+            for i, v in ipairs(model.slotlist) do
+                if v["HeroModelId"] == shareHero["HeroModelId"] and v["Lv"] == shareHero["Lv"] and v["Step"] == shareHero["Step"] then
+                    shareHero["Slot"] = i
+                    break
                 end
             end
         end
+    end
 
-        -- 战力排序
-        table.sort(shareInfo, function(_a, _b)
+    -- 战力排序
+    table.sort(shareInfo, function(_a, _b)
         return _a.FAP > _b.FAP
     end)
     model.slavelist = shareInfo
@@ -661,11 +660,11 @@ end
 
 function GuildSlaveScene:requestShare(slot)
     self:newRequest({
-    module= "Guild",
-    method= "GuildShare",
-    data= {slot},
-    callback= self.handleShare,
-    context= self,
+        module= "Guild",
+        method= "GuildShare",
+        data= {slot},
+        callback= self.handleShare,
+        context= self,
     })
 end
 
@@ -673,19 +672,19 @@ end
 function GuildSlaveScene:handleShare(ok, content)
     if not ok then return end
 
-        local model = self.model
-        local handler = self.handler
+    local model = self.model
+    local handler = self.handler
 
-        local nowTime = NetworkResData:getCurrentTime()
-        model.startTime = nowTime
+    local nowTime = NetworkResData:getCurrentTime()
+    model.startTime = nowTime
 
-        model.shareSlot = model.shareHero.Slot
-        handler.shareSlot(model.shareSlot)
+    model.shareSlot = model.shareHero.Slot
+    handler.shareSlot(model.shareSlot)
 
-        table.insert(model.slavelist, model.shareHero)
+    table.insert(model.slavelist, model.shareHero)
 
-        -- 战力排序
-        table.sort(model.slavelist, function(_a, _b)
+    -- 战力排序
+    table.sort(model.slavelist, function(_a, _b)
         return _a.FAP > _b.FAP
     end)
 
@@ -693,9 +692,9 @@ function GuildSlaveScene:handleShare(ok, content)
 
     -- 更新数据
     local GuildInfo = {
-    PlayerGuildInfo = {
-    IfCanShare = 0,
-    },
+        PlayerGuildInfo = {
+            IfCanShare = 0,
+        },
     }
     NetworkResData:updateGuildInfo(GuildInfo)
 end
@@ -704,25 +703,25 @@ end
 function GuildSlaveScene:newRequest(config)
     LoadingWait:begin(self)
     HttpRequest(config.module, config.method, config.data, function(retVal)
-    LoadingWait:ends()
+        LoadingWait:ends()
 
-    local args = {}
-    if config.context then table.insert(args, config.context) end
+        local args = {}
+        if config.context then table.insert(args, config.context) end
 
         if retVal then
             if retVal.Status == 0 then
                 table.insert(args, true)
                 table.insert(args, retVal.Value)
             else
-            table.insert(args, false)
-            table.insert(args, retVal.Status)
-        end
+                table.insert(args, false)
+                table.insert(args, retVal.Status)
+            end
 
-        config.callback(unpack(args))
-    else
-    print("[error] no response")
-end
-end)
+            config.callback(unpack(args))
+        else
+            print("[error] no response")
+        end
+    end)
 end
 
 

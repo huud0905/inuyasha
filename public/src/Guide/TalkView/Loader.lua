@@ -1,10 +1,10 @@
 --[[
-filename: TalkLoader.lua
-description: 读取新手引导对话配置数据
-date: 2015.10.10
+    filename: TalkLoader.lua
+    description: 读取新手引导对话配置数据
+    date: 2015.10.10
 
-author: 杨科
-email:  h3rvgo@gmail.com
+    author: 杨科
+    email:  h3rvgo@gmail.com
 -- ]]
 
 local TalkLoader = {}
@@ -12,15 +12,15 @@ local TalkLoader = {}
 --[[
 将地图数据加载为链表格式：
 {
-action = "map", -- 第一个动作
-data = {...},
-next = {
-action = "xxx", -- 第二个动作
-data = {...},
-next = {
-...
-},
-},
+    action = "map", -- 第一个动作
+    data = {...},
+    next = {
+        action = "xxx", -- 第二个动作
+        data = {...},
+        next = {
+            ...
+        },
+    },
 }
 --]]
 function TalkLoader:load(map, cur_head_ptr)
@@ -55,8 +55,8 @@ function TalkLoader:load(map, cur_head_ptr)
 
             -- 链表节点
             local link_node = {
-            action = act,
-            data   = data,
+                action = act,
+                data   = data,
             }
 
             if not tail_ptr then
@@ -82,14 +82,14 @@ function TalkLoader:load_heroCreate(data)
             if NetworkResData:getPlayerInfo().Gender == 1 then -- (男0,女1)
                 heroID = 12010004 -- 主角女ID
             else
-            heroID = 12010001 -- 主角男ID
+                heroID = 12010001 -- 主角男ID
+            end
         end
+
+        result[k] = heroID
     end
 
-    result[k] = heroID
-end
-
-return result
+    return result
 end
 
 -- 主将入
@@ -101,18 +101,18 @@ function TalkLoader:load_heroIn(data)
             if NetworkResData:getPlayerInfo().Gender == 1 then -- (男0,女1)
                 v.heroID = 12010004 -- 主角女ID
             else
-            v.heroID = 12010001 -- 主角男ID
+                v.heroID = 12010001 -- 主角男ID
+            end
+            v.name = NetworkResData:getPlayerInfo().PlayerName
+        else
+            -- 非主角
+            if not v.name then
+                v.name = ConfigFunc:getHeroName(v.heroID)
+            end
         end
-        v.name = NetworkResData:getPlayerInfo().PlayerName
-    else
-    -- 非主角
-    if not v.name then
-        v.name = ConfigFunc:getHeroName(v.heroID)
     end
-end
-end
 
-return data
+    return data
 end
 
 -- 解析对话数据
@@ -131,7 +131,15 @@ function TalkLoader:load_talk(data)
     -- 替换主角名
     if data.text then
         data.text = string.gsub(data.text, "?=@",
-        string.format("%s{664235}", NetworkResData:getPlayerInfo().PlayerName))
+            string.format("%s{664235}", NetworkResData:getPlayerInfo().PlayerName))
+    end
+
+    if not NetworkResData:moduleIsOpenInServer(ModuleSub.eDubbing) then   --服务器开关控制配音
+        local AudioLength = require("Guide.AudioLength")
+        if data.sound then
+            data.delay = AudioLength and AudioLength[data.sound]
+        end
+        data.sound = nil
     end
 
     return data
@@ -148,10 +156,10 @@ function TalkLoader:load_pick(data, cur_head_ptr)
         local head, tail = self:load(v.next, cur_head_ptr)
 
         result[i] = {
-        action = "__pick__",
-        next   = head,
-        giftID = v.pickID or v.giftID,
-        text   = v.text,  -- 选项上的文字
+            action = "__pick__",
+            next   = head,
+            giftID = v.pickID or v.giftID,
+            text   = v.text,  -- 选项上的文字
         }
 
         tail.next = cur_head_ptr

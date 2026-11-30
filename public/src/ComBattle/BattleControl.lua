@@ -1,16 +1,16 @@
 --[[
-文件名：BattleData
-描述：新的操作模式与显示
-创建人：luoyibo
-创建时间：2016.03.10
+    文件名：BattleData
+	描述：新的操作模式与显示
+	创建人：luoyibo
+	创建时间：2016.03.10
 -- ]]
 
 local BattleControl = {}
 
 --初始化触摸层
 function BattleControl:init( ... )
-    local parentLayer = BattleData.battle.layer
-    --如果触摸层存在，则释放
+	local parentLayer = BattleData.battle.layer
+	--如果触摸层存在，则释放
     if parentLayer.touchLayer then
         parentLayer.touchLayer:removeFromParent()
     end
@@ -23,94 +23,94 @@ function BattleControl:init( ... )
 
     local touchList = {}
     local function addTouchList(id)
-    if not touchList[id] then
-        local parentLayer = BattleData.battle.layer
-        local tmp = parentLayer.viewHeaderList[id]
-        if tmp then
-            -- SkeletonAnimation.action({skeleton = tmp.anim , action = "chufa" , loop = false})
+        if not touchList[id] then
+            local parentLayer = BattleData.battle.layer
+            local tmp = parentLayer.viewHeaderList[id]
+            if tmp then
+                -- SkeletonAnimation.action({skeleton = tmp.anim , action = "chufa" , loop = false})
+            end
         end
+        touchList[id] = true
     end
-    touchList[id] = true
-end
 
-local function testTouchNode(pos)
-local parentLayer = BattleData.battle.layer
-if parentLayer.viewHeaderList then
-    for i , v in pairs(parentLayer.viewHeaderList) do
-        if v.header then
-            local rect = v.header:getBoundingBox()
-            if cc.rectContainsPoint(rect , v:convertToNodeSpace(pos)) then
-                local find = false
-                if BattleData.stage.skillIndex then
-                    for p , q in pairs(BattleData.stage.skillIndex) do
-                        if q.posId == i then
-                            find = true
-                            break
+    local function testTouchNode(pos)
+        local parentLayer = BattleData.battle.layer
+        if parentLayer.viewHeaderList then
+            for i , v in pairs(parentLayer.viewHeaderList) do
+                if v.header then
+                    local rect = v.header:getBoundingBox()
+                    if cc.rectContainsPoint(rect , v:convertToNodeSpace(pos)) then
+                        local find = false
+                        if BattleData.stage.skillIndex then
+                            for p , q in pairs(BattleData.stage.skillIndex) do
+                                if q.posId == i then
+                                    find = true
+                                    break
+                                end
+                            end
+                        end
+                        if not find then
+                            addTouchList(i)
+                            v.header:setColor(cc.c3b(255,0,0))
                         end
                     end
-                end
-                if not find then
-                    addTouchList(i)
-                    v.header:setColor(cc.c3b(255,0,0))
                 end
             end
         end
     end
-end
-end
 
---注册触摸事件
-ui.registerSwallowTouch({
-node = touchLayer ,
-allowTouch = true,
-beganEvent = function(touch, event)
-local pos = touch:getLocation()
-testTouchNode(pos)
+    --注册触摸事件
+    ui.registerSwallowTouch({
+        node = touchLayer ,
+        allowTouch = true,
+        beganEvent = function(touch, event)
+            local pos = touch:getLocation()
+            testTouchNode(pos)
 
-if BattleData.battle.layer.uiLayer then
-    BattleData.battle.layer.uiLayer.streak:reset()
-    BattleData.battle.layer.uiLayer.streak:setVisible(true)
-end
+            if BattleData.battle.layer.uiLayer then
+                BattleData.battle.layer.uiLayer.streak:reset()
+                BattleData.battle.layer.uiLayer.streak:setVisible(true)
+            end
 
-pos = touchLayer:convertToNodeSpace(pos)
-local rect = cc.rect(0 , 0 + 200*bd.MinScale , bd.width , bd.height-200*bd.MinScale)
-if cc.rectContainsPoint(rect , pos) then
-    --显示人物名称
-    if BattleData.stage.nodeList then
-        BattleData.game.viewName = not BattleData.game.viewName
-        for i ,v in pairs(BattleData.stage.nodeList) do
-            v:setViewName(BattleData.game.viewName)
-        end
-    end
-end
-return true
-end,
-movedEvent = function(touch, event)
-local pos = touch:getLocation()
-testTouchNode(pos)
+            pos = touchLayer:convertToNodeSpace(pos)
+            local rect = cc.rect(0 , 0 + 200*bd.MinScale , bd.width , bd.height-200*bd.MinScale)
+            if cc.rectContainsPoint(rect , pos) then
+                --显示人物名称
+                if BattleData.stage.nodeList then
+                    BattleData.game.viewName = not BattleData.game.viewName
+                    for i ,v in pairs(BattleData.stage.nodeList) do
+                        v:setViewName(BattleData.game.viewName)
+                    end
+                end
+            end
+            return true
+        end,
+        movedEvent = function(touch, event)
+            local pos = touch:getLocation()
+            testTouchNode(pos)
 
-if pos.y < 140 * bd.MinScale and BattleData.battle.layer.uiLayer then
-    BattleData.battle.layer.uiLayer.streak:setPosition(pos)
-end
-end,
-endedEvent = function(touch, event)
-if BattleData.battle.layer.uiLayer then
-    BattleData.battle.layer.uiLayer.streak:setVisible(false)
-end
+            if pos.y < 140 * bd.MinScale and BattleData.battle.layer.uiLayer then
+                BattleData.battle.layer.uiLayer.streak:setPosition(pos)
+            end
+        end,
+        endedEvent = function(touch, event)
+            if BattleData.battle.layer.uiLayer then
+                BattleData.battle.layer.uiLayer.streak:setVisible(false)
+            end
 
-for i , v in pairs(touchList) do
-    if v and parentLayer.viewHeaderList[i] and parentLayer.viewHeaderList[i].header then
-        require("ComBattle.BattleProcess"):onSkillInput(i)
-    end
-end
-touchList = {}
-end,
-})
+            for i , v in pairs(touchList) do
+                if v and parentLayer.viewHeaderList[i] and parentLayer.viewHeaderList[i].header then
+                    require("ComBattle.BattleProcess"):onSkillInput(i)
+                end
+            end
+            touchList = {}
+        end,
+    })
 end
 
 --怒气满
 function BattleControl:fullRage(posId , callback)
-    local parentLayer = BattleData.battle.layer
+	local parentLayer = BattleData.battle.layer
     if not parentLayer.viewHeaderList then
         parentLayer.viewHeaderList = {}
     end
@@ -123,9 +123,9 @@ end
 
 --创建人物头像
 function BattleControl:createHeader(posId)
-    local uiLayer = BattleData.battle.layer.uiLayer
-    local node = BattleData:findNodeByPos(posId)
-    local headPic = bd.getSmallByHeroId(node.config.heroId)
+	local uiLayer = BattleData.battle.layer.uiLayer
+	local node = BattleData:findNodeByPos(posId)
+	local headPic = bd.getSmallByHeroId(node)
 
     --按钮根节点
     local touchNode = cc.Node:create()
@@ -148,13 +148,13 @@ function BattleControl:createHeader(posId)
 
     --特效
     touchNode.anim = bd.addEffect({
-    effectName = "effect_ui_shifang" ,
-    animation = "zhanshi",
-    --position = cc.p(0, 50) ,
-    parent = touchNode,
-    loop = true,
-    scale = 0.7 * bd.MinScale,
-    endRelease = false
+        effectName = "effect_ui_shifang" ,
+        animation = "zhanshi",
+        --position = cc.p(0, 50) ,
+        parent = touchNode,
+        loop = true,
+        scale = 0.7 * bd.MinScale,
+        endRelease = false
     })
 
     return touchNode
@@ -187,22 +187,22 @@ function BattleControl:addSeqAnimation(posId , callback)
         node:setScale(0.1)
         node.fly = true
         node:runAction(cc.Sequence:create({
-        cc.DelayTime:create(0.5),
-        cc.ScaleTo:create(actionTime , 1)
+            cc.DelayTime:create(0.5),
+            cc.ScaleTo:create(actionTime , 1)
         }))
         node:runAction(cc.Sequence:create({
-        cc.DelayTime:create(0.5),
-        cc.EaseBackIn:create(cc.MoveTo:create(actionTime , self:getPositionByList(posId))),
-        cc.CallFunc:create(function()
-        node.fly = false
-        node:setPosition(self:getPositionByList(posId))
-        self:reSortPosition()
-        if callback then
-            callback()
-        end
-    end)
-    }))
-end
+            cc.DelayTime:create(0.5),
+            cc.EaseBackIn:create(cc.MoveTo:create(actionTime , self:getPositionByList(posId))),
+            cc.CallFunc:create(function()
+                node.fly = false
+                node:setPosition(self:getPositionByList(posId))
+                self:reSortPosition()
+                if callback then
+                    callback()
+                end
+            end)
+        }))
+    end
 end
 
 function BattleControl:reSortPosition( ... )
@@ -214,14 +214,14 @@ function BattleControl:reSortPosition( ... )
                 v.action = nil
             end
             v.action = cc.Sequence:create({
-            cc.MoveTo:create(0.2 , self:getPositionByList(i)),
-            cc.CallFunc:create(function( ... )
-            v:setPosition(self:getPositionByList(i))
-        end)
-        })
-        v:runAction(v.action)
+                cc.MoveTo:create(0.2 , self:getPositionByList(i)),
+                cc.CallFunc:create(function( ... )
+                    v:setPosition(self:getPositionByList(i))
+                end)
+            })
+            v:runAction(v.action)
+        end
     end
-end
 end
 
 function BattleControl:normalRage(posId)
@@ -232,14 +232,14 @@ function BattleControl:normalRage(posId)
     local tmp = parentLayer.viewHeaderList[posId]
     if tmp then
         tmp.header:runAction(cc.Sequence:create({
-        cc.FadeOut:create(0.3),
-        cc.CallFunc:create(function( ... )
-        tmp:removeFromParent()
-    end)
-    }))
-    parentLayer.viewHeaderList[posId] = nil
-    self:reSortPosition()
-end
+            cc.FadeOut:create(0.3),
+            cc.CallFunc:create(function( ... )
+                tmp:removeFromParent()
+            end)
+        }))
+        parentLayer.viewHeaderList[posId] = nil
+        self:reSortPosition()
+    end
 end
 
 return BattleControl

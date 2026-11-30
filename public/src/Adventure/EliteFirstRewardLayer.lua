@@ -1,18 +1,18 @@
 --[[
-文件名：EliteFirstRewardLayer.lua
-描述：精英战役首通奖励
-创建人：shuaixitao
-创建时间：2014.04.11
+    文件名：EliteFirstRewardLayer.lua
+	描述：精英战役首通奖励
+	创建人：shuaixitao
+	创建时间：2014.04.11
 -- ]]
 
 local CardNode = require("Common.CardNode")
 
 local EliteFirstRewardLayer = class("EliteFirstRewardLayer", function()
-return require("Common.ModalColorLayer").new({
-bgImage = "c_43.png",
-title = TR("首通奖励"),
-useBgAsParent = true,
-})
+    return require("Common.ModalColorLayer").new({
+        bgImage = "c_43.png",
+        title = TR("首通奖励"),
+        useBgAsParent = true,
+    })
 end)
 
 function EliteFirstRewardLayer:ctor(firstReward)
@@ -21,33 +21,33 @@ function EliteFirstRewardLayer:ctor(firstReward)
     self.mRewardList = firstReward
 
     local labelTitle = ui.newLabel({
-    text = TR("首次通过可领取以下奖励"),
-    size = (26),
-    x = self.mParentSize.width / 2,
-    y = self.mParentSize.height * 0.7,
-    color = ColorList.ccBlack,
-    --outlineColor = ColorList.ccBlack,
-    align = ui.TEXT_ALIGN_CENTER,
-    dimensions = cc.size(400,0)
+        text = TR("首次通过可领取以下奖励"),
+        size = (26),
+        x = self.mParentSize.width / 2,
+        y = self.mParentSize.height * 0.7,
+        font = _FONT_TITLE,
+        color = ColorList.ccBlack,
+        --outlineColor = ColorList.ccBlack,
+        align = ui.TEXT_ALIGN_CENTER,
     })
     self.mParentLayer:addChild(labelTitle)
 
     self.mBtnGetReward = ui.newButton({
-    normalImage = "c_7.png",
-    text = TR("确定"),
-    fontSize = 23,
-    position = cc.p(self.mParentSize.width / 2, self.mParentSize.height * 0.2),
-    textColor = ColorList.ccWhite,
-    outlineColor = ColorList.ccOutline,
-    clickAction = function()
-    self:removeFromParent()
-end
-})
-self.mParentLayer:addChild(self.mBtnGetReward)
+        normalImage = "c_7.png",
+        text = TR("确定"),
+        fontSize = 23,
+        position = cc.p(self.mParentSize.width / 2, self.mParentSize.height * 0.2),
+        textColor = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:removeFromParent()
+        end
+    })
+    self.mParentLayer:addChild(self.mBtnGetReward)
 
-self:createCardsView()
+    self:createCardsView()
 end
-
+ 
 --- 创建宝箱卡牌奖励的列表
 function EliteFirstRewardLayer:createCardsView()
 
@@ -62,21 +62,21 @@ function EliteFirstRewardLayer:createCardsView()
     if table.maxn(self.mRewardList) == 3 then
         x =  x + 55
     elseif table.maxn(self.mRewardList) == 2 then
-    x  = x + 108.5
-end
-for i = 1, table.maxn(self.mRewardList) do
-    local data = self.mRewardList[i]
-    local lvItem = ccui.Layout:create()
-    lvItem:setContentSize(cc.size(100, 115))
-    -- 创建卡牌
-    local tempCard = CardNode.new({isBigCard = false, isChartlet = true, isTouchEnabled = false,nameOutlineColor = ColorList.ccOutline})
-    tempCard:setCardData({modelId = data.modelId, resourceTypeSub = data.resourcetypeSub, num = data.count,
-    cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder}})
-    tempCard:setPosition(cc.p(x, 57.5))
-    lvItem:addChild(tempCard)
-    self.mListView:pushBackCustomItem(lvItem)
-end
-self.mListView:setItemsMargin(6)
+        x  = x + 108.5
+    end
+    for i = 1, table.maxn(self.mRewardList) do
+        local data = self.mRewardList[i]
+        local lvItem = ccui.Layout:create()
+        lvItem:setContentSize(cc.size(100, 115))
+        -- 创建卡牌
+        local tempCard = CardNode.new({isBigCard = false, isChartlet = true, isTouchEnabled = false,nameOutlineColor = ColorList.ccOutline})
+        tempCard:setCardData({modelId = data.modelId, resourceTypeSub = data.resourcetypeSub, num = data.count,
+            cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder}})
+        tempCard:setPosition(cc.p(x, 57.5))
+        lvItem:addChild(tempCard)
+        self.mListView:pushBackCustomItem(lvItem)
+    end
+    self.mListView:setItemsMargin(6)
 end
 
 return  EliteFirstRewardLayer

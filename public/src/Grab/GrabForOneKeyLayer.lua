@@ -1,34 +1,34 @@
 --[[
-文件名：GrabForOneKeyLayer
-描述： 一键抢夺
-创建人：黄涛（大）
-创建时间：2015.06.11
+    文件名：GrabForOneKeyLayer
+	描述： 一键抢夺
+	创建人：黄涛（大）
+	创建时间：2015.06.11
 -- ]]
 
 local scheduler = cc.Director:getInstance():getScheduler()
 
 local GrabForOneKeyLayer = class("BatchRewardLayer", function()
-local layer  = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
---color4B = cc.c4b(0, 0, 0, 210),
-bgImage = "c_36.png",
-closeBtnImage = "",
-}))
-local function onNodeEvent(event)
-if "enter" == event then
-    if layer.onEnter then
-        layer:onEnter()
-    end
-elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
-layer:onEnterTransitionFinish()
-elseif "exit" == event then
-if layer.onExit then
-    layer:onExit()
-end
-end
-end
-layer:registerScriptHandler(onNodeEvent)
+    local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+        bgImage      = "c_36.png",
+        closeBtnImage = "",
+    }))
 
-return layer
+    local function onNodeEvent(event)
+        if "enter" == event then
+            if layer.onEnter then
+                layer:onEnter()
+            end
+        elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
+            layer:onEnterTransitionFinish()
+        elseif "exit" == event then
+            if layer.onExit then
+                layer:onExit()
+            end
+        end
+    end
+    layer:registerScriptHandler(onNodeEvent)
+
+    return layer
 end)
 
 function GrabForOneKeyLayer:ctor(pargams)
@@ -49,12 +49,6 @@ function GrabForOneKeyLayer:ctor(pargams)
         table.insert(self.mGrabInfor,1,temp)
     end
 
-
-    --    table.sort(self.mGrabInfor,function(n1,n2)
-    --        return n1 < n2
-    --    end)
-    --
-    --
     for i, v in pairs(self.mGrabInfor) do
         if not self.mTreasureDebrisId then
             self.mTreasureDebrisId = v
@@ -74,16 +68,16 @@ function GrabForOneKeyLayer:ctor(pargams)
     titleImg:addChild(titleBkgImg)
 
     local lblLayerTitle = ui.newLabel({
-    text = TR("一键寻宝战报"),
-    x = 88,
-    y = 15,
-    font = _FONT_TITLE,
-    size = 35,
-    color = ColorList.ccWhite,
-    outlineColor = ColorList.ccOutline,
-    needOutLine = true,
-    align = ui.TEXT_ALIGN_CENTER,
-    valign = ui.TEXT_ALIGN_CENTER,
+        text        = TR("一键寻宝战报"),
+        x           = 88,
+        y           = 15,
+        font        = _FONT_TITLE,
+        size        = 35,
+        color       = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        needOutLine = true,
+        align       = ui.TEXT_ALIGN_CENTER,
+        valign      = ui.TEXT_ALIGN_CENTER,
     })
     titleBkgImg:addChild(lblLayerTitle)
 
@@ -92,62 +86,83 @@ function GrabForOneKeyLayer:ctor(pargams)
 
 end
 function GrabForOneKeyLayer:createListView()
-
     self.mListView = ccui.ListView:create()
-    -- set list view ex direction        vertical  horizontal
     self.mListView:setDirection(ccui.ScrollViewDir.vertical)
     self.mListView:setBounceEnabled(true)
     self.mListView:setContentSize(cc.size(960, 450))
-    self.mListView:setPosition(cc.p(78, 45))
+    self.mListView:setPosition(cc.p(80, 55))
     self.mParentLayer:addChild(self.mListView)
+
+    local tempLabel = ui.newLabel({
+        text        = TR("点击任意位置结束"),
+        font        = _FONT_PANGWA,
+        needOutLine = true,
+        color       = ColorList.ccBlue,
+    })
+    tempLabel:setScale(0.9)
+    tempLabel:setPosition(cc.p(200, 50))
+    self.mParentLayer:addChild(tempLabel)
+
+    tempLabel:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                cc.ScaleTo:create(1,1.1),
+                cc.ScaleTo:create(1,1)
+            )))
 
     self.mCurrentIndex = 1
     self.mListItemCount = self.mRewardList.ChoiceGameResource and #self.mRewardList.ChoiceGameResource or 0
 
-    --    local name = TreasureDebrisModel.items[self.treasureDebrisId].name
-    --    local label = ui.newLabel({
-    --        text = self.mRewardList.IsWinLootSuccess == 1 and string.format("{fbfe00}"..TR("抢夺").."{06ff00}%d{fbfe00}"..TR("次")..",{fbfe00}"..TR("第").."{06ff00}%d{fbfe00}"..TR("次抢到").."{00ecff}%s{fbfe00}"..TR("连续抢夺终止!"), self.mListItemCount,self.mListItemCount, name)  or string.format("{fbfe00}抢夺{06ff00}%d{fbfe00}次,{e71312}没有抢到碎片!", self.mListItemCount) ,
-    --        x = self.mParentLayer:getContentSize().width * 0.5,
-    --        y = self.mParentLayer:getContentSize().height * 0.75,
-    --        font = _FONT_TITLE,
-    --        size = 34,
-    --        outlineColor = ColorList.ccOutline,
-    --        needOutLine = true,
-    --        align = ui.TEXT_ALIGN_CENTER,
-    --        valign = ui.TEXT_ALIGN_CENTER,
-    --    })
-    --    self.mParentLayer:addChild(label)
-
     local function onScheduler()
-    if  self.mScheduleHandle then
-        if (self.mCurrentIndex > self.mListItemCount) then
-            self:closeScheduler()
-            local lvItem = ccui.Layout:create()
-            lvItem:setContentSize(cc.size(960, 90))
-            local btnConfirm = ui.newButton({
-            normalImage = "c_7.png",
-            text = TR("确定"),
-            fontSize = 24,
-            position = cc.p(480, 40),
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            clickAction = function()
-            self:onCloseLayer()
-        end
-        })
-        lvItem:addChild(btnConfirm)
-        self.mListView:pushBackCustomItem(lvItem)
-        self.mListView:forceDoLayout()
-        self.mListView:jumpToBottom()
-        return
-    end
-    self:refreshListView()
-end
-end
-self.mScheduleHandle = scheduler:scheduleScriptFunc(onScheduler, 0.5, false)
-end
-function GrabForOneKeyLayer:refreshListView()
+        if self.mScheduleHandle then
+            if (self.mCurrentIndex > self.mListItemCount) then
+                self:closeScheduler()
 
+                local lvItem = ccui.Layout:create()
+                lvItem:setContentSize(cc.size(960, 90))
+
+                local btnConfirm = ui.newButton({
+                    normalImage     = "c_7.png",
+                    text            = TR("确定"),
+                    fontSize        = 24,
+                    position        = cc.p(480, 40),
+                    textColor       = ColorList.ccWhite,
+                    outlineColor    = ColorList.ccOutline,
+                    clickAction     = function()
+                        self:onCloseLayer()
+                    end
+                })
+                lvItem:addChild(btnConfirm)
+
+                if not tolua.isnull(tempLabel) then
+                    tempLabel:removeFromParent()
+                end
+
+                self.mListView:pushBackCustomItem(lvItem)
+                self.mListView:forceDoLayout()
+                self.mListView:jumpToBottom()
+                return
+            end
+            self:refreshListView()
+        end
+    end
+    self.mScheduleHandle = scheduler:scheduleScriptFunc(onScheduler, 0.5, false)
+
+    local eventLayout = ccui.Layout:create()
+    eventLayout:setContentSize(display.size)
+    eventLayout:setTouchEnabled(true)
+    self:addChild(eventLayout)
+
+    eventLayout:addTouchEventListener(function ( pSender, eventType )
+        if eventType == ccui.TouchEventType.ended then
+            self.mCurrentIndex = self.mListItemCount
+
+            onScheduler()
+            
+            eventLayout:removeFromParent()
+        end
+    end)
+end
+
+function GrabForOneKeyLayer:refreshListView()
     self.mListView:removeAllChildren()
     for i = self.mCurrentIndex > 5 and ( self.mCurrentIndex - 4) or 1, self.mCurrentIndex do
         local data = self.mRewardList.BaseGameResource[1]
@@ -163,51 +178,40 @@ function GrabForOneKeyLayer:refreshListView()
         cellBkg:addChild(titleBkg)
 
         local label = ui.newLabel({
-        text = string.format("{fbfe00}"..TR("第%d次寻宝："), i),
-        x = 135,
-        y = 165,
-        font = _FONT_TITLE,
-        size = 22,
-        outlineColor = ColorList.ccOutline,
-        needOutLine = true,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_ALIGN_CENTER,
+            text = string.format("{fbfe00}"..TR("第%d次寻宝："), i),
+            x = 125,
+            y = 165,
+            font = _FONT_TITLE,
+            size = 30,
+            outlineColor = ColorList.ccOutline,
+            needOutLine = true,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_ALIGN_CENTER,
         })
         cellBkg:addChild(label)
 
-        --具体的碎片
-        --        if not self.mTreasureDebrisId then
-        --            for j ,v in pairs(self.mGrabInfor) do
-        --                if i <= tonumber(j) then
-        --                    self.mTreasureDebrisId = v
-        --                    break
-        --                end
-        --            end
-        --        end
-
         local resout = ui.newLabel({
-        text = TR("{ff0000}失败"),
-        x = 150,
-        y = 135,
-        font = _FONT_TITLE,
-        size = 22,
-        outlineColor = ColorList.ccOutline,
-        needOutLine = true,
+            text = TR("{ff0000}失败"),
+            x = 300,
+            y = 165,
+            font = _FONT_TITLE,
+            size = 30,
+            outlineColor = ColorList.ccOutline,
+            needOutLine = true,
         })
         cellBkg:addChild(resout)
-
 
         --创建碎片名字
         local name = TreasureDebrisModel.items[self.mGrabInfor[i]].name
 
         local nameLabel = ui.newLabel({
-        text = name,
-        x = 450,
-        y = 165,
-        font = _FONT_TITLE,
-        size = 26,
-        outlineColor = ColorList.ccOutline,
-        needOutLine = true,
+            text = name,
+            x = 450,
+            y = 165,
+            font = _FONT_TITLE,
+            size = 30,
+            outlineColor = ColorList.ccOutline,
+            needOutLine = true,
         })
         cellBkg:addChild(nameLabel)
 
@@ -218,38 +222,44 @@ function GrabForOneKeyLayer:refreshListView()
             end
         end
 
-
         local choicelabel = ui.newLabel({
-        text = "{fbfe00}"..TR("翻牌获得:"),
-        x = cellBkg:getContentSize().width * 0.6,
-        y = cellBkg:getContentSize().height * 0.5,
-        font = _FONT_TITLE,
-        size = 26,
-        outlineColor = ColorList.ccOutline,
-        needOutLine = true,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_ALIGN_CENTER,
+            text = "{fbfe00}"..TR("翻牌获得:"),
+            x = cellBkg:getContentSize().width * 0.6,
+            y = cellBkg:getContentSize().height * 0.5,
+            font = _FONT_TITLE,
+            size = 30,
+            outlineColor = ColorList.ccOutline,
+            needOutLine = true,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_ALIGN_CENTER,
         })
         cellBkg:addChild(choicelabel)
 
         local textReward = string.format("{000000}{%s}%d       {%s}%d       "..TR("耐力").." {e71312}-%d",
-        GetPlayerAttrImage(data.PlayerAttr[1].ResourceTypeSub), data.PlayerAttr[1].Num,
-        GetPlayerAttrImage(data.PlayerAttr[2].ResourceTypeSub), data.PlayerAttr[2].Num,
-        StaConfig.items[1].perUseNum)
+            GetPlayerAttrImage(data.PlayerAttr[1].ResourceTypeSub), data.PlayerAttr[1].Num,
+            GetPlayerAttrImage(data.PlayerAttr[2].ResourceTypeSub), data.PlayerAttr[2].Num,
+            StaConfig.items[1].perUseNum)
+
         local label = ui.newLabel({
-        text = textReward,
-        x = 250,
-        y = cellBkg:getContentSize().height * 0.5,
-        font = _FONT_DEFAULT,
-        size = 26,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_ALIGN_CENTER,
+            text    = textReward,
+            x       = 250,
+            y       = cellBkg:getContentSize().height * 0.5,
+            font    = _FONT_DEFAULT,
+            size    = 30,
+            align   = ui.TEXT_ALIGN_LEFT,
+            valign  = ui.TEXT_ALIGN_CENTER,
         })
         cellBkg:addChild(label)
 
         local tempData = self.mRewardList.ChoiceGameResource[i]
 
-        local cardNode, cardInfor =  createCardNode({resourceTypeSub = tempData.ResourceTypeSub, modelId = tempData.ModelId , num = tempData.Num, cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName},isTouch = true})
+        local cardNode, cardInfor =  createCardNode({
+            resourceTypeSub = tempData.ResourceTypeSub, 
+            modelId         = tempData.ModelId , 
+            num             = tempData.Num, 
+            cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName},
+            isTouch         = true
+        })
         cardNode:setPosition(cc.p(cellBkg:getContentSize().width * 0.8, cellBkg:getContentSize().height * 0.55))
         cellBkg:addChild(cardNode)
 
@@ -260,8 +270,8 @@ function GrabForOneKeyLayer:refreshListView()
                 local isShowEffect = true
 
                 local excpetList = {
-                15040301,15040302,15040303,15040401,15040402,15040403,
-                15032301,15032302,15032303,15032401,15032402,15032403
+                    15040301,15040302,15040303,15040401,15040402,15040403,
+                    15032301,15032302,15032303,15032401,15032402,15032403
                 }
 
                 for i ,v in pairs(excpetList) do
@@ -274,11 +284,16 @@ function GrabForOneKeyLayer:refreshListView()
                 if isShowEffect == true and colorLv >= 4 then
                     self.mLayer = require("Grab.ShowEffectLayer").new(colorLv, tempData.ModelId)
                     self:addChild(self.mLayer)
-                    self.mLayer:runAction(cc.Sequence:create({cc.DelayTime:create(1.5), cc.CallFunc:create(function()self.mLayer:removeFromParent()end)}))
+
+                    self.mLayer:runAction(cc.Sequence:create({
+                        cc.DelayTime:create(1.5), 
+                        cc.CallFunc:create(function()
+                            self.mLayer:removeFromParent()
+                        end)
+                    }))
                 end
             end
         end
-
         self.mListView:pushBackCustomItem(lvItem)
     end
     self.mListView:forceDoLayout()
@@ -294,13 +309,13 @@ function GrabForOneKeyLayer:onExit()
 end
 
 function GrabForOneKeyLayer:onCloseLayer()
-    if  self.onCloseCallback then
+    if self.onCloseCallback then
         self.onCloseCallback(self)
     else
-    self:removeFromParent()
+        self:removeFromParent()
+    end
 end
 
-end
 function GrabForOneKeyLayer:closeScheduler()
     if self.mScheduleHandle then
         scheduler:unscheduleScriptEntry(self.mScheduleHandle)

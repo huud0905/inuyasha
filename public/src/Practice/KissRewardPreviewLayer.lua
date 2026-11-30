@@ -1,31 +1,27 @@
 --[[
-文件名：KIssRewardPreviewLayer
-描述：校花之吻的奖励预览界面
-创建人：黄涛（大）
-创建时间：2014.06.24
+    文件名：KIssRewardPreviewLayer
+	描述：校花之吻的奖励预览界面
+	创建人：黄涛（大）
+	创建时间：2014.06.24
 -- ]]
 require("Config.VipModel")
 require("Config.XhzwRewardRefreshPriceRelation")
 require("Config.XhzwRewardModel")
 
 local KissRewardPreviewLayer = class("KissRewardPreviewLayer", function()
---    local bgSize = ui.getImageSize("c_36.png")
-return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
---        color4B = cc.c4b(0, 0, 0, 180),
-bgImage = "c_36.png",
-closeBtnImage = "c_15.png",
-title = "{ffffff}"..TR("领取奖励"),
---        closeBtnPos = cc.p(bgSize.width * 0.925, bgSize.height * 0.91)
-}))
+    return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+        bgImage = "xyzy_42.jpg",
+        closeBtnImage = "c_15.png",
+    }))
 end)
 
 --[[
 --参数
-isOpenRefresh:是否开启刷新
-goodList:物品列表
-integral:当前亲密度
-rewardRefreshCount:当前奖励刷新的次数
-callBack:刷新奖励后刷新钻石
+   isOpenRefresh:是否开启刷新
+   goodList:物品列表
+   integral:当前亲密度
+   rewardRefreshCount:当前奖励刷新的次数
+   callBack:刷新奖励后刷新钻石
 -- ]]
 function KissRewardPreviewLayer:ctor(isOpenRefresh, goodList, integral, rewardRefreshCount, callBack)
     self.mCallBack = callBack
@@ -34,122 +30,131 @@ function KissRewardPreviewLayer:ctor(isOpenRefresh, goodList, integral, rewardRe
     self.isOpenRefresh = isOpenRefresh
     self.mGoodsList = goodList
 
-
     self:registerScriptHandler(function(event)
-    if "enter" == event then
-        -- Todo
-    elseif "exit" == event then
-    -- Todo
-elseif "enterTransitionFinish" == event then
-self:enterTransitionFinish()
-elseif "exitTransitionStart" == event then
--- Todo
-end
-end)
+        if "enter" == event then
+            -- Todo
+        elseif "exit" == event then
+            -- Todo
+        elseif "enterTransitionFinish" == event then
+            self:enterTransitionFinish()
+        elseif "exitTransitionStart" == event then
+            -- Todo
+        end
+    end)
 
 end
 function KissRewardPreviewLayer:enterTransitionFinish()
     --设置标题位置
-    self.mTitleLabel:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height * 0.87))
-    self.mTitleLabel:setAnchorPoint(cc.p(0.5, 0.5))
-
-    local mountain = cc.Sprite:create("c_72.png")
-    mountain:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height * 0.9))
-    self.mBgSprite:addChild(mountain)
-
-    --标题
-    local title = cc.Sprite:create("c_20.png")
-    self.mBgSprite:addChild(title)
-    title:setPosition(cc.p(self.mBgSprite:getContentSize().width * 0.5, self.mBgSprite:getContentSize().height * 0.85))
-
-    --    --粉红色背景图
-    --    local bgSprite2 = cc.Sprite:create("xhzw_5.png")
-    --    self.mBgSprite:addChild(bgSprite2)
-    --    bgSprite2:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height / 2 - 20))
+    --self.mTitleLabel:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height * 0.87))
+    --self.mTitleLabel:setAnchorPoint(cc.p(0.5, 0.5))
+--
+    --local mountain = cc.Sprite:create("c_72.png")
+    --mountain:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height * 0.9))
+    --self.mBgSprite:addChild(mountain)
+--
+    ----标题
+    --local title = cc.Sprite:create("c_20.png")
+    --self.mBgSprite:addChild(title)
+    --title:setPosition(cc.p(self.mBgSprite:getContentSize().width * 0.5, self.mBgSprite:getContentSize().height * 0.85))
+--
+    ----    --粉红色背景图
+    ----    local bgSprite2 = cc.Sprite:create("xhzw_5.png")
+    ----    self.mBgSprite:addChild(bgSprite2)
+    ----    bgSprite2:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height / 2 - 20))
     --奖励物品轮廓曲线
     local line = cc.Sprite:create("xyzy_12.png")
     self.mBgSprite:addChild(line)
     line:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height / 2 + 30))
 
-
     table.sort(self.mGoodsList, function(n1, n2)
-    return n1.RewardId < n2.RewardId
-end)
+        return n1.RewardId < n2.RewardId
+    end)
 
-self.mGoodNode = cc.Node:create()
-self.mBgSprite:addChild(self.mGoodNode)
-
-
---刷新按钮
-self.mRefreshButoon = ui.newButton({
-normalImage = "c_7.png",
-text = TR("刷新"),
-fontSize = 28,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-clickAction = function()
-local messageBoxLayer = require("Common.MessageBoxLayer").new({
-bgImage = "c_43.png",
-title = TR("提示"),
-closeBtnImage = "c_15.png",
-leftBtnTitle = TR("取消"),
-rightBtnTitle = TR("确定"),
-content = TR("刷新后，奖励内容会发生改变，是否确定刷新？"),
-rightBtnCallback = function(target,BgSprite,mBgSize)
-self:requestRefresh()
-target:removeFromParent()
-end,
-DIYUiCallback = function(target,BgSprite,mBgSize)
-end
-})
-self:addChild(messageBoxLayer)
+    --刷新按钮
+    self.mRefreshButoon = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("刷新"),
+        --fontSize = 28,
+        scale = 0.9,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            local messageBoxLayer = require("Common.MessageBoxLayer").new({
+                bgImage = "c_43.png",
+                title = TR("提示"),
+                closeBtnImage = "c_15.png",
+                leftBtnTitle = TR("取消"),
+                rightBtnTitle = TR("确定"),
+                content = TR("刷新后，奖励内容会发生改变，是否确定刷新？"),
+                rightBtnCallback = function(target,BgSprite,mBgSize)
+                    self:requestRefresh()
+                    target:removeFromParent()
+                end,
+                DIYUiCallback = function(target,BgSprite,mBgSize)
+                end
+            })
+            self:addChild(messageBoxLayer)
 
 
 --            self:requestRefresh()
-end,
-position = cc.p(self.mBgSize.width * 0.35, self.mBgSize.height * 0.13),
-})
+        end,
+        position = cc.p(self.mBgSize.width * 0.35, self.mBgSize.height * 0.07),
+    })
 
---领取奖励按钮
-local getReward = ui.newButton({
-normalImage   = "c_7.png",
-text = TR("领取奖励"),
-fontSize = 28,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-clickAction = function()
-self:requestGetReward()
-end,
-position = cc.p(self.mBgSize.width * 0.65, self.mBgSize.height * 0.13),
-})
-self.mBgSprite:addChild(getReward)
-self.mBgSprite:addChild(self.mRefreshButoon)
+    --领取奖励按钮
+    local getReward = ui.newButton({
+        normalImage   = "c_7.png",
+        text = TR("领取奖励"),
+        --fontSize = 28,
+        scale = 0.9,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:requestGetReward()
+        end,
+        position = cc.p(self.mBgSize.width * 0.65, self.mBgSize.height * 0.07),
+    })
+    self.mBgSprite:addChild(getReward)
+    self.mBgSprite:addChild(self.mRefreshButoon)
 
--- 当前亲密度
-self.mintegralLable = ui.newLabel({
-text = string.format("{000000}"..TR("当前愿望值:").." {6c0101}%d", self.integral),
-font = _FONT_DEFAULT,
-size = 24,
-})
-self.mintegralLable:setPosition(cc.p(self.mBgSize.width * 0.65, self.mBgSize.height * 0.22))
-self.mBgSprite:addChild(self.mintegralLable)
+    -- 当前亲密度
+    self.mintegralLable = ui.newLabel({
+        text = string.format("{00bb00}"..TR("当前愿望值:").."{ffffff}%d", self.integral),
+        font = _FONT_PANGWA,
+        size = 20,
+    })
+    self.mintegralLable:setPosition(cc.p(self.mBgSize.width * 0.65, self.mBgSize.height * 0.13))
+    self.mBgSprite:addChild(self.mintegralLable)
 
---刷新消耗
-self.mRefreshCharge = ui.newLabel({
-text = TR("{000000}免费刷新"),
-font = _FONT_DEFAULT,
-size = 24,
-})
-self.mRefreshCharge:setPosition(cc.p(self.mBgSize.width * 0.35, self.mBgSize.height * 0.22))
+    --刷新消耗
+    self.mRefreshCharge = ui.newLabel({
+        text = TR("免费刷新"),
+        font = _FONT_PANGWA,
+        color = ColorList.ccWhite,
+        size = 20,
+    })
+    self.mRefreshCharge:setPosition(cc.p(self.mBgSize.width * 0.35, self.mBgSize.height * 0.13))
 --    self.mRefreshCharge:setColor(cc.c3b(0,0,0))
-self.mBgSprite:addChild(self.mRefreshCharge)
+    self.mBgSprite:addChild(self.mRefreshCharge)
 
---当前运行的场景
-self.mCurrentscene = cc.Director:getInstance():getRunningScene()
+    local tempSprite = ui.newSprite("xyzy_41.png")
+    tempSprite:setPosition(cc.p(570,400))
+    self.mBgSprite:addChild(tempSprite)
 
-self:refreshUi()
---刷新的道具
-self:refreshInfor()
+    tempSprite:runAction(cc.RepeatForever:create(cc.Sequence:create(
+            cc.ScaleTo:create(1,0.9),
+            cc.ScaleTo:create(1,1)
+        )))
+
+    self.mGoodNode = cc.Node:create()
+    self.mBgSprite:addChild(self.mGoodNode)
+
+    --当前运行的场景
+    self.mCurrentscene = cc.Director:getInstance():getRunningScene()
+
+    self:refreshUi()
+    --刷新的道具
+    self:refreshInfor()
 end
 
 
@@ -157,39 +162,39 @@ end
 function KissRewardPreviewLayer:refreshInfor()
 
     if  self.mRewardRefreshCount == 0 then
-        self.mRefreshCharge:setString(TR("{000000}免费刷新"))
+        self.mRefreshCharge:setString(TR("免费刷新"))
     else
-    if XhzwRewardRefreshPriceRelation.items[self.mRewardRefreshCount] then
-        local value = XhzwRewardRefreshPriceRelation.items[self.mRewardRefreshCount].diamond
-        self.mRefreshCharge:setString(string.format("{%s}{6c0101}:%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), value))
-    else
-    local value = VipModel.items[NetworkResData:getPlayerInfo(false).Vip].XHZWRewardRefreshMaxNum
+        if XhzwRewardRefreshPriceRelation.items[self.mRewardRefreshCount] then
+            local value = XhzwRewardRefreshPriceRelation.items[self.mRewardRefreshCount].diamond
+            self.mRefreshCharge:setString(string.format("{%s}{ffffff}:%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), value))
+        else
+            local value = VipModel.items[NetworkResData:getPlayerInfo(false).Vip].XHZWRewardRefreshMaxNum
 
-    if self.mRewardRefreshCount > value then
-        self.mRefreshCharge:setString("{000000}"..TR("刷新次数达到上限"))
-    else
-    local diamond = XhzwRewardRefreshPriceRelation.items[XhzwRewardRefreshPriceRelation.items_count].diamond
-    self.mRefreshCharge:setString(string.format("{%s}{6c0101}:%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), diamond))
-end
-end
-end
+            if self.mRewardRefreshCount > value then
+                self.mRefreshCharge:setString("{ffffff}"..TR("刷新次数达到上限"))
+            else
+                local diamond = XhzwRewardRefreshPriceRelation.items[XhzwRewardRefreshPriceRelation.items_count].diamond
+                self.mRefreshCharge:setString(string.format("{%s}{00bb00}:%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), diamond))
+            end
+        end
+    end
 end
 
 --兑换物品界面
 function KissRewardPreviewLayer:refreshUi()
 
     local positionList = {
-    cc.p(390,450),
-    cc.p(210,450),
-    cc.p(210,270),
-    cc.p(390,270),
-    cc.p(570,270),
-    cc.p(750,270),
-    cc.p(930,270),
-    cc.p(930,450),
-    cc.p(750,450),
-    cc.p(570,450),
-    --        cc.p(285,420),
+        cc.p(390,495),
+        cc.p(173,480),
+        cc.p(173,205),
+        cc.p(390,250),
+        cc.p(570,205),
+        cc.p(750,250),
+        cc.p(965,205),
+        cc.p(965,495),
+        cc.p(750,495),
+        cc.p(570,400),
+--        cc.p(285,420),
     }
     self.mGoodNode:removeAllChildren()
 
@@ -215,37 +220,39 @@ function KissRewardPreviewLayer:refreshUi()
 
         --需要积分
         local intergralLable = ui.newLabel({
-        text = "{ffffff}"..TR("愿望值:"),
-        font = _FONT_DEFAULT,
-        needShadow = true,
-        size = 22,
-        outlineColor = ColorList.ccBlack,
+            text        = TR("愿望值:"),
+            font        = _FONT_PANGWA,
+            needOutLine = true,
+            size        = 20,
         })
-        intergralLable:setPosition(cc.p(positionList[i].x - 40, positionList[i].y - 90))
+        intergralLable:setPosition(cc.p(positionList[i].x - 15, positionList[i].y - 90))
         self.mGoodNode:addChild(intergralLable)
 
         local intergral= ui.newLabel({
-        text = string.format("{6c0101}%d", XhzwRewardModel.items[i].needIntegral),
-        font = _FONT_DEFAULT,
-        size = 22,
+            text = XhzwRewardModel.items[i].needIntegral,
+            font = _FONT_PANGWA,
+            size = 22,
+            color = ColorList.ccGreen,
+            needOutLine = true,
         })
-        intergral:setPosition(cc.p(positionList[i].x + 45, positionList[i].y - 92))
+        intergral:setAnchorPoint(cc.p(0,0.5))
+        intergral:setPosition(cc.p(positionList[i].x + intergralLable:getContentSize().width / 2 -10, positionList[i].y - 90))
         self.mGoodNode:addChild(intergral)
 
-        --
-        --        -- 名字底图
-        --        local nameSprite = cc.Sprite:create("xhzw_7.png")
-        --        self.mGoodNode:addChild(nameSprite)
-        --        nameSprite:setAnchorPoint(cc.p(0.5, 0))
-        --        nameSprite:setPosition(cc.p(positionList[i].x, positionList[i].y - 70))
+--
+--        -- 名字底图
+--        local nameSprite = cc.Sprite:create("xhzw_7.png")
+--        self.mGoodNode:addChild(nameSprite)
+--        nameSprite:setAnchorPoint(cc.p(0.5, 0))
+--        nameSprite:setPosition(cc.p(positionList[i].x, positionList[i].y - 70))
 
-        --        --名字
-        --        local name = CCLabelTTF:create(GetResourceName(goods[1], goods[2]), _FONT_DEFAULT , 18)
-        --        name:setPosition(cc.p(positionList[i].x, positionList[i].y - 70))
-        --        name:setAnchorPoint(cc.p(0.5, 0))
-        --        self.mGoodNode:addChild(name)
+--        --名字
+--        local name = CCLabelTTF:create(GetResourceName(goods[1], goods[2]), _FONT_DEFAULT , 18)
+--        name:setPosition(cc.p(positionList[i].x, positionList[i].y - 70))
+--        name:setAnchorPoint(cc.p(0.5, 0))
+--        self.mGoodNode:addChild(name)
 
-        --        local lablelist = {TR("已领取"),TR("未领取"),TR("不能领取")}
+--        local lablelist = {TR("已领取"),TR("未领取"),TR("不能领取")}
         --领取标识
         local tagLable =  CCLabelTTF:create("", _FONT_DEFAULT , 18)
         tagLable:setPosition(cc.p(positionList[i].x, positionList[i].y + 70))
@@ -257,44 +264,44 @@ function KissRewardPreviewLayer:refreshUi()
             goodsCard:addChild(canGet,100)
             canGet:setPosition(cc.p(goodsCard:getContentSize().width * 0.7, goodsCard:getContentSize().height * 0.93))
         elseif v.RewardStatus == 2 then
-        local getSprite = cc.Sprite:create("dwdh_6.png")
-        goodsCard:addChild(getSprite,100)
-        getSprite:setPosition(cc.p(goodsCard:getContentSize().width * 0.23, goodsCard:getContentSize().height * 0.93))
+            local getSprite = cc.Sprite:create("dwdh_6.png")
+            goodsCard:addChild(getSprite,100)
+            getSprite:setPosition(cc.p(goodsCard:getContentSize().width * 0.23, goodsCard:getContentSize().height * 0.93))
 
-        local lingqu =  ui.newLabel({
-        text = "{ffffff}"..TR("已领取"),
-        font = _FONT_DEFAULT,
-        needShadow = true,
-        size = 24,
-        })
-        lingqu:setPosition(cc.p(getSprite:getContentSize().width * 0.5, getSprite:getContentSize().height * 0.45))
-        lingqu:setRotation(-25)
-        getSprite:addChild(lingqu)
+            local lingqu =  ui.newLabel({
+                text = "{ffffff}"..TR("已领取"),
+                font = _FONT_DEFAULT,
+                needShadow = true,
+                size = 24,
+            })
+            lingqu:setPosition(cc.p(getSprite:getContentSize().width * 0.5, getSprite:getContentSize().height * 0.45))
+            lingqu:setRotation(-25)
+            getSprite:addChild(lingqu)
 
-    elseif v.RewardStatus == 3 then
-    --            tagLable:setString(lablelist[3])
-end
-end
+        elseif v.RewardStatus == 3 then
+--            tagLable:setString(lablelist[3])
+        end
+    end
 
---刷新当前积分
-self.mintegralLable:setString(string.format("{000000}"..TR("当前愿望值:").."{6c0101}%d", self.integral))
+    --刷新当前积分
+    self.mintegralLable:setString(string.format("{00bb00}"..TR("当前愿望值:").."{ffffff}%d", self.integral))
 
-self:refreshInfor()
+    self:refreshInfor()
 
 end
 --请求刷新网络函数
 function KissRewardPreviewLayer:requestRefresh()
 
 
-    --    --VIP刷新上限次数
+--    --VIP刷新上限次数
     local type = 0
     if self.mRewardRefreshCount == 0 then
         type = 1
     else
-    type = 3
-end
-LoadingWait:begin(self)
-HttpRequest("Xhzw","RefreshXhzwRewardList", {type}, handler(self, self.responseRefresh))
+        type = 3
+    end
+    LoadingWait:begin(self)
+    HttpRequest("Xhzw","RefreshXhzwRewardList", {type}, handler(self, self.responseRefresh))
 
 end
 
@@ -341,25 +348,25 @@ function KissRewardPreviewLayer:reponseGetReward(event)
         self:refreshUi()
 
         local messageBoxLayer = require("Common.MessageBoxLayer").new({
-        bgImage = "c_43.png",
-        title = TR("奖励"),
-        closeBtnImage = "c_15.png",
-        middleBtnTitle = TR("确定"),
-        DIYUiCallback = function(target,BgSprite,mBgSize)
+            bgImage = "c_43.png",
+            title = TR("奖励"),
+            closeBtnImage = "c_15.png",
+            middleBtnTitle = TR("确定"),
+            DIYUiCallback = function(target,BgSprite,mBgSize)
+            end
+        })
+        self:addChild(messageBoxLayer)
+        messageBoxLayer:showGetGameResoureList(event.Value.BaseGetGameResourceList)
+
+        --刷新主界面的小红点
+        self.mCurrentscene:changeRedWaring(event.Value.Integral, event.Value.XhzwRewardInfo)
+
+
+        --刷新钻石
+        if self.mCallBack then
+            self.mCallBack()
+        end
     end
-    })
-    self:addChild(messageBoxLayer)
-    messageBoxLayer:showGetGameResoureList(event.Value.BaseGetGameResourceList)
-
-    --刷新主界面的小红点
-    self.mCurrentscene:changeRedWaring(event.Value.Integral, event.Value.XhzwRewardInfo)
-
-
-    --刷新钻石
-    if self.mCallBack then
-        self.mCallBack()
-    end
-end
 
 end
 

@@ -1,5736 +1,6116 @@
 PrModel = {
-desc = {
-ID = "#ID",
-name = "名称",
-intro = "简介",
-member = "羁绊成员",
-typeID = "成员资源类型ID",
-APR = "攻击加成%%",
-HPR = "生命加成%%",
-DEFR = "防御加成%%"
-},
-key = {"ID"},
-items_count = 572,
-items = {
-[1] = {
-ID = 1,
-name = "Huyết Thống",
-intro = "Cùng InuYasha ra trận,HP+29%",
-member = "12011004",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[2] = {
-ID = 2,
-name = "Cha Con",
-intro = "Cùng Sesshomaru ra trận,HP+31%",
-member = "12012005",
-typeID = 1201,
-APR = 0,
-HPR = 3100,
-DEFR = 0
-},
-[3] = {
-ID = 3,
-name = "Pháp Sư",
-intro = "Cùng Miroku ra trận,Thủ+31%",
-member = "12011006",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3100
-},
-[4] = {
-ID = 4,
-name = "Tâm Hệ",
-intro = "Cùng Izayoi ra trận,Công+21%",
-member = "12011021",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[5] = {
-ID = 5,
-name = "Linh Nữ",
-intro = "Cùng Midoriko ra trận,HP+22%",
-member = "12012004",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[6] = {
-ID = 6,
-name = "Quen Biết",
-intro = "Cùng InuYasha,Bà Kaede ra trận,Thủ+29%",
-member = "12011004,12011012",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2900
-},
-[7] = {
-ID = 7,
-name = "Huyết Thống",
-intro = "Cùng Inu no Taishou ra trận,Công+22%",
-member = "12011002",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[8] = {
-ID = 8,
-name = "Quen Biết",
-intro = "Cùng Kikyo,Bà Kaede ra trận,HP+22%",
-member = "12011003,12011012",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[9] = {
-ID = 9,
-name = "Tầm Ngọc",
-intro = "Cùng Kagome,Miroku,Sango,Shippo ra trận,Công+23%,Thủ+30%",
-member = "12011005,12011006,12011007,12011009",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[10] = {
-ID = 10,
-name = "Trừ Yêu",
-intro = "Cùng Hitomiko ra trận,Công+21%",
-member = "12012009",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[11] = {
-ID = 11,
-name = "Diệt Ma",
-intro = "Cùng Hoshiyomi ra trận,HP+22%",
-member = "12012016",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[12] = {
-ID = 12,
-name = "Tam Nữ",
-intro = "Cùng Midoriko,Abi ra trận,Thủ+29%",
-member = "12012004,12012019",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2900
-},
-[13] = {
-ID = 13,
-name = "Cường Giả",
-intro = "Cùng Sesshomaru ra trận,Công+22%",
-member = "12012005",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[14] = {
-ID = 14,
-name = "Linh Nữ",
-intro = "Cùng Kikyo ra trận,HP+21%",
-member = "12011003",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[15] = {
-ID = 15,
-name = "Tam Nữ",
-intro = "Cùng Kanade Hime,Abi ra trận,Thủ+28%",
-member = "12012003,12012019",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2800
-},
-[16] = {
-ID = 16,
-name = "Yêu Khuyển",
-intro = "Cùng Inu no Taishou ra trận,Công+22%",
-member = "12011002",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[17] = {
-ID = 17,
-name = "Cường Giả",
-intro = "Cùng Midoriko ra trận,HP+21%",
-member = "12012004",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[18] = {
-ID = 18,
-name = "Đội Sesshoumaru",
-intro = "Cùng Jaken,Sara,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
-member = "12012006,12012007,12012008,12012010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[19] = {
-ID = 19,
-name = "Kẻ Địch",
-intro = "Cùng Moryomaru ra trận,HP+29%",
-member = "12013007",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[20] = {
-ID = 20,
-name = "Đáng Sợ",
-intro = "Cùng Naraku ra trận,HP+31%",
-member = "12013005",
-typeID = 1201,
-APR = 0,
-HPR = 3100,
-DEFR = 0
-},
-[21] = {
-ID = 21,
-name = "Nô Lệ",
-intro = "Cùng Byakuya,Menomaru ra trận,Thủ+31%",
-member = "12013010,12013022",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3100
-},
-[22] = {
-ID = 22,
-name = "Sứ Giả",
-intro = "Cùng Kanna ra trận,Công+21%",
-member = "12013006",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[23] = {
-ID = 23,
-name = "Phù Thủy",
-intro = "Cùng Kanade Hime ra trận,HP+22%",
-member = "12012003",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[24] = {
-ID = 24,
-name = "Thống Trị",
-intro = "Cùng Naraku,Tsubaki ra trận,Thủ+29%",
-member = "12013005,12013018",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2900
-},
-[25] = {
-ID = 25,
-name = "Đáng Sợ",
-intro = "Cùng Takemaru ra trận,Công+22%",
-member = "12013003",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[26] = {
-ID = 26,
-name = "Thống Trị",
-intro = "Cùng Kaguya,Tsubaki ra trận,HP+22%",
-member = "12013004,12013018",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[27] = {
-ID = 27,
-name = "Phân Thể",
-intro = "Cùng Hakudoushi,Moryomaru,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
-member = "12013009,12013007,12013008,12013010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[28] = {
-ID = 28,
-name = "Chiến Hữu",
-intro = "Cùng Sango ra trận,Công+20%",
-member = "12011007",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[29] = {
-ID = 29,
-name = "Mị Lực",
-intro = "Cùng Yura ra trận,HP+21%",
-member = "12011022",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[30] = {
-ID = 30,
-name = "Tầm Ngọc",
-intro = "Cùng InuYasha,Miroku,Sango,Shippo ra trận,Công+23%,Thủ+30%",
-member = "12011004,12011006,12011007,12011009",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[31] = {
-ID = 31,
-name = "Bạn Bè",
-intro = "Cùng Inu no Taishou ra trận,HP+27%",
-member = "12011002",
-typeID = 1201,
-APR = 0,
-HPR = 2700,
-DEFR = 0
-},
-[32] = {
-ID = 32,
-name = "Cùng Tộc",
-intro = "Cùng Kouga ra trận,HP+29%",
-member = "12011008",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[33] = {
-ID = 33,
-name = "Tầm Ngọc",
-intro = "Cùng InuYasha,Kagome,Sango,Shippo ra trận,Công+23%,Thủ+30%",
-member = "12011004,12011005,12011007,12011009",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[34] = {
-ID = 34,
-name = "Chiến Hữu",
-intro = "Cùng Kagome ra trận,Công+21%",
-member = "12011005",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[35] = {
-ID = 35,
-name = "Chị Em",
-intro = "Cùng Kohaku ra trận,HP+20%",
-member = "12012008",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[36] = {
-ID = 36,
-name = "Tầm Ngọc",
-intro = "Cùng InuYasha,Kagome,Miroku,Shippo ra trận,Công+23%,Thủ+30%",
-member = "12011004,12011005,12011006,12011009",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[37] = {
-ID = 37,
-name = "Cùng Tộc",
-intro = "Cùng Miroku ra trận,Công+20%",
-member = "12011006",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[38] = {
-ID = 38,
-name = "Yêu Lang",
-intro = "Cùng Ayame ra trận,HP+20%",
-member = "12011014",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[39] = {
-ID = 39,
-name = "Già Trẻ",
-intro = "Cùng Ông Myoga ra trận,Thủ+26%",
-member = "12011010",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[40] = {
-ID = 40,
-name = "Trung Thành",
-intro = "Cùng Sara ra trận,HP+27%",
-member = "12012007",
-typeID = 1201,
-APR = 0,
-HPR = 2700,
-DEFR = 0
-},
-[41] = {
-ID = 41,
-name = "Nguyệt Tuyền",
-intro = "Cùng Tsukiyomi ra trận,HP+29%",
-member = "12012017",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[42] = {
-ID = 42,
-name = "Đội Sesshoumaru",
-intro = "Cùng Sesshomaru,Sara,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
-member = "12012005,12012007,12012008,12012010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[43] = {
-ID = 43,
-name = "Trung Thành",
-intro = "Cùng Jaken ra trận,Công+20%",
-member = "12012006",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[44] = {
-ID = 44,
-name = "Tà Yêu",
-intro = "Cùng Ryura ra trận,HP+21%",
-member = "12012020",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[45] = {
-ID = 45,
-name = "Đội Sesshoumaru",
-intro = "Cùng Sesshomaru,Jaken,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
-member = "12012005,12012006,12012008,12012010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[46] = {
-ID = 46,
-name = "Tà Nhãn",
-intro = "Cùng Hitomiko ra trận,Công+21%",
-member = "12012009",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[47] = {
-ID = 47,
-name = "Chị Em",
-intro = "Cùng Sango ra trận,HP+20%",
-member = "12011007",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[48] = {
-ID = 48,
-name = "Đội Sesshoumaru",
-intro = "Cùng Sesshomaru,Jaken,Sara,Rin ra trận,Công+23%,Thủ+30%",
-member = "12012005,12012006,12012007,12012010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[49] = {
-ID = 49,
-name = "Tà Nhãn",
-intro = "Cùng Kohaku ra trận,Công+20%",
-member = "12012008",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[50] = {
-ID = 50,
-name = "Phong Ấn",
-intro = "Cùng Manten ra trận,HP+21%",
-member = "12012014",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[51] = {
-ID = 51,
-name = "Trừ Yêu",
-intro = "Cùng Kanade Hime ra trận,Thủ+26%",
-member = "12012003",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[52] = {
-ID = 52,
-name = "Tà Niệm",
-intro = "Cùng Moryomaru ra trận,Công+20%",
-member = "12013007",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[53] = {
-ID = 53,
-name = "Vô Song",
-intro = "Cùng Jakotsu ra trận,HP+21%",
-member = "12013017",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[54] = {
-ID = 54,
-name = "Sứ Giả",
-intro = "Cùng Kaguya ra trận,Thủ+26%",
-member = "12013004",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[55] = {
-ID = 55,
-name = "Nhất Thể",
-intro = "Cùng Kanna ra trận,HP+27%",
-member = "12013006",
-typeID = 1201,
-APR = 0,
-HPR = 2700,
-DEFR = 0
-},
-[56] = {
-ID = 56,
-name = "Sát Khí",
-intro = "Cùng Takemaru ra trận,HP+29%",
-member = "12013003",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[57] = {
-ID = 57,
-name = "Phân Thể",
-intro = "Cùng Naraku,Hakudoushi,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
-member = "12013005,12013009,12013008,12013010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[58] = {
-ID = 58,
-name = "Phản Bội",
-intro = "Cùng Hakudoushi ra trận,Công+21%",
-member = "12013009",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[59] = {
-ID = 59,
-name = "Tự Do",
-intro = "Cùng Byakuya ra trận,HP+19%",
-member = "12013010",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[60] = {
-ID = 60,
-name = "Phân Thể",
-intro = "Cùng Naraku,Hakudoushi,Moryomaru,Byakuya ra trận,Công+23%,Thủ+30%",
-member = "12013005,12013009,12013007,12013010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[61] = {
-ID = 61,
-name = "Phản Bội",
-intro = "Cùng Kagura ra trận,Công+20%",
-member = "12013008",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[62] = {
-ID = 62,
-name = "Mất Kiểm Soát",
-intro = "Cùng Musou ra trận,HP+21%",
-member = "12013014",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[63] = {
-ID = 63,
-name = "Phân Thể",
-intro = "Cùng Naraku,Moryomaru,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
-member = "12013005,12013007,12013008,12013010",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[64] = {
-ID = 64,
-name = "Tà Ác",
-intro = "Cùng Renkotsu ra trận,HP+21%",
-member = "12013015",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[65] = {
-ID = 65,
-name = "Loạn Thần",
-intro = "Cùng Oyakata ra trận,HP+22%",
-member = "12013019",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[66] = {
-ID = 66,
-name = "Yêu Mao",
-intro = "Cùng Toran,Shishinki ra trận,Thủ+24%",
-member = "12013021,12013023",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2400
-},
-[67] = {
-ID = 67,
-name = "42",
-intro = "Cùng Izayoi ra trận,Công+16%",
-member = "12011021",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[68] = {
-ID = 68,
-name = "Đồng Đội",
-intro = "Cùng Rin ra trận,HP+16%",
-member = "12012010",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[69] = {
-ID = 69,
-name = "Tầm Ngọc",
-intro = "Cùng InuYasha,Kagome,Miroku,Sango ra trận,Công+23%,Thủ+30%",
-member = "12011004,12011005,12011006,12011007",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[70] = {
-ID = 70,
-name = "Già Trẻ",
-intro = "Cùng Kouga ra trận,Công+21%",
-member = "12011008",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[71] = {
-ID = 71,
-name = "Nhị Yêu",
-intro = "Cùng Yoreitaisei ra trận,HP+19%",
-member = "12011018",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[72] = {
-ID = 72,
-name = "Cứu Viện",
-intro = "Cùng Kirara,Jinenji ra trận,Thủ+26%",
-member = "12011011,12011013",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[73] = {
-ID = 73,
-name = "Thú Cưng",
-intro = "Cùng Sango ra trận,Công+21%",
-member = "12011007",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[74] = {
-ID = 74,
-name = "Cố Tri",
-intro = "Cùng Toutousai ra trận,HP+20%",
-member = "12011019",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[75] = {
-ID = 75,
-name = "Cứu Viện",
-intro = "Cùng Ông Myoga,Jinenji ra trận,Thủ+26%",
-member = "12011010,12011013",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[76] = {
-ID = 76,
-name = "Lão Yêu",
-intro = "Cùng Yakurodokusen ra trận,Công+15%",
-member = "12011017",
-typeID = 1201,
-APR = 1500,
-HPR = 0,
-DEFR = 0
-},
-[77] = {
-ID = 77,
-name = "Khôn Khéo",
-intro = "Cùng Bà Shoga ra trận,HP+16%",
-member = "12011015",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[78] = {
-ID = 78,
-name = "Quen Biết",
-intro = "Cùng InuYasha,Kikyo ra trận,Thủ+23%",
-member = "12011004,12011003",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[79] = {
-ID = 79,
-name = "Tài Nghệ",
-intro = "Cùng Yakurodokusen ra trận,HP+26%",
-member = "12011017",
-typeID = 1201,
-APR = 0,
-HPR = 2600,
-DEFR = 0
-},
-[80] = {
-ID = 80,
-name = "Khác Biệt",
-intro = "Cùng Mushin ra trận,HP+28%",
-member = "12011016",
-typeID = 1201,
-APR = 0,
-HPR = 2800,
-DEFR = 0
-},
-[81] = {
-ID = 81,
-name = "Bạn Cũ",
-intro = "Cùng Hosenki,Yoreitaisei ra trận,Thủ+30%",
-member = "12011020,12011018",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3000
-},
-[82] = {
-ID = 82,
-name = "Đối Lập Cấp",
-intro = "Cùng Hosenki ra trận,Công+17%",
-member = "12011020",
-typeID = 1201,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[83] = {
-ID = 83,
-name = "Yêu Lang",
-intro = "Cùng Kouga ra trận,HP+16%",
-member = "12011008",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[84] = {
-ID = 84,
-name = "Đối Lập Tuổi",
-intro = "Cùng Mushin ra trận,Thủ+19%",
-member = "12011016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1900
-},
-[85] = {
-ID = 85,
-name = "Kẻ Địch",
-intro = "Cùng Yura ra trận,Công+16%",
-member = "12011022",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[86] = {
-ID = 86,
-name = "Khôn Khéo",
-intro = "Cùng Bà Kaede ra trận,HP+16%",
-member = "12011012",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[87] = {
-ID = 87,
-name = "Vợ Bạn",
-intro = "Cùng Yoreitaisei ra trận,Thủ+20%",
-member = "12011018",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[88] = {
-ID = 88,
-name = "Đối Lập Tuổi",
-intro = "Cùng Ayame ra trận,HP+21%",
-member = "12011014",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[89] = {
-ID = 89,
-name = "Khác Biệt",
-intro = "Cùng Toutousai ra trận,HP+23%",
-member = "12011019",
-typeID = 1201,
-APR = 0,
-HPR = 2300,
-DEFR = 0
-},
-[90] = {
-ID = 90,
-name = "Mộng Yêu",
-intro = "Cùng Yura,Izayoi ra trận,Thủ+25%",
-member = "12011022,12011021",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2500
-},
-[91] = {
-ID = 91,
-name = "Lão Yêu",
-intro = "Cùng Bà Kaede ra trận,Công+16%",
-member = "12011012",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[92] = {
-ID = 92,
-name = "Tiền Bối",
-intro = "Cùng Toutousai ra trận,HP+16%",
-member = "12011019",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[93] = {
-ID = 93,
-name = "Lương Thiện",
-intro = "Cùng Jinenji ra trận,Thủ+19%",
-member = "12011013",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1900
-},
-[94] = {
-ID = 94,
-name = "Đồng Môn",
-intro = "Cùng Ông Myoga ra trận,Công+16%",
-member = "12011010",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[95] = {
-ID = 95,
-name = "Vợ Bạn",
-intro = "Cùng Bà Shoga ra trận,HP+16%",
-member = "12011015",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[96] = {
-ID = 96,
-name = "Bạn Cũ",
-intro = "Cùng Toutousai,Hosenki ra trận,Thủ+23%",
-member = "12011019,12011020",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[97] = {
-ID = 97,
-name = "Kiên Cố",
-intro = "Cùng Hosenki ra trận,HP+22%",
-member = "12011020",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[98] = {
-ID = 98,
-name = "Lương Thiện",
-intro = "Cùng Yakurodokusen ra trận,HP+22%",
-member = "12011017",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[99] = {
-ID = 99,
-name = "Cứu Viện",
-intro = "Cùng Kirara,Ông Myoga ra trận,Thủ+25%",
-member = "12011011,12011010",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2500
-},
-[100] = {
-ID = 100,
-name = "Kiên Cố",
-intro = "Cùng Jinenji ra trận,Công+19%",
-member = "12011013",
-typeID = 1201,
-APR = 1900,
-HPR = 0,
-DEFR = 0
-},
-[101] = {
-ID = 101,
-name = "Đối Lập Cấp",
-intro = "Cùng Ayame ra trận,HP+20%",
-member = "12011014",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[102] = {
-ID = 102,
-name = "Bạn Cũ",
-intro = "Cùng Toutousai,Yoreitaisei ra trận,Thủ+27%",
-member = "12011019,12011018",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[103] = {
-ID = 103,
-name = "Bi Tình",
-intro = "Cùng Kikyo ra trận,Công+20%",
-member = "12011003",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[104] = {
-ID = 104,
-name = "42",
-intro = "Cùng Shippo ra trận,HP+20%",
-member = "12011009",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[105] = {
-ID = 105,
-name = "Mộng Yêu",
-intro = "Cùng Yura,Mushin ra trận,Thủ+27%",
-member = "12011022,12011016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[106] = {
-ID = 106,
-name = "Kẻ Địch",
-intro = "Cùng Bà Shoga ra trận,Công+20%",
-member = "12011015",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[107] = {
-ID = 107,
-name = "Mị Lực",
-intro = "Cùng Kagome ra trận,HP+20%",
-member = "12011005",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[108] = {
-ID = 108,
-name = "Mộng Yêu",
-intro = "Cùng Izayoi,Mushin ra trận,Thủ+26%",
-member = "12011021,12011016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[109] = {
-ID = 109,
-name = "Chênh Lệch",
-intro = "Cùng Gora ra trận,Công+15%",
-member = "12012023",
-typeID = 1201,
-APR = 1500,
-HPR = 0,
-DEFR = 0
-},
-[110] = {
-ID = 110,
-name = "Đồng Đội",
-intro = "Cùng Shippo ra trận,HP+16%",
-member = "12011009",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[111] = {
-ID = 111,
-name = "Đội Sesshoumaru",
-intro = "Cùng Sesshomaru,Jaken,Sara,Kohaku ra trận,Công+23%,Thủ+30%",
-member = "12012005,12012006,12012007,12012008",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[112] = {
-ID = 112,
-name = "Yêu Kỵ",
-intro = "Cùng A-Un ra trận,HP+22%",
-member = "12012012",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[113] = {
-ID = 113,
-name = "Bảo Vệ",
-intro = "Cùng Hosenki ra trận,HP+23%",
-member = "12011020",
-typeID = 1201,
-APR = 0,
-HPR = 2300,
-DEFR = 0
-},
-[114] = {
-ID = 114,
-name = "Miêu&Rồng",
-intro = "Cùng Ryukotsusei,Hachiemon ra trận,Thủ+23%",
-member = "12012018,12012013",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[115] = {
-ID = 115,
-name = "Yêu Kỵ",
-intro = "Cùng Royakan ra trận,HP+26%",
-member = "12012011",
-typeID = 1201,
-APR = 0,
-HPR = 2600,
-DEFR = 0
-},
-[116] = {
-ID = 116,
-name = "Săn Ma",
-intro = "Cùng Midoriko ra trận,HP+29%",
-member = "12012004",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[117] = {
-ID = 117,
-name = "Linh Yêu",
-intro = "Cùng Hiten,Tsukiyomi ra trận,Thủ+31%",
-member = "12012015,12012017",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3100
-},
-[118] = {
-ID = 118,
-name = "Phi Yêu",
-intro = "Cùng Abi ra trận,Công+16%",
-member = "12012019",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[119] = {
-ID = 119,
-name = "Đặc Biệt",
-intro = "Cùng Tsukiyomi ra trận,HP+16%",
-member = "12012017",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[120] = {
-ID = 120,
-name = "Miêu&Rồng",
-intro = "Cùng Royakan,Ryukotsusei ra trận,Thủ+20%",
-member = "12012011,12012018",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[121] = {
-ID = 121,
-name = "Thú La",
-intro = "Cùng Jura ra trận,Công+19%",
-member = "12012022",
-typeID = 1201,
-APR = 1900,
-HPR = 0,
-DEFR = 0
-},
-[122] = {
-ID = 122,
-name = "Mỹ Nữ",
-intro = "Cùng Hitomiko ra trận,HP+21%",
-member = "12012009",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[123] = {
-ID = 123,
-name = "Tập Kích",
-intro = "Cùng Ryura,Hoshiyomi ra trận,Thủ+28%",
-member = "12012020,12012016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2800
-},
-[124] = {
-ID = 124,
-name = "Sen&Rồng",
-intro = "Cùng Ryukotsusei ra trận,Công+20%",
-member = "12012018",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[125] = {
-ID = 125,
-name = "Thiên Địa",
-intro = "Cùng Gora ra trận,HP+19%",
-member = "12012023",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[126] = {
-ID = 126,
-name = "Quái Kiệt",
-intro = "Cùng A-Un,Tsukiyomi ra trận,Thủ+27%",
-member = "12012012,12012017",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[127] = {
-ID = 127,
-name = "Yêu Hận",
-intro = "Cùng Tsukiyomi ra trận,Công+21%",
-member = "12012017",
-typeID = 1201,
-APR = 2100,
-HPR = 0,
-DEFR = 0
-},
-[128] = {
-ID = 128,
-name = "Vết Nứt",
-intro = "Cùng Kanade Hime ra trận,HP+20%",
-member = "12012003",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[129] = {
-ID = 129,
-name = "Tập Kích",
-intro = "Cùng Ryura,Manten ra trận,Thủ+27%",
-member = "12012020,12012014",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[130] = {
-ID = 130,
-name = "Nguyệt Tuyền",
-intro = "Cùng Jaken ra trận,Công+20%",
-member = "12012006",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[131] = {
-ID = 131,
-name = "Đặc Biệt",
-intro = "Cùng Hachiemon ra trận,HP+20%",
-member = "12012013",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[132] = {
-ID = 132,
-name = "Yêu Hận",
-intro = "Cùng Hoshiyomi ra trận,Thủ+26%",
-member = "12012016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[133] = {
-ID = 133,
-name = "Long Cốt",
-intro = "Cùng Kyora ra trận,Công+16%",
-member = "12012021",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[134] = {
-ID = 134,
-name = "Sen&Rồng",
-intro = "Cùng Hiten ra trận,HP+16%",
-member = "12012015",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[135] = {
-ID = 135,
-name = "Miêu&Rồng",
-intro = "Cùng Royakan,Hachiemon ra trận,Thủ+20%",
-member = "12012011,12012013",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[136] = {
-ID = 136,
-name = "Thú Hóa",
-intro = "Cùng Jura ra trận,Công+15%",
-member = "12012022",
-typeID = 1201,
-APR = 1500,
-HPR = 0,
-DEFR = 0
-},
-[137] = {
-ID = 137,
-name = "Phi Yêu",
-intro = "Cùng Hachiemon ra trận,HP+16%",
-member = "12012013",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[138] = {
-ID = 138,
-name = "Tam Nữ",
-intro = "Cùng Midoriko,Kanade Hime ra trận,Thủ+23%",
-member = "12012004,12012003",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[139] = {
-ID = 139,
-name = "Long Phụng",
-intro = "Cùng Kyora ra trận,HP+26%",
-member = "12012021",
-typeID = 1201,
-APR = 0,
-HPR = 2600,
-DEFR = 0
-},
-[140] = {
-ID = 140,
-name = "Tà Yêu",
-intro = "Cùng Sara ra trận,HP+29%",
-member = "12012007",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[141] = {
-ID = 141,
-name = "Tập Kích",
-intro = "Cùng Manten,Hoshiyomi ra trận,Thủ+31%",
-member = "12012014,12012016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3100
-},
-[142] = {
-ID = 142,
-name = "Long Phụng",
-intro = "Cùng Ryura ra trận,Công+16%",
-member = "12012020",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[143] = {
-ID = 143,
-name = "Long Cốt",
-intro = "Cùng Ryukotsusei ra trận,HP+16%",
-member = "12012018",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[144] = {
-ID = 144,
-name = "Đấu Thần",
-intro = "Cùng Jura,Gora ra trận,Thủ+21%",
-member = "12012022,12012023",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2100
-},
-[145] = {
-ID = 145,
-name = "Thú La",
-intro = "Cùng Manten ra trận,Công+17%",
-member = "12012014",
-typeID = 1201,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[146] = {
-ID = 146,
-name = "Thú Hóa",
-intro = "Cùng Abi ra trận,HP+15%",
-member = "12012019",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[147] = {
-ID = 147,
-name = "Đấu Thần",
-intro = "Cùng Kyora,Gora ra trận,Thủ+20%",
-member = "12012021,12012023",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[148] = {
-ID = 148,
-name = "Thiên Địa",
-intro = "Cùng Hiten ra trận,Công+17%",
-member = "12012015",
-typeID = 1201,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[149] = {
-ID = 149,
-name = "Chênh Lệch",
-intro = "Cùng Rin ra trận,HP+15%",
-member = "12012010",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[150] = {
-ID = 150,
-name = "Đấu Thần",
-intro = "Cùng Kyora,Jura ra trận,Thủ+20%",
-member = "12012021,12012022",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[151] = {
-ID = 151,
-name = "Tự Do",
-intro = "Cùng Kagura ra trận,Công+16%",
-member = "12013008",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[152] = {
-ID = 152,
-name = "Nô Lệ",
-intro = "Cùng Takemaru,Menomaru ra trận,HP+18%",
-member = "12013003,12013022",
-typeID = 1201,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[153] = {
-ID = 153,
-name = "Phân Thể",
-intro = "Cùng Naraku,Hakudoushi,Kagura,Moryomaru ra trận,Công+23%,Thủ+30%",
-member = "12013005,12013009,12013008,12013007",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 3000
-},
-[154] = {
-ID = 154,
-name = "Mối Thù",
-intro = "Cùng Oyakata ra trận,HP+26%",
-member = "12013019",
-typeID = 1201,
-APR = 0,
-HPR = 2600,
-DEFR = 0
-},
-[155] = {
-ID = 155,
-name = "Tà Khí",
-intro = "Cùng Toran ra trận,HP+29%",
-member = "12013021",
-typeID = 1201,
-APR = 0,
-HPR = 2900,
-DEFR = 0
-},
-[156] = {
-ID = 156,
-name = "Thao Túng",
-intro = "Cùng Bankotsu ra trận,Thủ+29%",
-member = "12013016",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2900
-},
-[157] = {
-ID = 157,
-name = "Huyễn Ảnh",
-intro = "Cùng Toran ra trận,Công+20%",
-member = "12013021",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[158] = {
-ID = 158,
-name = "Song Ảnh",
-intro = "Cùng Kaguya ra trận,HP+21%",
-member = "12013004",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[159] = {
-ID = 159,
-name = "Thí Tốt",
-intro = "Cùng Musou,Renkotsu ra trận,Thủ+27%",
-member = "12013014,12013015",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[160] = {
-ID = 160,
-name = "Không Cam Tâm",
-intro = "Cùng Shishinki ra trận,Công+20%",
-member = "12013023",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[161] = {
-ID = 161,
-name = "Mất Kiểm Soát",
-intro = "Cùng Hakudoushi ra trận,HP+20%",
-member = "12013009",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[162] = {
-ID = 162,
-name = "Thí Tốt",
-intro = "Cùng Kageromaru,Renkotsu ra trận,Thủ+26%",
-member = "12013012,12013015",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[163] = {
-ID = 163,
-name = "Bộ Ba",
-intro = "Cùng Jakotsu,Renkotsu ra trận,Công+22%",
-member = "12013017,12013015",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[164] = {
-ID = 164,
-name = "Thao Túng",
-intro = "Cùng Goshinki ra trận,HP+20%",
-member = "12013011",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[165] = {
-ID = 165,
-name = "Đại Ca",
-intro = "Cùng Menomaru ra trận,Thủ+24%",
-member = "12013022",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2400
-},
-[166] = {
-ID = 166,
-name = "Tà Ác",
-intro = "Cùng Juromaru ra trận,Công+16%",
-member = "12013013",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[167] = {
-ID = 167,
-name = "Bộ Ba",
-intro = "Cùng Jakotsu,Bankotsu ra trận,HP+18%",
-member = "12013017,12013016",
-typeID = 1201,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[168] = {
-ID = 168,
-name = "Thí Tốt",
-intro = "Cùng Kageromaru,Musou ra trận,Thủ+22%",
-member = "12013012,12013014",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2200
-},
-[169] = {
-ID = 169,
-name = "Sát Thủ",
-intro = "Cùng Shunran ra trận,Công+20%",
-member = "12013020",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[170] = {
-ID = 170,
-name = "Vô Song",
-intro = "Cùng Kanna ra trận,HP+20%",
-member = "12013006",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[171] = {
-ID = 171,
-name = "Bộ Ba",
-intro = "Cùng Bankotsu,Renkotsu ra trận,Thủ+26%",
-member = "12013016,12013015",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[172] = {
-ID = 172,
-name = "Song Cơ",
-intro = "Cùng Shunran ra trận,Công+15%",
-member = "12013020",
-typeID = 1201,
-APR = 1500,
-HPR = 0,
-DEFR = 0
-},
-[173] = {
-ID = 173,
-name = "Bóng Tối",
-intro = "Cùng Shishinki ra trận,HP+16%",
-member = "12013023",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[174] = {
-ID = 174,
-name = "Tâm Cơ",
-intro = "Cùng Naraku,Kaguya ra trận,Thủ+23%",
-member = "12013005,12013004",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[175] = {
-ID = 175,
-name = "Mối Thù",
-intro = "Cùng Goshinki ra trận,HP+22%",
-member = "12013011",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[176] = {
-ID = 176,
-name = "Loạn Thần",
-intro = "Cùng Juromaru ra trận,HP+22%",
-member = "12013013",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[177] = {
-ID = 177,
-name = "Vô Ích",
-intro = "Cùng Menomaru,Shunran ra trận,Thủ+23%",
-member = "12013022,12013020",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2300
-},
-[178] = {
-ID = 178,
-name = "Sát Thủ",
-intro = "Cùng Jakotsu ra trận,Công+17%",
-member = "12013017",
-typeID = 1201,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[179] = {
-ID = 179,
-name = "Song Cơ",
-intro = "Cùng Tsubaki ra trận,HP+15%",
-member = "12013018",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[180] = {
-ID = 180,
-name = "Vô Ích",
-intro = "Cùng Menomaru,Oyakata ra trận,Thủ+20%",
-member = "12013022,12013019",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2000
-},
-[181] = {
-ID = 181,
-name = "Huyễn Ảnh",
-intro = "Cùng Kageromaru ra trận,Công+20%",
-member = "12013012",
-typeID = 1201,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[182] = {
-ID = 182,
-name = "Tà Khí",
-intro = "Cùng Goshinki ra trận,HP+21%",
-member = "12013011",
-typeID = 1201,
-APR = 0,
-HPR = 2100,
-DEFR = 0
-},
-[183] = {
-ID = 183,
-name = "Yêu Mao",
-intro = "Cùng Juromaru,Shishinki ra trận,Thủ+26%",
-member = "12013013,12013023",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2600
-},
-[184] = {
-ID = 184,
-name = "Cường Địch",
-intro = "Cùng Bankotsu ra trận,Công+16%",
-member = "12013016",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[185] = {
-ID = 185,
-name = "Nô Lệ",
-intro = "Cùng Takemaru,Byakuya ra trận,HP+18%",
-member = "12013003,12013010",
-typeID = 1201,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[186] = {
-ID = 186,
-name = "Vô Ích",
-intro = "Cùng Shunran,Oyakata ra trận,Thủ+21%",
-member = "12013020,12013019",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2100
-},
-[187] = {
-ID = 187,
-name = "Không Cam Tâm",
-intro = "Cùng Musou ra trận,Công+16%",
-member = "12013014",
-typeID = 1201,
-APR = 1600,
-HPR = 0,
-DEFR = 0
-},
-[188] = {
-ID = 188,
-name = "Bóng Tối",
-intro = "Cùng Tsubaki ra trận,HP+16%",
-member = "12013018",
-typeID = 1201,
-APR = 0,
-HPR = 1600,
-DEFR = 0
-},
-[189] = {
-ID = 189,
-name = "Yêu Mao",
-intro = "Cùng Juromaru,Toran ra trận,Thủ+22%",
-member = "12013013,12013021",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2200
-},
-[190] = {
-ID = 190,
-name = "Giả Mạo",
-intro = "Cùng Sarugami ra trận,HP+14%",
-member = "12011024",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[191] = {
-ID = 191,
-name = "Mỹ Nữ",
-intro = "Cùng Soten ra trận,HP+15%",
-member = "12011030",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[192] = {
-ID = 192,
-name = "Nhu&Cương",
-intro = "Cùng Yukionna,Shibugarasu ra trận,Thủ+15%",
-member = "12011027,12011031",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[193] = {
-ID = 193,
-name = "Coi Thường",
-intro = "Cùng Chokyukai ra trận,HP+14%",
-member = "12011023",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[194] = {
-ID = 194,
-name = "Trưởng Lão",
-intro = "Cùng Gakusanjin ra trận,HP+15%",
-member = "12011032",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[195] = {
-ID = 195,
-name = "Xấu Xí",
-intro = "Cùng Nhện Đầu Người ra trận,Thủ+15%",
-member = "12011029",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[196] = {
-ID = 196,
-name = "Huyết Ngọc",
-intro = "Cùng Yukionna ra trận,Công+11%",
-member = "12011027",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[197] = {
-ID = 197,
-name = "Yêu Pháp",
-intro = "Cùng Soten ra trận,HP+10%",
-member = "12011030",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[198] = {
-ID = 198,
-name = "Xấu Xí",
-intro = "Cùng Omukade,Gakusanjin ra trận,Thủ+13%",
-member = "12011026,12011032",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[199] = {
-ID = 199,
-name = "Yêu Nữ",
-intro = "Cùng Bunza ra trận,Công+10%",
-member = "12011028",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[200] = {
-ID = 200,
-name = "Đơn Thuần",
-intro = "Cùng Shibugarasu ra trận,HP+11%",
-member = "12011031",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[201] = {
-ID = 201,
-name = "Anh Hùng",
-intro = "Cùng Taigokumaru,Gakusanjin ra trận,Thủ+14%",
-member = "12011025,12011032",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[202] = {
-ID = 202,
-name = "Yêu Nữ",
-intro = "Cùng Nhện Đầu Người ra trận,Công+11%",
-member = "12011029",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[203] = {
-ID = 203,
-name = "Yên Tĩnh",
-intro = "Cùng Taigokumaru ra trận,HP+10%",
-member = "12011025",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[204] = {
-ID = 204,
-name = "Tứ Phương",
-intro = "Cùng Chokyukai,Shibugarasu ra trận,Thủ+13%",
-member = "12011023,12011031",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[205] = {
-ID = 205,
-name = "Thầy Trò",
-intro = "Cùng Omukade ra trận,Công+10%",
-member = "12011026",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[206] = {
-ID = 206,
-name = "Tốc Độ",
-intro = "Cùng Nhện Đầu Người ra trận,HP+11%",
-member = "12011029",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[207] = {
-ID = 207,
-name = "Chiến Lược",
-intro = "Cùng Soten ra trận,Thủ+14%",
-member = "12011030",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[208] = {
-ID = 208,
-name = "Đạo Tặc",
-intro = "Cùng Yukionna ra trận,Công+11%",
-member = "12011027",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[209] = {
-ID = 209,
-name = "Nhân Tâm",
-intro = "Cùng Bunza ra trận,HP+10%",
-member = "12011028",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[210] = {
-ID = 210,
-name = "Chiến Lược",
-intro = "Cùng Sarugami ra trận,Thủ+13%",
-member = "12011024",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[211] = {
-ID = 211,
-name = "Coi Thường",
-intro = "Cùng Taigokumaru ra trận,Công+10%",
-member = "12011025",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[212] = {
-ID = 212,
-name = "Dễ Thương",
-intro = "Cùng Chokyukai ra trận,HP+11%",
-member = "12011023",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[213] = {
-ID = 213,
-name = "Chiến Lược",
-intro = "Cùng Bunza ra trận,Thủ+14%",
-member = "12011028",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[214] = {
-ID = 214,
-name = "Đạo Tặc",
-intro = "Cùng Gakusanjin ra trận,Công+11%",
-member = "12011032",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[215] = {
-ID = 215,
-name = "Thú Cưỡi",
-intro = "Cùng Omukade ra trận,HP+10%",
-member = "12011026",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[216] = {
-ID = 216,
-name = "Tứ Phương",
-intro = "Cùng Yukionna,Chokyukai ra trận,Thủ+13%",
-member = "12011027,12011023",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[217] = {
-ID = 217,
-name = "Huyết Ngọc",
-intro = "Cùng Shibugarasu ra trận,HP+14%",
-member = "12011031",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[218] = {
-ID = 218,
-name = "Bi Yêu",
-intro = "Cùng Sarugami ra trận,HP+15%",
-member = "12011024",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[219] = {
-ID = 219,
-name = "Tứ Phương",
-intro = "Cùng Taigokumaru,Omukade ra trận,Thủ+15%",
-member = "12011025,12011026",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[220] = {
-ID = 220,
-name = "Lòng Tham",
-intro = "Cùng Kyokotsu ra trận,Công+10%",
-member = "12013027",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[221] = {
-ID = 221,
-name = "Trùng Sinh",
-intro = "Cùng Saimyosho ra trận,HP+11%",
-member = "12013030",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[222] = {
-ID = 222,
-name = "Tùy Tùng",
-intro = "Cùng Ginkotsu,Mukotsu ra trận,Thủ+14%",
-member = "12013025,12013026",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[223] = {
-ID = 223,
-name = "Kỳ Lạ",
-intro = "Cùng Kinka ra trận,HP+14%",
-member = "12012029",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[224] = {
-ID = 224,
-name = "Bối Giáp",
-intro = "Cùng Suikotsu ra trận,HP+15%",
-member = "12013024",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[225] = {
-ID = 225,
-name = "Tùy Tùng",
-intro = "Cùng Seiryu,Byakko ra trận,Thủ+15%",
-member = "12012026,12012027",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[226] = {
-ID = 226,
-name = "Thanh Hoa",
-intro = "Cùng Tokajin ra trận,Công+11%",
-member = "12012033",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[227] = {
-ID = 227,
-name = "Thanh Long",
-intro = "Cùng Kaijinbo ra trận,HP+10%",
-member = "12012028",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[228] = {
-ID = 228,
-name = "Tùy Tùng",
-intro = "Cùng Byakko,Genbu ra trận,Thủ+13%",
-member = "12012027,12012025",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[229] = {
-ID = 229,
-name = "Bạch Quả",
-intro = "Cùng Nikosen ra trận,Công+11%",
-member = "12012031",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[230] = {
-ID = 230,
-name = "Thân Hành",
-intro = "Cùng Kaijinbo ra trận,HP+10%",
-member = "12012028",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[231] = {
-ID = 231,
-name = "Tùy Tùng",
-intro = "Cùng Seiryu,Genbu ra trận,Thủ+13%",
-member = "12012026,12012025",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[232] = {
-ID = 232,
-name = "Hỏa Nghệ",
-intro = "Cùng Byakko ra trận,Công+11%",
-member = "12012027",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[233] = {
-ID = 233,
-name = "Sư Đồ",
-intro = "Cùng Seiryu ra trận,HP+10%",
-member = "12012026",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[234] = {
-ID = 234,
-name = "Chấp Niệm",
-intro = "Cùng Kao ra trận,Thủ+13%",
-member = "12012032",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[235] = {
-ID = 235,
-name = "Huynh Đệ",
-intro = "Cùng Genbu ra trận,HP+14%",
-member = "12012025",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[236] = {
-ID = 236,
-name = "Man-Kin",
-intro = "Cùng Kao ra trận,HP+15%",
-member = "12012032",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[237] = {
-ID = 237,
-name = "Chấp Niệm",
-intro = "Cùng Tokajin,Nikosen ra trận,Thủ+15%",
-member = "12012033,12012031",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[238] = {
-ID = 238,
-name = "Huynh Đệ",
-intro = "Cùng Kao ra trận,HP+14%",
-member = "12012032",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[239] = {
-ID = 239,
-name = "Hạng 2",
-intro = "Cùng Tokajin ra trận,HP+15%",
-member = "12012033",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[240] = {
-ID = 240,
-name = "Ngân Hoa",
-intro = "Cùng Suikotsu ra trận,Thủ+15%",
-member = "12013024",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[241] = {
-ID = 241,
-name = "Kỳ Lạ",
-intro = "Cùng Byakko ra trận,Công+10%",
-member = "12012027",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[242] = {
-ID = 242,
-name = "Kim Tinh",
-intro = "Cùng Suikotsu ra trận,HP+11%",
-member = "12013024",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[243] = {
-ID = 243,
-name = "Chấp Niệm",
-intro = "Cùng Tokajin,Kinka ra trận,Thủ+14%",
-member = "12012033,12012029",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[244] = {
-ID = 244,
-name = "Thanh Hoa",
-intro = "Cùng Ginka ra trận,Công+10%",
-member = "12012030",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[245] = {
-ID = 245,
-name = "Hiên Ngang",
-intro = "Cùng Kinka ra trận,HP+11%",
-member = "12012029",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[246] = {
-ID = 246,
-name = "Ngân Hoa",
-intro = "Cùng Kaijinbo ra trận,Thủ+14%",
-member = "12012028",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[247] = {
-ID = 247,
-name = "Bạch Quả",
-intro = "Cùng Seiryu ra trận,HP+14%",
-member = "12012026",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[248] = {
-ID = 248,
-name = "Tà Thần",
-intro = "Cùng Ginka ra trận,HP+15%",
-member = "12012030",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[249] = {
-ID = 249,
-name = "Ngân Hoa",
-intro = "Cùng Nikosen,Kinka ra trận,Thủ+15%",
-member = "12012031,12012029",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[250] = {
-ID = 250,
-name = "Âm Hồn",
-intro = "Cùng Genbu ra trận,Công+11%",
-member = "12012025",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[251] = {
-ID = 251,
-name = "Kém Cỏi",
-intro = "Cùng Nikosen ra trận,HP+10%",
-member = "12012031",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[252] = {
-ID = 252,
-name = "Vong Linh",
-intro = "Cùng Ginka ra trận,Thủ+13%",
-member = "12012030",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[253] = {
-ID = 253,
-name = "Mỹ Nam",
-intro = "Cùng Karan ra trận,HP+14%",
-member = "12013028",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[254] = {
-ID = 254,
-name = "Hy Sinh",
-intro = "Cùng Gatenmaru ra trận,HP+15%",
-member = "12013031",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[255] = {
-ID = 255,
-name = "Vong Linh",
-intro = "Cùng Suzaku,Mukotsu ra trận,Thủ+15%",
-member = "12012024,12013026",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[256] = {
-ID = 256,
-name = "Trói Buộc",
-intro = "Cùng Shuran ra trận,Công+10%",
-member = "12013029",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[257] = {
-ID = 257,
-name = "Tàn Nhẫn",
-intro = "Cùng Ryujin ra trận,HP+11%",
-member = "12013032",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[258] = {
-ID = 258,
-name = "Vong Linh",
-intro = "Cùng Suzaku,Ginkotsu ra trận,Thủ+14%",
-member = "12012024,12013025",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[259] = {
-ID = 259,
-name = "Khổng Lồ",
-intro = "Cùng Suzaku ra trận,HP+14%",
-member = "12012024",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[260] = {
-ID = 260,
-name = "Đơn Giản",
-intro = "Cùng Meioju ra trận,HP+15%",
-member = "12013033",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[261] = {
-ID = 261,
-name = "Vong Linh",
-intro = "Cùng Karan,Shuran ra trận,Thủ+15%",
-member = "12013028,12013029",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[262] = {
-ID = 262,
-name = "Tốc Độ",
-intro = "Cùng Ginkotsu ra trận,Công+10%",
-member = "12013025",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[263] = {
-ID = 263,
-name = "Tia Chơp",
-intro = "Cùng Meioju ra trận,HP+11%",
-member = "12013033",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[264] = {
-ID = 264,
-name = "Tứ Vương",
-intro = "Cùng Kyokotsu,Shuran ra trận,Thủ+14%",
-member = "12013027,12013029",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[265] = {
-ID = 265,
-name = "Chú Cháu",
-intro = "Cùng Mukotsu ra trận,Công+10%",
-member = "12013026",
-typeID = 1201,
-APR = 1000,
-HPR = 0,
-DEFR = 0
-},
-[266] = {
-ID = 266,
-name = "Hắc Vu",
-intro = "Cùng Gatenmaru ra trận,HP+11%",
-member = "12013031",
-typeID = 1201,
-APR = 0,
-HPR = 1100,
-DEFR = 0
-},
-[267] = {
-ID = 267,
-name = "Tứ Vương",
-intro = "Cùng Kyokotsu,Karan ra trận,Thủ+14%",
-member = "12013027,12013028",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1400
-},
-[268] = {
-ID = 268,
-name = "Ép Buộc",
-intro = "Cùng Ryujin ra trận,Công+11%",
-member = "12013032",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[269] = {
-ID = 269,
-name = "Một Lòng",
-intro = "Cùng Suzaku ra trận,HP+10%",
-member = "12012024",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[270] = {
-ID = 270,
-name = "Trùng Thú",
-intro = "Cùng Gatenmaru ra trận,Thủ+13%",
-member = "12013031",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[271] = {
-ID = 271,
-name = "Khí Thế",
-intro = "Cùng Shuran ra trận,Công+11%",
-member = "12013029",
-typeID = 1201,
-APR = 1100,
-HPR = 0,
-DEFR = 0
-},
-[272] = {
-ID = 272,
-name = "Đoạt Mạng",
-intro = "Cùng Ginkotsu ra trận,HP+10%",
-member = "12013025",
-typeID = 1201,
-APR = 0,
-HPR = 1000,
-DEFR = 0
-},
-[273] = {
-ID = 273,
-name = "Trùng Thú",
-intro = "Cùng Saimyosho ra trận,Thủ+13%",
-member = "12013030",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[274] = {
-ID = 274,
-name = "Trói Buộc",
-intro = "Cùng Saimyosho ra trận,HP+14%",
-member = "12013030",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[275] = {
-ID = 275,
-name = "Thần Thú",
-intro = "Cùng Mukotsu ra trận,HP+15%",
-member = "12013026",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[276] = {
-ID = 276,
-name = "Sơn Hồ",
-intro = "Cùng Meioju ra trận,Thủ+15%",
-member = "12013033",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[277] = {
-ID = 277,
-name = "Khổng Lồ",
-intro = "Cùng Karan ra trận,HP+14%",
-member = "12013028",
-typeID = 1201,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[278] = {
-ID = 278,
-name = "Manh Thần",
-intro = "Cùng Kyokotsu ra trận,HP+15%",
-member = "12013027",
-typeID = 1201,
-APR = 0,
-HPR = 1500,
-DEFR = 0
-},
-[279] = {
-ID = 279,
-name = "Sơn Hồ",
-intro = "Cùng Ryujin ra trận,Thủ+15%",
-member = "12013032",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 1500
-},
-[280] = {
-ID = 280,
-name = "Tai Nhọn",
-intro = "Cùng Hakkaku ra trận,HP+8%",
-member = "12011034",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[281] = {
-ID = 281,
-name = "Nguyên Hình",
-intro = "Cùng Oni Kubi ra trận,HP+9%",
-member = "12011036",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[282] = {
-ID = 282,
-name = "Tai Nhọn",
-intro = "Cùng Tesso ra trận,Công+5%",
-member = "12011033",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[283] = {
-ID = 283,
-name = "Cố Chấp",
-intro = "Cùng Enju ra trận,HP+5%",
-member = "12012036",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[284] = {
-ID = 284,
-name = "Bán Yêu",
-intro = "Cùng Urasue ra trận,Công+5%",
-member = "12012034",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[285] = {
-ID = 285,
-name = "Nguyên Hình",
-intro = "Cùng Momiji ra trận,HP+5%",
-member = "12012037",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[286] = {
-ID = 286,
-name = "Biến Hóa",
-intro = "Cùng Mu-onna ra trận,HP+8%",
-member = "12011037",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[287] = {
-ID = 287,
-name = "Nguyên Hình",
-intro = "Cùng Tesso ra trận,HP+9%",
-member = "12011033",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[288] = {
-ID = 288,
-name = "Biến Hóa",
-intro = "Cùng Oni Kubi ra trận,Công+5%",
-member = "12011036",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[289] = {
-ID = 289,
-name = "Cố Chấp",
-intro = "Cùng Vua Gokurakucho ra trận,HP+5%",
-member = "12011038",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[290] = {
-ID = 290,
-name = "Bán Yêu",
-intro = "Cùng Enju ra trận,Công+5%",
-member = "12012036",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[291] = {
-ID = 291,
-name = "Cố Chấp",
-intro = "Cùng Mu-onna ra trận,HP+5%",
-member = "12011037",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[292] = {
-ID = 292,
-name = "Mẹ Con",
-intro = "Cùng Izumo ra trận,Công+5%",
-member = "12011035",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[293] = {
-ID = 293,
-name = "Nhiếp Hồn",
-intro = "Cùng Kawaramaru ra trận,HP+5%",
-member = "12012035",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[294] = {
-ID = 294,
-name = "Mẹ Con",
-intro = "Cùng Shinidamachu ra trận,HP+8%",
-member = "12012038",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[295] = {
-ID = 295,
-name = "Chi Phối",
-intro = "Cùng Urasue ra trận,HP+9%",
-member = "12012034",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[296] = {
-ID = 296,
-name = "Hồn Phách",
-intro = "Cùng Vua Gokurakucho ra trận,Công+5%",
-member = "12011038",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[297] = {
-ID = 297,
-name = "Nhiếp Hồn",
-intro = "Cùng Hakkaku ra trận,HP+5%",
-member = "12011034",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[298] = {
-ID = 298,
-name = "Cao Thủ",
-intro = "Cùng Coyote ra trận,HP+8%",
-member = "12012039",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[299] = {
-ID = 299,
-name = "Chi Phối",
-intro = "Cùng Izumo ra trận,HP+9%",
-member = "12011035",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[300] = {
-ID = 300,
-name = "Hồn Phách",
-intro = "Cùng Kawaramaru ra trận,Công+5%",
-member = "12012035",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[301] = {
-ID = 301,
-name = "Chi Phối",
-intro = "Cùng Coyote ra trận,HP+5%",
-member = "12012039",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[302] = {
-ID = 302,
-name = "Cao Thủ",
-intro = "Cùng Momiji ra trận,Công+5%",
-member = "12012037",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[303] = {
-ID = 303,
-name = "Nhiếp Hồn",
-intro = "Cùng Shinidamachu ra trận,HP+5%",
-member = "12012038",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[304] = {
-ID = 304,
-name = "Đạo Cơ",
-intro = "Cùng Demonio ra trận,Công+5%",
-member = "12013036",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[305] = {
-ID = 305,
-name = "Chính Tà",
-intro = "Cùng Hyakkikoumori ra trận,HP+5%",
-member = "12013035",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[306] = {
-ID = 306,
-name = "Điên Cuồng",
-intro = "Cùng Kodoku ra trận,HP+8%",
-member = "12013038",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[307] = {
-ID = 307,
-name = "Chính Tà",
-intro = "Cùng Botan ra trận,HP+9%",
-member = "12013034",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[308] = {
-ID = 308,
-name = "Nhất Sửu",
-intro = "Cùng Botan ra trận,Công+5%",
-member = "12013034",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[309] = {
-ID = 309,
-name = "Sơ Cấp",
-intro = "Cùng Yatuno ra trận,HP+5%",
-member = "12013037",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[310] = {
-ID = 310,
-name = "Đạo Cơ",
-intro = "Cùng Koryu ra trận,HP+8%",
-member = "12013039",
-typeID = 1201,
-APR = 0,
-HPR = 800,
-DEFR = 0
-},
-[311] = {
-ID = 311,
-name = "Sơ Cấp",
-intro = "Cùng Demonio ra trận,HP+9%",
-member = "12013036",
-typeID = 1201,
-APR = 0,
-HPR = 900,
-DEFR = 0
-},
-[312] = {
-ID = 312,
-name = "Điên Cuồng",
-intro = "Cùng Hyakkikoumori ra trận,Công+5%",
-member = "12013035",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[313] = {
-ID = 313,
-name = "Chính Tà",
-intro = "Cùng Koryu ra trận,HP+5%",
-member = "12013039",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[314] = {
-ID = 314,
-name = "Nhất Sửu",
-intro = "Cùng Yatuno ra trận,Công+5%",
-member = "12013037",
-typeID = 1201,
-APR = 500,
-HPR = 0,
-DEFR = 0
-},
-[315] = {
-ID = 315,
-name = "Sơ Cấp",
-intro = "Cùng Kodoku ra trận,HP+5%",
-member = "12013038",
-typeID = 1201,
-APR = 0,
-HPR = 500,
-DEFR = 0
-},
-[316] = {
-ID = 316,
-name = "Khuyển Tướng",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021616",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[317] = {
-ID = 317,
-name = "Vương Giả",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[318] = {
-ID = 318,
-name = "Bay Lượn",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021615",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[319] = {
-ID = 319,
-name = "Kế Thừa",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[320] = {
-ID = 320,
-name = "Mạnh Mẽ",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021621",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[321] = {
-ID = 321,
-name = "Tứ Hồn",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[322] = {
-ID = 322,
-name = "Linh Vũ",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021617",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[323] = {
-ID = 323,
-name = "Bồng Lai",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[324] = {
-ID = 324,
-name = "Hợp Tác",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021617",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[325] = {
-ID = 325,
-name = "Cứu Thế",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[326] = {
-ID = 326,
-name = "Thần Tướng",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021615",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[327] = {
-ID = 327,
-name = "Chí Nguyện",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[328] = {
-ID = 328,
-name = "Tướng Quân",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021615",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[329] = {
-ID = 329,
-name = "Đối Thủ",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[330] = {
-ID = 330,
-name = "U Ảnh",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021621",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[331] = {
-ID = 331,
-name = "Nhị Kiều",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[332] = {
-ID = 332,
-name = "Ngự Giá",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021616",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[333] = {
-ID = 333,
-name = "Ác Độc",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[334] = {
-ID = 334,
-name = "Mạnh Mẽ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021621",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[335] = {
-ID = 335,
-name = "Vu Cơ",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[336] = {
-ID = 336,
-name = "Thanh Ngưu",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021616",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[337] = {
-ID = 337,
-name = "Thức Hổn",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[338] = {
-ID = 338,
-name = "Yêu Linh",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021618",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[339] = {
-ID = 339,
-name = "Tầm Hồn",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[340] = {
-ID = 340,
-name = "Ngàn Dặm",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[341] = {
-ID = 341,
-name = "Lang Yêu",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[342] = {
-ID = 342,
-name = "Tay Sai",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[343] = {
-ID = 343,
-name = "Tà Linh",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[344] = {
-ID = 344,
-name = "Giá Hạc",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021621",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[345] = {
-ID = 345,
-name = "Hồn Thức",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[346] = {
-ID = 346,
-name = "Thiếu Niên",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021618",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[347] = {
-ID = 347,
-name = "Tịnh Hóa",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[348] = {
-ID = 348,
-name = "Ngưu Nhãn",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021616",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[349] = {
-ID = 349,
-name = "Vu Nữ",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[350] = {
-ID = 350,
-name = "Hình Bóng",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[351] = {
-ID = 351,
-name = "Yêu Trục",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[352] = {
-ID = 352,
-name = "Chiếm Đoạt",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[353] = {
-ID = 353,
-name = "Cố Hồn",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[354] = {
-ID = 354,
-name = "Thủy Hóa",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021617",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[355] = {
-ID = 355,
-name = "Thi Vũ",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[356] = {
-ID = 356,
-name = "Tà Chủ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021616",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[357] = {
-ID = 357,
-name = "Ngự Thần",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[358] = {
-ID = 358,
-name = "Mãnh Thú",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021012",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[359] = {
-ID = 359,
-name = "Quần Yêu",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[360] = {
-ID = 360,
-name = "Manh Hồ",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021110",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[361] = {
-ID = 361,
-name = "Ý Chí",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[362] = {
-ID = 362,
-name = "Tầm Yêu",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[363] = {
-ID = 363,
-name = "Chuyên Gia",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[364] = {
-ID = 364,
-name = "Tà Vũ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[365] = {
-ID = 365,
-name = "Mao Chí",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[366] = {
-ID = 366,
-name = "Linh Sủng",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021618",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[367] = {
-ID = 367,
-name = "Tâm Ma",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011013",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[368] = {
-ID = 368,
-name = "Thần Ngưu",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[369] = {
-ID = 369,
-name = "Trợ Ngầm",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[370] = {
-ID = 370,
-name = "Hồ Yêu",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021110",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[371] = {
-ID = 371,
-name = "Ngụy Lực",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[372] = {
-ID = 372,
-name = "Thuận Gió",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021617",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[373] = {
-ID = 373,
-name = "Biến Đổi",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011014",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[374] = {
-ID = 374,
-name = "Lão Luyện",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021618",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[375] = {
-ID = 375,
-name = "Linh Hồn",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[376] = {
-ID = 376,
-name = "Điện Quang",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021619",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[377] = {
-ID = 377,
-name = "Linh Sách",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011111",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[378] = {
-ID = 378,
-name = "Di Hình",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021013",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[379] = {
-ID = 379,
-name = "Duy Trì",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[380] = {
-ID = 380,
-name = "Bình Địa",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021109",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[381] = {
-ID = 381,
-name = "Biến Đổi",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011617",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[382] = {
-ID = 382,
-name = "Khí Phách",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021621",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[383] = {
-ID = 383,
-name = "Thần Uy",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[384] = {
-ID = 384,
-name = "Vòng Quanh",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021618",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[385] = {
-ID = 385,
-name = "Mỹ Cơ",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[386] = {
-ID = 386,
-name = "Tà Vũ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[387] = {
-ID = 387,
-name = "Khúc Linh",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[388] = {
-ID = 388,
-name = "Mạo Hiểm",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021013",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[389] = {
-ID = 389,
-name = "Yêu Tiên",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[390] = {
-ID = 390,
-name = "Dẻo Dai",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021012",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[391] = {
-ID = 391,
-name = "Yêu Tộc",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[392] = {
-ID = 392,
-name = "Thú Mệnh",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[393] = {
-ID = 393,
-name = "Tranh Quỷ",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[394] = {
-ID = 394,
-name = "Biến Thân",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021109",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[395] = {
-ID = 395,
-name = "Đại Yêu",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[396] = {
-ID = 396,
-name = "Di Hình",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021615",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[397] = {
-ID = 397,
-name = "Linh Lực",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[398] = {
-ID = 398,
-name = "Điện Quang",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[399] = {
-ID = 399,
-name = "Duy Trì",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[400] = {
-ID = 400,
-name = "Tà Vũ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021617",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[401] = {
-ID = 401,
-name = "Rèn Dao",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[402] = {
-ID = 402,
-name = "Vòng Quanh",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[403] = {
-ID = 403,
-name = "Phụ Thể",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[404] = {
-ID = 404,
-name = "Tuyền Phong",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021111",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[405] = {
-ID = 405,
-name = "Tay Nghề",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[406] = {
-ID = 406,
-name = "Thuận Gió",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021617",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[407] = {
-ID = 407,
-name = "Biến Đổi",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011110",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[408] = {
-ID = 408,
-name = "Lôi Đình",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021615",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[409] = {
-ID = 409,
-name = "Uyên Thâm",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[410] = {
-ID = 410,
-name = "Bạch Cốt",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021616",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[411] = {
-ID = 411,
-name = "Vấy Bẩn",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011014",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[412] = {
-ID = 412,
-name = "Thuận Gió",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021617",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[413] = {
-ID = 413,
-name = "Linh Sách",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011109",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[414] = {
-ID = 414,
-name = "Hồ Yêu",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021621",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[415] = {
-ID = 415,
-name = "Ngụy Lực",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011013",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[416] = {
-ID = 416,
-name = "Hờ Hững",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021619",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[417] = {
-ID = 417,
-name = "Địa Ngục",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011111",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[418] = {
-ID = 418,
-name = "Đồng Nguyên",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[419] = {
-ID = 419,
-name = "Tâm Đắc",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[420] = {
-ID = 420,
-name = "Tà Vũ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021619",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[421] = {
-ID = 421,
-name = "Tâm Ma",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[422] = {
-ID = 422,
-name = "Điện Quang",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021615",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[423] = {
-ID = 423,
-name = "Linh Lực",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[424] = {
-ID = 424,
-name = "Khí Phách",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021621",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[425] = {
-ID = 425,
-name = "Thần Uy",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011615",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[426] = {
-ID = 426,
-name = "Hồ Yêu",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021616",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[427] = {
-ID = 427,
-name = "Thu Thập",
-intro = "Cùng  ra trận,HP+14%",
-member = "14011621",
-typeID = 1401,
-APR = 0,
-HPR = 1400,
-DEFR = 0
-},
-[428] = {
-ID = 428,
-name = "Ngang Ngược",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021620",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[429] = {
-ID = 429,
-name = "Khúc Linh",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011619",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[430] = {
-ID = 430,
-name = "Lãnh Cốt",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021111",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[431] = {
-ID = 431,
-name = "Biến Đổi",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011110",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[432] = {
-ID = 432,
-name = "Linh Mao",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021618",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[433] = {
-ID = 433,
-name = "Yêu Tộc",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011111",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[434] = {
-ID = 434,
-name = "Yêu Thuyền",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021621",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[435] = {
-ID = 435,
-name = "Uyên Thâm",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011109",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[436] = {
-ID = 436,
-name = "Tuyệt Kỹ",
-intro = "Cùng  ra trận,Công+17%",
-member = "14021615",
-typeID = 1402,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[437] = {
-ID = 437,
-name = "Vận Mệnh",
-intro = "Cùng  ra trận,HP+17%",
-member = "14011620",
-typeID = 1401,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[438] = {
-ID = 438,
-name = "Nhanh Như Chớp",
-intro = "Cùng  ra trận,Công+14%",
-member = "14021618",
-typeID = 1402,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[439] = {
-ID = 439,
-name = "Cực Năng",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011014",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[440] = {
-ID = 440,
-name = "Di Hình",
-intro = "Cùng  ra trận,Công+12%",
-member = "14021013",
-typeID = 1402,
-APR = 1200,
-HPR = 0,
-DEFR = 0
-},
-[441] = {
-ID = 441,
-name = "Uyên Thâm",
-intro = "Cùng  ra trận,HP+12%",
-member = "14011109",
-typeID = 1401,
-APR = 0,
-HPR = 1200,
-DEFR = 0
-},
-[442] = {
-ID = 442,
-name = "Tinh Thông",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010607",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[443] = {
-ID = 443,
-name = "Trừ Ma",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[444] = {
-ID = 444,
-name = "Hài Cốt",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020605",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[445] = {
-ID = 445,
-name = "Thôn Cảnh",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010502",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[446] = {
-ID = 446,
-name = "Tương Lai",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020605",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[447] = {
-ID = 447,
-name = "Tin Xấu",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010608",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[448] = {
-ID = 448,
-name = "Phi Hành",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020502",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[449] = {
-ID = 449,
-name = "Cưỡi Mây",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020501",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[450] = {
-ID = 450,
-name = "Thôn Cảnh",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010608",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[451] = {
-ID = 451,
-name = "Bí Pháp",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010501",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[452] = {
-ID = 452,
-name = "Cưỡi Mây",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020502",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[453] = {
-ID = 453,
-name = "Dị Thường",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010608",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[454] = {
-ID = 454,
-name = "Tà Khách",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020607",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[455] = {
-ID = 455,
-name = "Tin Xấu",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[456] = {
-ID = 456,
-name = "Hài Cốt",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020502",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[457] = {
-ID = 457,
-name = "Trừ Ma",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010501",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[458] = {
-ID = 458,
-name = "Tinh Thông",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010502",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[459] = {
-ID = 459,
-name = "Hài Cốt",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020607",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[460] = {
-ID = 460,
-name = "Bí Pháp",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[461] = {
-ID = 461,
-name = "Dạ Sắc",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020605",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[462] = {
-ID = 462,
-name = "Dị Thường",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010607",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[463] = {
-ID = 463,
-name = "Dạ Sắc",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020605",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[464] = {
-ID = 464,
-name = "Bí Pháp",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[465] = {
-ID = 465,
-name = "Tương Lai",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020606",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[466] = {
-ID = 466,
-name = "Bí Pháp",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[467] = {
-ID = 467,
-name = "Phi Hành",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020605",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[468] = {
-ID = 468,
-name = "Tinh Thông",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010501",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[469] = {
-ID = 469,
-name = "Tà Khách",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020607",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[470] = {
-ID = 470,
-name = "Dạ Sắc",
-intro = "Cùng  ra trận,Công+7%",
-member = "14020501",
-typeID = 1402,
-APR = 700,
-HPR = 0,
-DEFR = 0
-},
-[471] = {
-ID = 471,
-name = "Tin Xấu",
-intro = "Cùng  ra trận,HP+7%",
-member = "14010606",
-typeID = 1401,
-APR = 0,
-HPR = 700,
-DEFR = 0
-},
-[472] = {
-ID = 472,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[473] = {
-ID = 473,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[474] = {
-ID = 474,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[475] = {
-ID = 475,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[476] = {
-ID = 476,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[477] = {
-ID = 477,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[478] = {
-ID = 478,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[479] = {
-ID = 479,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[480] = {
-ID = 480,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[481] = {
-ID = 481,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[482] = {
-ID = 482,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[483] = {
-ID = 483,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[484] = {
-ID = 484,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[485] = {
-ID = 485,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[486] = {
-ID = 486,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[487] = {
-ID = 487,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[488] = {
-ID = 488,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[489] = {
-ID = 489,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[490] = {
-ID = 490,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[491] = {
-ID = 491,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[492] = {
-ID = 492,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[493] = {
-ID = 493,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[494] = {
-ID = 494,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[495] = {
-ID = 495,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[496] = {
-ID = 496,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[497] = {
-ID = 497,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[498] = {
-ID = 498,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[499] = {
-ID = 499,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[500] = {
-ID = 500,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[501] = {
-ID = 501,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[502] = {
-ID = 502,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[503] = {
-ID = 503,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[504] = {
-ID = 504,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[505] = {
-ID = 505,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[506] = {
-ID = 506,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[507] = {
-ID = 507,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[508] = {
-ID = 508,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[509] = {
-ID = 509,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[510] = {
-ID = 510,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[511] = {
-ID = 511,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[512] = {
-ID = 512,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[513] = {
-ID = 513,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[514] = {
-ID = 514,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[515] = {
-ID = 515,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[516] = {
-ID = 516,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[517] = {
-ID = 517,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[518] = {
-ID = 518,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[519] = {
-ID = 519,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[520] = {
-ID = 520,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[521] = {
-ID = 521,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[522] = {
-ID = 522,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[523] = {
-ID = 523,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[524] = {
-ID = 524,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[525] = {
-ID = 525,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[526] = {
-ID = 526,
-name = "Hành Trình",
-intro = "Cùng  ra trận,Công+20%",
-member = "13010701|13010602|13010503|13010404",
-typeID = 1301,
-APR = 2000,
-HPR = 0,
-DEFR = 0
-},
-[527] = {
-ID = 527,
-name = "Mũ Sắt",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13020701|13020602|13020503|13020404",
-typeID = 1302,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[528] = {
-ID = 528,
-name = "Chiến Giáp",
-intro = "Cùng  ra trận,Thủ+13%",
-member = "13030701|13030602|13030503|13030404",
-typeID = 1303,
-APR = 0,
-HPR = 0,
-DEFR = 1300
-},
-[529] = {
-ID = 529,
-name = "Thần Phù",
-intro = "Cùng  ra trận,HP+20%",
-member = "13040701|13040602|13040503|13040404",
-typeID = 1304,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[530] = {
-ID = 530,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021014",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[531] = {
-ID = 531,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011012",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[532] = {
-ID = 532,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[533] = {
-ID = 533,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[534] = {
-ID = 534,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[535] = {
-ID = 535,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[536] = {
-ID = 536,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[537] = {
-ID = 537,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[538] = {
-ID = 538,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[539] = {
-ID = 539,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[540] = {
-ID = 540,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[541] = {
-ID = 541,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[542] = {
-ID = 542,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[543] = {
-ID = 543,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[544] = {
-ID = 544,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[545] = {
-ID = 545,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[546] = {
-ID = 546,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[547] = {
-ID = 547,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[548] = {
-ID = 548,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[549] = {
-ID = 549,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[550] = {
-ID = 550,
-name = "Thông Suốt",
-intro = "Cùng  ra trận,HP+17%",
-member = "14021622",
-typeID = 1402,
-APR = 0,
-HPR = 1700,
-DEFR = 0
-},
-[551] = {
-ID = 551,
-name = "Yêu Thuật",
-intro = "Cùng  ra trận,Công+17%",
-member = "14011622",
-typeID = 1401,
-APR = 1700,
-HPR = 0,
-DEFR = 0
-},
-[552] = {
-ID = 552,
-name = "Long Phụng",
-intro = "Cùng  ra trận,Công+23%",
-member = "12011002,12011021",
-typeID = 1201,
-APR = 2300,
-HPR = 0,
-DEFR = 0
-},
-[553] = {
-ID = 553,
-name = "Mẫu Tử",
-intro = "Cùng  ra trận,HP+22%",
-member = "12012005",
-typeID = 1201,
-APR = 0,
-HPR = 2200,
-DEFR = 0
-},
-[554] = {
-ID = 554,
-name = "Tuyệt Thế",
-intro = "Cùng  ra trận,Thủ+30%",
-member = "12013004,12012003",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 3000
-},
-[555] = {
-ID = 555,
-name = "Linh Vu",
-intro = "Cùng  ra trận,HP+20%",
-member = "12015022,12011003",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[556] = {
-ID = 556,
-name = "Túc Quyết",
-intro = "Cùng  ra trận,Công+22%",
-member = "12011004",
-typeID = 1201,
-APR = 2200,
-HPR = 0,
-DEFR = 0
-},
-[557] = {
-ID = 557,
-name = "Chính Tà",
-intro = "Cùng  ra trận,HP+23%",
-member = "12013003,12012004",
-typeID = 1201,
-APR = 0,
-HPR = 2300,
-DEFR = 0
-},
-[558] = {
-ID = 558,
-name = "Tà Ác",
-intro = "Cùng  ra trận,Thủ+27%",
-member = "12013005",
-typeID = 1201,
-APR = 0,
-HPR = 0,
-DEFR = 2700
-},
-[559] = {
-ID = 559,
-name = "Linh Vu",
-intro = "Cùng  ra trận,HP+19%",
-member = "12011003,12015023",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[560] = {
-ID = 560,
-name = "Long Phụng",
-intro = "Cùng  ra trận,Công+14%",
-member = "12015023,12011021",
-typeID = 1201,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[561] = {
-ID = 561,
-name = "Linh Vu",
-intro = "Cùng  ra trận,HP+20%",
-member = "12015023,12015022",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[562] = {
-ID = 562,
-name = "Túc Quyết",
-intro = "Cùng  ra trận,HP+19%",
-member = "12015022",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[563] = {
-ID = 563,
-name = "Chính Tà",
-intro = "Cùng  ra trận,HP+19%",
-member = "12015022,12013003",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[564] = {
-ID = 564,
-name = "Tuyệt Thế",
-intro = "Cùng  ra trận,HP+20%",
-member = "12013004,12015023",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[565] = {
-ID = 565,
-name = "Mẫu Tử",
-intro = "Cùng  ra trận,HP+19%",
-member = "12015023",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[566] = {
-ID = 566,
-name = "Chính Tà",
-intro = "Cùng  ra trận,Công+14%",
-member = "12015022,12012004",
-typeID = 1201,
-APR = 1400,
-HPR = 0,
-DEFR = 0
-},
-[567] = {
-ID = 567,
-name = "Tuyệt Thế",
-intro = "Cùng  ra trận,HP+20%",
-member = "12012003,12015023",
-typeID = 1201,
-APR = 0,
-HPR = 2000,
-DEFR = 0
-},
-[568] = {
-ID = 568,
-name = "Tà Ác",
-intro = "Cùng  ra trận,HP+19%",
-member = "12015022",
-typeID = 1201,
-APR = 0,
-HPR = 1900,
-DEFR = 0
-},
-[569] = {
-ID = 569,
-name = "Thuận Gió",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021617",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[570] = {
-ID = 570,
-name = "Mỹ Cơ",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011616",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-},
-[571] = {
-ID = 571,
-name = "Thần Tướng",
-intro = "Cùng  ra trận,Công+18%",
-member = "14021615",
-typeID = 1402,
-APR = 1800,
-HPR = 0,
-DEFR = 0
-},
-[572] = {
-ID = 572,
-name = "Thức Hồn",
-intro = "Cùng  ra trận,HP+18%",
-member = "14011618",
-typeID = 1401,
-APR = 0,
-HPR = 1800,
-DEFR = 0
-}
-}
+    desc = {
+        APR = "攻击加成%%",
+        DEFR = "防御加成%%",
+        HPR = "生命加成%%",
+        ID = "#ID",
+        intro = "简介",
+        member = "羁绊成员",
+        name = "名称",
+        typeID = "成员资源类型ID"
+    },
+    key = {"ID"},
+    items_count = 610,
+    items = {
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 1,
+            intro = "Cùng InuYasha ra trận,HP+29%",
+            member = "12011004",
+            name = "Huyết Thống",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 3100,
+            ID = 2,
+            intro = "Cùng Sesshomaru ra trận,HP+31%",
+            member = "12012005",
+            name = "Cha Con",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3100,
+            HPR = 0,
+            ID = 3,
+            intro = "Cùng Miroku ra trận,Thủ+31%",
+            member = "12011006",
+            name = "Pháp Sư",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 4,
+            intro = "Cùng Izayoi ra trận,Công+21%",
+            member = "12011021",
+            name = "Tâm Hệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 5,
+            intro = "Cùng Midoriko ra trận,HP+22%",
+            member = "12012004",
+            name = "Linh Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2900,
+            HPR = 0,
+            ID = 6,
+            intro = "Cùng InuYasha,Bà Kaede ra trận,Thủ+29%",
+            member = "12011004,12011012",
+            name = "Quen Biết",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 7,
+            intro = "Cùng Inu no Taishou ra trận,Công+22%",
+            member = "12011002",
+            name = "Huyết Thống",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 8,
+            intro = "Cùng Kikyo,Bà Kaede ra trận,HP+22%",
+            member = "12011003,12011012",
+            name = "Quen Biết",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 9,
+            intro = "Cùng Kagome,Miroku,Sango,Shippo ra trận,Công+23%,Thủ+30%",
+            member = "12011005,12011006,12011007,12011009",
+            name = "Tầm Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 10,
+            intro = "Cùng Hitomiko ra trận,Công+21%",
+            member = "12012009",
+            name = "Trừ Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 11,
+            intro = "Cùng Hoshiyomi ra trận,HP+22%",
+            member = "12012016",
+            name = "Diệt Ma",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2900,
+            HPR = 0,
+            ID = 12,
+            intro = "Cùng Midoriko,Abi ra trận,Thủ+29%",
+            member = "12012004,12012019",
+            name = "Tam Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 13,
+            intro = "Cùng Sesshomaru ra trận,Công+22%",
+            member = "12012005",
+            name = "Cường Giả",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 14,
+            intro = "Cùng Kikyo ra trận,HP+21%",
+            member = "12011003",
+            name = "Linh Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2800,
+            HPR = 0,
+            ID = 15,
+            intro = "Cùng Kanade Hime,Abi ra trận,Thủ+28%",
+            member = "12012003,12012019",
+            name = "Tam Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 16,
+            intro = "Cùng Inu no Taishou ra trận,Công+22%",
+            member = "12011002",
+            name = "Yêu Khuyển",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 17,
+            intro = "Cùng Midoriko ra trận,HP+21%",
+            member = "12012004",
+            name = "Cường Giả",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 18,
+            intro = "Cùng Jaken,Sara,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
+            member = "12012006,12012007,12012008,12012010",
+            name = "Đội Sesshoumaru",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 19,
+            intro = "Cùng Moryomaru ra trận,HP+29%",
+            member = "12013007",
+            name = "Kẻ Địch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 3100,
+            ID = 20,
+            intro = "Cùng Naraku ra trận,HP+31%",
+            member = "12013005",
+            name = "Đáng Sợ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3100,
+            HPR = 0,
+            ID = 21,
+            intro = "Cùng Byakuya,Menomaru ra trận,Thủ+31%",
+            member = "12013010,12013022",
+            name = "Nô Lệ",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 22,
+            intro = "Cùng Kanna ra trận,Công+21%",
+            member = "12013006",
+            name = "Sứ Giả",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 23,
+            intro = "Cùng Kanade Hime ra trận,HP+22%",
+            member = "12012003",
+            name = "Phù Thủy",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2900,
+            HPR = 0,
+            ID = 24,
+            intro = "Cùng Naraku,Tsubaki ra trận,Thủ+29%",
+            member = "12013005,12013018",
+            name = "Thống Trị",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 25,
+            intro = "Cùng Takemaru ra trận,Công+22%",
+            member = "12013003",
+            name = "Đáng Sợ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 26,
+            intro = "Cùng Kaguya,Tsubaki ra trận,HP+22%",
+            member = "12013004,12013018",
+            name = "Thống Trị",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 27,
+            intro = "Cùng Hakudoushi,Moryomaru,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
+            member = "12013009,12013007,12013008,12013010",
+            name = "Phân Thể",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 28,
+            intro = "Cùng Sango ra trận,Công+20%",
+            member = "12011007",
+            name = "Chiến Hữu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 29,
+            intro = "Cùng Yura ra trận,HP+21%",
+            member = "12011022",
+            name = "Mị Lực",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 30,
+            intro = "Cùng InuYasha,Miroku,Sango,Shippo ra trận,Công+23%,Thủ+30%",
+            member = "12011004,12011006,12011007,12011009",
+            name = "Tầm Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2700,
+            ID = 31,
+            intro = "Cùng Inu no Taishou ra trận,HP+27%",
+            member = "12011002",
+            name = "Bạn Bè",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 32,
+            intro = "Cùng Kouga ra trận,HP+29%",
+            member = "12011008",
+            name = "Cùng Tộc",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 33,
+            intro = "Cùng InuYasha,Kagome,Sango,Shippo ra trận,Công+23%,Thủ+30%",
+            member = "12011004,12011005,12011007,12011009",
+            name = "Tầm Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 34,
+            intro = "Cùng Kagome ra trận,Công+21%",
+            member = "12011005",
+            name = "Chiến Hữu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 35,
+            intro = "Cùng Kohaku ra trận,HP+20%",
+            member = "12012008",
+            name = "Chị Em",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 36,
+            intro = "Cùng InuYasha,Kagome,Miroku,Shippo ra trận,Công+23%,Thủ+30%",
+            member = "12011004,12011005,12011006,12011009",
+            name = "Tầm Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 37,
+            intro = "Cùng Miroku ra trận,Công+20%",
+            member = "12011006",
+            name = "Cùng Tộc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 38,
+            intro = "Cùng Ayame ra trận,HP+20%",
+            member = "12011014",
+            name = "Yêu Lang",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 39,
+            intro = "Cùng Ông Myoga ra trận,Thủ+26%",
+            member = "12011010",
+            name = "Già Trẻ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2700,
+            ID = 40,
+            intro = "Cùng Sara ra trận,HP+27%",
+            member = "12012007",
+            name = "Trung Thành",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 41,
+            intro = "Cùng Tsukiyomi ra trận,HP+29%",
+            member = "12012017",
+            name = "Nguyệt Tuyền",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 42,
+            intro = "Cùng Sesshomaru,Sara,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
+            member = "12012005,12012007,12012008,12012010",
+            name = "Đội Sesshoumaru",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 43,
+            intro = "Cùng Jaken ra trận,Công+20%",
+            member = "12012006",
+            name = "Trung Thành",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 44,
+            intro = "Cùng Ryura ra trận,HP+21%",
+            member = "12012020",
+            name = "Tà Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 45,
+            intro = "Cùng Sesshomaru,Jaken,Kohaku,Rin ra trận,Công+23%,Thủ+30%",
+            member = "12012005,12012006,12012008,12012010",
+            name = "Đội Sesshoumaru",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 46,
+            intro = "Cùng Hitomiko ra trận,Công+21%",
+            member = "12012009",
+            name = "Tà Nhãn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 47,
+            intro = "Cùng Sango ra trận,HP+20%",
+            member = "12011007",
+            name = "Chị Em",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 48,
+            intro = "Cùng Sesshomaru,Jaken,Sara,Rin ra trận,Công+23%,Thủ+30%",
+            member = "12012005,12012006,12012007,12012010",
+            name = "Đội Sesshoumaru",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 49,
+            intro = "Cùng Kohaku ra trận,Công+20%",
+            member = "12012008",
+            name = "Tà Nhãn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 50,
+            intro = "Cùng Manten ra trận,HP+21%",
+            member = "12012014",
+            name = "Phong Ấn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 51,
+            intro = "Cùng Kanade Hime ra trận,Thủ+26%",
+            member = "12012003",
+            name = "Trừ Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 52,
+            intro = "Cùng Moryomaru ra trận,Công+20%",
+            member = "12013007",
+            name = "Tà Niệm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 53,
+            intro = "Cùng Jakotsu ra trận,HP+21%",
+            member = "12013017",
+            name = "Vô Song",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 54,
+            intro = "Cùng Kaguya ra trận,Thủ+26%",
+            member = "12013004",
+            name = "Sứ Giả",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2700,
+            ID = 55,
+            intro = "Cùng Kanna ra trận,HP+27%",
+            member = "12013006",
+            name = "Nhất Thể",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 56,
+            intro = "Cùng Takemaru ra trận,HP+29%",
+            member = "12013003",
+            name = "Sát Khí",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 57,
+            intro = "Cùng Naraku,Hakudoushi,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
+            member = "12013005,12013009,12013008,12013010",
+            name = "Phân Thể",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 58,
+            intro = "Cùng Hakudoushi ra trận,Công+21%",
+            member = "12013009",
+            name = "Phản Bội",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 59,
+            intro = "Cùng Byakuya ra trận,HP+19%",
+            member = "12013010",
+            name = "Tự Do",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 60,
+            intro = "Cùng Naraku,Hakudoushi,Moryomaru,Byakuya ra trận,Công+23%,Thủ+30%",
+            member = "12013005,12013009,12013007,12013010",
+            name = "Phân Thể",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 61,
+            intro = "Cùng Kagura ra trận,Công+20%",
+            member = "12013008",
+            name = "Phản Bội",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 62,
+            intro = "Cùng Musou ra trận,HP+21%",
+            member = "12013014",
+            name = "Mất Kiểm Soát",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 63,
+            intro = "Cùng Naraku,Moryomaru,Kagura,Byakuya ra trận,Công+23%,Thủ+30%",
+            member = "12013005,12013007,12013008,12013010",
+            name = "Phân Thể",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 64,
+            intro = "Cùng Renkotsu ra trận,HP+21%",
+            member = "12013015",
+            name = "Tà Ác",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 65,
+            intro = "Cùng Oyakata ra trận,HP+22%",
+            member = "12013019",
+            name = "Loạn Thần",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2400,
+            HPR = 0,
+            ID = 66,
+            intro = "Cùng Toran,Shishinki ra trận,Thủ+24%",
+            member = "12013021,12013023",
+            name = "Yêu Mao",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 67,
+            intro = "Cùng Izayoi ra trận,Công+16%",
+            member = "12011021",
+            name = "42",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 68,
+            intro = "Cùng Rin ra trận,HP+16%",
+            member = "12012010",
+            name = "Đồng Đội",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 69,
+            intro = "Cùng InuYasha,Kagome,Miroku,Sango ra trận,Công+23%,Thủ+30%",
+            member = "12011004,12011005,12011006,12011007",
+            name = "Tầm Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 70,
+            intro = "Cùng Kouga ra trận,Công+21%",
+            member = "12011008",
+            name = "Già Trẻ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 71,
+            intro = "Cùng Yoreitaisei ra trận,HP+19%",
+            member = "12011018",
+            name = "Nhị Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 72,
+            intro = "Cùng Kirara,Jinenji ra trận,Thủ+26%",
+            member = "12011011,12011013",
+            name = "Cứu Viện",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 73,
+            intro = "Cùng Sango ra trận,Công+21%",
+            member = "12011007",
+            name = "Thú Cưng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 74,
+            intro = "Cùng Toutousai ra trận,HP+20%",
+            member = "12011019",
+            name = "Cố Tri",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 75,
+            intro = "Cùng Ông Myoga,Jinenji ra trận,Thủ+26%",
+            member = "12011010,12011013",
+            name = "Cứu Viện",
+            typeID = 1201
+        },
+        {
+            APR = 1500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 76,
+            intro = "Cùng Yakurodokusen ra trận,Công+15%",
+            member = "12011017",
+            name = "Lão Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 77,
+            intro = "Cùng Bà Shoga ra trận,HP+16%",
+            member = "12011015",
+            name = "Khôn Khéo",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 78,
+            intro = "Cùng InuYasha,Kikyo ra trận,Thủ+23%",
+            member = "12011004,12011003",
+            name = "Quen Biết",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2600,
+            ID = 79,
+            intro = "Cùng Yakurodokusen ra trận,HP+26%",
+            member = "12011017",
+            name = "Tài Nghệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2800,
+            ID = 80,
+            intro = "Cùng Mushin ra trận,HP+28%",
+            member = "12011016",
+            name = "Khác Biệt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 81,
+            intro = "Cùng Hosenki,Yoreitaisei ra trận,Thủ+30%",
+            member = "12011020,12011018",
+            name = "Bạn Cũ",
+            typeID = 1201
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 82,
+            intro = "Cùng Hosenki ra trận,Công+17%",
+            member = "12011020",
+            name = "Đối Lập Cấp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 83,
+            intro = "Cùng Kouga ra trận,HP+16%",
+            member = "12011008",
+            name = "Yêu Lang",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1900,
+            HPR = 0,
+            ID = 84,
+            intro = "Cùng Mushin ra trận,Thủ+19%",
+            member = "12011016",
+            name = "Đối Lập Tuổi",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 85,
+            intro = "Cùng Yura ra trận,Công+16%",
+            member = "12011022",
+            name = "Kẻ Địch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 86,
+            intro = "Cùng Bà Kaede ra trận,HP+16%",
+            member = "12011012",
+            name = "Khôn Khéo",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 87,
+            intro = "Cùng Yoreitaisei ra trận,Thủ+20%",
+            member = "12011018",
+            name = "Vợ Bạn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 88,
+            intro = "Cùng Ayame ra trận,HP+21%",
+            member = "12011014",
+            name = "Đối Lập Tuổi",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2300,
+            ID = 89,
+            intro = "Cùng Toutousai ra trận,HP+23%",
+            member = "12011019",
+            name = "Khác Biệt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2500,
+            HPR = 0,
+            ID = 90,
+            intro = "Cùng Yura,Izayoi ra trận,Thủ+25%",
+            member = "12011022,12011021",
+            name = "Mộng Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 91,
+            intro = "Cùng Bà Kaede ra trận,Công+16%",
+            member = "12011012",
+            name = "Lão Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 92,
+            intro = "Cùng Toutousai ra trận,HP+16%",
+            member = "12011019",
+            name = "Tiền Bối",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1900,
+            HPR = 0,
+            ID = 93,
+            intro = "Cùng Jinenji ra trận,Thủ+19%",
+            member = "12011013",
+            name = "Lương Thiện",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 94,
+            intro = "Cùng Ông Myoga ra trận,Công+16%",
+            member = "12011010",
+            name = "Đồng Môn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 95,
+            intro = "Cùng Bà Shoga ra trận,HP+16%",
+            member = "12011015",
+            name = "Vợ Bạn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 96,
+            intro = "Cùng Toutousai,Hosenki ra trận,Thủ+23%",
+            member = "12011019,12011020",
+            name = "Bạn Cũ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 97,
+            intro = "Cùng Hosenki ra trận,HP+22%",
+            member = "12011020",
+            name = "Kiên Cố",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 98,
+            intro = "Cùng Yakurodokusen ra trận,HP+22%",
+            member = "12011017",
+            name = "Lương Thiện",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2500,
+            HPR = 0,
+            ID = 99,
+            intro = "Cùng Kirara,Ông Myoga ra trận,Thủ+25%",
+            member = "12011011,12011010",
+            name = "Cứu Viện",
+            typeID = 1201
+        },
+        {
+            APR = 1900,
+            DEFR = 0,
+            HPR = 0,
+            ID = 100,
+            intro = "Cùng Jinenji ra trận,Công+19%",
+            member = "12011013",
+            name = "Kiên Cố",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 101,
+            intro = "Cùng Ayame ra trận,HP+20%",
+            member = "12011014",
+            name = "Đối Lập Cấp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 102,
+            intro = "Cùng Toutousai,Yoreitaisei ra trận,Thủ+27%",
+            member = "12011019,12011018",
+            name = "Bạn Cũ",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 103,
+            intro = "Cùng Kikyo ra trận,Công+20%",
+            member = "12011003",
+            name = "Bi Tình",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 104,
+            intro = "Cùng Shippo ra trận,HP+20%",
+            member = "12011009",
+            name = "42",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 105,
+            intro = "Cùng Yura,Mushin ra trận,Thủ+27%",
+            member = "12011022,12011016",
+            name = "Mộng Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 106,
+            intro = "Cùng Bà Shoga ra trận,Công+20%",
+            member = "12011015",
+            name = "Kẻ Địch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 107,
+            intro = "Cùng Kagome ra trận,HP+20%",
+            member = "12011005",
+            name = "Mị Lực",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 108,
+            intro = "Cùng Izayoi,Mushin ra trận,Thủ+26%",
+            member = "12011021,12011016",
+            name = "Mộng Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 1500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 109,
+            intro = "Cùng Gora ra trận,Công+15%",
+            member = "12012023",
+            name = "Chênh Lệch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 110,
+            intro = "Cùng Shippo ra trận,HP+16%",
+            member = "12011009",
+            name = "Đồng Đội",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 111,
+            intro = "Cùng Sesshomaru,Jaken,Sara,Kohaku ra trận,Công+23%,Thủ+30%",
+            member = "12012005,12012006,12012007,12012008",
+            name = "Đội Sesshoumaru",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 112,
+            intro = "Cùng A-Un ra trận,HP+22%",
+            member = "12012012",
+            name = "Yêu Kỵ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2300,
+            ID = 113,
+            intro = "Cùng Hosenki ra trận,HP+23%",
+            member = "12011020",
+            name = "Bảo Vệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 114,
+            intro = "Cùng Ryukotsusei,Hachiemon ra trận,Thủ+23%",
+            member = "12012018,12012013",
+            name = "Miêu&Rồng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2600,
+            ID = 115,
+            intro = "Cùng Royakan ra trận,HP+26%",
+            member = "12012011",
+            name = "Yêu Kỵ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 116,
+            intro = "Cùng Midoriko ra trận,HP+29%",
+            member = "12012004",
+            name = "Săn Ma",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3100,
+            HPR = 0,
+            ID = 117,
+            intro = "Cùng Hiten,Tsukiyomi ra trận,Thủ+31%",
+            member = "12012015,12012017",
+            name = "Linh Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 118,
+            intro = "Cùng Abi ra trận,Công+16%",
+            member = "12012019",
+            name = "Phi Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 119,
+            intro = "Cùng Tsukiyomi ra trận,HP+16%",
+            member = "12012017",
+            name = "Đặc Biệt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 120,
+            intro = "Cùng Royakan,Ryukotsusei ra trận,Thủ+20%",
+            member = "12012011,12012018",
+            name = "Miêu&Rồng",
+            typeID = 1201
+        },
+        {
+            APR = 1900,
+            DEFR = 0,
+            HPR = 0,
+            ID = 121,
+            intro = "Cùng Jura ra trận,Công+19%",
+            member = "12012022",
+            name = "Thú La",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 122,
+            intro = "Cùng Hitomiko ra trận,HP+21%",
+            member = "12012009",
+            name = "Mỹ Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2800,
+            HPR = 0,
+            ID = 123,
+            intro = "Cùng Ryura,Hoshiyomi ra trận,Thủ+28%",
+            member = "12012020,12012016",
+            name = "Tập Kích",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 124,
+            intro = "Cùng Ryukotsusei ra trận,Công+20%",
+            member = "12012018",
+            name = "Sen&Rồng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 125,
+            intro = "Cùng Gora ra trận,HP+19%",
+            member = "12012023",
+            name = "Thiên Địa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 126,
+            intro = "Cùng A-Un,Tsukiyomi ra trận,Thủ+27%",
+            member = "12012012,12012017",
+            name = "Quái Kiệt",
+            typeID = 1201
+        },
+        {
+            APR = 2100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 127,
+            intro = "Cùng Tsukiyomi ra trận,Công+21%",
+            member = "12012017",
+            name = "Yêu Hận",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 128,
+            intro = "Cùng Kanade Hime ra trận,HP+20%",
+            member = "12012003",
+            name = "Vết Nứt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 129,
+            intro = "Cùng Ryura,Manten ra trận,Thủ+27%",
+            member = "12012020,12012014",
+            name = "Tập Kích",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 130,
+            intro = "Cùng Jaken ra trận,Công+20%",
+            member = "12012006",
+            name = "Nguyệt Tuyền",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 131,
+            intro = "Cùng Hachiemon ra trận,HP+20%",
+            member = "12012013",
+            name = "Đặc Biệt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 132,
+            intro = "Cùng Hoshiyomi ra trận,Thủ+26%",
+            member = "12012016",
+            name = "Yêu Hận",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 133,
+            intro = "Cùng Kyora ra trận,Công+16%",
+            member = "12012021",
+            name = "Long Cốt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 134,
+            intro = "Cùng Hiten ra trận,HP+16%",
+            member = "12012015",
+            name = "Sen&Rồng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 135,
+            intro = "Cùng Royakan,Hachiemon ra trận,Thủ+20%",
+            member = "12012011,12012013",
+            name = "Miêu&Rồng",
+            typeID = 1201
+        },
+        {
+            APR = 1500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 136,
+            intro = "Cùng Jura ra trận,Công+15%",
+            member = "12012022",
+            name = "Thú Hóa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 137,
+            intro = "Cùng Hachiemon ra trận,HP+16%",
+            member = "12012013",
+            name = "Phi Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 138,
+            intro = "Cùng Midoriko,Kanade Hime ra trận,Thủ+23%",
+            member = "12012004,12012003",
+            name = "Tam Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2600,
+            ID = 139,
+            intro = "Cùng Kyora ra trận,HP+26%",
+            member = "12012021",
+            name = "Long Phụng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 140,
+            intro = "Cùng Sara ra trận,HP+29%",
+            member = "12012007",
+            name = "Tà Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3100,
+            HPR = 0,
+            ID = 141,
+            intro = "Cùng Manten,Hoshiyomi ra trận,Thủ+31%",
+            member = "12012014,12012016",
+            name = "Tập Kích",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 142,
+            intro = "Cùng Ryura ra trận,Công+16%",
+            member = "12012020",
+            name = "Long Phụng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 143,
+            intro = "Cùng Ryukotsusei ra trận,HP+16%",
+            member = "12012018",
+            name = "Long Cốt",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2100,
+            HPR = 0,
+            ID = 144,
+            intro = "Cùng Jura,Gora ra trận,Thủ+21%",
+            member = "12012022,12012023",
+            name = "Đấu Thần",
+            typeID = 1201
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 145,
+            intro = "Cùng Manten ra trận,Công+17%",
+            member = "12012014",
+            name = "Thú La",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 146,
+            intro = "Cùng Abi ra trận,HP+15%",
+            member = "12012019",
+            name = "Thú Hóa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 147,
+            intro = "Cùng Kyora,Gora ra trận,Thủ+20%",
+            member = "12012021,12012023",
+            name = "Đấu Thần",
+            typeID = 1201
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 148,
+            intro = "Cùng Hiten ra trận,Công+17%",
+            member = "12012015",
+            name = "Thiên Địa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 149,
+            intro = "Cùng Rin ra trận,HP+15%",
+            member = "12012010",
+            name = "Chênh Lệch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 150,
+            intro = "Cùng Kyora,Jura ra trận,Thủ+20%",
+            member = "12012021,12012022",
+            name = "Đấu Thần",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 151,
+            intro = "Cùng Kagura ra trận,Công+16%",
+            member = "12013008",
+            name = "Tự Do",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 152,
+            intro = "Cùng Takemaru,Menomaru ra trận,HP+18%",
+            member = "12013003,12013022",
+            name = "Nô Lệ",
+            typeID = 1201
+        },
+        {
+            APR = 2300,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 153,
+            intro = "Cùng Naraku,Hakudoushi,Kagura,Moryomaru ra trận,Công+23%,Thủ+30%",
+            member = "12013005,12013009,12013008,12013007",
+            name = "Phân Thể",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2600,
+            ID = 154,
+            intro = "Cùng Oyakata ra trận,HP+26%",
+            member = "12013019",
+            name = "Mối Thù",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2900,
+            ID = 155,
+            intro = "Cùng Toran ra trận,HP+29%",
+            member = "12013021",
+            name = "Tà Khí",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2900,
+            HPR = 0,
+            ID = 156,
+            intro = "Cùng Bankotsu ra trận,Thủ+29%",
+            member = "12013016",
+            name = "Thao Túng",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 157,
+            intro = "Cùng Toran ra trận,Công+20%",
+            member = "12013021",
+            name = "Huyễn Ảnh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 158,
+            intro = "Cùng Kaguya ra trận,HP+21%",
+            member = "12013004",
+            name = "Song Ảnh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 159,
+            intro = "Cùng Musou,Renkotsu ra trận,Thủ+27%",
+            member = "12013014,12013015",
+            name = "Thí Tốt",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 160,
+            intro = "Cùng Shishinki ra trận,Công+20%",
+            member = "12013023",
+            name = "Không Cam Tâm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 161,
+            intro = "Cùng Hakudoushi ra trận,HP+20%",
+            member = "12013009",
+            name = "Mất Kiểm Soát",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 162,
+            intro = "Cùng Kageromaru,Renkotsu ra trận,Thủ+26%",
+            member = "12013012,12013015",
+            name = "Thí Tốt",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 163,
+            intro = "Cùng Jakotsu,Renkotsu ra trận,Công+22%",
+            member = "12013017,12013015",
+            name = "Bộ Ba",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 164,
+            intro = "Cùng Goshinki ra trận,HP+20%",
+            member = "12013011",
+            name = "Thao Túng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2400,
+            HPR = 0,
+            ID = 165,
+            intro = "Cùng Menomaru ra trận,Thủ+24%",
+            member = "12013022",
+            name = "Đại Ca",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 166,
+            intro = "Cùng Juromaru ra trận,Công+16%",
+            member = "12013013",
+            name = "Tà Ác",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 167,
+            intro = "Cùng Jakotsu,Bankotsu ra trận,HP+18%",
+            member = "12013017,12013016",
+            name = "Bộ Ba",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2200,
+            HPR = 0,
+            ID = 168,
+            intro = "Cùng Kageromaru,Musou ra trận,Thủ+22%",
+            member = "12013012,12013014",
+            name = "Thí Tốt",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 169,
+            intro = "Cùng Shunran ra trận,Công+20%",
+            member = "12013020",
+            name = "Sát Thủ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 170,
+            intro = "Cùng Kanna ra trận,HP+20%",
+            member = "12013006",
+            name = "Vô Song",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 171,
+            intro = "Cùng Bankotsu,Renkotsu ra trận,Thủ+26%",
+            member = "12013016,12013015",
+            name = "Bộ Ba",
+            typeID = 1201
+        },
+        {
+            APR = 1500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 172,
+            intro = "Cùng Shunran ra trận,Công+15%",
+            member = "12013020",
+            name = "Song Cơ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 173,
+            intro = "Cùng Shishinki ra trận,HP+16%",
+            member = "12013023",
+            name = "Bóng Tối",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 174,
+            intro = "Cùng Naraku,Kaguya ra trận,Thủ+23%",
+            member = "12013005,12013004",
+            name = "Tâm Cơ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 175,
+            intro = "Cùng Goshinki ra trận,HP+22%",
+            member = "12013011",
+            name = "Mối Thù",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 176,
+            intro = "Cùng Juromaru ra trận,HP+22%",
+            member = "12013013",
+            name = "Loạn Thần",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2300,
+            HPR = 0,
+            ID = 177,
+            intro = "Cùng Menomaru,Shunran ra trận,Thủ+23%",
+            member = "12013022,12013020",
+            name = "Vô Ích",
+            typeID = 1201
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 178,
+            intro = "Cùng Jakotsu ra trận,Công+17%",
+            member = "12013017",
+            name = "Sát Thủ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 179,
+            intro = "Cùng Tsubaki ra trận,HP+15%",
+            member = "12013018",
+            name = "Song Cơ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2000,
+            HPR = 0,
+            ID = 180,
+            intro = "Cùng Menomaru,Oyakata ra trận,Thủ+20%",
+            member = "12013022,12013019",
+            name = "Vô Ích",
+            typeID = 1201
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 181,
+            intro = "Cùng Kageromaru ra trận,Công+20%",
+            member = "12013012",
+            name = "Huyễn Ảnh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2100,
+            ID = 182,
+            intro = "Cùng Goshinki ra trận,HP+21%",
+            member = "12013011",
+            name = "Tà Khí",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2600,
+            HPR = 0,
+            ID = 183,
+            intro = "Cùng Juromaru,Shishinki ra trận,Thủ+26%",
+            member = "12013013,12013023",
+            name = "Yêu Mao",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 184,
+            intro = "Cùng Bankotsu ra trận,Công+16%",
+            member = "12013016",
+            name = "Cường Địch",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 185,
+            intro = "Cùng Takemaru,Byakuya ra trận,HP+18%",
+            member = "12013003,12013010",
+            name = "Nô Lệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2100,
+            HPR = 0,
+            ID = 186,
+            intro = "Cùng Shunran,Oyakata ra trận,Thủ+21%",
+            member = "12013020,12013019",
+            name = "Vô Ích",
+            typeID = 1201
+        },
+        {
+            APR = 1600,
+            DEFR = 0,
+            HPR = 0,
+            ID = 187,
+            intro = "Cùng Musou ra trận,Công+16%",
+            member = "12013014",
+            name = "Không Cam Tâm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1600,
+            ID = 188,
+            intro = "Cùng Tsubaki ra trận,HP+16%",
+            member = "12013018",
+            name = "Bóng Tối",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2200,
+            HPR = 0,
+            ID = 189,
+            intro = "Cùng Juromaru,Toran ra trận,Thủ+22%",
+            member = "12013013,12013021",
+            name = "Yêu Mao",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 190,
+            intro = "Cùng Sarugami ra trận,HP+14%",
+            member = "12011024",
+            name = "Giả Mạo",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 191,
+            intro = "Cùng Soten ra trận,HP+15%",
+            member = "12011030",
+            name = "Mỹ Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 192,
+            intro = "Cùng Yukionna,Shibugarasu ra trận,Thủ+15%",
+            member = "12011027,12011031",
+            name = "Nhu&Cương",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 193,
+            intro = "Cùng Chokyukai ra trận,HP+14%",
+            member = "12011023",
+            name = "Coi Thường",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 194,
+            intro = "Cùng Gakusanjin ra trận,HP+15%",
+            member = "12011032",
+            name = "Trưởng Lão",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 195,
+            intro = "Cùng Nhện Đầu Người ra trận,Thủ+15%",
+            member = "12011029",
+            name = "Xấu Xí",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 196,
+            intro = "Cùng Yukionna ra trận,Công+11%",
+            member = "12011027",
+            name = "Huyết Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 197,
+            intro = "Cùng Soten ra trận,HP+10%",
+            member = "12011030",
+            name = "Yêu Pháp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 198,
+            intro = "Cùng Omukade,Gakusanjin ra trận,Thủ+13%",
+            member = "12011026,12011032",
+            name = "Xấu Xí",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 199,
+            intro = "Cùng Bunza ra trận,Công+10%",
+            member = "12011028",
+            name = "Yêu Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 200,
+            intro = "Cùng Shibugarasu ra trận,HP+11%",
+            member = "12011031",
+            name = "Đơn Thuần",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 201,
+            intro = "Cùng Taigokumaru,Gakusanjin ra trận,Thủ+14%",
+            member = "12011025,12011032",
+            name = "Anh Hùng",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 202,
+            intro = "Cùng Nhện Đầu Người ra trận,Công+11%",
+            member = "12011029",
+            name = "Yêu Nữ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 203,
+            intro = "Cùng Taigokumaru ra trận,HP+10%",
+            member = "12011025",
+            name = "Yên Tĩnh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 204,
+            intro = "Cùng Chokyukai,Shibugarasu ra trận,Thủ+13%",
+            member = "12011023,12011031",
+            name = "Tứ Phương",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 205,
+            intro = "Cùng Omukade ra trận,Công+10%",
+            member = "12011026",
+            name = "Thầy Trò",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 206,
+            intro = "Cùng Nhện Đầu Người ra trận,HP+11%",
+            member = "12011029",
+            name = "Tốc Độ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 207,
+            intro = "Cùng Soten ra trận,Thủ+14%",
+            member = "12011030",
+            name = "Chiến Lược",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 208,
+            intro = "Cùng Yukionna ra trận,Công+11%",
+            member = "12011027",
+            name = "Đạo Tặc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 209,
+            intro = "Cùng Bunza ra trận,HP+10%",
+            member = "12011028",
+            name = "Nhân Tâm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 210,
+            intro = "Cùng Sarugami ra trận,Thủ+13%",
+            member = "12011024",
+            name = "Chiến Lược",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 211,
+            intro = "Cùng Taigokumaru ra trận,Công+10%",
+            member = "12011025",
+            name = "Coi Thường",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 212,
+            intro = "Cùng Chokyukai ra trận,HP+11%",
+            member = "12011023",
+            name = "Dễ Thương",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 213,
+            intro = "Cùng Bunza ra trận,Thủ+14%",
+            member = "12011028",
+            name = "Chiến Lược",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 214,
+            intro = "Cùng Gakusanjin ra trận,Công+11%",
+            member = "12011032",
+            name = "Đạo Tặc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 215,
+            intro = "Cùng Omukade ra trận,HP+10%",
+            member = "12011026",
+            name = "Thú Cưỡi",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 216,
+            intro = "Cùng Yukionna,Chokyukai ra trận,Thủ+13%",
+            member = "12011027,12011023",
+            name = "Tứ Phương",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 217,
+            intro = "Cùng Shibugarasu ra trận,HP+14%",
+            member = "12011031",
+            name = "Huyết Ngọc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 218,
+            intro = "Cùng Sarugami ra trận,HP+15%",
+            member = "12011024",
+            name = "Bi Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 219,
+            intro = "Cùng Taigokumaru,Omukade ra trận,Thủ+15%",
+            member = "12011025,12011026",
+            name = "Tứ Phương",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 220,
+            intro = "Cùng Kyokotsu ra trận,Công+10%",
+            member = "12013027",
+            name = "Lòng Tham",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 221,
+            intro = "Cùng Saimyosho ra trận,HP+11%",
+            member = "12013030",
+            name = "Trùng Sinh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 222,
+            intro = "Cùng Ginkotsu,Mukotsu ra trận,Thủ+14%",
+            member = "12013025,12013026",
+            name = "Tùy Tùng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 223,
+            intro = "Cùng Kinka ra trận,HP+14%",
+            member = "12012029",
+            name = "Kỳ Lạ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 224,
+            intro = "Cùng Suikotsu ra trận,HP+15%",
+            member = "12013024",
+            name = "Bối Giáp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 225,
+            intro = "Cùng Seiryu,Byakko ra trận,Thủ+15%",
+            member = "12012026,12012027",
+            name = "Tùy Tùng",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 226,
+            intro = "Cùng Tokajin ra trận,Công+11%",
+            member = "12012033",
+            name = "Thanh Hoa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 227,
+            intro = "Cùng Kaijinbo ra trận,HP+10%",
+            member = "12012028",
+            name = "Thanh Long",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 228,
+            intro = "Cùng Byakko,Genbu ra trận,Thủ+13%",
+            member = "12012027,12012025",
+            name = "Tùy Tùng",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 229,
+            intro = "Cùng Nikosen ra trận,Công+11%",
+            member = "12012031",
+            name = "Bạch Quả",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 230,
+            intro = "Cùng Kaijinbo ra trận,HP+10%",
+            member = "12012028",
+            name = "Thân Hành",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 231,
+            intro = "Cùng Seiryu,Genbu ra trận,Thủ+13%",
+            member = "12012026,12012025",
+            name = "Tùy Tùng",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 232,
+            intro = "Cùng Byakko ra trận,Công+11%",
+            member = "12012027",
+            name = "Hỏa Nghệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 233,
+            intro = "Cùng Seiryu ra trận,HP+10%",
+            member = "12012026",
+            name = "Sư Đồ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 234,
+            intro = "Cùng Kao ra trận,Thủ+13%",
+            member = "12012032",
+            name = "Chấp Niệm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 235,
+            intro = "Cùng Genbu ra trận,HP+14%",
+            member = "12012025",
+            name = "Huynh Đệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 236,
+            intro = "Cùng Kao ra trận,HP+15%",
+            member = "12012032",
+            name = "Man-Kin",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 237,
+            intro = "Cùng Tokajin,Nikosen ra trận,Thủ+15%",
+            member = "12012033,12012031",
+            name = "Chấp Niệm",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 238,
+            intro = "Cùng Kao ra trận,HP+14%",
+            member = "12012032",
+            name = "Huynh Đệ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 239,
+            intro = "Cùng Tokajin ra trận,HP+15%",
+            member = "12012033",
+            name = "Hạng 2",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 240,
+            intro = "Cùng Suikotsu ra trận,Thủ+15%",
+            member = "12013024",
+            name = "Ngân Hoa",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 241,
+            intro = "Cùng Byakko ra trận,Công+10%",
+            member = "12012027",
+            name = "Kỳ Lạ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 242,
+            intro = "Cùng Suikotsu ra trận,HP+11%",
+            member = "12013024",
+            name = "Kim Tinh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 243,
+            intro = "Cùng Tokajin,Kinka ra trận,Thủ+14%",
+            member = "12012033,12012029",
+            name = "Chấp Niệm",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 244,
+            intro = "Cùng Ginka ra trận,Công+10%",
+            member = "12012030",
+            name = "Thanh Hoa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 245,
+            intro = "Cùng Kinka ra trận,HP+11%",
+            member = "12012029",
+            name = "Hiên Ngang",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 246,
+            intro = "Cùng Kaijinbo ra trận,Thủ+14%",
+            member = "12012028",
+            name = "Ngân Hoa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 247,
+            intro = "Cùng Seiryu ra trận,HP+14%",
+            member = "12012026",
+            name = "Bạch Quả",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 248,
+            intro = "Cùng Ginka ra trận,HP+15%",
+            member = "12012030",
+            name = "Tà Thần",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 249,
+            intro = "Cùng Nikosen,Kinka ra trận,Thủ+15%",
+            member = "12012031,12012029",
+            name = "Ngân Hoa",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 250,
+            intro = "Cùng Genbu ra trận,Công+11%",
+            member = "12012025",
+            name = "Âm Hồn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 251,
+            intro = "Cùng Nikosen ra trận,HP+10%",
+            member = "12012031",
+            name = "Kém Cỏi",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 252,
+            intro = "Cùng Ginka ra trận,Thủ+13%",
+            member = "12012030",
+            name = "Vong Linh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 253,
+            intro = "Cùng Karan ra trận,HP+14%",
+            member = "12013028",
+            name = "Mỹ Nam",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 254,
+            intro = "Cùng Gatenmaru ra trận,HP+15%",
+            member = "12013031",
+            name = "Hy Sinh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 255,
+            intro = "Cùng Suzaku,Mukotsu ra trận,Thủ+15%",
+            member = "12012024,12013026",
+            name = "Vong Linh",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 256,
+            intro = "Cùng Shuran ra trận,Công+10%",
+            member = "12013029",
+            name = "Trói Buộc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 257,
+            intro = "Cùng Ryujin ra trận,HP+11%",
+            member = "12013032",
+            name = "Tàn Nhẫn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 258,
+            intro = "Cùng Suzaku,Ginkotsu ra trận,Thủ+14%",
+            member = "12012024,12013025",
+            name = "Vong Linh",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 259,
+            intro = "Cùng Suzaku ra trận,HP+14%",
+            member = "12012024",
+            name = "Khổng Lồ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 260,
+            intro = "Cùng Meioju ra trận,HP+15%",
+            member = "12013033",
+            name = "Đơn Giản",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 261,
+            intro = "Cùng Karan,Shuran ra trận,Thủ+15%",
+            member = "12013028,12013029",
+            name = "Vong Linh",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 262,
+            intro = "Cùng Ginkotsu ra trận,Công+10%",
+            member = "12013025",
+            name = "Tốc Độ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 263,
+            intro = "Cùng Meioju ra trận,HP+11%",
+            member = "12013033",
+            name = "Tia Chơp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 264,
+            intro = "Cùng Kyokotsu,Shuran ra trận,Thủ+14%",
+            member = "12013027,12013029",
+            name = "Tứ Vương",
+            typeID = 1201
+        },
+        {
+            APR = 1000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 265,
+            intro = "Cùng Mukotsu ra trận,Công+10%",
+            member = "12013026",
+            name = "Chú Cháu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1100,
+            ID = 266,
+            intro = "Cùng Gatenmaru ra trận,HP+11%",
+            member = "12013031",
+            name = "Hắc Vu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1400,
+            HPR = 0,
+            ID = 267,
+            intro = "Cùng Kyokotsu,Karan ra trận,Thủ+14%",
+            member = "12013027,12013028",
+            name = "Tứ Vương",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 268,
+            intro = "Cùng Ryujin ra trận,Công+11%",
+            member = "12013032",
+            name = "Ép Buộc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 269,
+            intro = "Cùng Suzaku ra trận,HP+10%",
+            member = "12012024",
+            name = "Một Lòng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 270,
+            intro = "Cùng Gatenmaru ra trận,Thủ+13%",
+            member = "12013031",
+            name = "Trùng Thú",
+            typeID = 1201
+        },
+        {
+            APR = 1100,
+            DEFR = 0,
+            HPR = 0,
+            ID = 271,
+            intro = "Cùng Shuran ra trận,Công+11%",
+            member = "12013029",
+            name = "Khí Thế",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1000,
+            ID = 272,
+            intro = "Cùng Ginkotsu ra trận,HP+10%",
+            member = "12013025",
+            name = "Đoạt Mạng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 273,
+            intro = "Cùng Saimyosho ra trận,Thủ+13%",
+            member = "12013030",
+            name = "Trùng Thú",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 274,
+            intro = "Cùng Saimyosho ra trận,HP+14%",
+            member = "12013030",
+            name = "Trói Buộc",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 275,
+            intro = "Cùng Mukotsu ra trận,HP+15%",
+            member = "12013026",
+            name = "Thần Thú",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 276,
+            intro = "Cùng Meioju ra trận,Thủ+15%",
+            member = "12013033",
+            name = "Sơn Hồ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 277,
+            intro = "Cùng Karan ra trận,HP+14%",
+            member = "12013028",
+            name = "Khổng Lồ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1500,
+            ID = 278,
+            intro = "Cùng Kyokotsu ra trận,HP+15%",
+            member = "12013027",
+            name = "Manh Thần",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 1500,
+            HPR = 0,
+            ID = 279,
+            intro = "Cùng Ryujin ra trận,Thủ+15%",
+            member = "12013032",
+            name = "Sơn Hồ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 280,
+            intro = "Cùng Hakkaku ra trận,HP+8%",
+            member = "12011034",
+            name = "Tai Nhọn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 281,
+            intro = "Cùng Oni Kubi ra trận,HP+9%",
+            member = "12011036",
+            name = "Nguyên Hình",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 282,
+            intro = "Cùng Tesso ra trận,Công+5%",
+            member = "12011033",
+            name = "Tai Nhọn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 283,
+            intro = "Cùng Enju ra trận,HP+5%",
+            member = "12012036",
+            name = "Cố Chấp",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 284,
+            intro = "Cùng Urasue ra trận,Công+5%",
+            member = "12012034",
+            name = "Bán Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 285,
+            intro = "Cùng Momiji ra trận,HP+5%",
+            member = "12012037",
+            name = "Nguyên Hình",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 286,
+            intro = "Cùng Mu-onna ra trận,HP+8%",
+            member = "12011037",
+            name = "Biến Hóa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 287,
+            intro = "Cùng Tesso ra trận,HP+9%",
+            member = "12011033",
+            name = "Nguyên Hình",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 288,
+            intro = "Cùng Oni Kubi ra trận,Công+5%",
+            member = "12011036",
+            name = "Biến Hóa",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 289,
+            intro = "Cùng Vua Gokurakucho ra trận,HP+5%",
+            member = "12011038",
+            name = "Cố Chấp",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 290,
+            intro = "Cùng Enju ra trận,Công+5%",
+            member = "12012036",
+            name = "Bán Yêu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 291,
+            intro = "Cùng Mu-onna ra trận,HP+5%",
+            member = "12011037",
+            name = "Cố Chấp",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 292,
+            intro = "Cùng Izumo ra trận,Công+5%",
+            member = "12011035",
+            name = "Mẹ Con",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 293,
+            intro = "Cùng Kawaramaru ra trận,HP+5%",
+            member = "12012035",
+            name = "Nhiếp Hồn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 294,
+            intro = "Cùng Shinidamachu ra trận,HP+8%",
+            member = "12012038",
+            name = "Mẹ Con",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 295,
+            intro = "Cùng Urasue ra trận,HP+9%",
+            member = "12012034",
+            name = "Chi Phối",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 296,
+            intro = "Cùng Vua Gokurakucho ra trận,Công+5%",
+            member = "12011038",
+            name = "Hồn Phách",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 297,
+            intro = "Cùng Hakkaku ra trận,HP+5%",
+            member = "12011034",
+            name = "Nhiếp Hồn",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 298,
+            intro = "Cùng Coyote ra trận,HP+8%",
+            member = "12012039",
+            name = "Cao Thủ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 299,
+            intro = "Cùng Izumo ra trận,HP+9%",
+            member = "12011035",
+            name = "Chi Phối",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 300,
+            intro = "Cùng Kawaramaru ra trận,Công+5%",
+            member = "12012035",
+            name = "Hồn Phách",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 301,
+            intro = "Cùng Coyote ra trận,HP+5%",
+            member = "12012039",
+            name = "Chi Phối",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 302,
+            intro = "Cùng Momiji ra trận,Công+5%",
+            member = "12012037",
+            name = "Cao Thủ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 303,
+            intro = "Cùng Shinidamachu ra trận,HP+5%",
+            member = "12012038",
+            name = "Nhiếp Hồn",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 304,
+            intro = "Cùng Demonio ra trận,Công+5%",
+            member = "12013036",
+            name = "Đạo Cơ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 305,
+            intro = "Cùng Hyakkikoumori ra trận,HP+5%",
+            member = "12013035",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 306,
+            intro = "Cùng Kodoku ra trận,HP+8%",
+            member = "12013038",
+            name = "Điên Cuồng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 307,
+            intro = "Cùng Botan ra trận,HP+9%",
+            member = "12013034",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 308,
+            intro = "Cùng Botan ra trận,Công+5%",
+            member = "12013034",
+            name = "Nhất Sửu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 309,
+            intro = "Cùng Yatuno ra trận,HP+5%",
+            member = "12013037",
+            name = "Sơ Cấp",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 800,
+            ID = 310,
+            intro = "Cùng Koryu ra trận,HP+8%",
+            member = "12013039",
+            name = "Đạo Cơ",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 900,
+            ID = 311,
+            intro = "Cùng Demonio ra trận,HP+9%",
+            member = "12013036",
+            name = "Sơ Cấp",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 312,
+            intro = "Cùng Hyakkikoumori ra trận,Công+5%",
+            member = "12013035",
+            name = "Điên Cuồng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 313,
+            intro = "Cùng Koryu ra trận,HP+5%",
+            member = "12013039",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 500,
+            DEFR = 0,
+            HPR = 0,
+            ID = 314,
+            intro = "Cùng Yatuno ra trận,Công+5%",
+            member = "12013037",
+            name = "Nhất Sửu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 500,
+            ID = 315,
+            intro = "Cùng Kodoku ra trận,HP+5%",
+            member = "12013038",
+            name = "Sơ Cấp",
+            typeID = 1201
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 316,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021616",
+            name = "Khuyển Tướng",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 317,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011615",
+            name = "Vương Giả",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 318,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021615",
+            name = "Bay Lượn",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 319,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011617",
+            name = "Kế Thừa",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 320,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021621",
+            name = "Mạnh Mẽ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 321,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011620",
+            name = "Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 322,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021617",
+            name = "Linh Vũ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 323,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011616",
+            name = "Bồng Lai",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 324,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021617",
+            name = "Hợp Tác",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 325,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011617",
+            name = "Cứu Thế",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 326,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021615",
+            name = "Thần Tướng",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 327,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011615",
+            name = "Chí Nguyện",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 328,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021615",
+            name = "Tướng Quân",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 329,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011615",
+            name = "Đối Thủ",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 330,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021621",
+            name = "U Ảnh",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 331,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011621",
+            name = "Nhị Kiều",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 332,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021616",
+            name = "Ngự Giá",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 333,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011620",
+            name = "Ác Độc",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 334,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021621",
+            name = "Mạnh Mẽ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 335,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011617",
+            name = "Vu Cơ",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 336,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021616",
+            name = "Thanh Ngưu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 337,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011618",
+            name = "Thức Hổn",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 338,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021618",
+            name = "Yêu Linh",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 339,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Tầm Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 340,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Ngàn Dặm",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 341,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011616",
+            name = "Lang Yêu",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 342,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Tay Sai",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 343,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011618",
+            name = "Tà Linh",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 344,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021621",
+            name = "Giá Hạc",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 345,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011618",
+            name = "Hồn Thức",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 346,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021618",
+            name = "Thiếu Niên",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 347,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Tịnh Hóa",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 348,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021616",
+            name = "Ngưu Nhãn",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 349,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011617",
+            name = "Vu Nữ",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 350,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Hình Bóng",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 351,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011621",
+            name = "Yêu Trục",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 352,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Chiếm Đoạt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 353,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011617",
+            name = "Cố Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 354,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021617",
+            name = "Thủy Hóa",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 355,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Thi Vũ",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 356,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021616",
+            name = "Tà Chủ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 357,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011618",
+            name = "Ngự Thần",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 358,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021012",
+            name = "Mãnh Thú",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 359,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011617",
+            name = "Quần Yêu",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 360,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021110",
+            name = "Manh Hồ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 361,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011620",
+            name = "Ý Chí",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 362,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Tầm Yêu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 363,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011616",
+            name = "Chuyên Gia",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 364,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Tà Vũ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 365,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011615",
+            name = "Mao Chí",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 366,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021618",
+            name = "Linh Sủng",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 367,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011013",
+            name = "Tâm Ma",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 368,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Thần Ngưu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 369,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Trợ Ngầm",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 370,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021110",
+            name = "Hồ Yêu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 371,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011618",
+            name = "Ngụy Lực",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 372,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021617",
+            name = "Thuận Gió",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 373,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011014",
+            name = "Biến Đổi",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 374,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021618",
+            name = "Lão Luyện",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 375,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011621",
+            name = "Linh Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 376,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021619",
+            name = "Điện Quang",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 377,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011111",
+            name = "Linh Sách",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 378,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021013",
+            name = "Di Hình",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 379,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011621",
+            name = "Duy Trì",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 380,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021109",
+            name = "Bình Địa",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 381,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011617",
+            name = "Biến Đổi",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 382,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021621",
+            name = "Khí Phách",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 383,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Thần Uy",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 384,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021618",
+            name = "Vòng Quanh",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 385,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Mỹ Cơ",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 386,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Tà Vũ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 387,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Khúc Linh",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 388,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021013",
+            name = "Mạo Hiểm",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 389,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011618",
+            name = "Yêu Tiên",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 390,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021012",
+            name = "Dẻo Dai",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 391,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011616",
+            name = "Yêu Tộc",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 392,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Thú Mệnh",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 393,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Tranh Quỷ",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 394,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021109",
+            name = "Biến Thân",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 395,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011619",
+            name = "Đại Yêu",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 396,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021615",
+            name = "Di Hình",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 397,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011621",
+            name = "Linh Lực",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 398,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Điện Quang",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 399,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Duy Trì",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 400,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021617",
+            name = "Tà Vũ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 401,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011616",
+            name = "Rèn Dao",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 402,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Vòng Quanh",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 403,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011621",
+            name = "Phụ Thể",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 404,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021111",
+            name = "Tuyền Phong",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 405,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011615",
+            name = "Tay Nghề",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 406,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021617",
+            name = "Thuận Gió",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 407,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011110",
+            name = "Biến Đổi",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 408,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021615",
+            name = "Lôi Đình",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 409,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011615",
+            name = "Uyên Thâm",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 410,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021616",
+            name = "Bạch Cốt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 411,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011014",
+            name = "Vấy Bẩn",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 412,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021617",
+            name = "Thuận Gió",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 413,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011109",
+            name = "Linh Sách",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 414,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021621",
+            name = "Hồ Yêu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 415,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011013",
+            name = "Ngụy Lực",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 416,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021619",
+            name = "Hờ Hững",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 417,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011111",
+            name = "Địa Ngục",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 418,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Đồng Nguyên",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 419,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Tâm Đắc",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 420,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021619",
+            name = "Tà Vũ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 421,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011616",
+            name = "Tâm Ma",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 422,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021615",
+            name = "Điện Quang",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 423,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011615",
+            name = "Linh Lực",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 424,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021621",
+            name = "Khí Phách",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 425,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011615",
+            name = "Thần Uy",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 426,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021616",
+            name = "Hồ Yêu",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1400,
+            ID = 427,
+            intro = "Cùng  ra trận,HP+14%",
+            member = "14011621",
+            name = "Thu Thập",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 428,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021620",
+            name = "Ngang Ngược",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 429,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011619",
+            name = "Khúc Linh",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 430,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021111",
+            name = "Lãnh Cốt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 431,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011110",
+            name = "Biến Đổi",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 432,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021618",
+            name = "Linh Mao",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 433,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011111",
+            name = "Yêu Tộc",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 434,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021621",
+            name = "Yêu Thuyền",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 435,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011109",
+            name = "Uyên Thâm",
+            typeID = 1401
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 436,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14021615",
+            name = "Tuyệt Kỹ",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 437,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14011620",
+            name = "Vận Mệnh",
+            typeID = 1401
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 438,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "14021618",
+            name = "Nhanh Như Chớp",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 439,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011014",
+            name = "Cực Năng",
+            typeID = 1401
+        },
+        {
+            APR = 1200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 440,
+            intro = "Cùng  ra trận,Công+12%",
+            member = "14021013",
+            name = "Di Hình",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1200,
+            ID = 441,
+            intro = "Cùng  ra trận,HP+12%",
+            member = "14011109",
+            name = "Uyên Thâm",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 442,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010607",
+            name = "Tinh Thông",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 443,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Trừ Ma",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 444,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020605",
+            name = "Hài Cốt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 445,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010502",
+            name = "Thôn Cảnh",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 446,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020605",
+            name = "Tương Lai",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 447,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010608",
+            name = "Tin Xấu",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 448,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020502",
+            name = "Phi Hành",
+            typeID = 1402
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 449,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020501",
+            name = "Cưỡi Mây",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 450,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010608",
+            name = "Thôn Cảnh",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 451,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010501",
+            name = "Bí Pháp",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 452,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020502",
+            name = "Cưỡi Mây",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 453,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010608",
+            name = "Dị Thường",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 454,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020607",
+            name = "Tà Khách",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 455,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Tin Xấu",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 456,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020502",
+            name = "Hài Cốt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 457,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010501",
+            name = "Trừ Ma",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 458,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010502",
+            name = "Tinh Thông",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 459,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020607",
+            name = "Hài Cốt",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 460,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Bí Pháp",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 461,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020605",
+            name = "Dạ Sắc",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 462,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010607",
+            name = "Dị Thường",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 463,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020605",
+            name = "Dạ Sắc",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 464,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Bí Pháp",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 465,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020606",
+            name = "Tương Lai",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 466,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Bí Pháp",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 467,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020605",
+            name = "Phi Hành",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 468,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010501",
+            name = "Tinh Thông",
+            typeID = 1401
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 469,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020607",
+            name = "Tà Khách",
+            typeID = 1402
+        },
+        {
+            APR = 700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 470,
+            intro = "Cùng  ra trận,Công+7%",
+            member = "14020501",
+            name = "Dạ Sắc",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 700,
+            ID = 471,
+            intro = "Cùng  ra trận,HP+7%",
+            member = "14010606",
+            name = "Tin Xấu",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 472,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 473,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 474,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 475,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 476,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 477,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 478,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 479,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 480,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 481,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 482,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 483,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 484,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 485,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 486,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 487,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 488,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 489,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 490,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 491,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 492,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 493,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 494,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 495,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 496,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 497,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 498,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 499,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 500,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 501,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 502,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 503,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 504,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 505,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 506,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 507,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 508,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 509,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 510,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 511,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 512,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 513,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 514,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 515,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 516,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 517,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 518,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 519,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 520,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 521,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 522,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 523,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 524,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 525,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 526,
+            intro = "Cùng  ra trận,Công+20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Hành Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 527,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Mũ Sắt",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 528,
+            intro = "Cùng  ra trận,Thủ+13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 529,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 530,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021014",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 531,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011012",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 532,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 533,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 534,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 535,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 536,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 537,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 538,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 539,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 540,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 541,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 542,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 543,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 544,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 545,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 546,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 547,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 548,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 549,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 550,
+            intro = "Cùng  ra trận,HP+17%",
+            member = "14021622",
+            name = "Thông Suốt",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 551,
+            intro = "Cùng  ra trận,Công+17%",
+            member = "14011622",
+            name = "Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2300,
+            DEFR = 0,
+            HPR = 0,
+            ID = 552,
+            intro = "Cùng  ra trận,Công+23%",
+            member = "12011002,12011021",
+            name = "Long Phụng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2200,
+            ID = 553,
+            intro = "Cùng  ra trận,HP+22%",
+            member = "12012005",
+            name = "Mẫu Tử",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 3000,
+            HPR = 0,
+            ID = 554,
+            intro = "Cùng  ra trận,Thủ+30%",
+            member = "12013004,12012003",
+            name = "Tuyệt Thế",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 555,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "12015022,12011003",
+            name = "Linh Vu",
+            typeID = 1201
+        },
+        {
+            APR = 2200,
+            DEFR = 0,
+            HPR = 0,
+            ID = 556,
+            intro = "Cùng  ra trận,Công+22%",
+            member = "12011004",
+            name = "Túc Quyết",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2300,
+            ID = 557,
+            intro = "Cùng  ra trận,HP+23%",
+            member = "12013003,12012004",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 2700,
+            HPR = 0,
+            ID = 558,
+            intro = "Cùng  ra trận,Thủ+27%",
+            member = "12013005",
+            name = "Tà Ác",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 559,
+            intro = "Cùng  ra trận,HP+19%",
+            member = "12011003,12015023",
+            name = "Linh Vu",
+            typeID = 1201
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 560,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "12015023,12011021",
+            name = "Long Phụng",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 561,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "12015023,12015022",
+            name = "Linh Vu",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 562,
+            intro = "Cùng  ra trận,HP+19%",
+            member = "12015022",
+            name = "Túc Quyết",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 563,
+            intro = "Cùng  ra trận,HP+19%",
+            member = "12015022,12013003",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 564,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "12013004,12015023",
+            name = "Tuyệt Thế",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 565,
+            intro = "Cùng  ra trận,HP+19%",
+            member = "12015023",
+            name = "Mẫu Tử",
+            typeID = 1201
+        },
+        {
+            APR = 1400,
+            DEFR = 0,
+            HPR = 0,
+            ID = 566,
+            intro = "Cùng  ra trận,Công+14%",
+            member = "12015022,12012004",
+            name = "Chính Tà",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 567,
+            intro = "Cùng  ra trận,HP+20%",
+            member = "12012003,12015023",
+            name = "Tuyệt Thế",
+            typeID = 1201
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1900,
+            ID = 568,
+            intro = "Cùng  ra trận,HP+19%",
+            member = "12015022",
+            name = "Tà Ác",
+            typeID = 1201
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 569,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021617",
+            name = "Thuận Gió",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 570,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011616",
+            name = "Mỹ Cơ",
+            typeID = 1401
+        },
+        {
+            APR = 1800,
+            DEFR = 0,
+            HPR = 0,
+            ID = 571,
+            intro = "Cùng  ra trận,Công+18%",
+            member = "14021615",
+            name = "Thần Tướng",
+            typeID = 1402
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1800,
+            ID = 572,
+            intro = "Cùng  ra trận,HP+18%",
+            member = "14011618",
+            name = "Thức Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 573,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 574,
+            intro = "Ra trận cùng Thần Quyển Tứ Hồn, HP +20%",
+            member = "14012002",
+            name = "Thần Quyển Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 575,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 576,
+            intro = "Ra trận cùng Thần Quyển Tứ Hồn, HP +20%",
+            member = "14012002",
+            name = "Thần Quyển Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 577,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 578,
+            intro = "Ra trận cùng Thần Quyển Tứ Hồn, HP +20%",
+            member = "14012002",
+            name = "Thần Quyển Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 579,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 580,
+            intro = "Ra trận cùng Thần Quyển Tứ Hồn, HP +20%",
+            member = "14012002",
+            name = "Thần Quyển Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 581,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 582,
+            intro = "Ra trận cùng Thần Quyển Tứ Hồn, HP +20%",
+            member = "14012002",
+            name = "Thần Quyển Tứ Hồn",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 583,
+            intro = "Ra trận cùng Cuộn Trục Yêu Thần, Tấn Công +20%",
+            member = "14012001",
+            name = "Cuộn Yêu Thần",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 584,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 585,
+            intro = "Ra trận cùng Hỏa Phượng Yêu Thần, Tấn Công +20%",
+            member = "14022002",
+            name = "Yêu Thần Hỏa Phượng",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 586,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 587,
+            intro = "Ra trận cùng Hỏa Phượng Yêu Thần, Tấn Công +20%",
+            member = "14022002",
+            name = "Yêu Thần Hỏa Phượng",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 588,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 589,
+            intro = "Ra trận cùng Hỏa Phượng Yêu Thần, Tấn Công +20%",
+            member = "14022002",
+            name = "Yêu Thần Hỏa Phượng",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 590,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 591,
+            intro = "Ra trận cùng Hỏa Phượng Yêu Thần, Tấn Công +20%",
+            member = "14022002",
+            name = "Yêu Thần Hỏa Phượng",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 592,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 593,
+            intro = "Ra trận cùng Phi Long Yêu Thần, Tấn Công +20%",
+            member = "14022001",
+            name = "Yêu Thần Phi Long",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 594,
+            intro = "Ra trận cùng Hỏa Phượng Yêu Thần, Tấn Công +20%",
+            member = "14022002",
+            name = "Yêu Thần Hỏa Phượng",
+            typeID = 1402
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 595,
+            intro = "Ra trận cùng Ngự Yêu·Thống Ma Đao, Tấn Công +20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Dị Kiếm Chinh Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 596,
+            intro = "Ra trận cùng Ngự Yêu·Thí Tà Quan, Phòng Thủ +13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Linh Mão Chinh Trình",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 597,
+            intro = "Ra trận cùng Ngự Yêu·Dũng Linh Bào, Phòng Thủ +13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp Chinh Trình",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 598,
+            intro = "Ra trận cùng Ngự Yêu·Tụ Hồn Phù, HP +20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù Chinh Trình",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 599,
+            intro = "Ra trận cùng Lốc Xoáy Yêu Khí, HP +17%",
+            member = "14021014",
+            name = "Tung Hoành Loạn Thế",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 600,
+            intro = "Ra trận cùng Hồ Yêu Chuyển Hóa Lục, Tấn Công +17%",
+            member = "14011012",
+            name = "Tinh Thông Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 2000,
+            DEFR = 0,
+            HPR = 0,
+            ID = 601,
+            intro = "Ra trận cùng Ngự Yêu·Thống Ma Đao, Tấn Công +20%",
+            member = "13010801|13010701|13010602|13010503|13010404",
+            name = "Dị Kiếm Chinh Trình",
+            typeID = 1301
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 602,
+            intro = "Ra trận cùng Ngự Yêu·Thí Tà Quan, Phòng Thủ +13%",
+            member = "13020801|13020701|13020602|13020503|13020404",
+            name = "Linh Mão Chinh Trình",
+            typeID = 1302
+        },
+        {
+            APR = 0,
+            DEFR = 1300,
+            HPR = 0,
+            ID = 603,
+            intro = "Ra trận cùng Ngự Yêu·Dũng Linh Bào, Phòng Thủ +13%",
+            member = "13030801|13030701|13030602|13030503|13030404",
+            name = "Chiến Giáp Chinh Trình",
+            typeID = 1303
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 2000,
+            ID = 604,
+            intro = "Ra trận cùng Ngự Yêu·Tụ Hồn Phù, HP +20%",
+            member = "13040801|13040701|13040602|13040503|13040404",
+            name = "Thần Phù Chinh Trình",
+            typeID = 1304
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 605,
+            intro = "Ra trận cùng Lốc Xoáy Yêu Khí, HP +17%",
+            member = "14021014",
+            name = "Tung Hoành Loạn Thế",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 606,
+            intro = "Ra trận cùng Hồ Yêu Chuyển Hóa Lục, Tấn Công +17%",
+            member = "14011012",
+            name = "Tinh Thông Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 607,
+            intro = "Ra trận cùng Chân·Lốc Xoáy Yêu Khí, HP +17%",
+            member = "14021622",
+            name = "Tung Hoành Loạn Thế",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 608,
+            intro = "Ra trận cùng Chân·Hồ Yêu Chuyển Hóa Lục, Tấn Công +17%",
+            member = "14011622",
+            name = "Tinh Thông Yêu Thuật",
+            typeID = 1401
+        },
+        {
+            APR = 0,
+            DEFR = 0,
+            HPR = 1700,
+            ID = 609,
+            intro = "Ra trận cùng Chân·Lốc Xoáy Yêu Khí, HP +17%",
+            member = "14021622",
+            name = "Tung Hoành Loạn Thế",
+            typeID = 1402
+        },
+        {
+            APR = 1700,
+            DEFR = 0,
+            HPR = 0,
+            ID = 610,
+            intro = "Ra trận cùng Chân·Hồ Yêu Chuyển Hóa Lục, Tấn Công +17%",
+            member = "14011622",
+            name = "Tinh Thông Yêu Thuật",
+            typeID = 1401
+        }
+    }
 }

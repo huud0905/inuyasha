@@ -383,15 +383,15 @@ export function parseLuaItemsTable(text) {
   if (idx < 0) return {};
   const body = text.slice(idx + marker.length);
   const items = {};
-  const blockRe = /^\[(\d+)\] = \{\r?\n([\s\S]*?)^\}/gm;
-  const strRe = /^([A-Za-z0-9_]+) = "((?:[^"\\]|\\.)*)",?$/;
-  const numRe = /^([A-Za-z0-9_]+) = (-?\d+(?:\.\d+)?),?$/;
+  const blockRe = /^([ \t]*)\[(\d+)\]\s*=\s*\{\r?\n([\s\S]*?)^\1\},?/gm;
+  const strRe = /^([A-Za-z0-9_]+)\s*=\s*"((?:[^"\\]|\\.)*)",?$/;
+  const numRe = /^([A-Za-z0-9_]+)\s*=\s*(-?\d+(?:\.\d+)?),?$/;
 
   let m;
   while ((m = blockRe.exec(body)) !== null) {
-    const itemId = parseInt(m[1], 10);
+    const itemId = parseInt(m[2], 10);
     const rec = { ID: itemId };
-    const lines = m[2].split(/\r?\n/);
+    const lines = m[3].split(/\r?\n/);
     for (const line of lines) {
       const s = line.trim();
       const sm = strRe.exec(s);

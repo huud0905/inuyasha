@@ -4,13 +4,13 @@
 --创建时间：2016.02.27
 
 local SelectTeamHeroLayer = class("HeroSelectLayer", function()
-return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
---        color4B = cc.c4b(0, 0, 0, 180),
-bgImage = "c_25.jpg",
-title = "rw_3.png",
-showPlayerAttrs = {ResourcetypeSub.eDiamond, ResourcetypeSub.eGold},
-closeBtnImage = "c_15.png",
-}))
+    return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+        --        color4B = cc.c4b(0, 0, 0, 180),
+        bgImage = "c_25.jpg",
+        title = "rw_3.png",
+        showPlayerAttrs = {ResourcetypeSub.eDiamond, ResourcetypeSub.eGold},
+        closeBtnImage = "c_15.png",
+    }))
 end)
 
 function SelectTeamHeroLayer:ctor(pargrams)
@@ -54,16 +54,16 @@ function SelectTeamHeroLayer:ctor(pargrams)
         self.mBgSprite:addChild(emptyHintSprite)
 
         local lableNoBossHint = ui.newLabel({
-        text = TR("还没有可选人物哦！"),
-        x = 435,
-        y = 130,
-        font = _FONT_TITLE,
-        size = 32,
-        color = ColorList.ccWhite,
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
-        align = ui.TEXT_ALIGN_CENTER,
-        valign = ui.TEXT_ALIGN_CENTER
+            text = TR("还没有可选人物哦！"),
+            x = 435,
+            y = 120,
+            font = _FONT_TITLE,
+            size = 32,
+            color = ColorList.ccWhite,
+            needOutLine = true,
+            outlineColor = ColorList.ccOutline,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_ALIGN_CENTER
         })
         emptyHintSprite:addChild(lableNoBossHint)
     end
@@ -73,10 +73,10 @@ end
 function SelectTeamHeroLayer:createTableView()
 
     self.pageView = require("Common.PageView").new{
-    pageSize = cc.size(1050, 550),
-    pageCount = self:totalPageCount(),
-    cellHandler = handler(self, self.createSlideCellView),
-    changedHandler = handler(self, self.curPageChanged),
+        pageSize = cc.size(1050, 550),
+        pageCount = self:totalPageCount(),
+        cellHandler = handler(self, self.createSlideCellView),
+        changedHandler = handler(self, self.curPageChanged),
     }
     self.pageView:setAnchorPoint(cc.p(0, 0))
     self.pageView:setPosition(40, 20)
@@ -125,10 +125,10 @@ function SelectTeamHeroLayer:createSlideCellView(cell, page)
         local colorList = {ColorList.ccWhite, ColorList.ccGreen, ColorList.ccBlue, ColorList.ccPurple, ColorList.ccOranger }
         if heroTable then
             local nameLable  = ui.newLabel({
-            text = string.format("%s+%d",heroTable.name, currentHero.Step),
-            font = isNeedDefault(currentHero.HeroModelId) == false and _FONT_PANGWA or _FONT_DEFAULT,
-            size = 24,
-            needOutLine = true,
+                text = string.format("%s+%d",heroTable.name, currentHero.Step),
+                font = isNeedDefault(currentHero.HeroModelId) == false and _FONT_PANGWA or _FONT_DEFAULT,
+                size = 24,
+                needOutLine = true,
             })
             nameLable:setPosition(cc.p(135 + 540 * ((i-1) % pageRow), 510 - 135  * (math.ceil(i / pageRow) - 1)))
             nameLable:setAnchorPoint(cc.p(0, 0.5))
@@ -138,29 +138,29 @@ function SelectTeamHeroLayer:createSlideCellView(cell, page)
 
         --资质
         local qualityLable = ui.newLabel({
-        text = TR("资质:"),
-        font = _FONT_DEFAULT,
-        size = 20,
-        -- outlineColor = ColorList.ccOutline,
-        needShadow = true
+            text = TR("资质:"),
+            font = _FONT_DEFAULT,
+            size = 24,
+            outlineColor = ColorList.ccOutline,
+            needShadow = true
         })
-        qualityLable:setPosition(cc.p(130 + 540 * ((i-1) % pageRow), 475 - 135  * (math.ceil(i / pageRow) - 1)))
+        qualityLable:setPosition(cc.p(135 + 540 * ((i-1) % pageRow), 475 - 135  * (math.ceil(i / pageRow) - 1)))
         qualityLable:setColor(ColorList.ccWhite)
         qualityLable:setAnchorPoint(cc.p(0, 0.5))
         cell:addChild(qualityLable)
 
         local quality = ui.createLabelWithBg(
-        {
-        bgFilename = "dz_4.png",   -- 背景图片的文件名
-        labelStr = string.format("%d", heroTable and heroTable.quality or 10),       -- 需要显示的字符串
-        fontSize = 24,              -- 字体大小(可选参数), 默认为24
-        fontName = __FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-        labelWidth = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
-        color = cc.c3b(0xf5,0xc5,0x35),  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
-        alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
-        offsetRate = 0.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
-        needShadow = true, -- 描边的颜色，可选设置
-        }
+            {
+                bgFilename = "dz_4.png",   -- 背景图片的文件名
+                labelStr = string.format("%d", heroTable and heroTable.quality or 10),       -- 需要显示的字符串
+                fontSize = 24,              -- 字体大小(可选参数), 默认为24
+                fontName = __FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
+                labelWidth = 200,           --  显示label的宽度(可选参数)，默认为背景图的宽度
+                color = cc.c3b(0xf5,0xc5,0x35),  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
+                alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
+                offsetRate = 0.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
+                needShadow = true, -- 描边的颜色，可选设置
+            }
         )
         quality:setAnchorPoint(cc.p(0, 0.5))
         quality:setPosition(cc.p(200 + 540 * ((i-1) % pageRow), 475 - 135  * (math.ceil(i / pageRow) - 1)))
@@ -168,10 +168,10 @@ function SelectTeamHeroLayer:createSlideCellView(cell, page)
 
         --等级
         local lvLable = ui.newLabel({
-        text = TR("等级:"),
-        font = _FONT_DEFAULT,
-        size = 24,
-        needShadow = true,
+            text = TR("等级:"),
+            font = _FONT_DEFAULT,
+            size = 24,
+            needShadow = true,
         })
         lvLable:setPosition(cc.p(135 + 540 * ((i-1) % pageRow), 440 - 135  * (math.ceil(i / pageRow) - 1)))
         lvLable:setColor(ColorList.ccWhite)
@@ -179,17 +179,17 @@ function SelectTeamHeroLayer:createSlideCellView(cell, page)
         cell:addChild(lvLable)
 
         local lv = ui.createLabelWithBg(
-        {
-        bgFilename = "dz_4.png",   -- 背景图片的文件名
-        labelStr = string.format("%d", currentHero.Lv),       -- 需要显示的字符串
-        fontSize = 24,              -- 字体大小(可选参数), 默认为24
-        fontName = __FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-        labelWidth = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
-        color = cc.c3b(0xf5,0xc5,0x35),  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
-        alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
-        offsetRate = 0.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
-        needShadow = true, -- 描边的颜色，可选设置
-        }
+            {
+                bgFilename = "dz_4.png",   -- 背景图片的文件名
+                labelStr = string.format("%d", currentHero.Lv),       -- 需要显示的字符串
+                fontSize = 24,              -- 字体大小(可选参数), 默认为24
+                fontName = __FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
+                labelWidth = 200,           --  显示label的宽度(可选参数)，默认为背景图的宽度
+                color = cc.c3b(0xf5,0xc5,0x35),  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
+                alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
+                offsetRate = 0.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
+                needShadow = true, -- 描边的颜色，可选设置
+            }
         )
         lv:setAnchorPoint(cc.p(0, 0.5))
         lv:setPosition(cc.p(200 + 540 * ((i-1) % pageRow), 440 - 135  * (math.ceil(i / pageRow) - 1)))
@@ -206,35 +206,35 @@ function SelectTeamHeroLayer:createSlideCellView(cell, page)
         end
         --选择按钮
         local button = ui.newButton(
-        {
-        normalImage = isFind and "c_84.png" or "c_7.png",
-        text = isFind and TR("镇守中") or TR("选择"),
-        fontSize = 24,
-        textColor = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
-        position = (cc.p(400 + 540 * ((i-1) % pageRow), 480 - 135  * (math.ceil(i / pageRow) - 1))),
-        clickAction = function()
-        if IdIsValid(currentHero.Id) then
-            if self.mReturnCallback then
-                self.mReturnCallback(currentHero.HeroModelId)
-            end
+            {
+                normalImage = isFind and "c_84.png" or "c_7.png",
+                text = isFind and TR("镇守中") or TR("选择"),
+                fontSize = 24,
+                textColor = ColorList.ccWhite,
+                outlineColor = ColorList.ccOutline,
+                position = (cc.p(400 + 540 * ((i-1) % pageRow), 480 - 135  * (math.ceil(i / pageRow) - 1))),
+                clickAction = function()
+                    if IdIsValid(currentHero.Id) then
+                        if self.mReturnCallback then
+                            self.mReturnCallback(currentHero.HeroModelId)
+                        end
+                    end
+                end,
+            }
+        )
+        cell:addChild(button)
+        if isFind then
+            button:setTouchEnabled(false)
         end
-    end,
-    }
-    )
-    cell:addChild(button)
-    if isFind then
-        button:setTouchEnabled(false)
+
+
+        --横线
+        local lineSprite = cc.Sprite:create("c_40.png")
+        lineSprite:setPosition(cc.p(260 + 540 * ((i-1) % pageRow), 410 - 135  * (math.ceil(i / pageRow) - 1)))
+        lineSprite:setScaleX(2)
+        cell:addChild(lineSprite)
+
     end
-
-
-    --横线
-    local lineSprite = cc.Sprite:create("c_40.png")
-    lineSprite:setPosition(cc.p(260 + 540 * ((i-1) % pageRow), 410 - 135  * (math.ceil(i / pageRow) - 1)))
-    lineSprite:setScaleX(2)
-    cell:addChild(lineSprite)
-
-end
 end
 
 return SelectTeamHeroLayer

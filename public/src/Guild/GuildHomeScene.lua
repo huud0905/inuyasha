@@ -1,8 +1,8 @@
 --[[
-文件名：GuildHomeScene
-描述：  公会主界面
-创建人：yangke (大)
-创建时间：2014.10.08
+    文件名：GuildHomeScene
+    描述：  公会主界面
+    创建人：yangke (大)
+    创建时间：2014.10.08
 -- ]]
 
 -- local ChatMng = require("Chat.ChatMng")
@@ -22,7 +22,7 @@ local leftTopPos = cc.p(middlePos.x - containerSize.width/2, middlePos.y + conta
 local rightBottomPos = cc.p(middlePos.x + containerSize.width/2, middlePos.y - containerSize.height/2)
 
 local GuildHomeScene = class("GuildHomeScene", function()
-return ui.newScene("GuildHomeScene")
+    return ui.newScene("GuildHomeScene")
 end)
 
 --[[
@@ -35,29 +35,29 @@ end)
 function GuildHomeScene:ctor(params)
     params = params or {}
     params.closeCallBack = params.closeCallBack or function()
-    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
-end
+        game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+    end
 
-self.mShowSubModule = params.showSubModule
+    self.mShowSubModule = params.showSubModule
 
--- 本地数据
-self.mRedDotInfo = {}   -- eg:{dot(sprite), func(function)}
+    -- 本地数据
+    self.mRedDotInfo = {}   -- eg:{dot(sprite), func(function)}
 
--- 界面
-self:createUI(params)
+    -- 界面
+    self:createUI(params)
 
---获取玩家的公会奖励信息
-self:requestGuildReward()
+    --获取玩家的公会奖励信息
+    self:requestGuildReward()
 end
 
 function GuildHomeScene:createUI(params)
     --base继承
     self.mBgLayer = require("Common.CommonBgLayer").new{
-    title       = "",
-    bgSprite    = "gh_47.jpg",
-    closeBtnImage = "c_15.png",
-    useBgAsParent = true,
-    returnAction  = params.closeCallBack ,
+        title       = "",
+        bgSprite    = "gh_47.jpg",
+        closeBtnImage = "c_15.png",
+        useBgAsParent = true,
+        returnAction  = params.closeCallBack ,
     }
     self:addChild(self.mBgLayer)
 
@@ -67,260 +67,211 @@ function GuildHomeScene:createUI(params)
     local leftBtnSize = Ctrl.getImageSize("gh_40.png")
     leftBtnSize.height = leftBtnSize.height + 10    -- 增加间隙
     local btnInfo = {
-    ------------------- 建筑 -------------------
-    {   -- 商城
-    img     = "gh_49.png",
-    pos     = cc.p(middlePos.x - 410, middlePos.y - 145),
-    text    = TR("商城"),
-    textBg  = "shsk_13.png",
-    effect  = {
-    animation   = "hongdenglong",
-    position    = cc.p(-53, -73),
-    },
-    action  = function()
-    self:addChild(require("Guild.GuildShopLayer").new{
-    onCloseCallback = function(layer)
-    self:refreshView()
-    layer:removeFromParent(true)
-end
-})
-end,
-},
-{   -- 公会建设
-img     = "gh_48.png",
-pos     = cc.p(middlePos.x - 355, middlePos.y + 135),
-text    = TR("建设"),
-textBg  = "shsk_13.png",
-redDotFunc = function()
-local needLv = GuildConfig.items[1].buildNeedGuildLv
-local info = NetworkResData:getGuildInfo().PlayerGuildInfo
-return ((info and info.IfCanBuildTime) or 0) > 0 and NetworkResData:getGuildInfo().GuildInfo.Lv >= needLv
-end,
-effect  = {
-animation   = "pubu",
-position    = cc.p(127, -210),
-},
-action  = function()
-local needLv = GuildConfig.items[1].buildNeedGuildLv
-if NetworkResData:getGuildInfo().GuildInfo.Lv < needLv then
-    ui.showFlashView({parent = self,text = string.format(TR("公会建设公会Lv.%d开启"),needLv)})
-    return
-end
+        ------------------- 建筑 -------------------
+        {   -- 商城
+            img     = "gh_49.png",
+            pos     = cc.p(middlePos.x - 410, middlePos.y - 145),
+            text    = TR("商城"),
+            textBg  = "shsk_13.png",
+            effect  = {
+                animation   = "hongdenglong",
+                position    = cc.p(-53, -73),
+            },
+            action  = function()
+                self:addChild(require("Guild.GuildShopLayer").new{
+                    onCloseCallback = function(layer)
+                        self:refreshView()
+                        layer:removeFromParent(true)
+                    end
+                })
+            end,
+        },
+        {   -- 公会建设
+            img     = "gh_48.png",
+            pos     = cc.p(middlePos.x - 355, middlePos.y + 135),
+            text    = TR("建设"),
+            textBg  = "shsk_13.png",
+            redDotFunc = function()
+                local needLv = GuildConfig.items[1].buildNeedGuildLv
+                local info = NetworkResData:getGuildInfo().PlayerGuildInfo 
+                return ((info and info.IfCanBuildTime) or 0) > 0 and NetworkResData:getGuildInfo().GuildInfo.Lv >= needLv
+            end,
+            effect  = {
+                animation   = "pubu",
+                position    = cc.p(127, -210),
+            },
+            action  = function()
+                local needLv = GuildConfig.items[1].buildNeedGuildLv
+                if NetworkResData:getGuildInfo().GuildInfo.Lv < needLv then
+                    ui.showFlashView({parent = self,text = string.format(TR("公会建设公会%d级开启"),needLv)})
+                    return
+                end
 
-self:addChild(require("Guild.GuildBuildLayer").new{
-onCloseCallback = function(layer)
-self:refreshView()
-layer:removeFromParent(true)
-end
-})
-end
-},
-{   -- 佣兵
-img     = "gh_52.png",
-pos     = cc.p(middlePos.x + 425, middlePos.y - 115),
-text    = TR("佣兵"),
-textBg  = "shsk_13.png",
-redDotFunc = function()
-local info = NetworkResData:getGuildInfo().PlayerGuildInfo
-return ((info and info.IfCanShare) or 0) > 0
-end,
-effect  = {
-animation   = "qizhi",
-position    = cc.p(80, -90),
-},
-action  = function()
-game.replaceScene(require("Guild.GuildSlaveScene").new(), "CCtransitionCrossFade", 0.15);
-end
-},
-{   -- 公会管理
-img     = "gh_50.png",
-pos     = cc.p(middlePos.x + 22, middlePos.y + 38),
-text    = TR("公会管理"),
-textBg  = "shsk_13.png",
-effect  = {
-animation   = "baidenglong",
-position    = cc.p(-5, -26),
-},
-redDotFunc = function()
-local redInfo = NetworkResData:getGuildInfo().GlobalGuildRedInfo
--- 先检查权限
-local isBuildingLv = GuildCommon.isHavePowerByJob(2) and redInfo.BuildingLv or 0
-local isApplyList  = GuildCommon.isHavePowerByJob(4) and redInfo.ApplyList or 0
--- 检查建筑升级和审核列表是否有小红点
-return (isBuildingLv + isApplyList) > 0
-end,
-action  = function()
-game.replaceScene(require("Guild.GuildManageScene").new(), "CCtransitionCrossFade", 0.3);
-end
-},
-------------------- 左边按钮 -------------------
-{   -- 成员
-img     = "gh_40.png",
-pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
-leftTopPos.y - leftBtnSize.height / 2),
-action  = function()
-self:addChild(require("Guild.GuildMemberLayer").new({
-updateHandler = function()
-self:refreshView()
-end
-}))
-end,
-},
---[[{   -- 贡献
-img     = "gh_41.png",
-pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
-leftTopPos.y - leftBtnSize.height / 2 - leftBtnSize.height),
-action  = function()
-self:addChild(require("Guild.GuildContributeLayer").new())
-end,
-},]]
-{   -- 排行
-img     = "gh_43.png",
-pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
-leftTopPos.y - leftBtnSize.height / 2 - leftBtnSize.height),
-action  = function()
-self:addChild(require("Guild.GuildApplyLayer").new(true))
-end
-},
-}
+                self:addChild(require("Guild.GuildBuildLayer").new{
+                    onCloseCallback = function(layer)
+                        self:refreshView()
+                        layer:removeFromParent(true)
+                    end
+                })
+            end
+        },
+        {   -- 佣兵
+            img     = "gh_52.png",
+            pos     = cc.p(middlePos.x + 425, middlePos.y - 115),
+            text    = TR("佣兵"),
+            textBg  = "shsk_13.png",
+            redDotFunc = function()
+                local info = NetworkResData:getGuildInfo().PlayerGuildInfo
+                return ((info and info.IfCanShare) or 0) > 0
+            end,
+            effect  = {
+                animation   = "qizhi",
+                position    = cc.p(80, -90),
+            },
+            action  = function()
+                game.replaceScene(require("Guild.GuildSlaveScene").new(), "CCtransitionCrossFade", 0.15);
+            end
+        },
+        {   -- 公会管理
+            img     = "gh_50.png",
+            pos     = cc.p(middlePos.x + 22, middlePos.y + 38),
+            text    = TR("公会管理"),
+            textBg  = "shsk_13.png",
+            effect  = {
+                animation   = "baidenglong",
+                position    = cc.p(-5, -26),
+            },
+            redDotFunc = function()
+                local redInfo = NetworkResData:getGuildInfo().GlobalGuildRedInfo
+                -- 先检查权限
+                local isBuildingLv = GuildCommon.isHavePowerByJob(2) and redInfo.BuildingLv or 0
+                local isApplyList  = GuildCommon.isHavePowerByJob(4) and redInfo.ApplyList or 0
+                -- 检查建筑升级和审核列表是否有小红点
+                return (isBuildingLv + isApplyList) > 0
+            end,
+            action  = function()
+                game.replaceScene(require("Guild.GuildManageScene").new(), "CCtransitionCrossFade", 0.3);
+            end
+        },
+        ------------------- 左边按钮 -------------------
+        {   -- 成员
+            img     = "gh_40.png",
+            pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
+                leftTopPos.y - leftBtnSize.height / 2),
+            action  = function()
+                self:addChild(require("Guild.GuildMemberLayer").new({
+                    updateHandler = function()
+                        self:refreshView()
+                    end
+                }))
+            end,
+        },
+        {   -- 排行
+            img     = "gh_43.png",
+            pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
+                leftTopPos.y - leftBtnSize.height / 2 - leftBtnSize.height),
+            action  = function()
+                self:addChild(require("Guild.GuildApplyLayer").new(true))
+            end
+        },
+        {
+            img     = "gh_51.png",
+            pos     = cc.p(middlePos.x + 410, middlePos.y + 170),
+            text    = TR("公会活动"),
+            textBg  = "shsk_13.png",
+            effect  = {
+                animation   = "lingdang",
+                position    = cc.p(-10, -1),
+            },
+            action  = function()
+                self:addChild(require("Guild.GuildActivityLayer").new())
+            end,
+            redDotFunc = function ( ... )
+                local redCount = NetworkResData:getRedDotInfoById(ModuleSub.eGuildFBPoints)
+                redCount = NetworkResData:getRedDotInfoById(ModuleSub.eGuildFB) + redCount
+                return redCount > 0
+            end
+        },
+    }
 
---[[if NetworkResData:moduleIsOpenInServer(ModuleSub.eGuildBoss) then
-table.insert(btnInfo,{
-img     = "gh_51.png",
-pos     = cc.p(middlePos.x + 410, middlePos.y + 170),
-text    = TR("公会")..TR("BOSS"),
-textBg  = "shsk_13.png",
-effect  = {
-animation   = "lingdang",
-position    = cc.p(-10, -1),
-},
-action  = function()
-local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eGuildBoss)
-if not isOpen then
-    ui.showFlashView{parent = self, text = TR("公会BOSS暂未开启")}
-    return
-end
-
-local isOpen,retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eGuildBoss)
-if not isOpen then
-    ui.showFlashView({parent = self, text = retInfo.openMessage,})
-    return
-end
-
-if NetworkResData:getGuildInfo().GuildInfo.Lv < GuildConfig.items[1].needGuildLv then
-    ui.showFlashView{parent = self, text = TR("公会等级不够哦!")}
-    return
-end
-
-local time = os.date("*t", NetworkResData:getCurrentTime())
-local todaySec = time.hour * 60 * 60 + time.min * 60 + time.sec
-local config = GuildConfig.items[1]
-
-local str = string.format("当前:%d:%d:%d,开启时间:%s,结束时间:%s",time.hour,time.min,time.sec,floatDayTimeToStr(config.bossStartTime),floatDayTimeToStr(config.bossEndTime))
-dump(str)
---  判断公会BOSS是否开启
-if todaySec >= config.bossStartTime * 24 * 60 * 60 and todaySec <= config.bossEndTime * 24 * 60 * 60 then
-    local layer = require("Guild.GuildBossLayer").new()
-    self:addChild(layer)
-else
-ui.showFlashView{parent = self, text = TR("公会BOSS暂未开启")}
-end
-end
-})
-else --]]
-table.insert(btnInfo,{
-img     = "gh_51.png",
-pos     = cc.p(middlePos.x + 410, middlePos.y + 170),
-text    = TR("敬请期待"),
-textBg  = "shsk_13.png",
-effect  = {
-animation   = "lingdang",
-position    = cc.p(-10, -1),
-},
-action  = function()
-ui.showFlashView{parent = self, text = TR("敬请期待!")}
-end
-})
---end
-
---如果服务器开放了神兽
-if NetworkResData:moduleIsOpenInServer(ModuleSub.eGodBeastGuild) then
-    table.insert(btnInfo,
-    {   -- 神兽
-    img     = "gh_95.png",
-    pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
-    leftTopPos.y - leftBtnSize.height / 2 - leftBtnSize.height * 2),
-    action  = function()
-    --服务器功能模块是否开放 公会神兽
+    --如果服务器开放了神兽
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eGodBeastGuild) then
-        self:addChild(require("Guild.GuildAngelLayer").new())
-    else
-    ui.showFlashView{parent = self, text = TR("功能未开放"),}
-end
-end
-})
-end
-
-
--- 创建按钮
-for i, v in ipairs(btnInfo) do
-    -- 按钮大小
-    local btnSize = Ctrl.getImageSize(v.img)
-
-    local btn = ui.newButton{
-    normalImage   = v.img,
-    position      = v.pos or cc.p(((i - 1) % 5 + 1) * 110,  600 - math.ceil(i / 5) * 80),
-    clickAction = function(...)
-    if v.authId and not GuildCommon.isHavePowerByJob(v.authId) then
-        return ui.showFlashView{parent = self, text = TR("权限不足"),}
+        table.insert(btnInfo,
+            {   -- 神兽
+                img     = "gh_95.png",
+                pos     = cc.p(leftTopPos.x + leftBtnSize.width/2 + 10,
+                    leftTopPos.y - leftBtnSize.height / 2 - leftBtnSize.height * 2),
+                action  = function()
+                    --服务器功能模块是否开放 公会神兽
+                    if NetworkResData:moduleIsOpenInServer(ModuleSub.eGodBeastGuild) then
+                        self:addChild(require("Guild.GuildAngelLayer").new())
+                    else
+                        ui.showFlashView{parent = self, text = TR("功能未开放"),}
+                    end
+                end
+            })
     end
-    v.action(...)
-end,
-}
 
--- 按钮名?
-if v.textBg then
-    -- 创建名字底图
-    local textLabel = ui.createLabelWithBg{
-    bgFilename = "gh_54.png",
-    labelStr = v.text,
-    fontSize = 32,
-    fontName = _FONT_PANGWA,
-    alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 18,
-    }
-    textLabel:setPosition(btnSize.width / 2 + 20, 50)
-    btn:addChild(textLabel)
-end
-self.mBgSprite:addChild(btn)
 
--- 小红点?
-if v.redDotFunc then
-    local dot = ui.createBubble{ needFlash = true, }
-    dot:setPosition(btnSize.width * 0.9, btnSize.height * 0.85)
-    dot:setVisible(false)
-    btn:addChild(dot)
+    -- 创建按钮
+    for i, v in ipairs(btnInfo) do
+        -- 按钮大小
+        local btnSize = Ctrl.getImageSize(v.img)
 
-    table.insert(self.mRedDotInfo, {
-    dot = dot,
-    func = v.redDotFunc,
-    })
-end
+        local btn = ui.newButton{
+            normalImage   = v.img,
+            position      = v.pos or cc.p(((i - 1) % 5 + 1) * 110,  600 - math.ceil(i / 5) * 80),
+            clickAction = function(...)
+                if v.authId and not GuildCommon.isHavePowerByJob(v.authId) then
+                    return ui.showFlashView{parent = self, text = TR("权限不足"),}
+                end
+                v.action(...)
+            end,
+        }
 
--- 特效
-if v.effect then
-    local params = {
-    parent      = btn:getExtendNode(),
-    effectName  = "effect_ui_quanyecagonghui",
-    scale       = 1,
-    loop        = true,
-    endRelease  = false,
-    }
-    params = table.deepMerge(params, v.effect)
-    -- params.position = cc.p(btnSize.width / 2 + v.effect.position.x, btnSize.height / 2 + v.effect.position.y)
-    ui.newEffect(params)
-end
-end
+        -- 按钮名?
+        if v.textBg then
+            -- 创建名字底图
+            local textLabel = ui.createLabelWithBg{
+                bgFilename = "gh_54.png",
+                labelStr = v.text,
+                fontSize = 32,
+                fontName = _FONT_PANGWA,
+                alignType = ui.TEXT_ALIGN_LEFT,
+                offset = 18,
+            }
+            textLabel:setPosition(btnSize.width / 2 + 20, 50)
+            btn:addChild(textLabel)
+        end
+        self.mBgSprite:addChild(btn)
+
+        -- 小红点?
+        if v.redDotFunc then
+            local dot = ui.createBubble{ needFlash = true, }
+            dot:setPosition(btnSize.width * 0.85, btnSize.height * 0.8)
+            dot:setVisible(false)
+            btn:addChild(dot)
+
+            table.insert(self.mRedDotInfo, {
+                dot = dot,
+                func = v.redDotFunc,
+            })
+        end
+
+        -- 特效
+        if v.effect then
+            local params = {
+                parent      = btn:getExtendNode(),
+                effectName  = "effect_ui_quanyecagonghui",
+                scale       = 1,
+                loop        = true,
+                endRelease  = false,
+            }
+            params = table.deepMerge(params, v.effect)
+            -- params.position = cc.p(btnSize.width / 2 + v.effect.position.x, btnSize.height / 2 + v.effect.position.y)
+            ui.newEffect(params)
+        end
+    end
 end
 
 function GuildHomeScene:onEnterTransitionFinish( ... )
@@ -346,16 +297,16 @@ function GuildHomeScene:onEnterTransitionFinish( ... )
             NetworkResData:clearGuildInfo()     -- 清除公会缓存数据(包括IsEnterGuild)
             self:requestGuildInfo()
         else
-        local curDate = os.date("*t", NetworkResData:getGuildInfo().TimeTick or 0)
-        if NetworkResData:getServerData().day ~= curDate.day then
-            NetworkResData:clearGuildInfo()     -- 清除公会缓存数据(包括IsEnterGuild)
-            self:requestGuildInfo()
-            return
-        end
+            local curDate = os.date("*t", NetworkResData:getGuildInfo().TimeTick or 0)
+            if NetworkResData:getServerData().day ~= curDate.day then
+                NetworkResData:clearGuildInfo()     -- 清除公会缓存数据(包括IsEnterGuild)
+                self:requestGuildInfo()
+                return
+            end
 
-        self:refreshView()
+            self:refreshView()
+        end
     end
-end
 end
 
 -- 创建顶部信息
@@ -378,80 +329,85 @@ function GuildHomeScene:createTopInfoView()
     bgSprite:addChild(ctributeBg)
 
     local labelInfo = {
-    [1] = {   -- 公会名
-    text    = "",
-    font    = _FONT_DEFAULT,
-    size    = 28,
-    pos     = cc.p(bgSize.width / 2, bgSize.height / 2 + 2),
-    anchor  = cc.p(0.5, 0.5),
-    },
-    [2] = {   -- 等级
-    text    = "",
-    font    = _FONT_DEFAULT,
-    size    = 29,
-    pos     = cc.p(105, bgSize.height / 2),
-    anchor  = cc.p(0, 0.5),
-    color   = ColorList.ccGreen,
-    needShadow = true,
-    outlineColor = ColorList.ccOutline,
-    },
-    [3] = {   -- 排名
-    text    = "",
-    font    = _FONT_DEFAULT,
-    size    = 29,
-    pos     = cc.p(bgSize.width - 55, bgSize.height / 2),
-    anchor  = cc.p(0, 0.5),
-    color   = ColorList.ccGreen,
-    needShadow = true,
-    outlineColor = ColorList.ccOutline,
-    },
-    [4] = {  -- 公会资金数值
-    text    = "",
-    font    = _FONT_DEFAULT,
-    size    = 28,
-    pos     = cc.p(230, 5),
-    anchor  = cc.p(0, 1),
-    color   = ColorList.ccGold,
+        [1] = {   -- 公会名
+            text    = "",
+            font    = _FONT_PANGWA,
+            size    = 28,
+            pos     = cc.p(bgSize.width / 2, bgSize.height / 2 + 2),
+            anchor  = cc.p(0.5, 0.5),
+            needOutLine = true,
+        },
+        [2] = {   -- 等级
+            text    = "",
+            font    = _FONT_PANGWA,
+            size    = 29,
+            pos     = cc.p(105, bgSize.height / 2),
+            anchor  = cc.p(0, 0.5),
+            color   = ColorList.ccGreen,
+            needOutLine = true,
+        },
+        [3] = {   -- 排名
+            text    = "",
+            font    = _FONT_PANGWA,
+            size    = 29,
+            pos     = cc.p(bgSize.width - 75, bgSize.height / 2),
+            anchor  = cc.p(0, 0.5),
+            color   = ColorList.ccGreen,
+            needOutLine = true,
+        },
+        [4] = {  -- 公会资金数值
+            text    = "",
+            font    = _FONT_PANGWA,
+            size    = 24,
+            pos     = cc.p(230, 0),
+            anchor  = cc.p(0, 1),
+            color   = ColorList.ccGold,
+            needOutLine = true,
 
-    },
-    [5] = {  -- 成员数量
-    text    = "",
-    font    = _FONT_DEFAULT,
-    size    = 28,
-    pos     = cc.p(500, 5),
-    anchor  = cc.p(0, 1),
-    color   = ColorList.ccGold,
-    },
-    [6] = {   -- "等级:"
-    text    = TR("等级:"),
-    size    = 26,
-    pos     = cc.p(100, bgSize.height / 2),
-    anchor  = cc.p(1, 0.5),
-    color   = ColorList.ccGold,
-    needShadow = true,
-    outlineColor = ColorList.ccOutline,
-    },
-    [7] = {   -- "排名:"
-    text    = TR("排名:"),
-    size    = 26,
-    pos     = cc.p(bgSize.width - 55, bgSize.height / 2),
-    anchor  = cc.p(1, 0.5),
-    color   = ColorList.ccGold,
-    needShadow = true,
-    outlineColor = ColorList.ccOutline,
-    },
-    [8] = {   -- "公会贡献:"
-    text    = TR("公会资金:"),
-    size    = 24,
-    pos     = cc.p(230, 0),
-    anchor  = cc.p(1, 1),
-    },
-    [9] = {
-    text    = TR("会员:"),
-    size    = 24,
-    pos     = cc.p(500, 0),
-    anchor  = cc.p(1, 1),
-    },
+        },
+        [5] = {  -- 成员数量
+            text    = "",
+            font    = _FONT_PANGWA,
+            size    = 24,
+            pos     = cc.p(500, 0),
+            anchor  = cc.p(0, 1),
+            color   = ColorList.ccGold,
+            needOutLine = true,
+        },
+        [6] = {   -- "等级:"
+            text    = TR("等级:"),
+            size    = 26,
+            pos     = cc.p(100, bgSize.height / 2),
+            anchor  = cc.p(1, 0.5),
+            font    = _FONT_PANGWA,
+            color   = ColorList.ccGold,
+            needOutLine = true,
+        },
+        [7] = {   -- "排名:"
+            text    = TR("排名:"),
+            size    = 26,
+            pos     = cc.p(bgSize.width - 75, bgSize.height / 2),
+            anchor  = cc.p(1, 0.5),
+            font    = _FONT_PANGWA,
+            color   = ColorList.ccGold,
+            needOutLine = true,
+        },
+        [8] = {   -- "公会贡献:"
+            text    = TR("公会资金:"),
+            size    = 24,
+            pos     = cc.p(230, 0),
+            font    = _FONT_PANGWA,
+            anchor  = cc.p(1, 1),
+            needOutLine = true,
+        },
+        [9] = {
+            text    = TR("会员:"),
+            size    = 24,
+            font    = _FONT_PANGWA,
+            pos     = cc.p(500, 0),
+            anchor  = cc.p(1, 1),
+            needOutLine = true,
+        },
     }
 
     local labels = {}
@@ -504,150 +460,149 @@ function GuildHomeScene:createBottomInfoView()
     local bgSprite = cc.Sprite:create("gh_46.png")
 
     local tabType = {
-    eChat = 1,
-    eNotice = 2,
+        eChat = 1,
+        eNotice = 2,
     }
     -- 公会聊天、公会公告
     local TabView = require("Common.TabView")
     local tempTabView = TabView.new({
-    normalImage = "c_10.png",
-    selectedImage = "c_9.png",
-    disabledImage = "c_10.png",
-    default = tabType.eChat,
-    tabList= {{text = TR("聊天"), tag = tabType.eChat, x = 0, y = pageViewSize.height},
-    {text = TR("公告"), tag = tabType.eNotice, x = 120, y = pageViewSize.height},
-    },    -- 需要显示tab 按钮的列表
-    tabMargin = 5,              -- tab 按钮间的间隙
-    tabPosition = TabView.eTop, -- tab 按钮相对于cell的位置
-    tabAlign = TabView.eCenter,  -- tab 按钮相对于cell的排列方式
-    cellSize = pageViewSize,         -- cell 显示区域大小
-    cellHandler= function(parent, index)    -- 属性cell页面的回调
-    if not tolua.isnull(self.mChatLayer) then
-        self.mChatLayer:removeFromParent()
+        normalImage = "c_10.png",
+        selectedImage = "c_9.png",
+        disabledImage = "c_10.png",
+        default = tabType.eChat,
+        tabList= {{text = TR("聊天"), tag = tabType.eChat, x = 0, y = pageViewSize.height},
+            {text = TR("公告"), tag = tabType.eNotice, x = 120, y = pageViewSize.height},
+        },    -- 需要显示tab 按钮的列表
+        tabMargin = 5,              -- tab 按钮间的间隙
+        tabPosition = TabView.eTop, -- tab 按钮相对于cell的位置
+        tabAlign = TabView.eCenter,  -- tab 按钮相对于cell的排列方式
+        cellSize = pageViewSize,         -- cell 显示区域大小
+        cellHandler= function(parent, index)    -- 属性cell页面的回调
+            if not tolua.isnull(self.mChatLayer) then
+                self.mChatLayer:removeFromParent()
+            end
+
+            if index == tabType.eChat then
+                -- 聊天发送消息按钮
+                local btnSendMsg = ui.newButton{
+                    normalImage = "gh_44.png",
+                    position    = cc.p(pageViewSize.width, 30),
+                    clickAction = function()
+                        self:createSendMsgInputLayer(TR("公会聊天"), "", function(text)
+                        -- 判断权限
+                            if not GuildCommon.isHavePowerByJob(7) then
+                                return ui.showFlashView{parent = self, text = TR("权限不足")}
+                            elseif string.asciilen(text) > 40 then
+                                return ui.showFlashView{parent = self, text = TR("最多输入20字")}
+                            end
+                            self:requestModifyNotice(text)
+                        end)
+                    end
+                }
+                parent:addChild(btnSendMsg, 2)
+
+                self.mChatLayer = require("Chat.ChatLayer").new({
+                        guild = true,
+                        pageViewSize = cc.size(pageViewSize.width - 10, pageViewSize.height - 10),
+                    })
+                self:addChild(self.mChatLayer)
+                --创建公会聊天信息
+                -- parent:addChild(require("Chat.ChatLayer").createGuildChatListView(pageViewSize))
+            elseif index == tabType.eNotice then
+                local guidInfo = NetworkResData:getGuildInfo()
+                local tempNotice = guidInfo and guidInfo.GuildInfo and guidInfo.GuildInfo.Notice or ""
+                local tempLabel = ui.newLabel({
+                    text = tempNotice,
+                    size = 22,          -- 显示字体的大小,默认为24号字
+                    color = ColorList.ccBlue,
+
+                    align = ui.TEXT_ALIGN_LEFT,
+                    valign = ui.TEXT_VALIGN_TOP,
+                    dimensions = cc.size(pageViewSize.width - 20, pageViewSize.height - 20),
+                })
+                tempLabel:setPosition(cc.p(pageViewSize.width / 2, pageViewSize.height / 2))
+                parent:addChild(tempLabel)
+                -- 编辑公告按钮
+                local btnSendMsg = ui.newButton{
+                    normalImage = "gh_44.png",
+                    position    = cc.p(pageViewSize.width, 30),
+                    clickAction = function()
+                        if not GuildCommon.isHavePowerByJob(6) then
+                            return ui.showFlashView({text = TR("权限不足")})
+                        end
+                        self:createNoticeInputLayer(TR("公告修改"), tempNotice, function(text)
+                            self:requestUpdateNotice(text, function(retRes)
+                                tempLabel:setString(text)
+                            end)
+                        end)
+                    end
+                }
+                parent:addChild(btnSendMsg, 2)
+            end
+        end,
+    })
+    tempTabView:setPosition(0, 0)
+    bgSprite:addChild(tempTabView)
+    for _, item in pairs(tempTabView:getTabs() or {}) do
+        item:setScale(0.7)
     end
-    if index == tabType.eChat then
-        -- 聊天发送消息按钮
-        local btnSendMsg = ui.newButton{
-        normalImage = "gh_44.png",
-        position    = cc.p(pageViewSize.width - 5, 30),
-        clickAction = function()
-        self:createSendMsgInputLayer(TR("公会聊天"), "", function(text)
-        -- 判断权限
-        if not GuildCommon.isHavePowerByJob(7) then
-            return ui.showFlashView{parent = self, text = TR("权限不足")}
-        elseif string.asciilen(text) > 40 then
-        return ui.showFlashView{parent = self, text = TR("最多输入20字")}
-    end
-    self:requestModifyNotice(text)
-end)
-end
-}
-parent:addChild(btnSendMsg, 2)
 
-self.mChatLayer = require("Chat.ChatLayer").new({
-guild = true,
-pageViewSize = cc.size(pageViewSize.width - 10, pageViewSize.height - 10),
-})
-self.mChatLayer:setPosition(cc.p(0, 0 - 24))
-self:addChild(self.mChatLayer)
--- parent:addChild(chatLayer)
---创建公会聊天信息
--- parent:addChild(require("Chat.ChatLayer").createGuildChatListView(pageViewSize))
-elseif index == tabType.eNotice then
-local guidInfo = NetworkResData:getGuildInfo()
-local tempNotice = guidInfo and guidInfo.GuildInfo and guidInfo.GuildInfo.Notice or ""
-local tempLabel = ui.newLabel({
-text = tempNotice,
-size = 22,          -- 显示字体的大小,默认为24号字
-color = ColorList.ccBlue,
-
-align = ui.TEXT_ALIGN_LEFT,
-valign = ui.TEXT_VALIGN_TOP,
-dimensions = cc.size(pageViewSize.width - 20, pageViewSize.height - 20),
-})
-tempLabel:setPosition(cc.p(pageViewSize.width / 2, pageViewSize.height / 2))
-parent:addChild(tempLabel)
--- 编辑公告按钮
-local btnSendMsg = ui.newButton{
-normalImage = "gh_44.png",
-position    = cc.p(pageViewSize.width - 5, 30),
-clickAction = function()
-if not GuildCommon.isHavePowerByJob(6) then
-    return ui.showFlashView({text = TR("权限不足")})
-end
-self:createNoticeInputLayer(TR("公告修改"), tempNotice, function(text)
-self:requestUpdateNotice(text, function(retRes)
-tempLabel:setString(text)
-end)
-end)
-end
-}
-parent:addChild(btnSendMsg, 2)
-end
-end,
-})
-tempTabView:setPosition(0, 0)
-bgSprite:addChild(tempTabView)
-for _, item in pairs(tempTabView:getTabs() or {}) do
-    item:setScale(0.7)
-end
-
-return bgSprite
+    return bgSprite
 end
 
 -- 解析表情字符为 {bq_1.png} 格式
 function GuildHomeScene:faceStrUnpack( str )
-    --转换后的字符长度
+   --转换后的字符长度
     local len = 0
 
     local function splitStrBySep(srcStr, separator)
-    local ret, sepArray = {}, {}
-    if not srcStr or not separator then
-        return ret
+        local ret, sepArray = {}, {}
+        if not srcStr or not separator then
+            return ret
+        end
+        while string.len(srcStr) > 0 do
+            local i, j = string.find(srcStr, separator)
+            if (not i) then
+                ret[#ret + 1] = srcStr
+                break
+            end
+            if (i >= 1) then
+                ret[#ret + 1] = string.sub(srcStr, 1, i - 1)
+                table.insert(sepArray, string.sub(srcStr, i, j))
+            end
+            if (string.len(srcStr) <= j) then
+                srcStr = ""
+            else
+                srcStr = string.sub(srcStr, j + 1, string.len(srcStr))
+            end
+        end
+        return ret, sepArray
     end
-    while string.len(srcStr) > 0 do
-        local i, j = string.find(srcStr, separator)
-        if (not i) then
-            ret[#ret + 1] = srcStr
-            break
-        end
-        if (i >= 1) then
-            ret[#ret + 1] = string.sub(srcStr, 1, i - 1)
-            table.insert(sepArray, string.sub(srcStr, i, j))
-        end
-        if (string.len(srcStr) <= j) then
-            srcStr = ""
+
+    local textList, faceList = splitStrBySep(str, "@%d+ ?")
+    local function faceStrFormat( faceStr ,sLen)
+        local number = faceStr:sub(faceStr:find("%d+"))
+        if tonumber(number) > 40 then
+            sLen = sLen + faceStr:utf8len()
+            return faceStr
         else
-        srcStr = string.sub(srcStr, j + 1, string.len(srcStr))
+            sLen = sLen  + 1
+            return " {bq_" .. number .. ".png}"
+        end
     end
-end
-return ret, sepArray
-end
 
-local textList, faceList = splitStrBySep(str, "@%d+ ?")
-local function faceStrFormat( faceStr ,sLen)
-local number = faceStr:sub(faceStr:find("%d+"))
-if tonumber(number) > 40 then
-    sLen = sLen + faceStr:utf8len()
-    return faceStr
-else
-sLen = sLen  + 1
-return " {bq_" .. number .. ".png}"
-end
-end
-
-local result = ""
-for k,v in pairs(textList) do
-    result = result .. v
-    len = len + v:utf8len()
-    if faceList[k] then
-        result = result .. faceStrFormat(faceList[k],len)
+    local result = ""
+    for k,v in pairs(textList) do
+        result = result .. v
+        len = len + v:utf8len()
+        if faceList[k] then
+            result = result .. faceStrFormat(faceList[k],len)
+        end
     end
-end
-if not faceList then
-    faceList = {}
-end
-return result,len + #faceList
+    if not faceList then
+        faceList = {}
+    end
+    return result,len + #faceList
 end
 
 -- 创建发送聊天消息输入框
@@ -658,116 +613,111 @@ function GuildHomeScene:createSendMsgInputLayer(title, context, callBack)
 
 
     local layer = require("Common.MessageBoxLayer").new{
-    bgImage           = "c_43.png",
-    closeBtnImage     = "c_15.png",
-    closeBtnPos       = cc.p(bgSize.width - 50, bgSize.height - 80),
-    title             = title,
-    middleBtnTitle    = TR("发送"),
-    middleBtnCallback = function(layer)
-    local text = layer.mEditBox:getText()
-    --callBack(string.trim(text))
+        bgImage           = "c_43.png",
+        closeBtnImage     = "c_15.png",
+        closeBtnPos       = cc.p(bgSize.width - 50, bgSize.height - 80),
+        title             = title,
+        middleBtnTitle    = TR("发送"),
+        middleBtnCallback = function(layer)
+            local text = layer.mEditBox:getText()
+            --callBack(string.trim(text))
+ 
+            --判定长度
+            local  temp,len = self:faceStrUnpack(text)
 
-    --判定长度
-    local  temp,len = self:faceStrUnpack(text)
+            if ChatMng:isConnected() then
+                if len == 0 then
+                    ui.showFlashView({parent = self, text = TR("消息不能为空")})
+                elseif len > ChatLayer.getMaxChatLen() then
+                    ui.showFlashView({parent = self,
+                        text = string.format(TR("消息长度不能超过%s"), ChatLayer.getMaxChatLen())})
+                elseif self.lastChatTime
+                        and NetworkResData:getCurrentTime() - self.lastChatTime <= ChatLayer.getChatCD()
+                    then
+                    local timeLeft = ChatLayer.getChatCD() - (NetworkResData:getCurrentTime() - self.lastChatTime)
+                    timeLeft = math.ceil(timeLeft)
+                    ui.showFlashView({parent = self, image = nil, text = TR("发送消息过于频繁,请") .. timeLeft .. TR("秒后重试")})
+                else
+                    ChatMng:sendMessage(ChatMng.CHANNEL_TYPE_UNION, text)
+                    layer:removeFromParent()
+                    self.lastChatTime = NetworkResData:getCurrentTime()
+                end
+            else
+                ui.showFlashView({parent = self, image = nil, text = TR("网络未连接")})
+            end
+        end,
+        DIYUiCallback = function(layer, bgSprite, bgSize)
+            local function onEdit(event, editbox)
+                if event == "began" then
+                    -- 开始输入
+                elseif event == "changed" then
+                    -- 输入框内容发生变化
+                    local _text = editbox:getText()
+                    local _trimed = string.trim(_text)
+                    if _trimed ~= _text then
+                        editbox:setText(_trimed)
+                    end
+                elseif event == "ended" then
+                    -- 输入结束
+                elseif event == "return" then
+                    -- 从输入框返回
+                end
+            end
 
-    if ChatMng:isConnected() then
-        if len == 0 then
-            ui.showFlashView({parent = self, text = TR("消息不能为空")})
-        elseif len > ChatLayer.getMaxChatLen() then
-        ui.showFlashView({parent = self,
-        text = string.format(TR("消息长度不能超过%s"), ChatLayer.getMaxChatLen())})
-    elseif self.lastChatTime
-    and NetworkResData:getCurrentTime() - self.lastChatTime <= ChatLayer.getChatCD()
-    then
-    local timeLeft = ChatLayer.getChatCD() - (NetworkResData:getCurrentTime() - self.lastChatTime)
-    timeLeft = math.ceil(timeLeft)
-    ui.showFlashView({parent = self, image = nil, text = string.format(TR("发送消息过于频繁,请%d秒后重试"),timeLeft)})
-else
-ChatMng:sendMessage(ChatMng.CHANNEL_TYPE_UNION, text)
-layer:removeFromParent()
-self.lastChatTime = NetworkResData:getCurrentTime()
-end
-else
-ui.showFlashView({parent = self, image = nil, text = TR("网络未连接")})
-end
-end,
-DIYUiCallback = function(layer, bgSprite, bgSize)
-local function onEdit(event, editbox)
-if event == "began" then
-    -- 开始输入
-elseif event == "changed" then
--- 输入框内容发生变化
--- local _text = editbox:getText()
--- editbox:setText(_text)
--- local _trimed = string.trim(_text)
--- if _trimed ~= _text then
---     editbox:setText(_trimed)
--- end
-elseif event == "ended" then
--- 输入结束
-elseif event == "return" then
--- 从输入框返回
-local _text = editbox:getText()
-editbox:setText(_text)
-end
-end
+            -- 创建编辑框
+            local size = cc.size(bgSize.width - 130, bgSize.height - 300)
+            layer.mEditBox = ui.newEditBox{
+                image      = "c_54.png",
+                size       = size,
+                x          = bgSize.width / 2,
+                y          = 170,
+                fontSize   = 24,
+                multiLines = true,
+                listener   = onEdit,
+            }
+            layer.mEditBox:setAnchorPoint(cc.p(0.5, 0))
+            layer.mEditBox:setText(context or "")
+            layer.mEditBox:setPlaceHolder(TR("请点击输入..."))
+            bgSprite:addChild(layer.mEditBox)
 
--- 创建编辑框
-local size = cc.size(bgSize.width - 130, bgSize.height - 300)
-layer.mEditBox = ui.newEditBox{
-image      = "c_54.png",
-size       = size,
-x          = bgSize.width / 2,
-y          = 170,
-fontSize   = 24,
-multiLines = true,
-listener   = onEdit,
-}
-layer.mEditBox:setAnchorPoint(cc.p(0.5, 0))
-layer.mEditBox:setText(context or "")
-layer.mEditBox:setPlaceHolder(TR("请点击输入..."))
-bgSprite:addChild(layer.mEditBox)
+            layer.w = bgSprite:getContentSize().width
+            layer.h = bgSprite:getContentSize().height
+            layer.updateEditBox = function(instance, index )
+                -- body
+                layer.mEditBox:setRichText(layer.mEditBox:getText() .. "@" .. index .. " ")
+            end
 
-layer.w = bgSprite:getContentSize().width
-layer.h = bgSprite:getContentSize().height
-layer.updateEditBox = function(instance, index )
--- body
-layer.mEditBox:setRichText(layer.mEditBox:getText() .. "@" .. index .. " ")
-end
+            --editbox使用richtext
+            local imageSize = ui.getImageSize("c_54.png")
+            ChatLayer:richTextEditBox(layer.mEditBox,imageSize.width,imageSize.height)
 
---editbox使用richtext
-local imageSize = ui.getImageSize("c_54.png")
-ChatLayer:richTextEditBox(layer.mEditBox,imageSize.width,imageSize.height)
+            --表情按钮
+            local faceButton = ui.newButton({
+                    normalImage = "lt_6.png",
+                    position = cc.p(bgSize.width * 0.78, bgSize.height * 0.22),
+                     clickAction = function( ... )
+                        -- 添加表情选择框
+                        local faceLayer
+                        faceLayer = self:showFaceContainer(function (faceIndex)
+                            layer.mEditBox:setVisible(true)
+                            layer.mEditBox:setRichText(layer.mEditBox:getText() .. "@" .. faceIndex .. " ")
+                            faceLayer:removeFromParent()
+                        end)
+                        faceLayer:setPosition(cc.p(bgSize.width * 0.75, 150))
+                        bgSprite:addChild(faceLayer)
+                        layer.mEditBox:setVisible(false)
+                     end
+                })
+            bgSprite:addChild(faceButton)
+        end
+    }
 
---表情按钮
-local faceButton = ui.newButton({
-normalImage = "lt_6.png",
-position = cc.p(bgSize.width * 0.78, bgSize.height * 0.22),
-clickAction = function( ... )
--- 添加表情选择框
-layer.faceLayer = self:showFaceContainer(function (faceIndex)
-layer.mEditBox:setVisible(true)
-layer.mEditBox:setRichText(layer.mEditBox:getText() .. "@" .. faceIndex .. " ")
-layer.faceLayer:removeFromParent()
-end)
-layer.faceLayer:setPosition(cc.p(bgSize.width * 0.75, 150))
-bgSprite:addChild(layer.faceLayer)
-layer.mEditBox:setVisible(false)
-end
-})
-bgSprite:addChild(faceButton)
-end
-}
-
-self:addChild(layer)
+    self:addChild(layer)
 end
 
 -- 添加表情选择框
 function GuildHomeScene:showFaceContainer(callback)
-
     local bgSprite = cc.Sprite:create("lt_7.png")
-    -- bgSprite:setPosition(bgSize.width * 0.58 * Adapter.MinScale, bgSize.height * 0.33 * Adapter.MinScale)
-    bgSprite:setScale(Adapter.MinScale)
     bgSprite:setAnchorPoint(cc.p(0.875, 0))
 
     --表情图片为 bq_1 - 40.png
@@ -779,54 +729,54 @@ function GuildHomeScene:showFaceContainer(callback)
     for i = 1,40 do
         local faceImage = "bq_" .. i .. ".png"
         local faceBt = ui.newButton({
-        normalImage = faceImage,
-        position = arrange:arrange(),
-        clickAction = function( ... )
-        -- 回调
-        callback(i)
+            normalImage = faceImage,
+            position = arrange:arrange(),
+            clickAction = function( ... )
+                -- 回调
+                callback(i)
+            end
+        })
+        faceBt:setScale(0.43)
+        bgSprite:addChild(faceBt)
     end
-    })
-    faceBt:setScale(0.43)
-    bgSprite:addChild(faceBt)
-end
 
-return bgSprite
+    return bgSprite
 end
 
 -- 创建修改公告输入框
 function GuildHomeScene:createNoticeInputLayer(title, context, callBack)
     local bgSize = Ctrl.getImageSize("c_43.png")
     local layer = require("Common.MessageBoxLayer").new{
-    bgImage           = "c_43.png",
-    closeBtnImage     = "c_15.png",
-    closeBtnPos       = cc.p(bgSize.width - 50, bgSize.height - 80),
-    title             = title,
-    middleBtnTitle    = TR("修改"),
-    middleBtnCallback = function(layer)
-    local text = layer.mEditBox:getText()
-    if string.asciilen(text) > 40 then
-        return ui.showFlashView{parent = self, text = TR("最多输入40字")}
-    end
-    callBack(text)
-    layer:removeFromParent()
-end,
-DIYUiCallback = function(layer, bgSprite, bgSize)
--- 创建编辑框
-local size = cc.size(bgSize.width - 130, bgSize.height - 300)
-layer.mEditBox = ui.newEditBox{
-image      = "c_54.png",
-size       = size,
-x          = bgSize.width / 2,
-y          = 170,
-fontSize   = 24,
-multiLines = true,
-}
-layer.mEditBox:setAnchorPoint(cc.p(0.5, 0))
-layer.mEditBox:setText(context or "")
-bgSprite:addChild(layer.mEditBox)
-end
-}
-self:addChild(layer)
+        bgImage           = "c_43.png",
+        closeBtnImage     = "c_15.png",
+        closeBtnPos       = cc.p(bgSize.width - 50, bgSize.height - 80),
+        title             = title,
+        middleBtnTitle    = TR("修改"),
+        middleBtnCallback = function(layer)
+            local text = layer.mEditBox:getText()
+            if string.asciilen(text) > 40 then
+                return ui.showFlashView{parent = self, text = TR("最多输入40字")}
+            end
+            callBack(text)
+            layer:removeFromParent()
+        end,
+        DIYUiCallback = function(layer, bgSprite, bgSize)
+            -- 创建编辑框
+            local size = cc.size(bgSize.width - 130, bgSize.height - 300)
+            layer.mEditBox = ui.newEditBox{
+                image      = "c_54.png",
+                size       = size,
+                x          = bgSize.width / 2,
+                y          = 170,
+                fontSize   = 24,
+                multiLines = true,
+            }
+            layer.mEditBox:setAnchorPoint(cc.p(0.5, 0))
+            layer.mEditBox:setText(context or "")
+            bgSprite:addChild(layer.mEditBox)
+        end
+    }
+    self:addChild(layer)
 end
 
 -- 刷新界面数据
@@ -874,30 +824,30 @@ end
 function GuildHomeScene:requestGuildInfo()
     LoadingWait:begin(self)
     HttpRequest("Guild", "GetGuildInfo", nil, function(res)
-    LoadingWait:ends()
-    if res and res.Status == 0 then
-        NetworkResData:getPlayerInfo().GuildId = res.Value["GuildInfo"].Id
-        NetworkResData:getPlayerInfo().GuildName = res.Value["GuildInfo"].Name
-        NetworkResData:updateGuildInfo(res.Value)
-        NetworkResData:updateGuildInfo({
-        TimeTick = res.TimeTick,
-        })
+        LoadingWait:ends()
+        if res and res.Status == 0 then
+            NetworkResData:getPlayerInfo().GuildId = res.Value["GuildInfo"].Id
+            NetworkResData:getPlayerInfo().GuildName = res.Value["GuildInfo"].Name
+            NetworkResData:updateGuildInfo(res.Value)
+            NetworkResData:updateGuildInfo({
+                TimeTick = res.TimeTick,
+            })
 
-        self:refreshView()
-    end
-end)
+            self:refreshView()
+        end
+    end)
 end
 
 -- 修改公告数据请求
 function GuildHomeScene:requestUpdateNotice(notice, callback)
     LoadingWait:begin(self)
     HttpRequest("Guild", "UpdateNotice", {notice}, function(retRes)
-    LoadingWait:ends()
-    if retRes and retRes.Status == 0 then
+        LoadingWait:ends()
+        if retRes and retRes.Status == 0 then
 
-        callback(retRes.Status)
-    end
-end)
+            callback(retRes.Status)
+        end
+    end)
 end
 
 --获取玩家的公会奖励列表 都是斗舞大会发的奖励
@@ -905,34 +855,34 @@ function GuildHomeScene:requestGuildReward( ... )
     -- body
     LoadingWait:begin(self)
     HttpRequest("GuildReward", "Rewars", {}, function(retRes)
-    LoadingWait:ends()
-    if retRes and retRes.Status == 0 then
-        --保存获取玩家的公会奖励
-        self.GuildRewardList = retRes.Value
+        LoadingWait:ends()
+        if retRes and retRes.Status == 0 then
+            --保存获取玩家的公会奖励
+            self.GuildRewardList = retRes.Value
 
-        --[[local list = {
-        [1] = {
-        ["PlayerAttr"] = {
-        [1] = {
-        ["ResourceTypeSub"] = 1112,
-        ["Num"] = 12750,
-        },
-        },
-        },
-        }
+            --[[local list = {
+                [1] = {
+                    ["PlayerAttr"] = {
+                        [1] = {
+                            ["ResourceTypeSub"] = 1112,
+                            ["Num"] = 12750,
+                        },
+                    },
+                },
+            }
 
-        self.GuildRewardList = {}
-        self.GuildRewardList[1] = {}
-        self.GuildRewardList[1].ResourceList = list
-        self.GuildRewardList[2] = {}
-        self.GuildRewardList[2].ResourceList = list]]
+            self.GuildRewardList = {}
+            self.GuildRewardList[1] = {}
+            self.GuildRewardList[1].ResourceList = list
+            self.GuildRewardList[2] = {}
+            self.GuildRewardList[2].ResourceList = list]]
 
-        if #self.GuildRewardList ~= 0 then
-            self:createDrawGuildReward()
+            if #self.GuildRewardList ~= 0 then
+                self:createDrawGuildReward()
+            end
+
         end
-
-    end
-end)
+    end)
 end
 
 --创建领取公会奖励按钮
@@ -940,100 +890,100 @@ function GuildHomeScene:createDrawGuildReward( ... )
     -- body
     local drawBt
     drawBt = ui.newButton({
-    normalImage = "c_106.png",
-    clickAction = function( ... )
-    -- body
-    --弹出领取奖励提示框
-    local mMessageBoxLayer
-    mMessageBoxLayer = require("Common.MessageBoxLayer").new({
-    bgImage = "c_43.png",
-    title = TR("提示"),
-    closeBtnImage = "c_15.png",
-    middleBtnTitle = TR("领取"),
-    middleBtnCallback = function(target)
-    --领取全部奖励
-    local idVec = {}
+            normalImage = "c_106.png",
+            clickAction = function( ... )
+                -- body
+                --弹出领取奖励提示框
+                local mMessageBoxLayer
+                mMessageBoxLayer = require("Common.MessageBoxLayer").new({
+                        bgImage = "c_43.png",
+                        title = TR("提示"),
+                        closeBtnImage = "c_15.png",
+                        middleBtnTitle = TR("领取"),
+                        middleBtnCallback = function(target)
+                            --领取全部奖励
+                            local idVec = {}
 
-    for k,v in pairs(self.GuildRewardList) do
-        table.insert(idVec,v.Id)
-    end
+                            for k,v in pairs(self.GuildRewardList) do
+                                table.insert(idVec,v.Id)
+                            end  
 
-    HttpRequest("GuildReward", "DrawGiftBags", {idVec}, function(retRes)
-    LoadingWait:ends()
-    if retRes and retRes.Status == 0 then
-        --成功领取奖励
-        ui.showFlashView{parent = self, text = TR("成功领取奖励"),}
-        --删掉按钮
-        drawBt:removeFromParent()
-    end
-end)
+                            HttpRequest("GuildReward", "DrawGiftBags", {idVec}, function(retRes)
+                                LoadingWait:ends()
+                                if retRes and retRes.Status == 0 then
+                                    --成功领取奖励
+                                    ui.showFlashView{parent = self, text = TR("成功领取奖励"),}
+                                    --删掉按钮
+                                    drawBt:removeFromParent()
+                                end
+                            end)
+                            
+                            mMessageBoxLayer:removeFromParent()
 
-mMessageBoxLayer:removeFromParent()
+                        end,
+                        DIYUiCallback = function(target, BgSprite, mBgSize)
+                        end
+                    })
+                self:addChild(mMessageBoxLayer)
 
-end,
-DIYUiCallback = function(target, BgSprite, mBgSize)
-end
-})
-self:addChild(mMessageBoxLayer)
+                --描述字
+                local lableText = ui.newLabel{
+                    text = TR("你的公会在斗武大会获得出色排名，殿下你也有出色表现，获得如下奖励"),
+                    size = 24,
+                    outlineColor = nil,
+                    color = ColorList.ccBlack
+                }
+                lableText:setMaxLineWidth(400)
+                lableText:setPosition(cc.p(mMessageBoxLayer.mBgSize.width / 2, mMessageBoxLayer.mBgSize.height * 0.68))
+                mMessageBoxLayer.mBgSprite:addChild(lableText) 
 
---描述字
-local lableText = ui.newLabel{
-text = TR("你的公会在斗武大会获得出色排名，殿下你也有出色表现，获得如下奖励"),
-size = 24,
-outlineColor = nil,
-color = ColorList.ccBlack
-}
-lableText:setMaxLineWidth(400)
-lableText:setPosition(cc.p(mMessageBoxLayer.mBgSize.width / 2, mMessageBoxLayer.mBgSize.height * 0.68))
-mMessageBoxLayer.mBgSprite:addChild(lableText)
+                local function concatTable( desk,src )
+                    -- body
+                    for k,v in pairs(src) do
+                        desk[#desk + 1] = clone(v)
+                    end
+                end
 
-local function concatTable( desk,src )
--- body
-for k,v in pairs(src) do
-    desk[#desk + 1] = clone(v)
-end
-end
+                --显示奖励
+                local newList = {}
+                for k,v in pairs(self.GuildRewardList) do
+                    concatTable(newList,v.ResourceList)
+                end
+                
+                local mCellSize = mMessageBoxLayer.mBgSprite:getContentSize()
 
---显示奖励
-local newList = {}
-for k,v in pairs(self.GuildRewardList) do
-    concatTable(newList,v.ResourceList)
-end
+                local subCellSize = cc.size(120, 140)
+                local subListView = ccui.ListView:create()
+                subListView:setDirection(ccui.ScrollViewDir.horizontal)
+                subListView:setBounceEnabled(true)
+                subListView:setContentSize(cc.size(mCellSize.width * 0.8, subCellSize.height))
+                subListView:setPosition(cc.p(mCellSize.width * 0.1, mCellSize.height * 0.35))
+                mMessageBoxLayer.mBgSprite:addChild(subListView)
+                for index, item in pairs(newList) do
+                    local subLvItem = ccui.Layout:create()
+                    subLvItem:setContentSize(subCellSize)
+                    subListView:pushBackCustomItem(subLvItem)
+                    -- 创建卡牌
+                    local tempCard = require("Common.CardNode").new({isBigCard = false, isTouchEnabled = false,})
+                    tempCard:setCardData({
+                        resourceTypeSub = item.ResourceTypeSub, -- 资源类型
+                        modelId = item.ModelId,  -- 模型Id
+                        num = item.Count, -- 资源数量
+                        cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum, CardShowAttr.eDebris}, -- 卡牌上需要显示的属性，枚举 CardShowAttr 值的集合
+                    })
+                    local cardSize = tempCard:getContentSize()
+                    tempCard:setPosition(cc.p(cardSize.width / 2, cardSize.height / 2 + 30))
+                    subLvItem:addChild(tempCard)
+                end
+            end
+        })
+    self.mBgSprite:addChild(drawBt)
+    drawBt:setPosition(leftTopPos.x + 50,leftTopPos.y - 270)
 
-local mCellSize = mMessageBoxLayer.mBgSprite:getContentSize()
-
-local subCellSize = cc.size(120, 140)
-local subListView = ccui.ListView:create()
-subListView:setDirection(ccui.ScrollViewDir.horizontal)
-subListView:setBounceEnabled(true)
-subListView:setContentSize(cc.size(mCellSize.width * 0.8, subCellSize.height))
-subListView:setPosition(cc.p(mCellSize.width * 0.1, mCellSize.height * 0.35))
-mMessageBoxLayer.mBgSprite:addChild(subListView)
-for index, item in pairs(newList) do
-    local subLvItem = ccui.Layout:create()
-    subLvItem:setContentSize(subCellSize)
-    subListView:pushBackCustomItem(subLvItem)
-    -- 创建卡牌
-    local tempCard = require("Common.CardNode").new({isBigCard = false, isTouchEnabled = false,})
-    tempCard:setCardData({
-    resourceTypeSub = item.ResourceTypeSub, -- 资源类型
-    modelId = item.ModelId,  -- 模型Id
-    num = item.Count, -- 资源数量
-    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum, CardShowAttr.eDebris}, -- 卡牌上需要显示的属性，枚举 CardShowAttr 值的集合
-    })
-    local cardSize = tempCard:getContentSize()
-    tempCard:setPosition(cc.p(cardSize.width / 2, cardSize.height / 2 + 30))
-    subLvItem:addChild(tempCard)
-end
-end
-})
-self.mBgSprite:addChild(drawBt)
-drawBt:setPosition(leftTopPos.x + 50,leftTopPos.y - 270)
-
---添加小红点
-local dot = ui.createBubble{ needFlash = true, }
-drawBt:addChild(dot)
-dot:setPosition(drawBt:getContentSize().width * 0.8,drawBt:getContentSize().height * 0.8)
+    --添加小红点
+    local dot = ui.createBubble{ needFlash = true, }
+    drawBt:addChild(dot)
+    dot:setPosition(drawBt:getContentSize().width * 0.8,drawBt:getContentSize().height * 0.8)
 end
 
 return GuildHomeScene

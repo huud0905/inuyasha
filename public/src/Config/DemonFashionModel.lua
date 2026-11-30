@@ -1,0 +1,90 @@
+DemonFashionModel = {
+    desc = {
+        ID = "#时装模型",
+        name = "时装名",
+        heroID = "可装备学员ID",
+        needDemonLv = "开启需妖化等级",
+        attrStr = "时装属性(1:自身;2:全体;3:1犬阵营;4:2杀阵营;5:3奈阵营;6:前排;7:后排)",
+        actionPic = "动作ID",
+        headerPic = "头像ID",
+        NAID = "普攻ID",
+        RAID = "怒攻ID",
+        decompose = "分解产出"
+    },
+    key = {"ID"},
+    items_count = 6,
+    items = {
+        [29010001] = {
+            ID = 29010001,
+            name = "Hồng Nhận Lợi Trảo",
+            heroID = 12011004,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,130||7,203,40",
+            actionPic = "hero_quanyechayaohuadaidao",
+            headerPic = "yh_1001",
+            NAID = 1001218,
+            RAID = 1002218,
+            decompose = "1508,15080001,200"
+        },
+        [29010002] = {
+            ID = 29010002,
+            name = "Song Đao Lãnh Nguyệt",
+            heroID = 12012005,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_shashengwanyaohuadaidao",
+            headerPic = "yh_1002",
+            NAID = 1001219,
+            RAID = 1002219,
+            decompose = "1508,15080002,200"
+        },
+        [29010003] = {
+            ID = 29010003,
+            name = "Thân Vạn Yêu",
+            heroID = 12013005,
+            needDemonLv = 1,
+            attrStr = "6,201,920||6,202,132||6,203,40",
+            actionPic = "hero_nailuo_e",
+            headerPic = "yh_1003",
+            NAID = 1001220,
+            RAID = 1002220,
+            decompose = "1508,15080003,200"
+        },
+        [29010004] = {
+            ID = 29010004,
+            name = "Túc Nhiễm Sương Y",
+            heroID = 12011002,
+            needDemonLv = 1,
+            attrStr = "6,201,920||6,202,132||6,203,40",
+            actionPic = "hero_douyawangkuangbao",
+            headerPic = "yh_1004",
+            NAID = 1001225,
+            RAID = 1002225,
+            decompose = "1508,15080004,200"
+        },
+        [29010005] = {
+            ID = 29010005,
+            name = "Áo Đông Sắc Phong",
+            heroID = 12012004,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,132||7,203,40",
+            actionPic = "hero_cuizikuangbao",
+            headerPic = "yh_1005",
+            NAID = 1001226,
+            RAID = 1002226,
+            decompose = "1508,15080005,200"
+        },
+        [29010006] = {
+            ID = 29010006,
+            name = "Thu Nhật Quy Nhân",
+            heroID = 12013003,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_shanamengwankuangbao",
+            headerPic = "yh_1006",
+            NAID = 1001227,
+            RAID = 1002227,
+            decompose = "1508,15080006,200"
+        }
+    }
+}

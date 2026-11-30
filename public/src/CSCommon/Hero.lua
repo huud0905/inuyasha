@@ -20,10 +20,10 @@ Hero_MAX_RP_VALUE = 200 --定义最大怒气值
 
 --英雄国别
 Hero_Country = {
-eNone = 0, --无国别(如：主角英雄)
-eA = 1, --A国
-eB = 2, --B国
-eC = 3, --C国
+    eNone = 0, --无国别(如：主角英雄)
+    eA = 1, --A国
+    eB = 2, --B国
+    eC = 3, --C国
 }
 
 
@@ -35,173 +35,177 @@ eC = 3, --C国
 -- 注意：避免直接操作Hero中的属性(使用提供的方法操作，以避免属性名改变造成访问异常)
 --]]
 local Hero = {
--------------------------------
--- 以下字段需要初始化时提供
--------------------------------
+    -------------------------------
+    -- 以下字段需要初始化时提供
+    -------------------------------
 
---当前战斗属性(mCurrentFightAttributesContent的影子表)
-mCurrentFightAttributes = {
--- 战斗属性
+    --当前战斗属性(mCurrentFightAttributesContent的影子表)
+    mCurrentFightAttributes = {
+        -- 战斗属性
 
--- 一级
+        -- 一级
 
--- 二级
-hp = nil, --生命(若初始生命即为总生命值，则只需要设置此值)
-hpTotal = nil, --总生命值(当初始生命值与总生命值不一致时，设置此值;此值作为总生命)[此值程序内部忽略，只用于传入参数时的临时值]
-ap = nil, --攻击
-def = nil, --防御
-spd = nil, --冷却速度(实际与时间有关，冷却速度;只要冷却速度达到即出手)
-rp = nil, --怒气
+        -- 二级
+        hp = nil, --生命(若初始生命即为总生命值，则只需要设置此值)
+        hpTotal = nil, --总生命值(当初始生命值与总生命值不一致时，设置此值;此值作为总生命)[此值程序内部忽略，只用于传入参数时的临时值]
+        ap = nil, --攻击
+        def = nil, --防御
+        spd = nil, --冷却速度(实际与时间有关，冷却速度;只要冷却速度达到即出手)
+        rp = nil, --怒气
 
--- 三级
-hit = nil, --命中
-dod = nil, --闪避
-cri = nil, --暴击
-ten = nil, --韧性
-blo = nil, --格挡
-bog = nil, --破击
-crid = nil, --必杀
-tend = nil, --守护
+        -- 三级
+        hit = nil, --命中
+        dod = nil, --闪避
+        cri = nil, --暴击
+        ten = nil, --韧性
+        blo = nil, --格挡
+        bog = nil, --破击
+        crid = nil, --必杀
+        tend = nil, --守护
 
-----------------------------
--- 因四级及以上属性太多，没有对应的get/set接口，通过直接存取
+        ----------------------------
+        -- 因四级及以上属性太多，没有对应的get/set接口，通过直接存取
 
--- 四级
-dam = nil, --伤害值
-apr = nil, --攻击加成%
-hpr = nil, --生命加成%
-defr = nil, --防御加成%
-cp = nil, --治疗值
-bcp = nil, --被治疗值
-cpr = nil, --治疗率%
-bcpr = nil, --被治疗率%
-damadd = nil, --伤害加成
-damcut = nil, --伤害减免
-damaddr = nil, --伤害加成%
-damcutr = nil, --伤害减免%
+        -- 四级
+        dam = nil, --伤害值
+        apr = nil, --攻击加成%
+        hpr = nil, --生命加成%
+        defr = nil, --防御加成%
+        cp = nil, --治疗值
+        bcp = nil, --被治疗值
+        cpr = nil, --治疗率%
+        bcpr = nil, --被治疗率%
+        damadd = nil, --伤害加成
+        damcut = nil, --伤害减免
+        damaddr = nil, --伤害加成%
+        damcutr = nil, --伤害减免%
 
--- radamaddr = nil, --魏国阵营伤害加成%
--- radamcutr = nil, --魏国阵营伤害减免%
--- rbdamaddr = nil, --蜀国阵营伤害加成%
--- rbdamcutr = nil, --蜀国阵营伤害减免%
--- rcdamaddr = nil, --吴国阵营伤害加成%
--- rcdamcutr = nil, --吴国阵营伤害减免%
--- rddamaddr = nil, --群雄阵营伤害加成%
--- rddamcutr = nil, --群雄阵营伤害减免%
+        -- radamaddr = nil, --魏国阵营伤害加成%
+        -- radamcutr = nil, --魏国阵营伤害减免%
+        -- rbdamaddr = nil, --蜀国阵营伤害加成%
+        -- rbdamcutr = nil, --蜀国阵营伤害减免%
+        -- rcdamaddr = nil, --吴国阵营伤害加成%
+        -- rcdamcutr = nil, --吴国阵营伤害减免%
+        -- rddamaddr = nil, --群雄阵营伤害加成%
+        -- rddamcutr = nil, --群雄阵营伤害减免%
 
-hpadd = nil, --生命加成
-apadd = nil, --攻击加成
-defadd = nil, --防御加成
+        hpadd = nil, --生命加成
+        apadd = nil, --攻击加成
+        defadd = nil, --防御加成
 
-debuff = nil, --负面效果(非控制类)
+        debuff = nil, --负面效果(非控制类)
 
--- 五级
-banact = nil, --眩晕(不能进行攻击)
-banra = nil, --沉默(不能进行技攻)
-banna = nil, --麻痹(不能进行普攻)
-banrp = nil, --封怒(不能涨怒气)
-banhp = nil, --封血(不能涨生命)
+        -- 五级
+        banact = nil, --眩晕(不能进行攻击)
+        banra = nil, --沉默(不能进行技攻)
+        banna = nil, --麻痹(不能进行普攻)
+        banrp = nil, --封怒(不能涨怒气)
+        banhp = nil, --封血(不能涨生命)
 
--- 六级
-shield = nil, --护盾
-hpdot = nil, --中毒
-hphot = nil, --持续恢复
+        -- 六级
+        shield = nil, --护盾
+        hpdot = nil, --中毒
+        hphot = nil, --持续恢复
 
--- 七级(免疫类) 免疫类BUFF程序默认为是100%生效。 否则就是BUFF配置错误！！！（这种情况可能会出现免疫失效的问题）
-immunebanact = nil, --免疫眩晕
-immunebanra = nil, --免疫沉默
-immunebanna = nil, --免疫麻痹
-immunebanrp = nil, --免疫封怒
-immunebanhp = nil, --免疫封血
-immunecutrp = nil, --免疫降怒 **特殊处理**
-immunethorn = nil, --免疫反伤 **特殊处理**
-immunedebuff = nil, --免疫负面效果(非控制类) **特殊处理**
-},
+        -- 七级(免疫类) 免疫类BUFF程序默认为是100%生效。 否则就是BUFF配置错误！！！（这种情况可能会出现免疫失效的问题）
+        immunebanact = nil, --免疫眩晕
+        immunebanra = nil, --免疫沉默
+        immunebanna = nil, --免疫麻痹
+        immunebanrp = nil, --免疫封怒
+        immunebanhp = nil, --免疫封血
+        immunecutrp = nil, --免疫降怒 **特殊处理**
+        immunethorn = nil, --免疫反伤 **特殊处理**
+        immunedebuff = nil, --免疫负面效果(非控制类) **特殊处理**
+    },
 
--------------------------------
--- 学员属性 -> 模型属性
-heroModelID = nil, --英雄模型ID
+    -------------------------------
+    -- 学员属性 -> 模型属性
+    heroModelID = nil, --英雄模型ID
 
---普攻ID和怒攻ID值对应的技能ID（利用技能ID与攻击模式对应表，即可确定攻击目标）
-naid = nil, --普攻ID
-raid = nil, --怒攻ID
+    --普攻ID和怒攻ID值对应的技能ID（利用技能ID与攻击模式对应表，即可确定攻击目标）
+    naid = nil, --普攻ID
+    raid = nil, --怒攻ID
 
--------------------------------
--- 特殊BUFF目标选择时使用
-fightingForce = nil, --战斗力
+    -------------------------------
+    -- 特殊BUFF目标选择时使用
+    fightingForce = nil, --战斗力
 
--------------------------------
--- 天赋BUFF技能ID串(若有多个BUFF，中间用逗号隔开)
-talBuffList = nil,
+    -------------------------------
+    -- 天赋BUFF技能ID串(若有多个BUFF，中间用逗号隔开)
+    talBuffList = nil,
 
--------------------------------
--- 此英雄是否为BOSS的标志
-mIsBoss = nil,
+    -------------------------------
+    -- 此英雄是否为BOSS的标志
+    mIsBoss = nil,
 
--------------------------------
--- 影子英雄相关属性
-mIsShadowHero = nil, --此英雄是否为影子英雄的标志
-mIsSecondFight = nil, --是否为第二批战斗英雄
+    -------------------------------
+    -- 宠物对应的英雄槽位号
+    mPet2HeroSlotID = nil,
 
--------------------------------
--- 英雄国别
-heroCountry = nil, --Hero_Country枚举值
-rxdamaddr = {}, --各国别伤害加成%
-rxdamcutr = {}, --各国别伤害减免%
+    -------------------------------
+    -- 影子英雄相关属性
+    mIsShadowHero = nil, --此英雄是否为影子英雄的标志
+    mIsSecondFight = nil, --是否为第二批战斗英雄
+
+    -------------------------------
+    -- 英雄国别
+    heroCountry = nil, --Hero_Country枚举值
+    rxdamaddr = {}, --各国别伤害加成%
+    rxdamcutr = {}, --各国别伤害减免%
 
 
--------------------------------
--- 以下字段不必提供（程序内部自动生成并使用）
--------------------------------
--- 位置关系
-mSlotID = nil, --在战斗矩阵(对外)中的位置索引
-mHeroID = nil, -- 配置文件中的英雄id
-mHeroBitmapIndex = nil, --在战斗矩阵(对内)中的位图索引
+    -------------------------------
+    -- 以下字段不必提供（程序内部自动生成并使用）
+    -------------------------------
+    -- 位置关系
+    mSlotID = nil, --在战斗矩阵(对外)中的位置索引
+    mHeroID = nil, -- 配置文件中的英雄id
+    mHeroBitmapIndex = nil, --在战斗矩阵(对内)中的位图索引
 
---辅助功能变量
-mAttackType = nil, --英雄使用的攻击类型（比如：普通、技能ID 等）
-mIsUseSkill = nil, --是否使用技能攻击（boolean值）
-mRPChangedValue = nil, --怒气实际变化值(只要怒气值有变化，此值就会自动计算;可以调用resetRPChangedValue清空此值)
-mIsFriendsHero = nil, --bool指示是否为“我方”英雄
-mIsManSkill = nil, --bool指示是否为手动释放技能
-mHeroMaxRpValue = nil, --英雄最大怒气值[此值暂时未使用](当英雄怒气值达到此值后，怒气不会再增加)[此值在初始化时计算＝读取配置中的技能释放怒气值 × 2]
-mBuffRoundFastDetectInfo = {beforeCalc = {}, afterCalc = {}}, --记录此英雄BUFF中含有回合数限制的BUFF快速检测信息
+    --辅助功能变量
+    mAttackType = nil, --英雄使用的攻击类型（比如：普通、技能ID 等）
+    mIsUseSkill = nil, --是否使用技能攻击（boolean值）
+    mRPChangedValue = nil, --怒气实际变化值(只要怒气值有变化，此值就会自动计算;可以调用resetRPChangedValue清空此值)
+    mIsFriendsHero = nil, --bool指示是否为“我方”英雄
+    mIsManSkill = nil, --bool指示是否为手动释放技能
+    mHeroMaxRpValue = nil, --英雄最大怒气值[此值暂时未使用](当英雄怒气值达到此值后，怒气不会再增加)[此值在初始化时计算＝读取配置中的技能释放怒气值 × 2]
+    mBuffRoundFastDetectInfo = {beforeCalc = {}, afterCalc = {}}, --记录此英雄BUFF中含有回合数限制的BUFF快速检测信息
 
---原始战斗属性(mOriginalFightAttributesContent的影子表)
-mOriginalFightAttributes = {},
+    --原始战斗属性(mOriginalFightAttributesContent的影子表)
+    mOriginalFightAttributes = {},
 
---BUFF属性
-mBuffInfo = {}, --Buff信息表[FightBuffModel_BuffInfo结构集合](英雄所带的BUFF都在此表中)
-mBuffInfoUniqueIDCreator = 1, --用于产生BUFF信息结点中的uniqueID值[uniqueID:用于以区分同一个BuffID在BUFF队列中存在多条(实例ID)]
-mBuffFightRoundManageBeforeCalcDontInvoke = nil, --bool指示此英雄在计算之前是否需要调用buffFightRoundManage函数来对回合数进行管理(true表示不需要调用)
-mBuffFightRoundManageAfterCalcDontInvoke = nil, --bool指示此英雄在计算之后是否需要调用buffFightRoundManage函数来对回合数进行管理(true表示不需要调用)
---特殊BUFF变量区
-mSpecialBuffImmuneRA = nil, --免疫沉默
-mSpecialBuffImmuneRAProbability = nil, --免疫沉默生效概率
-mSpecialBuffImmuneAct = nil, --免疫眩晕
-mSpecialBuffImmuneActProbability = nil, --免疫眩晕生效概率
-mSpecialBuffDontDecRP = nil, --怒气不会减少
-mSpecialBuffAgainstAttacker = nil, --被攻击时，反扣攻击者生命(反弹)
-mSpecialBuffAgainstAttackerRate = nil, --被攻击时，反扣攻击者生命比率
-mSpecialBuffSkillAttackDontAgainst = nil, --技攻时，不被反弹伤害
-mSpecialBuffSputteringAttackFactor = nil, --溅射攻击系数(溅射攻击条件及固定值：普通攻击、溅射概率：100%、指定的伤害系数值)
-mSpecialBuffReduceProbabilityOfBanactAndBanra = nil, --降低受 眩晕、沉默 影响的指定概率
-mSpecialBuffImmuneDie = nil, --免疫致命一击
-mSpecialBuffImmuneDieProbability = nil, --免疫致命一击的生效概率
-mShieldCount = 0, --标记此英雄存在的"护盾"数
+    --BUFF属性
+    mBuffInfo = {}, --Buff信息表[FightBuffModel_BuffInfo结构集合](英雄所带的BUFF都在此表中)
+    mBuffInfoUniqueIDCreator = 1, --用于产生BUFF信息结点中的uniqueID值[uniqueID:用于以区分同一个BuffID在BUFF队列中存在多条(实例ID)]
+    mBuffFightRoundManageBeforeCalcDontInvoke = nil, --bool指示此英雄在计算之前是否需要调用buffFightRoundManage函数来对回合数进行管理(true表示不需要调用)
+    mBuffFightRoundManageAfterCalcDontInvoke = nil, --bool指示此英雄在计算之后是否需要调用buffFightRoundManage函数来对回合数进行管理(true表示不需要调用)
+    --特殊BUFF变量区
+    mSpecialBuffImmuneRA = nil, --免疫沉默
+    mSpecialBuffImmuneRAProbability = nil, --免疫沉默生效概率
+    mSpecialBuffImmuneAct = nil, --免疫眩晕
+    mSpecialBuffImmuneActProbability = nil, --免疫眩晕生效概率
+    mSpecialBuffDontDecRP = nil, --怒气不会减少
+    mSpecialBuffAgainstAttacker = nil, --被攻击时，反扣攻击者生命(反弹)
+    mSpecialBuffAgainstAttackerRate = nil, --被攻击时，反扣攻击者生命比率
+    mSpecialBuffSkillAttackDontAgainst = nil, --技攻时，不被反弹伤害
+    mSpecialBuffSputteringAttackFactor = nil, --溅射攻击系数(溅射攻击条件及固定值：普通攻击、溅射概率：100%、指定的伤害系数值)
+    mSpecialBuffReduceProbabilityOfBanactAndBanra = nil, --降低受 眩晕、沉默 影响的指定概率
+    mSpecialBuffImmuneDie = nil, --免疫致命一击
+    mSpecialBuffImmuneDieProbability = nil, --免疫致命一击的生效概率
+    mShieldCount = 0, --标记此英雄存在的"护盾"数
 
---对上层的可访问性
-mBattleCalc = nil, --战役计算模块(战役初始化时，自动设置此值)
+    --对上层的可访问性
+    mBattleCalc = nil, --战役计算模块(战役初始化时，自动设置此值)
 
---- 战斗属性真实存储区，上面的属性为影子表(通过元表控制属性的存取)[上面的影子表是不存储真实数据，通过元表访问这里的存储区来读写]
--- 当前战斗属性存储区(mCurrentFightAttributes为影子表)
-mCurrentFightAttributesContent = {},
---当前战斗属性控制元表
-mCurrentFightAttributesMeta = {},
---原始战斗属性存储区(mOriginalFightAttributes为影子表)(初始化时，自动深拷贝当前战斗属性到此值)
-mOriginalFightAttributesContent = {},
---原始战斗属性控制元表
-mOriginalFightAttributesMeta = {},
+    --- 战斗属性真实存储区，上面的属性为影子表(通过元表控制属性的存取)[上面的影子表是不存储真实数据，通过元表访问这里的存储区来读写]
+    -- 当前战斗属性存储区(mCurrentFightAttributes为影子表)
+    mCurrentFightAttributesContent = {},
+    --当前战斗属性控制元表
+    mCurrentFightAttributesMeta = {},
+    --原始战斗属性存储区(mOriginalFightAttributes为影子表)(初始化时，自动深拷贝当前战斗属性到此值)
+    mOriginalFightAttributesContent = {},
+    --原始战斗属性控制元表
+    mOriginalFightAttributesMeta = {},
 }
 
 --- 将传入的英雄表数据拷贝到新创建的英雄对象中
@@ -221,9 +225,9 @@ function Hero:isAlive(ignoreHPInBuff)
         --忽略BUFF中的血量影响
         return (self.mCurrentFightAttributesContent.hp and (self.mCurrentFightAttributesContent.hp > 0))
     else
-    --默认情况下要计算BUFF中的血量
-    return (self.mCurrentFightAttributes.hp and (self.mCurrentFightAttributes.hp > 0))
-end
+        --默认情况下要计算BUFF中的血量
+        return (self.mCurrentFightAttributes.hp and (self.mCurrentFightAttributes.hp > 0))
+    end
 end
 
 --- 通过Key名字符串获取当前战斗属性值
@@ -242,12 +246,12 @@ function Hero:setCurrentFightAttributesByKeyNameString(keyNameString, value)
         --改变怒气值;通过接口来修改(因为涉及到自动修改mRPChangedValue)
         self:setRP(value)
     elseif FightEnum_FightAttr[keyNameString] == FightEnum_FightAttr.hp then
-    --改变生命值;通过接口来修改(以保证范围)
-    self:setHP(value)
-else
---直接修改
-self.mCurrentFightAttributes[keyNameString] = value
-end
+        --改变生命值;通过接口来修改(以保证范围)
+        self:setHP(value)
+    else
+        --直接修改
+        self.mCurrentFightAttributes[keyNameString] = value
+    end
 end
 
 --- 通过Key名字符串获取原始战斗属性值
@@ -325,22 +329,22 @@ function Hero:incHP(incValue)
 
         self:setHP(result) --改变生命统一接口
     else
-    --减少血
-    incValue = -1 * incValue
-    local result = mRange:subRange(self.mCurrentFightAttributesContent.hp, incValue, 0)
-    if result == nil then
-        return 0
+        --减少血
+        incValue = -1 * incValue
+        local result = mRange:subRange(self.mCurrentFightAttributesContent.hp, incValue, 0)
+        if result == nil then
+            return 0
+        end
+
+        --检测并修正因计算精度引起的问题
+        if mFloatCalc:isZero(result) then
+            result = 0
+        end
+
+        self:setHP(result) --改变生命统一接口
     end
 
-    --检测并修正因计算精度引起的问题
-    if mFloatCalc:isZero(result) then
-        result = 0
-    end
-
-    self:setHP(result) --改变生命统一接口
-end
-
-return self.mCurrentFightAttributesContent.hp - orgHP
+    return self.mCurrentFightAttributesContent.hp - orgHP
 end
 
 --- 获取英雄速度值
@@ -363,8 +367,8 @@ function Hero:setSPD(spd, isOriginal)
     if isOriginal == true then
         self.mOriginalFightAttributes.spd = spd
     else
-    self.mCurrentFightAttributes.spd = spd
-end
+        self.mCurrentFightAttributes.spd = spd
+    end
 end
 
 --- 设置英雄速度值增量(正负都允许)
@@ -388,22 +392,22 @@ function Hero:incSPD(incValue)
 
         self:setSPD(result) --改变速度统一接口
     else
-    --减少速度
-    incValue = -1 * incValue
-    local result = mRange:subRange(self.mCurrentFightAttributesContent.spd, incValue, 0)
-    if result == nil then
-        return 0
+        --减少速度
+        incValue = -1 * incValue
+        local result = mRange:subRange(self.mCurrentFightAttributesContent.spd, incValue, 0)
+        if result == nil then
+            return 0
+        end
+
+        --检测并修正因计算精度引起的问题
+        if mFloatCalc:isZero(result) then
+            result = 0
+        end
+
+        self:setSPD(result) --改变速度统一接口
     end
 
-    --检测并修正因计算精度引起的问题
-    if mFloatCalc:isZero(result) then
-        result = 0
-    end
-
-    self:setSPD(result) --改变速度统一接口
-end
-
-return self.mCurrentFightAttributesContent.spd - orgSPD
+    return self.mCurrentFightAttributesContent.spd - orgSPD
 end
 
 --- 获取英雄攻击值
@@ -490,22 +494,22 @@ function Hero:incRP(incValue)
 
         self:setRP(result) --设置速度统一接口
     else
-    --减少怒气
-    incValue = -1 * incValue
-    local result = mRange:subRange(self.mCurrentFightAttributesContent.rp, incValue, 0)
-    if result == nil then
-        return 0
+        --减少怒气
+        incValue = -1 * incValue
+        local result = mRange:subRange(self.mCurrentFightAttributesContent.rp, incValue, 0)
+        if result == nil then
+            return 0
+        end
+
+        --检测并修正因计算精度引起的问题
+        if mFloatCalc:isZero(result) then
+            result = 0
+        end
+
+        self:setRP(result) --设置速度统一接口
     end
 
-    --检测并修正因计算精度引起的问题
-    if mFloatCalc:isZero(result) then
-        result = 0
-    end
-
-    self:setRP(result) --设置速度统一接口
-end
-
-return self.mCurrentFightAttributesContent.rp - orgRP
+    return self.mCurrentFightAttributesContent.rp - orgRP
 end
 
 --- 获取英雄命中值
@@ -730,6 +734,19 @@ function Hero:setIsBoss(isBoss)
     self.mIsBoss = isBoss
 end
 
+--- 获取宠物对应的英雄槽位号
+-- 返回宠物对应的英雄槽位号
+function Hero:getPet2HeroSlotID()
+    return self.mPet2HeroSlotID
+end
+
+--- 设置宠物对应的英雄槽位号
+-- @param pet2HeroSlotID 宠物对应的英雄槽位号
+--
+function Hero:setPet2HeroSlotID(pet2HeroSlotID)
+    self.mPet2HeroSlotID = pet2HeroSlotID
+end
+
 --- 获取此英雄是否为影子英雄的标志
 -- 返回此英雄是否为影子英雄的标志
 function Hero:getIsShadowHero()
@@ -923,9 +940,9 @@ function Hero:getBuffRoundFastDetectInfo(isBeforeCalc, whoAddBuff)
         --计算之前
         return self.mBuffRoundFastDetectInfo.beforeCalc[whoAddBuff] or 0
     else
-    --计算之后
-    return self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0
-end
+        --计算之后
+        return self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0
+    end
 end
 
 --- 记录此英雄BUFF中含有回合数限制的BUFF快速检测信息加1
@@ -937,9 +954,9 @@ function Hero:incBuffRoundFastDetectInfo(isBeforeCalc, whoAddBuff)
         --计算之前
         self.mBuffRoundFastDetectInfo.beforeCalc[whoAddBuff] = (self.mBuffRoundFastDetectInfo.beforeCalc[whoAddBuff] or 0) + 1
     else
-    --计算之后
-    self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] = (self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0) + 1
-end
+        --计算之后
+        self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] = (self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0) + 1
+    end
 end
 
 --- 记录此英雄BUFF中含有回合数限制的BUFF快速检测信息减1
@@ -953,11 +970,11 @@ function Hero:decBuffRoundFastDetectInfo(isBeforeCalc, whoAddBuff)
             self.mBuffRoundFastDetectInfo.beforeCalc[whoAddBuff] = self.mBuffRoundFastDetectInfo.beforeCalc[whoAddBuff] - 1
         end
     else
-    --计算之后
-    if (self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0) > 0 then
-        self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] = self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] - 1
+        --计算之后
+        if (self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] or 0) > 0 then
+            self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] = self.mBuffRoundFastDetectInfo.afterCalc[whoAddBuff] - 1
+        end
     end
-end
 end
 
 --- 自动设置原始战斗属性值(深拷贝当前战斗属性)
@@ -1254,44 +1271,44 @@ function Hero:checkHeroAttrAccess(heroAttrString)
                                     --无”限次“的限制
                                     changeValue = changeValue + (buffTarget.changeValue or 0)
                                 else
-                                if locBuffModelInfo.maxNum > 0 then
-                                    --”限次“减1，并且此次BUFF中提升的属性有效
-                                    locBuffModelInfo.maxNum = locBuffModelInfo.maxNum - 1
-                                    if locBuffModelInfo.maxNum == 0 then
-                                        --达到"限次"
-                                        if self.mBattleCalc then
-                                            self.mBattleCalc.mNeedRemoveBuffNodeHeros[#self.mBattleCalc.mNeedRemoveBuffNodeHeros + 1] = self
+                                    if locBuffModelInfo.maxNum > 0 then
+                                        --”限次“减1，并且此次BUFF中提升的属性有效
+                                        locBuffModelInfo.maxNum = locBuffModelInfo.maxNum - 1
+                                        if locBuffModelInfo.maxNum == 0 then
+                                            --达到"限次"
+                                            if self.mBattleCalc then
+                                                self.mBattleCalc.mNeedRemoveBuffNodeHeros[#self.mBattleCalc.mNeedRemoveBuffNodeHeros + 1] = self
+                                            end
                                         end
+                                        changeValue = changeValue + (buffTarget.changeValue or 0)
                                     end
-                                    changeValue = changeValue + (buffTarget.changeValue or 0)
                                 end
-                            end
-                        else
-                        --非速度属性
-                        changeValue = changeValue + (buffTarget.changeValue or 0)
+                            else
+                                --非速度属性
+                                changeValue = changeValue + (buffTarget.changeValue or 0)
 
-                        if locFightEnum_FightAttr[heroAttrString] >= 500 then
-                            --状态类属性，非0即返回1
-                            changeValue = (changeValue == 0) and 0 or 1
-                            if changeValue == 1 then
-                                breakAll = true --标志跳出所有循环
-                                break
+                                if locFightEnum_FightAttr[heroAttrString] >= 500 then
+                                    --状态类属性，非0即返回1
+                                    changeValue = (changeValue == 0) and 0 or 1
+                                    if changeValue == 1 then
+                                        breakAll = true --标志跳出所有循环
+                                        break
+                                    end
+                                end
                             end
                         end
                     end
-                end
+                end --for
+            end
+
+            if breakAll then
+                --跳出所有循环
+                break
             end
         end --for
     end
 
-    if breakAll then
-        --跳出所有循环
-        break
-    end
-end --for
-end
-
-return changeValue
+    return changeValue
 end
 
 --- 设置元表操作(在生成实例后，此函数会自动被调用[自动处理])
@@ -1303,68 +1320,68 @@ function Hero:_setMeta()
     -- @param key 读取影子表的KEY
     -- 返回存储区中对应的值
     self.mCurrentFightAttributesMeta.__index = function(table, key)
-    local changeValue = 0 --BUFF导致的属性提升总值
+        local changeValue = 0 --BUFF导致的属性提升总值
 
-    if FightEnum_FightAttr[key] ~= FightEnum_FightAttr.spd then
-        changeValue = self:checkHeroAttrAccess(key)
+        if FightEnum_FightAttr[key] ~= FightEnum_FightAttr.spd then
+            changeValue = self:checkHeroAttrAccess(key)
+        end
+
+        return (self.mCurrentFightAttributesContent[key] or 0) + changeValue
+    end
+    --- 写入当前战斗属性(无论是否存在)时触发
+    -- 写入 self.mCurrentFightAttributes 表时，写入 self.mCurrentFightAttributesContent 表中对应的值
+    -- @param table 写入的影子表
+    -- @param key 写入影子表的KEY
+    -- @param value 写入影子表的值
+    --
+    self.mCurrentFightAttributesMeta.__newindex = function(table, key, value)
+        --获取修改之前的属性值
+        local beforeAttr = self.mCurrentFightAttributesContent[key] or 0
+
+        if FightEnum_FightAttr[key] == FightEnum_FightAttr.rp then
+            --修改怒气值
+
+            if ((value or 0) > beforeAttr) and (self.mCurrentFightAttributes.banrp > 0) then
+                --受”封怒“影响，不修改怒气属性值
+                return
+            end
+        elseif FightEnum_FightAttr[key] == FightEnum_FightAttr.hp then
+            --修改生命值
+
+            if ((value or 0) > beforeAttr) and (self.mCurrentFightAttributes.banhp > 0) then
+                --受”封血“影响，不修改生命属性值
+                return
+            end
+        end
+
+        --修改相应属性值
+        self.mCurrentFightAttributesContent[key] = value
+    end
+    --- 读取原始战斗属性(并且self.mOriginalFightAttributes不存在对应的key)时触发
+    -- 读取 self.mOriginalFightAttributes 表时，返回 self.mOriginalFightAttributesContent 表中对应的值
+    -- @param table 读取的影子表
+    -- @param key 读取影子表的KEY
+    -- 返回存储区中对应的值
+    self.mOriginalFightAttributesMeta.__index = function(table, key)
+        local changeValue = 0 --BUFF导致的属性提升总值
+
+        if FightEnum_FightAttr[key] == FightEnum_FightAttr.spd then
+            changeValue = self:checkHeroAttrAccess(key)
+        end
+        return (self.mOriginalFightAttributesContent[key] or 0) + changeValue
+    end
+    --- 写入原始战斗属性(无论是否存在)时触发
+    -- 写入 self.mOriginalFightAttributes 表时，写入 self.mOriginalFightAttributesContent 表中对应的值
+    -- @param table 写入的影子表
+    -- @param key 写入影子表的KEY
+    -- @param value 写入影子表的值
+    --
+    self.mOriginalFightAttributesMeta.__newindex = function(table, key, value)
+        self.mOriginalFightAttributesContent[key] = value
     end
 
-    return (self.mCurrentFightAttributesContent[key] or 0) + changeValue
-end
---- 写入当前战斗属性(无论是否存在)时触发
--- 写入 self.mCurrentFightAttributes 表时，写入 self.mCurrentFightAttributesContent 表中对应的值
--- @param table 写入的影子表
--- @param key 写入影子表的KEY
--- @param value 写入影子表的值
---
-self.mCurrentFightAttributesMeta.__newindex = function(table, key, value)
---获取修改之前的属性值
-local beforeAttr = self.mCurrentFightAttributesContent[key] or 0
-
-if FightEnum_FightAttr[key] == FightEnum_FightAttr.rp then
-    --修改怒气值
-
-    if ((value or 0) > beforeAttr) and (self.mCurrentFightAttributes.banrp > 0) then
-        --受”封怒“影响，不修改怒气属性值
-        return
-    end
-elseif FightEnum_FightAttr[key] == FightEnum_FightAttr.hp then
---修改生命值
-
-if ((value or 0) > beforeAttr) and (self.mCurrentFightAttributes.banhp > 0) then
-    --受”封血“影响，不修改生命属性值
-    return
-end
-end
-
---修改相应属性值
-self.mCurrentFightAttributesContent[key] = value
-end
---- 读取原始战斗属性(并且self.mOriginalFightAttributes不存在对应的key)时触发
--- 读取 self.mOriginalFightAttributes 表时，返回 self.mOriginalFightAttributesContent 表中对应的值
--- @param table 读取的影子表
--- @param key 读取影子表的KEY
--- 返回存储区中对应的值
-self.mOriginalFightAttributesMeta.__index = function(table, key)
-local changeValue = 0 --BUFF导致的属性提升总值
-
-if FightEnum_FightAttr[key] == FightEnum_FightAttr.spd then
-    changeValue = self:checkHeroAttrAccess(key)
-end
-return (self.mOriginalFightAttributesContent[key] or 0) + changeValue
-end
---- 写入原始战斗属性(无论是否存在)时触发
--- 写入 self.mOriginalFightAttributes 表时，写入 self.mOriginalFightAttributesContent 表中对应的值
--- @param table 写入的影子表
--- @param key 写入影子表的KEY
--- @param value 写入影子表的值
---
-self.mOriginalFightAttributesMeta.__newindex = function(table, key, value)
-self.mOriginalFightAttributesContent[key] = value
-end
-
-setmetatable(self.mCurrentFightAttributes, self.mCurrentFightAttributesMeta) --设置当前战斗属性元表
-setmetatable(self.mOriginalFightAttributes, self.mOriginalFightAttributesMeta) --设置原始战斗属性元表
+    setmetatable(self.mCurrentFightAttributes, self.mCurrentFightAttributesMeta) --设置当前战斗属性元表
+    setmetatable(self.mOriginalFightAttributes, self.mOriginalFightAttributesMeta) --设置原始战斗属性元表
 end
 
 

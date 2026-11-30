@@ -1,39 +1,39 @@
 --[[
-文件名：TimeSpikeKingLayer.lua
-描述： 限时秒杀王界面
-创建人：yejiyun
-创建时间：2016.6.2
+    文件名：TimeSpikeKingLayer.lua
+    描述： 限时秒杀王界面
+    创建人：yejiyun
+    创建时间：2016.6.2
 -- ]]
 
 local TimeSpikeKingLayer = class("TimeSpikeKingLayer", function(params)
-local layer
-layer = require("Common.ModalColorLayer").new({
-bgImage = "xshd_113.png",
-closeBtnImage = "c_15.png",
-closeBtnPos = cc.p(890, 400),
-returnAction = function()
-if params and params.returnCallback then
-    params.returnCallback(layer)
-else
-layer:removeFromParent()
-end
-end
-})
-local function onNodeEvent(event)
-if "enter" == event then
-    if layer.onEnter then
-        layer:onEnter()
+	local layer 
+    layer = require("Common.ModalColorLayer").new({
+        bgImage = "xshd_113.png",     
+        closeBtnImage = "c_15.png",
+        closeBtnPos = cc.p(890, 400),      
+        returnAction = function()
+            if params and params.returnCallback then
+                params.returnCallback(layer)
+            else
+                layer:removeFromParent()
+            end
+        end
+    })
+    local function onNodeEvent(event)
+        if "enter" == event then
+            if layer.onEnter then
+                layer:onEnter()
+            end
+        elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
+            layer:onEnterTransitionFinish()
+        elseif "exit" == event then
+            if layer.onExit then
+                layer:onExit()
+            end
+        end
     end
-elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
-layer:onEnterTransitionFinish()
-elseif "exit" == event then
-if layer.onExit then
-    layer:onExit()
-end
-end
-end
-layer:registerScriptHandler(onNodeEvent)
-return layer
+    layer:registerScriptHandler(onNodeEvent)
+    return layer
 end)
 
 function TimeSpikeKingLayer:ctor(params)
@@ -58,40 +58,38 @@ function TimeSpikeKingLayer:createUI()
     self.mBgSprite:addChild(bgSprite)
 
     local tempLabel = ui.newLabel({
-    text        = TR("单笔充值一定金额可以购买超值大礼包"),
-    color       = ColorList.ccBlue,
-    needOutLine = true,
-    font        = _FONT_PANGWA,
-    size        = 20,
-    dimensions = cc.size(620,0)
+        text        = TR("单笔充值一定金额可以购买超值大礼包"),
+        color       = ColorList.ccBlue,
+        needOutLine = true,
+        font        = _FONT_PANGWA,
+        size        = 20,
     })
-    tempLabel:setPosition(cc.p(self.mBgSize.width / 2 + 100, 340))
+    tempLabel:setPosition(cc.p(self.mBgSize.width / 2,360))
     self.mBgSprite:addChild(tempLabel)
 
     self.mCountDownLab = ui.newLabel({
-    text        = "{FBFE00}",
-    color       = ColorList.ccGold,
-    size        = 20,
-    font        = _FONT_PANGWA,
-    needOutLine = true,
+        text        = string.format(TR("倒计时:#00FF00%s"),"00:00:00"),
+        color       = ColorList.ccGold,
+        size        = 20,
+        font        = _FONT_PANGWA,
+        needOutLine = true,
     })
-    self.mCountDownLab:setAnchorPoint(cc.p(0,0.5))
-    self.mCountDownLab:setPosition(cc.p(self.mBgSize.width / 2, 327))
+    self.mCountDownLab:setPosition(cc.p(self.mBgSize.width / 2,330))
     self.mBgSprite:addChild(self.mCountDownLab)
 
     schedule(self.mCountDownLab,function ( ... )
-    if self.mEndDate then
-        local timeVal = self.mEndDate - NetworkResData:getCurrentTime()
-        if timeVal < 0 then
-            ui.showFlashView({text = TR("活动已过期")})
-            self:closeLayer()
-        else
-        self.mCountDownLab:setString(string.format("%s%s%s", TR("剩余时间:"), ColorList.green,formatTime(timeVal)))
-    end
-end
-end,1)
+        if self.mEndDate then
+            local timeVal = self.mEndDate - NetworkResData:getCurrentTime()
+            if timeVal < 0 then
+                ui.showFlashView({text = TR("活动已过期~")})
+                self:closeLayer()
+            else
+                self.mCountDownLab:setString(string.format(TR("倒计时:#00FF00%s"),formatTime(timeVal)))
+            end
+        end
+    end,1)
 
-self:createGoodsListView()
+    self:createGoodsListView()
 end
 
 function TimeSpikeKingLayer:createGoodsListView( ... )
@@ -108,201 +106,201 @@ end
 
 function TimeSpikeKingLayer:reloadListViewData( ... )
     local function cellForListView( data )
-    local layout = ccui.Layout:create()
-    layout:setContentSize(self.mCellSize)
+        local layout = ccui.Layout:create()
+        layout:setContentSize(self.mCellSize)
 
-    local tempListView = ccui.ListView:create()
-    tempListView:setDirection(ccui.ScrollViewDir.horizontal)
-    tempListView:setBounceEnabled(true)
-    tempListView:setContentSize(cc.size(self.mCellSize.width * 0.7,self.mCellSize.height))
-    tempListView:setPropagateTouchEvents(true)
-    layout:addChild(tempListView)
+        local tempListView = ccui.ListView:create()
+        tempListView:setDirection(ccui.ScrollViewDir.horizontal)
+        tempListView:setBounceEnabled(true)
+        tempListView:setContentSize(cc.size(self.mCellSize.width * 0.7,self.mCellSize.height))
+        tempListView:setPropagateTouchEvents(true)
+        layout:addChild(tempListView)
 
-    local getResource = AnalysisStrResList(data.GetResource)
-    for i,v in ipairs(getResource) do
-        local itemLayout = ccui.Layout:create()
-        itemLayout:setContentSize(cc.size(100,self.mCellSize.height))
+        local getResource = AnalysisStrResList(data.GetResource)
+        for i,v in ipairs(getResource) do
+            local itemLayout = ccui.Layout:create()
+            itemLayout:setContentSize(cc.size(100,self.mCellSize.height))
 
-        local goodsCard = createCardNode({
-        resourceTypeSub = v.resourcetypeSub,
-        modelId         = v.modelId,
-        num             = v.count,
-        isTouch         = true,
-        cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName},
+            local goodsCard = createCardNode({
+                resourceTypeSub = v.resourcetypeSub,
+                modelId         = v.modelId,
+                num             = v.count,
+                isTouch         = true,
+                cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName},
+            })
+            goodsCard:setScale(0.9)
+            goodsCard:setPosition(cc.p(60,self.mCellSize.height * 0.6))
+            itemLayout:addChild(goodsCard)
+
+            tempListView:pushBackCustomItem(itemLayout)
+        end
+
+        local tempLabel = ui.newLabel({
+            text        = TR("充值"),
+            font        = _FONT_PANGWA,
+            size        = 20,
+            needOutLine = true,
         })
-        goodsCard:setScale(0.9)
-        goodsCard:setPosition(cc.p(60,self.mCellSize.height * 0.6))
-        itemLayout:addChild(goodsCard)
+        tempLabel:setAnchorPoint(cc.p(0,0.5))
+        tempLabel:setPosition(cc.p(self.mCellSize.width * 0.7 + 10,self.mCellSize.height * 0.7))
+        layout:addChild(tempLabel)
 
-        tempListView:pushBackCustomItem(itemLayout)
+        tempLabel = ui.newLabel({
+            text        = tostring(data.ChargeMoney),
+            font        = _FONT_PANGWA,
+            color       = ColorList.ccGreen,
+            size        = 20,
+            needOutLine = true,
+        })
+        tempLabel:setAnchorPoint(cc.p(0,0.5))
+        tempLabel:setPosition(cc.p(self.mCellSize.width * 0.7 + 10,self.mCellSize.height * 0.4))
+        layout:addChild(tempLabel)
+
+
+        if data.IsReceive == 1 then
+            local opreateBtn = ui.newButton({
+                normalImage = "c_76.png",
+                text        = TR("购买"),
+                clickAction = function ( ... )
+                    self:requestBuy(data)
+                end
+            })
+            opreateBtn:setScale(0.7)
+            opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.9,self.mCellSize.height / 2))
+            layout:addChild(opreateBtn)
+
+            local diamondLab = require("Common.Ctrl").newCountNode({
+                type  = ResourcetypeSub.eDiamond,
+                font  = _FONT_PANGWA,
+                value = data.BuyNum,
+                color = ColorList.ccGreen,
+                needOutLine = true,
+            })
+            diamondLab:setPosition(cc.p(opreateBtn:getContentSize().width / 2,75))
+            opreateBtn:addChild(diamondLab)
+
+        elseif data.IsReceive == 2 then
+            local opreateBtn = ui.newButton({
+                normalImage = "c_76.png",
+                text        = TR("已购买"),
+                clickAction = function ( ... )
+                    ui.showFlashView({text = TR("你已经购买了奖励!")})
+                end
+            })
+            opreateBtn:setScale(0.7)
+            opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.9,self.mCellSize.height / 2))
+            layout:addChild(opreateBtn)
+        else
+            local opreateBtn = ui.newButton({
+                normalImage = "c_78.png",
+                text        = TR("充值"),
+                clickAction = function ( ... )
+                    game.replaceScene(require("Store.RechargeScene").new(function()
+                        local scene = require("Home.HomeScene").new()
+                        local layer 
+                        layer = require("TimedActivity.TimeSpikeKingLayer").new({
+                            returnCallback = function(layer)
+                                scene:refreshPage()
+                                layer:removeFromParent()
+                            end,
+                            })
+                        scene:addChild(layer,10)
+                        game.replaceScene(scene)
+                    end))
+                end
+            })
+            opreateBtn:setScale(0.8)
+            opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.9,self.mCellSize.height / 2))
+            layout:addChild(opreateBtn)
+
+            local diamondLab = require("Common.Ctrl").newCountNode({
+                type  = ResourcetypeSub.eDiamond,
+                font  = _FONT_PANGWA,
+                value = data.BuyNum,
+                color = ColorList.ccGreen,
+                needOutLine = true,
+            })
+            diamondLab:setPosition(cc.p(opreateBtn:getContentSize().width / 2,75))
+            opreateBtn:addChild(diamondLab)
+        end
+
+        return layout
     end
 
-    local tempLabel = ui.newLabel({
-    text        = TR("充值"),
-    font        = _FONT_PANGWA,
-    size        = 18,
-    needOutLine = true,
-    })
-    tempLabel:setAnchorPoint(cc.p(0,0.5))
-    tempLabel:setPosition(cc.p(self.mCellSize.width * 0.7 + 10,self.mCellSize.height * 0.8))
-    layout:addChild(tempLabel)
+    -- 重新加载数据
+    self.mListView:removeAllItems()
 
-    tempLabel = ui.newLabel({
-    text        = tostring(data.ChargeMoney),
-    font        = _FONT_PANGWA,
-    color       = ColorList.ccGreen,
-    size        = 20,
-    needOutLine = true,
-    })
-    tempLabel:setAnchorPoint(cc.p(0,0.5))
-    tempLabel:setPosition(cc.p(self.mCellSize.width * 0.7 + 10,self.mCellSize.height * 0.5))
-    layout:addChild(tempLabel)
-
-
-    if data.IsReceive == 1 then
-        local opreateBtn = ui.newButton({
-        normalImage = "c_76.png",
-        text        = TR("购买"),
-        clickAction = function ( ... )
-        self:requestBuy(data)
+    for i,v in ipairs(self.mData.Config) do
+        local item = cellForListView(v)
+        if not tolua.isnull(item) then
+            self.mListView:pushBackCustomItem(item)
+        end
     end
-    })
-    opreateBtn:setScale(0.7)
-    opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.92,self.mCellSize.height / 2))
-    layout:addChild(opreateBtn)
-
-    local diamondLab = require("Common.Ctrl").newCountNode({
-    type  = ResourcetypeSub.eDiamond,
-    font  = _FONT_PANGWA,
-    value = data.BuyNum,
-    color = ColorList.ccGreen,
-    needOutLine = true,
-    })
-    diamondLab:setPosition(cc.p(opreateBtn:getContentSize().width / 2,75))
-    opreateBtn:addChild(diamondLab)
-
-elseif data.IsReceive == 2 then
-local opreateBtn = ui.newButton({
-normalImage = "c_76.png",
-text        = TR("已购买"),
-clickAction = function ( ... )
-ui.showFlashView({text = TR("您已经购买")})
-end
-})
-opreateBtn:setScale(0.7)
-opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.92,self.mCellSize.height / 2))
-layout:addChild(opreateBtn)
-else
-local opreateBtn = ui.newButton({
-normalImage = "c_78.png",
-text        = TR("充值"),
-clickAction = function ( ... )
-game.replaceScene(require("Store.RechargeScene").new(function()
-local scene = require("Home.HomeScene").new()
-local layer
-layer = require("TimedActivity.TimeSpikeKingLayer").new({
-returnCallback = function(layer)
-scene:refreshPage()
-layer:removeFromParent()
-end,
-})
-scene:addChild(layer,10)
-game.replaceScene(scene)
-end))
-end
-})
-opreateBtn:setScale(0.8)
-opreateBtn:setPosition(cc.p(self.mCellSize.width * 0.92,self.mCellSize.height / 2))
-layout:addChild(opreateBtn)
-
-local diamondLab = require("Common.Ctrl").newCountNode({
-type  = ResourcetypeSub.eDiamond,
-font  = _FONT_PANGWA,
-value = data.BuyNum,
-color = ColorList.ccGreen,
-needOutLine = true,
-})
-diamondLab:setPosition(cc.p(opreateBtn:getContentSize().width / 2,75))
-opreateBtn:addChild(diamondLab)
-end
-
-return layout
-end
-
--- 重新加载数据
-self.mListView:removeAllItems()
-
-for i,v in ipairs(self.mData.Config) do
-    local item = cellForListView(v)
-    if not tolua.isnull(item) then
-        self.mListView:pushBackCustomItem(item)
-    end
-end
 end
 
 -- 关闭页面
 function TimeSpikeKingLayer:closeLayer( ... )
-    if self.mReturnCallFunc then
+    if self.mReturnCallFunc then 
         self.mReturnCallFunc(self)
     else
-    self:removeFromParent()
-end
+        self:removeFromParent()
+    end
 end
 
 --排个小序
 function TimeSpikeKingLayer:sort( ... )
     table.sort(self.mData.Config,function ( l,r )
-    if l.IsReceive == r.IsReceive then
-        return l.ChargeMoney < r.ChargeMoney
-    elseif l.IsReceive == 2 or r.IsReceive == 2 then
-    return l.IsReceive ~= 2
-else
-return l.IsReceive > r.IsReceive
-end
-end)
+        if l.IsReceive == r.IsReceive then
+            return l.ChargeMoney < r.ChargeMoney
+        elseif l.IsReceive == 2 or r.IsReceive == 2 then
+            return l.IsReceive ~= 2
+        else
+            return l.IsReceive > r.IsReceive
+        end
+    end)
 end
 
 --请求消息
 function TimeSpikeKingLayer:requestInfo()
     LoadingWait:begin(self)
     HttpRequest("TimesMiaosha", "GetInfo", {}, function(result)
-    LoadingWait:ends()
-    if result.Status == 0 then
-        self.mData = result.Value
+        LoadingWait:ends()
+        if result.Status == 0 then
+            self.mData = result.Value
 
-        if not self.mData or not next(self.mData.Config) then
-            self:closeLayer()
-            return
+            if not self.mData or not next(self.mData.Config) then
+                self:closeLayer()
+                return
+            end
+
+            --排个小序
+            self:sort()
+
+            -- 所有时间都是配的时间，取第一条记录
+            local _,v = next(self.mData.Config)
+            self.mEndDate = v.EndDate
+
+            self:reloadListViewData()
         end
-
-        --排个小序
-        self:sort()
-
-        -- 所有时间都是配的时间，取第一条记录
-        local _,v = next(self.mData.Config)
-        self.mEndDate = v.EndDate
-
-        self:reloadListViewData()
-    end
-end)
+    end)
 end
 
 --请求购买
 function TimeSpikeKingLayer:requestBuy(curConfig)
     LoadingWait:begin(self)
     HttpRequest("TimesMiaosha", "Receive", {curConfig.ActivityId,curConfig.Id}, function(result)
-    LoadingWait:ends()
-    if result.Status == 0 then
-        curConfig.IsReceive = 2
+        LoadingWait:ends()
+        if result.Status == 0 then
+            curConfig.IsReceive = 2
 
-        --排个小序
-        self:sort()
+            --排个小序
+            self:sort()
+            
+            self:reloadListViewData()
 
-        self:reloadListViewData()
-
-        ShowRewardGoods(result.Value.BaseGetGameResourceList)
-    end
-end)
+            ShowRewardGoods(result.Value.BaseGetGameResourceList)
+        end
+    end)
 end
 
 return TimeSpikeKingLayer

@@ -12,14 +12,14 @@ local FightattrKey = Equipment.FightattrKey
 
 
 local EquipmentEnhanceLayer = class("EquipmentEnhanceLayer", function()
-return Ctrl.newNode()
+    return Ctrl.newNode()
 end)
 
 -- 新手引导回调的类型
 GuideCbType = {
-eNextStep = 1, -- 执行下一步引导
-eEffectStart = 2, -- 特效开始
-eEffectEnd = 3, -- 特效结束
+    eNextStep = 1, -- 执行下一步引导
+    eEffectStart = 2, -- 特效开始
+    eEffectEnd = 3, -- 特效结束
 }
 
 --[[
@@ -38,25 +38,25 @@ function EquipmentEnhanceLayer:ctor(params)
 
 
     self.model = {
-    level = 0,
-    currlist = nil,
-    nextlist = nil,
+        level = 0,
+        currlist = nil,
+        nextlist = nil,
     }
 
     self:initUI(params.data)
 
     self:registerScriptHandler(function(event)
-    if "enter" == event then
-        -- Todo
-    elseif "exit" == event then
-    -- Todo
-elseif "enterTransitionFinish" == event then
--- 执行该页面的新手引导
-self:executeGuide()
-elseif "exitTransitionStart" == event then
--- Todo
-end
-end)
+        if "enter" == event then
+            -- Todo
+        elseif "exit" == event then
+            -- Todo
+        elseif "enterTransitionFinish" == event then
+            -- 执行该页面的新手引导
+            self:executeGuide()
+        elseif "exitTransitionStart" == event then
+            -- Todo
+        end
+    end)
 end
 
 function EquipmentEnhanceLayer:initUI(equipObj)
@@ -83,25 +83,24 @@ function EquipmentEnhanceLayer:createTitleNode(equipObj)
 
     -- 头像
     local equipNode = require("Common.CardNode").new({
-    isBigCard = false,
-    isTouchEnabled = false,
+        isBigCard = false,
+        isTouchEnabled = false,
     })
     equipNode:setEquipment(equipObj, {CardShowAttr.eBorder})
     equipNode:setPosition(50, 50)
     container:addChild(equipNode)
 
-    --    -- 星级
-    --    local starLvNode = Ctrl.newStarNode(equipObj.quality)
-    --    starLvNode:setPosition(120, 30)
-    --    starLvNode:setAnchorPoint(cc.p(0, 0.5))
-    --    container:addChild(starLvNode)
+--    -- 星级
+--    local starLvNode = Ctrl.newStarNode(equipObj.quality)
+--    starLvNode:setPosition(120, 30)
+--    starLvNode:setAnchorPoint(cc.p(0, 0.5))
+--    container:addChild(starLvNode)
 
     -- 名字
     local oldName = equipObj.name
     if equipObj.equipGroupID > 0 then
         equipObj.name = TR("[套装]") ..equipObj.name
     end
-
     local nameLabel = Ctrl.newNameLabel(equipObj)
     nameLabel:setPosition(120, 70)
     nameLabel:setAnchorPoint(cc.p(0, 0.5))
@@ -110,11 +109,11 @@ function EquipmentEnhanceLayer:createTitleNode(equipObj)
 
     -- 类型
     local typeLabel = ui.newLabel({
-    text= ResourcetypeSubName[equipObj.typeID],
-    size= 22,
-    color= cc.c3b(255, 255, 75),
-    font= _FONT_PANGWA,
-    needOutLine= true,
+        text= ResourcetypeSubName[equipObj.typeID],
+        size= 22,
+        color= cc.c3b(255, 255, 75),
+        font= _FONT_PANGWA,
+        needOutLine= true,
     })
     typeLabel:align(display.LEFT_CENTER, 400, 70)
     container:addChild(typeLabel)
@@ -141,58 +140,58 @@ function EquipmentEnhanceLayer:createInfoNode(equipObj)
     if isMaxLevel then
         nextNode = ui.newLabel({text= TR("已达最大等级"), color= ColorList.ccBlack, size= 22})
     else
-    nextNode = Ctrl.linearLayout({nodes= nextlist, direction= "vertical", align= display.LEFT_CENTER})
-end
+        nextNode = Ctrl.linearLayout({nodes= nextlist, direction= "vertical", align= display.LEFT_CENTER})
+    end
 
--- 箭头
-local arrowSprite = ui.newSprite("c_32.png")
+    -- 箭头
+    local arrowSprite = ui.newSprite("c_32.png")
 
-local currSize = currNode:getContentSize()
-local arrowSize = arrowSprite:getContentSize()
-local nextSize = nextNode:getContentSize()
+    local currSize = currNode:getContentSize()
+    local arrowSize = arrowSprite:getContentSize()
+    local nextSize = nextNode:getContentSize()
 
-local nodeSize = cc.size(self.size.width, math.max(currSize.height, arrowSize.height, nextSize.height))
-local container = Ctrl.newNode()
+    local nodeSize = cc.size(self.size.width, math.max(currSize.height, arrowSize.height, nextSize.height))
+    local container = Ctrl.newNode()
 
--- 边框
-local frameSize = cc.size(nodeSize.width, 7)
-local frameSprite = ui.newScale9Sprite("c_19.png")
-frameSprite:setContentSize(frameSize)
+    -- 边框
+    local frameSize = cc.size(nodeSize.width, 7)
+    local frameSprite = ui.newScale9Sprite("c_19.png")
+    frameSprite:setContentSize(frameSize)
 
--- 标题
-local titleLabel = ui.newLabel({
-text= TR("强化属性"),
-font= fontName,
-color= cc.c3b(255, 255, 75),
-font= _FONT_PANGWA,
-needOutLine= true,
-size= fontSize,
-})
-local titleSize = titleLabel:getContentSize()
+    -- 标题
+    local titleLabel = ui.newLabel({
+        text= TR("强化属性"),
+        font= fontName,
+        color= cc.c3b(255, 255, 75),
+        font= _FONT_PANGWA,
+        needOutLine= true,
+        size= fontSize,
+    })
+    local titleSize = titleLabel:getContentSize()
 
-nodeSize.height = nodeSize.height + 10 + frameSize.height + titleSize.height
-container:setContentSize(nodeSize)
+    nodeSize.height = nodeSize.height + 10 + frameSize.height + titleSize.height
+    container:setContentSize(nodeSize)
 
-local offsetY = nodeSize.height
-frameSprite:align(display.CENTER_TOP, nodeSize.width/2-14, offsetY)
-container:addChild(frameSprite)
+    local offsetY = nodeSize.height
+    frameSprite:align(display.CENTER_TOP, nodeSize.width/2-14, offsetY)
+    container:addChild(frameSprite)
 
-offsetY = offsetY - 4 - frameSize.height
-titleLabel:align(display.TOP_CENTER, 260, offsetY)
-container:addChild(titleLabel)
+    offsetY = offsetY - 4 - frameSize.height
+    titleLabel:align(display.TOP_CENTER, 260, offsetY)
+    container:addChild(titleLabel)
 
 
-offsetY = offsetY - titleSize.height
-currNode:align(display.LEFT_CENTER, 40, offsetY/2)
-container:addChild(currNode)
+    offsetY = offsetY - titleSize.height
+    currNode:align(display.LEFT_CENTER, 40, offsetY/2)
+    container:addChild(currNode)
 
-arrowSprite:setPosition(nodeSize.width/2-20, offsetY/2)
-container:addChild(arrowSprite)
+    arrowSprite:setPosition(nodeSize.width/2-20, offsetY/2)
+    container:addChild(arrowSprite)
 
-nextNode:align(display.LEFT_CENTER, 300, offsetY/2)
-container:addChild(nextNode)
+    nextNode:align(display.LEFT_CENTER, 300, offsetY/2)
+    container:addChild(nextNode)
 
-return container
+    return container
 end
 
 
@@ -211,160 +210,160 @@ function EquipmentEnhanceLayer:createActionNode(equipObj)
 
     -- 提示信息
     local reminderLabel = ui.newLabel({
-    text = TR("*重生装备将返还所有强化花费"),
-    size = 22,
-    color= ColorList.ccWhite,
-    needOutLine= true,
+        text = TR("*重生装备将返还所有强化花费"),
+        size = 22,
+        color= ColorList.ccWhite,
+        needOutLine= true,
     })
     reminderLabel:align(display.CENTER_TOP, nodeSize.width/2, nodeSize.height-30)
     container:addChild(reminderLabel)
 
     -- 消耗
     local consumeLabel = ui.newLabel({
-    text = TR("消耗"),
-    size = 22,
-    color= ColorList.ccWhite,
-    needOutLine= true,
+        text = TR("消耗"),
+        size = 22,
+        color= ColorList.ccWhite,
+        needOutLine= true,
     })
-    consumeLabel:align(display.LEFT_CENTER, nodeSize.width/2 - 105, 120)
+    consumeLabel:align(display.LEFT_CENTER, nodeSize.width/2 - 92, 120)
     container:addChild(consumeLabel)
 
     local consumeNode = Ctrl.newCountNode({
-    type= ResourcetypeSub.eGold,
-    value= Equipment.getEnhanceCost(equipObj),
-    size= 24,
-    color= ColorList.ccWhite,
-    outline= true,
+        type= ResourcetypeSub.eGold,
+        value= Equipment.getEnhanceCost(equipObj),
+        size= 24,
+        color= ColorList.ccWhite,
+        outline= true,
     })
     consumeNode:align(display.LEFT_CENTER, nodeSize.width/2 - 12, 120)
     container:addChild(consumeNode)
 
     local function doEnhanceEquip(count)
-    local totalCost = Equipment.getEnhanceCost(equipObj, 1)
+        local totalCost = Equipment.getEnhanceCost(equipObj, 1)
 
-    -- 检查强化是否已达到最大
-    if equipObj.Lv >= equipObj.maxLV then
-        ui.showFlashView(TR("提升主角等级才能继续强化装备"))
-    elseif Ctrl.isItemEnough({type= ResourcetypeSub.eGold, value= totalCost}) then
-    self:requestEnhance(equipObj["Id"], count)
-end
-end
-
--- 强化一次按钮
-self.mEnhanceOnceBtn = ui.newButton({
-normalImage = "c_7.png",
-text = TR("强化x1"),
-clickAction = function()
---- 新手引导逻辑
-local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
-if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
-    self:nextStep(eventId, GuideMng.mainGuideId)
-    -- 通知该模块所在的scene执行下一步新手引导
-    if self.parent.guideCallback then
-        self.parent:guideCallback(GuideCbType.eNextStep)
+        -- 检查强化是否已达到最大
+        if equipObj.Lv >= equipObj.maxLV then
+            ui.showFlashView(TR("提升主角等级才能继续强化装备"))
+        elseif Ctrl.isItemEnough({type= ResourcetypeSub.eGold, value= totalCost}) then
+            self:requestEnhance(equipObj["Id"], count)
+        end
     end
-end
---- 新手引导逻辑结束
 
-doEnhanceEquip(1)
-end
-})
-self.mEnhanceOnceBtn:setPosition(nodeSize.width/2 + 110, 50)
-container:addChild(self.mEnhanceOnceBtn)
+    -- 强化一次按钮
+    self.mEnhanceOnceBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("强化x1"),
+        clickAction = function()
+        --- 新手引导逻辑
+            local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+            if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
+                self:nextStep(eventId, GuideMng.mainGuideId)
+                -- 通知该模块所在的scene执行下一步新手引导
+                if self.parent.guideCallback then
+                    self.parent:guideCallback(GuideCbType.eNextStep)
+                end
+            end
+            --- 新手引导逻辑结束
 
--- 强化十次按钮, 保存为成员变量是为了在新手引导中要使用
-self.mEnhanceTenBtn = ui.newButton({
-normalImage = "c_7.png",
-text = TR("强化x10"),
-clickAction = function()
---- 新手引导逻辑
-local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
-if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
-    self:nextStep(eventId, GuideMng.mainGuideId)
-    -- 通知该模块所在的scene执行下一步新手引导
-    if self.parent.guideCallback then
-        self.parent:guideCallback(GuideCbType.eNextStep)
-    end
-end
---- 新手引导逻辑结束
+            doEnhanceEquip(1)
+        end
+    })
+    self.mEnhanceOnceBtn:setPosition(nodeSize.width/2 + 110, 50)
+    container:addChild(self.mEnhanceOnceBtn)
 
-doEnhanceEquip(10)
-end
-})
-self.mEnhanceTenBtn:setPosition(nodeSize.width/2 - 110, 50)
-container:addChild(self.mEnhanceTenBtn)
+    -- 强化十次按钮, 保存为成员变量是为了在新手引导中要使用
+    self.mEnhanceTenBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("强化x10"),
+        clickAction = function()
+            --- 新手引导逻辑
+            local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+            if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
+                self:nextStep(eventId, GuideMng.mainGuideId)
+                -- 通知该模块所在的scene执行下一步新手引导
+                if self.parent.guideCallback then
+                    self.parent:guideCallback(GuideCbType.eNextStep)
+                end
+            end
+            --- 新手引导逻辑结束
 
-return container
+            doEnhanceEquip(10)
+        end
+    })
+    self.mEnhanceTenBtn:setPosition(nodeSize.width/2 - 110, 50)
+    container:addChild(self.mEnhanceTenBtn)
+
+    return container
 end
 
 
 function EquipmentEnhanceLayer:reloadData(dataset)
     if not dataset then dataset = self.data end
-        self:removeAllChildren()
-        self:initUI(dataset)
-    end
+    self:removeAllChildren()
+    self:initUI(dataset)
+end
 
 
-    function EquipmentEnhanceLayer:requestEnhance(entityId, count)
-        self.animateObj = clone(self.data)
-        self.parent:requestEquipEnhance(entityId, count)
-    end
+function EquipmentEnhanceLayer:requestEnhance(entityId, count)
+    self.animateObj = clone(self.data)
+    self.parent:requestEquipEnhance(entityId, count)
+end
 
 
-    function EquipmentEnhanceLayer:handleRequest(content)
-        -- 播放动画前先刷新数据
-        self:reloadData()
-        -- 播放音效
-        playEffect("sound_zb_qianghua.mp3")
-        -- 播放锤子动画
-        ui.newEffect({
+function EquipmentEnhanceLayer:handleRequest(content)
+    -- 播放动画前先刷新数据
+    self:reloadData()
+    -- 播放音效
+    playEffect("sound_zb_qianghua.mp3")
+    -- 播放锤子动画
+    ui.newEffect({
         parent = self,
         effectName = "effect_ui_zhuangbeiqianghua",
         position = cc.p(80, 410),
         endRelease = true,
-        })
-        -- 通知该模块所在的scene执行下一步新手引导
-        if self.parent.guideCallback then
-            self.parent:guideCallback(GuideCbType.eEffectEnd)
-        end
+    })
+    -- 通知该模块所在的scene执行下一步新手引导
+    if self.parent.guideCallback then
+        self.parent:guideCallback(GuideCbType.eEffectEnd)
+    end
 
-        if not self.mEnhanceViewInfos then
-            self.mEnhanceViewInfos = content
-        else
+    if not self.mEnhanceViewInfos then
+        self.mEnhanceViewInfos = content
+    else
         for _, lvAdd in pairs(content) do
             table.insert(self.mEnhanceViewInfos, lvAdd)
         end
     end
     if not self.mShowEnhanceViewAction then
         self.mShowEnhanceViewAction = self:runAction(cc.RepeatForever:create(cc.Sequence:create({
-        cc.CallFunc:create(function()
-        local tempLength = #self.mEnhanceViewInfos
-        if tempLength > 0 then
-            if tempLength > 10 then   -- 最多播放10次
-                for index = 1, tempLength - 10 do
+            cc.CallFunc:create(function()
+                local tempLength = #self.mEnhanceViewInfos
+                if tempLength > 0 then
+                    if tempLength > 10 then   -- 最多播放10次
+                        for index = 1, tempLength - 10 do
+                            local tempAddLv = self.mEnhanceViewInfos[1]
+                            table.remove(self.mEnhanceViewInfos, 1)
+                            self.animateObj.Lv = self.animateObj.Lv + tempAddLv
+                        end
+                    end
+
                     local tempAddLv = self.mEnhanceViewInfos[1]
                     table.remove(self.mEnhanceViewInfos, 1)
                     self.animateObj.Lv = self.animateObj.Lv + tempAddLv
+                    Equipment.showEnhanceView(self.animateObj, tempAddLv)
                 end
-            end
-
-            local tempAddLv = self.mEnhanceViewInfos[1]
-            table.remove(self.mEnhanceViewInfos, 1)
-            self.animateObj.Lv = self.animateObj.Lv + tempAddLv
-            Equipment.showEnhanceView(self.animateObj, tempAddLv)
-        end
-        print("showEnhanceView mEnhanceViewInfos length:", tempLength)
-    end),
-    cc.DelayTime:create(1),
-    cc.CallFunc:create(function()
-    if #self.mEnhanceViewInfos == 0 then
-        local tempAction = self.mShowEnhanceViewAction
-        self.mShowEnhanceViewAction = nil
-        self:stopAction(tempAction)
+                print("showEnhanceView mEnhanceViewInfos length:", tempLength)
+            end),
+            cc.DelayTime:create(1),
+            cc.CallFunc:create(function()
+                if #self.mEnhanceViewInfos == 0 then
+                    local tempAction = self.mShowEnhanceViewAction
+                    self.mShowEnhanceViewAction = nil
+                    self:stopAction(tempAction)
+                end
+            end),
+        })))
     end
-end),
-})))
-end
 end
 
 -- =============================== 新手引导相关逻辑 ============================
@@ -375,39 +374,39 @@ function EquipmentEnhanceLayer:executeGuide()
     if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
         if self.mGuideLayer then
             self.mGuideLayer:setGuideInfo({
-            eventID = eventId,
-            getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-            getClickRectCb = handler(self, self.getClickRect),
-            nextStepCb = handler(self, self.nextStep),
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
             })
         else
-        local tempParent = getNodeRootParent(self)
+            local tempParent = getNodeRootParent(self)
 
-        self.mGuideLayer = require("Guide.GuideLayer").new({
-        eventID = eventId,
-        getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-        getClickRectCb = handler(self, self.getClickRect),
-        nextStepCb = handler(self, self.nextStep),
-        })
-        self.mGuideLayer:setPosition(cc.p(0, 0))
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
 
-        tempParent:addChild(self.mGuideLayer)
+            tempParent:addChild(self.mGuideLayer)
+        end
+        return
     end
-    return
-end
 
--- 如果当前步骤没有在该页面内，则不需要引导页面对象了
-if self.mGuideLayer then
-    self.mGuideLayer:removeFromParent()
-    self.mGuideLayer = nil
-end
+    -- 如果当前步骤没有在该页面内，则不需要引导页面对象了
+    if self.mGuideLayer then
+        self.mGuideLayer:removeFromParent()
+        self.mGuideLayer = nil
+    end
 end
 
 --- 获取引导的透明区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function EquipmentEnhanceLayer:getGuideCrystalRect(eventId)
     if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
         return getControlWorldSpaceRect(self.mEnhanceOnceBtn)
@@ -419,8 +418,8 @@ end
 --- 获取引导的点击区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function EquipmentEnhanceLayer:getClickRect(eventId)
     if eventId == 1235 then -- 箭头指向下方的装备“强10次”按钮
         return getControlWorldSpaceRect(self.mEnhanceOnceBtn)
@@ -432,8 +431,8 @@ end
 --- 执行下一步引导
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function EquipmentEnhanceLayer:nextStep(eventId, guideId)
     GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
     self:executeGuide()

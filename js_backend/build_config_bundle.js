@@ -109,7 +109,30 @@ if (fs.existsSync(r25Path)) {
   bundle["r25_config.json"] = JSON.parse(fs.readFileSync(r25Path, "utf8").replace(/^\uFEFF/, ""));
 }
 
-for (const luaName of ["HeroModel.lua", "EquipModel.lua"]) {
+const REFERENCED_LUA = [
+  "HeroModel.lua",
+  "EquipModel.lua",
+  "PetModel.lua",
+  "PetTalTreeModel.lua",
+  "UpRedModel.lua",
+  "DemonModel.lua",
+  "DemonBuffModel.lua",
+  "DemonFashionModel.lua",
+  "GodweaponConfig.lua",
+  "GodindiaBigModel.lua",
+  "GodindiaSmallModel.lua",
+  "GoddomainChipModel.lua",
+  "ZhenjueModel.lua",
+  "ZhenjueStepRelation.lua",
+  "FashionModel.lua",
+  "MillionaireConfig.lua",
+  "FairpvpConfig.lua",
+  "UnchartedConfig.lua",
+  "GuildWarfareConfig.lua",
+  "TeamhuntConfig.lua",
+];
+
+for (const luaName of REFERENCED_LUA) {
   const full = path.join(luaDir, luaName);
   if (fs.existsSync(full)) {
     bundle[luaName] = fs.readFileSync(full, "utf8").replace(/^\uFEFF/, "");

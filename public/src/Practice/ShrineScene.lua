@@ -1,8 +1,8 @@
 --[[
-文件名：ShrineScene
-描述：四魂神龛主界面
-创建人：shuaixitao
-创建时间：2014.09.19
+    文件名：ShrineScene
+	描述：四魂神龛主界面
+	创建人：shuaixitao
+	创建时间：2014.09.19
 --]]
 local CardNode = require("Common.CardNode")
 local scheduler = cc.Director:getInstance():getScheduler()
@@ -14,9 +14,9 @@ local FlowViewConfig = {}
 --local RIGHT_POINT  = cc.p(766, 320)
 
 local GoddessConfig = {
-[1] = {name = TR("幸\n魂"), firstImg = "shsk_3.png", secondImg = "shsk_7"},
-[2] = {name = TR("和\n魂"), firstImg = "shsk_4.png", secondImg = "shsk_8"},
-[3] = {name = TR("奇\n魂"), firstImg = "shsk_5.png", secondImg = "shsk_9"},
+    [1] = {name = TR("幸\n魂"), firstImg = "shsk_3.png", secondImg = "shsk_7"},
+    [2] = {name = TR("和\n魂"), firstImg = "shsk_4.png", secondImg = "shsk_8"},
+    [3] = {name = TR("奇\n魂"), firstImg = "shsk_5.png", secondImg = "shsk_9"},
 }
 
 local BASE_ZORDER = 100
@@ -24,14 +24,14 @@ local GODDESS_IMAGE_TAG = 1111
 local GODDESS_BKG = 1122
 
 local ShrineScene = class("ShrineScene", function()
-return ui.newScene("ShrineScene")
+    return ui.newScene("ShrineScene")
 end)
 
 function ShrineScene:ctor(onCloseback)
     self.mSelectedTag = 1
     self.mSpriteNodeData = {}
     self.mClickEnabled = true
-    --初始化参数, by svi
+     --初始化参数, by svi
     self.kMajorAxisa = 240  --长轴
     self.kMinorAxisb = 60   --短轴
     self.kCenterPoint = cc.p(568, 340)
@@ -48,103 +48,103 @@ function ShrineScene:ctor(onCloseback)
 
     --创建背景层
     self.mBackLayer = require("Common.CommonBgLayer").new({
-    bgSprite = "shsk_2.jpg",
-    closeBtnImage = "c_15.png",
-    returnAction = function()
-    if onCloseback then
-        onCloseback()
-    else
-    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
-end
-end
-})
-self:addChild(self.mBackLayer)
+        bgSprite = "shsk_2.jpg",
+        closeBtnImage = "c_15.png",
+        returnAction = function()
+            if onCloseback then
+                onCloseback()
+            else
+                game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+            end
+        end
+    })
+    self:addChild(self.mBackLayer)
 
---  触摸开始事件
-local function onBegan(touch, event)
-local position = touch:getLocation()
-if not self.mIsGoddess or position.y < Adapter.AutoPosY(180) then
-    return false
-end
-if position.x < Adapter.AutoPosX(160) or position.x > Adapter.AutoPosX(1136-180) then
-    return false
-end
-self.mCurrentTouchPosition = cc.p(position.x, position.y)
-self:unscheduleUpdate()
-self:stopAction()
-return true
-end
---  触摸移动事件
-local function onMoved(touch, event)
-local position = touch:getLocation()
-self.mLastTouchPosition = self.mCurrentTouchPosition
-self.mCurrentTouchPosition = cc.p(position.x, position.y)
-local diffx = self.mCurrentTouchPosition.x - self.mLastTouchPosition.x
-if (self.kTotalDisplayCardNum <= 4) then
-    self:updateSpritePosition(diffx * 3)
-end
-end
---  触摸结束事件
-local function onEnd(touch, event)
-self:scheduleUpdate()
-end
+    --  触摸开始事件
+    local function onBegan(touch, event)
+        local position = touch:getLocation()
+        if not self.mIsGoddess or position.y < Adapter.AutoPosY(180) then
+            return false
+        end
+        if position.x < Adapter.AutoPosX(160) or position.x > Adapter.AutoPosX(1136-180) then
+            return false
+        end
+        self.mCurrentTouchPosition = cc.p(position.x, position.y)
+        self:unscheduleUpdate()
+        self:stopAction()
+        return true
+    end
+    --  触摸移动事件
+    local function onMoved(touch, event)
+        local position = touch:getLocation()
+        self.mLastTouchPosition = self.mCurrentTouchPosition
+        self.mCurrentTouchPosition = cc.p(position.x, position.y)
+        local diffx = self.mCurrentTouchPosition.x - self.mLastTouchPosition.x
+        if (self.kTotalDisplayCardNum <= 4) then
+            self:updateSpritePosition(diffx * 3)
+        end
+    end
+    --  触摸结束事件
+    local function onEnd(touch, event)
+        self:scheduleUpdate()
+    end
 
-local listener = cc.EventListenerTouchOneByOne:create()
-listener:setSwallowTouches(false)
-listener:registerScriptHandler(onBegan, cc.Handler.EVENT_TOUCH_BEGAN)
-listener:registerScriptHandler(onMoved, cc.Handler.EVENT_TOUCH_MOVED)
-listener:registerScriptHandler(onEnd, cc.Handler.EVENT_TOUCH_ENDED)
-local dispatcher = self.mBackLayer:getEventDispatcher()
-dispatcher:addEventListenerWithSceneGraphPriority(listener, self.mBackLayer)
+    local listener = cc.EventListenerTouchOneByOne:create()
+    listener:setSwallowTouches(false)
+    listener:registerScriptHandler(onBegan, cc.Handler.EVENT_TOUCH_BEGAN)
+    listener:registerScriptHandler(onMoved, cc.Handler.EVENT_TOUCH_MOVED)
+    listener:registerScriptHandler(onEnd, cc.Handler.EVENT_TOUCH_ENDED)
+    local dispatcher = self.mBackLayer:getEventDispatcher()
+    dispatcher:addEventListenerWithSceneGraphPriority(listener, self.mBackLayer)
 
-self.mParentSprite = self
+    self.mParentSprite = self
 
-self.mCurrentTypeId = 2
-self.mGloryDataList = {}
+    self.mCurrentTypeId = 2
+    self.mGloryDataList = {}
 
-self.mCurFAP = NetworkResData:getPlayerInfo().FAP
+    self.mCurFAP = NetworkResData:getPlayerInfo().FAP
 
-local titleBkg = cc.Sprite:create("shsk_10.png")
-titleBkg:setScale(Adapter.MinScale)
-titleBkg:setPosition(Adapter.AutoPos(568, 610))
-self.mParentSprite:addChild(titleBkg)
+    local titleBkg = cc.Sprite:create("shsk_10.png")
+    titleBkg:setScale(Adapter.MinScale)
+    titleBkg:setPosition(Adapter.AutoPos(568, 610))
+    self.mParentSprite:addChild(titleBkg)
 
-local titleLabel = ui.newLabel({
-text = TR("灵石等级之和每升{ffffff}10{effd2d}级，荒魂灵石都将与其产生共鸣，耐力上限{ffffff}+1"),
-font = _FONT_TITLE,
-size = 24,
-color = cc.c3b(0xef,0xfd, 0x2d),
-needShadow = true,
---outlineColor = ColorList.ccOutline,
-})
-titleLabel:setPosition(cc.p(891/2, 16))
-titleBkg:addChild(titleLabel)
+    local titleLabel = ui.newLabel({
+        text = TR("灵石等级之和每升{ffffff}10{effd2d}级，荒魂灵石都将与其产生共鸣，耐力上限{ffffff}+1"),
+        font = _FONT_TITLE,
+        size = 24,
+        color = cc.c3b(0xef,0xfd, 0x2d),
+        needShadow = true,
+        --outlineColor = ColorList.ccOutline,
+    })
+    titleLabel:setPosition(cc.p(891/2, 16))
+    titleBkg:addChild(titleLabel)
 
-self:createAttrImproveUI()
-self:createGoddess()
-self:refershPropsData()
-self:createListView()
-self:updateSpritePosition(self.mSelectedTag)
-self:requestSync()
+    self:createAttrImproveUI()
+    self:createGoddess()
+    self:refershPropsData()
+    self:createListView()
+    self:updateSpritePosition(self.mSelectedTag)
+    self:requestSync()
 
--- 执行该页面当前的新手引导
-self:executeGuide()
+    -- 执行该页面当前的新手引导
+    self:executeGuide()
 end
 
 function ShrineScene:onEnterTransitionFinish()
     local btnOneKeyUpgrade = ui.newButton({
-    normalImage = "c_7.png",
-    text = TR("一键升级"),
-    fontSize = (24),
-    position = Adapter.AutoPos(960, 240),
-    color = ColorList.ccWhite,
-    outlineColor = ColorList.ccOutline,
-    clickAction = function()
-    self:requestOneKeyUpgrade()
-end
-})
-btnOneKeyUpgrade:setScale(Adapter.MinScale)
-self:addChild(btnOneKeyUpgrade)
+        normalImage = "c_7.png",
+        text = TR("一键升级"),
+        fontSize = (24),
+        position = Adapter.AutoPos(960, 240),
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:requestOneKeyUpgrade()
+        end
+    })
+    btnOneKeyUpgrade:setScale(Adapter.MinScale)
+    self:addChild(btnOneKeyUpgrade)
 end
 
 function ShrineScene:createAttrImproveUI()
@@ -155,56 +155,56 @@ function ShrineScene:createAttrImproveUI()
     self.mParentSprite:addChild(propertyBg)
 
     local leftDescLabel = ui.newLabel({
-    text = TR("全体属性加成"),
-    size = 20,
-    color = ColorList.ccBlack,
-    --outlineColor = ColorList.ccOutline,
-    align = ui.TEXT_ALIGN_LEFT,
-    dimensions = cc.size(170, 60),
+        text = TR("全体属性加成"),
+        size = 23,
+        color = ColorList.ccBlack,
+        --outlineColor = ColorList.ccOutline,
+        align = ui.TEXT_ALIGN_LEFT,
+        dimensions = cc.size(150, 60),
     })
     leftDescLabel:setPosition(cc.p(120, 168))
     propertyBg:addChild(leftDescLabel)
 
     self.mAttackLabel = ui.newLabel({
-    text = string.format(TR("攻击:{6c0101}+%d"), 0),
-    font = _FONT_DEFAULT,
-    size = 21,
-    color = ColorList.ccBlack,
-    align = ui.TEXT_ALIGN_LEFT,
-    dimensions = cc.size(150, 60),
+        text = string.format(TR("攻击:{6c0101}+%d"), 0),
+        font = _FONT_DEFAULT,
+        size = 21,
+        color = ColorList.ccBlack,
+        align = ui.TEXT_ALIGN_LEFT,
+        dimensions = cc.size(150, 60),
     })
     self.mAttackLabel:setPosition(cc.p(110, 135))
     propertyBg:addChild(self.mAttackLabel)
 
     self.mHpLabel = ui.newLabel({text = string.format(TR("血量:{6c0101}+%d"), 0),
-    font = _FONT_DEFAULT,
-    size = 21,
-    color = ColorList.ccBlack,
-    --outlineColor = ColorList.ccOutline,
-    align = ui.TEXT_ALIGN_LEFT,
-    dimensions = cc.size(150, 60),
+        font = _FONT_DEFAULT,
+        size = 21,
+        color = ColorList.ccBlack,
+        --outlineColor = ColorList.ccOutline,
+        align = ui.TEXT_ALIGN_LEFT,
+        dimensions = cc.size(150, 60),
     })
     self.mHpLabel:setPosition(cc.p(110, 105))
     propertyBg:addChild(self.mHpLabel)
 
     self.mDefLabel = ui.newLabel({
-    text = string.format(TR("防御:{6c0101}+%d"), 0),
-    font = _FONT_DEFAULT,
-    size = 21,
-    color = ColorList.ccBlack,
-    align = ui.TEXT_ALIGN_LEFT,
-    dimensions = cc.size(150, 60),
+        text = string.format(TR("防御:{6c0101}+%d"), 0),
+        font = _FONT_DEFAULT,
+        size = 21,
+        color = ColorList.ccBlack,
+        align = ui.TEXT_ALIGN_LEFT,
+        dimensions = cc.size(150, 60),
     })
     self.mDefLabel:setPosition(cc.p(110, 75))
     propertyBg:addChild(self.mDefLabel)
 
     self.mExtraSTALabel = ui.newLabel({
-    text = string.format(TR("耐力上限:{6c0101}+%d"), 0),
-    font = _FONT_DEFAULT,
-    size = 21,
-    color = ColorList.ccBlack,
-    align = ui.TEXT_ALIGN_LEFT,
-    dimensions = cc.size(150, 60),
+        text = string.format(TR("耐力上限:{6c0101}+%d"), 0),
+        font = _FONT_DEFAULT,
+        size = 21,
+        color = ColorList.ccBlack,
+        align = ui.TEXT_ALIGN_LEFT,
+        dimensions = cc.size(150, 60),
     })
     self.mExtraSTALabel:setPosition(cc.p(110, 45))
     propertyBg:addChild(self.mExtraSTALabel)
@@ -239,40 +239,39 @@ function ShrineScene:createGoddess()
         spriteNode:addChild(goddessSprite)
 
         local propertyBg = cc.Sprite:create("shsk_13.png")
-        propertyBg:setPosition(cc.p(12, 100))
-        propertyBg:setRotation(- 90)
+        propertyBg:setPosition(cc.p(-100, 0))
         spriteNode:addChild(propertyBg)
 
         local nameLabel = ui.newLabel({
-        text = item.name,
-        font = _FONT_DEFAULT,
-        size = 26,
-        color = ColorList.ccWhite,
-        needShadow = true,
-        -- align = ui.TEXT_ALIGN_LEFT,
-        --dimensions = cc.size(100, 60),
+            text = item.name,
+            font = _FONT_DEFAULT,
+            size = 26,
+            color = ColorList.ccWhite,
+            needShadow = true,
+            align = ui.TEXT_ALIGN_LEFT,
+            --dimensions = cc.size(100, 60),
         })
-        nameLabel:setPosition(cc.p(12, 100))
-        spriteNode:addChild(nameLabel)
+        nameLabel:setPosition(cc.p(12, 85))
+        propertyBg:addChild(nameLabel)
 
         local levelLabel = ui.newLabel({
-        text = "Lv.12",
-        font = _FONT_DEFAULT,
-        size = 24,
-        color = cc.c3b(0xef,0xfd, 0x2d),
-        needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+            text = "12",
+            font = _FONT_DEFAULT,
+            size = 24,
+            color = cc.c3b(0xef,0xfd, 0x2d),
+            needShadow = true,
+            align = ui.TEXT_ALIGN_LEFT,
         })
         levelLabel:setPosition(cc.p(5, -70))
         spriteNode:addChild(levelLabel)
 
         local addPropertyLabel = ui.newLabel({
-        text = string.format(TR("每级加血量:+%d"), 30),
-        font = _FONT_DEFAULT,
-        size = 24,
-        color = cc.c3b(0xef,0xfd, 0x2d),
-        needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+            text = string.format(TR("每级加血量:+%d"), 30),
+            font = _FONT_DEFAULT,
+            size = 24,
+            color = cc.c3b(0xef,0xfd, 0x2d),
+            needShadow = true,
+            align = ui.TEXT_ALIGN_LEFT,
         })
         addPropertyLabel:setPosition(cc.p(5, -95))
         spriteNode:addChild(addPropertyLabel)
@@ -284,17 +283,17 @@ function ShrineScene:createGoddess()
 
         --记录sprite相关数据
         local data = {
-        shadow =  shadowSprite,
-        spriteNode = spriteNode,
-        angleValue = angle,
-        originalScale = origiScale,
-        ----控件列表----
-        widgets = {
-        LvLable = levelLabel,
-        NameLabel = aNameLabel,
-        PropertyLabel = addPropertyLabel,
-        shadow = shadowSprite,
-        }
+            shadow =  shadowSprite,
+            spriteNode = spriteNode,
+            angleValue = angle,
+            originalScale = origiScale,
+            ----控件列表----
+            widgets = {
+                LvLable = levelLabel,
+                NameLabel = aNameLabel,
+                PropertyLabel = addPropertyLabel,
+                shadow = shadowSprite,
+            }
         }
         table.insert(self.mSpriteNodeData, data)
     end
@@ -321,26 +320,26 @@ function ShrineScene:createListView()
     listViewBkg:addChild(arrowsRightSprite)
 
     self.mProgressBar = require("Common.ProgressBar").new({
-    bgImage = "c_61.png",
-    barImage = "c_62.png",
-    currValue = 100,
-    maxValue= 100,
-    barType = ProgressBarType.eHorizontal,
-    needLabel = true,
-    --percentView = true,
-    color = ColorList.ccWhite,
-    outlineColor = ColorList.ccOutline
+        bgImage = "c_61.png",
+        barImage = "c_62.png",
+        currValue = 100,
+        maxValue= 100,
+        barType = ProgressBarType.eHorizontal,
+        needLabel = true,
+        --percentView = true,
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline
     })
     self.mProgressBar:setPosition(cc.p(568, 150))
     listViewBkg:addChild(self.mProgressBar)
 
     self.mLvUpProbabilityLabel = ui.newLabel({
-    text = string.format(TR("直接升级概率:%d%%"), 0),
-    font = _FONT_DEFAULT,
-    size = 22,
-    color = ColorList.ccWhite,
-    needShadow = true,
-    align = ui.TEXT_ALIGN_CENTER,
+        text = string.format(TR("直接升级概率:%d%%"), 0),
+        font = _FONT_DEFAULT,
+        size = 22,
+        color = ColorList.ccWhite,
+        needShadow = true,
+        align = ui.TEXT_ALIGN_CENTER,
     })
     self.mLvUpProbabilityLabel:setPosition(cc.p(568, 123))
     listViewBkg:addChild(self.mLvUpProbabilityLabel)
@@ -371,44 +370,44 @@ function ShrineScene:refreshListView()
         local itemModel = GoodsModel.items[item.GoodsModelId]
         -- 创建卡牌
         local cardNode = CardNode.new({
-        isBigCard = false,
-        isTouchEnabled = true,
-        onClickCallback = function(cardNode, data)
-        self:requestGloryLvUp(item)
-    end})
-    local items = cardNode:setCardData({
-    resourceTypeSub = itemModel.typeID,
-    modelId = item.GoodsModelId,
-    num = item.Num,
-    cardShowAttrs = {
-    CardShowAttr.eBorder,
-    CardShowAttr.eNum,
-    }
-    })
-    cardNode:setPosition(cc.p(70, 50))
-    items[CardShowAttr.eNum].sprite:setPosition(cc.p(58, 69))
-    lvItem:addChild(cardNode)
+            isBigCard = false,
+            isTouchEnabled = true,
+            onClickCallback = function(cardNode, data)
+                self:requestGloryLvUp(item)
+            end})
+        local items = cardNode:setCardData({
+            resourceTypeSub = itemModel.typeID,
+            modelId = item.GoodsModelId,
+            num = item.Num,
+            cardShowAttrs = {
+                CardShowAttr.eBorder,
+                CardShowAttr.eNum,
+            }
+        })
+        cardNode:setPosition(cc.p(70, 50))
+        items[CardShowAttr.eNum].sprite:setPosition(cc.p(58, 69))
+        lvItem:addChild(cardNode)
 
-    local addPropertyLabel = ui.newLabel({
-    text = string.format(TR("荣誉+%d"), itemModel.outputNum),
-    font = _FONT_DEFAULT,
-    size = 20,
-    color = ColorList.ccWhite,
-    needShadow = true,
-    align = ui.TEXT_ALIGN_CENTER,
-    })
-    addPropertyLabel:setPosition(cc.p(68, 8))
-    lvItem:addChild(addPropertyLabel)
+        local addPropertyLabel = ui.newLabel({
+            text = string.format(TR("荣誉+%d"), itemModel.outputNum),
+            font = _FONT_DEFAULT,
+            size = 20,
+            color = ColorList.ccWhite,
+            needShadow = true,
+            align = ui.TEXT_ALIGN_CENTER,
+        })
+        addPropertyLabel:setPosition(cc.p(68, 8))
+        lvItem:addChild(addPropertyLabel)
 
-    self.mListView:pushBackCustomItem(lvItem)
-end
+        self.mListView:pushBackCustomItem(lvItem)
+    end
 end
 
 function ShrineScene:scheduleUpdate()
 
     local update = function(delta)
-    local hasHandled = false
-    if not self.mIsGoddess then return end
+        local hasHandled = false
+        if not self.mIsGoddess then return end
         for i = 1, #self.mSpriteNodeData do
             if (self.mSpriteNodeData[i].spriteNode:getLocalZOrder() == BASE_ZORDER) then
                 hasHandled = true
@@ -417,20 +416,20 @@ function ShrineScene:scheduleUpdate()
                     if (math.abs(diffx) == 1) then
                         self:updateSpritePosition(diffx)
                     else
-                    self:updateSpritePosition(diffx / 2)
+                        self:updateSpritePosition(diffx / 2)
+                    end
+                else
+                    self:unscheduleUpdate()
+                    self:startAction()
                 end
-            else
-            self:unscheduleUpdate()
-            self:startAction()
+                break
+            end
         end
-        break
+        if (hasHandled == false) then
+            self:updateSpritePosition(1)
+        end
     end
-end
-if (hasHandled == false) then
-    self:updateSpritePosition(1)
-end
-end
-self.mScheduleHandle = scheduler:scheduleScriptFunc(update, 0, false)
+    self.mScheduleHandle = scheduler:scheduleScriptFunc(update, 0, false)
 end
 
 function ShrineScene:unscheduleUpdate()
@@ -454,34 +453,34 @@ function ShrineScene:startAction()
             if stone:getTag() == self.mSelectedTag then
                 local x, y = stone:getPosition()
                 action = {
-                cc.MoveTo:create(0.5, cc.p(x, y + 20)),
-                cc.MoveTo:create(0.5, cc.p(x, y)),
+                    cc.MoveTo:create(0.5, cc.p(x, y + 20)),
+                    cc.MoveTo:create(0.5, cc.p(x, y)),
                 }
             else
-            local x, y = stone:getPosition()
-            action = {
-            cc.MoveTo:create(0.7, cc.p(x, y + 10)),
-            cc.MoveTo:create(0.7, cc.p(x, y)),
-            }
+                local x, y = stone:getPosition()
+                action = {
+                    cc.MoveTo:create(0.7, cc.p(x, y + 10)),
+                    cc.MoveTo:create(0.7, cc.p(x, y)),
+                }
+            end
+            stone:runAction(cc.RepeatForever:create(cc.Sequence:create(action)))
         end
-        stone:runAction(cc.RepeatForever:create(cc.Sequence:create(action)))
+        if shadowSprite then
+            local action = {}
+            if stone:getTag() == self.mSelectedTag then
+                action = {
+                    cc.ScaleTo:create(0.5, 0.7),
+                    cc.ScaleTo:create(0.5, 1.0),
+                }
+            else
+                action = {
+                    cc.ScaleTo:create(0.7, 0.7),
+                    cc.ScaleTo:create(0.7, 1.0),
+                }
+            end
+            shadowSprite:runAction(cc.RepeatForever:create(cc.Sequence:create(action)))
+        end
     end
-    if shadowSprite then
-        local action = {}
-        if stone:getTag() == self.mSelectedTag then
-            action = {
-            cc.ScaleTo:create(0.5, 0.7),
-            cc.ScaleTo:create(0.5, 1.0),
-            }
-        else
-        action = {
-        cc.ScaleTo:create(0.7, 0.7),
-        cc.ScaleTo:create(0.7, 1.0),
-        }
-    end
-    shadowSprite:runAction(cc.RepeatForever:create(cc.Sequence:create(action)))
-end
-end
 end
 
 function ShrineScene:stopAction()
@@ -518,12 +517,12 @@ function ShrineScene:getZorderByAngle(angle)
     if (angle <= self.kStartAngle) then
         angleDiff = (self.kTotalAngle - 1695.0) + angle
     else
-    angleDiff = math.abs(1695 - math.floor(angle))
-end
-angleDiff = angleDiff + math.floor(self.kEachSpriteAngleRange / 2)
-local zOrder = -math.abs(math.floor((angleDiff / self.kEachSpriteAngleRange)))
+        angleDiff = math.abs(1695 - math.floor(angle))
+    end
+    angleDiff = angleDiff + math.floor(self.kEachSpriteAngleRange / 2)
+    local zOrder = -math.abs(math.floor((angleDiff / self.kEachSpriteAngleRange)))
 
-return zOrder
+    return zOrder
 end
 
 ---根据移动的距离更新精灵位置
@@ -553,22 +552,22 @@ function ShrineScene:updateSpritePosition(angle)
             self.mSelectedTag = self.mSpriteNodeData[i].spriteNode:getTag()
             if not godnessBkg then
                 local godnessBkg = ui.newEffect({
-                effectName = "effect_sihunshenkangaung",
-                animation = GoddessConfig[self.mSelectedTag + 1].secondImg,
-                loop = true
+                    effectName = "effect_sihunshenkangaung",
+                    animation = GoddessConfig[self.mSelectedTag + 1].secondImg,
+                    loop = true
                 })
                 godnessBkg:setTag(GODDESS_BKG)
                 self.mSpriteNodeData[i].spriteNode:addChild(godnessBkg, -16)
             else
-            godnessBkg:setVisible(true)
+                godnessBkg:setVisible(true)
+            end
         end
     end
-end
-if table.maxn(self.mGloryDataList) > 0 then
-    local gloryData = self.mGloryDataList[self.mSelectedTag + 1]
-    self.mCurrentTypeId = gloryData.TypeId
-    self:udpateAttrItems(gloryData)
-end
+    if table.maxn(self.mGloryDataList) > 0 then
+        local gloryData = self.mGloryDataList[self.mSelectedTag + 1]
+        self.mCurrentTypeId = gloryData.TypeId
+        self:udpateAttrItems(gloryData)
+    end
 
 end
 
@@ -576,9 +575,9 @@ end
 function ShrineScene:getPropertyInfo(typeId)
     require("Config.GloryTypeModel")
     local FlowViewConfig = {
-    [1] = {property = TR("每级血量+%d")},
-    [2] = {property = TR("每级攻击+%d")},
-    [3] = {property = TR("每级防御+%d")},
+        [1] = {property = TR("每级血量+%d")},
+        [2] = {property = TR("每级攻击+%d")},
+        [3] = {property = TR("每级防御+%d")},
     }
     local value =  GloryTypeModel.items[typeId].addValue
     return string.format(FlowViewConfig[typeId].property, value)
@@ -589,69 +588,69 @@ function ShrineScene:calcUpdateLvExp(item)
     require("Config.GloryLvRelation")
     local item1 = GloryLvRelation.items[item.Lv]
     if not  item1  then return 0,0 end
-        local exp = item1.EXPTotal
+    local exp = item1.EXPTotal
 
-        local item2 =  GloryLvRelation.items[item.Lv + 1]
-        if not  item2  then return 0,0 end
-            local nextLvExp = item2.EXPTotal
+    local item2 =  GloryLvRelation.items[item.Lv + 1]
+    if not  item2  then return 0,0 end
+    local nextLvExp = item2.EXPTotal
 
-            local surplusExp = item.EXP - exp
-            if surplusExp < 0 then surplusExp = 0 end
-                return surplusExp, nextLvExp - exp
-            end
+    local surplusExp = item.EXP - exp
+    if surplusExp < 0 then surplusExp = 0 end
+    return surplusExp, nextLvExp - exp
+end
 
 
-            function ShrineScene:refershPropsData()
-                local diplomaList = NetworkResData:getPropsByResourceTypeSub(ResourcetypeSub.eDiploma)
-                if diplomaList then
-                    table.sort(diplomaList, function(a, b)
-                    return GoodsModel.items[a.GoodsModelId].quality < GoodsModel.items[b.GoodsModelId].quality
-                end)
-            else
-            diplomaList = NULL
-        end
-
-        self.mDiplomaList = diplomaList
+function ShrineScene:refershPropsData()
+    local diplomaList = NetworkResData:getPropsByResourceTypeSub(ResourcetypeSub.eDiploma)
+    if diplomaList then
+        table.sort(diplomaList, function(a, b)
+            return GoodsModel.items[a.GoodsModelId].quality < GoodsModel.items[b.GoodsModelId].quality
+        end)
+    else
+        diplomaList = NULL
     end
 
-    --- 更新经验进度条和直接升级的概率, 由用户滚动中间项目触发
-    function ShrineScene:udpateAttrItems(attrItem)
-        local surplusExp, needExp = self:calcUpdateLvExp(attrItem)
-        if self.mLvUpProbabilityLabel then
-            self.mLvUpProbabilityLabel:setString(string.format(TR("直接升级概率:%d%%"), attrItem.CritOdds / 100))
-        end
-        if self.mProgressBar then
-            self.mProgressBar:setMaxValue(needExp)
-            self.mProgressBar:setCurrValue(surplusExp)
-        end
+    self.mDiplomaList = diplomaList
+end
+
+--- 更新经验进度条和直接升级的概率, 由用户滚动中间项目触发
+function ShrineScene:udpateAttrItems(attrItem)
+    local surplusExp, needExp = self:calcUpdateLvExp(attrItem)
+    if self.mLvUpProbabilityLabel then
+        self.mLvUpProbabilityLabel:setString(string.format(TR("直接升级概率:%d%%"), attrItem.CritOdds / 100))
+    end
+    if self.mProgressBar then
+        self.mProgressBar:setMaxValue(needExp)
+        self.mProgressBar:setCurrValue(surplusExp)
+    end
+end
+
+--- 更新当前各个额外加成的属性值
+function ShrineScene:updateLayer()
+    require("Config.GloryTypeModel")
+    self.mAttackLabel:setString(string.format(TR("攻击:{6c0101}+%d"), self.mExtraAttrInfo[2].AddAttrNum))
+    self.mHpLabel:setString(string.format(TR("血量: {6c0101}+%d"), self.mExtraAttrInfo[1].AddAttrNum))
+    self.mDefLabel:setString(string.format(TR("防御:{6c0101}+%d"), self.mExtraAttrInfo[3].AddAttrNum))
+    self.mExtraSTALabel:setString(string.format(TR("耐力上限:{6c0101}+%d"), self.mExtraAddSTA))
+
+    for i = 1, #self.mSpriteNodeData do
+        local gloryData = self.mGloryDataList[i]
+        local gloryModel = GloryTypeModel.items[gloryData.TypeId]
+        local controls = self.mSpriteNodeData[i].widgets
+
+        controls.LvLable:setString(string.format("%d", gloryData.Lv))
+        --controls.NameLabel:setString(gloryModel.name)
+        controls.PropertyLabel:setString(self:getPropertyInfo(gloryData.TypeId))
     end
 
-    --- 更新当前各个额外加成的属性值
-    function ShrineScene:updateLayer()
-        require("Config.GloryTypeModel")
-        self.mAttackLabel:setString(string.format(TR("攻击:{6c0101}+%d"), self.mExtraAttrInfo[2].AddAttrNum))
-        self.mHpLabel:setString(string.format(TR("血量: {6c0101}+%d"), self.mExtraAttrInfo[1].AddAttrNum))
-        self.mDefLabel:setString(string.format(TR("防御:{6c0101}+%d"), self.mExtraAttrInfo[3].AddAttrNum))
-        self.mExtraSTALabel:setString(string.format(TR("耐力上限:{6c0101}+%d"), self.mExtraAddSTA))
+    --- 刷新道具列表数据
+    self:refershPropsData()
+    if self.mListView then
+        self.mListView:removeAllChildren()
+    end
 
-        for i = 1, #self.mSpriteNodeData do
-            local gloryData = self.mGloryDataList[i]
-            local gloryModel = GloryTypeModel.items[gloryData.TypeId]
-            local controls = self.mSpriteNodeData[i].widgets
-
-            controls.LvLable:setString(string.format("Lv.%d", gloryData.Lv))
-            --controls.NameLabel:setString(gloryModel.name)
-            controls.PropertyLabel:setString(self:getPropertyInfo(gloryData.TypeId))
-        end
-
-        --- 刷新道具列表数据
-        self:refershPropsData()
-        if self.mListView then
-            self.mListView:removeAllChildren()
-        end
-
-        if #self.mDiplomaList == 0 then
-            self.mBtnGetReward = ui.newButton({
+    if #self.mDiplomaList == 0 then
+        self.mBtnGetReward = ui.newButton({
             normalImage = "c_7.png",
             text = TR("商城"),
             fontSize = (24),
@@ -659,34 +658,34 @@ function ShrineScene:calcUpdateLvExp(item)
             color = ColorList.ccWhite,
             outlineColor = ColorList.ccOutline,
             clickAction = function()
-            game.replaceScene(require("Store.StoreScene").new(), "CCtransitionCrossFade", 0.15)
-        end
+                game.replaceScene(require("Store.StoreScene").new(), "CCtransitionCrossFade", 0.15)
+            end
         })
         self.mBtnGetReward:setScale(Adapter.MinScale)
         self.mParentSprite:addChild(self.mBtnGetReward, 200)
 
         self.mBtnArena = ui.newButton({
-        normalImage = "c_7.png",
-        text = TR("去决斗"),
-        fontSize = (24),
-        position = Adapter.AutoPos(1136 - 420, 50),
-        color = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
-        clickAction = function()
-        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eChallengeArena)
-        if not isOpen then
-            ui.showFlashView({parent = self, text = retInfo.openMessage,})
-            return
-        end
+            normalImage = "c_7.png",
+            text = TR("去决斗"),
+            fontSize = (24),
+            position = Adapter.AutoPos(1136 - 420, 50),
+            color = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            clickAction = function()
+                local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eChallengeArena)
+                if not isOpen then
+                    ui.showFlashView({parent = self, text = retInfo.openMessage,})
+                    return
+                end
 
-        game.replaceScene(require("Challenge.ArenaHomeScene").new(), "CCtransitionCrossFade", 0)
+                game.replaceScene(require("Challenge.ArenaPVP.ArenaHomeScene").new(), "CCtransitionCrossFade", 0)
+            end
+        })
+        self.mBtnArena:setScale(Adapter.MinScale)
+        self.mParentSprite:addChild(self.mBtnArena,200)
+    else
+        self:refreshListView()
     end
-    })
-    self.mBtnArena:setScale(Adapter.MinScale)
-    self.mParentSprite:addChild(self.mBtnArena,200)
-else
-self:refreshListView()
-end
 end
 
 --- 升级属性后的UI刷新
@@ -705,19 +704,19 @@ function ShrineScene:updateGloryData(value)
         if v.AddAttrEnumId == Fightattr.eAPADD then       -- 攻击
             self.mExtraAttrInfo[2].AddAttrNum = v.AddAttrNum
         elseif v.AddAttrEnumId == Fightattr.eHPADD then   -- 血量
-        self.mExtraAttrInfo[1].AddAttrNum = v.AddAttrNum
-    elseif v.AddAttrEnumId == Fightattr.eDEFADD then   -- 防御
-    self.mExtraAttrInfo[3].AddAttrNum = v.AddAttrNum
-end
-end
+            self.mExtraAttrInfo[1].AddAttrNum = v.AddAttrNum
+        elseif v.AddAttrEnumId == Fightattr.eDEFADD then   -- 防御
+            self.mExtraAttrInfo[3].AddAttrNum = v.AddAttrNum
+        end
+    end
 
-self.mCurFAP = NetworkResData:getPlayerInfo().FAP
---- 耐力提升
-self.mExtraAddSTA = value.ExtraSTA
---- 刷新经验条数据
-self:udpateAttrItems(value)
---- 刷新界面
-self:updateLayer()
+    self.mCurFAP = NetworkResData:getPlayerInfo().FAP
+    --- 耐力提升
+    self.mExtraAddSTA = value.ExtraSTA
+    --- 刷新经验条数据
+    self:udpateAttrItems(value)
+    --- 刷新界面
+    self:updateLayer()
 end
 
 
@@ -730,34 +729,34 @@ function ShrineScene:showAttrChangeEffect(value)
             addCount = v.AddAttrNum - self.mExtraAttrInfo[2].AddAttrNum
             table.insert(tempAttr,string.format(TR("攻击+%d"), addCount))
         elseif v.AddAttrEnumId == Fightattr.eHPADD then   -- 血量
-        addCount = v.AddAttrNum - self.mExtraAttrInfo[1].AddAttrNum
-        table.insert(tempAttr,string.format(TR("血量+%d"), addCount))
-    elseif v.AddAttrEnumId == Fightattr.eDEFADD then   -- 防御
-    addCount = v.AddAttrNum - self.mExtraAttrInfo[3].AddAttrNum
-    table.insert(tempAttr,string.format(TR("防御+%d"), addCount))
-end
-end
+            addCount = v.AddAttrNum - self.mExtraAttrInfo[1].AddAttrNum
+            table.insert(tempAttr,string.format(TR("血量+%d"), addCount))
+        elseif v.AddAttrEnumId == Fightattr.eDEFADD then   -- 防御
+            addCount = v.AddAttrNum - self.mExtraAttrInfo[3].AddAttrNum
+            table.insert(tempAttr,string.format(TR("防御+%d"), addCount))
+        end
+    end
 
-local curFAP = NetworkResData:getPlayerInfo().FAP
-if curFAP - self.mCurFAP > 0 then
-    table.insert(tempAttr,string.format(TR("战力+%d"), curFAP - self.mCurFAP))
-end
+    local curFAP = NetworkResData:getPlayerInfo().FAP
+    if curFAP - self.mCurFAP > 0 then
+        table.insert(tempAttr,string.format(TR("战力+%d"), curFAP - self.mCurFAP))
+    end
 
-for k,v in ipairs(tempAttr) do
-    ui.showFlashView({
-    parent = self,
-    image = "",
-    scale = 1,
-    text = v,
-    textColor = ColorList.ccGreen,
-    textSize = 28,
-    fontName = _FONT_PANGWA,
-    beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
-    delayTime = (k - 1) * 0.8,
-    duration = 1.5,
-    outlineColor = ColorList.ccOutline,
-    })
-end
+    for k,v in ipairs(tempAttr) do
+        ui.showFlashView({
+            parent = self,
+            image = "",
+            scale = 1,
+            text = v,
+            textColor = ColorList.ccGreen,
+            textSize = 28,
+            fontName = _FONT_PANGWA,
+            beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
+            delayTime = (k - 1) * 0.8,
+            duration = 1.5,
+            outlineColor = ColorList.ccOutline,
+        })
+    end
 end
 
 ----------------------------------------------------
@@ -765,10 +764,10 @@ end
 ----------------------------------------------------
 function ShrineScene:requestSync()
     self:newRequest({
-    module= "Glory",
-    method= "GetGloryData",
-    callback= self.handleSync,
-    context= self,
+        module= "Glory",
+        method= "GetGloryData",
+        callback= self.handleSync,
+        context= self,
     })
 end
 
@@ -776,131 +775,48 @@ end
 function ShrineScene:handleSync(ok, content)
     if not ok then return end
 
-        self.mGloryDataList = content.GloryInfo
-        self.mExtraAttrInfo = content.AddAttrInfo
-        self.mExtraAddSTA = content.ExtraSTA
+    self.mGloryDataList = content.GloryInfo
+    self.mExtraAttrInfo = content.AddAttrInfo
+    self.mExtraAddSTA = content.ExtraSTA
 
-        for _, v in pairs(self.mGloryDataList) do
-            if  v.TypeId == self.mCurrentTypeId then
-                self:udpateAttrItems(v)
-                break
-            end
+    for _, v in pairs(self.mGloryDataList) do
+        if  v.TypeId == self.mCurrentTypeId then
+            self:udpateAttrItems(v)
+            break
         end
-
-        self:updateLayer()
     end
 
+    self:updateLayer()
+end
 
-    function ShrineScene:requestGloryLvUp(item)
-        --[[@参数顺序说明：
+
+function ShrineScene:requestGloryLvUp(item)
+    --[[@参数顺序说明：
         Int32:荣誉神殿类型Id
         Int32:奖状道具模型ID
         Guid:道具实体Id
-        ]]
-        self:newRequest({
+     ]]
+    self:newRequest({
         module= "Glory",
         method= "GloryLvUp",
         data= {self.mCurrentTypeId, item.GoodsModelId, item.Id},
         callback= self.handleGloryLvUp,
         context= self,
-        })
-    end
-
-
-    function ShrineScene:handleGloryLvUp(ok, content)
-        if not ok then return end
-
-            self:showAttrChangeEffect(content)
-
-            local tempSTA = content.ExtraSTA - self.mExtraAddSTA  --是否耐力提升(黄涛)
-            self:updateGloryData(content)
-
-
-            local parentNode = self.mSpriteNodeData[self.mSelectIndex].spriteNode
-            local effect = ui.newEffect({
-            parent =  parentNode,
-            effectName = "effect_sihunshenkan",
-            animation = "guang",
-            position = cc.p(0, 0),
-            loop = false,    -- 是否循环显示
-            endRelease = true,
-            scale = 1.2,
-            startListener = function()
-            playEffect("sound_sihunshenkan.mp3")
-        end,
-        })
-        effect:setLocalZOrder(-1)
-
-        local effect = ui.newEffect({
-        parent =  parentNode,
-        effectName = "effect_sihunshenkan",
-        animation = "shangsheng",
-        position = cc.p(-30, 5),
-        loop = false,    -- 是否循环显示
-        endRelease = true,
-        completeListener = tempSTA > 0 and function()
-        ui.showFlashView({
-        parent = self,
-        image = "",
-        scale = 1,
-        text = TR("耐力上限+%d",tempSTA),
-        textColor = ColorList.ccGreen,
-        textSize = 28,
-        fontName = _FONT_PANGWA,
-        beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
-        delayTime = 0,
-        duration = 1.5,
-        outlineColor = ColorList.ccOutline,
-        })
-
-        ui.newEffect({
-        parent =  self.mBigStone,
-        effectName = "effect_sihunshenkan",
-        animation = "shanguang",
-        position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
-        loop = false,    -- 是否循环显示
-        endRelease = true,
-        startListener = function()
-        playEffect("sound_sihunshenkan.mp3")
-    end,
-    })
-
-    local effect = ui.newEffect({
-    parent =  self.mBigStone,
-    effectName = "effect_sihunshenkan",
-    animation = "guang",
-    scale = 1.2,
-    position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
-    loop = false,    -- 是否循环显示
-    endRelease = true,
-    })
-    effect:setLocalZOrder(-1)
-end
-})
-
-end
-
-
-function ShrineScene:requestOneKeyUpgrade()
-    self:newRequest({
-    module= "Glory",
-    method= "GloryLvUpForOneKey",
-    data= {self.mCurrentTypeId},
-    callback= self.handleOneKeyUpgrade,
-    context= self,
     })
 end
 
 
-function ShrineScene:handleOneKeyUpgrade(ok, content)
+function ShrineScene:handleGloryLvUp(ok, content)
     if not ok then return end
 
-        self:showAttrChangeEffect(content)
-        local tempSTA = content.ExtraSTA - self.mExtraAddSTA  --是否耐力提升(黄涛)
-        self:updateGloryData(content)
+    self:showAttrChangeEffect(content)
 
-        local parentNode = self.mSpriteNodeData[self.mSelectIndex].spriteNode
-        local effect = ui.newEffect({
+    local tempSTA = content.ExtraSTA - self.mExtraAddSTA  --是否耐力提升(黄涛)
+    self:updateGloryData(content)
+
+
+    local parentNode = self.mSpriteNodeData[self.mSelectIndex].spriteNode
+    local effect = ui.newEffect({
         parent =  parentNode,
         effectName = "effect_sihunshenkan",
         animation = "guang",
@@ -909,85 +825,168 @@ function ShrineScene:handleOneKeyUpgrade(ok, content)
         endRelease = true,
         scale = 1.2,
         startListener = function()
-        playEffect("sound_sihunshenkan.mp3")
-    end,
+            playEffect("sound_sihunshenkan.mp3")
+        end,
     })
     effect:setLocalZOrder(-1)
 
     local effect = ui.newEffect({
-    parent =  parentNode,
-    effectName = "effect_sihunshenkan",
-    animation = "shangsheng",
-    position = cc.p(-30, 5),
-    loop = false,    -- 是否循环显示
-    endRelease = true,
-    completeListener = tempSTA > 0 and function()
-    ui.showFlashView({
-    parent = self,
-    image = "",
-    scale = 1,
-    text = string.format(TR("耐力上限+%d"), tempSTA),
-    textColor = ColorList.ccGreen,
-    textSize = 28,
-    fontName = _FONT_PANGWA,
-    beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
-    delayTime = 0,
-    duration = 1.5,
-    outlineColor = ColorList.ccOutline,
+        parent =  parentNode,
+        effectName = "effect_sihunshenkan",
+        animation = "shangsheng",
+        position = cc.p(-30, 5),
+        loop = false,    -- 是否循环显示
+        endRelease = true,
+        completeListener = tempSTA > 0 and function()
+            ui.showFlashView({
+                parent = self,
+                image = "",
+                scale = 1,
+                text = TR("耐力上限+%d",tempSTA),
+                textColor = ColorList.ccGreen,
+                textSize = 28,
+                fontName = _FONT_PANGWA,
+                beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
+                delayTime = 0,
+                duration = 1.5,
+                outlineColor = ColorList.ccOutline,
+            })
+
+            ui.newEffect({
+                parent =  self.mBigStone,
+                effectName = "effect_sihunshenkan",
+                animation = "shanguang",
+                position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
+                loop = false,    -- 是否循环显示
+                endRelease = true,
+                startListener = function()
+                    playEffect("sound_sihunshenkan.mp3")
+                end,
+            })
+
+            local effect = ui.newEffect({
+                parent =  self.mBigStone,
+                effectName = "effect_sihunshenkan",
+                animation = "guang",
+                scale = 1.2,
+                position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
+                loop = false,    -- 是否循环显示
+                endRelease = true,
+            })
+            effect:setLocalZOrder(-1)
+        end
     })
 
-    ui.newEffect({
-    parent =  self.mBigStone,
-    effectName = "effect_sihunshenkan",
-    animation = "shanguang",
-    position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
-    loop = false,    -- 是否循环显示
-    startListener = function()
-    playEffect("sound_sihunshenkan.mp3")
-end,
-endRelease = true,
-})
-
-local effect = ui.newEffect({
-parent =  self.mBigStone,
-effectName = "effect_sihunshenkan",
-animation = "guang",
-scale = 1.2,
-position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
-loop = false,    -- 是否循环显示
-endRelease = true,
-})
-effect:setLocalZOrder(-1)
 end
-})
+
+
+function ShrineScene:requestOneKeyUpgrade()
+    self:newRequest({
+        module= "Glory",
+        method= "GloryLvUpForOneKey",
+        data= {self.mCurrentTypeId},
+        callback= self.handleOneKeyUpgrade,
+        context= self,
+    })
+end
+
+
+function ShrineScene:handleOneKeyUpgrade(ok, content)
+    if not ok then return end
+
+    self:showAttrChangeEffect(content)
+    local tempSTA = content.ExtraSTA - self.mExtraAddSTA  --是否耐力提升(黄涛)
+    self:updateGloryData(content)
+
+    local parentNode = self.mSpriteNodeData[self.mSelectIndex].spriteNode
+    local effect = ui.newEffect({
+        parent =  parentNode,
+        effectName = "effect_sihunshenkan",
+        animation = "guang",
+        position = cc.p(0, 0),
+        loop = false,    -- 是否循环显示
+        endRelease = true,
+        scale = 1.2,
+        startListener = function()
+            playEffect("sound_sihunshenkan.mp3")
+        end,
+    })
+    effect:setLocalZOrder(-1)
+
+    local effect = ui.newEffect({
+        parent =  parentNode,
+        effectName = "effect_sihunshenkan",
+        animation = "shangsheng",
+        position = cc.p(-30, 5),
+        loop = false,    -- 是否循环显示
+        endRelease = true,
+        completeListener = tempSTA > 0 and function()
+            ui.showFlashView({
+                parent = self,
+                image = "",
+                scale = 1,
+                text = string.format(TR("耐力上限+%d"), tempSTA),
+                textColor = ColorList.ccGreen,
+                textSize = 28,
+                fontName = _FONT_PANGWA,
+                beginPos = cc.p(self.mBackLayer:getContentSize().width * 0.5, self.mBackLayer:getContentSize().height * 0.6),
+                delayTime = 0,
+                duration = 1.5,
+                outlineColor = ColorList.ccOutline,
+            })
+
+            ui.newEffect({
+                parent =  self.mBigStone,
+                effectName = "effect_sihunshenkan",
+                animation = "shanguang",
+                position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
+                loop = false,    -- 是否循环显示
+                startListener = function()
+                    playEffect("sound_sihunshenkan.mp3")
+                end,
+                endRelease = true,
+            })
+
+            local effect = ui.newEffect({
+                parent =  self.mBigStone,
+                effectName = "effect_sihunshenkan",
+                animation = "guang",
+                scale = 1.2,
+                position = cc.p(self.mBigStone:getContentSize().width * 0.5, self.mBigStone:getContentSize().height * 0.5),
+                loop = false,    -- 是否循环显示
+                endRelease = true,
+            })
+            effect:setLocalZOrder(-1)
+        end
+    })
 end
 
 
 function ShrineScene:newRequest(config)
     LoadingWait:begin(self)
     HttpRequest(config.module, config.method, config.data, function(retVal)
-    LoadingWait:ends()
+        LoadingWait:ends()
 
-    dump(retVal)
-    dump(retVal.Value)
+        dump(retVal)
+        dump(retVal.Value)
 
-    local args = {}
-    if config.context then table.insert(args, config.context) end
+        local args = {}
+        if config.context then table.insert(args, config.context) end
 
         if retVal then
             if retVal.Status == 0 then
                 table.insert(args, true)
                 table.insert(args, retVal.Value)
             else
-            table.insert(args, false)
-            table.insert(args, retVal.Status)
-        end
+                table.insert(args, false)
+                table.insert(args, retVal.Status)
+            end
 
-        config.callback(unpack(args))
-    else
-    print("[error] no response")
-end
-end)
+            config.callback(unpack(args))
+        else
+            print("[error] no response")
+        end
+    end)
 end
 
 
@@ -996,49 +995,49 @@ end
 --- 执行该页面当前的引导步骤
 function ShrineScene:executeGuide()
     local function createGuideLayer(eventId)
-    if self.mGuideLayer then
-        self.mGuideLayer:setGuideInfo({
-        eventID = eventId,
-        getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-        getClickRectCb = handler(self, self.getClickRect),
-        nextStepCb = handler(self, self.nextStep),
-        })
-    else
-    self.mGuideLayer = require("Guide.GuideLayer").new({
-    eventID = eventId,
-    getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-    getClickRectCb = handler(self, self.getClickRect),
-    nextStepCb = handler(self, self.nextStep),
-    })
-    self.mGuideLayer:setPosition(cc.p(0, 0))
-    self:addChild(self.mGuideLayer, 255)
-end
-end
-
-local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
-if otherGuideId then
-    local eventId = GuideMng:getGuideEventID(otherGuideId)
-    if eventId == 220 then -- 箭头指向第一个冥魄图标
-        createGuideLayer(eventId)
-        return
+        if self.mGuideLayer then
+            self.mGuideLayer:setGuideInfo({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+        else
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mGuideLayer, 255)
+        end
     end
-end
 
--- 如果当前步骤没有在该页面内，则不需要引导页面对象了
-if self.mGuideLayer then
-    self.mGuideLayer:removeFromParent()
-    self.mGuideLayer = nil
-end
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if otherGuideId then
+        local eventId = GuideMng:getGuideEventID(otherGuideId)
+        if eventId == 220 then -- 箭头指向第一个冥魄图标
+            createGuideLayer(eventId)
+            return
+        end
+    end
+
+    -- 如果当前步骤没有在该页面内，则不需要引导页面对象了
+    if self.mGuideLayer then
+        self.mGuideLayer:removeFromParent()
+        self.mGuideLayer = nil
+    end
 end
 
 --- 获取引导的透明区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function ShrineScene:getGuideCrystalRect(eventId)
     if eventId == 220 then -- 箭头指向第一个冥魄图标
-        --        return getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePracticeShrine])
+--        return getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePracticeShrine])
     end
 
     return cc.rect(0, 0, 0, 0)
@@ -1047,11 +1046,11 @@ end
 --- 获取引导的点击区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function ShrineScene:getClickRect(eventId)
     if eventId == 220 then -- 箭头指向第一个冥魄图标
-        --        return getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePracticeShrine])
+--        return getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePracticeShrine])
     end
 
     return cc.rect(0, 0, 0, 0)
@@ -1060,8 +1059,8 @@ end
 --- 执行下一步引导
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function ShrineScene:nextStep(eventId, guideId)
     if eventId == 220 then-- 箭头指向第一个冥魄图标
         local otherGuideId = guideId or GuideMng:getOtherGuideId()  -- 需要进行的非主引导

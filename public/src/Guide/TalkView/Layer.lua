@@ -1,8 +1,8 @@
 --[[
-文件名：Guide.TalkView.Layer.lua
-描述：新手引导对话场景配置
-创建人：大杨科
-创建时间：2015.9.30
+    文件名：Guide.TalkView.Layer.lua
+    描述：新手引导对话场景配置
+    创建人：大杨科
+    创建时间：2015.9.30
 -- ]]
 
 require("Guide.TalkView.Init")
@@ -10,22 +10,22 @@ require("Guide.TalkView.Init")
 local DEFINE = TalkView.DEF
 
 local TalkLayer = class("TalkLayer", function(params)
-return display.newLayer(cc.c4b(0, 0, 0, 255))
+    return display.newLayer(cc.c4b(0, 0, 0, 255))
 end)
 
 local NEED_RECORD_ID = {
--- [3301] = 35,
+    -- [3301] = 35,
 }
 
 
 --[[
 params:
 {
-map
-pickedCB            -- function(pickedID, cb) 点击选项后回调
-closedCB            -- function(isSkip)  页面关闭后回调
-closeCurtainCB      -- function(isSkip)  闭幕时回调
-canSkip
+    map
+    pickedCB            -- function(pickedID, cb) 点击选项后回调
+    closedCB            -- function(isSkip)  页面关闭后回调
+    closeCurtainCB      -- function(isSkip)  闭幕时回调
+    canSkip
 }
 --]]
 function TalkLayer:ctor(params)
@@ -75,6 +75,22 @@ function TalkLayer:on(event, cb)
     return self
 end
 
+-- 播放音效
+function TalkLayer:playSound(file)
+    self:stopSound()
+    if file then
+        self.soundID_ = playEffect(file)
+    end
+end
+
+-- 停止音效
+function TalkLayer:stopSound()
+    if self.soundID_ then
+        stopEffect(self.soundID_)
+        self.soundID_ = nil
+    end
+end
+
 function TalkLayer:onEnterTransitionFinish()
     if not self.mOnEnterTransitionFinished_ then
         self.mOnEnterTransitionFinished_ = true
@@ -82,50 +98,50 @@ function TalkLayer:onEnterTransitionFinish()
         -- 执行第一个动作
         self:doMapAction(self.actionHead)
 
-        if false and require("Adventure.AutoAdventure"):isAutoAdventure() then
-            local layer = display.newLayer(cc.c4b(0, 0, 0, 120))
+       if false and require("Adventure.AutoAdventure"):isAutoAdventure() then
+           local layer = display.newLayer(cc.c4b(0, 0, 0, 120))
 
-            -- 提示文字
-            local label = ui.newLabel{
-            text = TR("挂机中，5秒后自动跳过剧情，点击取消"),
-            x    = display.cx,
-            y    = display.cy,
-            size = 28 * Adapter.MinScale,
-            }
-            label:setAnchorPoint(cc.p(0.5, 0.5))
-            layer:addChild(label)
+           -- 提示文字
+           local label = ui.newLabel{
+               text = TR("挂机中，5秒后自动跳过剧情，点击取消"),
+               x    = display.cx,
+               y    = display.cy,
+               size = 28 * Adapter.MinScale,
+           }
+           label:setAnchorPoint(cc.p(0.5, 0.5))
+           layer:addChild(label)
 
-            local cnt = self.params.autoSkipCount
-            layer:runAction(cc.RepeatForever:create(
-            cc.Sequence:create(
-            cc.CallFunc:create(function()
-            if cnt == 0 then
-                layer:setVisible(false)
-                self:skip()
-            elseif cnt > 0 then
-            label:setString(string.format(TR("挂机中，%s秒后自动跳过剧情，点击取消"), cnt))
-            label:setAnchorPoint(cc.p(0.5, 0.5))
-            label:setPosition(display.cx, display.cy)
-        else -- 小于0
-        label:setString(TR("正在跳过剧情"))
+           local cnt = self.params.autoSkipCount
+           layer:runAction(cc.RepeatForever:create(
+               cc.Sequence:create(
+                   cc.CallFunc:create(function()
+                       if cnt == 0 then
+                           layer:setVisible(false)
+                           self:skip()
+                       elseif cnt > 0 then
+                           label:setString(string.format(TR("挂机中，%s秒后自动跳过剧情，点击取消"), cnt))
+                           label:setAnchorPoint(cc.p(0.5, 0.5))
+                           label:setPosition(display.cx, display.cy)
+                       else -- 小于0
+                           label:setString(TR("正在跳过剧情"))
+                       end
+                       cnt = cnt -1
+                   end),
+                   cc.DelayTime:create(1)
+               )
+           ))
+
+           ui.registerSwallowTouch{
+               node       = layer,
+               endedEvent = function()
+                   layer:stopAllActions()
+                   layer:removeFromParent(true)
+               end,
+           }
+
+           self:addChild(layer, 200)
+       end
     end
-    cnt = cnt -1
-end),
-cc.DelayTime:create(1)
-)
-))
-
-ui.registerSwallowTouch{
-node       = layer,
-endedEvent = function()
-layer:stopAllActions()
-layer:removeFromParent(true)
-end,
-}
-
-self:addChild(layer, 200)
-end
-end
 end
 
 
@@ -144,50 +160,50 @@ function TalkLayer:loadResource(head_ptr)
             if data.emotion then
                 self:loadPic(string.format("npcbs_%s_%s.png", heroID, data.emotion))
             else
-            self:loadPic(string.format("npcbs_%s.png", heroID))
+                self:loadPic(string.format("npcbs_%s.png", heroID))
+            end
         end
-    end
-    if data.sound then
-        self:loadAudio(data.sound)
+        if data.sound then
+            self:loadAudio(data.sound)
+        end
+
+        next_ptr = head_ptr.next
+    elseif act == "heroIn" then
+        for _, v in pairs(data) do
+            if v.heroID then
+                self.tagToHeroID_[v.tag] = v.heroID
+                self:loadPic(string.format("npcbs_%s.png", v.heroID))
+            end
+        end
+        next_ptr = head_ptr.next
+    elseif act == "pick" then
+        if data.sound then
+            self:loadAudio(data.sound)
+        end
+        performWithDelay(self.baseNode, function()
+            self:loadResource(data[2].next)
+        end, 1)
+        performWithDelay(self.baseNode, function()
+            self:loadResource(data[3] and data[3].next)
+        end, 1.5)
+        next_ptr = data[1].next
+    elseif act == "map" then
+        if data.file then
+            self:loadPic(data.file)
+        end
+        next_ptr = head_ptr.next
+    elseif act == "textBD" then
+        if data.sound then
+            self:loadAudio(data.sound)
+        end
+        next_ptr = head_ptr.next
+    else
+        next_ptr = head_ptr.next
     end
 
-    next_ptr = head_ptr.next
-elseif act == "heroIn" then
-for _, v in pairs(data) do
-    if v.heroID then
-        self.tagToHeroID_[v.tag] = v.heroID
-        self:loadPic(string.format("npcbs_%s.png", v.heroID))
-    end
-end
-next_ptr = head_ptr.next
-elseif act == "pick" then
-if data.sound then
-    self:loadAudio(data.sound)
-end
-performWithDelay(self.baseNode, function()
-self:loadResource(data[2].next)
-end, 1)
-performWithDelay(self.baseNode, function()
-self:loadResource(data[3] and data[3].next)
-end, 1.5)
-next_ptr = data[1].next
-elseif act == "map" then
-if data.file then
-    self:loadPic(data.file)
-end
-next_ptr = head_ptr.next
-elseif act == "textBD" then
-if data.sound then
-    self:loadAudio(data.sound)
-end
-next_ptr = head_ptr.next
-else
-next_ptr = head_ptr.next
-end
-
-performWithDelay(self.baseNode, function()
-self:loadResource(next_ptr)
-end, 0)
+    performWithDelay(self.baseNode, function()
+        self:loadResource(next_ptr)
+    end, 0)
 end
 
 -- 加载骨骼
@@ -258,49 +274,49 @@ function TalkLayer:createUI(params)
     wrapper:setScale(baseNode:getScale())
     self:addChild(wrapper)
     wrapper.addChild = function(_, node, zOrder)
-    if not tolua.isnull(baseNode) then
-        return self:getControllWrapper(zOrder):addChild(node, zOrder)
-    else
-    dump("woops!")
-end
-end
--- 保存
-self.wrapperNode = wrapper
-self.clippingSize = clippingSize
+        if not tolua.isnull(baseNode) then
+            return self:getControllWrapper(zOrder):addChild(node, zOrder)
+        else
+            dump("woops!")
+        end
+    end
+    -- 保存
+    self.wrapperNode = wrapper
+    self.clippingSize = clippingSize
 
--- 黑幕
-self.curtainNode = self:createCurtain(params)
+    -- 黑幕
+    self.curtainNode = self:createCurtain(params)
 
--- 文字框
-self.textNode = self:createTextNode(params)
+    -- 文字框
+    self.textNode = self:createTextNode(params)
 
--- 姓名框
-self.nameNode = self:createNameNode(params)
+    -- 姓名框
+    self.nameNode = self:createNameNode(params)
 
--- 打字机效果层级
-local typerNode = ccui.Widget:create()
-typerNode:setContentSize(clippingSize)
-typerNode:setAnchorPoint(cc.p(0.5, 0.5))
-typerNode:setScale(Adapter.MinScale)
-typerNode:setPosition(display.cx, display.cy)
-container:addChild(typerNode, 51) -- 放在 baseNode 之上
-self.typerNode = typerNode
+    -- 打字机效果层级
+    local typerNode = ccui.Widget:create()
+    typerNode:setContentSize(clippingSize)
+    typerNode:setAnchorPoint(cc.p(0.5, 0.5))
+    typerNode:setScale(Adapter.MinScale)
+    typerNode:setPosition(display.cx, display.cy)
+    container:addChild(typerNode, 51) -- 放在 baseNode 之上
+    self.typerNode = typerNode
 
-if self.params.canSkip then
-    -- 跳过剧情按钮
-    self.btnSkip = ui.newButton{
-    -- text        = TR("跳过剧情>>"),
-    fontName    = _FONT_PANGWA,
-    textColor   = ColorList.ccGold,
-    normalImage = "guide_10.png",
-    position    = cc.p(clippingSize.width - 100, clippingSize.height - 45),
-    clickAction = function()
-    self.btnSkip:setVisible(false)
-    return self:skip()
-end,
-}
-self.wrapperNode:addChild(self.btnSkip, params.zOrder.skipBtn)
-end
+    if self.params.canSkip then
+        -- 跳过剧情按钮
+        self.btnSkip = ui.newButton{
+            -- text        = TR("跳过剧情>>"),
+            fontName    = _FONT_PANGWA,
+            textColor   = ColorList.ccGold,
+            normalImage = "guide_10.png",
+            position    = cc.p(clippingSize.width - 100, clippingSize.height - 45),
+            clickAction = function()
+                self.btnSkip:setVisible(false)
+                return self:skip()
+            end,
+        }
+        self.wrapperNode:addChild(self.btnSkip, params.zOrder.skipBtn)
+    end
 end
 
 
@@ -313,14 +329,14 @@ function TalkLayer:getControllWrapper(zOrder)
         if zOrder > 100 then
             self.baseNode:addChild(controllWrapper, gZOrder)
         else
-        -- 添加到裁剪节点上
-        self.clippingNode:addChild(controllWrapper, gZOrder)
+            -- 添加到裁剪节点上
+            self.clippingNode:addChild(controllWrapper, gZOrder)
+        end
+
+        self.controlWrappers[gZOrder] = controllWrapper
     end
 
-    self.controlWrappers[gZOrder] = controllWrapper
-end
-
-return controllWrapper
+    return controllWrapper
 end
 
 -- 创建开场黑幕
@@ -335,70 +351,70 @@ function TalkLayer:createCurtain(params)
     local height = display.height / Adapter.MinScale
 
     local function do_createCurtain(ap, x, y)
-    local curtain = display.newLayer(cc.c4b(0, 0, 0, 255))
-    curtain:setContentSize(cc.size(width, height / 2))
-    ui.registerSwallowTouch{
-    node = curtain,
-    beganEvent = function()
-    return (not curtainNode.ifOpen and curtain:getOpacity() > 0)
-end
-}
-curtainNode:addChild(curtain)
+        local curtain = display.newLayer(cc.c4b(0, 0, 0, 255))
+        curtain:setContentSize(cc.size(width, height / 2))
+        ui.registerSwallowTouch{
+            node = curtain,
+            beganEvent = function()
+                return (not curtainNode.ifOpen and curtain:getOpacity() > 0)
+            end
+        }
+        curtainNode:addChild(curtain)
 
-curtain:ignoreAnchorPointForPosition(false)
-curtain:setAnchorPoint(ap)
-curtain:setPosition(x, y)
+        curtain:ignoreAnchorPointForPosition(false)
+        curtain:setAnchorPoint(ap)
+        curtain:setPosition(x, y)
 
-return curtain
-end
-
--- 高度
-local cy = height / 2
-local curtain1 = do_createCurtain(cc.p(0.5, 0), self.clippingSize.width / 2, self.clippingSize.height / 2)
-local curtain2 = do_createCurtain(cc.p(0.5, 1), self.clippingSize.width / 2, self.clippingSize.height / 2)
-
-function curtainNode.open(curtainNode, open, callback, delta)
-    if curtainNode.ifOpen == open then
-        return callback and callback()
+        return curtain
     end
 
-    if curtainNode:getOpacity() == 0 then
-        return callback and callback()
+    -- 高度
+    local cy = height / 2
+    local curtain1 = do_createCurtain(cc.p(0.5, 0), self.clippingSize.width / 2, self.clippingSize.height / 2)
+    local curtain2 = do_createCurtain(cc.p(0.5, 1), self.clippingSize.width / 2, self.clippingSize.height / 2)
+
+    function curtainNode.open(curtainNode, open, callback, delta)
+        if curtainNode.ifOpen == open then
+            return callback and callback()
+        end
+
+        if curtainNode:getOpacity() == 0 then
+            return callback and callback()
+        end
+
+        curtain1:stopAllActions()
+        curtain2:stopAllActions()
+
+        local delta = delta or 0 -- 时长
+
+        local function onend()
+            curtainNode.ifOpen = open
+            return callback and callback()
+        end
+
+        if open then
+            -- 开幕（从中间往两边拉开）
+            curtain1:runAction(cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2 + cy)))
+            curtain2:runAction(cc.Sequence:create(
+                cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2 - cy)),
+                cc.CallFunc:create(onend)
+            ))
+        else
+            -- 闭幕（从两边往中间合拢）
+            curtain1:runAction(cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2)))
+            curtain2:runAction(cc.Sequence:create(
+                cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2)),
+                cc.CallFunc:create(onend)
+            ))
+        end
     end
 
-    curtain1:stopAllActions()
-    curtain2:stopAllActions()
+    function curtainNode.setOpacity(curtainNode, opt)
+        curtain1:setOpacity(opt)
+        curtain2:setOpacity(opt)
+    end
 
-    local delta = delta or 0 -- 时长
-
-    local function onend()
-    curtainNode.ifOpen = open
-    return callback and callback()
-end
-
-if open then
-    -- 开幕（从中间往两边拉开）
-    curtain1:runAction(cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2 + cy)))
-    curtain2:runAction(cc.Sequence:create(
-    cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2 - cy)),
-    cc.CallFunc:create(onend)
-    ))
-else
--- 闭幕（从两边往中间合拢）
-curtain1:runAction(cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2)))
-curtain2:runAction(cc.Sequence:create(
-cc.MoveTo:create(delta, cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2)),
-cc.CallFunc:create(onend)
-))
-end
-end
-
-function curtainNode.setOpacity(curtainNode, opt)
-    curtain1:setOpacity(opt)
-    curtain2:setOpacity(opt)
-end
-
-return curtainNode
+    return curtainNode
 end
 
 -- 创建对话框
@@ -417,24 +433,24 @@ function TalkLayer:createTextNode(params)
     local labelPos = cc.p(self.clippingSize.width / 2, bgFrameSize.height - 45)
     -- 左对齐
     local leftAlignLabel = ui.newLabel{
-    text       = " ",
-    size       = params.textSize,
-    color      = params.frontTextColor,
-    align      = cc.TEXT_ALIGNMENT_LEFT,
-    valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
-    dimensions = cc.size(600, 0),
+        text       = " ",
+        size       = params.textSize,
+        color      = params.frontTextColor,
+        align      = cc.TEXT_ALIGNMENT_LEFT,
+        valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
+        dimensions = cc.size(600, 0),
     }
     leftAlignLabel:align(display.CENTER_TOP, labelPos)
     self.wrapperNode:addChild(leftAlignLabel, params.zOrder.textLabel)
 
     -- 右对齐
     local rightAlignLabel = ui.newLabel{
-    text       = " ",
-    size       = params.textSize,
-    color      = params.frontTextColor,
-    align      = cc.TEXT_ALIGNMENT_RIGHT,
-    valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
-    dimensions = cc.size(600, 0),
+        text       = " ",
+        size       = params.textSize,
+        color      = params.frontTextColor,
+        align      = cc.TEXT_ALIGNMENT_RIGHT,
+        valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
+        dimensions = cc.size(600, 0),
     }
     rightAlignLabel:align(display.CENTER_TOP, labelPos)
     self.wrapperNode:addChild(rightAlignLabel, params.zOrder.textLabel)
@@ -449,32 +465,32 @@ function TalkLayer:createTextNode(params)
 
         -- 判断长度决定使用左对齐还是右对齐的label
         local showRight = (direction == DEFINE.right
-        and string.utf8len(text or "") < 24)
+                            and string.utf8len(text or "") < 24)
 
         -- 在右边
         if showRight then
             rightAlignLabel:setString(text or "")
             rightAlignLabel:align(display.CENTER_TOP, labelPos.x, labelPos.y)
         else
-        leftAlignLabel:setString(text or "")
-        leftAlignLabel:align(display.CENTER_TOP, labelPos.x, labelPos.y)
+            leftAlignLabel:setString(text or "")
+            leftAlignLabel:align(display.CENTER_TOP, labelPos.x, labelPos.y)
+        end
+
+        rightAlignLabel:setVisible(showRight)
+        leftAlignLabel:setVisible(not showRight)
     end
 
-    rightAlignLabel:setVisible(showRight)
-    leftAlignLabel:setVisible(not showRight)
-end
+    -- 覆写setVisible
+    local _defaultSetVisible = textBgSprite.setVisible
+    function textBgSprite.setVisible(_, ...)
+        rightAlignLabel:setVisible(...)
+        leftAlignLabel:setVisible(...)
+        _defaultSetVisible(_, ...)
+    end
 
--- 覆写setVisible
-local _defaultSetVisible = textBgSprite.setVisible
-function textBgSprite.setVisible(_, ...)
-    rightAlignLabel:setVisible(...)
-    leftAlignLabel:setVisible(...)
-    _defaultSetVisible(_, ...)
-end
+    textBgSprite:setVisible(false)
 
-textBgSprite:setVisible(false)
-
-return textBgSprite
+    return textBgSprite
 end
 
 -- 创建姓名板
@@ -488,10 +504,10 @@ function TalkLayer:createNameNode(params)
     local bgFrameSize = nameBgSprite:getContentSize()
 
     local nameLabel = ui.newLabel{
-    size  = params.textSize,
-    color = ColorList.ccWhite,
-    x     = bgFrameSize.width / 2,
-    y     = bgFrameSize.height / 2,
+        size  = params.textSize,
+        color = ColorList.ccWhite,
+        x     = bgFrameSize.width / 2,
+        y     = bgFrameSize.height / 2,
     }
     nameBgSprite:addChild(nameLabel)
 
@@ -503,22 +519,22 @@ function TalkLayer:createNameNode(params)
             if name == nil or name == "" then
                 nameBgSprite:setVisible(false)
             else
-            nameBgSprite:setVisible(true)
-            nameLabel:setString(name)
+                nameBgSprite:setVisible(true)
+                nameLabel:setString(name)
 
-            nameBgSprite:stopAllActions()
-            if pos == DEFINE.left then
-                nameBgSprite:runAction(cc.MoveTo:create(0.1, cc.p(220, 160)))
-            elseif pos == DEFINE.right then
-            nameBgSprite:runAction(cc.MoveTo:create(0.1, cc.p(self.clippingSize.width - 220, 160)))
+                nameBgSprite:stopAllActions()
+                if pos == DEFINE.left then
+                    nameBgSprite:runAction(cc.MoveTo:create(0.1, cc.p(220, 160)))
+                elseif pos == DEFINE.right then
+                    nameBgSprite:runAction(cc.MoveTo:create(0.1, cc.p(self.clippingSize.width - 220, 160)))
+                end
+            end
         end
     end
-end
-end
 
-nameBgSprite:setVisible(false)
+    nameBgSprite:setVisible(false)
 
-return nameBgSprite
+    return nameBgSprite
 end
 
 -- 跳过剧情
@@ -526,32 +542,32 @@ function TalkLayer:skip()
     self.skipping = true
 
     -- 停止音效
-    GuideMng:stopSound()
+    self:playSound()
 
     local curPtr = self.curPtr
     local function checkEnd()
-    if curPtr then
-        if curPtr.action == "pick" then
+        if curPtr then
+            if curPtr.action == "pick" then
 
-            dump(string.format("默认选择[%s]", curPtr.data[1].text))
+                dump(string.format("默认选择[%s]", curPtr.data[1].text))
 
-            local pickedID = curPtr.data[1].giftID
-            curPtr = curPtr.data[1].next
-            -- 选择后调用回调
-            if self.params.pickedCB then
-                self.params.pickedCB(pickedID, checkEnd)
+                local pickedID = curPtr.data[1].giftID
+                curPtr = curPtr.data[1].next
+                -- 选择后调用回调
+                if self.params.pickedCB then
+                    self.params.pickedCB(pickedID, checkEnd)
+                else
+                    return checkEnd()
+                end
             else
-            return checkEnd()
+                curPtr = curPtr.next
+                return checkEnd()
+            end
+        elseif not tolua.isnull(self) then
+            return self:onActionEnd(true)
         end
-    else
-    curPtr = curPtr.next
-    return checkEnd()
-end
-elseif not tolua.isnull(self) then
-return self:onActionEnd(true)
-end
-end
-checkEnd()
+    end
+    checkEnd()
 end
 
 --------------------------------------------------------------------------------
@@ -581,9 +597,9 @@ function TalkLayer:doMapAction(ptr)
         -- call after event
         self:afterAction(act, ptr.data)
     else
-    dump(string.format("uninstantiated action %s.", act), "error")
-    return self:doMapAction(ptr.next)
-end
+        dump(string.format("uninstantiated action %s.", act), "error")
+        return self:doMapAction(ptr.next)
+    end
 end
 
 function TalkLayer:beforeAction(act, data)
@@ -603,49 +619,49 @@ function TalkLayer:onActionEnd(isSkip)
     end
 
     -- 立即停止音效
-    GuideMng:playSound()
+    self:playSound()
 
     -- 闭幕
     self.curtainNode:open(false, function()
-    self._typerLabels = {}
-    self.heroes = {}
+        self._typerLabels = {}
+        self.heroes = {}
 
-    for k, v in pairs(self.controlWrappers) do
-        if k ~= math.floor(self.params.zOrder.curtainNode / 10) then
-            v:setVisible(false)
+        for k, v in pairs(self.controlWrappers) do
+            if k ~= math.floor(self.params.zOrder.curtainNode / 10) then
+                v:setVisible(false)
+            end
         end
-    end
 
-    -- 删除背景
-    -- self.bg0:removeFromParent()
-    -- self.bg1:removeFromParent()
-    -- 删除控件
-    self.clippingNode:setVisible(false)
-    -- 删除文字
-    self.typerNode:setVisible(false)
-    -- "删除"黑色底图
-    self:setOpacity(0)
+        -- 删除背景
+        -- self.bg0:removeFromParent()
+        -- self.bg1:removeFromParent()
+        -- 删除控件
+        self.clippingNode:setVisible(false)
+        -- 删除文字
+        self.typerNode:setVisible(false)
+        -- "删除"黑色底图
+        self:setOpacity(0)
 
-    if self.params.closeCurtainCB then -- 闭幕回调
-        self.params.closeCurtainCB(isSkip)
-    end
+        if self.params.closeCurtainCB then -- 闭幕回调
+            self.params.closeCurtainCB(isSkip)
+        end
 
-    -- 延时0.2
-    performWithDelay(self, function()
-    -- 开幕(此时应该看到底层的场景)
-    self.curtainNode:open(true, function()
-    local callback = self.params.closedCB
-    local map = tonumber(self.params.map)
-    self:removeFromParent()
+        -- 延时0.2
+        performWithDelay(self, function()
+            -- 开幕(此时应该看到底层的场景)
+            self.curtainNode:open(true, function()
+                local callback = self.params.closedCB
+                local map = tonumber(self.params.map)
+                self:removeFromParent()
 
-    -- 上传记录步骤
-    if NEED_RECORD_ID[map] then
-    end
+                -- 上传记录步骤
+                if NEED_RECORD_ID[map] then
+                end
 
-    local _ = callback and callback(isSkip)
-end, 0.5)
-end, 0.2)
-end, 0.5)
+                local _ = callback and callback(isSkip)
+            end, 0.5)
+        end, 0.2)
+    end, 0.5)
 end
 
 -- 切换地图
@@ -656,68 +672,68 @@ function TalkLayer:act_map(config)
         local oldMap = self._mapSprite
         self._mapSprite = nil
         oldMap:runAction(cc.Sequence:create(
-        cc.FadeOut:create(0.3),
-        cc.CallFunc:create(function()
-        oldMap:removeFromParent()
-    end)
-    ))
-end
-
-local newMap
-if data.file == "__home__" then
-    newMap = require("home.HomeBgLayer"):create()
-    newMap:setScale(1 / Adapter.MinScale)
-    newMap:ignoreAnchorPointForPosition(false)
-    newMap:setAnchorPoint(cc.p(0.5, 0.5))
-    newMap:setPosition(self.clippingSize.width / 2, self.clippingSize.height / 2)
-    self.clippingNode:addChild(newMap, params.zOrder.map)
-else
--- 创建新地图
-newMap = ui.newSprite("ui/" .. data.file)
-if not newMap then
-    dump("cannot found map file " .. data.file, "error")
-else
-newMap:setAnchorPoint(cc.p(0.5, 0))
-newMap:setPosition(self.clippingSize.width / 2, data.y or 0)
-self.clippingNode:addChild(newMap, self.params.zOrder.map)
-end
-
-local mapSize = newMap:getContentSize()
-local mapScale = self.clippingSize.width / mapSize.width -- 设置缩放(为了左右显示完整)
-newMap:setScale(mapScale)
-
--- 设置透明的为0,不可见
-newMap:setOpacity(0)
-
-local actions = {
-cc.FadeIn:create(0.1), -- 渐现
-}
-if data.move then -- 移动
-    local mapHeight = mapSize.height * mapScale
-    if mapHeight > self.clippingSize.height then
-        table.insert(actions , cc.MoveBy:create(data.time or 10, cc.p(0, self.clippingSize.height - mapHeight)))
+            cc.FadeOut:create(0.3),
+            cc.CallFunc:create(function()
+                oldMap:removeFromParent()
+            end)
+        ))
     end
-end
 
-newMap:runAction(cc.Sequence:create(actions))
-end
+    local newMap
+    if data.file == "__home__" then
+        newMap = require("home.HomeBgLayer"):create()
+        newMap:setScale(1 / Adapter.MinScale)
+        newMap:ignoreAnchorPointForPosition(false)
+        newMap:setAnchorPoint(cc.p(0.5, 0.5))
+        newMap:setPosition(self.clippingSize.width / 2, self.clippingSize.height / 2)
+        self.clippingNode:addChild(newMap, params.zOrder.map)
+    else
+        -- 创建新地图
+        newMap = ui.newSprite("ui/" .. data.file)
+        if not newMap then
+            dump("cannot found map file " .. data.file, "error")
+        else
+            newMap:setAnchorPoint(cc.p(0.5, 0))
+            newMap:setPosition(self.clippingSize.width / 2, data.y or 0)
+            self.clippingNode:addChild(newMap, self.params.zOrder.map)
+        end
 
-self._mapSprite = newMap
+        local mapSize = newMap:getContentSize()
+        local mapScale = self.clippingSize.width / mapSize.width -- 设置缩放(为了左右显示完整)
+        newMap:setScale(mapScale)
 
--- 执行下一个动作
-self:doMapAction(config.next)
+        -- 设置透明的为0,不可见
+        newMap:setOpacity(0)
+
+        local actions = {
+            cc.FadeIn:create(0.1), -- 渐现
+        }
+        if data.move then -- 移动
+            local mapHeight = mapSize.height * mapScale
+            if mapHeight > self.clippingSize.height then
+                table.insert(actions , cc.MoveBy:create(data.time or 10, cc.p(0, self.clippingSize.height - mapHeight)))
+            end
+        end
+
+        newMap:runAction(cc.Sequence:create(actions))
+    end
+
+    self._mapSprite = newMap
+
+    -- 执行下一个动作
+    self:doMapAction(config.next)
 end
 
 -- 执行开幕动作
 function TalkLayer:act_curtain(config)
     if not config.data.sync then
         self.curtainNode:open(config.data.open, function()
+            return self:doMapAction(config.next)
+        end, config.data.time or 0.5)
+    else
+        self.curtainNode:open(config.data.open, nil, config.data.time)
         return self:doMapAction(config.next)
-    end, config.data.time or 0.5)
-else
-self.curtainNode:open(config.data.open, nil, config.data.time)
-return self:doMapAction(config.next)
-end
+    end
 end
 
 -- 执行地图移动
@@ -737,9 +753,9 @@ function TalkLayer:act_mapMove(config)
             end
         end
     else
-    dump("map move before the map created.", "error")
-end
-return self:doMapAction(config.next)
+        dump("map move before the map created.", "error")
+    end
+    return self:doMapAction(config.next)
 end
 
 -- 切换天气
@@ -844,21 +860,21 @@ end
 function TalkLayer:do_act_sunny()
     -- 添加太阳
     local sunShineEffect = ui.newEffect{
-    effectName = "ui_effect_guangsu",
-    animation  = "da",
-    position   = cc.p(self.clippingSize.width - 30, self.clippingSize.height - 30),
-    loop       = true,
-    speed      = 1,
+        effectName = "ui_effect_guangsu",
+        animation  = "da",
+        position   = cc.p(self.clippingSize.width - 30, self.clippingSize.height - 30),
+        loop       = true,
+        speed      = 1,
     }
 
     -- 添加光晕
     local tmp = ui.newEffect{
-    parent     = sunShineEffect,
-    effectName = "ui_effect_guangsu",
-    animation  = "xiao",
-    position   = cc.p(80, 180),
-    loop       = true,
-    speed      = 1,
+        parent     = sunShineEffect,
+        effectName = "ui_effect_guangsu",
+        animation  = "xiao",
+        position   = cc.p(80, 180),
+        loop       = true,
+        speed      = 1,
     }
     tmp:setRotationSkewY(180)
 
@@ -871,93 +887,93 @@ function TalkLayer:do_act_firefly()
     local baseNode2 = cc.Node:create()
     -- 萤火虫
     local function getBezierAction(pos, width, height, timeScale)
-    local diffHeight = 500
-    local diffx1 = math.random(-width*0.2, diffHeight * 0.2)
-    local diffy1 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffHeight = 500
+        local diffx1 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffy1 = math.random(-width*0.2, diffHeight * 0.2)
 
-    local diffx2 = math.random(-width*0.2, diffHeight * 0.2)
-    local diffy2 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffx2 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffy2 = math.random(-width*0.2, diffHeight * 0.2)
 
-    local diffx3 = math.random(-width*0.2, diffHeight * 0.2)
-    local diffy3 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffx3 = math.random(-width*0.2, diffHeight * 0.2)
+        local diffy3 = math.random(-width*0.2, diffHeight * 0.2)
 
-    local bezierConfig1 = {
-    cc.p(width * 0.9 + diffx1 + pos.x, height * 0.4 + diffy1 + pos.y),
-    cc.p(width * 0.9 + diffx2 + pos.x, height * 0.8 + diffy2 + pos.y),
-    cc.p(width * 0.5 + diffx3 + pos.x, height * 0.8 + diffy3 + pos.y)
-    }
-    local bezierConfig2 = {
-    cc.p(width * 0.1 + diffx1 + pos.x, height * 0.8 + diffy1 + pos.y),
-    cc.p(width * 0.1 + diffx2 + pos.x, height * 0.4 + diffy2 + pos.y),
-    cc.p(width * 0.5 + diffx3 + pos.x, height * 0.4 + diffy3 + pos.y)
-    }
-    local bezier1 = cc.BezierTo:create(9 * timeScale, bezierConfig1)
-    local bezier2 = cc.BezierTo:create(5 * timeScale, bezierConfig2)
-    local bezier = cc.Sequence:create(bezier1, bezier2)
+        local bezierConfig1 = {
+            cc.p(width * 0.9 + diffx1 + pos.x, height * 0.4 + diffy1 + pos.y),
+            cc.p(width * 0.9 + diffx2 + pos.x, height * 0.8 + diffy2 + pos.y),
+            cc.p(width * 0.5 + diffx3 + pos.x, height * 0.8 + diffy3 + pos.y)
+        }
+        local bezierConfig2 = {
+            cc.p(width * 0.1 + diffx1 + pos.x, height * 0.8 + diffy1 + pos.y),
+            cc.p(width * 0.1 + diffx2 + pos.x, height * 0.4 + diffy2 + pos.y),
+            cc.p(width * 0.5 + diffx3 + pos.x, height * 0.4 + diffy3 + pos.y)
+        }
+        local bezier1 = cc.BezierTo:create(9 * timeScale, bezierConfig1)
+        local bezier2 = cc.BezierTo:create(5 * timeScale, bezierConfig2)
+        local bezier = cc.Sequence:create(bezier1, bezier2)
 
-    return bezier
-end
+        return bezier
+    end
 
-local bgEffectYingHuoChong1 = ui.newEffect({
-parent     = baseNode2,
-effectName = "effect_ui_yinghuochong",
-loop       = true,
-speed      = 0.5,
-endRelease = true,
-})
-bgEffectYingHuoChong1:runAction(cc.RepeatForever:create(
-getBezierAction(cc.p(0, 8), self.clippingSize.width, 100, 0.9))
-)
+    local bgEffectYingHuoChong1 = ui.newEffect({
+        parent     = baseNode2,
+        effectName = "effect_ui_yinghuochong",
+        loop       = true,
+        speed      = 0.5,
+        endRelease = true,
+    })
+    bgEffectYingHuoChong1:runAction(cc.RepeatForever:create(
+        getBezierAction(cc.p(0, 8), self.clippingSize.width, 100, 0.9))
+    )
 
-local bgEffectYingHuoChong2 = ui.newEffect({
-parent     = baseNode2,
-effectName = "effect_ui_yinghuochong",
-loop       = true,
-speed      = 0.8,
-endRelease = true,
-})
-bgEffectYingHuoChong2:runAction(cc.RepeatForever:create(
-getBezierAction(cc.p(60, 48), self.clippingSize.width, 140, 1.9))
-)
+    local bgEffectYingHuoChong2 = ui.newEffect({
+        parent     = baseNode2,
+        effectName = "effect_ui_yinghuochong",
+        loop       = true,
+        speed      = 0.8,
+        endRelease = true,
+    })
+    bgEffectYingHuoChong2:runAction(cc.RepeatForever:create(
+        getBezierAction(cc.p(60, 48), self.clippingSize.width, 140, 1.9))
+    )
 
-performWithDelay(self, function()
-local bgEffectYingHuoChong3 = ui.newEffect({
-parent     = baseNode1,
-effectName = "effect_ui_yinghuochong",
-loop       = true,
-speed      = 0.8,
-scale      = 0.8,
-endRelease = true,
-})
-bgEffectYingHuoChong3:runAction(cc.RepeatForever:create(
-getBezierAction(cc.p(100, 168), self.clippingSize.width, 100, 0.7))
-)
-end, 2)
+    performWithDelay(self, function()
+        local bgEffectYingHuoChong3 = ui.newEffect({
+            parent     = baseNode1,
+            effectName = "effect_ui_yinghuochong",
+            loop       = true,
+            speed      = 0.8,
+            scale      = 0.8,
+            endRelease = true,
+        })
+        bgEffectYingHuoChong3:runAction(cc.RepeatForever:create(
+            getBezierAction(cc.p(100, 168), self.clippingSize.width, 100, 0.7))
+        )
+    end, 2)
 
-performWithDelay(self, function()
-local bgEffectYingHuoChong4 = ui.newEffect({
-parent     = baseNode1,
-effectName = "effect_ui_yinghuochong",
-loop       = true,
-speed      = 0.8,
-scale      = 0.6,
-endRelease = true,
-})
-bgEffectYingHuoChong4:runAction(cc.RepeatForever:create(
-getBezierAction(cc.p(-100, 300), self.clippingSize.width, 100, 1.5))
-)
-end, 1)
+    performWithDelay(self, function()
+        local bgEffectYingHuoChong4 = ui.newEffect({
+            parent     = baseNode1,
+            effectName = "effect_ui_yinghuochong",
+            loop       = true,
+            speed      = 0.8,
+            scale      = 0.6,
+            endRelease = true,
+        })
+        bgEffectYingHuoChong4:runAction(cc.RepeatForever:create(
+            getBezierAction(cc.p(-100, 300), self.clippingSize.width, 100, 1.5))
+        )
+    end, 1)
 
-return baseNode1, baseNode2
+    return baseNode1, baseNode2
 end
 
 -- 预创建主将
 function TalkLayer:act_heroCreate(config)
     for k, heroID in ipairs(config.data) do
         local node = self:createNewHeroNode({
-        heroID = heroID,
-        tag    = 0,
-        origin = true,
+            heroID = heroID,
+            tag    = 0,
+            origin = true,
         }, cc.p(0, 0))
 
         self:removeHeroNode(node)
@@ -990,107 +1006,107 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
             heroNode = cc.Node:create()
         end
     else
-    -- 创建骨骼动画
-    heroNode = figure.createFigure{
-    heroModelID = data.heroID,
-    scale       = 0.7,
-    parent      = heroNode,
-    shadow      = false,
-    needRace    = false,
-    needType    = false,
+        -- 创建骨骼动画
+        heroNode = figure.createFigure{
+            heroModelID = data.heroID,
+            scale       = 0.7,
+            parent      = heroNode,
+            shadow      = false,
+            needRace    = false,
+            needType    = false,
+        }
+        if heroNode and data.animation then
+            SkeletonAnimation.action({skeleton = node, action = data.animation , loop = true})
+        end
+    end
+
+    heroNode:setAnchorPoint(cc.p(0, 0))
+    heroNode:setRotationSkewY(skewY or 0)
+    heroNode:setPositionX(skewY == 0 and -260 or 260)
+    baseNode:setScale(unactiveScale)
+    baseNode:addChild(heroNode)
+
+    -- 姓名底图
+    local nameBg = ui.newSprite("guide_2.png")
+    nameBg:align(display.CENTER, 0, 150)
+    baseNode.nameBg = nameBg
+    baseNode:addChild(nameBg)
+
+    -- 姓名
+    local nameLabel = ui.newLabel{
+        text  = data.name,
+        x     = -10,
+        y     = 150,
+        color = ColorList.ccWhite,
+        size  = 24,
     }
-    if heroNode and data.animation then
-        SkeletonAnimation.action({skeleton = node, action = data.animation , loop = true})
+    baseNode.nameLabel = nameLabel
+    baseNode:addChild(nameLabel)
+
+    heroNode:setColor(unactiveColor)
+    nameLabel:setColor(unactiveColor)
+    nameBg:setColor(unactiveColor)
+
+    baseNode.heroNode = heroNode -- 绑定主将形象
+
+    -- 设置名字
+    function baseNode.setName(baseNode, name)
+        if not name then
+            nameBg:setVisible(false)
+            nameLabel:setVisible(false)
+        else
+            nameBg:setVisible(true)
+            nameLabel:setVisible(true)
+            nameLabel:setString(name)
+        end
     end
-end
 
-heroNode:setAnchorPoint(cc.p(0, 0))
-heroNode:setRotationSkewY(skewY or 0)
-heroNode:setPositionX(skewY == 0 and -260 or 260)
-baseNode:setScale(unactiveScale)
-baseNode:addChild(heroNode)
-
--- 姓名底图
-local nameBg = ui.newSprite("guide_2.png")
-nameBg:align(display.CENTER, 0, 150)
-baseNode.nameBg = nameBg
-baseNode:addChild(nameBg)
-
--- 姓名
-local nameLabel = ui.newLabel{
-text  = data.name,
-x     = -10,
-y     = 150,
-color = ColorList.ccWhite,
-size  = 24,
-}
-baseNode.nameLabel = nameLabel
-baseNode:addChild(nameLabel)
-
-heroNode:setColor(unactiveColor)
-nameLabel:setColor(unactiveColor)
-nameBg:setColor(unactiveColor)
-
-baseNode.heroNode = heroNode -- 绑定主将形象
-
--- 设置名字
-function baseNode.setName(baseNode, name)
-    if not name then
-        nameBg:setVisible(false)
-        nameLabel:setVisible(false)
-    else
-    nameBg:setVisible(true)
-    nameLabel:setVisible(true)
-    nameLabel:setString(name)
-end
-end
-
--- 情感
-function baseNode.showEmotion(baseNode, type)
-    if not data.origin then
-        return
+    -- 情感
+    function baseNode.showEmotion(baseNode, type)
+        if not data.origin then
+            return
+        end
+        if type then
+            heroNode:setTexture(string.format("npcbs_%s_%s.png", data.heroID, type or DEFINE.normal))
+        else
+            heroNode:setTexture(string.format("npcbs_%s.png", data.heroID))
+        end
     end
-    if type then
-        heroNode:setTexture(string.format("npcbs_%s_%s.png", data.heroID, type or DEFINE.normal))
-    else
-    heroNode:setTexture(string.format("npcbs_%s.png", data.heroID))
-end
-end
 
--- 激活/隐藏主将
-function baseNode.active(baseNode, active, callback)
-    if baseNode.isActive ~= nil and baseNode.isActive == active then
-        return callback and callback(baseNode)
+    -- 激活/隐藏主将
+    function baseNode.active(baseNode, active, callback)
+        if baseNode.isActive ~= nil and baseNode.isActive == active then
+            return callback and callback(baseNode)
+        end
+        baseNode.isActive = active
+
+        local actions = {}
+        if active then
+            -- 激活
+            baseNode.heroNode:setColor(activeColor)
+            baseNode.nameBg:setColor(activeColor)
+            baseNode.nameLabel:setColor(activeColor)
+            table.insert(actions, cc.ScaleTo:create(0.3, activeScale))
+        else
+            baseNode.heroNode:setColor(unactiveColor)
+            baseNode.nameBg:setColor(unactiveColor)
+            baseNode.nameLabel:setColor(unactiveColor)
+            table.insert(actions, cc.ScaleTo:create(0.3, unactiveScale))
+        end
+
+        if callback then
+            table.insert(actions, cc.CallFunc:create(function()
+                callback(baseNode)
+            end))
+        end
+
+        baseNode:stopAllActions()
+        baseNode:runAction(cc.Sequence:create(actions))
     end
-    baseNode.isActive = active
 
-    local actions = {}
-    if active then
-        -- 激活
-        baseNode.heroNode:setColor(activeColor)
-        baseNode.nameBg:setColor(activeColor)
-        baseNode.nameLabel:setColor(activeColor)
-        table.insert(actions, cc.ScaleTo:create(0.3, activeScale))
-    else
-    baseNode.heroNode:setColor(unactiveColor)
-    baseNode.nameBg:setColor(unactiveColor)
-    baseNode.nameLabel:setColor(unactiveColor)
-    table.insert(actions, cc.ScaleTo:create(0.3, unactiveScale))
-end
+    baseNode:showEmotion(data.emotion)
 
-if callback then
-    table.insert(actions, cc.CallFunc:create(function()
-    callback(baseNode)
-end))
-end
-
-baseNode:stopAllActions()
-baseNode:runAction(cc.Sequence:create(actions))
-end
-
-baseNode:showEmotion(data.emotion)
-
-return baseNode
+    return baseNode
 end
 
 
@@ -1111,8 +1127,8 @@ function TalkLayer:createHeroNode(data, pos, skewY)
 
         return node
     else
-    return self:createNewHeroNode(data, pos, skewY)
-end
+        return self:createNewHeroNode(data, pos, skewY)
+    end
 end
 
 -- "删除"主将
@@ -1136,14 +1152,14 @@ end
 -- 主将入场
 function TalkLayer:act_heroIn(config)
     local heroConfig = {
-    [DEFINE.left] = {
-    pos   = cc.p(250, 0),
-    skewY = 0,
-    },
-    [DEFINE.right] = {
-    pos   = cc.p(self.clippingSize.width - 250, 0),
-    skewY = 180,
-    },
+        [DEFINE.left] = {
+            pos   = cc.p(250, 0),
+            skewY = 0,
+        },
+        [DEFINE.right] = {
+            pos   = cc.p(self.clippingSize.width - 250, 0),
+            skewY = 180,
+        },
     }
 
     local data = config.data
@@ -1188,9 +1204,9 @@ function TalkLayer:act_talk(config)
         -- 执行动作
         if data.animation and (not heroNode.data.origin) then
             SkeletonAnimation.action({
-            skeleton         = heroNode.heroNode,
-            action           = data.animation,
-            loop             = true,
+                skeleton         = heroNode.heroNode,
+                action           = data.animation,
+                loop             = true,
             })
         end
         self:activeHero(data.tag, true)
@@ -1203,57 +1219,57 @@ function TalkLayer:act_talk(config)
 
         -- 点击进行下一步
         local function clicked(sender)
-        cancel = true
-        GuideMng:playSound()
-        self:frontTextWrapper(false)
+            cancel = true
+            self:playSound()
+            self:frontTextWrapper(false)
 
-        sender:stopAllActions()
-        local function callNext()
-        sender:removeFromParent()
+            sender:stopAllActions()
+            local function callNext()
+                sender:removeFromParent()
+                return self:doMapAction(config.next)
+            end
+            -- 说话后发放奖励
+            if config.data.giftID and self.params.pickedCB then
+                self.params.pickedCB(config.data.giftID, callNext)
+            else
+                callNext()
+            end
+        end
+
+        -- 点击进行下一步
+        local btnNext = ui.newButton{
+            normalImage = "null.png",
+            size        = cc.size(self.params.viewSize.width, self.params.viewSize.height * 2),
+            position    = cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2),
+            clickAction = clicked,
+        }
+        btnNext:setColor(cc.c3b(100, 100, 0, 100))
+        self.wrapperNode:addChild(btnNext, self.params.zOrder.textBtn)
+
+        -- 尝试将人物、对话框、btnNext提到黑幕前
+        self:frontTextWrapper(true)
+
+        if data.sound then
+            -- 播放音效
+            self:playSound(data.sound)
+        end
+
+        -- 延时自动下一句
+        local AudioLength = require("Guide.AudioLength")
+        local length = data.delay or (data.sound and AudioLength and AudioLength[data.sound])
+
+        if length and length > 0 then
+            btnNext:runAction(cc.Sequence:create(
+                cc.DelayTime:create(length),
+                cc.CallFunc:create(function()
+                    clicked(btnNext)
+                end)
+            ))
+        end
+    else
+        dump(string.format("cannot find hero %s", config.data.tag), "error")
         return self:doMapAction(config.next)
     end
-    -- 说话后发放奖励
-    if config.data.giftID and self.params.pickedCB then
-        self.params.pickedCB(config.data.giftID, callNext)
-    else
-    callNext()
-end
-end
-
--- 点击进行下一步
-local btnNext = ui.newButton{
-normalImage = "null.png",
-size        = cc.size(self.params.viewSize.width, self.params.viewSize.height * 2),
-position    = cc.p(self.clippingSize.width / 2, self.clippingSize.height / 2),
-clickAction = clicked,
-}
-btnNext:setColor(cc.c3b(100, 100, 0, 100))
-self.wrapperNode:addChild(btnNext, self.params.zOrder.textBtn)
-
--- 尝试将人物、对话框、btnNext提到黑幕前
-self:frontTextWrapper(true)
-
-if data.sound then
-    -- 播放音效
-    GuideMng:playSound(data.sound)
-end
-
--- 延时自动下一句
-local AudioLength = require("Guide.AudioLength")
-local length = data.delay or (AudioLength and AudioLength[data.sound])
-
-if length and length > 0 then
-    btnNext:runAction(cc.Sequence:create(
-    cc.DelayTime:create(length),
-    cc.CallFunc:create(function()
-    clicked(btnNext)
-end)
-))
-end
-else
-dump(string.format("cannot find hero %s", config.data.tag), "error")
-return self:doMapAction(config.next)
-end
 
 end
 
@@ -1262,7 +1278,7 @@ function TalkLayer:activeHero(tag, active, callback)
     local node = self.heroes[tag]
     if not tolua.isnull(node) then
         if not tolua.isnull(self._activingHeroNode)
-            and self._activingHeroNode ~= node and active then
+             and self._activingHeroNode ~= node and active then
             -- 隐藏旧的,激活新的
             self._activingHeroNode:active(false)
         end
@@ -1272,8 +1288,8 @@ function TalkLayer:activeHero(tag, active, callback)
             self._activingHeroNode = node
         end
     else
-    return callback and callback()
-end
+        return callback and callback()
+    end
 end
 
 -- 将人物、姓名板提到黑幕前
@@ -1290,12 +1306,12 @@ function TalkLayer:frontTextWrapper(isFront)
             end
         end
     else
-    for k, lv in ipairs(wrapperLv) do
-        if self.controlWrappers[lv] then
-            self.controlWrappers[lv]:setLocalZOrder(lv)
+        for k, lv in ipairs(wrapperLv) do
+            if self.controlWrappers[lv] then
+                self.controlWrappers[lv]:setLocalZOrder(lv)
+            end
         end
     end
-end
 end
 
 -- 选项
@@ -1315,78 +1331,78 @@ function TalkLayer:act_pick(config)
 
     for i, v in ipairs(config.data) do
         local btn = ui.newButton{
-        normalImage   = btnPos[i][1],
-        position      = btnPos[i][2],
-        text          = v.text,
-        textColor     = ColorList.ccBlack,
-        titlePosRateX = 0.08,
-        clickAction   = function()
-        self.pickBtnList_[1]:stopAllActions()
-        btnParent:removeFromParent()
-        local function callNext()
-        return self:doMapAction(v.next)
+            normalImage   = btnPos[i][1],
+            position      = btnPos[i][2],
+            text          = v.text,
+            textColor     = ColorList.ccBlack,
+            titlePosRateX = 0.08,
+            clickAction   = function()
+                self.pickBtnList_[1]:stopAllActions()
+                btnParent:removeFromParent()
+                local function callNext()
+                    return self:doMapAction(v.next)
+                end
+                -- 选择后调用回调
+                if self.params.pickedCB then
+                    self.params.pickedCB(v.giftID, callNext)
+                else
+                    callNext()
+                end
+            end
+        }
+        btn.mTitleLabel:setAnchorPoint(cc.p(0, 0.5))
+        btnParent:addChild(btn)
+
+        self.pickBtnList_[i] = btn
     end
-    -- 选择后调用回调
-    if self.params.pickedCB then
-        self.params.pickedCB(v.giftID, callNext)
-    else
-    callNext()
-end
-end
-}
-btn.mTitleLabel:setAnchorPoint(cc.p(0, 0.5))
-btnParent:addChild(btn)
 
-self.pickBtnList_[i] = btn
-end
+    if config.data.sound then
+        self:playSound(config.data.sound)
+    end
 
-if config.data.sound then
-    GuideMng:playSound(config.data.sound)
-end
+    local cnt = 4
+    local delay
+    delay = function()
+        if cnt > 1 then
+            cnt = cnt - 1
+            self.pickBtnList_[1]:setTitleText(config.data[1].text .. "(" .. tostring(cnt) .. ")")
+            performWithDelay(self.pickBtnList_[1], delay, 1)
+        else
+            self.pickBtnList_[1]:mClickAction()
+        end
+    end
+    delay()
 
-local cnt = 4
-local delay
-delay = function()
-if cnt > 1 then
-    cnt = cnt - 1
-    self.pickBtnList_[1]:setTitleText(config.data[1].text .. "(" .. tostring(cnt) .. ")")
-    performWithDelay(self.pickBtnList_[1], delay, 1)
-else
-self.pickBtnList_[1]:mClickAction()
-end
-end
-delay()
+    -- 需要提示玩家选择
+    if config.data.effect then
+        -- 手指
+        local arrow = ui.newSprite("xs_05.png")
+        arrow:setAnchorPoint(cc.p(0.05, 1))
+        arrow:setPosition(self.pickBtnList_[1]:getPosition())
+        btnParent:addChild(arrow)
+        arrow:runAction(cc.RepeatForever:create(
+            cc.Sequence:create(
+                cc.ScaleTo:create(0.3, 1.2),
+                cc.ScaleTo:create(0.3, 1)
+            )
+        ))
 
--- 需要提示玩家选择
-if config.data.effect then
-    -- 手指
-    local arrow = ui.newSprite("xs_05.png")
-    arrow:setAnchorPoint(cc.p(0.05, 1))
-    arrow:setPosition(self.pickBtnList_[1]:getPosition())
-    btnParent:addChild(arrow)
-    arrow:runAction(cc.RepeatForever:create(
-    cc.Sequence:create(
-    cc.ScaleTo:create(0.3, 1.2),
-    cc.ScaleTo:create(0.3, 1)
-    )
-    ))
-
-    arrow:runAction(cc.RepeatForever:create(
-    cc.Sequence:create(
-    cc.DelayTime:create(0.6),
-    cc.MoveTo:create(0.2, cc.p(self.pickBtnList_[2]:getPosition())),
-    cc.DelayTime:create(0.6),
-    cc.MoveTo:create(0.2, cc.p(self.pickBtnList_[1]:getPosition()))
-    )
-    ))
-end
+        arrow:runAction(cc.RepeatForever:create(
+            cc.Sequence:create(
+                cc.DelayTime:create(0.6),
+                cc.MoveTo:create(0.2, cc.p(self.pickBtnList_[2]:getPosition())),
+                cc.DelayTime:create(0.6),
+                cc.MoveTo:create(0.2, cc.p(self.pickBtnList_[1]:getPosition()))
+            )
+        ))
+    end
 end
 
 -- 执行延时动作
 function TalkLayer:act_delay(config)
     performWithDelay(self, function()
-    return self:doMapAction(config.next)
-end, config.data.time)
+        return self:doMapAction(config.next)
+    end, config.data.time)
 end
 
 -- 激活主将
@@ -1401,25 +1417,25 @@ function TalkLayer:act_active(config)
         self:activeHero(config.data.tag, active)
         return self:doMapAction(config.next)
     else
-    -- 同步
-    self:activeHero(config.data.tag, active, function()
-    return self:doMapAction(config.next)
-end)
-end
+        -- 同步
+        self:activeHero(config.data.tag, active, function()
+            return self:doMapAction(config.next)
+        end)
+    end
 end
 
 -- 抖动
 function TalkLayer:act_shake(config)
     if config.data.type == DEFINE.shake1 or config.data.type == DEFINE.shake2 then
         local pos = {
-        cc.p(-10 * Adapter.MinScale, -20 * Adapter.MinScale),
-        cc.p(8 * Adapter.MinScale, 16 * Adapter.MinScale),
-        cc.p(-8 * Adapter.MinScale, -16 * Adapter.MinScale),
-        cc.p(6 * Adapter.MinScale, 12 * Adapter.MinScale),
-        cc.p(-6 * Adapter.MinScale, -12 * Adapter.MinScale),
-        cc.p(4 * Adapter.MinScale, 8 * Adapter.MinScale),
-        cc.p(-4 * Adapter.MinScale, -8 * Adapter.MinScale),
-        cc.p(0, 0)
+            cc.p(-10 * Adapter.MinScale, -20 * Adapter.MinScale),
+            cc.p(8 * Adapter.MinScale, 16 * Adapter.MinScale),
+            cc.p(-8 * Adapter.MinScale, -16 * Adapter.MinScale),
+            cc.p(6 * Adapter.MinScale, 12 * Adapter.MinScale),
+            cc.p(-6 * Adapter.MinScale, -12 * Adapter.MinScale),
+            cc.p(4 * Adapter.MinScale, 8 * Adapter.MinScale),
+            cc.p(-4 * Adapter.MinScale, -8 * Adapter.MinScale),
+            cc.p(0, 0)
         }
 
         local delta = 0.06
@@ -1438,10 +1454,10 @@ function TalkLayer:act_shake(config)
         end
         display.getRunningScene():runAction(cc.Sequence:create(actions))
     else
-    dump(string.format("undefined shake type %s", config.data.type), "error")
-end
+        dump(string.format("undefined shake type %s", config.data.type), "error")
+    end
 
-return self:doMapAction(config.next)
+    return self:doMapAction(config.next)
 end
 
 -- 打字机动作
@@ -1451,50 +1467,50 @@ function TalkLayer:act_typer(config)
     end
 
     local function newLabel(data, next)
-    -- 显示文字
-    local label = self:getTyperLabel(data)
-    -- 开始打字效果
-    label:typerLabel(data.text, next)
-end
-
-local function removeLabel(data, next)
--- 删除文字
-local label = self._typerLabels[data.tag]
-if not tolua.isnull(label) then
-    self._typerLabels[data.tag] = nil
-    label:runAction(cc.Sequence:create(
-    cc.FadeOut:create(0.8),
-    cc.CallFunc:create(function()
-    label:removeFromParent()
-    return next and next()
-end)
-))
-end
-end
-
-local tag = config.data.tag
-if tag == "__all__" then
-    -- 遍历删除所有文字
-    for k in pairs(self._typerLabels) do
-        removeLabel({tag = k})
+        -- 显示文字
+        local label = self:getTyperLabel(data)
+        -- 开始打字效果
+        label:typerLabel(data.text, next)
     end
-    performWithDelay(self, function()
-    return self:doMapAction(config.next)
-end, 0.8)
-elseif tag then
-local text = config.data.text
-if text then
-    -- 创建新的文字
-    newLabel(config.data, function()
-    return self:doMapAction(config.next)
-end)
-else
--- 删除单个文字
-removeLabel(config.data, function()
-return self:doMapAction(config.next)
-end)
-end
-end
+
+    local function removeLabel(data, next)
+        -- 删除文字
+        local label = self._typerLabels[data.tag]
+        if not tolua.isnull(label) then
+            self._typerLabels[data.tag] = nil
+            label:runAction(cc.Sequence:create(
+                cc.FadeOut:create(0.8),
+                cc.CallFunc:create(function()
+                    label:removeFromParent()
+                    return next and next()
+                end)
+            ))
+        end
+    end
+
+    local tag = config.data.tag
+    if tag == "__all__" then
+        -- 遍历删除所有文字
+        for k in pairs(self._typerLabels) do
+            removeLabel({tag = k})
+        end
+        performWithDelay(self, function()
+            return self:doMapAction(config.next)
+        end, 0.8)
+    elseif tag then
+        local text = config.data.text
+        if text then
+            -- 创建新的文字
+            newLabel(config.data, function()
+                return self:doMapAction(config.next)
+            end)
+        else
+            -- 删除单个文字
+            removeLabel(config.data, function()
+                return self:doMapAction(config.next)
+            end)
+        end
+    end
 end
 
 -- 创建文字
@@ -1505,13 +1521,13 @@ function TalkLayer:getTyperLabel(data)
         label:removeFromParent()
     end
     local label = ui.newLabel{
-    text       = data.text,
-    size       = data.size,
-    color      = ColorList.ccWhite,
-    x          = self.clippingSize.width / 2,
-    y          = data.y or self.clippingSize.height / 2,
-    align      = cc.TEXT_ALIGNMENT_LEFT,
-    valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
+        text       = data.text,
+        size       = data.size,
+        color      = ColorList.ccWhite,
+        x          = self.clippingSize.width / 2,
+        y          = data.y or self.clippingSize.height / 2,
+        align      = cc.TEXT_ALIGNMENT_LEFT,
+        valign     = cc.VERTICAL_TEXT_ALIGNMENT_TOP,
     }
     -- 获取大小后重设位置
     local labelSize = label:getContentSize()
@@ -1527,23 +1543,23 @@ function TalkLayer:getTyperLabel(data)
         local len = string.utf8len(text)
 
         local function _set_text(i)
-        if i > len then
-            return callback and callback()
+            if i > len then
+                return callback and callback()
+            end
+
+            local _str = string.utf8sub(text, 0, i)
+            label:setString(_str)
+            performWithDelay(self, function()
+                return _set_text(i + 1)
+            end, 0.1)
         end
+        _set_text(1)
+    end
 
-        local _str = string.utf8sub(text, 0, i)
-        label:setString(_str)
-        performWithDelay(self, function()
-        return _set_text(i + 1)
-    end, 0.05)
-end
-_set_text(1)
-end
+    self.typerNode:addChild(label)
 
-self.typerNode:addChild(label)
-
-self._typerLabels[data.tag] = label
-return label
+    self._typerLabels[data.tag] = label
+    return label
 end
 
 -- 显示/隐藏对话框
@@ -1554,8 +1570,8 @@ function TalkLayer:act_textBD(config)
     end
 
     if config.data.sound then
-        -- 播放音效
-        GuideMng:playSound(config.data.sound)
+        -- self
+        self:playSound(config.data.sound)
     end
 
     return self:doMapAction(config.next)
@@ -1570,40 +1586,40 @@ function TalkLayer:act_topCircle(config)
             self._topCircleNode:setRotation(0)
         end
     else
-    -- 创建节点
-    if not self._topCircleNode then
-        self._topCircleNode = cc.Node:create()
-        self.wrapperNode:addChild(self._topCircleNode, self.params.zOrder.circleNode)
+        -- 创建节点
+        if not self._topCircleNode then
+            self._topCircleNode = cc.Node:create()
+            self.wrapperNode:addChild(self._topCircleNode, self.params.zOrder.circleNode)
+        end
+
+        local data = config.data
+        local circleNode = self._topCircleNode
+
+        -- 停止之前的动作
+        circleNode:stopAllActions()
+
+        -- 圆心
+        circleNode:setPosition(data.pos)
+
+        -- 半径
+        circleNode:setContentSize(cc.size(data.radius, 1))
+        circleNode:setAnchorPoint(cc.p(1, 0.5))
+
+        -- 旋转的图片
+        local sp = ui.newSprite(data.file)
+        if sp then
+            local _ = data.scale and sp:setScale(data.scale)
+            circleNode:addChild(sp)
+        else
+            error("file not found " .. data.file)
+        end
+
+        -- 速度和方向
+        circleNode:runAction(cc.RepeatForever:create(
+            cc.RotateBy:create(1, data.speed)
+        ))
     end
-
-    local data = config.data
-    local circleNode = self._topCircleNode
-
-    -- 停止之前的动作
-    circleNode:stopAllActions()
-
-    -- 圆心
-    circleNode:setPosition(data.pos)
-
-    -- 半径
-    circleNode:setContentSize(cc.size(data.radius, 1))
-    circleNode:setAnchorPoint(cc.p(1, 0.5))
-
-    -- 旋转的图片
-    local sp = ui.newSprite(data.file)
-    if sp then
-        local _ = data.scale and sp:setScale(data.scale)
-        circleNode:addChild(sp)
-    else
-    error("file not found " .. data.file)
-end
-
--- 速度和方向
-circleNode:runAction(cc.RepeatForever:create(
-cc.RotateBy:create(1, data.speed)
-))
-end
-return self:doMapAction(config.next)
+    return self:doMapAction(config.next)
 end
 
 function TalkLayer:act_color(config)
@@ -1614,13 +1630,13 @@ function TalkLayer:act_color(config)
 
             local y = self.clippingNode:getPositionY()
             self.clippingNode:setPositionY(y - (display.cy / Adapter.MinScale)
-            + (self.params.viewSize.height / 2))
+                + (self.params.viewSize.height / 2))
         elseif config.data.type == "black" then
-        self.curtainNode:setOpacity(255)
+            self.curtainNode:setOpacity(255)
+        end
     end
-end
 
-self:doMapAction(config.next)
+    self:doMapAction(config.next)
 end
 
 
@@ -1629,9 +1645,9 @@ function TalkLayer:act_animation(config)
     if heroNode then
         if config.data.animation and (not heroNode.data.origin) then
             SkeletonAnimation.action({
-            skeleton = heroNode.heroNode,
-            action   = config.data.animation,
-            loop     = true,
+                skeleton = heroNode.heroNode,
+                action   = config.data.animation,
+                loop     = true,
             })
         end
     end

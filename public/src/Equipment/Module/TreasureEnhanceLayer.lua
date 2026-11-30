@@ -16,7 +16,7 @@ local checkNumber = Equipment.checkNumber
 local FightattrKey = Equipment.FightattrKey
 
 local TreasureEnhanceLayer = class("TreasureEnhanceLayer", function()
-return Ctrl.newNode()
+    return Ctrl.newNode()
 end)
 
 --[[
@@ -67,12 +67,12 @@ function TreasureEnhanceLayer:initUI(treasureObj)
         actionNode:align(display.LEFT_BOTTOM, 20, 10)
         parent:addChild(actionNode)
     else
-    local actionNode = ui.newLabel({
-    text= TR("已达最高等级"), font= _FONT_PANGWA, color= cc.c3b(0x83, 0x00, 0x0A), size= 28,
-    })
-    actionNode:setPosition(parentSize.width/2, 180)
-    parent:addChild(actionNode)
-end
+        local actionNode = ui.newLabel({
+            text= TR("已达最高等级"), font= _FONT_PANGWA, color= cc.c3b(0x83, 0x00, 0x0A), size= 28,
+        })
+        actionNode:setPosition(parentSize.width/2, 180)
+        parent:addChild(actionNode)
+    end
 end
 
 function TreasureEnhanceLayer:createTitleNode(treasureObj)
@@ -82,17 +82,17 @@ function TreasureEnhanceLayer:createTitleNode(treasureObj)
 
     -- 头像
     local equipNode = require("Common.CardNode").new({
-    isBigCard = false,
-    isTouchEnabled = false,
+        isBigCard = false,
+        isTouchEnabled = false,
     })
     equipNode:setTreasure(treasureObj, {CardShowAttr.eBorder})
     equipNode:setPosition(50, 50)
     container:addChild(equipNode)
 
-    --    -- 星级
-    --    local starLvNode = Ctrl.newStarNode(treasureObj.quality)
-    --    starLvNode:setPosition(200, 30)
-    --    container:addChild(starLvNode)
+--    -- 星级
+--    local starLvNode = Ctrl.newStarNode(treasureObj.quality)
+--    starLvNode:setPosition(200, 30)
+--    container:addChild(starLvNode)
 
     -- 名字
     local nameLabel = Ctrl.newNameLabel(treasureObj)
@@ -102,11 +102,11 @@ function TreasureEnhanceLayer:createTitleNode(treasureObj)
 
     -- 类型
     local typeLabel = ui.newLabel({
-    text= ResourcetypeSubName[treasureObj.typeID],
-    size= 22,
-    color= cc.c3b(255, 255, 75),
-    font= _FONT_PANGWA,
-    needOutLine= true,
+        text= ResourcetypeSubName[treasureObj.typeID],
+        size= 22,
+        color= cc.c3b(255, 255, 75),
+        font= _FONT_PANGWA,
+        needOutLine= true,
     })
     typeLabel:align(display.LEFT_CENTER, 340, 70)
     container:addChild(typeLabel)
@@ -120,22 +120,22 @@ function TreasureEnhanceLayer:createTitleNode(treasureObj)
         value = treasureObj.EXP-currLvInfo.EXPTotal
         max = nextLvInfo.EXPTotal-currLvInfo.EXPTotal
     else
-    value = treasureObj.EXP-currLvInfo.EXPTotal
-    max = value
-end
-local expProgress = self:newProgressBar({value= value, max= max})
-expProgress:align(display.LEFT_BOTTOM, 240, 15)
-container:addChild(expProgress)
-self.mExpProgress = expProgress
+        value = treasureObj.EXP-currLvInfo.EXPTotal
+        max = value
+    end
+    local expProgress = self:newProgressBar({value= value, max= max})
+    expProgress:align(display.LEFT_BOTTOM, 240, 15)
+    container:addChild(expProgress)
+    self.mExpProgress = expProgress
 
-return container
+    return container
 end
 
 function TreasureEnhanceLayer:newAttrLabel(treasureObj, key)
     local name = FightattrKey[key]
     local currinfo = ConfigFunc:getTreasureLvItem(treasureObj.TreasureModelId, treasureObj.Lv)
     local extraAttr = ConfigFunc:getTreasureExtraAttr(treasureObj.TreasureModelId)
-    --    local currinfo = ConfigFunc:getTreasureBaseViewItem(treasureObj.TreasureModelId, treasureObj.Lv)
+--    local currinfo = ConfigFunc:getTreasureBaseViewItem(treasureObj.TreasureModelId, treasureObj.Lv)
     -- 基础属性显示内容为 模型表中的 属性于升级表中的属性和
     local value = (extraAttr[name] or 0) + (currinfo[name] or 0)
     if not value or value == 0 then
@@ -147,7 +147,7 @@ function TreasureEnhanceLayer:newAttrLabel(treasureObj, key)
 
     container.key = key
     container.model = treasureObj
-    --    container.dataset = treasureObj:getLvRelation()
+--    container.dataset = treasureObj:getLvRelation()
 
     function container:setPreview(level)
         if not level then
@@ -192,11 +192,11 @@ function TreasureEnhanceLayer:createBaseNode(treasureObj)
 
     -- 基础属性Title
     local tempLabel = ui.newLabel({
-    text = TR("基础属性:"),
-    size = 22,
-    font = _FONT_DEFAULT,
-    align = ui.TEXT_ALIGN_LEFT,
-    valign = ui.TEXT_VALIGN_CENTER,
+        text = TR("基础属性:"),
+        size = 22,
+        font = _FONT_DEFAULT,
+        align = ui.TEXT_ALIGN_LEFT,
+        valign = ui.TEXT_VALIGN_CENTER,
     })
     tempLabel:setAnchorPoint(cc.p(0, 1))
     tempLabel:setPosition(cc.p(10, nodeSize.height - 15))
@@ -204,20 +204,20 @@ function TreasureEnhanceLayer:createBaseNode(treasureObj)
 
     -- 等级
     self.mLevelLabel = ui.newLabel({
-    text= string.format(TR("等级：{06FF00}%d"), treasureObj.Lv),
-    font= _FONT_DEFAULT,
-    size= 20,
-    needOutLine= true,
-    align = ui.TEXT_ALIGN_CENTER,
-    valign = ui.TEXT_VALIGN_CENTER,
-    --        dimensions = cc.size(nodeSize.width * 0.4, 30),
+        text= string.format(TR("等级：{06FF00}%d"), treasureObj.Lv),
+        font= _FONT_DEFAULT,
+        size= 20,
+        needOutLine= true,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_VALIGN_CENTER,
+--        dimensions = cc.size(nodeSize.width * 0.4, 30),
     })
     self.mLevelLabel:setAnchorPoint(cc.p(0, 0.5))
 
     -- 属性列表控件
     local attrlist = {
-    Fightattr.eHP, Fightattr.eAP, Fightattr.eDEF, Fightattr.eHIT, Fightattr.eDOD, Fightattr.eCRI, Fightattr.eTEN,
-    Fightattr.eBLO, Fightattr.eBOG, Fightattr.eCRID, Fightattr.eTEND, Fightattr.eAPR, Fightattr.eHPR,
+        Fightattr.eHP, Fightattr.eAP, Fightattr.eDEF, Fightattr.eHIT, Fightattr.eDOD, Fightattr.eCRI, Fightattr.eTEN,
+        Fightattr.eBLO, Fightattr.eBOG, Fightattr.eCRID, Fightattr.eTEND, Fightattr.eAPR, Fightattr.eHPR,
     }
 
     self.mAttrNodes = {}
@@ -231,9 +231,9 @@ function TreasureEnhanceLayer:createBaseNode(treasureObj)
     local tempList = clone(self.mAttrNodes)
     table.insert(tempList, 1, self.mLevelLabel)
     local baseNode = Ctrl.tableLayout({
-    nodes= tempList, size= cc.size(nodeSize.width - 50, 0),
-    padding= {left= 0, top=0, right= 0, bottom = -3},
-    row= 0, col= 2, align= display.LEFT_CENTER,
+        nodes= tempList, size= cc.size(nodeSize.width - 50, 0),
+        padding= {left= 0, top=0, right= 0, bottom = -3},
+        row= 0, col= 2, align= display.LEFT_CENTER,
     })
     baseNode:align(display.LEFT_TOP, 30, nodeSize.height - 40)
     container:addChild(baseNode)
@@ -243,11 +243,11 @@ function TreasureEnhanceLayer:createBaseNode(treasureObj)
     if #tempActiveAttr ~= 0 then
         -- 解锁属性Title
         tempLabel = ui.newLabel({
-        text = TR("解锁属性:"),
-        size = 22,
-        font = _FONT_DEFAULT,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_VALIGN_CENTER,
+            text = TR("解锁属性:"),
+            size = 22,
+            font = _FONT_DEFAULT,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_VALIGN_CENTER,
         })
         tempLabel:setAnchorPoint(cc.p(0, 1))
         tempLabel:setPosition(cc.p(10, nodeSize.height - 110))
@@ -267,12 +267,12 @@ function TreasureEnhanceLayer:createBaseNode(treasureObj)
             end
             local lockHint = isUnlock and string.format(TR("{FFFFFF}(%d级 已解锁)"), itemV.needLV) or string.format(TR("{585045}(%d级解锁)"), itemV.needLV)
             local tempLabel = ui.newLabel({
-            text = string.format("%s  %s", tempAttr, lockHint),
-            font = _FONT_DEFAULT,
-            size = 20,
-            align = ui.TEXT_ALIGN_LEFT,
-            valign = ui.TEXT_VALIGN_CENTER,
-            dimensions = cc.size(nodeSize.width, 30)
+                text = string.format("%s  %s", tempAttr, lockHint),
+                font = _FONT_DEFAULT,
+                size = 20,
+                align = ui.TEXT_ALIGN_LEFT,
+                valign = ui.TEXT_VALIGN_CENTER,
+                dimensions = cc.size(nodeSize.width, 30)
             })
             table.insert(unlockLabelList, tempLabel)
         end
@@ -301,131 +301,131 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
     -- 强化材料宝物
     local nodes = {}
     local choiceConfig = {
-    choice = "enhance",
-    object = self,
-    includeTypes= {treasureObj.typeID},
-    excludeList = {treasureObj.Id},
-    selectedList = self.mEnhanceData.data,
-    returnCallback = function(list, totalExp)
-    self.mEnhanceData.data = list
-    self.mEnhanceData.totalExp = totalExp
-    self.mEnhanceData.goldCostVal = totalExp * 1
-    self:reloadData(true)
-end,
-}
-for i=1, 5 do
-    local item = Equipment.newPickCard(choiceConfig)
-    table.insert(nodes, item)
-end
-
-local itemList = Ctrl.linearLayout({
-nodes= nodes, direction= "horizontal", margin= 10
-})
-local itemSize = itemList:getContentSize()
-nodeSize.height = nodeSize.height + itemSize.height + margin
-self.mEquipList = nodes
-
-
-nodeSize.height = nodeSize.height + 100
-container:setContentSize(nodeSize)
-
-
-local offset = nodeSize.height-frameSize.height
-frameSprite:align(display.CENTER_TOP, nodeSize.width/2-14, offset)
-container:addChild(frameSprite)
-
-offset = offset - itemSize.height - margin
-itemList:align(display.CENTER_BOTTOM, nodeSize.width/2-14, offset)
-container:addChild(itemList)
-
-
--- 消耗
-local consumeLabel = ui.newLabel({
-text = TR("消耗："), size = 22, color= ColorList.ccWhite, needOutLine= true,
-})
-consumeLabel:align(display.LEFT_CENTER, nodeSize.width/2-250, 90)
-container:addChild(consumeLabel)
-
--- 金币
-local goldCost = self.mEnhanceData.goldCostVal
-local expValue = self.mEnhanceData.totalExp
-
-local goldNode = Ctrl.newCountNode({
-type= ResourcetypeSub.eGold,
-value= goldCost,
-size= 22,
-color= ColorList.ccWhite,
-outline = true,
-})
-goldNode:align(display.LEFT_CENTER, nodeSize.width/2-155, 90)
-container:addChild(goldNode)
-self.mGoldNode = goldNode
-
--- 获取经验
-local obtainExpLabel = ui.newLabel({
-text = TR("获得经验："), size = 22, color= ColorList.ccWhite, needOutLine= true,
-})
-obtainExpLabel:align(display.LEFT_CENTER, nodeSize.width/2 - 30, 90)
-container:addChild(obtainExpLabel)
-
-local expValLabel = ui.newLabel({
-text = expValue, size = 22, color= ColorList.ccGreen, needOutLine= true,
-})
-expValLabel:align(display.LEFT_CENTER, nodeSize.width/2+156, 90)
-container:addChild(expValLabel)
-self.mExpLabel = expValLabel
-
-
--- 一键添加
-local batchAddBtn = ui.newButton({
-normalImage = "c_7.png",
-text = TR("一键添加"),
-clickAction = function()
-if treasureObj.maxLV == 0 then return end
-    local explist = {}
-    local totalExp = 0
-    for i, treasureItem in ipairs(self:getOnekeyList()) do
-        if i > 5 then break end
-            totalExp = totalExp + (treasureItem.baseExp + treasureItem.EXP)
-            table.insert(explist, treasureItem)
-        end
-
-        if totalExp > 0 then
-            self.mEnhanceData.data = explist
+        choice = "enhance",
+        object = self,
+        includeTypes= {treasureObj.typeID},
+        excludeList = {treasureObj.Id},
+        selectedList = self.mEnhanceData.data,
+        returnCallback = function(list, totalExp)
+            self.mEnhanceData.data = list
             self.mEnhanceData.totalExp = totalExp
             self.mEnhanceData.goldCostVal = totalExp * 1
             self:reloadData(true)
-        end
+        end,
+    }
+    for i=1, 5 do
+        local item = Equipment.newPickCard(choiceConfig)
+        table.insert(nodes, item)
     end
+
+    local itemList = Ctrl.linearLayout({
+        nodes= nodes, direction= "horizontal", margin= 10
+    })
+    local itemSize = itemList:getContentSize()
+    nodeSize.height = nodeSize.height + itemSize.height + margin
+    self.mEquipList = nodes
+
+
+    nodeSize.height = nodeSize.height + 100
+    container:setContentSize(nodeSize)
+
+
+    local offset = nodeSize.height-frameSize.height
+    frameSprite:align(display.CENTER_TOP, nodeSize.width/2-14, offset)
+    container:addChild(frameSprite)
+
+    offset = offset - itemSize.height - margin
+    itemList:align(display.CENTER_BOTTOM, nodeSize.width/2-14, offset)
+    container:addChild(itemList)
+
+
+    -- 消耗
+    local consumeLabel = ui.newLabel({
+        text = TR("消耗："), size = 22, color= ColorList.ccWhite, needOutLine= true,
+    })
+    consumeLabel:align(display.LEFT_CENTER, nodeSize.width/2-220, 90)
+    container:addChild(consumeLabel)
+
+    -- 金币
+    local goldCost = self.mEnhanceData.goldCostVal
+    local expValue = self.mEnhanceData.totalExp
+
+    local goldNode = Ctrl.newCountNode({
+        type= ResourcetypeSub.eGold,
+        value= goldCost,
+        size= 22,
+        color= ColorList.ccWhite,
+        outline = true,
+    })
+    goldNode:align(display.LEFT_CENTER, nodeSize.width/2-155, 90)
+    container:addChild(goldNode)
+    self.mGoldNode = goldNode
+
+    -- 获取经验
+    local obtainExpLabel = ui.newLabel({
+        text = TR("获得经验："), size = 22, color= ColorList.ccWhite, needOutLine= true,
+    })
+    obtainExpLabel:align(display.LEFT_CENTER, nodeSize.width/2+40, 90)
+    container:addChild(obtainExpLabel)
+
+    local expValLabel = ui.newLabel({
+        text = expValue, size = 22, color= ColorList.ccGreen, needOutLine= true,
+    })
+    expValLabel:align(display.LEFT_CENTER, nodeSize.width/2+156, 90)
+    container:addChild(expValLabel)
+    self.mExpLabel = expValLabel
+
+
+    -- 一键添加
+    local batchAddBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("一键添加"),
+        clickAction = function()
+            if treasureObj.maxLV == 0 then return end
+            local explist = {}
+            local totalExp = 0
+            for i, treasureItem in ipairs(self:getOnekeyList()) do
+                if i > 5 then break end
+                totalExp = totalExp + (treasureItem.baseExp + treasureItem.EXP)
+                table.insert(explist, treasureItem)
+            end
+
+            if totalExp > 0 then
+                self.mEnhanceData.data = explist
+                self.mEnhanceData.totalExp = totalExp
+                self.mEnhanceData.goldCostVal = totalExp * 1
+                self:reloadData(true)
+            end
+        end
     })
     batchAddBtn:setPosition(nodeSize.width/2-150, 40)
     container:addChild(batchAddBtn)
 
     -- 强化按钮
     local enhanceBtn = ui.newButton({
-    normalImage = "c_7.png",
-    text = TR("强化"),
-    clickAction = function()
-    if #self.mEnhanceData.data == 0 then
-        return
-    end
+        normalImage = "c_7.png",
+        text = TR("强化"),
+        clickAction = function()
+            if #self.mEnhanceData.data == 0 then
+                return
+            end
 
-    if treasureObj.maxLV == 0 then
-        ui.showFlashView(TR("宝物不能强化"))
-    elseif treasureObj.Lv >= treasureObj.maxLV  then
-    ui.showFlashView(TR("已达到最高等级"))
-elseif goldCost > self.mPlayerInfo.Gold then
+            if treasureObj.maxLV == 0 then
+                ui.showFlashView(TR("宝物不能强化"))
+            elseif treasureObj.Lv >= treasureObj.maxLV  then
+                ui.showFlashView(TR("已达到最高等级"))
+            elseif goldCost > self.mPlayerInfo.Gold then
 --                ui.showFlashView(TR("金币不足"))
-showGoldNotEnough()
-else
-self:enhanceTreasure(treasureObj)
-end
-end
-})
-enhanceBtn:setPosition(nodeSize.width/2+150, 40)
-container:addChild(enhanceBtn)
+                showGoldNotEnough()
+            else
+                self:enhanceTreasure(treasureObj)
+            end
+        end
+    })
+    enhanceBtn:setPosition(nodeSize.width/2+150, 40)
+    container:addChild(enhanceBtn)
 
-return container
+    return container
 end
 
 function TreasureEnhanceLayer:newProgressBar(params)
@@ -443,7 +443,7 @@ function TreasureEnhanceLayer:newProgressBar(params)
 
     -- 副进度条
     local blinkAction = cc.RepeatForever:create(cc.Sequence:create({
-    cc.FadeTo:create(0.6, 80), cc.FadeTo:create(0.6, 255)
+        cc.FadeTo:create(0.6, 80), cc.FadeTo:create(0.6, 255)
     }))
 
 
@@ -465,7 +465,7 @@ function TreasureEnhanceLayer:newProgressBar(params)
 
     -- 进度标签
     local progressLabel = ui.newLabel({
-    text= "0%%", color= ColorList.ccGreen, size= 24, needOutLine= true,
+        text= "0%%", color= ColorList.ccGreen, size= 24, needOutLine= true,
     })
     progressLabel:align(display.LEFT_CENTER, 210, nodeSize.height/2)
     container:addChild(progressLabel, 4)
@@ -480,18 +480,18 @@ function TreasureEnhanceLayer:newProgressBar(params)
         end
         if value > max then max = value end
 
-            if callback then
-                local curr = self.value / self.max
-                local ratio = value / max
-                self.bar1:setVisible(false)
+        if callback then
+            local curr = self.value / self.max
+            local ratio = value / max
+            self.bar1:setVisible(false)
 
-                self.bar2:setPercent(ratio * 100)
-                self.bar2:setVisible(true)
+            self.bar2:setPercent(ratio * 100)
+            self.bar2:setVisible(true)
 
-                self.label:setString(string.format("%d%%", value/max*100))
+            self.label:setString(string.format("%d%%", value/max*100))
 
-                callback()
-            else
+            callback()
+        else
             local ratio = value / max
 
             self.bar1:setPercent(ratio * 100)
@@ -517,10 +517,10 @@ function TreasureEnhanceLayer:getOnekeyList()
     local bagObj = self.parent._slotlist
 
     local filterhandler = Equipment.filter({
-    typelist= {treasureObj.typeID},
-    -- 排除自己和材料
-    excludelist= {treasureObj.Id, 14020501, 14020502, 14010501, 14010502},
-    basis= true,
+        typelist= {treasureObj.typeID},
+        -- 排除自己和材料
+        excludelist= {treasureObj.Id, 14020501, 14020502, 14010501, 14010502},
+        basis= true,
     })
 
     -- exp
@@ -539,24 +539,24 @@ function TreasureEnhanceLayer:getOnekeyList()
 
     if #dataset > 1 then
         table.sort(dataset, function(_a, _b)
-        local isExp1 = Equipment.isTreasureExp(_a)
-        local isExp2 = Equipment.isTreasureExp(_b)
+            local isExp1 = Equipment.isTreasureExp(_a)
+            local isExp2 = Equipment.isTreasureExp(_b)
 
-        if isExp1 or isExp2 then
-            if isExp1 and isExp2 then
-                return _a.quality > _b.quality
-            elseif isExp1 then
-            return true
-        else
-        return false
+            if isExp1 or isExp2 then
+                if isExp1 and isExp2 then
+                    return _a.quality > _b.quality
+                elseif isExp1 then
+                    return true
+                else
+                    return false
+                end
+            else
+                return _a.quality < _b.quality
+            end
+        end)
     end
-else
-return _a.quality < _b.quality
-end
-end)
-end
 
-return dataset
+    return dataset
 end
 
 
@@ -566,9 +566,9 @@ function TreasureEnhanceLayer:getMaterialList()
     local bagObj = self.parent._slotlist
 
     local filterhandler = Equipment.filter({
-    typelist= {treasureObj.typeID},
-    excludelist= {treasureObj.Id},
-    --basis= true,
+        typelist= {treasureObj.typeID},
+        excludelist= {treasureObj.Id},
+        --basis= true,
     })
 
     -- exp
@@ -597,56 +597,56 @@ function TreasureEnhanceLayer:setPreviewState(toExp)
     if tempEXP > ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, self.data.maxLV).EXPTotal then
         toLv = self.data.maxLV
     else
-    for i = self.data.Lv + 1, self.data.maxLV do
-        if ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, i).EXPTotal > tempEXP then
-            toLv = i - 1
-            break
+        for i = self.data.Lv + 1, self.data.maxLV do
+            if ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, i).EXPTotal > tempEXP then
+                toLv = i - 1
+                break
+            end
         end
     end
-end
 
-if toLv == self.data.maxLV then
-    --进度条显示
-    self.mExpProgress:setValue(100, 100, nil)
-else
-local curExpValue = tempEXP - ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv).EXPTotal
-local nextExpValue = ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv + 1).EXPTotal
---进度条显示
-self.mExpProgress:setValue(curExpValue, nextExpValue, nil)
-end
+    if toLv == self.data.maxLV then
+        --进度条显示
+        self.mExpProgress:setValue(100, 100, nil)
+    else
+        local curExpValue = tempEXP - ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv).EXPTotal
+        local nextExpValue = ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv + 1).EXPTotal
+        --进度条显示
+        self.mExpProgress:setValue(curExpValue, nextExpValue, nil)
+    end
 
 
---进度条的设置
+    --进度条的设置
 
-local format = TR("等级：{06FF00}%d")
-if fromLv < toLv then
-    local duration = 0.6
-    local blinkAction = cc.RepeatForever:create(cc.Sequence:create({
-    cc.FadeTo:create(duration, 80),
-    cc.CallFunc:create(function()
-    self.mLevelLabel:setString(string.format(format, toLv))
-end),
-cc.FadeTo:create(duration, 255), cc.FadeTo:create(duration, 80),
-cc.CallFunc:create(function()
-self.mLevelLabel:setString(string.format(format, fromLv))
-end),
-cc.FadeTo:create(duration, 255),
-}))
+    local format = TR("等级：{06FF00}%d")
+    if fromLv < toLv then
+        local duration = 0.6
+        local blinkAction = cc.RepeatForever:create(cc.Sequence:create({
+            cc.FadeTo:create(duration, 80),
+            cc.CallFunc:create(function()
+                self.mLevelLabel:setString(string.format(format, toLv))
+            end),
+            cc.FadeTo:create(duration, 255), cc.FadeTo:create(duration, 80),
+            cc.CallFunc:create(function()
+                self.mLevelLabel:setString(string.format(format, fromLv))
+            end),
+            cc.FadeTo:create(duration, 255),
+        }))
 
-self.mLevelLabel:stopAllActions()
-self.mLevelLabel:runAction(blinkAction)
+        self.mLevelLabel:stopAllActions()
+        self.mLevelLabel:runAction(blinkAction)
 
-for i, v in ipairs(self.mAttrNodes) do
-    v:setPreview(toLv)
-end
-else
-self.mLevelLabel:stopAllActions()
-self.mLevelLabel:setString(string.format(format, fromLv))
+        for i, v in ipairs(self.mAttrNodes) do
+            v:setPreview(toLv)
+        end
+    else
+        self.mLevelLabel:stopAllActions()
+        self.mLevelLabel:setString(string.format(format, fromLv))
 
-for i, v in ipairs(self.mAttrNodes) do
-    v:setPreview()
-end
-end
+        for i, v in ipairs(self.mAttrNodes) do
+            v:setPreview()
+        end
+    end
 end
 
 
@@ -654,24 +654,24 @@ function TreasureEnhanceLayer:reloadData(preview)
     if preview then
         local enhanceData = self.mEnhanceData
         --if enhanceData.totalExp > 0 then
-        local obtainExp = enhanceData.totalExp
-        local enhanceCost = enhanceData.goldCostVal
-        local totalExp = self.data.EXP + obtainExp
+            local obtainExp = enhanceData.totalExp
+            local enhanceCost = enhanceData.goldCostVal
+            local totalExp = self.data.EXP + obtainExp
 
-        self:setPreviewState(totalExp)
+            self:setPreviewState(totalExp)
 
-        self.mExpLabel:setString(obtainExp)
-        self.mGoldNode:setValue(enhanceCost, false)
+            self.mExpLabel:setString(obtainExp)
+            self.mGoldNode:setValue(enhanceCost, false)
         --end
         self:loadEnhanceList()
     else
-    self.mEnhanceData.data = NULL
-    self.mEnhanceData.totalExp = 0
-    self.mEnhanceData.goldCostVal = 0
+        self.mEnhanceData.data = NULL
+        self.mEnhanceData.totalExp = 0
+        self.mEnhanceData.goldCostVal = 0
 
-    self:removeAllChildren()
-    self:initUI(self.data)
-end
+        self:removeAllChildren()
+        self:initUI(self.data)
+    end
 end
 
 
@@ -700,14 +700,14 @@ function TreasureEnhanceLayer:enhanceTreasure(treasureObj)
 
     if notice then
         Ctrl.showMessageBox({
-        text= TR("材料中存在高品质宝物，确认要吞噬吗？"),
-        callback= function()
+            text= TR("材料中存在高品质宝物，确认要吞噬吗？"),
+            callback= function()
+                self:requestTreasureEnhance(treasureId, self.mEnhanceData.data)
+            end,
+        })
+    else
         self:requestTreasureEnhance(treasureId, self.mEnhanceData.data)
-    end,
-    })
-else
-self:requestTreasureEnhance(treasureId, self.mEnhanceData.data)
-end
+    end
 end
 
 
@@ -721,35 +721,35 @@ function TreasureEnhanceLayer:handleRequest()
     local size = #self.mEnhanceData.data
 
     local trigger = Ctrl.wait("event", size, function()
-    ui.newEffect({
-    parent = self,
-    effectName = "effect_ui_baowuqianghua",
-    animation = "bao",
-    position = cc.p(80, 452),
-    endRelease = true,
-    endListener = function()
-    self:reloadData()
-end,
-})
+        ui.newEffect({
+            parent = self,
+            effectName = "effect_ui_baowuqianghua",
+            animation = "bao",
+            position = cc.p(80, 452),
+            endRelease = true,
+            endListener = function()
+                self:reloadData()
+            end,
+        })
 
-playEffect("sound_zb_jinjie.mp3")
-if self.data.Lv > self.animateObj.Lv then
-    Equipment.showEnhanceView(self.animateObj, self.data.Lv-self.animateObj.Lv)
-end
-end)
+        playEffect("sound_zb_jinjie.mp3")
+        if self.data.Lv > self.animateObj.Lv then
+            Equipment.showEnhanceView(self.animateObj, self.data.Lv-self.animateObj.Lv)
+        end
+    end)
 
-local x, y = 80, 165
-for i=1, size do
-    ui.newEffect({
-    parent = self,
-    effectName = "effect_ui_baowuqianghua",
-    animation = "xishou",
-    position = cc.p(x, y),
-    endRelease = true,
-    endListener = trigger,
-    })
-    x = x + 100
-end
+    local x, y = 80, 165
+    for i=1, size do
+        ui.newEffect({
+            parent = self,
+            effectName = "effect_ui_baowuqianghua",
+            animation = "xishou",
+            position = cc.p(x, y),
+            endRelease = true,
+            endListener = trigger,
+        })
+        x = x + 100
+     end
 end
 
 

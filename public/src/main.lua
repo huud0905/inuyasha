@@ -1,6 +1,7 @@
 
 CC_USE_DEPRECATED_API = true
 require "cocos.init"
+require "Data.ServerInfo"
 
 local requireList = {"main"}
 

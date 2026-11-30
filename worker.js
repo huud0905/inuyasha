@@ -73,7 +73,7 @@ function parseRpcRoutingMeta(rpcMeta) {
     "player.login_for_test",
     "login.login",
   ].includes(protoLower);
-  const needsAllCombatants = /^(arena|pvp|pvpinter|gddh|rob|treasure|friend|guild|teambattle)\./i.test(protoLower);
+  const needsAllCombatants = /^(arena|pvp|pvpinter|gddh|rob|treasure|friend|guild|guildfb|globalguild|teambattle|teamhuntinfo|fairpvp|uncharted|goddomain)\./i.test(protoLower);
 
   const loginCands = [];
   if (isPlayerLogin) {
@@ -357,6 +357,35 @@ export class InuYashaGameDO {
       } catch {
         return;
       }
+      // v600 SocketMng JSON-RPC pass-through (GodDomain / Player.Beat) over existing WebSocket
+      if (packet && typeof packet === "object" && packet.ModuleName && packet.MethodName) {
+        if (this._baseConn) {
+          try {
+            const rpcOut = handleRpcRequest(this._baseConn, {
+              ModuleName: String(packet.ModuleName),
+              MethodName: String(packet.MethodName),
+              Data: Array.isArray(packet.Parameters) ? packet.Parameters : (Array.isArray(packet.Data) ? packet.Data : []),
+              PlayerId: String(packet.PlayerId || meta.playerId || ""),
+              Session: String(packet.Session || ""),
+            });
+            safeSend(server, {
+              ...(rpcOut?.data || { Status: 0, Value: {} }),
+              Id: packet.Id ?? packet.Tag ?? 0,
+              ModuleName: String(packet.ModuleName),
+              MethodName: String(packet.MethodName),
+            });
+          } catch (e) {
+            safeSend(server, {
+              Status: -1,
+              Msg: String(e?.message || "Socket RPC Error"),
+              Id: packet.Id ?? packet.Tag ?? 0,
+              Value: {},
+            });
+          }
+        }
+        return;
+      }
+
       const cmdType = Number(packet?.CommandType || 0);
       const cmd = packet?.Command && typeof packet.Command === "object" ? packet.Command : {};
 
@@ -1236,7 +1265,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v27");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v28");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

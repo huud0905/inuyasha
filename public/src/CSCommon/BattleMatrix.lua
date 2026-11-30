@@ -136,28 +136,28 @@ function BattleMatrix:getHeroBitmap()
                 if self.mHeroBitmap[-1 * ((i - 1) * self.y + j)] then
                     heroBitmap = heroBitmap .. self.mHeroBitmap[-1 * ((i - 1) * self.y + j)] .. " "
                 else
-                heroBitmap = heroBitmap .. " . "
+                    heroBitmap = heroBitmap .. " . "
+                end
             end
+
+            heroBitmap = heroBitmap .. "\n"
         end
 
-        heroBitmap = heroBitmap .. "\n"
-    end
+        heroBitmap = heroBitmap .. "friends\n"
+        for i = 1, self.y do
+            for j = 1, self.x do
+                if self.mHeroBitmap[(i - 1) * self.y + j] then
+                    heroBitmap = heroBitmap .. " " .. self.mHeroBitmap[(i - 1) * self.y + j] .. " "
+                else
+                    heroBitmap = heroBitmap .. " . "
+                end
+            end
 
-    heroBitmap = heroBitmap .. "friends\n"
-    for i = 1, self.y do
-        for j = 1, self.x do
-            if self.mHeroBitmap[(i - 1) * self.y + j] then
-                heroBitmap = heroBitmap .. " " .. self.mHeroBitmap[(i - 1) * self.y + j] .. " "
-            else
-            heroBitmap = heroBitmap .. " . "
+            heroBitmap = heroBitmap .. "\n"
         end
     end
 
-    heroBitmap = heroBitmap .. "\n"
-end
-end
-
-return heroBitmap
+    return heroBitmap
 end
 --]]
 
@@ -175,28 +175,28 @@ function BattleMatrix:getAliveHeroMap()
                 if self.mHeros[-1 * ((i - 1) * self.y + j)] and self.mHeros[-1 * ((i - 1) * self.y + j)]:isAlive() then
                     aliveHeroMap = aliveHeroMap .. self.mHeros[-1 * ((i - 1) * self.y + j)]:getHeroBitmapIndex() .. " "
                 else
-                aliveHeroMap = aliveHeroMap .. " . "
+                    aliveHeroMap = aliveHeroMap .. " . "
+                end
             end
+
+            aliveHeroMap = aliveHeroMap .. "\n"
         end
 
-        aliveHeroMap = aliveHeroMap .. "\n"
-    end
+        aliveHeroMap = aliveHeroMap .. "friends\n"
+        for i = 1, self.y do
+            for j = 1, self.x do
+                if self.mHeros[(i - 1) * self.y + j] and self.mHeros[(i - 1) * self.y + j]:isAlive() then
+                    aliveHeroMap = aliveHeroMap .. " " .. self.mHeros[(i - 1) * self.y + j]:getHeroBitmapIndex() .. " "
+                else
+                    aliveHeroMap = aliveHeroMap .. " . "
+                end
+            end
 
-    aliveHeroMap = aliveHeroMap .. "friends\n"
-    for i = 1, self.y do
-        for j = 1, self.x do
-            if self.mHeros[(i - 1) * self.y + j] and self.mHeros[(i - 1) * self.y + j]:isAlive() then
-                aliveHeroMap = aliveHeroMap .. " " .. self.mHeros[(i - 1) * self.y + j]:getHeroBitmapIndex() .. " "
-            else
-            aliveHeroMap = aliveHeroMap .. " . "
+            aliveHeroMap = aliveHeroMap .. "\n"
         end
     end
 
-    aliveHeroMap = aliveHeroMap .. "\n"
-end
-end
-
-return aliveHeroMap
+    return aliveHeroMap
 end
 --]]
 
@@ -492,6 +492,30 @@ function BattleMatrix:getAliveHeroCount(magic)
     for i = 1, self.x * self.y do
         local hero = locSelfHeros[magic * i]
         if hero and hero:isAlive() then
+            --存在，且存活
+            count = count + 1
+        end
+    end
+
+    return count
+end
+
+--- 获取友方或敌方阵亡的英雄数
+-- @param magic 指示是友方还是敌方(1友方;-1表示敌方)
+-- 返回阵亡的英雄数
+function BattleMatrix:getDeadHeroCount(magic)
+    local count = 0
+
+    --参数检查
+    if not mTypeDetect:isAbsInteger(magic, 1, 1) then
+        return count
+    end
+
+    local locSelfHeros = self.mHeros
+    for i = 1, self.x * self.y do
+        local hero = locSelfHeros[magic * i]
+        if hero and (not hero:isAlive()) then
+            --存在，但已阵亡
             count = count + 1
         end
     end
@@ -510,11 +534,14 @@ function BattleMatrix:getAllHeros(magic)
         return heros
     end
 
+    --[[
+    -- 当存在分身时，缓存的加入会影响到分身相关的英雄对象取值
     --缓存检测
     local herosCached = self.mCacheManager:detectCache("BattleMatrix:getAllHeros", magic)
     if herosCached then
         return herosCached
     end
+    --]]
 
     local locSelfHeros = self.mHeros
     for i = 1, self.x * self.y do
@@ -522,8 +549,10 @@ function BattleMatrix:getAllHeros(magic)
         heros[#heros + 1] = locSelfHeros[magic * i]
     end
 
+    --[[
     --加入缓存
     self.mCacheManager:insertCache("BattleMatrix:getAllHeros", heros, false, magic)
+    --]]
 
     return heros
 end
@@ -659,20 +688,20 @@ function BattleMatrix:getHPMaxAliveHeros(magic, count)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(生命从大到小)
         locTableSort(allAliveHeros, function(a, b)
-        return a:getHP() > b:getHP()
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return a:getHP() > b:getHP()
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 --- 获取生命值最低的存活英雄
@@ -699,20 +728,20 @@ function BattleMatrix:getHPMinAliveHeros(magic, count)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(生命从小到大)
         locTableSort(allAliveHeros, function(a, b)
-        return a:getHP() < b:getHP()
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return a:getHP() < b:getHP()
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 --- 在指定英雄集中排除指定槽位号的英雄
@@ -758,20 +787,20 @@ function BattleMatrix:getRPMaxAliveHeros(magic, count, attackHeroSlotID)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(怒气从大到小)
         locTableSort(allAliveHeros, function(a, b)
-        return a:getRP() > b:getRP()
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return a:getRP() > b:getRP()
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 --- 获取怒气值最低的存活英雄
@@ -801,20 +830,20 @@ function BattleMatrix:getRPMinAliveHeros(magic, count, attackHeroSlotID)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(怒气从小到大)
         locTableSort(allAliveHeros, function(a, b)
-        return a:getRP() < b:getRP()
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return a:getRP() < b:getRP()
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 --- 获取损血最多的存活英雄
@@ -841,20 +870,20 @@ function BattleMatrix:getHPLossMaxAliveHeros(magic, count)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(损血从大到小)
         locTableSort(allAliveHeros, function(a, b)
-        return (a:getHP(true) - a:getHP()) > (b:getHP(true) - b:getHP())
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return (a:getHP(true) - a:getHP()) > (b:getHP(true) - b:getHP())
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 --- 获取战力最高的存活英雄
@@ -881,20 +910,20 @@ function BattleMatrix:getFightingForceMaxAliveHeros(magic, count)
     if #allAliveHeros >= 2 then
         --对allAliveHeros排序(战力从大到小)
         locTableSort(allAliveHeros, function(a, b)
-        return (a:getFightingForce() or 0) > (b:getFightingForce() or 0)
-    end)
-end
-
---选出指定个数
-for i = 1, count do
-    if not allAliveHeros[i] then
-        --不存在存活英雄，则退出
-        break
+            return (a:getFightingForce() or 0) > (b:getFightingForce() or 0)
+        end)
     end
-    heros[#heros + 1] = allAliveHeros[i]
-end
 
-return heros
+    --选出指定个数
+    for i = 1, count do
+        if not allAliveHeros[i] then
+            --不存在存活英雄，则退出
+            break
+        end
+        heros[#heros + 1] = allAliveHeros[i]
+    end
+
+    return heros
 end
 
 

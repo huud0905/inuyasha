@@ -36,39 +36,40 @@ local locBuffModel = BuffModel
 
 --需要特殊处理的BUFF类型
 buffTypeSpecialHandleEnum = {
-[FightEnum_BuffType.eStateTrigger] = true, --状态触发
-[FightEnum_BuffType.eComparisonAttribute] = true, --属性比较
+    [FightEnum_BuffType.eStateTrigger] = true, --状态触发
+    [FightEnum_BuffType.eComparisonAttribute] = true, --属性比较
+    --[FightEnum_BuffType.eComparisonAliveHeroCount] = true, --双方存活人数比较触发(此触发条件当攻击多个目标时，只执行一次[这点与"属性比较"不同]；因此不加入此表)
 }
 
 --需要预先计算出来的英雄属性[后面会排除计算这些属性](用于BUFF处理时，需要在计算前预先处理的BUFF属性提升值)
 heroAttributeLevel5 = {
---5级英雄属性中需要预先计算出来的
-[FightEnum_FightAttr.banact] = true, --"眩晕"
-[FightEnum_FightAttr.banra] = true, --"沉默"
-[FightEnum_FightAttr.banna] = true, --"麻痹"
-[FightEnum_FightAttr.banrp] = true, --"封怒"
-[FightEnum_FightAttr.banhp] = true, --"封血"
+    --5级英雄属性中需要预先计算出来的
+    [FightEnum_FightAttr.banact] = true, --"眩晕"
+    [FightEnum_FightAttr.banra] = true, --"沉默"
+    [FightEnum_FightAttr.banna] = true, --"麻痹"
+    [FightEnum_FightAttr.banrp] = true, --"封怒"
+    [FightEnum_FightAttr.banhp] = true, --"封血"
 
---6级英雄属性中需要预先计算出来的(此属性后面计算时不能排除，所以不能加入此表中)
---[FightEnum_FightAttr.hpdot] = true, --"中毒"
---[FightEnum_FightAttr.hphot] = true, --"持续恢复"
+    --6级英雄属性中需要预先计算出来的(此属性后面计算时不能排除，所以不能加入此表中)
+    --[FightEnum_FightAttr.hpdot] = true, --"中毒"
+    --[FightEnum_FightAttr.hphot] = true, --"持续恢复"
 
---7级英雄属性中需要预先计算出来的
-[FightEnum_FightAttr.immunebanact] = true, --"免疫眩晕"
-[FightEnum_FightAttr.immunebanra] = true, --"免疫沉默"
-[FightEnum_FightAttr.immunebanna] = true, --"免疫麻痹"
-[FightEnum_FightAttr.immunebanrp] = true, --"免疫封怒"
-[FightEnum_FightAttr.immunebanhp] = true, --"免疫封血"
-[FightEnum_FightAttr.immunecutrp] = true, --"免疫降怒"
-[FightEnum_FightAttr.immunethorn] = true, --"免疫反伤"
-[FightEnum_FightAttr.immunedebuff] = true, --"免疫负面效果(非控制类)"
+    --7级英雄属性中需要预先计算出来的
+    [FightEnum_FightAttr.immunebanact] = true, --"免疫眩晕"
+    [FightEnum_FightAttr.immunebanra] = true, --"免疫沉默"
+    [FightEnum_FightAttr.immunebanna] = true, --"免疫麻痹"
+    [FightEnum_FightAttr.immunebanrp] = true, --"免疫封怒"
+    [FightEnum_FightAttr.immunebanhp] = true, --"免疫封血"
+    [FightEnum_FightAttr.immunecutrp] = true, --"免疫降怒"
+    [FightEnum_FightAttr.immunethorn] = true, --"免疫反伤"
+    [FightEnum_FightAttr.immunedebuff] = true, --"免疫负面效果(非控制类)"
 }
 
 --需要预先计算出来***但不排除***的英雄属性
 heroAttributePreCalcOther = {
---6级英雄属性中需要预先计算出来的(此属性后面计算时不能排除，所以不能加入此表中)
-[FightEnum_FightAttr.hpdot] = true, --"中毒"
-[FightEnum_FightAttr.hphot] = true, --"持续恢复"
+    --6级英雄属性中需要预先计算出来的(此属性后面计算时不能排除，所以不能加入此表中)
+    [FightEnum_FightAttr.hpdot] = true, --"中毒"
+    [FightEnum_FightAttr.hphot] = true, --"持续恢复"
 }
 
 
@@ -84,26 +85,26 @@ local buffAddTypeFightHeroHPRatioScale = 1e4 --BUFF提升类型为 施放者总�
 
 --BUFF信息结构
 FightBuffModel_BuffInfo = {
-attackID = nil, --指定哪个攻击产生的BUFF，若为0，则忽略(因为主角英雄可能存在多个技能ID，使用前要先进行匹配)[作为另一个触发条件]
-buffModelInfo = nil, --BUFF信息数据(结构如：BuffModel.items[xxxxxxx])
-buffTargets = {}, --BUFF受体信息表
---[[
-buffTargets 中存储的每个元素的结构：
-{
-bitmapIndex = nil, --目标位图索引
-changeValue = nil, --此目标的改变值
-}
---]]
-uniqueID = nil, --用于以区分同一个BuffID在BUFF队列中存在多条(实例ID)
-whoAddBuff = nil, --BUFF施加者英雄槽位号(指示是这个BUFF是哪个英雄加上的)
-bBuffAddBeforeOrAfterCalc = nil, --计算之前附加的BUFF还是计算之后附加的BUFF(true：计算之前附加的; false：计算之后附加的)
---- 特殊数据
--- ”护盾“相关数据
--- shieldAbsorbableAttackValue = nil, --护盾可吸收的伤害值(此值由提升属性、提升值决定)
-shieldAbsorbedAttackValue = nil, --护盾已吸收的伤害值
--- ”持续类“相关数据
--- continuedLastEffectToNowTime = nil, --中毒、持续恢复时，上次生效后到现在的时间
-buffFlag = nil, --BUFF的标志[FightRetData_BuffFlag枚举](根据此标志，可能会返回给调用者特殊的状态标志;如：英雄受致命伤不死;清除负面效果 等)
+    attackID = nil, --指定哪个攻击产生的BUFF，若为0，则忽略(因为主角英雄可能存在多个技能ID，使用前要先进行匹配)[作为另一个触发条件]
+    buffModelInfo = nil, --BUFF信息数据(结构如：BuffModel.items[xxxxxxx])
+    buffTargets = {}, --BUFF受体信息表
+    --[[
+        buffTargets 中存储的每个元素的结构：
+        {
+            bitmapIndex = nil, --目标位图索引
+            changeValue = nil, --此目标的改变值
+        }
+    --]]
+    uniqueID = nil, --用于以区分同一个BuffID在BUFF队列中存在多条(实例ID)
+    whoAddBuff = nil, --BUFF施加者英雄槽位号(指示是这个BUFF是哪个英雄加上的)
+    bBuffAddBeforeOrAfterCalc = nil, --计算之前附加的BUFF还是计算之后附加的BUFF(true：计算之前附加的; false：计算之后附加的)
+    --- 特殊数据
+    -- ”护盾“相关数据
+    -- shieldAbsorbableAttackValue = nil, --护盾可吸收的伤害值(此值由提升属性、提升值决定)
+    shieldAbsorbedAttackValue = nil, --护盾已吸收的伤害值
+    -- ”持续类“相关数据
+    -- continuedLastEffectToNowTime = nil, --中毒、持续恢复时，上次生效后到现在的时间
+    buffFlag = nil, --BUFF的标志[FightRetData_BuffFlag枚举](根据此标志，可能会返回给调用者特殊的状态标志;如：英雄受致命伤不死;清除负面效果 等)
 }
 
 
@@ -127,23 +128,23 @@ function FightBuffModel:getBuffTargetBitmapIndex(buffModelInfo, battleCalc, bAtt
                 targetBitmapIndex = attackTargetBitmapIndex
             end
         else
-        --被攻击(被攻击时，”目标“为攻击者)
-        if attackHero then
-            targetBitmapIndex[#targetBitmapIndex + 1] = attackHero:getHeroBitmapIndex()
+            --被攻击(被攻击时，”目标“为攻击者)
+            if attackHero then
+                targetBitmapIndex[#targetBitmapIndex + 1] = attackHero:getHeroBitmapIndex()
+            end
         end
+    elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eSelfCamp then
+        --我方
+        targetBitmapIndex = mTarget:targetSelectByTargetEnum(buffHero, battleCalc, buffModelInfo.targetEnum, true, buffModelInfo.targetNum, buffModelInfo, attackTargetBitmapIndex)
+    elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eOtherCamp then
+        --敌方
+        targetBitmapIndex = mTarget:targetSelectByTargetEnum(buffHero, battleCalc, buffModelInfo.targetEnum, false, buffModelInfo.targetNum, buffModelInfo, attackTargetBitmapIndex)
+    elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eSelf then
+        --自身
+        targetBitmapIndex = mTarget:targetSelect(buffHero, battleCalc, mTargetModeType.eSelf)
     end
-elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eSelfCamp then
---我方
-targetBitmapIndex = mTarget:targetSelectByTargetEnum(buffHero, battleCalc, buffModelInfo.targetEnum, true, buffModelInfo.targetNum, buffModelInfo, attackTargetBitmapIndex)
-elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eOtherCamp then
---敌方
-targetBitmapIndex = mTarget:targetSelectByTargetEnum(buffHero, battleCalc, buffModelInfo.targetEnum, false, buffModelInfo.targetNum, buffModelInfo, attackTargetBitmapIndex)
-elseif locBuffModelInfoTargetCampEnum == FightEnum_TargetCamp.eSelf then
---自身
-targetBitmapIndex = mTarget:targetSelect(buffHero, battleCalc, mTargetModeType.eSelf)
-end
 
-return targetBitmapIndex
+    return targetBitmapIndex
 end
 
 --- 计算出绝对参照值(RP为值，其它属性为百分比)
@@ -161,25 +162,25 @@ function FightBuffModel:calcRefValue(hero, buffInfoNode)
             --RP为数值
             absoluteRefValue = locMathCeil(refValue / 10000)
         else
-        --非RP，取百分比
-        if refAttr == FightEnum_FightAttr.dam then
-            --伤害值取当前值的百分比
-            absoluteRefValue = locMathCeil(hero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr]) * refValue / 10000)
-        elseif refAttr >= 500 then
-        --5级及以上属性作为数字处理，表示当前是否存在此状态(若为0，则表示非此状态;非0表示为此状态)
-        absoluteRefValue = locMathFloor(refValue / 10000)
-        if absoluteRefValue ~= 0 then
-            --状态类如果存在该状态，即取1
-            absoluteRefValue = 1
+            --非RP，取百分比
+            if refAttr == FightEnum_FightAttr.dam then
+                --伤害值取当前值的百分比
+                absoluteRefValue = locMathCeil(hero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr]) * refValue / 10000)
+            elseif refAttr >= 500 then
+                --5级及以上属性作为数字处理，表示当前是否存在此状态(若为0，则表示非此状态;非0表示为此状态)
+                absoluteRefValue = locMathFloor(refValue / 10000)
+                if absoluteRefValue ~= 0 then
+                    --状态类如果存在该状态，即取1
+                    absoluteRefValue = 1
+                end
+            else
+                --原始值的百分比
+                absoluteRefValue = locMathCeil(hero:getOriginalFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr]) * refValue / 10000)
+            end
         end
-    else
-    --原始值的百分比
-    absoluteRefValue = locMathCeil(hero:getOriginalFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr]) * refValue / 10000)
-end
-end
-end
+    end
 
-return absoluteRefValue
+    return absoluteRefValue
 end
 
 --- 检查参照条件是否满足
@@ -194,28 +195,28 @@ function FightBuffModel:checkRefCondition(heroAttrValue, refCondition, absoluteR
             return true
         end
     elseif refCondition == FightEnum_RefCondition.eGreater then
-    --大于(>)
-    if heroAttrValue > absoluteRefValue then
-        return true
+        --大于(>)
+        if heroAttrValue > absoluteRefValue then
+            return true
+        end
+    elseif refCondition == FightEnum_RefCondition.eEqual then
+        --等于(=)
+        if heroAttrValue == absoluteRefValue then
+            return true
+        end
+    elseif refCondition == FightEnum_RefCondition.eLess then
+        --小于(<)
+        if heroAttrValue < absoluteRefValue then
+            return true
+        end
+    elseif refCondition == FightEnum_RefCondition.eLessEqual then
+        --小于等于(<=)
+        if heroAttrValue <= absoluteRefValue then
+            return true
+        end
     end
-elseif refCondition == FightEnum_RefCondition.eEqual then
---等于(=)
-if heroAttrValue == absoluteRefValue then
-    return true
-end
-elseif refCondition == FightEnum_RefCondition.eLess then
---小于(<)
-if heroAttrValue < absoluteRefValue then
-    return true
-end
-elseif refCondition == FightEnum_RefCondition.eLessEqual then
---小于等于(<=)
-if heroAttrValue <= absoluteRefValue then
-    return true
-end
-end
 
-return false
+    return false
 end
 
 --- BUFF目标生效效果处理
@@ -316,162 +317,162 @@ function FightBuffModel:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, 
                     self:removeAHeroInvalidBuff(battleCalc, buffTargetHero, tableRemoveIndex)
                 end
             else
-            --非清除负面BUFF
+                --非清除负面BUFF
 
-            --构造返回结构
-            local affectBuffInfo = fightRecord:newAffectBuffInfo()
-            if locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
-                --计算前
-                if not bOnlyCalcBuffValue then
-                    fightRecord:insertData(affectBuffInfo, true)
+                --构造返回结构
+                local affectBuffInfo = fightRecord:newAffectBuffInfo()
+                if locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
+                    --计算前
+                    if not bOnlyCalcBuffValue then
+                        fightRecord:insertData(affectBuffInfo, true)
+                    end
+                else
+                    --计算后
+                    if not bOnlyCalcBuffValue then
+                        fightRecord:insertData(affectBuffInfo)
+                    end
                 end
-            else
-            --计算后
-            if not bOnlyCalcBuffValue then
-                fightRecord:insertData(affectBuffInfo)
-            end
-        end
 
-        affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
-        affectBuffInfo.bStartFighting = bStartFighting --开场触发指示
-        affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
-        affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
-        affectBuffInfo.uniqueID = buffInfoNode.uniqueID
-        affectBuffInfo.posID = buffTargetHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
-        affectBuffInfo.changeCurrentValue = true
-        affectBuffInfo.attrType = locBuffInfoNodeBuffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
-        affectBuffInfo.buffFlag = buffInfoNode.buffFlag ----BUFF的标志[FightRetData_BuffFlag枚举](根据此标志，可能会返回给调用者特殊的状态标志;如：英雄受致命伤不死;清除负面效果 等)
+                affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
+                affectBuffInfo.bStartFighting = bStartFighting --开场触发指示
+                affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
+                affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
+                affectBuffInfo.uniqueID = buffInfoNode.uniqueID
+                affectBuffInfo.posID = buffTargetHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
+                affectBuffInfo.changeCurrentValue = true
+                affectBuffInfo.attrType = locBuffInfoNodeBuffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
+                affectBuffInfo.buffFlag = buffInfoNode.buffFlag ----BUFF的标志[FightRetData_BuffFlag枚举](根据此标志，可能会返回给调用者特殊的状态标志;如：英雄受致命伤不死;清除负面效果 等)
 
-        -- 满足这些条件才显示效果（BUFF返回类型加个字段控制是否可以显示）：
-        -- 触发条件2=计算前
-        -- 类型=瞬时改变
-        -- 目标阵营枚举=自身
-        if (locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation) and
-            (locBuffInfoNodeBuffModelInfo.typeEnum == FightEnum_BuffType.eInstantaneousChange) and
-            (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eSelf)
-            then
-            affectBuffInfo.bUIDisplayable = true --指示该BUFF是否可以显示在界面上(若为true，则可以显示;否则不显示)
-        end
+                -- 满足这些条件才显示效果（BUFF返回类型加个字段控制是否可以显示）：
+                -- 触发条件2=计算前
+                -- 类型=瞬时改变
+                -- 目标阵营枚举=自身
+                if (locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation) and
+                    (locBuffInfoNodeBuffModelInfo.typeEnum == FightEnum_BuffType.eInstantaneousChange) and
+                    (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eSelf)
+                then
+                    affectBuffInfo.bUIDisplayable = true --指示该BUFF是否可以显示在界面上(若为true，则可以显示;否则不显示)
+                end
 
-        --处理持续类BUFF(中毒和持续恢复)
-        if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hpdot then
-            --中毒(计算出来的changeValue都是正值;中毒需要改成负值)
-            buffTarget.changeValue = -1 * buffTarget.changeValue --中毒为生命减少
-            affectBuffInfo.attrType = FightEnum_FightAttr.hp --中毒影响的英雄属性为生命
-        elseif locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hphot then
-        --持续恢复
-        affectBuffInfo.attrType = FightEnum_FightAttr.hp --持续恢复影响的英雄属性为生命
-    end
+                --处理持续类BUFF(中毒和持续恢复)
+                if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hpdot then
+                    --中毒(计算出来的changeValue都是正值;中毒需要改成负值)
+                    buffTarget.changeValue = -1 * buffTarget.changeValue --中毒为生命减少
+                    affectBuffInfo.attrType = FightEnum_FightAttr.hp --中毒影响的英雄属性为生命
+                elseif locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hphot then
+                    --持续恢复
+                    affectBuffInfo.attrType = FightEnum_FightAttr.hp --持续恢复影响的英雄属性为生命
+                end
 
-    --检查提升属性是否为速度(特殊处理)
-    if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.spd then
-        --速度处理
-        buffTarget.changeValue = -1 * buffTarget.changeValue --速度值越大，速度越慢
-        affectBuffInfo.changeCurrentValue = false --修改原始值
-    end
+                --检查提升属性是否为速度(特殊处理)
+                if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.spd then
+                    --速度处理
+                    buffTarget.changeValue = -1 * buffTarget.changeValue --速度值越大，速度越慢
+                    affectBuffInfo.changeCurrentValue = false --修改原始值
+                end
 
-    affectBuffInfo.attrChangeValue = buffTarget.changeValue --属性改变值
+                affectBuffInfo.attrChangeValue = buffTarget.changeValue --属性改变值
 
-    if affectBuffInfo.attrType == FightEnum_FightAttr.hp then
-        --生命处理
+                if affectBuffInfo.attrType == FightEnum_FightAttr.hp then
+                    --生命处理
 
-        --英雄属性生命改变
-        local changeValue = buffTarget.changeValue or 0
-        local hpChanged = changeValue
+                    --英雄属性生命改变
+                    local changeValue = buffTarget.changeValue or 0
+                    local hpChanged = changeValue
 
-        affectBuffInfo.attrChangeValue = hpChanged --返回给显示的值为计算值，并非实际值
+                    affectBuffInfo.attrChangeValue = hpChanged --返回给显示的值为计算值，并非实际值
 
-        if not bOnlyCalcBuffValue then
-            local bIncHP = true --允许加血
-            --注意：这里检测英雄是否阵亡，不能使用默认的isAlive(默认的isAlive会把当前buff中的值进行总值计算)
-            --     这里直接去获取hp值(buffTargetHero.mCurrentFightAttributesContent.hp)进行检测
-            --     这里在isAlive中增加了个直接获取hp值的功能(设置ignoreHPInBuff参数为true，忽略BUFF影响)
-            if not buffTargetHero:isAlive(true) then
-                --if buffTargetHero.mCurrentFightAttributesContent.hp <= 0 then
-                --待加血英雄阵亡
-                if affectBuffInfo.buffFlag ~= FightRetData_BuffFlag.eBuffFlagReborn then
-                    --待加血英雄已阵亡，并且非重生
-                    --不能加血(英雄阵亡后，只允许重生的情况下加血)
-                    bIncHP = false --不许加血
+                    if not bOnlyCalcBuffValue then
+                        local bIncHP = true --允许加血
+                        --注意：这里检测英雄是否阵亡，不能使用默认的isAlive(默认的isAlive会把当前buff中的值进行总值计算)
+                        --     这里直接去获取hp值(buffTargetHero.mCurrentFightAttributesContent.hp)进行检测
+                        --     这里在isAlive中增加了个直接获取hp值的功能(设置ignoreHPInBuff参数为true，忽略BUFF影响)
+                        if not buffTargetHero:isAlive(true) then
+                        --if buffTargetHero.mCurrentFightAttributesContent.hp <= 0 then
+                            --待加血英雄阵亡
+                            if affectBuffInfo.buffFlag ~= FightRetData_BuffFlag.eBuffFlagReborn then
+                                --待加血英雄已阵亡，并且非重生
+                                --不能加血(英雄阵亡后，只允许重生的情况下加血)
+                                bIncHP = false --不许加血
 
-                    --这里特殊处理BUFF的返回加血量
-                    affectBuffInfo.attrChangeValue = 0 --返回给显示的值为计算值，并非实际值
+                                --这里特殊处理BUFF的返回加血量
+                                affectBuffInfo.attrChangeValue = 0 --返回给显示的值为计算值，并非实际值
+                            end
+                        end
+
+                        if bIncHP then
+                            --允许加血
+                            hpChanged = buffTargetHero:incHP(changeValue) --修改生命
+                        end
+                    end
+
+                    --再次检测重生标记的条件是否满足(除了配置文件中的各种条件外，这里还要检测英雄是否真的重生了)
+                    if affectBuffInfo.buffFlag == FightRetData_BuffFlag.eBuffFlagReborn then
+                        --上面已经标记为重生
+                        --这里检测此英雄是否真的重生了
+                        if not buffTargetHero:isAlive() then
+                            --实际没有重生起来
+                            affectBuffInfo.buffFlag = nil --取消重生标记
+                        end
+                    end
+
+                    -- affectBuffInfo.attrChangeValue = hpChanged --修正属性改变值
+
+                    if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hp then
+                        --直接修改生命的，标记为BUFF已处理(还可能存在中毒和持续恢复，这两种情况下，不能设置BUFF为已处理)
+                        bBuffProcessed = true --此BUFF标志为已处理
+                    end
+                elseif affectBuffInfo.attrType == FightEnum_FightAttr.rp then
+                    --怒气处理
+
+                    --英雄属性怒气改变
+                    local changeValue = buffTarget.changeValue or 0
+
+                    if (changeValue < 0) and (buffTargetHero:getCurrentFightAttributesByKeyNameString("immunecutrp") > 0) then
+                        --被降怒英雄存在”免疫降怒“功能
+                        --构造并返回”免疫降怒“相关功能
+                        affectBuffInfo.attrChangeValue = nil --必须将属性改变值置空，否则显示的时候将减去相应的属性值
+                        affectBuffInfo.attrType = nil --属性类型直接置空
+                        affectBuffInfo.buffHeroPosID = buffTargetHero:getSlotID() --BUFF携带者英雄槽位号直接使用被BUFF攻击的英雄槽位号
+                        affectBuffInfo.buffFlag = FightRetData_BuffFlag.eBuffFlagImmuneCUTRP --返回”免疫降怒“标志
+                    else
+                        --被降怒英雄不存在”免疫降怒“功能
+                        local rpChanged = changeValue
+                        if not bOnlyCalcBuffValue then
+                            rpChanged = buffTargetHero:incRP(changeValue) --修改怒气
+                        end
+
+                        affectBuffInfo.attrChangeValue = rpChanged --修正属性改变值
+                    end
+
+                    bBuffProcessed = true --此BUFF标志为已处理
                 end
             end
 
-            if bIncHP then
-                --允许加血
-                hpChanged = buffTargetHero:incHP(changeValue) --修改生命
-            end
-        end
-
-        --再次检测重生标记的条件是否满足(除了配置文件中的各种条件外，这里还要检测英雄是否真的重生了)
-        if affectBuffInfo.buffFlag == FightRetData_BuffFlag.eBuffFlagReborn then
-            --上面已经标记为重生
-            --这里检测此英雄是否真的重生了
-            if not buffTargetHero:isAlive() then
-                --实际没有重生起来
-                affectBuffInfo.buffFlag = nil --取消重生标记
-            end
-        end
-
-        -- affectBuffInfo.attrChangeValue = hpChanged --修正属性改变值
-
-        if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hp then
-            --直接修改生命的，标记为BUFF已处理(还可能存在中毒和持续恢复，这两种情况下，不能设置BUFF为已处理)
-            bBuffProcessed = true --此BUFF标志为已处理
-        end
-    elseif affectBuffInfo.attrType == FightEnum_FightAttr.rp then
-    --怒气处理
-
-    --英雄属性怒气改变
-    local changeValue = buffTarget.changeValue or 0
-
-    if (changeValue < 0) and (buffTargetHero:getCurrentFightAttributesByKeyNameString("immunecutrp") > 0) then
-        --被降怒英雄存在”免疫降怒“功能
-        --构造并返回”免疫降怒“相关功能
-        affectBuffInfo.attrChangeValue = nil --必须将属性改变值置空，否则显示的时候将减去相应的属性值
-        affectBuffInfo.attrType = nil --属性类型直接置空
-        affectBuffInfo.buffHeroPosID = buffTargetHero:getSlotID() --BUFF携带者英雄槽位号直接使用被BUFF攻击的英雄槽位号
-        affectBuffInfo.buffFlag = FightRetData_BuffFlag.eBuffFlagImmuneCUTRP --返回”免疫降怒“标志
-    else
-    --被降怒英雄不存在”免疫降怒“功能
-    local rpChanged = changeValue
-    if not bOnlyCalcBuffValue then
-        rpChanged = buffTargetHero:incRP(changeValue) --修改怒气
-    end
-
-    affectBuffInfo.attrChangeValue = rpChanged --修正属性改变值
-end
-
-bBuffProcessed = true --此BUFF标志为已处理
-end
-end
-
-break
-end
-end
-
-if not bBuffProcessed then
-    --检测buffInfoNode.buffTargets中是否所有changeValue都为nil
-    --若都为空，说明所有BUFF目标都免疫掉(免疫沉默和眩晕)，此时清空BUFF中的buffTargets
-    local isAllNil = true
-    for _, v in ipairs(buffInfoNode.buffTargets) do
-        if v.changeValue then
-            isAllNil = false
             break
         end
     end
 
-    if isAllNil then
-        bBuffProcessed = true --此BUFF标志为已处理
-    end
-end
+    if not bBuffProcessed then
+        --检测buffInfoNode.buffTargets中是否所有changeValue都为nil
+        --若都为空，说明所有BUFF目标都免疫掉(免疫沉默和眩晕)，此时清空BUFF中的buffTargets
+        local isAllNil = true
+        for _, v in ipairs(buffInfoNode.buffTargets) do
+            if v.changeValue then
+                isAllNil = false
+                break
+            end
+        end
 
-if bBuffProcessed then
-    --清空英雄BUFF中的buffTargets
-    buffInfoNode.buffTargets = {}
-end
+        if isAllNil then
+            bBuffProcessed = true --此BUFF标志为已处理
+        end
+    end
+
+    if bBuffProcessed then
+        --清空英雄BUFF中的buffTargets
+        buffInfoNode.buffTargets = {}
+    end
 end
 
 --- 损失加成BUFF规则处理
@@ -543,19 +544,19 @@ function FightBuffModel:buffRuleSacrificeAddition(buffInfoNode, battleCalc, figh
         --计算前
         fightRecord:insertData(affectBuffInfo, true)
     else
-    --计算后
-    fightRecord:insertData(affectBuffInfo)
-end
-affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
-affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
-affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
-affectBuffInfo.uniqueID = buffInfoNode.uniqueID
-affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
-affectBuffInfo.changeCurrentValue = true
-affectBuffInfo.attrType = refAttr --属性值(见FightEnum_FightAttr枚举)
-affectBuffInfo.attrChangeValue = actualChangeValue --属性改变值
+        --计算后
+        fightRecord:insertData(affectBuffInfo)
+    end
+    affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
+    affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
+    affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
+    affectBuffInfo.uniqueID = buffInfoNode.uniqueID
+    affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
+    affectBuffInfo.changeCurrentValue = true
+    affectBuffInfo.attrType = refAttr --属性值(见FightEnum_FightAttr枚举)
+    affectBuffInfo.attrChangeValue = actualChangeValue --属性改变值
 
-self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
 end
 
 --- 瞬时改变BUFF规则处理
@@ -607,26 +608,26 @@ function FightBuffModel:buffRuleStateTrigger(buffInfoNode, battleCalc, fightReco
         --携带BUFF的英雄为攻击者;目标取被攻击者英雄
         targetHero = attackTargetHero
     else
-    --携带BUFF的英雄为被攻击者;目标取攻击者英雄
-    targetHero = attackHero
-end
+        --携带BUFF的英雄为被攻击者;目标取攻击者英雄
+        targetHero = attackHero
+    end
 
-if targetHero == nil then
-    --缺少目标英雄(本条BUFF配置有问题)
-    return
-end
+    if targetHero == nil then
+        --缺少目标英雄(本条BUFF配置有问题)
+        return
+    end
 
-local refAttr = locBuffInfoNodeBuffModelInfo.refAttr
-local heroAttrValue = targetHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
-local refCondition = locBuffInfoNodeBuffModelInfo.refCondition
---计算出绝对参照值
-local absoluteRefValue = self:calcRefValue(targetHero, buffInfoNode)
+    local refAttr = locBuffInfoNodeBuffModelInfo.refAttr
+    local heroAttrValue = targetHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
+    local refCondition = locBuffInfoNodeBuffModelInfo.refCondition
+    --计算出绝对参照值
+    local absoluteRefValue = self:calcRefValue(targetHero, buffInfoNode)
 
-if self:checkRefCondition(heroAttrValue, refCondition, absoluteRefValue) then
-    --满足参照条件
+    if self:checkRefCondition(heroAttrValue, refCondition, absoluteRefValue) then
+        --满足参照条件
 
-    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
-end
+        self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+    end
 end
 
 --- 属性比较BUFF规则处理(参照条件为：自己属性与对方属性比较[自己是攻击者，则与被攻击者属性比较;自己是被攻击者，则与攻击者属性比较])
@@ -656,24 +657,57 @@ function FightBuffModel:buffRuleComparisonAttribute(buffInfoNode, battleCalc, fi
         --携带BUFF的英雄为攻击者;目标取被攻击者英雄
         targetHero = attackTargetHero
     else
-    --携带BUFF的英雄为被攻击者;目标取攻击者英雄
-    targetHero = attackHero
+        --携带BUFF的英雄为被攻击者;目标取攻击者英雄
+        targetHero = attackHero
+    end
+
+    if targetHero == nil then
+        --缺少目标英雄(本条BUFF配置有问题)
+        return
+    end
+
+    local refAttr = locBuffInfoNodeBuffModelInfo.refAttr
+    local selfAttrValue = buffHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
+    local targetAttrValue = targetHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
+    local refCondition = locBuffInfoNodeBuffModelInfo.refCondition
+    if self:checkRefCondition(selfAttrValue, refCondition, targetAttrValue) then
+        --满足参照条件
+
+        self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+    end
 end
 
-if targetHero == nil then
-    --缺少目标英雄(本条BUFF配置有问题)
-    return
-end
+--- 双方存活人数比较触发BUFF规则处理(参照条件为：已方存活人数与对方存活人数比较[自己是攻击者，则与被攻击者方比较;自己是被攻击者，则与攻击者方比较])
+-- @param buffInfoNode BUFF信息结点
+-- @param battleCalc 战役计算模块
+-- @param fightRecord 新攻击步骤的数据结构
+-- @param buffHero 需要计算BUFF队列的英雄(携带BUFF的英雄)
+-- @param bAttack 攻击还是被攻击(true攻击;false被攻击)[攻击与被攻击，在选择目标时，若”目标阵营“为”目标“，则选择对象不同]
+-- @param attackHero 攻击者英雄
+-- @param attackTargetHero (物理)被攻击英雄[本轮：一次被攻击者英雄遍历循环中]
+function FightBuffModel:buffRuleComparisonAliveHeroCount(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
+    --检测“限次”
+    local locBuffInfoNodeBuffModelInfo = buffInfoNode.buffModelInfo
+    if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
+        --“限次”已到，BUFF不能生效
+        return
+    end
 
-local refAttr = locBuffInfoNodeBuffModelInfo.refAttr
-local selfAttrValue = buffHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
-local targetAttrValue = targetHero:getCurrentFightAttributesByKeyNameString(FightEnum_reverseFightAttr[refAttr])
-local refCondition = locBuffInfoNodeBuffModelInfo.refCondition
-if self:checkRefCondition(selfAttrValue, refCondition, targetAttrValue) then
-    --满足参照条件
+    if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
+        --概率不触发
+        return
+    end
 
-    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
-end
+    local magic = buffHero:getIsFriendsHero() and 1 or -1 --指示Buff携带者为友方还是敌方
+    local buffHeroAliveCount = battleCalc.mBattleMatrix:getAliveHeroCount(magic) --获取Buff携带者已方存活的英雄数
+    local buffHeroAnotherAliveCount = battleCalc.mBattleMatrix:getAliveHeroCount(-1 * magic) --获取Buff携带者对方存活的英雄数
+    local refCondition = locBuffInfoNodeBuffModelInfo.refCondition
+
+    if self:checkRefCondition(buffHeroAliveCount, refCondition, buffHeroAnotherAliveCount) then
+        --满足参照条件
+
+        self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+    end
 end
 
 --- 特殊BUFF规则处理
@@ -746,251 +780,180 @@ function FightBuffModel:buffRuleSpecial(buffInfoNode, battleCalc, fightRecord, b
             continuousAttack.buffID = locBuffInfoNodeBuffModelInfo.ID
         end
     elseif (locBuffInfoNodeBuffModelInfo.addValue >= 90030000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90039999) then
-    --发动2次普通攻击(第二次单独计算，不触发特殊BUFF，二次普攻要加怒气)
+        --发动2次普通攻击(第二次单独计算，不触发特殊BUFF，二次普攻要加怒气)
 
-    if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
-        --概率不触发
-        return
-    end
-
-    if not buffHero:isAlive() then
-        --BUFF携带者非存活状态
-        return
-    end
-
-    --限次检测
-    if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
-        --减少1次“限次”
-        locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
-        if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
-            --达到"限次"
-            battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
+        if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
+            --概率不触发
+            return
         end
-    end
 
-    --新建一个ContinuousAttack_AttackInfo结构，并加入battleCalc.mContinuousAttacks
-    local continuousAttack = mContinuousAttack:newAttackInfo()
-    mContinuousAttack:insertAttackInfo(battleCalc, continuousAttack)
-
-    continuousAttack.attackHero = buffHero --连续攻击者
-    continuousAttack.isUseSkill = false --使用普通攻击
-    --continuousAttack.dontAddRP = true --二次普攻不加怒气(修改为：要加怒气)
-    continuousAttack.attackType = buffHero:getNAID() --设置普攻ID
-    if locBuffInfoNodeBuffModelInfo.refValue ~= 0 then
-        -- 如果配置为0，即直接按普攻结果计算，不再乘伤害比率;否则设置伤害比率值
-        continuousAttack.attackScale = locBuffInfoNodeBuffModelInfo.refValue / 10000 --伤害比率(计算出来的最终伤害值乘以此比率，得到最终伤害值)
-    end
-    --屏蔽“特殊BUFF”类型的执行
-    continuousAttack.buffTypeExcludeTable = {[FightEnum_BuffType.eSpecial] = true} --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
-    continuousAttack.buffID = locBuffInfoNodeBuffModelInfo.ID
-    --[[elseif (locBuffInfoNodeBuffModelInfo.addValue >= 90040000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90049999) then
-    -- *** ”溅射“ 此功能特殊处理，直接在物理攻击时处理 ***
-    --普通攻击可对相邻目标造成额外伤害(相邻：上下随机选一个[y-1,y+1];若无相邻，则不额外伤害;多目标单独操作，互不影响;按给定的参照值系数作为伤害系数值)
-
-    --限次检测
-    if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
-        --减少1次“限次”
-        locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
-        if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
-            --达到"限次"
-            battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
+        if not buffHero:isAlive() then
+            --BUFF携带者非存活状态
+            return
         end
-    end
 
-    --多目标则循环执行
-    for _, v in ipairs(buffInfoNode.buffTargets) do
-        if self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
-            --概率触发
-
-            --产生随机值
-            local offsetY = battleCalc.mCreateRandom:getRandom(0, 1)
-            offsetY = (offsetY == 0) and -1 or 1
-            --找指定方向的随机位置(若不存在，则找另一个相邻位置;若都不存在，则跳过)
-            --先计算出当前目标英雄坐标
-            local neighborsBitmapIndex
-            local x, y = battleCalc.mBattleMatrix:bitmapIndexToCoordinate(v.bitmapIndex) --位图索引转坐标
-
-            --一个相邻存活英雄(如果返回值不为nil)
-            neighborsBitmapIndex = battleCalc.mBattleMatrix:checkCoordinateValid(x, y + offsetY)
-            if not neighborsBitmapIndex then
-                --另一个相邻存活英雄(如果返回值不为nil)
-                neighborsBitmapIndex = battleCalc.mBattleMatrix:checkCoordinateValid(x, y - offsetY)
+        --限次检测
+        if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
+            --减少1次“限次”
+            locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
+            if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
+                --达到"限次"
+                battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
             end
+        end
 
-            if neighborsBitmapIndex then
-                --以参照值系数指定的伤害系数值来计算伤害
-                local neighborsHero = battleCalc.mBattleMatrix.mHeros[neighborsBitmapIndex]
-                --相邻英雄肯定存活
-                local attackType = 0
-                local skillID = buffHero:getAttackType() --获取使用的技能ID
-                if skillID then
-                    --获取技能信息
-                    local skillInfo = mAttackModelOperator:getSkillInfoFromSkillID(skillID)
-                    if skillInfo then
-                        attackType = skillInfo.type
-                    end
-                end
-                local attackFactor = locBuffInfoNodeBuffModelInfo.refValue / 10000 --伤害系数值
-                --计算被攻击者效果类型和伤害值/治疗值(*** 战斗伤害计算模块 ***)
-                local effectType, affectHP = mFightExpression:calc(buffHero, neighborsHero, battleCalc.mCreateRandom, attackFactor, attackType)
-                --实际生命变化
-                local hpChanged = neighborsHero:incHP(affectHP) --修改生命
-                --以BUFF形式返回生命变化
-                --BUFF属性改变返回结构数据构造(BUFF结束结构)
-                --新创建一个BUFF信息数据结构
-                local affectBuffInfo = battleCalc.mFightRetData:newAffectBuffInfo()
-                --新创建一个BUFF信息数据结构加入FightRetData.FightRecords
-                if locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
-                    --计算前
-                    battleCalc.mFightRetData:insertData(affectBuffInfo, true)
-                else
+        --新建一个ContinuousAttack_AttackInfo结构，并加入battleCalc.mContinuousAttacks
+        local continuousAttack = mContinuousAttack:newAttackInfo()
+        mContinuousAttack:insertAttackInfo(battleCalc, continuousAttack)
+
+        continuousAttack.attackHero = buffHero --连续攻击者
+        continuousAttack.isUseSkill = false --使用普通攻击
+        --continuousAttack.dontAddRP = true --二次普攻不加怒气(修改为：要加怒气)
+        continuousAttack.attackType = buffHero:getNAID() --设置普攻ID
+        if locBuffInfoNodeBuffModelInfo.refValue ~= 0 then
+            -- 如果配置为0，即直接按普攻结果计算，不再乘伤害比率;否则设置伤害比率值
+            continuousAttack.attackScale = locBuffInfoNodeBuffModelInfo.refValue / 10000 --伤害比率(计算出来的最终伤害值乘以此比率，得到最终伤害值)
+        end
+        --屏蔽“特殊BUFF”类型的执行
+        continuousAttack.buffTypeExcludeTable = {[FightEnum_BuffType.eSpecial] = true} --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
+        continuousAttack.buffID = locBuffInfoNodeBuffModelInfo.ID
+    elseif (locBuffInfoNodeBuffModelInfo.addValue >= 90050000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90059999) then
+        --格挡后反击目标，造成攻击伤害(所有BUFF都不执行[改为允许"状态触发"、"属性比较"、"自身状态触发"类型的BUFF触发];不加怒气)
+
+        if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
+            --概率不触发
+            return
+        end
+
+        if not buffHero:isAlive() then
+            --BUFF携带者非存活状态
+            return
+        end
+
+        --限次检测
+        if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
+            --减少1次“限次”
+            locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
+            if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
+                --达到"限次"
+                battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
+            end
+        end
+
+        --新建一个ContinuousAttack_AttackInfo结构，并加入battleCalc.mContinuousAttacks
+        local continuousAttack = mContinuousAttack:newAttackInfo()
+        mContinuousAttack:insertAttackInfo(battleCalc, continuousAttack)
+
+        continuousAttack.attackHero = buffHero --连续攻击者
+        continuousAttack.targetBitmapIndex = {attackHero:getHeroBitmapIndex()} --连续攻击的目标位图序列(反击攻击者)
+        continuousAttack.isUseSkill = false --使用普通攻击
+        continuousAttack.dontAddRP = true --不加怒气
+        continuousAttack.attackType = buffHero:getNAID() --设置普攻ID
+        if locBuffInfoNodeBuffModelInfo.refValue ~= 0 then
+            -- 如果配置为0，即直接按普攻结果计算，不再乘伤害比率;否则设置伤害比率值
+            continuousAttack.attackScale = locBuffInfoNodeBuffModelInfo.refValue / 10000 --伤害比率(计算出来的最终伤害值乘以此比率，得到最终伤害值)
+        end
+        --屏蔽“所有BUFF”类型的执行[改为允许"状态触发"、"属性比较"、"自身状态触发"、"双方存活人数比较触发"类型的BUFF触发]
+        continuousAttack.buffTypeExcludeTable = {}
+        for _, v in pairs(FightEnum_BuffType) do
+            continuousAttack.buffTypeExcludeTable[v] = true
+        end
+        continuousAttack.buffTypeExcludeTable[FightEnum_BuffType.eStateTrigger] = nil --允许 状态触发
+        continuousAttack.buffTypeExcludeTable[FightEnum_BuffType.eComparisonAttribute] = nil --允许 属性比较
+        continuousAttack.buffTypeExcludeTable[FightEnum_BuffType.eSelfStateTrigger] = nil --允许 自身状态触发
+        continuousAttack.buffTypeExcludeTable[FightEnum_BuffType.eComparisonAliveHeroCount] = nil --允许 双方存活人数比较触发
+        --continuousAttack.buffTypeExcludeTable = {[FightEnum_BuffType.eSpecial] = true} --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
+        continuousAttack.buffID = locBuffInfoNodeBuffModelInfo.ID
+    elseif locBuffInfoNodeBuffModelInfo.addValue == 2004008 then
+        --怒气不会减少
+
+        if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
+            --概率不触发
+            return
+        end
+
+        if not buffHero:isAlive() then
+            --BUFF携带者非存活状态
+            return
+        end
+
+        --限次检测
+        if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
+            --减少1次“限次”
+            locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
+            if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
+                --达到"限次"
+                battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
+            end
+        end
+
+        --将BUFF携带者设置怒气不会减少标志
+        buffHero:setSpecialBuffDontDecRP(true)
+    elseif ((locBuffInfoNodeBuffModelInfo.addValue >= 90080000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90089999)) --已方
+        or ((locBuffInfoNodeBuffModelInfo.addValue >= 90090000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90099999)) --对方
+        then
+        --已方/对方每减员N人都会增加相应的N倍提升值
+
+        if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
+            --概率不触发
+            return
+        end
+
+        if not buffHero:isAlive() then
+            --BUFF携带者非存活状态
+            return
+        end
+
+        --获取已方死亡英雄数(注意：这里不是友方/敌方，而是已方/对方)
+        local magic = buffHero:getIsFriendsHero() and 1 or -1 --指示Buff携带者为友方还是敌方
+        if (locBuffInfoNodeBuffModelInfo.addValue >= 90090000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90099999) then
+            --对方
+            magic = -1 * magic --取对方
+        end
+        local deadCount = battleCalc.mBattleMatrix:getDeadHeroCount(magic)
+
+        local locBattleCalcBattleMatrixHeros = battleCalc.mBattleMatrix.mHeros
+        for _, v in ipairs(buffInfoNode.buffTargets) do
+            local buffTarget = v --BUFF目标信息
+            local buffTargetHero = locBattleCalcBattleMatrixHeros[buffTarget.bitmapIndex] --目标英雄
+
+            --计算BUFF受体提升属性值
+            --将对每个英雄的影响值单独存放
+            --这里计算需要使用到addValue值，但addValue值已作为区分哪种特殊BUFF的标志，真正需要使用的addValue值存放在refValue中
+            --这里先将addValue值备份下来，然后根据refValue与数值类型时addValue的比值来缩放到正确值后，赋给addValue
+            --计算结束后，再恢复addValue值
+            local tmpAddValue = locBuffInfoNodeBuffModelInfo.addValue
+            locBuffInfoNodeBuffModelInfo.addValue = locBuffInfoNodeBuffModelInfo.refValue / 10000 * 100 --因为refValue使用时需要除以10000，而addValue作为数值类型时，需要除以100(所以这儿要先乘100)
+            buffTarget.changeValue = self:calcChangePropertyValues(battleCalc, buffInfoNode, buffHero, buffTargetHero)
+            locBuffInfoNodeBuffModelInfo.addValue = tmpAddValue
+
+            --改变值需要乘以提升属性次数
+            buffTarget.changeValue = buffTarget.changeValue * deadCount
+
+            --构造返回结构(上面修改了属性值，这里增加属性值修改的返回)
+            local affectBuffInfo = fightRecord:newAffectBuffInfo()
+            if locBuffInfoNodeBuffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
+                --计算前
+                fightRecord:insertData(affectBuffInfo, true)
+            else
                 --计算后
-                battleCalc.mFightRetData:insertData(affectBuffInfo)
+                fightRecord:insertData(affectBuffInfo)
             end
             affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
             affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
-            affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID --BUFF技能ID
-            affectBuffInfo.uniqueID = buffInfoNode.uniqueID --用于以区分同一个BuffID在BUFF队列中存在多条(实例ID)
-            affectBuffInfo.posID = neighborsHero:getSlotID() --BUFF受体位置
+            affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
+            affectBuffInfo.uniqueID = buffInfoNode.uniqueID
+            affectBuffInfo.posID = buffTargetHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
             affectBuffInfo.changeCurrentValue = true
-            affectBuffInfo.attrType = FightEnum_FightAttr.hp --属性值(见FightEnum_FightAttr枚举)
-            affectBuffInfo.attrChangeValue = affectHP --属性改变值(计算值)
+            affectBuffInfo.attrType = locBuffInfoNodeBuffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
+            affectBuffInfo.attrChangeValue = buffTarget.changeValue --属性改变值
         end
+    else
+        PrintCtrl_PrintData(PrintCtrl_OutputCtrlLevel.eOutputError, "特殊BUFF规则处理 *** 暂时未实现 *** " .. " BuffID: " .. tostring(locBuffInfoNodeBuffModelInfo.ID) .. " addValue: " .. tostring(locBuffInfoNodeBuffModelInfo.addValue))
+
+        --这里故意制造一个造成lua crash的代码，以便找错
+        --crashLua.crash = 0
     end
-end
---]]
-elseif (locBuffInfoNodeBuffModelInfo.addValue >= 90050000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90059999) then
---格挡后反击目标，造成攻击伤害(所有BUFF都不执行;不加怒气)
-
-if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
-    --概率不触发
-    return
-end
-
-if not buffHero:isAlive() then
-    --BUFF携带者非存活状态
-    return
-end
-
---限次检测
-if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
-    --减少1次“限次”
-    locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
-    if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
-        --达到"限次"
-        battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
-    end
-end
-
---新建一个ContinuousAttack_AttackInfo结构，并加入battleCalc.mContinuousAttacks
-local continuousAttack = mContinuousAttack:newAttackInfo()
-mContinuousAttack:insertAttackInfo(battleCalc, continuousAttack)
-
-continuousAttack.attackHero = buffHero --连续攻击者
-continuousAttack.targetBitmapIndex = {attackHero:getHeroBitmapIndex()} --连续攻击的目标位图序列(反击攻击者)
-continuousAttack.isUseSkill = false --使用普通攻击
-continuousAttack.dontAddRP = true --不加怒气
-continuousAttack.attackType = buffHero:getNAID() --设置普攻ID
-if locBuffInfoNodeBuffModelInfo.refValue ~= 0 then
-    -- 如果配置为0，即直接按普攻结果计算，不再乘伤害比率;否则设置伤害比率值
-    continuousAttack.attackScale = locBuffInfoNodeBuffModelInfo.refValue / 10000 --伤害比率(计算出来的最终伤害值乘以此比率，得到最终伤害值)
-end
---屏蔽“所有BUFF”类型的执行
-continuousAttack.buffTypeExcludeTable = {}
-for _, v in pairs(FightEnum_BuffType) do
-    continuousAttack.buffTypeExcludeTable[v] = true
-end
---continuousAttack.buffTypeExcludeTable = {[FightEnum_BuffType.eSpecial] = true} --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
-continuousAttack.buffID = locBuffInfoNodeBuffModelInfo.ID
-elseif locBuffInfoNodeBuffModelInfo.addValue == 2004008 then
---怒气不会减少
-
-if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
-    --概率不触发
-    return
-end
-
-if not buffHero:isAlive() then
-    --BUFF携带者非存活状态
-    return
-end
-
---限次检测
-if (locBuffInfoNodeBuffModelInfo.addAttrEnum ~= FightEnum_FightAttr.spd) and (locBuffInfoNodeBuffModelInfo.maxNum > 0) then
-    --减少1次“限次”
-    locBuffInfoNodeBuffModelInfo.maxNum = locBuffInfoNodeBuffModelInfo.maxNum - 1
-    if locBuffInfoNodeBuffModelInfo.maxNum == 0 then
-        --达到"限次"
-        battleCalc.mNeedRemoveBuffNodeHeros[#battleCalc.mNeedRemoveBuffNodeHeros + 1] = buffHero
-    end
-end
-
---将BUFF携带者设置怒气不会减少标志
-buffHero:setSpecialBuffDontDecRP(true)
-elseif (locBuffInfoNodeBuffModelInfo.addValue >= 90080000) and (locBuffInfoNodeBuffModelInfo.addValue <= 90089999) then
---已方每减员N人都会增加相应的N倍提升值
-
-if not self:isTriggerBuff(locBuffInfoNodeBuffModelInfo.triggerOdds, battleCalc.mCreateRandom) then
-    --概率不触发
-    return
-end
-
-if not buffHero:isAlive() then
-    --BUFF携带者非存活状态
-    return
-end
-
---获取友方死亡英雄数
--- @param battleCalc 战役计算模块
--- 返回友方死亡英雄数
-function getFriendsDeadCount(battleCalc)
-    local friendsDeadCount = 0
-
-    --遍历所有存在的英雄(友方和敌方;死亡和存活)
-    for _, existHero in ipairs(battleCalc.mExistHeros) do
-        if not existHero:isAlive() then
-            --非存活英雄
-
-            if existHero:getIsFriendsHero() then
-                --友方英雄
-
-                --友方死亡英雄数加1
-                friendsDeadCount = friendsDeadCount + 1
-            end
-        end
-    end
-
-    --返回友方死亡英雄数
-    return friendsDeadCount
-end
-
---获取友方死亡英雄数
-local friendsDeadCount = getFriendsDeadCount(battleCalc)
-
-local locBattleCalcBattleMatrixHeros = battleCalc.mBattleMatrix.mHeros
-for _, v in ipairs(buffInfoNode.buffTargets) do
-    local buffTarget = v --BUFF目标信息
-    local buffTargetHero = locBattleCalcBattleMatrixHeros[buffTarget.bitmapIndex] --目标英雄
-
-    --计算BUFF受体提升属性值
-    --将对每个英雄的影响值单独存放
-    --这里计算需要使用到addValue值，但addValue值已作为区分哪种特殊BUFF的标志，真正需要使用的addValue值存放在refValue中
-    --这里先将addValue值备份下来，然后根据refValue与数值类型时addValue的比值来缩放到正确值后，赋给addValue
-    --计算结束后，再恢复addValue值
-    local tmpAddValue = locBuffInfoNodeBuffModelInfo.addValue
-    locBuffInfoNodeBuffModelInfo.addValue = locBuffInfoNodeBuffModelInfo.refValue / 10000 * 100 --因为refValue使用时需要除以10000，而addValue作为数值类型时，需要除以100(所以这儿要先乘100)
-    buffTarget.changeValue = self:calcChangePropertyValues(battleCalc, buffInfoNode, buffHero, buffTargetHero)
-    locBuffInfoNodeBuffModelInfo.addValue = tmpAddValue
-
-    --改变值需要乘以提升属性次数
-    buffTarget.changeValue = buffTarget.changeValue * friendsDeadCount
-end
-else
-PrintCtrl_PrintData(PrintCtrl_OutputCtrlLevel.eOutputError, "特殊BUFF规则处理 *** 暂时未实现 *** " .. " BuffID: " .. tostring(locBuffInfoNodeBuffModelInfo.ID) .. " addValue: " .. tostring(locBuffInfoNodeBuffModelInfo.addValue))
-
---这里故意制造一个造成lua crash的代码，以便找错
---crashLua.crash = 0
-end
 end
 
 --- 附加BUFF规则处理
@@ -1135,28 +1098,28 @@ function FightBuffModel:buffRuleSteal(buffInfoNode, battleCalc, fightRecord, buf
             --计算前
             fightRecord:insertData(affectBuffInfo, true)
         else
-        --计算后
-        fightRecord:insertData(affectBuffInfo)
+            --计算后
+            fightRecord:insertData(affectBuffInfo)
+        end
+        affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
+        affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
+        affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
+        affectBuffInfo.uniqueID = buffInfoNode.uniqueID
+        affectBuffInfo.posID = attackTargetHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
+        affectBuffInfo.changeCurrentValue = true
+        affectBuffInfo.attrType = locBuffInfoNodeBuffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
+
+        --检查提升属性是否为速度(特殊处理)
+        if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.spd then
+            --速度处理
+            absoluteRefValue = -1 * absoluteRefValue --速度值越大，速度越慢
+            affectBuffInfo.changeCurrentValue = false --修改原始值
+        end
+
+        affectBuffInfo.attrChangeValue = absoluteRefValue --属性改变值
     end
-    affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
-    affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
-    affectBuffInfo.buffID = locBuffInfoNodeBuffModelInfo.ID
-    affectBuffInfo.uniqueID = buffInfoNode.uniqueID
-    affectBuffInfo.posID = attackTargetHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
-    affectBuffInfo.changeCurrentValue = true
-    affectBuffInfo.attrType = locBuffInfoNodeBuffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
 
-    --检查提升属性是否为速度(特殊处理)
-    if locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.spd then
-        --速度处理
-        absoluteRefValue = -1 * absoluteRefValue --速度值越大，速度越慢
-        affectBuffInfo.changeCurrentValue = false --修改原始值
-    end
-
-    affectBuffInfo.attrChangeValue = absoluteRefValue --属性改变值
-end
-
-self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
 end
 
 --- 自身状态触发BUFF规则处理(参照条件为参照自身的)
@@ -1192,27 +1155,27 @@ function FightBuffModel:buffRuleSelfStateTrigger(buffInfoNode, battleCalc, fight
             and (locBuffInfoNodeBuffModelInfo.refAttr == FightEnum_FightAttr.hp) --参照属性：生命
             and ((locBuffInfoNodeBuffModelInfo.refCondition == FightEnum_RefCondition.eEqual) or (locBuffInfoNodeBuffModelInfo.refCondition == FightEnum_RefCondition.eLessEqual)) --参照条件：等于或小于等于
             and (locBuffInfoNodeBuffModelInfo.refValue == 0) --参照值：0
-            then
+        then
             --自身死亡
 
             if (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eSelf) --目标阵营枚举：自身
                 and (locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hp) --提升属性：生命
-                then
+            then
                 --英雄自身死亡回血
                 buffInfoNode.buffFlag = FightRetData_BuffFlag.eBuffFlagReborn --重生(受致命伤不死)
             elseif (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eSelfCamp) then --目标阵营枚举：我方
-            --不管给“我方”英雄加什么属性，都标记为给我方加血
-            buffInfoNode.buffFlag = FightRetData_BuffFlag.eBuffFlagSelfCampAddBlood --给我方队员加血
-        elseif (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eOtherCamp) then --目标阵营枚举：敌方
-        --不管给“敌方”英雄减什么属性，都标记为给敌方伤害
-        buffInfoNode.buffFlag = FightRetData_BuffFlag.eBuffFlagOtherCampAddHurt --给敌方队员增加伤害
+                --不管给“我方”英雄加什么属性，都标记为给我方加血
+                buffInfoNode.buffFlag = FightRetData_BuffFlag.eBuffFlagSelfCampAddBlood --给我方队员加血
+            elseif (locBuffInfoNodeBuffModelInfo.targetCampEnum == FightEnum_TargetCamp.eOtherCamp) then --目标阵营枚举：敌方
+                --不管给“敌方”英雄减什么属性，都标记为给敌方伤害
+                buffInfoNode.buffFlag = FightRetData_BuffFlag.eBuffFlagOtherCampAddHurt --给敌方队员增加伤害
+            end
+        end
+
+        self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
+
+        buffInfoNode.buffFlag = nil --清空BUFF标志
     end
-end
-
-self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero) --BUFF目标生效效果处理
-
-buffInfoNode.buffFlag = nil --清空BUFF标志
-end
 end
 
 --- 按BUFF规则中的不同类型来进行分类处理
@@ -1233,33 +1196,36 @@ function FightBuffModel:buffRule(buffInfoNode, battleCalc, fightRecord, buffHero
         --瞬时改变
         self:buffRuleInstantaneousChange(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
     elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eAdditional then
-    --附加
-    self:buffRuleAdditional(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, nil)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eStateTrigger then
---状态触发
-self:buffRuleStateTrigger(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eComparisonAttribute then
---属性比较
-self:buffRuleComparisonAttribute(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSelfStateTrigger then
---自身状态触发
-self:buffRuleSelfStateTrigger(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eLossAddition then
---损失加成
-self:buffRuleLossAddition(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSacrificeAddition then
---牺牲加成
-self:buffRuleSacrificeAddition(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eTransformation then
---转化
-self:buffRuleTransformation(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSteal then
---偷取
-self:buffRuleSteal(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, attackTargetBitmapIndex)
-elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSpecial then
---特殊
-self:buffRuleSpecial(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, attackTargetBitmapIndex)
-end
+        --附加
+        self:buffRuleAdditional(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, nil)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eStateTrigger then
+        --状态触发
+        self:buffRuleStateTrigger(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eComparisonAttribute then
+        --属性比较
+        self:buffRuleComparisonAttribute(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSelfStateTrigger then
+        --自身状态触发
+        self:buffRuleSelfStateTrigger(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eLossAddition then
+        --损失加成
+        self:buffRuleLossAddition(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSacrificeAddition then
+        --牺牲加成
+        self:buffRuleSacrificeAddition(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eTransformation then
+        --转化
+        self:buffRuleTransformation(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSteal then
+        --偷取
+        self:buffRuleSteal(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, attackTargetBitmapIndex)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eSpecial then
+        --特殊
+        self:buffRuleSpecial(buffInfoNode, battleCalc, fightRecord, buffHero, attackHero, attackTargetBitmapIndex)
+    elseif locBuffInfoNodeBuffModelInfoTypeEnum == FightEnum_BuffType.eComparisonAliveHeroCount then
+        --双方存活人数比较触发
+        self:buffRuleComparisonAliveHeroCount(buffInfoNode, battleCalc, fightRecord, buffHero, bAttack, attackHero, attackTargetHero)
+    end
 end
 
 --- BUFF计算逻辑[各个地方处理BUFF队列的入口函数]
@@ -1276,15 +1242,15 @@ end
 --
 --[[
 buffUseConditions = {
-attackID = nil, --攻击类型ID
-triggerCondition1Table = {}, --触发条件1[1个或多个FightEnum_TriggerCondition1枚举类型]
-triggerCondition2Table = {}, --触发条件2[1个或多个FightEnum_TriggerCondition2枚举类型]
-addAttrEnumIncludeTable = {}, --提升属性允许表(可能为多个条件;只要满足其中一个即可)
-addAttrEnumExcludeTable = {}, --提升属性排除表(可能为多个条件;只要其中一个不满足，则返回false)
-buffTypeIncludeTable = {}, --BUFF类型允许表(可能为多个条件;只要满足其中一个即可)
-buffTypeExcludeTable = {}, --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
-targetCampEnumIncludeTable = {}, --目标阵营枚举允许表(可能为多个条件;只要满足其中一个即可)
-targetCampEnumExcludeTable = {}, --目标阵营枚举排除表(可能为多个条件;只要其中一个不满足，则返回false)
+    attackID = nil, --攻击类型ID
+    triggerCondition1Table = {}, --触发条件1[1个或多个FightEnum_TriggerCondition1枚举类型]
+    triggerCondition2Table = {}, --触发条件2[1个或多个FightEnum_TriggerCondition2枚举类型]
+    addAttrEnumIncludeTable = {}, --提升属性允许表(可能为多个条件;只要满足其中一个即可)
+    addAttrEnumExcludeTable = {}, --提升属性排除表(可能为多个条件;只要其中一个不满足，则返回false)
+    buffTypeIncludeTable = {}, --BUFF类型允许表(可能为多个条件;只要满足其中一个即可)
+    buffTypeExcludeTable = {}, --BUFF类型排除表(可能为多个条件;只要其中一个不满足，则返回false)
+    targetCampEnumIncludeTable = {}, --目标阵营枚举允许表(可能为多个条件;只要满足其中一个即可)
+    targetCampEnumExcludeTable = {}, --目标阵营枚举排除表(可能为多个条件;只要其中一个不满足，则返回false)
 }
 --]]
 function FightBuffModel:buffCalc(battleCalc, buffHero, buffUseConditions, fightRecord, bAttack, attackHero, attackTargetBitmapIndex, attackTargetHero, bCleanBuffWhenFinished, useThisTargetBitmapIndex)
@@ -1370,41 +1336,41 @@ function FightBuffModel:buffCalc(battleCalc, buffHero, buffUseConditions, fightR
             --强制使用传入的BUFF目标
             targetBitmapIndex = useThisTargetBitmapIndex
         else
-        --根据BUFF信息进行目标选择
-        targetBitmapIndex = self:getBuffTargetBitmapIndex(v.buffModelInfo, battleCalc, bAttack, buffHero, attackHero, attackTargetBitmapIndex)
-    end
+            --根据BUFF信息进行目标选择
+            targetBitmapIndex = self:getBuffTargetBitmapIndex(v.buffModelInfo, battleCalc, bAttack, buffHero, attackHero, attackTargetBitmapIndex)
+        end
 
-    --如果是buffTypeSpecialHandleEnum中所包含的BUFF类型，并且BUFF目标为“目标”时，将目标替换为被攻击者(单个)
-    if buffTypeSpecialHandleEnum[v.buffModelInfo.typeEnum] then
-        --buffTypeSpecialHandleEnum中指定的BUFF类型
-        if v.buffModelInfo.targetCampEnum == FightEnum_TargetCamp.eTarget then
-            --目标阵营为："目标"
+        --如果是buffTypeSpecialHandleEnum中所包含的BUFF类型，并且BUFF目标为“目标”时，将目标替换为被攻击者(单个)
+        if buffTypeSpecialHandleEnum[v.buffModelInfo.typeEnum] then
+            --buffTypeSpecialHandleEnum中指定的BUFF类型
+            if v.buffModelInfo.targetCampEnum == FightEnum_TargetCamp.eTarget then
+                --目标阵营为："目标"
 
-            if attackTargetHero then
-                --当前正在被攻击的英雄存在
+                if attackTargetHero then
+                    --当前正在被攻击的英雄存在
 
-                --BUFF目标替换为当前正在被攻击的英雄
-                targetBitmapIndex = {attackTargetHero:getHeroBitmapIndex()}
+                    --BUFF目标替换为当前正在被攻击的英雄
+                    targetBitmapIndex = {attackTargetHero:getHeroBitmapIndex()}
+                end
+            end
+        end
+
+        --将目标位图索引构造为 FightBuffModel_BuffInfo.buffTargets 结构
+        for _, vv in ipairs(targetBitmapIndex) do
+            v.buffTargets[#v.buffTargets + 1] = {bitmapIndex = vv,}
+        end
+
+        --类各种BUFF类型进行分别处理;处理过程中：计算BUFF中所后续需要用到的临时值-changeValue
+        self:buffRule(v, battleCalc, fightRecord, buffHero, attackTargetBitmapIndex, bAttack, attackHero, attackTargetHero)
+
+        if bCleanBuffWhenFinished then
+            --调用完成时，清除BUFF结果
+            if v.buffModelInfo.addAttrEnum < 500 then
+                --持续型BUFF的结果不清除
+                v.buffTargets = {}
             end
         end
     end
-
-    --将目标位图索引构造为 FightBuffModel_BuffInfo.buffTargets 结构
-    for _, vv in ipairs(targetBitmapIndex) do
-        v.buffTargets[#v.buffTargets + 1] = {bitmapIndex = vv,}
-    end
-
-    --类各种BUFF类型进行分别处理;处理过程中：计算BUFF中所后续需要用到的临时值-changeValue
-    self:buffRule(v, battleCalc, fightRecord, buffHero, attackTargetBitmapIndex, bAttack, attackHero, attackTargetHero)
-
-    if bCleanBuffWhenFinished then
-        --调用完成时，清除BUFF结果
-        if v.buffModelInfo.addAttrEnum < 500 then
-            --持续型BUFF的结果不清除
-            v.buffTargets = {}
-        end
-    end
-end
 end
 
 --- 获取英雄中指定BUFF的个数
@@ -1441,18 +1407,18 @@ function FightBuffModel:resetAHeroChangeValueAndBuffTargetInBuff(battleCalc, her
                 v.buffTargets = {} --清空BUFF受体图索引表
             end
         else
-        if resetAll then
-            --清除所有
-            v.buffTargets = {} --清空BUFF受体图索引表
-        else
-        --没有BUFF类型包含表，所有都要清空
-        if v.buffModelInfo.addAttrEnum < 500 then
-            --持续型BUFF的结果不清除
-            v.buffTargets = {} --清空BUFF受体图索引表
+            if resetAll then
+                --清除所有
+                v.buffTargets = {} --清空BUFF受体图索引表
+            else
+                --没有BUFF类型包含表，所有都要清空
+                if v.buffModelInfo.addAttrEnum < 500 then
+                    --持续型BUFF的结果不清除
+                    v.buffTargets = {} --清空BUFF受体图索引表
+                end
+            end
         end
     end
-end
-end
 end
 
 --- 清空所有存活英雄BUFF中的buffTargets
@@ -1506,8 +1472,8 @@ function FightBuffModel:shieldExplode(battleCalc, hero, buffInfoTable, removeInd
         --     --计算前
         --     battleCalc.mFightRetData:insertData(affectBuffInfo, true)
         -- else
-        --计算后
-        battleCalc.mFightRetData:insertData(affectBuffInfo)
+            --计算后
+            battleCalc.mFightRetData:insertData(affectBuffInfo)
         -- end
         affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateEnd --BUFF结束
         affectBuffInfo.buffID = buffInfoTable[removeIndex].buffModelInfo.ID --BUFF技能ID
@@ -1567,8 +1533,8 @@ function FightBuffModel:removeABuffIDAndSpecialHandling(battleCalc, hero, buffIn
     --     --计算前
     --     battleCalc.mFightRetData:insertData(affectBuffInfo, true)
     -- else
-    --计算后
-    battleCalc.mFightRetData:insertData(affectBuffInfo)
+        --计算后
+        battleCalc.mFightRetData:insertData(affectBuffInfo)
     -- end
     affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateEnd --BUFF结束
     affectBuffInfo.buffID = buffInfoTable[removeIndex].buffModelInfo.ID --BUFF技能ID
@@ -1698,14 +1664,14 @@ function FightBuffModel:removeAHeroMaxNumOrMaxTimeArrivedFromBuffInfo(battleCalc
             --加入移除列表
             tableRemoveIndex[#tableRemoveIndex + 1] = i
         elseif v.buffModelInfo.maxTime == 0 then
-        --“限回合”已到
-        --加入移除列表
-        tableRemoveIndex[#tableRemoveIndex + 1] = i
+            --“限回合”已到
+            --加入移除列表
+            tableRemoveIndex[#tableRemoveIndex + 1] = i
+        end
     end
-end
 
---移除”限次“已达到的BUFF结点
-self:removeAHeroInvalidBuff(battleCalc, hero, tableRemoveIndex)
+    --移除”限次“已达到的BUFF结点
+    self:removeAHeroInvalidBuff(battleCalc, hero, tableRemoveIndex)
 end
 
 --[[
@@ -1738,66 +1704,66 @@ function FightBuffModel:calcChangePropertyValues(battleCalc, buffInfoNode, buffH
         --无(此值未使用;如：附加类等)
         changeValue = 0
     elseif buffModelInfo.addType == FightEnum_AddType.eNumerical then
-    --数值(addValue除以buffAddTypeNumericalScale)
-    changeValue = buffModelInfo.addValue / buffAddTypeNumericalScale
-elseif buffModelInfo.addType == FightEnum_AddType.eTotalRatio then
---hero应该为受BUFF影响的目标
---总值比率%(addValue除以buffAddTypeTotalRatioScale)
---buffTargetHero:getOriginalFightAttributesByKeyNameString(heroAttrString) --获取原始战斗属性值
-changeValue = buffTargetHero:getOriginalFightAttributesByKeyNameString(heroAttrString) * buffModelInfo.addValue / buffAddTypeTotalRatioScale
-elseif buffModelInfo.addType == FightEnum_AddType.eCurrentRatio then
---hero应该为受BUFF影响的目标
---当前值比率%(addValue除以buffAddTypeCurrentRatioScale)
---buffTargetHero:getCurrentFightAttributesByKeyNameString(heroAttrString) --获取当前战斗属性值
-changeValue = buffTargetHero:getCurrentFightAttributesByKeyNameString(heroAttrString) * buffModelInfo.addValue / buffAddTypeCurrentRatioScale
-elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroAttackRatio then
---hero应该为BUFF携带者
---施放者攻击比%(addValue除以buffAddTypeFightHeroAttackRatioScale)
---(攻击者ap * buffModelInfo.addValue / buffAddTypeFightHeroAttackRatioScale)
-changeValue = buffHero:getAP() * buffModelInfo.addValue / buffAddTypeFightHeroAttackRatioScale
-elseif buffModelInfo.addType == FightEnum_AddType.eDesignatedHeroAttackRatio then
---hero应该为我方指定模型ID的存活英雄(buffModelInfo.refValue 字段指定英雄模型ID;这里使用refValue时，不需要再除以10000[策划生成配置时已处理过])
---指定者攻击比%(addValue除以buffAddTypeDesignatedHeroAttackRatioScale)
---(我方指定模型ID的存活英雄ap * buffModelInfo.addValue / buffAddTypeDesignatedHeroAttackRatioScale)
-local hero = battleCalc.mBattleMatrix:getHeroByHeroModelID(1, buffModelInfo.refValue)
-if hero then
-    changeValue = hero:getAP() * buffModelInfo.addValue / buffAddTypeDesignatedHeroAttackRatioScale
-end
-elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroDefenseRatio then
---hero应该为BUFF携带者
---施放者防御比%(addValue除以buffAddTypeFightHeroDefenseRatioScale)
---(攻击者def * buffModelInfo.addValue / buffAddTypeFightHeroDefenseRatioScale)
-changeValue = buffHero:getDEF() * buffModelInfo.addValue / buffAddTypeFightHeroDefenseRatioScale
-elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroHpRatio then
---hero应该为BUFF携带者
---施放者总血量比%(addValue除以buffAddTypeFightHeroHPRatioScale)
---(攻击者总hp * buffModelInfo.addValue / buffAddTypeFightHeroHPRatioScale)
-changeValue = buffHero:getHPTotal() * buffModelInfo.addValue / buffAddTypeFightHeroHPRatioScale
-end
+        --数值(addValue除以buffAddTypeNumericalScale)
+        changeValue = buffModelInfo.addValue / buffAddTypeNumericalScale
+    elseif buffModelInfo.addType == FightEnum_AddType.eTotalRatio then
+        --hero应该为受BUFF影响的目标
+        --总值比率%(addValue除以buffAddTypeTotalRatioScale)
+        --buffTargetHero:getOriginalFightAttributesByKeyNameString(heroAttrString) --获取原始战斗属性值
+        changeValue = buffTargetHero:getOriginalFightAttributesByKeyNameString(heroAttrString) * buffModelInfo.addValue / buffAddTypeTotalRatioScale
+    elseif buffModelInfo.addType == FightEnum_AddType.eCurrentRatio then
+        --hero应该为受BUFF影响的目标
+        --当前值比率%(addValue除以buffAddTypeCurrentRatioScale)
+        --buffTargetHero:getCurrentFightAttributesByKeyNameString(heroAttrString) --获取当前战斗属性值
+        changeValue = buffTargetHero:getCurrentFightAttributesByKeyNameString(heroAttrString) * buffModelInfo.addValue / buffAddTypeCurrentRatioScale
+    elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroAttackRatio then
+        --hero应该为BUFF携带者
+        --施放者攻击比%(addValue除以buffAddTypeFightHeroAttackRatioScale)
+        --(攻击者ap * buffModelInfo.addValue / buffAddTypeFightHeroAttackRatioScale)
+        changeValue = buffHero:getAP() * buffModelInfo.addValue / buffAddTypeFightHeroAttackRatioScale
+    elseif buffModelInfo.addType == FightEnum_AddType.eDesignatedHeroAttackRatio then
+        --hero应该为我方指定模型ID的存活英雄(buffModelInfo.refValue 字段指定英雄模型ID;这里使用refValue时，不需要再除以10000[策划生成配置时已处理过])
+        --指定者攻击比%(addValue除以buffAddTypeDesignatedHeroAttackRatioScale)
+        --(我方指定模型ID的存活英雄ap * buffModelInfo.addValue / buffAddTypeDesignatedHeroAttackRatioScale)
+        local hero = battleCalc.mBattleMatrix:getHeroByHeroModelID(1, buffModelInfo.refValue)
+        if hero then
+            changeValue = hero:getAP() * buffModelInfo.addValue / buffAddTypeDesignatedHeroAttackRatioScale
+        end
+    elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroDefenseRatio then
+        --hero应该为BUFF携带者
+        --施放者防御比%(addValue除以buffAddTypeFightHeroDefenseRatioScale)
+        --(攻击者def * buffModelInfo.addValue / buffAddTypeFightHeroDefenseRatioScale)
+        changeValue = buffHero:getDEF() * buffModelInfo.addValue / buffAddTypeFightHeroDefenseRatioScale
+    elseif buffModelInfo.addType == FightEnum_AddType.eFightHeroHpRatio then
+        --hero应该为BUFF携带者
+        --施放者总血量比%(addValue除以buffAddTypeFightHeroHPRatioScale)
+        --(攻击者总hp * buffModelInfo.addValue / buffAddTypeFightHeroHPRatioScale)
+        changeValue = buffHero:getHPTotal() * buffModelInfo.addValue / buffAddTypeFightHeroHPRatioScale
+    end
 
---某些属性如果是小数，不能转化为整型
-local needFloatAttribute = { --不能转换为整型的属性
-[FightEnum_FightAttr.apr] = true, --攻击加成%
-[FightEnum_FightAttr.hpr] = true, --生命加成%
-[FightEnum_FightAttr.defr] = true, --防御加成%
-[FightEnum_FightAttr.cpr] = true, --治疗率%
-[FightEnum_FightAttr.bcpr] = true, --被治疗率%
-[FightEnum_FightAttr.damaddr] = true, --伤害加成%
-[FightEnum_FightAttr.damcutr] = true, --伤害减免%
-}
+    --某些属性如果是小数，不能转化为整型
+    local needFloatAttribute = { --不能转换为整型的属性
+        [FightEnum_FightAttr.apr] = true, --攻击加成%
+        [FightEnum_FightAttr.hpr] = true, --生命加成%
+        [FightEnum_FightAttr.defr] = true, --防御加成%
+        [FightEnum_FightAttr.cpr] = true, --治疗率%
+        [FightEnum_FightAttr.bcpr] = true, --被治疗率%
+        [FightEnum_FightAttr.damaddr] = true, --伤害加成%
+        [FightEnum_FightAttr.damcutr] = true, --伤害减免%
+    }
 
-local bNeedFloat = false --指示是否需要的结果为浮点
-if needFloatAttribute[addAttrEnum] then
-    --需要结果为浮点
-    bNeedFloat = true
-end
+    local bNeedFloat = false --指示是否需要的结果为浮点
+    if needFloatAttribute[addAttrEnum] then
+        --需要结果为浮点
+        bNeedFloat = true
+    end
 
-if not bNeedFloat then
-    --需要结果为整形
-    changeValue = locMathFloor(changeValue + 0.5) --使用四舍五入法取整
-end
+    if not bNeedFloat then
+        --需要结果为整形
+        changeValue = locMathFloor(changeValue + 0.5) --使用四舍五入法取整
+    end
 
-return changeValue
+    return changeValue
 end
 
 --- 检测BUFF结点中的各种条件是否满足条件(参数为各种条件，关系and式;即，需要满足指定的所有条件的BUFF才返回;忽略的条件参数传nil)
@@ -1895,8 +1861,8 @@ function FightBuffModel:isTriggerBuff(triggerOdds, createRandom)
         local rand = createRandom:getRandom(0, 9999) --产生0~9999之间的随机值
         return (rand < triggerOdds)
     else
-    return false
-end
+        return false
+    end
 end
 
 --- 从英雄BUFF队列中选出符合各种条件的BUFF(参数为各种条件，关系and式;即，需要满足指定的所有条件的BUFF才返回;忽略的条件参数传nil)
@@ -1975,374 +1941,374 @@ function FightBuffModel:addBuffToBuffList(battleCalc, buffHero, buffID, modifyAd
 
                 return
             elseif specialBuffID == 2004009 then
-            --技攻时，不被反弹伤害
-            buffHero:setSpecialBuffSkillAttackDontAgainst(true)
+                --技攻时，不被反弹伤害
+                buffHero:setSpecialBuffSkillAttackDontAgainst(true)
 
+                return
+            elseif (specialBuffID >= 90010000) and (specialBuffID <= 90019999) then
+                --含有此天赋技能的英雄，受 沉默、眩晕 控制的概率降低10%(降低的概率根据配置)
+                buffHero:setSpecialBuffReduceProbabilityOfBanactAndBanra(buffItem.refValue / 10000)
+
+                return
+            elseif (specialBuffID >= 90040000) and (specialBuffID <= 90049999) then
+                --作为攻击者时”溅射“攻击周边英雄 *** 此功能特殊处理，不作为BUFF处理;在物理攻击时直接处理 ***
+                --普通攻击可对相邻目标造成额外伤害(相邻：上下相邻[y-1,y+1];若无相邻，则不额外伤害;多目标单独操作，互不影响;按给定的参照值系数作为伤害系数值)
+                --条件及固定值：普通攻击、溅射概率：100%、指定的伤害系数值
+                --设置溅射攻击系数
+                buffHero:setSpecialBuffSputteringAttackFactor(buffItem.refValue / 10000)
+
+                return
+            elseif (specialBuffID >= 90060000) and (specialBuffID <= 90069999) then
+                --特殊天赋BUFF，必须在此时处理
+                --设置被攻击时反扣攻击者生命标志;BUFF ID区间[2004100,2004199]
+                buffHero:setSpecialBuffAgainstAttacker(true, buffItem.refValue / 10000)
+
+                return
+            elseif (specialBuffID >= 90070000) and (specialBuffID <= 90079999) then
+                --设置 免疫致命一击 标志(当被攻击生命大于等于自身剩余生命时，根据生效概率来启用此功能;此功能启用一次后，即清空此标志;)
+                buffHero:setSpecialBuffImmuneDieAndProbability(true, buffItem.triggerOdds)
+
+                return
+            end
+        end
+
+        --检测是否为开场触发(是否开场触发根据触发条件枚举1来检测;开场触发所支持的BUFF类型现在只有：瞬时改变、附加)
+        --宠物BUFF处理与开场触发处理相似，一同放到这里来进行代码复用
+        if isPetBuff or (buffItem.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting) then
+            --开场触发或宠物BUFF(需要立即执行)
+
+            --第二批战斗英雄的“开场触发”类型不允许执行
+            if (buffItem.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting) and buffHero:getIsSecondFight() then
+                --第二批战斗英雄的“开场触发”buff，不允许执行，直接返回
+                return
+            end
+
+            local bAdditional = false --指示是否为附加BUFF
+            if buffItem.typeEnum == FightEnum_BuffType.eAdditional then
+                -- 附加BUFF
+                bAdditional = true
+            end
+
+            local useTal = false    --指示是否该立即执行此天赋
+
+            --[[
+            --针对团队的开场天赋
+            if buffHero:getIsFriendsHero() then
+                --我方
+                if not battleCalc.mTeamTal.friends[buffID] then
+                    --该队还未使用过此天嵌，立即使用天赋
+                    useTal = true
+                    battleCalc.mTeamTal.friends[buffID] = true
+                end
+            else
+                --敌方
+                if not battleCalc.mTeamTal.enemy[buffID] then
+                    --该队还未使用过此天嵌，立即使用天赋
+                    useTal = true
+                    battleCalc.mTeamTal.enemy[buffID] = true
+                end
+            end
+            --]]
+
+            if isPetBuff then
+                --宠物触发的BUFF为无条件执行
+                useTal = true
+            else
+                --针对英雄的开场天赋
+                if not battleCalc.mHeroTal[buffHero:getSlotID()][buffID] then
+                    --该英雄还未使用过此天赋，立即使用天赋
+                    useTal = true
+                    battleCalc.mHeroTal[buffHero:getSlotID()][buffID] = true
+                end
+            end
+
+            if useTal then
+                --立即执行此天赋
+
+                -- 这里要选最先出手的英雄(作为攻击者)，这样才是正确的回合数
+                -- 此时只需要将 whoAddBuff 和 buffRuleAdditional中的attackHero 参数设置为nil，则生成的BUFF结点中whoAddBuff为空
+                -- 首次战斗时，会自动将BUFF结点中所有whoAddBuff为空的重写为首个攻击者槽位号(FightBuffModel:rewriteWhoAddBuffInBuffInfo)
+
+                if not bAdditional then
+                    -- 非附加，这里需要检查生效概率
+
+                    --检查生效概率
+                    if not self:isTriggerBuff(buffItem.triggerOdds, battleCalc.mCreateRandom) then
+                        --概率不触发
+                        return
+                    end
+                end
+
+                -- 生成一个孤立的BUFF结点，不加入任何结点链。仅使用这一次
+                local buffInfoNode = newObject(FightBuffModel_BuffInfo)
+                buffInfoNode.uniqueID = buffID * (buffHero:getIsFriendsHero() and 1 or 2) --使用buffID(敌方使用buffID * 2)作为唯一ID(因为此结点没有加入结点链，所以不会自动产生唯一ID值)
+                buffInfoNode.whoAddBuff = whoAddBuff
+                buffInfoNode.bBuffAddBeforeOrAfterCalc = bBuffAddBeforeOrAfterCalc
+                buffInfoNode.attackID = attackID
+                buffInfoNode.buffModelInfo = newObject(buffItem)
+                local targetBitmapIndex = self:getBuffTargetBitmapIndex(buffInfoNode.buffModelInfo, battleCalc, true, buffHero, buffHero, {})
+                --将目标位图索引构造为 FightBuffModel_BuffInfo.buffTargets 结构
+                buffInfoNode.buffTargets = {}
+                for _, vv in ipairs(targetBitmapIndex) do
+                    buffInfoNode.buffTargets[#buffInfoNode.buffTargets + 1] = {bitmapIndex = vv,}
+                end
+
+                if not isPetBuff then
+                    --非宠物BUFF;即为开场触发，设置开场触发标志
+                    bStartFighting = true --开场触发标志
+                end
+
+                if bAdditional then
+                    -- 附加BUFF
+                    -- 附加BUFF规则处理
+                    self:buffRuleAdditional(buffInfoNode, battleCalc, fightRecord, buffHero, nil, nil)
+                else
+                    -- 非附加BUFF
+                    -- 立即执行BUFF(返回值中增加开场触发标志)
+                    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, buffHero, nil, nil, bStartFighting) --BUFF目标生效效果处理
+                end
+
+                if isPetBuff then
+                    --宠物BUFF
+                    --修改返回的槽位号
+                    local slotID
+                    if buffHero:getIsFriendsHero() then
+                        --友方
+                        slotID = battleCalc.mBattleMatrix.mHeroCount + 4
+                    else
+                        --敌方
+                        slotID = battleCalc.mBattleMatrix.mHeroCount + 5
+                    end
+
+                    local function changeSlotID(parent, k)
+                        if k == "buffHeroPosID" then
+                            parent[k] = slotID
+                        end
+                    end
+
+                    mTable:loopDetect(fightRecord, "number", changeSlotID, false)
+
+                    --直接返回
+                    --附加类BUFF会有“开始状态”，非附加类BUFF只有“属性改变”
+                    return
+                end
+            end
+        end
+
+        --免疫类BUFF的处理，两种情况 ：
+        --1)如果此次添加的为可能被免疫的BUFF，则检测是否存在相应的免疫类BUFF;
+        --          如果存在，则被免疫掉，不加入BUFF列表，并返回相应的免疫类触发功能
+        --          如果不存在，则按下面的流程正常执行
+        --2)如果此次添加的BUFF为免疫类BUFF，则清除buffHero英雄中所有相应被免疫的BUFF
+        --         （强制修改免疫类BUFF概率为100% buffItem.triggerOdds = 10000）
+        --         （强制修改免疫类BUFF目标为自身 buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf）
+
+        --处理第1)种情况：
+
+        --免疫类检测对应配置表1
+        local immuneConfig1 = {
+            --每条配置按以下格式：{被免疫属性,对应的免疫属性,免疫属性名,免疫后返回的标志}
+            [FightEnum_FightAttr.banact] = {"immunebanact", FightRetData_BuffFlag.eBuffFlagImmuneBanAct}, --免疫眩晕
+            [FightEnum_FightAttr.banra] = {"immunebanra", FightRetData_BuffFlag.eBuffFlagImmuneBanRA}, --免疫沉默
+            [FightEnum_FightAttr.banna] = {"immunebanna", FightRetData_BuffFlag.eBuffFlagImmuneBanNA}, --免疫麻痹
+            [FightEnum_FightAttr.banrp] = {"immunebanrp", FightRetData_BuffFlag.eBuffFlagImmuneBanRP}, --免疫封怒
+            [FightEnum_FightAttr.banhp] = {"immunebanhp", FightRetData_BuffFlag.eBuffFlagImmuneBanHP}, --免疫封血
+            [FightEnum_FightAttr.debuff] = {"immunedebuff", FightRetData_BuffFlag.eBuffFlagImmuneDebuff}, --免疫负面效果(非控制类)
+        }
+
+        local buffFlag
+
+        if immuneConfig1[buffItem.addAttrEnum] then
+            if buffHero:getCurrentFightAttributesByKeyNameString(immuneConfig1[buffItem.addAttrEnum][1]) > 0 then
+                --相应的免疫生效
+                buffFlag = immuneConfig1[buffItem.addAttrEnum][2]
+            end
+        end
+
+        -- *** 特殊免疫生效时的处理 ***
+        if (buffItem.addAttrEnum == FightEnum_FightAttr.rp) and ((modifyAddValue or buffItem.addValue) < 0) and (buffHero:getCurrentFightAttributesByKeyNameString("immunecutrp") > 0) then
+            --”免疫降怒“生效时的处理
+            --降怒的情况：1)使用技能攻击[这种情况也要免疫，但不是在这个逻辑中免疫] 2)BUFF类降怒[这种情况需要免疫]
+            buffFlag = FightRetData_BuffFlag.eBuffFlagImmuneCUTRP
+        end
+
+        if buffFlag then
+            --免疫功能生效
+
+            --返回一条免的BUFF结构
+            local affectBuffInfo = fightRecord:newAffectBuffInfo()
+            if parentBuffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
+                --计算前
+                fightRecord:insertData(affectBuffInfo, true)
+            else
+                --计算后
+                fightRecord:insertData(affectBuffInfo)
+            end
+            affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
+            affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
+            affectBuffInfo.buffID = buffItem.ID
+            affectBuffInfo.uniqueID = 0
+            affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
+            affectBuffInfo.changeCurrentValue = true
+            affectBuffInfo.buffFlag = buffFlag --相应的免疫功能触发
+
+            --不用添加到BUFF队列
             return
-        elseif (specialBuffID >= 90010000) and (specialBuffID <= 90019999) then
-        --含有此天赋技能的英雄，受 沉默、眩晕 控制的概率降低10%(降低的概率根据配置)
-        buffHero:setSpecialBuffReduceProbabilityOfBanactAndBanra(buffItem.refValue / 10000)
-
-        return
-    elseif (specialBuffID >= 90040000) and (specialBuffID <= 90049999) then
-    --作为攻击者时”溅射“攻击周边英雄 *** 此功能特殊处理，不作为BUFF处理;在物理攻击时直接处理 ***
-    --普通攻击可对相邻目标造成额外伤害(相邻：上下相邻[y-1,y+1];若无相邻，则不额外伤害;多目标单独操作，互不影响;按给定的参照值系数作为伤害系数值)
-    --条件及固定值：普通攻击、溅射概率：100%、指定的伤害系数值
-    --设置溅射攻击系数
-    buffHero:setSpecialBuffSputteringAttackFactor(buffItem.refValue / 10000)
-
-    return
-elseif (specialBuffID >= 90060000) and (specialBuffID <= 90069999) then
---特殊天赋BUFF，必须在此时处理
---设置被攻击时反扣攻击者生命标志;BUFF ID区间[2004100,2004199]
-buffHero:setSpecialBuffAgainstAttacker(true, buffItem.refValue / 10000)
-
-return
-elseif (specialBuffID >= 90070000) and (specialBuffID <= 90079999) then
---设置 免疫致命一击 标志(当被攻击生命大于等于自身剩余生命时，根据生效概率来启用此功能;此功能启用一次后，即清空此标志;)
-buffHero:setSpecialBuffImmuneDieAndProbability(true, buffItem.triggerOdds)
-
-return
-end
-end
-
---检测是否为开场触发(是否开场触发根据触发条件枚举1来检测;开场触发所支持的BUFF类型现在只有：瞬时改变、附加)
---宠物BUFF处理与开场触发处理相似，一同放到这里来进行代码复用
-if isPetBuff or (buffItem.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting) then
-    --开场触发或宠物BUFF(需要立即执行)
-
-    --第二批战斗英雄的“开场触发”类型不允许执行
-    if (buffItem.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting) and buffHero:getIsSecondFight() then
-        --第二批战斗英雄的“开场触发”buff，不允许执行，直接返回
-        return
-    end
-
-    local bAdditional = false --指示是否为附加BUFF
-    if buffItem.typeEnum == FightEnum_BuffType.eAdditional then
-        -- 附加BUFF
-        bAdditional = true
-    end
-
-    local useTal = false    --指示是否该立即执行此天赋
-
-    --[[
-    --针对团队的开场天赋
-    if buffHero:getIsFriendsHero() then
-        --我方
-        if not battleCalc.mTeamTal.friends[buffID] then
-            --该队还未使用过此天嵌，立即使用天赋
-            useTal = true
-            battleCalc.mTeamTal.friends[buffID] = true
-        end
-    else
-    --敌方
-    if not battleCalc.mTeamTal.enemy[buffID] then
-        --该队还未使用过此天嵌，立即使用天赋
-        useTal = true
-        battleCalc.mTeamTal.enemy[buffID] = true
-    end
-end
---]]
-
-if isPetBuff then
-    --宠物触发的BUFF为无条件执行
-    useTal = true
-else
---针对英雄的开场天赋
-if not battleCalc.mHeroTal[buffHero:getSlotID()][buffID] then
-    --该英雄还未使用过此天赋，立即使用天赋
-    useTal = true
-    battleCalc.mHeroTal[buffHero:getSlotID()][buffID] = true
-end
-end
-
-if useTal then
-    --立即执行此天赋
-
-    -- 这里要选最先出手的英雄(作为攻击者)，这样才是正确的回合数
-    -- 此时只需要将 whoAddBuff 和 buffRuleAdditional中的attackHero 参数设置为nil，则生成的BUFF结点中whoAddBuff为空
-    -- 首次战斗时，会自动将BUFF结点中所有whoAddBuff为空的重写为首个攻击者槽位号(FightBuffModel:rewriteWhoAddBuffInBuffInfo)
-
-    if not bAdditional then
-        -- 非附加，这里需要检查生效概率
-
-        --检查生效概率
-        if not self:isTriggerBuff(buffItem.triggerOdds, battleCalc.mCreateRandom) then
-            --概率不触发
-            return
-        end
-    end
-
-    -- 生成一个孤立的BUFF结点，不加入任何结点链。仅使用这一次
-    local buffInfoNode = newObject(FightBuffModel_BuffInfo)
-    buffInfoNode.uniqueID = buffID * (buffHero:getIsFriendsHero() and 1 or 2) --使用buffID(敌方使用buffID * 2)作为唯一ID(因为此结点没有加入结点链，所以不会自动产生唯一ID值)
-    buffInfoNode.whoAddBuff = whoAddBuff
-    buffInfoNode.bBuffAddBeforeOrAfterCalc = bBuffAddBeforeOrAfterCalc
-    buffInfoNode.attackID = attackID
-    buffInfoNode.buffModelInfo = newObject(buffItem)
-    local targetBitmapIndex = self:getBuffTargetBitmapIndex(buffInfoNode.buffModelInfo, battleCalc, true, buffHero, buffHero, {})
-    --将目标位图索引构造为 FightBuffModel_BuffInfo.buffTargets 结构
-    buffInfoNode.buffTargets = {}
-    for _, vv in ipairs(targetBitmapIndex) do
-        buffInfoNode.buffTargets[#buffInfoNode.buffTargets + 1] = {bitmapIndex = vv,}
-    end
-
-    if not isPetBuff then
-        --非宠物BUFF;即为开场触发，设置开场触发标志
-        bStartFighting = true --开场触发标志
-    end
-
-    if bAdditional then
-        -- 附加BUFF
-        -- 附加BUFF规则处理
-        self:buffRuleAdditional(buffInfoNode, battleCalc, fightRecord, buffHero, nil, nil)
-    else
-    -- 非附加BUFF
-    -- 立即执行BUFF(返回值中增加开场触发标志)
-    self:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, buffHero, buffHero, nil, nil, bStartFighting) --BUFF目标生效效果处理
-end
-
-if isPetBuff then
-    --宠物BUFF
-    --修改返回的槽位号
-    local slotID
-    if buffHero:getIsFriendsHero() then
-        --友方
-        slotID = battleCalc.mBattleMatrix.mHeroCount + 4
-    else
-    --敌方
-    slotID = battleCalc.mBattleMatrix.mHeroCount + 5
-end
-
-local function changeSlotID(parent, k)
-if k == "buffHeroPosID" then
-    parent[k] = slotID
-end
-end
-
-mTable:loopDetect(fightRecord, "number", changeSlotID, false)
-
---直接返回
---附加类BUFF会有“开始状态”，非附加类BUFF只有“属性改变”
-return
-end
-end
-end
-
---免疫类BUFF的处理，两种情况 ：
---1)如果此次添加的为可能被免疫的BUFF，则检测是否存在相应的免疫类BUFF;
---          如果存在，则被免疫掉，不加入BUFF列表，并返回相应的免疫类触发功能
---          如果不存在，则按下面的流程正常执行
---2)如果此次添加的BUFF为免疫类BUFF，则清除buffHero英雄中所有相应被免疫的BUFF
---         （强制修改免疫类BUFF概率为100% buffItem.triggerOdds = 10000）
---         （强制修改免疫类BUFF目标为自身 buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf）
-
---处理第1)种情况：
-
---免疫类检测对应配置表1
-local immuneConfig1 = {
---每条配置按以下格式：{被免疫属性,对应的免疫属性,免疫属性名,免疫后返回的标志}
-[FightEnum_FightAttr.banact] = {"immunebanact", FightRetData_BuffFlag.eBuffFlagImmuneBanAct}, --免疫眩晕
-[FightEnum_FightAttr.banra] = {"immunebanra", FightRetData_BuffFlag.eBuffFlagImmuneBanRA}, --免疫沉默
-[FightEnum_FightAttr.banna] = {"immunebanna", FightRetData_BuffFlag.eBuffFlagImmuneBanNA}, --免疫麻痹
-[FightEnum_FightAttr.banrp] = {"immunebanrp", FightRetData_BuffFlag.eBuffFlagImmuneBanRP}, --免疫封怒
-[FightEnum_FightAttr.banhp] = {"immunebanhp", FightRetData_BuffFlag.eBuffFlagImmuneBanHP}, --免疫封血
-[FightEnum_FightAttr.debuff] = {"immunedebuff", FightRetData_BuffFlag.eBuffFlagImmuneDebuff}, --免疫负面效果(非控制类)
-}
-
-local buffFlag
-
-if immuneConfig1[buffItem.addAttrEnum] then
-    if buffHero:getCurrentFightAttributesByKeyNameString(immuneConfig1[buffItem.addAttrEnum][1]) > 0 then
-        --相应的免疫生效
-        buffFlag = immuneConfig1[buffItem.addAttrEnum][2]
-    end
-end
-
--- *** 特殊免疫生效时的处理 ***
-if (buffItem.addAttrEnum == FightEnum_FightAttr.rp) and ((modifyAddValue or buffItem.addValue) < 0) and (buffHero:getCurrentFightAttributesByKeyNameString("immunecutrp") > 0) then
-    --”免疫降怒“生效时的处理
-    --降怒的情况：1)使用技能攻击[这种情况也要免疫，但不是在这个逻辑中免疫] 2)BUFF类降怒[这种情况需要免疫]
-    buffFlag = FightRetData_BuffFlag.eBuffFlagImmuneCUTRP
-end
-
-if buffFlag then
-    --免疫功能生效
-
-    --返回一条免的BUFF结构
-    local affectBuffInfo = fightRecord:newAffectBuffInfo()
-    if parentBuffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
-        --计算前
-        fightRecord:insertData(affectBuffInfo, true)
-    else
-    --计算后
-    fightRecord:insertData(affectBuffInfo)
-end
-affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateChangeAttr --BUFF导致的属性改变
-affectBuffInfo.buffHeroPosID = buffHero:getSlotID() --携带BUFF的英雄位置ID(注意：不一定是BUFF作用者英雄[BUFF作用者英雄由posID指定])
-affectBuffInfo.buffID = buffItem.ID
-affectBuffInfo.uniqueID = 0
-affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
-affectBuffInfo.changeCurrentValue = true
-affectBuffInfo.buffFlag = buffFlag --相应的免疫功能触发
-
---不用添加到BUFF队列
-return
-end
-
---处理第2)种情况：
-
---免疫类检测对应配置表2
-local immuneConfig2 = {
---每条配置按以下格式：{被免疫属性,对应的免疫属性,免疫属性名,免疫后返回的标志}
-[FightEnum_FightAttr.immunebanact] = FightEnum_FightAttr.banact, --免疫眩晕
-[FightEnum_FightAttr.immunebanra] = FightEnum_FightAttr.banra, --免疫沉默
-[FightEnum_FightAttr.immunebanna] = FightEnum_FightAttr.banna, --免疫麻痹
-[FightEnum_FightAttr.immunebanrp] = FightEnum_FightAttr.banrp, --免疫封怒
-[FightEnum_FightAttr.immunebanhp] = FightEnum_FightAttr.banhp, --免疫封血
-[FightEnum_FightAttr.immunedebuff] = FightEnum_FightAttr.debuff, --免疫负面效果(非控制类)
-}
-
-if immuneConfig2[buffItem.addAttrEnum] then
-    --相应的免疫加入BUFF表
-
-    --强制修改免疫类BUFF概率为100% *** 这里经策划确认，只可能存在触发概率100%的情况，否则就是BUFF配置错误！！！ ***
-    buffItem.triggerOdds = 10000
-    --强制修改免疫类BUFF目标为自身 *** 这里经策划确认，只可能存在免疫目标为自身的情况，否则就是BUFF配置错误！！！ ***
-    buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf
-
-    --因为BUFF目标只可能为"自身"，所以清除 buffHero 英雄中所有相应被免疫的BUFF
-    self:removeAHeroBuffByAddAttrEnum(battleCalc, buffHero, immuneConfig2[buffItem.addAttrEnum])
-end
-
---处理特殊免疫类
-
---其它特殊类免疫加入时的处理
---修改生效概率为100%并且设置目标为自身
-local specialImmuneConfig = {
-[FightEnum_FightAttr.immunecutrp] = true, --免疫降怒 **特殊处理**
-[FightEnum_FightAttr.immunethorn] = true, --免疫反伤 **特殊处理**
-}
-
-if specialImmuneConfig[buffItem.addAttrEnum] then
-    --相应的免疫加入BUFF表
-
-    --强制修改免疫类BUFF概率为100% *** 这里经策划确认，只可能存在触发概率100%的情况，否则就是BUFF配置错误！！！ ***
-    buffItem.triggerOdds = 10000
-    --强制修改免疫类BUFF目标为自身 *** 这里经策划确认，只可能存在免疫目标为自身的情况，否则就是BUFF配置错误！！！ ***
-    buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf
-end
-
--- *** 特殊情况之一：”免疫降怒“加入时的处理 ***
---移除BUFF链中所有降怒的BUFF
-if buffItem.addAttrEnum == FightEnum_FightAttr.immunecutrp then
-    --移除一个英雄指定提升属性并且提升值为负数的所有BUFF
-    self:removeAHeroBuffByAddAttrEnumAndAddValueIsNegative(battleCalc, buffHero, FightEnum_FightAttr.rp)
-end
-
-
---生成一个BUFF信息结点
-local buffInfoNode = newObject(FightBuffModel_BuffInfo)
-buffInfoNode.whoAddBuff = whoAddBuff
-buffInfoNode.bBuffAddBeforeOrAfterCalc = bBuffAddBeforeOrAfterCalc
-buffInfoNode.attackID = attackID
-buffInfoNode.buffModelInfo = newObject(buffItem)
-if triggerCondition1 then
-    --存在强制修改触发条件1的标志
-    --        FightEnum_TriggerCondition1.eNormalAttack
-    --        FightEnum_TriggerCondition1.eSkillAttack
-    buffInfoNode.buffModelInfo.triggerCondition1 = triggerCondition1 --修改触发条件1
-end
-
---根据可叠加次数限制来移除多余的BUFF
-self:checkBuffOverlayNumber(battleCalc, buffHero, buffInfoNode.buffModelInfo)
-
---修改新产生BUFF的提升值
-buffInfoNode.buffModelInfo.addValue = modifyAddValue or buffInfoNode.buffModelInfo.addValue
-
---将BUFF信息结点加入BUFF队列
-buffHero:insertBuffInfo(buffInfoNode)
-
-if buffInfoNode.buffModelInfo.typeEnum ~= FightEnum_BuffType.eAdditional then
-    --附加类型不需要返回给调用者
-
-    --返回BUFF开始的数据给调用者
-    --构造返回结构
-    local affectBuffInfo = fightRecord:newAffectBuffInfo()
-    if parentBuffInfoNode then
-        --存在父BUFF结点，为附加加入的BUFF
-
-        if attackHero and (buffInfoNode.buffModelInfo.maxTime > 0) and (whoAddBuff == attackHero:getSlotID()) and (bBuffAddBeforeOrAfterCalc == false) then
-            --需要将回合数加1(因为本次调用在此条件下，会减少1个回合数)
-            buffInfoNode.buffModelInfo.maxTime = buffInfoNode.buffModelInfo.maxTime + 1
         end
 
-        --如果存在 修改新产生BUFF的提升值，则调整为合适的值
-        if modifyAddValue then
-            if buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eNone then
-                --无
-            elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eNumerical then
-            --数值
-            modifyAddValue = modifyAddValue * buffAddTypeNumericalScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-        elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eTotalRatio then
-        --总值比率%
-        modifyAddValue = modifyAddValue * buffAddTypeTotalRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eCurrentRatio then
-    --当前值比率%
-    modifyAddValue = modifyAddValue * buffAddTypeCurrentRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroAttackRatio then
---施放者攻击比%
-modifyAddValue = modifyAddValue * buffAddTypeFightHeroAttackRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eDesignatedHeroAttackRatio then
---指定者攻击比%
-modifyAddValue = modifyAddValue * buffAddTypeDesignatedHeroAttackRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroDefenseRatio then
---施放者防御比%
-modifyAddValue = modifyAddValue * buffAddTypeFightHeroDefenseRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroHpRatio then
---施放者总血量比%
-modifyAddValue = modifyAddValue * buffAddTypeFightHeroHPRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
-end
+        --处理第2)种情况：
 
---修改新产生BUFF的提升值
-buffInfoNode.buffModelInfo.addValue = modifyAddValue
-end
+        --免疫类检测对应配置表2
+        local immuneConfig2 = {
+            --每条配置按以下格式：{被免疫属性,对应的免疫属性,免疫属性名,免疫后返回的标志}
+            [FightEnum_FightAttr.immunebanact] = FightEnum_FightAttr.banact, --免疫眩晕
+            [FightEnum_FightAttr.immunebanra] = FightEnum_FightAttr.banra, --免疫沉默
+            [FightEnum_FightAttr.immunebanna] = FightEnum_FightAttr.banna, --免疫麻痹
+            [FightEnum_FightAttr.immunebanrp] = FightEnum_FightAttr.banrp, --免疫封怒
+            [FightEnum_FightAttr.immunebanhp] = FightEnum_FightAttr.banhp, --免疫封血
+            [FightEnum_FightAttr.immunedebuff] = FightEnum_FightAttr.debuff, --免疫负面效果(非控制类)
+        }
 
-if parentBuffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
-    --计算前
-    fightRecord:insertData(affectBuffInfo, true)
-else
---计算后
-fightRecord:insertData(affectBuffInfo)
-end
+        if immuneConfig2[buffItem.addAttrEnum] then
+            --相应的免疫加入BUFF表
 
-if parentBuffInfoNode.buffModelInfo.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting then
-    --父结点为"开场触发"，此子结果也要设置为“开场触发”标志
-    bStartFighting = true
-end
-else
---不存在BUFF结点，为初始化加入的BUFF
+            --强制修改免疫类BUFF概率为100% *** 这里经策划确认，只可能存在触发概率100%的情况，否则就是BUFF配置错误！！！ ***
+            buffItem.triggerOdds = 10000
+            --强制修改免疫类BUFF目标为自身 *** 这里经策划确认，只可能存在免疫目标为自身的情况，否则就是BUFF配置错误！！！ ***
+            buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf
 
-if buffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
-    --计算前
-    fightRecord:insertData(affectBuffInfo, true)
-else
---计算后
-fightRecord:insertData(affectBuffInfo)
-end
-end
-affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateStart --BUFF开始
-affectBuffInfo.bStartFighting = bStartFighting --开场触发标志
-affectBuffInfo.buffHeroPosID = parentBuffHero and parentBuffHero:getSlotID() --携带BUFF的英雄位置ID
-affectBuffInfo.buffID = buffInfoNode.buffModelInfo.ID
-affectBuffInfo.uniqueID = buffInfoNode.uniqueID
-affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
-affectBuffInfo.changeCurrentValue = true
-affectBuffInfo.attrType = buffInfoNode.buffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
---指示改变值是提升还是降低(这里只是说明 1：提升 或 -1：降低; 不会指明具体值[因为此时还不知道具体值])
-affectBuffInfo:setAttrPromoteOrReduce(buffInfoNode.buffModelInfo.addValue)
-end
-end
+            --因为BUFF目标只可能为"自身"，所以清除 buffHero 英雄中所有相应被免疫的BUFF
+            self:removeAHeroBuffByAddAttrEnum(battleCalc, buffHero, immuneConfig2[buffItem.addAttrEnum])
+        end
+
+        --处理特殊免疫类
+
+        --其它特殊类免疫加入时的处理
+        --修改生效概率为100%并且设置目标为自身
+        local specialImmuneConfig = {
+            [FightEnum_FightAttr.immunecutrp] = true, --免疫降怒 **特殊处理**
+            [FightEnum_FightAttr.immunethorn] = true, --免疫反伤 **特殊处理**
+        }
+
+        if specialImmuneConfig[buffItem.addAttrEnum] then
+            --相应的免疫加入BUFF表
+
+            --强制修改免疫类BUFF概率为100% *** 这里经策划确认，只可能存在触发概率100%的情况，否则就是BUFF配置错误！！！ ***
+            buffItem.triggerOdds = 10000
+            --强制修改免疫类BUFF目标为自身 *** 这里经策划确认，只可能存在免疫目标为自身的情况，否则就是BUFF配置错误！！！ ***
+            buffItem.targetCampEnum = FightEnum_TargetCamp.eSelf
+        end
+
+        -- *** 特殊情况之一：”免疫降怒“加入时的处理 ***
+        --移除BUFF链中所有降怒的BUFF
+        if buffItem.addAttrEnum == FightEnum_FightAttr.immunecutrp then
+            --移除一个英雄指定提升属性并且提升值为负数的所有BUFF
+            self:removeAHeroBuffByAddAttrEnumAndAddValueIsNegative(battleCalc, buffHero, FightEnum_FightAttr.rp)
+        end
+
+
+        --生成一个BUFF信息结点
+        local buffInfoNode = newObject(FightBuffModel_BuffInfo)
+        buffInfoNode.whoAddBuff = whoAddBuff
+        buffInfoNode.bBuffAddBeforeOrAfterCalc = bBuffAddBeforeOrAfterCalc
+        buffInfoNode.attackID = attackID
+        buffInfoNode.buffModelInfo = newObject(buffItem)
+        if triggerCondition1 then
+            --存在强制修改触发条件1的标志
+            --        FightEnum_TriggerCondition1.eNormalAttack
+            --        FightEnum_TriggerCondition1.eSkillAttack
+            buffInfoNode.buffModelInfo.triggerCondition1 = triggerCondition1 --修改触发条件1
+        end
+
+        --根据可叠加次数限制来移除多余的BUFF
+        self:checkBuffOverlayNumber(battleCalc, buffHero, buffInfoNode.buffModelInfo)
+
+        --修改新产生BUFF的提升值
+        buffInfoNode.buffModelInfo.addValue = modifyAddValue or buffInfoNode.buffModelInfo.addValue
+
+        --将BUFF信息结点加入BUFF队列
+        buffHero:insertBuffInfo(buffInfoNode)
+
+        if buffInfoNode.buffModelInfo.typeEnum ~= FightEnum_BuffType.eAdditional then
+            --附加类型不需要返回给调用者
+
+            --返回BUFF开始的数据给调用者
+            --构造返回结构
+            local affectBuffInfo = fightRecord:newAffectBuffInfo()
+            if parentBuffInfoNode then
+                --存在父BUFF结点，为附加加入的BUFF
+
+                if attackHero and (buffInfoNode.buffModelInfo.maxTime > 0) and (whoAddBuff == attackHero:getSlotID()) and (bBuffAddBeforeOrAfterCalc == false) then
+                    --需要将回合数加1(因为本次调用在此条件下，会减少1个回合数)
+                    buffInfoNode.buffModelInfo.maxTime = buffInfoNode.buffModelInfo.maxTime + 1
+                end
+
+                --如果存在 修改新产生BUFF的提升值，则调整为合适的值
+                if modifyAddValue then
+                    if buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eNone then
+                        --无
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eNumerical then
+                        --数值
+                        modifyAddValue = modifyAddValue * buffAddTypeNumericalScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eTotalRatio then
+                        --总值比率%
+                        modifyAddValue = modifyAddValue * buffAddTypeTotalRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eCurrentRatio then
+                        --当前值比率%
+                        modifyAddValue = modifyAddValue * buffAddTypeCurrentRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroAttackRatio then
+                        --施放者攻击比%
+                        modifyAddValue = modifyAddValue * buffAddTypeFightHeroAttackRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eDesignatedHeroAttackRatio then
+                        --指定者攻击比%
+                        modifyAddValue = modifyAddValue * buffAddTypeDesignatedHeroAttackRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroDefenseRatio then
+                        --施放者防御比%
+                        modifyAddValue = modifyAddValue * buffAddTypeFightHeroDefenseRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    elseif buffInfoNode.buffModelInfo.addType == FightEnum_AddType.eFightHeroHpRatio then
+                        --施放者总血量比%
+                        modifyAddValue = modifyAddValue * buffAddTypeFightHeroHPRatioScale --与 FightBuffModel:calcChangePropertyValues 缩放值相对应
+                    end
+
+                    --修改新产生BUFF的提升值
+                    buffInfoNode.buffModelInfo.addValue = modifyAddValue
+                end
+
+                if parentBuffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
+                    --计算前
+                    fightRecord:insertData(affectBuffInfo, true)
+                else
+                    --计算后
+                    fightRecord:insertData(affectBuffInfo)
+                end
+
+                if parentBuffInfoNode.buffModelInfo.triggerCondition1 == FightEnum_TriggerCondition1.eStartFighting then
+                    --父结点为"开场触发"，此子结果也要设置为“开场触发”标志
+                    bStartFighting = true
+                end
+            else
+                --不存在BUFF结点，为初始化加入的BUFF
+
+                if buffInfoNode.buffModelInfo.triggerCondition2 == FightEnum_TriggerCondition2.eBeforeCalculation then
+                    --计算前
+                    fightRecord:insertData(affectBuffInfo, true)
+                else
+                    --计算后
+                    fightRecord:insertData(affectBuffInfo)
+                end
+            end
+            affectBuffInfo.buffState = FightRetData_BuffState.eBuffStateStart --BUFF开始
+            affectBuffInfo.bStartFighting = bStartFighting --开场触发标志
+            affectBuffInfo.buffHeroPosID = parentBuffHero and parentBuffHero:getSlotID() --携带BUFF的英雄位置ID
+            affectBuffInfo.buffID = buffInfoNode.buffModelInfo.ID
+            affectBuffInfo.uniqueID = buffInfoNode.uniqueID
+            affectBuffInfo.posID = buffHero:getSlotID() --BUFF受体位置(见BattleCalc模块)
+            affectBuffInfo.changeCurrentValue = true
+            affectBuffInfo.attrType = buffInfoNode.buffModelInfo.addAttrEnum --属性值(见FightEnum_FightAttr枚举)
+            --指示改变值是提升还是降低(这里只是说明 1：提升 或 -1：降低; 不会指明具体值[因为此时还不知道具体值])
+            affectBuffInfo:setAttrPromoteOrReduce(buffInfoNode.buffModelInfo.addValue)
+        end
+    end
 end
 
 --- 检查英雄所带的护盾所防御的攻击值
@@ -2538,15 +2504,15 @@ local virtualFightAttr_Thorn = 0x31796c6441
 
 --不能被执行BUFF关系表（指示某个BUFF需要存在另一个BUFF的情况下才可能被执行）
 local cantBeUsedRelationshipTable = {
---格式： 如果此BUFF中指定的提升值需要被执行 = 则必须在 battleCalc.mAllAddValueTypeTable 表中存在此提升值类型,
---如果某条BUFF结点中的提升值在此表的KEY中，但VALUE在battleCalc.mAllAddValueTypeTable中对应的VALUE非true，则应删除该BUFF结点
-[FightEnum_FightAttr.immunebanact] = FightEnum_FightAttr.banact, --免疫眩晕生效条件=必须要有眩晕
-[FightEnum_FightAttr.immunebanra] = FightEnum_FightAttr.banra, --免疫沉默生效条件=必须要有沉默
-[FightEnum_FightAttr.immunebanna] = FightEnum_FightAttr.banna, --免疫麻痹生效条件=必须要有麻痹
-[FightEnum_FightAttr.immunebanrp] = FightEnum_FightAttr.banrp, --免疫封怒生效条件=必须要有封怒
-[FightEnum_FightAttr.immunebanhp] = FightEnum_FightAttr.banhp, --免疫封血生效条件=必须要有封血
-[FightEnum_FightAttr.immunedebuff] = FightEnum_FightAttr.debuff, --免疫负面效果(非控制类)生效条件=必须要有负面效果(非控制类)
-[FightEnum_FightAttr.immunethorn] = virtualFightAttr_Thorn, --免疫反伤生效条件=必须要有虚拟反弹属性
+    --格式： 如果此BUFF中指定的提升值需要被执行 = 则必须在 battleCalc.mAllAddValueTypeTable 表中存在此提升值类型,
+    --如果某条BUFF结点中的提升值在此表的KEY中，但VALUE在battleCalc.mAllAddValueTypeTable中对应的VALUE非true，则应删除该BUFF结点
+    [FightEnum_FightAttr.immunebanact] = FightEnum_FightAttr.banact, --免疫眩晕生效条件=必须要有眩晕
+    [FightEnum_FightAttr.immunebanra] = FightEnum_FightAttr.banra, --免疫沉默生效条件=必须要有沉默
+    [FightEnum_FightAttr.immunebanna] = FightEnum_FightAttr.banna, --免疫麻痹生效条件=必须要有麻痹
+    [FightEnum_FightAttr.immunebanrp] = FightEnum_FightAttr.banrp, --免疫封怒生效条件=必须要有封怒
+    [FightEnum_FightAttr.immunebanhp] = FightEnum_FightAttr.banhp, --免疫封血生效条件=必须要有封血
+    [FightEnum_FightAttr.immunedebuff] = FightEnum_FightAttr.debuff, --免疫负面效果(非控制类)生效条件=必须要有负面效果(非控制类)
+    [FightEnum_FightAttr.immunethorn] = virtualFightAttr_Thorn, --免疫反伤生效条件=必须要有虚拟反弹属性
 }
 
 --- 制作battleCalc.mAllAddValueTypeTable表
@@ -2579,35 +2545,35 @@ function FightBuffModel:makeAllAddValueTypeTable(battleCalc)
                     battleCalc.mAllAddValueTypeTable[buffItem.addAttrEnum] = true
                 end
             else
-            --非附加BUFF
-            --将提升属性类型加入battleCalc.mAllAddValueTypeTable
-            battleCalc.mAllAddValueTypeTable[v.buffModelInfo.addAttrEnum] = true
+                --非附加BUFF
+                --将提升属性类型加入battleCalc.mAllAddValueTypeTable
+                battleCalc.mAllAddValueTypeTable[v.buffModelInfo.addAttrEnum] = true
+            end
         end
     end
-end
 
---宠物所带的BUFF提升属性加入battleCalc.mAllAddValueTypeTable表中
+    --宠物所带的BUFF提升属性加入battleCalc.mAllAddValueTypeTable表中
 
---获取所有宠物的所有BuffID
-local allPetsBuffIDs = battleCalc.mPets:getAllPetsBuffIDs()
-for k, _ in pairs(allPetsBuffIDs) do
-    local buffItem = locBuffModel.items[k]
-    if buffItem then
-        if buffItem.typeEnum == FightEnum_BuffType.eAdditional then
-            --附加BUFF
-            buffItem = locBuffModel.items[buffItem.addValue] --取出被附加的BuffID，然后再查此子BuffID信息
-            if buffItem then
-                --被附加的BUFF
+    --获取所有宠物的所有BuffID
+    local allPetsBuffIDs = battleCalc.mPets:getAllPetsBuffIDs()
+    for k, _ in pairs(allPetsBuffIDs) do
+        local buffItem = locBuffModel.items[k]
+        if buffItem then
+            if buffItem.typeEnum == FightEnum_BuffType.eAdditional then
+                --附加BUFF
+                buffItem = locBuffModel.items[buffItem.addValue] --取出被附加的BuffID，然后再查此子BuffID信息
+                if buffItem then
+                    --被附加的BUFF
+                    --将提升属性类型加入battleCalc.mAllAddValueTypeTable
+                    battleCalc.mAllAddValueTypeTable[buffItem.addAttrEnum] = true
+                end
+            else
+                --非附加BUFF
                 --将提升属性类型加入battleCalc.mAllAddValueTypeTable
                 battleCalc.mAllAddValueTypeTable[buffItem.addAttrEnum] = true
             end
-        else
-        --非附加BUFF
-        --将提升属性类型加入battleCalc.mAllAddValueTypeTable
-        battleCalc.mAllAddValueTypeTable[buffItem.addAttrEnum] = true
+        end
     end
-end
-end
 end
 
 --- 根据battleCalc.mAllAddValueTypeTable表检测需要移除的BUFF结点

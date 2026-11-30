@@ -1,8 +1,8 @@
 --[[
-文件名：DailyTasksLayer
-描述：  每日任务
-创建人：yangke (大)
-创建时间：2014.09.16
+    文件名：DailyTasksLayer
+    描述：  每日任务
+    创建人：yangke (大)
+    创建时间：2014.09.16
 -- ]]
 
 local Ctrl = require("Common.Ctrl")
@@ -19,7 +19,7 @@ for _, v in pairs(DailytaskRewardModel.items) do
     table.insert(RewardModel, clone(v))
 end
 table.sort(RewardModel, function(a, b)
-return a.needCredit < b.needCredit
+    return a.needCredit < b.needCredit
 end)
 
 -- 所有任务
@@ -30,38 +30,38 @@ end
 
 -- 按开放等级排序
 table.sort(TaskModelItems, function(a, b)
--- 检查是开启等级
-local _, ret1 = NetworkResData:modulePlayerIsOpen(a.moduleID)
-local _, ret2 = NetworkResData:modulePlayerIsOpen(b.moduleID)
-return ret1.openLv < ret2.openLv
+    -- 检查是开启等级
+    local _, ret1 = NetworkResData:modulePlayerIsOpen(a.moduleID)
+    local _, ret2 = NetworkResData:modulePlayerIsOpen(b.moduleID)
+    return ret1.openLv < ret2.openLv
 end)
 
 local TASK_LEVEL_ADDITION = 2
 
 local DailyTasksLayer = class("DailyTasksLayer", function()
-return require("Common.ModalColorLayer").new{
-bgImage = "c_36.png",
-title   = TR("每日任务"),
-onCloseCallback = function(self)
-if self.onCloseCallback then
-    self.onCloseCallback(self)
-else
-self:removeFromParent()
-end
-end,
-isEnterAction = true,
-enterActionFunc = function ( self )
-if self.onEnterTransitionFinish then
-    self:onEnterTransitionFinish()
-end
-end
-}
+    return require("Common.ModalColorLayer").new{
+        bgImage = "c_36.png",
+        title   = TR("每日任务"),
+        onCloseCallback = function(self)
+            if self.onCloseCallback then
+                self.onCloseCallback(self)
+            else
+                self:removeFromParent()
+            end
+        end,
+        isEnterAction = true,
+        enterActionFunc = function ( self )
+            if self.onEnterTransitionFinish then
+                self:onEnterTransitionFinish()
+            end
+        end
+    }
 end)
 
 --[[
 -- 调用DailyTasksLayer:requestTaskInfo()可刷新信息   创建时无需调用
 -- 参数 params 中各项为：
-onCloseCallback: 关闭窗体时的回调函数
+    onCloseCallback: 关闭窗体时的回调函数
 -- ]]
 function DailyTasksLayer:ctor(params)
     self.mCurLevel = NetworkResData:getPlayerInfo().Lv
@@ -72,10 +72,10 @@ function DailyTasksLayer:ctor(params)
     self:createUI()
 
     self:runAction(cc.CallFunc:create(function()
-    if not tolua.isnull(self) then
-        self:requestTaskInfo()
-    end
-end))
+        if not tolua.isnull(self) then
+            self:requestTaskInfo()
+        end
+    end))
 end
 
 function DailyTasksLayer:onEnterTransitionFinish( )
@@ -96,115 +96,115 @@ function DailyTasksLayer:createTaskListOnce( taskInfo )
 
     -- 加载已开放的任务
     local function loadOpennedTasks()
-    self.mOpennedTask = {}
+        self.mOpennedTask = {}
 
-    local addtionCnt = 0
-    for _, v in ipairs(TaskModelItems) do
-        if self.mTasksInfo[v.ID] ~= nil then -- 判断服务端是否有这个任务
-            local isOpen = NetworkResData:modulePlayerIsOpen(v.moduleID)
-            if isOpen then -- 判断模块是否开放
-                table.insert(self.mOpennedTask, v)
+        local addtionCnt = 0
+        for _, v in ipairs(TaskModelItems) do
+            if self.mTasksInfo[v.ID] ~= nil then -- 判断服务端是否有这个任务
+                local isOpen = NetworkResData:modulePlayerIsOpen(v.moduleID)
+                if isOpen then -- 判断模块是否开放
+                    table.insert(self.mOpennedTask, v)
 
-                if self.mTasksInfo[v.ID].Status == 0 then
-                    haveTask = true
+                    if self.mTasksInfo[v.ID].Status == 0 then
+                        haveTask = true
+                    end
+                elseif addtionCnt < 2 then
+                    table.insert(self.mOpennedTask, v)
+                    addtionCnt = addtionCnt + 1
+                else
+                    break
                 end
-            elseif addtionCnt < 2 then
-            table.insert(self.mOpennedTask, v)
-            addtionCnt = addtionCnt + 1
-        else
-        break
-    end
-end
-end
-end
-
--- 判断是否需要重新加载任务
-if not self.mOpennedTask then
-    loadOpennedTasks()
-elseif not self.mCheckedLv then
-loadOpennedTasks()
-elseif self.mCheckedLv ~= NetworkResData:getPlayerInfo().Lv then
-loadOpennedTasks()
-end
-self.mCheckedLv = NetworkResData:getPlayerInfo().Lv
-
-if self.mBtnDoneAll then -- 全部完成按钮
-    self.mBtnDoneAll:setVisible(false)
-    for i, v in ipairs(self.mOpennedTask) do
-        local isOpen = NetworkResData:modulePlayerIsOpen(v.moduleID)
-        if isOpen then
-            if self.mTasksInfo[v.ID].Status == 0 then
-                self.mBtnDoneAll:setVisible(true)
-                break
             end
         end
     end
-end
 
-table.sort(self.mOpennedTask, function(a, b)
-local taskA = self.mTasksInfo[a.ID]
-local taskB = self.mTasksInfo[b.ID]
-if taskA.CanDrawCredit ~= taskB.CanDrawCredit then
-    -- 可领取排前面
-    return taskA.CanDrawCredit
-elseif taskA.Status ~= taskB.Status then
--- 已完成排最后
-return taskA.Status ~= 1
-else
--- 检查是开启等级
-local _, ret1 = NetworkResData:modulePlayerIsOpen(a.moduleID)
-local _, ret2 = NetworkResData:modulePlayerIsOpen(b.moduleID)
-if ret1.openLv ~= ret2.openLv then
-    return ret1.openLv < ret2.openLv
-else
-return a.ID < b.ID
-end
-end
-end)
-
-if not self.mTaskList then
-    -- 任务列表
-    local itemSize = Ctrl.getImageSize("c_81.png")
-    local listSize = cc.size(itemSize.width, itemSize.height + itemSize.height + 2)
-    -- self.mTaskList = self:createTaskList(size, taskInfo)
-    local sliderView = require("Common.SliderTableView").new({
-    width           = listSize.width,
-    height          = listSize.height,
-    isVertical      = true,
-    selectIndex     = 1,
-    selItemOnMiddle = false,
-    itemCountOfSlider = function(sliderView)
-    return #self.mOpennedTask
-end,
-itemSizeOfSlider = function(sliderView)
-return itemSize.width, itemSize.height
-end,
-sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
-if itemNode and self.mOpennedTask[index + 1] then
-    self:createTaskItem(self.mOpennedTask[index + 1], itemSize, itemNode)
-    itemNode:setInfo(self.mTasksInfo[self.mOpennedTask[index + 1].ID])
-end
-end,
-selectItemChanged = function(sliderView, selectIndex)
-
-end,
-})
-
-sliderView:setAnchorPoint(cc.p(0.5, 0))
-sliderView:setPosition(self.mBgSize.width/2, 45)
-self.mBgSprite:addChild(sliderView)
-
-self.mTaskList = sliderView
-else
--- 玩家升级可能开放显示其他任务
-self.mTaskList:reloadData()
-
-if self.mJump2 then
-    if self.mTasksInfo[self.mJump2] and self.mTasksInfo[self.mJump2].CanDrawCredit then
-        self.mTaskList:minContainerOffset()
+    -- 判断是否需要重新加载任务
+    if not self.mOpennedTask then
+        loadOpennedTasks()
+    elseif not self.mCheckedLv then
+        loadOpennedTasks()
+    elseif self.mCheckedLv ~= NetworkResData:getPlayerInfo().Lv then
+        loadOpennedTasks()
     end
-end
-end
+    self.mCheckedLv = NetworkResData:getPlayerInfo().Lv
+
+    if self.mBtnDoneAll then -- 全部完成按钮
+        self.mBtnDoneAll:setVisible(false)
+        for i, v in ipairs(self.mOpennedTask) do
+            local isOpen = NetworkResData:modulePlayerIsOpen(v.moduleID)
+            if isOpen then
+                if self.mTasksInfo[v.ID].Status == 0 then
+                    self.mBtnDoneAll:setVisible(true)
+                    break
+                end
+            end
+        end
+    end
+
+    table.sort(self.mOpennedTask, function(a, b)
+        local taskA = self.mTasksInfo[a.ID]
+        local taskB = self.mTasksInfo[b.ID]
+        if taskA.CanDrawCredit ~= taskB.CanDrawCredit then
+            -- 可领取排前面
+            return taskA.CanDrawCredit
+        elseif taskA.Status ~= taskB.Status then
+            -- 已完成排最后
+            return taskA.Status ~= 1
+        else
+            -- 检查是开启等级
+            local _, ret1 = NetworkResData:modulePlayerIsOpen(a.moduleID)
+            local _, ret2 = NetworkResData:modulePlayerIsOpen(b.moduleID)
+            if ret1.openLv ~= ret2.openLv then
+                return ret1.openLv < ret2.openLv
+            else
+                return a.ID < b.ID
+            end
+        end
+    end)
+
+    if not self.mTaskList then
+        -- 任务列表
+        local itemSize = Ctrl.getImageSize("c_81.png")
+        local listSize = cc.size(itemSize.width, itemSize.height + itemSize.height + 2)
+        -- self.mTaskList = self:createTaskList(size, taskInfo)
+        local sliderView = require("Common.SliderTableView").new({
+            width           = listSize.width,
+            height          = listSize.height,
+            isVertical      = true,
+            selectIndex     = 1,
+            selItemOnMiddle = false,
+            itemCountOfSlider = function(sliderView)
+                return #self.mOpennedTask
+            end,
+            itemSizeOfSlider = function(sliderView)
+                return itemSize.width, itemSize.height
+            end,
+            sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
+                if itemNode and self.mOpennedTask[index + 1] then
+                    self:createTaskItem(self.mOpennedTask[index + 1], itemSize, itemNode)
+                    itemNode:setInfo(self.mTasksInfo[self.mOpennedTask[index + 1].ID])
+                end
+            end,
+            selectItemChanged = function(sliderView, selectIndex)
+
+            end,
+        })
+
+        sliderView:setAnchorPoint(cc.p(0.5, 0))
+        sliderView:setPosition(self.mBgSize.width/2, 45)
+        self.mBgSprite:addChild(sliderView)
+
+        self.mTaskList = sliderView
+    else
+        -- 玩家升级可能开放显示其他任务
+        self.mTaskList:reloadData()
+
+        if self.mJump2 then
+            if self.mTasksInfo[self.mJump2] and self.mTasksInfo[self.mJump2].CanDrawCredit then
+                self.mTaskList:minContainerOffset()
+            end
+        end
+    end
 end
 
 function DailyTasksLayer:createUI()
@@ -228,10 +228,10 @@ function DailyTasksLayer:createUI()
         local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eOneKeyAllDaliyTask)
         if isOpen or palyerInfo.Vip >= retInfo.advancedOpenVIPLv - 3 then
             self.mBtnDoneAll = ui.newButton{
-            normalImage = "c_77.png",
-            text        = TR("全部完成"),
-            position    = cc.p(self.mBgSize.width / 2, 40),
-            clickAction = handler(self, self.onOneKeyDoneBtnClicked)
+                normalImage = "c_77.png",
+                text        = TR("全部完成"),
+                position    = cc.p(self.mBgSize.width / 2, 40),
+                clickAction = handler(self, self.onOneKeyDoneBtnClicked)
             }
             self.mBgSprite:addChild(self.mBtnDoneAll, 2)
             self.mBtnDoneAll:setVisible(false)
@@ -243,12 +243,12 @@ function DailyTasksLayer:ceateScoreProcess()
     local totalScore = self:getTasksTotalScore()
 
     local node = require("Common.ProgressBar").new({
-    barImage    = "c_56.png",
-    bgImage     = "c_55.png",
-    currValue   = 0,
-    maxValue    = totalScore,
-    barType     = ProgressBarType.eHorizontal,
-    needLabel   = true,
+        barImage    = "c_56.png",
+        bgImage     = "c_55.png",
+        currValue   = 0,
+        maxValue    = totalScore,
+        barType     = ProgressBarType.eHorizontal,
+        needLabel   = true,
     })
 
     local boxWidth = 80
@@ -268,19 +268,19 @@ function DailyTasksLayer:ceateScoreProcess()
 
             -- 创建宝箱
             local boxBtn = ui.newButton{
-            normalImage = self:getBoxImageByStatus(v.needCredit, 0),
-            position    = cc.p(x, 82),
-            clickAction = handler(self, self.onBtnBoxesClicked)
+                normalImage = self:getBoxImageByStatus(v.needCredit, 0),
+                position    = cc.p(x, 82),
+                clickAction = handler(self, self.onBtnBoxesClicked)
             }
             boxBtn:setTag(v.needCredit)
             node:addChild(boxBtn, 1)
 
             -- 可领取发光
             boxBtn.flash = ui.newEffect({
-            parent     = node,
-            effectName = "effect_ui_meirihuodong",
-            position   = cc.p(x, 80),
-            loop       = true,
+                parent     = node,
+                effectName = "effect_ui_meirihuodong",
+                position   = cc.p(x, 80),
+                loop       = true,
             })
             boxBtn.flash:setAnchorPoint(cc.p(0.5, 0.5))
             boxBtn.flash:setVisible(false)
@@ -290,11 +290,11 @@ function DailyTasksLayer:ceateScoreProcess()
 
             -- 积分描述
             local label = ui.newLabel{
-            text    = string.format(TR("%d积分"), v.needCredit),
-            color   = ColorList.ccBlack,
-            x       = x - 10,
-            y       = 43,
-            -- outlineColor = ColorList.ccOutline,
+                text    = string.format(TR("%d积分"), v.needCredit),
+                color   = ColorList.ccBlack,
+                x       = x,
+                y       = 43,
+                -- outlineColor = ColorList.ccOutline,
             }
             node:addChild(label, 1)
             boxBtn.label = label
@@ -314,42 +314,42 @@ function DailyTasksLayer:ceateScoreProcess()
                 btn.label:setString(string.format(TR("%s级开启"), model.needLV))
                 status = 0
             else
-            btn.label:setString(string.format(TR("%d积分"), model.needCredit))
+                btn.label:setString(string.format(TR("%d积分"), model.needCredit))
+            end
+        end
+
+        boxStatus[score] = status
+
+        btn:loadTextureNormal(self:getBoxImageByStatus(score, status))
+        btn:loadTexturePressed(self:getBoxImageByStatus(score, status))
+
+        btn:stopAllActions()
+
+        btn.flash:setVisible(status == 1)
+        if status == 1 then -- 可领取
+            local digress = 5
+            local rotateLeft = cc.RotateTo:create(0.1, -digress)
+            local rotateRight= cc.RotateTo:create(0.1, digress)
+
+            local act = cc.Sequence:create(
+                rotateLeft,
+                rotateRight,
+                rotateLeft,
+                rotateRight,
+                rotateLeft,
+                cc.RotateTo:create(0.05, 0),
+                cc.DelayTime:create(1.2))
+
+            btn:runAction(cc.RepeatForever:create(act))
         end
     end
 
-    boxStatus[score] = status
-
-    btn:loadTextureNormal(self:getBoxImageByStatus(score, status))
-    btn:loadTexturePressed(self:getBoxImageByStatus(score, status))
-
-    btn:stopAllActions()
-
-    btn.flash:setVisible(status == 1)
-    if status == 1 then -- 可领取
-        local digress = 5
-        local rotateLeft = cc.RotateTo:create(0.1, -digress)
-        local rotateRight= cc.RotateTo:create(0.1, digress)
-
-        local act = cc.Sequence:create(
-        rotateLeft,
-        rotateRight,
-        rotateLeft,
-        rotateRight,
-        rotateLeft,
-        cc.RotateTo:create(0.05, 0),
-        cc.DelayTime:create(1.2))
-
-        btn:runAction(cc.RepeatForever:create(act))
+    -- 获得宝箱状态
+    function node.getBoxStatus(_, score)
+        return boxStatus[score]
     end
-end
 
--- 获得宝箱状态
-function node.getBoxStatus(_, score)
-    return boxStatus[score]
-end
-
-return node
+    return node
 end
 
 -- 创建ListView中的任务项
@@ -372,60 +372,58 @@ function DailyTasksLayer:createTaskItem(task, size, item)
 
     -- 任务名称
     local titleLabel = ui.newLabel{
-    text    = task.name,
-    size    = 26,
-    font    = _FONT_PANGWA,
-    color   = ColorList.ccGold,
-    x       = 50,
-    y       = titleHeight,
-    needOutLine = true,
-    outlineColor = ColorList.ccOutline,
-    dimensions = cc.size(400,0)
+        text    = task.name,
+        size    = 30,
+        font    = _FONT_PANGWA,
+        color   = ColorList.ccGold,
+        x       = 50,
+        y       = titleHeight,
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
     }
     titleLabel:setAnchorPoint(cc.p(0, 0.5))
     item:addChild(titleLabel)
 
     -- 进度
     local progressLabel = ui.newLabel{
-    text    = string.format(TR("进度：%s%d/%d"), colorRed, 0, task.loopNum),
-    size    = 26,
-    color   = ColorList.ccWhite,
-    x       = 370,
-    y       = titleHeight,
+        text    = string.format(TR("进度：%s%d/%d"), colorRed, 0, task.loopNum),
+        size    = 30,
+        color   = ColorList.ccWhite,
+        x       = 360,
+        y       = titleHeight,
     }
     progressLabel:setAnchorPoint(cc.p(0, 0.5))
     item:addChild(progressLabel)
 
     -- 描述
     local introLabel = ui.newLabel{
-    text    = task.intro,
-    size    = 26,
-    color   = ColorList.ccBlack,
-    x       = 50,
-    y       = 65,
-    dimensions = cc.size(300,0)
+        text    = task.intro,
+        size    = 30,
+        color   = ColorList.ccBlack,
+        x       = 50,
+        y       = 65,
     }
     introLabel:setAnchorPoint(cc.p(0, 0.5))
     item:addChild(introLabel)
 
     -- 获得积分
     local label = ui.newLabel{
-    text    = TR("获得积分:"),
-    size    = 26,
-    color   = ColorList.ccBlack,
-    x       = 550,
-    y       = 80,
+        text    = TR("获得积分:"),
+        size    = 26,
+        color   = ColorList.ccBlack,
+        x       = 550,
+        y       = 80,
     }
     label:setAnchorPoint(cc.p(1, 0.5))
     item:addChild(label)
     -- 积分数量
     local scroeLabel = ui.createLabelWithBg{
-    bgFilename = "c_63.png",
-    labelStr = task.outputCredit,
-    fontSize = 28,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 10,
+        bgFilename = "c_63.png",
+        labelStr = task.outputCredit,
+        fontSize = 28,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_LEFT,
+        offset = 10,
     }
     scroeLabel:setPosition(550, 80)
     scroeLabel:setAnchorPoint(cc.p(0, 0.5))
@@ -433,22 +431,22 @@ function DailyTasksLayer:createTaskItem(task, size, item)
 
     -- 获得金币
     local label = ui.newLabel{
-    text    = TR("获得金币:"),
-    size    = 26,
-    color   = ColorList.ccBlack,
-    x       = 550,
-    y       = 50,
+        text    = TR("获得金币:"),
+        size    = 26,
+        color   = ColorList.ccBlack,
+        x       = 550,
+        y       = 50,
     }
     label:setAnchorPoint(cc.p(1, 0.5))
     item:addChild(label)
     -- 金币数量
     local scroeLabel = ui.createLabelWithBg{
-    bgFilename = "c_63.png",
-    labelStr = task.goldFactor * NetworkResData:getPlayerInfo().Lv,
-    fontSize = 28,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 10,
+        bgFilename = "c_63.png",
+        labelStr = task.goldFactor * NetworkResData:getPlayerInfo().Lv,
+        fontSize = 28,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_LEFT,
+        offset = 10,
     }
     scroeLabel:setPosition(550, 50)
     scroeLabel:setAnchorPoint(cc.p(0, 0.5))
@@ -476,128 +474,128 @@ function DailyTasksLayer:createTaskItem(task, size, item)
         local isVipOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP)
         if  NetworkResData:moduleIsOpenInServer(ModuleSub.eOneKeySingleDaliyTask) and isVisible and isOpen and isVipOpen then
             btnDoneThisTask = ui.newButton {
-            normalImage = "c_7.png",
-            text        = TR("一键完成"),
-            position    = cc.p(size.width - 120, size.height * 0.69),
-            clickAction = function()
-            -- 检查是否开启一键完成
-            local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eOneKeySingleDaliyTask)
-            if not isOpen then
-                return ui.showFlashView{parent = self, text = retInfo.openMessage }
-            end
+                normalImage = "c_7.png",
+                text        = TR("一键完成"),
+                position    = cc.p(size.width - 120, size.height * 0.69),
+                clickAction = function()
+                    -- 检查是否开启一键完成
+                    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eOneKeySingleDaliyTask)
+                    if not isOpen then
+                        return ui.showFlashView{parent = self, text = retInfo.openMessage }
+                    end
 
-            local messageBox = require("Common.MessageBoxLayer").new({
-            bgImage         = "c_43.png",
-            closeBtnImage   = "c_15.png",
-            title           = TR("一键完成任务"),
-            leftBtnTitle    = TR("取消"),
-            rightBtnTitle   = TR("确定"),
-            rightBtnCallback = function(target)
-            local consume = AnalysisStrResList(task.oneKeySingleTask)[1]
-            if not Ctrl.isItemEnough{type = consume.resourcetypeSub, modelId = consume.modelId, value = consume.count,} then
-                return
-            end
-            self:requestDoneOneTask(task.ID)
-            target:removeFromParent(true)
-        end,
-        DIYUiCallback   = function(target, bgSprite, bgSize)
-        -- 消耗
-        local consume = AnalysisStrResList(task.oneKeySingleTask)[1]
-        local img = Ctrl.getItemImage{type = consume.resourcetypeSub, modelId = consume.modelId, size = "icon"}
-        local label = ui.newLabel{
-        text       = string.format(TR("是否使用{%s}{8A0604}%s{000000}完成该任务"), img, consume.count),
-        size       = 30,
-        color      = ColorList.ccBlack,
-        x          = bgSize.width / 2,
-        y          = bgSize.height / 2 + 50,
-        dimensions = cc.size(bgSize.width - 200, bgSize.height - 200),
+                    local messageBox = require("Common.MessageBoxLayer").new({
+                        bgImage         = "c_43.png",
+                        closeBtnImage   = "c_15.png",
+                        title           = TR("一键完成任务"),
+                        leftBtnTitle    = TR("取消"),
+                        rightBtnTitle   = TR("确定"),
+                        rightBtnCallback = function(target)
+                            local consume = AnalysisStrResList(task.oneKeySingleTask)[1]
+                            if not Ctrl.isItemEnough{type = consume.resourcetypeSub, modelId = consume.modelId, value = consume.count,} then
+                                return
+                            end
+                            self:requestDoneOneTask(task.ID)
+                            target:removeFromParent(true)
+                        end,
+                        DIYUiCallback   = function(target, bgSprite, bgSize)
+                            -- 消耗
+                            local consume = AnalysisStrResList(task.oneKeySingleTask)[1]
+                            local img = Ctrl.getItemImage{type = consume.resourcetypeSub, modelId = consume.modelId, size = "icon"}
+                            local label = ui.newLabel{
+                                text       = string.format(TR("是否使用{%s}{8A0604}%s{000000}完成该任务"), img, consume.count),
+                                size       = 30,
+                                color      = ColorList.ccBlack,
+                                x          = bgSize.width / 2,
+                                y          = bgSize.height / 2 + 50,
+                                dimensions = cc.size(bgSize.width - 200, bgSize.height - 200),
+                            }
+                            bgSprite:addChild(label)
+                        end,
+                    })
+                    self:addChild(messageBox)
+                end,
+            }
+            item:addChild(btnDoneThisTask)
+        end
+
+        btnGo = ui.newButton{
+            normalImage     = "c_77.png",
+            text            = text,
+            position        = cc.p(size.width - 120, size.height / 2 * (isVisible and isOpen and isVipOpen and 0.68 or 1)),
+            outlineColor    = ColorList.ccOutline,
+            clickAction     = function()
+                local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(task.moduleID)
+                if not isOpen then
+                    return ui.showFlashView{parent = self, text = retInfo.openMessage, }
+                end
+
+                -- 保存跳转到的任务
+                self.mJump2 = task.ID
+
+                ShowSubModule({
+                    subModuleId = task.moduleID,
+                    callBack = function()
+                        if tolua.isnull(self) then
+                            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+                            return true
+                        else
+                            self:requestTaskInfo()
+                        end
+                    end
+                })
+            end,
         }
-        bgSprite:addChild(label)
-    end,
-    })
-    self:addChild(messageBox)
-end,
-}
-item:addChild(btnDoneThisTask)
-end
-
-btnGo = ui.newButton{
-normalImage     = "c_77.png",
-text            = text,
-position        = cc.p(size.width - 120, size.height / 2 * (isVisible and isOpen and isVipOpen and 0.68 or 1)),
-outlineColor    = ColorList.ccOutline,
-clickAction     = function()
-local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(task.moduleID)
-if not isOpen then
-    return ui.showFlashView{parent = self, text = retInfo.openMessage, }
-end
-
--- 保存跳转到的任务
-self.mJump2 = task.ID
-
-ShowSubModule({
-subModuleId = task.moduleID,
-callBack = function()
-if tolua.isnull(self) then
-    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
-    return true
-else
-self:requestTaskInfo()
-end
-end
-})
-end,
-}
-item:addChild(btnGo)
-end
-
--- “领取”按钮
-local btnGet = ui.newButton{
-normalImage     = "c_7.png",
-text            = TR("领取奖励"),
-position        = cc.p(size.width - 120, size.height / 2),
-outlineColor    = ColorList.ccOutline,
-clickAction     = function()
-self:requestGetCredit(task.ID)
-end,
-}
-item:addChild(btnGet)
-
--- “已完成”
-local doneSprite = cc.Sprite:create("mrrw_1.png")
-doneSprite:setPosition(size.width - 100, size.height / 2)
-item:addChild(doneSprite)
-
-doneSprite:setVisible(false)
-
-item.taskStatus = 0
-
--- 设置任务状态
-function item.setInfo(_, info)
-    if info.Id ~= task.ID then
-        return
-    end
-    item.taskStatus = info.Status
-
-    btnGet:setVisible(info.CanDrawCredit == true)
-    doneSprite:setVisible(info.Status == 1 and info.CanDrawCredit == false)     -- Statu->1:已完成
-    if not tolua.isnull(btnGo) then
-        btnGo:setVisible(info.Status ~= 1)
+        item:addChild(btnGo)
     end
 
-    if not tolua.isnull(btnDoneThisTask) then
-        btnDoneThisTask:setVisible(info.Status == 0)   -- Statu->0:未完成
+    -- “领取”按钮
+    local btnGet = ui.newButton{
+        normalImage     = "c_7.png",
+        text            = TR("领取奖励"),
+        position        = cc.p(size.width - 120, size.height / 2),
+        outlineColor    = ColorList.ccOutline,
+        clickAction     = function()
+            self:requestGetCredit(task.ID)
+        end,
+    }
+    item:addChild(btnGet)
+
+    -- “已完成”
+    local doneSprite = cc.Sprite:create("mrrw_1.png")
+    doneSprite:setPosition(size.width - 100, size.height / 2)
+    item:addChild(doneSprite)
+
+    doneSprite:setVisible(false)
+
+    item.taskStatus = 0
+
+    -- 设置任务状态
+    function item.setInfo(_, info)
+        if info.Id ~= task.ID then
+            return
+        end
+        item.taskStatus = info.Status
+
+        btnGet:setVisible(info.CanDrawCredit == true)
+        doneSprite:setVisible(info.Status == 1 and info.CanDrawCredit == false)     -- Statu->1:已完成
+        if not tolua.isnull(btnGo) then
+            btnGo:setVisible(info.Status ~= 1)
+        end
+
+        if not tolua.isnull(btnDoneThisTask) then
+            btnDoneThisTask:setVisible(info.Status == 0)   -- Statu->0:未完成
+        end
+
+        if info.CanDrawCredit == true then
+            btnGo:setPositionY(size.height / 2)
+        end
+
+        local color = info.Status == 1 and ColorList.green or ColorList.gold
+        progressLabel:setString(string.format(TR("进度：%s%s/%s"), color, info.Num, (task.loopNum or 0)))
     end
 
-    if info.CanDrawCredit == true then
-        btnGo:setPositionY(size.height / 2)
-    end
-
-    local color = info.Status == 1 and ColorList.green or ColorList.gold
-    progressLabel:setString(string.format(TR("进度：%s%s/%s"), color, info.Num, (task.loopNum or 0)))
-end
-
-return item
+    return item
 end
 
 -- 获取宝箱图片
@@ -615,29 +613,29 @@ function DailyTasksLayer:getBoxImageByStatus(score, status)
     end
 
     local img = {
-    [1]  = "dj_20005",
-    [2]  = "dj_20003",
-    [3] = "dj_20001",
-    [4] = "c_105",
-    [5] = "c_106",
+        [1]  = "dj_20005",
+        [2]  = "dj_20003",
+        [3] = "dj_20001",
+        [4] = "c_105",
+        [5] = "c_106",
     }
 
     local imgOpen = {
-    [1]  = "c_101",
-    [2]  = "c_100",
-    [3] = "c_102",
-    [4] = "c_103",
-    [5] = "c_104",
+        [1]  = "c_101",
+        [2]  = "c_100",
+        [3] = "c_102",
+        [4] = "c_103",
+        [5] = "c_104",
     }
 
     if status == 2 then -- 已领取
         return imgOpen[idx] .. ".png"
     else
-    -- Todo:图片(应使用配置图片)
-    return (info.piccc or img[idx]) .. ".png"
-end
+        -- Todo:图片(应使用配置图片)
+        return (info.piccc or img[idx]) .. ".png"
+    end
 
-return "dj_20005.png"
+    return "dj_20005.png"
 end
 
 -- 获取领取宝箱总积分
@@ -658,9 +656,9 @@ function DailyTasksLayer:onBtnBoxesClicked(btn)
     local rewards = AnalysisStrResList(info.resourceList)
 
     -- 可获得金币数量
-    local goldCount = (info.goldFactor  or 0) * NetworkResData:getPlayerInfo().Lv
+    local goldCount = (info.goldFactor  or 0) * self.mRPlayerLv
 
-    local expModel = DailytaskExpRelation.items[NetworkResData:getPlayerInfo().Lv]
+    local expModel = DailytaskExpRelation.items[self.mRPlayerLv]
     if not expModel then
         expModel = DailytaskExpRelation.items[table.max(DailytaskExpRelation.items)]
     end
@@ -669,16 +667,16 @@ function DailyTasksLayer:onBtnBoxesClicked(btn)
 
     if goldCount > 0 then
         table.insert(rewards, {
-        count = goldCount,
-        resourcetypeSub = ResourcetypeSub.eGold,
+            count = goldCount,
+            resourcetypeSub = ResourcetypeSub.eGold,
         })
     end
 
     -- 经验放第一
     if expCount > 0 then
         table.insert(rewards, 1, {
-        count = expCount,
-        resourcetypeSub = ResourcetypeSub.eEXP,
+            count = expCount,
+            resourcetypeSub = ResourcetypeSub.eEXP,
         })
     end
 
@@ -686,12 +684,12 @@ function DailyTasksLayer:onBtnBoxesClicked(btn)
     local status = self.mProgressNode:getBoxStatus(score)
 
     local layer = require("Task.TaskRewardPreviewLayer").new{
-    rewards = rewards,
-    info    = info,
-    status  = status,
-    score   = score,
-    level   = info.needLV,
-    layer   = self,
+        rewards = rewards,
+        info    = info,
+        status  = status,
+        score   = score,
+        level   = info.needLV,
+        layer   = self,
     }
     self:getParent():addChild(layer)
 end
@@ -706,35 +704,35 @@ function DailyTasksLayer:onOneKeyDoneBtnClicked()
     local consume = AnalysisStrResList(DailytaskConfig.items[1].oneKeyAllDaliyTask)[1]
 
     local messageBox = require("Common.MessageBoxLayer").new({
-    bgImage         = "c_43.png",
-    closeBtnImage   = "c_15.png",
-    title           = TR("立即完成任务"),
-    leftBtnTitle    = TR("取消"),
-    rightBtnTitle   = TR("确定"),
-    rightBtnCallback = function(target)
-    if not Ctrl.isItemEnough{type = consume.resourcetypeSub, modelId = consume.modelId, value = consume.count,} then
-        return
-    end
+        bgImage         = "c_43.png",
+        closeBtnImage   = "c_15.png",
+        title           = TR("立即完成任务"),
+        leftBtnTitle    = TR("取消"),
+        rightBtnTitle   = TR("确定"),
+        rightBtnCallback = function(target)
+            if not Ctrl.isItemEnough{type = consume.resourcetypeSub, modelId = consume.modelId, value = consume.count,} then
+                return
+            end
 
-    self:requestDoneAllTask()
-    target:removeFromParent(true)
-end,
-DIYUiCallback   = function(target, bgSprite, bgSize)
--- 消耗
-local img = Ctrl.getItemImage{type = consume.resourcetypeSub, modelId = consume.modelId, size = "icon"}
-local label = ui.newLabel{
-text       = string.format(TR("是否使用{%s}{8A0604}%s{000000}完成{8A0604}所有任务"), img, consume.count),
-size       = 30,
-color      = ColorList.ccBlack,
-x          = bgSize.width / 2,
-y          = bgSize.height / 2 + 50,
-align      = ui.TEXT_VALIGN_CENTER,
-dimensions = cc.size(bgSize.width - 160, bgSize.height - 200),
-}
-bgSprite:addChild(label)
-end,
-})
-self:addChild(messageBox)
+            self:requestDoneAllTask()
+            target:removeFromParent(true)
+        end,
+        DIYUiCallback   = function(target, bgSprite, bgSize)
+            -- 消耗
+            local img = Ctrl.getItemImage{type = consume.resourcetypeSub, modelId = consume.modelId, size = "icon"}
+            local label = ui.newLabel{
+                text       = string.format(TR("是否使用{%s}{8A0604}%s{000000}完成{8A0604}所有任务"), img, consume.count),
+                size       = 30,
+                color      = ColorList.ccBlack,
+                x          = bgSize.width / 2,
+                y          = bgSize.height / 2 + 50,
+                align      = ui.TEXT_VALIGN_CENTER,
+                dimensions = cc.size(bgSize.width - 160, bgSize.height - 200),
+            }
+            bgSprite:addChild(label)
+        end,
+    })
+    self:addChild(messageBox)
 end
 
 --[[ 网络 ]]--
@@ -743,11 +741,11 @@ end
 function DailyTasksLayer:requestTaskInfo()
     LoadingWait:begin(self)
 
-    HttpRequest(
-    "DailyTaskInfo",
-    "GetDaliyTaskInfo",
-    nil,
-    handler(self, self.responseTaskInfo))
+    HttpRequest("DailyTaskInfo","GetDaliyTaskInfo",nil,function ( result )
+        -- 计算经验奖励的等级以服务器为准
+        self.mRPlayerLv = result.Value.RPlayerLv
+        self:responseTaskInfo(result)
+    end)
 end
 
 function DailyTasksLayer:responseTaskInfo(result)
@@ -755,115 +753,114 @@ function DailyTasksLayer:responseTaskInfo(result)
 
     if result and result.Status == 0 then
         local function tryRefreshView()
-        if not self.mOnEnterTransitionFinished then
-            self:runAction(cc.Sequence:create(
-            cc.DelayTime:create(0.1),
-            cc.CallFunc:create(tryRefreshView)
-            ))
-        else
-        self:createTaskListOnce(result.Value.TasksInfo)
-        self.mProgressNode:setCurrValue(result.Value.TotalCredit)
+            if not self.mOnEnterTransitionFinished then
+                self:runAction(cc.Sequence:create(
+                    cc.DelayTime:create(0.1),
+                    cc.CallFunc:create(tryRefreshView)
+                ))
+            else
+                self:createTaskListOnce(result.Value.TasksInfo)
+                self.mProgressNode:setCurrValue(result.Value.TotalCredit)
 
+                -- 更新奖励信息
+                if result.Value.RewardInfo then
+                    self.mRewardInfo = result.Value.RewardInfo
+                end
 
-        -- 更新奖励信息
-        if result.Value.RewardInfo then
-            self.mRewardInfo = result.Value.RewardInfo
-        end
-
-        if self.mRewardInfo then
-            for _, v in ipairs(self.mRewardInfo) do
-                if v.Status == 0 then -- 不可领取
-                    if result.Value.TotalCredit >= v.NeedCredit then
-                        v.Status = 1
+                if self.mRewardInfo then
+                    for _, v in ipairs(self.mRewardInfo) do
+                        if v.Status == 0 then -- 不可领取
+                            if result.Value.TotalCredit >= v.NeedCredit then
+                                v.Status = 1
+                            end
+                        end
+                        self.mProgressNode:setBoxStatus(v.NeedCredit, v.Status)
                     end
                 end
-                self.mProgressNode:setBoxStatus(v.NeedCredit, v.Status)
             end
         end
+        tryRefreshView()
     end
-end
-tryRefreshView()
-end
 end
 
 -- 请求领取每日任务奖励
 function DailyTasksLayer:requestGetCredit(id)
     LoadingWait:begin(self)
     HttpRequest("DailyTaskInfo", "GetCredit", {id}, function ( res )
-    LoadingWait:ends()
-    if res and res.Status == 0 then
-        ui.showFlashView{parent = self, text = TR("领取积分和奖励成功"), }
-        self:responseTaskInfo(res)
-    end
-end)
+        LoadingWait:ends()
+        if res and res.Status == 0 then
+            ui.showFlashView{parent = self, text = TR("领取积分和奖励成功"), }
+            self:responseTaskInfo(res)
+        end
+    end)
 end
 
 -- 请求自动完成某项任务
 function DailyTasksLayer:requestDoneOneTask(id)
     LoadingWait:begin(self)
     HttpRequest("DailyTaskInfo", "OneKeyDone", {id}, function ( res )
-    LoadingWait:ends()
-    if res and res.Status == 0 and res.Value then
-        self:responseTaskInfo(res)
-    end
-end)
+        LoadingWait:ends()
+        if res and res.Status == 0 and res.Value then
+            self:responseTaskInfo(res)
+        end
+    end)
 end
 
 -- 请求自动完成所有任务
 function DailyTasksLayer:requestDoneAllTask()
     LoadingWait:begin(self)
     HttpRequest("DailyTaskInfo", "OneKeyAllDone", nil, function ( res )
-    LoadingWait:ends()
-    if res and res.Status == 0 and res.Value then
-        self:responseTaskInfo(res)
-    end
-end)
+        LoadingWait:ends()
+        if res and res.Status == 0 and res.Value then
+            self:responseTaskInfo(res)
+        end
+    end)
 end
 
 -- =============================== 新手引导相关逻辑 ============================
 --- 执行该页面当前的引导步骤
 function DailyTasksLayer:executeGuide()
     local function createGuideLayer(eventId)
-    if self.mGuideLayer then
-        self.mGuideLayer:setGuideInfo({
-        eventID = eventId,
-        getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-        getClickRectCb = handler(self, self.getClickRect),
-        nextStepCb = handler(self, self.nextStep),
-        })
-    else
-    self.mGuideLayer = require("Guide.GuideLayer").new({
-    eventID = eventId,
-    getCrystalRectCb = handler(self, self.getGuideCrystalRect),
-    getClickRectCb = handler(self, self.getClickRect),
-    nextStepCb = handler(self, self.nextStep),
-    })
-    self.mGuideLayer:setPosition(cc.p(0, 0))
-    self:addChild(self.mGuideLayer)
-end
-end
-
-local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
-if otherGuideId then
-    local eventId = GuideMng:getGuideEventID(otherGuideId)
-    if eventId == 227 then -- 进入每日任务页面 无箭头提示
-        createGuideLayer(eventId)
-        return
+        if self.mGuideLayer then
+            self.mGuideLayer:setGuideInfo({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+        else
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID = eventId,
+                getCrystalRectCb = handler(self, self.getGuideCrystalRect),
+                getClickRectCb = handler(self, self.getClickRect),
+                nextStepCb = handler(self, self.nextStep),
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mGuideLayer)
+        end
     end
-end
 
--- 如果当前步骤没有在该页面内，则不需要引导页面对象了
-if self.mGuideLayer then
-    self.mGuideLayer:removeFromParent()
-    self.mGuideLayer = nil
-end
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if otherGuideId then
+        local eventId = GuideMng:getGuideEventID(otherGuideId)
+        if eventId == 227 then -- 进入每日任务页面 无箭头提示
+            createGuideLayer(eventId)
+            return
+        end
+    end
+
+    -- 如果当前步骤没有在该页面内，则不需要引导页面对象了
+    if self.mGuideLayer then
+        self.mGuideLayer:removeFromParent()
+        self.mGuideLayer = nil
+    end
 end
 
 --- 获取引导的透明区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function DailyTasksLayer:getGuideCrystalRect(eventId)
     if eventId == 227 then-- 进入每日任务页面 无箭头提示
         -- Todo
@@ -875,8 +872,8 @@ end
 --- 获取引导的点击区域
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function DailyTasksLayer:getClickRect(eventId)
     if eventId == 227 then-- 进入每日任务页面 无箭头提示
         -- Todo
@@ -888,8 +885,8 @@ end
 --- 执行下一步引导
 --[[
 -- 参数：
-eventId：事件ID
-]]
+    eventId：事件ID
+ ]]
 function DailyTasksLayer:nextStep(eventId, guideId)
     if eventId == 227 then-- 进入每日任务页面 无箭头提示
         local otherGuideId = guideId or GuideMng:getOtherGuideId()  -- 需要进行的非主引导

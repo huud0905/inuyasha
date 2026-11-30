@@ -1,8 +1,8 @@
 --[[
-文件名：ConfigFunc
-描述：获取配置文件中某些属性的函数，其目的是为了避免配置表字段修改后可以在这些函数中统一修改。
-创建人：liaoyuangang
-创建时间：2014.06.09
+    文件名：ConfigFunc
+	描述：获取配置文件中某些属性的函数，其目的是为了避免配置表字段修改后可以在这些函数中统一修改。
+	创建人：liaoyuangang
+	创建时间：2014.06.09
 -- ]]
 
 require("Config.Enums")
@@ -100,12 +100,12 @@ end
 --- 根据学员 heroModelID 和 LV 获取 学员升级2级属性
 --[[
 -- 返回值：
-{
-HP = 0,  -- 血量
-AP = 0,   -- 攻击
-DEF = 0,  -- 防御
-}
-]]
+    {
+        HP = 0,  -- 血量
+        AP = 0,   -- 攻击
+        DEF = 0,  -- 防御
+    }
+ ]]
 function ConfigFunc:getHeroLvAttr(heroModelId, heroLv)
     local ret = {HP = 0, AP = 0, DEF = 0,}
     local heroItem = HeroModel.items[heroModelId]
@@ -136,7 +136,7 @@ end
 
 --- 根据学员 heroModelID 获取最大等级
 function ConfigFunc:getHeroMaxLv(heroModelId)
-    return 100
+    return 120
 end
 
 -- =============== HeroStepRelation.lua (获取学员进阶关系表属性的接口) ========================
@@ -144,17 +144,16 @@ end
 --- 根据学员 heroModelID 和 step 获取学员进阶属性
 --[[
 -- 返回值：
-{
-needLV = 0, -- 需要人物升级的等级
-stepUpUse = "", -- 进阶消耗
-FSP = 0, -- 先手值
-HP = 0,  -- 血量
-AP = 0,   -- 攻击
-DEF = 0,  -- 防御
-}
-]]
+    {
+        needLV = 0, -- 需要人物升级的等级
+        stepUpUse = "", -- 进阶消耗
+        FSP = 0, -- 先手值
+        HP = 0,  -- 血量
+        AP = 0,   -- 攻击
+        DEF = 0,  -- 防御
+    }
+ ]]
 function ConfigFunc:getHeroStepAttr(heroModelId, heroStep)
-
     local heroItem = HeroModel.items[heroModelId]
     if not heroItem then
         return
@@ -179,15 +178,14 @@ function ConfigFunc:getHeroStepAttr(heroModelId, heroStep)
         if ret.stepUpUse and ret.stepUpUse ~= "" then
             ret.stepUpUse = ret.stepUpUse .. "||".. tempStr
         else
-        ret.stepUpUse = tempStr
+            ret.stepUpUse = tempStr
+        end
     end
-end
 
-return ret
+    return ret
 end
 --- 获取学员的最大进阶阶数
 function ConfigFunc:getHeroStepMax(heroModelId)
-
     local heroItem = HeroModel.items[heroModelId]
     if not heroItem then
         return 0
@@ -198,6 +196,27 @@ function ConfigFunc:getHeroStepMax(heroModelId)
             return index - 1
         end
     end
+end
+
+--获取学员妖化后的属性加成
+function ConfigFunc:getHeroDemonAttr( heroModelId, heroDemon )
+    local ret = {}
+
+    local tempValueLv = HeroModel.items[heroModelId].valueLv
+    if not DemonModel.items[tempValueLv] then
+        return ret
+    end
+
+    local tempDemonModel = DemonModel.items[tempValueLv][heroDemon]
+    if not tempDemonModel then
+        return ret
+    end
+
+    local tempAddAttr = AnalysisStrAttrList(tempDemonModel.addAttrStr)
+    for _, v in ipairs(tempAddAttr) do
+        ret[self:getFightNameByEnum(v.fightattr)] = v.value
+    end
+    return ret
 end
 
 -- ================ EquipModel.lua ( 获取装备模型配置表属性的接口 )============================
@@ -284,22 +303,22 @@ end
 --- 获取装备的进阶属性显示
 --[[
 -- 参数
-equipModelId: 装备的模型Id
-equipStep: 装备进阶等级
+     equipModelId: 装备的模型Id
+     equipStep: 装备进阶等级
 -- 返回值：
-{
-{
-name: 名称
-value: 值的字符串形式
-},
+    {
+        {
+            name: 名称
+            value: 值的字符串形式
+        },
 
-{
-name: 名称
-value: 值的字符串形式
-}
-...
-}
-]]
+        {
+            name: 名称
+            value: 值的字符串形式
+        }
+        ...
+    }
+ ]]
 function ConfigFunc:getEquipStepViewItem(equipModelId, equipStep)
     equipStep = equipStep or 0
     local tempStep = EquipStepRelation.items[equipModelId] and EquipStepRelation.items[equipModelId][equipStep]
@@ -310,22 +329,22 @@ function ConfigFunc:getEquipStepViewItem(equipModelId, equipStep)
     local ret = {}
 
     if (tempStep.AP and tempStep.AP > 0) then-- 攻击
-        table.insert(ret, {name = TR("攻击"), value = string.format("%d", tempStep.AP)})
+    table.insert(ret, {name = TR("攻击"), value = string.format("%d", tempStep.AP)})
     end
     if (tempStep.DEF and tempStep.DEF > 0) then -- 防御
-        table.insert(ret, {name = TR("防御"), value = string.format("%d", tempStep.DEF)})
+    table.insert(ret, {name = TR("防御"), value = string.format("%d", tempStep.DEF)})
     end
     if (tempStep.HP and tempStep.HP > 0) then  -- 血量
-        table.insert(ret, {name = TR("血量"), value = string.format("%d", tempStep.HP)})
+    table.insert(ret, {name = TR("血量"), value = string.format("%d", tempStep.HP)})
     end
     if (tempStep.APR and tempStep.APR > 0) then  -- 攻击
-        table.insert(ret, {name = TR("攻击"), value = string.format("+%s%%", string.floatToStr(tempStep.APR / 100))})
+    table.insert(ret, {name = TR("攻击"), value = string.format("+%s%%", string.floatToStr(tempStep.APR / 100))})
     end
     if (tempStep.DEFR and tempStep.DEFR > 0) then-- 防御
-        table.insert(ret, {name = TR("防御"), value = string.format("+%s%%", string.floatToStr(tempStep.DEFR / 100))})
+    table.insert(ret, {name = TR("防御"), value = string.format("+%s%%", string.floatToStr(tempStep.DEFR / 100))})
     end
     if (tempStep.HPR and tempStep.HPR > 0) then -- 血量
-        table.insert(ret, {name = TR("血量"), value = string.format("+%s%%", string.floatToStr(tempStep.HPR / 100))})
+    table.insert(ret, {name = TR("血量"), value = string.format("+%s%%", string.floatToStr(tempStep.HPR / 100))})
     end
 
     return ret
@@ -334,13 +353,13 @@ end
 --- 根据装备套装Id获取套装成员列表
 --[[
 -- 参数
-groupId: 装备套装Id
+    groupId: 装备套装Id
 -- 返回值：
-{
-[ResourcetypeSub] = {EquipModelId, ...}, -- ResourcetypeSub 取值为：eWeapon、eHelmet、eClothes、eNecklace
-...
-}
-]]
+    {
+        [ResourcetypeSub] = {EquipModelId, ...}, -- ResourcetypeSub 取值为：eWeapon、eHelmet、eClothes、eNecklace
+        ...
+    }
+ ]]
 function ConfigFunc:getEquipGroupList(groupId)
     if not groupId then
         return {}
@@ -370,21 +389,21 @@ end
 --- 获取装备套装描述
 --[[
 -- 参数
-equipGroupID: 套装Id
-attrEndStr: 属性表述需要添加的后缀，默认为空
+    equipGroupID: 套装Id
+    attrEndStr: 属性表述需要添加的后缀，默认为空
 -- 返回值
-{
-{
-needNum: 激活需要数量
-introList = {  -- 属性描述列表
-"血量＋1000",
-"攻击＋1000",
-...
-}
-},
-...
-}
-]]
+    {
+        {
+            needNum: 激活需要数量
+            introList = {  -- 属性描述列表
+                "血量＋1000",
+                "攻击＋1000",
+                ...
+            }
+        },
+        ...
+    }
+ ]]
 function ConfigFunc:getEquipGroupIntro(equipGroupID, attrEndStr)
     require("Config.EquipGroupActiveRelation")
     local tempGrpAct = EquipGroupActiveRelation.items[equipGroupID or 0]
@@ -392,24 +411,24 @@ function ConfigFunc:getEquipGroupIntro(equipGroupID, attrEndStr)
         return {}
     end
     local attrNameList = {
-    "AP", -- "攻击值",
-    "DEF", -- "防御值",
-    "HP", -- "生命值",
-    "APR", -- = "生命加成%",
-    "HPR", -- = "攻击加成%",
-    "DEFR", -- = "防御加成%",
-    "RP", -- = "怒气",
-    "FSP", -- = "速度",
-    "DAMADD", -- = "伤害",
-    "DAMCUT", -- = "免伤",
-    "HIT", -- = "命中",
-    "DOD", -- = "闪避",
-    "CRI", -- = "暴击",
-    "TEN", -- = "抗暴",
-    "BLO", -- = "格挡",
-    "BOG", -- = "破击",
-    "CRID", -- = "必杀",
-    "TEND", -- = "守护"
+        "AP", -- "攻击值",
+        "DEF", -- "防御值",
+        "HP", -- "生命值",
+        "APR", -- = "生命加成%",
+        "HPR", -- = "攻击加成%",
+        "DEFR", -- = "防御加成%",
+        "RP", -- = "怒气",
+        "FSP", -- = "速度",
+        "DAMADD", -- = "伤害",
+        "DAMCUT", -- = "免伤",
+        "HIT", -- = "命中",
+        "DOD", -- = "闪避",
+        "CRI", -- = "暴击",
+        "TEN", -- = "抗暴",
+        "BLO", -- = "格挡",
+        "BOG", -- = "破击",
+        "CRID", -- = "必杀",
+        "TEND", -- = "守护"
     }
     local ret = {}
     for index = 1, 4 do
@@ -420,7 +439,7 @@ function ConfigFunc:getEquipGroupIntro(equipGroupID, attrEndStr)
             retItem.introList = {}
             table.insert(ret, retItem)
             for _, key in ipairs(attrNameList) do
-                --            for key, item in pairs(tempActItem) do
+--            for key, item in pairs(tempActItem) do
                 local item = tempActItem[key]
                 local fightAttrEnum = ConfigFunc:getFightAttrEnumByName(key)
                 if fightAttrEnum > 0 and type(item) == "number" and item ~= 0 then
@@ -428,18 +447,18 @@ function ConfigFunc:getEquipGroupIntro(equipGroupID, attrEndStr)
                         local tempStr = string.format("%s:%+d%%%s", FightattrName[fightAttrEnum], item / 100, attrEndStr or "")
                         table.insert(retItem.introList, tempStr)
                     elseif ConfigFunc:fightAttrIsThirdAttr(key) then
-                    local tempStr = string.format("%s:%+d%s", FightattrName[fightAttrEnum], item, attrEndStr or "")
-                    table.insert(retItem.introList, tempStr)
-                else
-                local tempStr = string.format("%s:%+d%s", FightattrName[fightAttrEnum], item, attrEndStr or "")
-                table.insert(retItem.introList, tempStr)
+                        local tempStr = string.format("%s:%+d%s", FightattrName[fightAttrEnum], item, attrEndStr or "")
+                        table.insert(retItem.introList, tempStr)
+                    else
+                        local tempStr = string.format("%s:%+d%s", FightattrName[fightAttrEnum], item, attrEndStr or "")
+                        table.insert(retItem.introList, tempStr)
+                    end
+                end
             end
         end
     end
-end
-end
 
-return ret
+    return ret
 end
 
 -- ================ TreasureModel.lua ( 获取宝物模型配置表属性的接口 ) ============================
@@ -511,8 +530,8 @@ function ConfigFunc:getTreasureBaseAttr(treasureModelId, treasureLv)
     end
     treasureLv = treasureLv or 0
     local ret = {
-    AP = tempModel.APBase * (treasureLv * tempModel.upR  + 1),
-    HP = tempModel.HPBase * (treasureLv * tempModel.upR  + 1),
+        AP = tempModel.APBase * (treasureLv * tempModel.upR  + 1),
+        HP = tempModel.HPBase * (treasureLv * tempModel.upR  + 1),
     }
     return ret
 end
@@ -551,22 +570,22 @@ end
 --- 获取宝物的基础属性显示
 --[[
 -- 参数
-treasureModelId: 宝物的模型Id
-treasureLv：宝物当前的等级
+     treasureModelId: 宝物的模型Id
+     treasureLv：宝物当前的等级
 -- 返回值：
-{
-{
-name: 名称
-value: 值的字符串形式
-},
+    {
+        {
+            name: 名称
+            value: 值的字符串形式
+        },
 
-{
-name: 名称
-value: 值的字符串形式
-}
-...
-}
-]]
+        {
+            name: 名称
+            value: 值的字符串形式
+        }
+        ...
+    }
+ ]]
 function ConfigFunc:getTreasureBaseViewItem(treasureModelId, treasureLv)
     local baseAttr = ConfigFunc:getTreasureBaseAttr(treasureModelId, treasureLv)
     local extraAttr = ConfigFunc:getTreasureExtraAttr(treasureModelId)
@@ -636,12 +655,12 @@ end
 -- 根据宝物 treasureModelID 和 LV 获取相关属性
 --[[
 -- 返回值
-{
-AP = 0,         -- 攻击
-HP = 0,         -- 血量
-EXPTotal = 0,   -- 经验总值
-}
-]]
+    {
+        AP = 0,         -- 攻击
+        HP = 0,         -- 血量
+        EXPTotal = 0,   -- 经验总值
+    }
+ ]]
 function ConfigFunc:getTreasureLvItem(treasureModelID, lv)
     local ret = {AP = 0, HP = 0,  EXPTotal = 0}
     local treasureItem = TreasureModel.items[treasureModelID]
@@ -675,84 +694,84 @@ end
 --- 获取距离宝物当前等级最靠近的解锁属性（一条以解锁的，一条未解锁的）
 --[[
 -- 参数
-treasureModelId: 宝物的模型Id
-treasureLv：宝物当前的等级
+     treasureModelId: 宝物的模型Id
+     treasureLv：宝物当前的等级
 -- 返回值
-{
-item1, -- 数据为 TreasureLvActiveRelation.items 中单个条目的内容
-...
-}
-]]
+     {
+        item1, -- 数据为 TreasureLvActiveRelation.items 中单个条目的内容
+        ...
+     }
+ ]]
 function ConfigFunc:getTreasureLvActiveItem(treasureModelId, treasureLv)
-    local modelItem = TreasureModel.items[treasureModelId]
-    if not modelItem or modelItem.activeAttrEnumID == 0 or modelItem.activeAttrEnumID == "" then
-        return {}
-    end
-    treasureLv = treasureLv or 0
-
-    local activeAttrEnumID = tonumber(modelItem.activeAttrEnumID)
-    local activeAttrEnumName = ConfigFunc:getFightNameByEnum(activeAttrEnumID)
-
-    local tempInt = modelItem.typeID * 1000000 + modelItem.valueLv * 1000
-    -- 获取解锁的条目
-    local function getUnLockItem()
-    for lv = treasureLv, 0, -1 do
-        local tempItem = TreasureLvActiveRelation.items[tempInt + lv]
-        if tempItem then
-            return tempItem
+      local modelItem = TreasureModel.items[treasureModelId]
+        if not modelItem or modelItem.activeAttrEnumID == 0 or modelItem.activeAttrEnumID == "" then
+            return {}
         end
-    end
-end
--- 获取未解锁的条目
-local function getLockItem()
-for lv = treasureLv + 1, 100 do
-    local tempItem = TreasureLvActiveRelation.items[tempInt + lv]
-    if tempItem then
-        return tempItem
-    end
-end
-end
--- 根据 TreasureLvActiveRelation item 获取相应属性
-local function getActiveAttrItem(activeItem)
-local tempRet = {}
-tempRet.treasureModelID = activeItem.ID
-tempRet.needLV = activeItem.Lv
-tempRet[activeAttrEnumName] = activeItem.totalAttrUpVal
+        treasureLv = treasureLv or 0
 
-return tempRet
-end
+        local activeAttrEnumID = tonumber(modelItem.activeAttrEnumID)
+        local activeAttrEnumName = ConfigFunc:getFightNameByEnum(activeAttrEnumID)
 
-local unlockItem = getUnLockItem()
-local lockItem = getLockItem()
+        local tempInt = modelItem.typeID * 1000000 + modelItem.valueLv * 1000
+        -- 获取解锁的条目
+        local function getUnLockItem()
+            for lv = treasureLv, 0, -1 do
+                local tempItem = TreasureLvActiveRelation.items[tempInt + lv]
+                if tempItem then
+                    return tempItem
+                end
+            end
+        end
+        -- 获取未解锁的条目
+        local function getLockItem()
+            for lv = treasureLv + 1, 100 do
+                local tempItem = TreasureLvActiveRelation.items[tempInt + lv]
+                if tempItem then
+                    return tempItem
+                end
+            end
+        end
+        -- 根据 TreasureLvActiveRelation item 获取相应属性
+        local function getActiveAttrItem(activeItem)
+            local tempRet = {}
+            tempRet.treasureModelID = activeItem.ID
+            tempRet.needLV = activeItem.Lv
+            tempRet[activeAttrEnumName] = activeItem.totalAttrUpVal
 
-local ret = {}
-if unlockItem then
-    table.insert(ret, getActiveAttrItem(unlockItem))
-end
-if lockItem then
-    table.insert(ret, getActiveAttrItem(lockItem))
-end
-return ret
+            return tempRet
+        end
+
+        local unlockItem = getUnLockItem()
+        local lockItem = getLockItem()
+
+        local ret = {}
+        if unlockItem then
+            table.insert(ret, getActiveAttrItem(unlockItem))
+        end
+        if lockItem then
+            table.insert(ret, getActiveAttrItem(lockItem))
+        end
+        return ret
 end
 
 --- 获取宝物解锁属性的显示形式
 --[[
 -- 参数
-treasureLvActiveItem: TreasureLvActiveRelation.items 中单个条目的内容
+     treasureLvActiveItem: TreasureLvActiveRelation.items 中单个条目的内容
 -- 返回值：
-{
-{
-name: 名称
-value: 值的字符串形式
-},
+    {
+        {
+            name: 名称
+            value: 值的字符串形式
+        },
 
-{
-name: 名称
-value: 值的字符串形式
-}
-...
-}
-]]
+        {
+            name: 名称
+            value: 值的字符串形式
+        }
+        ...
+    }
+ ]]
 function ConfigFunc:getTreasureLvActiveViewItem(treasureLvActiveItem)
     if not treasureLvActiveItem or type(treasureLvActiveItem) ~= 'table' then
         return {}
@@ -777,24 +796,24 @@ end
 -- 根据宝物 treasureModelID 和 step 获取相关属性
 --[[
 --  返回值
-{
-needLV = 0,
-HP = 0,
-AP = 0,
-DAMADDR = 0,
-DAMCUTR = 0,
-stepUpUse = "1112,0,50000||1605,16050020,1",
-stepUpUseSub = "1112,0,50000||1402,14021109,1"
-}
-]]
+    {
+        needLV = 0,
+        HP = 0,
+        AP = 0,
+        DAMADDR = 0,
+        DAMCUTR = 0,
+        stepUpUse = "1112,0,50000||1605,16050020,1",
+        stepUpUseSub = "1112,0,50000||1402,14021109,1"
+    }
+    -- 特别说明,属性表取的是当前step+1,消耗表取当前step。
+ ]]
 function ConfigFunc:getTreasureStepItem(treasureModelID, step)
-
     local ret = {needLV = 100, HP = 0, AP = 0, DAMADDR = 0, DAMCUTR = 0, stepUpUse = {}, stepUpUseSub = {}}
     local modelItem = TreasureModel.items[treasureModelID]
     if not modelItem then
         return ret
     end
-
+    
     local tempId = modelItem.typeID * 100000 + modelItem.valueLv * 1000 + step  -- ID = "#ID=(价等*1000+阶数)",
     local tempStepModel = TreasureStepAttrRelation.items[tempId]
 
@@ -816,7 +835,6 @@ function ConfigFunc:getTreasureStepItem(treasureModelID, step)
     local stepItem = TreasureStepRelation.items[tempId]
 
     if stepItem then
-
         ret.needLV = stepItem.needLv
         local alwaysUse = AnalysisStrResList(stepItem.upUseExtraStr)
 
@@ -835,24 +853,24 @@ end
 --- 获取宝物的进阶属性的显示形式
 --[[
 -- 参数
-treasureModelId: 宝物的模型Id
-treasureStep：宝物当前的进阶数
+     treasureModelId: 宝物的模型Id
+     treasureStep：宝物当前的进阶数
 -- 返回值：
-{
-{
-attrName: 属性名称
-name: 名称
-value: 值的字符串形式
-},
+    {
+        {
+            attrName: 属性名称
+            name: 名称
+            value: 值的字符串形式
+        },
 
-{
-attrName: 属性名称
-name: 名称
-value: 值的字符串形式
-}
-...
-}
-]]
+        {
+            attrName: 属性名称
+            name: 名称
+            value: 值的字符串形式
+        }
+        ...
+    }
+ ]]
 function ConfigFunc:getTreasureStepViewItem(treasureModelId, treasureStep)
     local tempStepModel = ConfigFunc:getTreasureStepItem(treasureModelId, treasureStep)
     if not tempStepModel then
@@ -897,17 +915,18 @@ end
 --- 根据羁绊模型Id获取羁绊的描述，如果没有找到该羁绊，则返回空
 --[[
 -- 参数
-params 中的各项为：
-{
-prModelId: PrModel配置表中条目的唯一标识Id
-introColor: 显示描述的颜色
-prColor: 有某物品的颜色
-notPrColor: 没有某物品的颜色
-slotId: 如果该参数为有效值，表示获取阵容中某羁绊的描述，否则是获取未上阵学员的羁绊信息，默认为nil
-isMateSlot: 是否是小伙伴卡槽， slotId无效时，该参数也无效，默认为不是小伙伴
-formationInfo：阵容信息，如果slotId为nil，那么该参数无意义；如果 sloltId 为有效值，那么该参数默认值为玩家自己的阵容信息。
-}
-]]
+    params 中的各项为：
+    {
+        heroId:当前人物的实体ID
+        prModelId: PrModel配置表中条目的唯一标识Id
+        introColor: 显示描述的颜色
+        prColor: 有某物品的颜色
+        notPrColor: 没有某物品的颜色
+        slotId: 如果该参数为有效值，表示获取阵容中某羁绊的描述，否则是获取未上阵学员的羁绊信息，默认为nil
+        isMateSlot: 是否是小伙伴卡槽， slotId无效时，该参数也无效，默认为不是小伙伴
+        formationInfo：阵容信息，如果slotId为nil，那么该参数无意义；如果 sloltId 为有效值，那么该参数默认值为玩家自己的阵容信息。
+    }
+ ]]
 function ConfigFunc:getPrIntro(params)
     if not params or not params.prModelId then
         return ""
@@ -920,213 +939,197 @@ function ConfigFunc:getPrIntro(params)
 
     -- 找到某装备
     local function foundEquip(equipModelId)
-    if not params.slotId or not params.isMateSlot and (params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT)  then -- 没有上阵学员的羁绊
-        return NetworkResData:findEquipByModelId(equipModelId)
-    else
-    if params.isMateSlot then
-        return false
-    end
+        if not params.slotId or not params.isMateSlot and (params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT)  then -- 没有上阵学员的羁绊
+            return NetworkResData:findEquipByModelId(equipModelId)
+        else
+            if params.isMateSlot then
+                return false
+            end
 
-    local formation = params.formationInfo or NetworkResData:getFormationInfo()
-    local slotInfo = formation and formation.SlotInfos and formation.SlotInfos[params.slotId]
-    if not slotInfo then
-        return false
-    end
-    if slotInfo.Weapon and slotInfo.Weapon.EquipModelId == equipModelId then
-        return true
-    end
-    if slotInfo.Helmet and slotInfo.Helmet.EquipModelId == equipModelId then
-        return true
-    end
-    if slotInfo.Clothes and slotInfo.Clothes.EquipModelId == equipModelId then
-        return true
-    end
-    if slotInfo.Necklace and slotInfo.Necklace.EquipModelId == equipModelId then
-        return true
-    end
+            local formation = params.formationInfo or NetworkResData:getFormationInfo()
+            local slotInfo = formation and formation.SlotInfos and formation.SlotInfos[params.slotId]
+            if not slotInfo then
+                return false
+            end
+            if slotInfo.Weapon and slotInfo.Weapon.EquipModelId == equipModelId then
+                return true
+            end
+            if slotInfo.Helmet and slotInfo.Helmet.EquipModelId == equipModelId then
+                return true
+            end
+            if slotInfo.Clothes and slotInfo.Clothes.EquipModelId == equipModelId then
+                return true
+            end
+            if slotInfo.Necklace and slotInfo.Necklace.EquipModelId == equipModelId then
+                return true
+            end
 
-    return false
-end
-end
--- 找到某宝物
-local function foundTreasure(treasureModelId)
-if not params.slotId or not params.isMateSlot and (params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT)  then -- 没有上阵学员的羁绊
-    return NetworkResData:findTreasureByModelId(treasureModelId)
-else
-if params.isMateSlot then
-    return false
-end
-
-local formation = params.formationInfo or NetworkResData:getFormationInfo()
-local slotInfo = formation and formation.SlotInfos and formation.SlotInfos[params.slotId]
-if not slotInfo then
-    return false
-end
-if slotInfo.Book and slotInfo.Book.TreasureModelId == treasureModelId then
-    return true
-end
-if slotInfo.Horse and slotInfo.Horse.TreasureModelId == treasureModelId then
-    return true
-end
-
-return false
-end
-end
--- 找到某学员
-local function foundHero(heroModelId)
-if not params.slotId or params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT  then -- 没有上阵学员的羁绊
-    return NetworkResData:findHeroByModelId(heroModelId)
-else
-local formation = params.formationInfo or NetworkResData:getFormationInfo()
-if formation and formation.SlotInfos then
-    for index, item in pairs(formation.SlotInfos) do
-        if item.HeroModelId == heroModelId then
-            return true
+            return false
         end
     end
-end
-if formation and formation.MateInfos then
-    for index, item in pairs(formation.MateInfos) do
-        if item.HeroModelId == heroModelId then
-            return true
+    -- 找到某宝物
+    local function foundTreasure(treasureModelId)
+        if not params.slotId or not params.isMateSlot and (params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT)  then -- 没有上阵学员的羁绊
+            return NetworkResData:findTreasureByModelId(treasureModelId)
+        else
+            if params.isMateSlot then
+                return false
+            end
+
+            local formation = params.formationInfo or NetworkResData:getFormationInfo()
+            local slotInfo = formation and formation.SlotInfos and formation.SlotInfos[params.slotId]
+            if not slotInfo then
+                return false
+            end
+            if slotInfo.Book and slotInfo.Book.TreasureModelId == treasureModelId then
+                return true
+            end
+            if slotInfo.Horse and slotInfo.Horse.TreasureModelId == treasureModelId then
+                return true
+            end
+
+            return false
         end
     end
-end
+    -- 找到某学员
+    local function foundHero(heroModelId)
+        if not params.slotId or params.slotId < 1 or params.slotId >= MAX_HERO_SLOT_COUNT  then -- 没有上阵学员的羁绊
+            return NetworkResData:findHeroByModelId(heroModelId)
+        else
+            local formation = params.formationInfo or NetworkResData:getFormationInfo()
+            if formation and formation.SlotInfos then
+                for index, item in pairs(formation.SlotInfos) do
+                    if item.HeroModelId == heroModelId then
+                        return true
+                    end
+                end
+            end
+            if formation and formation.MateInfos then
+                for index, item in pairs(formation.MateInfos) do
+                    if item.HeroModelId == heroModelId then
+                        return true
+                    end
+                end
+            end
 
-return false
-end
-end
+            return false
+        end
+    end
 
-local prType = self:getPrTypeID(params.prModelId)
-local prMember = self:getPrMemberById(params.prModelId)
+    local prType = self:getPrTypeID(params.prModelId)
+    local prMember = self:getPrMemberById(params.prModelId)
 
--- 获取成员名称字符串和是否用户所有成员
-local function getMemberInfo()
-local prColor = params.prColor or "{1F9200}"
-local notPrColor = params.notPrColor or params.introColor or "{585045}"
+    -- 获取成员名称字符串和是否用户所有成员
+    local function getMemberInfo()
+        local prColor = params.prColor or "{1F9200}"
+        local notPrColor = params.notPrColor or params.introColor or "{585045}"
 
-local haveAll = true
-local memberStrList = {}
-require("Common.CommonFunc")
-require("Data.NetworkResData")
-for _, item in pairs(prMember) do
-    local tempModelId = item[1]
-    if ResourceSubIsEquip(prType) then  -- 装备
-        local found = false
-        for _, modelId in pairs(item) do
-            if foundEquip(modelId) then  -- 玩家拥有该装备
-                tempModelId = modelId
-                found = true
-                break
+        local haveAll = true
+        local memberStrList = {}
+        require("Common.CommonFunc")
+        require("Data.NetworkResData")
+        for _, item in pairs(prMember) do
+            local tempModelId = item[1]
+            if ResourceSubIsEquip(prType) then  -- 装备
+                local found = false
+                for _, modelId in pairs(item) do
+                    if foundEquip(modelId) then  -- 玩家拥有该装备
+                        tempModelId = modelId
+                        found = true
+                        break
+                    end
+                end
+                local tempName = EquipModel.items[tempModelId].name
+                if found then  -- 玩家拥有该装备
+                    table.insert(memberStrList, prColor .. tempName)
+                else
+                    table.insert(memberStrList, notPrColor .. tempName)
+                    haveAll = false
+                end
+            elseif ResourceSubIsTreasure(prType) then -- 宝物
+                local found = false
+                for _, modelId in pairs(item) do
+                    if foundTreasure(modelId) then  -- 玩家拥有该宝物
+                        tempModelId = modelId
+                        found = true
+                        break
+                    end
+                end
+                local tempName = TreasureModel.items[tempModelId].name
+                if found then -- 玩家拥有该宝物
+                    table.insert(memberStrList, prColor .. tempName)
+                else
+                    table.insert(memberStrList, notPrColor .. tempName)
+                    haveAll = false
+                end
+            elseif prType == ResourcetypeSub.eHero then -- 学员
+                local found = false
+                for _, modelId in pairs(item) do
+                    if foundHero(modelId) then  -- 玩家拥有该学员
+                        tempModelId = modelId
+                        found = true
+                        break
+                    end
+                end
+                local tempName = HeroModel.items[tempModelId].name
+                if found then -- 玩家拥有该学员
+                    table.insert(memberStrList, prColor .. tempName)
+                else
+                    table.insert(memberStrList, notPrColor .. tempName)
+                    haveAll = false
+                end
             end
         end
-        local tempName = EquipModel.items[tempModelId].name
-        if found then  -- 玩家拥有该装备
-            table.insert(memberStrList, prColor .. tempName)
-        else
-        table.insert(memberStrList, notPrColor .. tempName)
-        haveAll = false
+        return table.concat(memberStrList, ","), haveAll
     end
-elseif ResourceSubIsTreasure(prType) then -- 宝物
-local found = false
-for _, modelId in pairs(item) do
-    if foundTreasure(modelId) then  -- 玩家拥有该宝物
-        tempModelId = modelId
-        found = true
-        break
+
+    local memberStr, haveAll = getMemberInfo()
+    local introColor = params.introColor or haveAll and "{1F9200}" or "{585045}"
+    local retList = {}
+
+    if prType == ResourcetypeSub.eHero  then
+        table.insert(retList, string.format(TR("%s与%s%s同时上阵"), introColor, memberStr, introColor))
+    else
+        table.insert(retList, string.format(TR("%s装备%s%s"), introColor, memberStr, introColor))
     end
-end
-local tempName = TreasureModel.items[tempModelId].name
-if found then -- 玩家拥有该宝物
-    table.insert(memberStrList, prColor .. tempName)
-else
-table.insert(memberStrList, notPrColor .. tempName)
-haveAll = false
-end
-elseif prType == ResourcetypeSub.eHero then -- 学员
-local found = false
-for _, modelId in pairs(item) do
-    if foundHero(modelId) then  -- 玩家拥有该学员
-        tempModelId = modelId
-        found = true
-        break
-    end
-end
-local tempName = HeroModel.items[tempModelId].name
-if found then -- 玩家拥有该学员
-    table.insert(memberStrList, prColor .. tempName)
-else
-table.insert(memberStrList, notPrColor .. tempName)
-haveAll = false
-end
-end
-end
-return table.concat(memberStrList, ","), haveAll
-end
 
-local memberStr, haveAll = getMemberInfo()
-print("memberStr, haveAll", memberStr, haveAll)
-local introColor = params.introColor or haveAll and "{1F9200}" or "{585045}"
-local retList = {}
+    --计算转生大师带来的属性变化
+    local tempInfo = clone(NetworkResData:getRebornAttr())
 
-if prType == ResourcetypeSub.eHero then
-    table.insert(retList, string.format(TR("%s与%s%s同时上阵"), introColor, memberStr, introColor))
-else
-table.insert(retList, string.format(TR("%s装备%s%s"), introColor, memberStr, introColor))
-end
+    --自身转生的等级属性
+    if params.heroId then
+        local rebornId = 0
+        local hero = NetworkResData:getHero(params.heroId)
+        if hero and hero.RebornId then
+            rebornId = math.floor(hero.RebornId / 10) * 10
+            --指定人物的加成信息
+            if RebornPrtypeRelation.items[rebornId] then
+                tempInfo.AP = tempInfo.AP + RebornPrtypeRelation.items[rebornId].APR
+                tempInfo.DEF = tempInfo.DEF + RebornPrtypeRelation.items[rebornId].DEFR
+                tempInfo.HP = tempInfo.HP + RebornPrtypeRelation.items[rebornId].HPR
+            end
 
---计算转生大师带来的属性变化
-local tempInfo = clone(NetworkResData:getRebornAttr())
-
---自身转生的等级属性
-if params.heroId then
-    local rebornId = 0
-    local hero = NetworkResData:getHero(params.heroId)
-    if hero and hero.RebornId then
-        rebornId = math.floor(hero.RebornId / 10) * 10
-        --指定人物的加成信息
-        if RebornPrtypeRelation.items[rebornId] then
-            tempInfo.AP = tempInfo.AP + RebornPrtypeRelation.items[rebornId].APR
-            tempInfo.DEF = tempInfo.DEF + RebornPrtypeRelation.items[rebornId].DEFR
-            tempInfo.HP = tempInfo.HP + RebornPrtypeRelation.items[rebornId].HPR
         end
-
     end
-end
 
-if tempItem.APR and tempItem.APR > 0 then
-    local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eAPR], tempItem.APR / 100)
-    tempString = tempString..string.format("(+%d%%)",tempItem.APR/100 * tempInfo.AP)
-    table.insert(retList, tempString)
-end
-if tempItem.HPR and tempItem.HPR > 0 then
-    local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eHPR], tempItem.HPR / 100)
-    tempString = tempString..string.format("(+%d%%)", tempItem.HPR/100 *  tempInfo.HP)
-    table.insert(retList, tempString)
-end
-if tempItem.DEFR and tempItem.DEFR > 0 then
-    local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eDEFR], tempItem.DEFR / 100)
-    tempString = tempString..string.format("(+%d%%)", tempItem.DEFR/100 * tempInfo.DEF)
-    table.insert(retList, tempString)
-end
+    if tempItem.APR and tempItem.APR > 0 then
+        local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eAPR], tempItem.APR / 100)
+        tempString = tempString..string.format("(+%d%%)",tempItem.APR/100 * tempInfo.AP)
+        table.insert(retList, tempString)
+    end
+    if tempItem.HPR and tempItem.HPR > 0 then
+        local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eHPR], tempItem.HPR / 100)
+        tempString = tempString..string.format("(+%d%%)", tempItem.HPR/100 *  tempInfo.HP)
+        table.insert(retList, tempString)
+    end
+    if tempItem.DEFR and tempItem.DEFR > 0 then
+        local tempString = string.format("%s%+d%%", FightattrName[Fightattr.eDEFR], tempItem.DEFR / 100)
+        tempString = tempString..string.format("(+%d%%)", tempItem.DEFR/100 * tempInfo.DEF)
+        table.insert(retList, tempString)
+    end
 
-local tempStr = table.concat(retList, ",")
-print("ConfigFunc:getPrIntro return:", tempStr)
-return tempStr
-
--- if tempItem.APR and tempItem.APR > 0 then
---     table.insert(retList, string.format("%s%+d%%", FightattrName[Fightattr.eAPR], tempItem.APR / 100))
--- end
--- if tempItem.HPR and tempItem.HPR > 0 then
---     table.insert(retList, string.format("%s%+d%%", FightattrName[Fightattr.eHPR], tempItem.HPR / 100))
--- end
--- if tempItem.DEFR and tempItem.DEFR > 0 then
---     table.insert(retList, string.format("%s%+d%%", FightattrName[Fightattr.eDEFR], tempItem.DEFR / 100))
--- end
-
--- local tempStr = table.concat(retList, ",")
--- print("ConfigFunc:getPrIntro return:", tempStr)
--- return tempStr
+    local tempStr = table.concat(retList, ",")
+    return tempStr
 end
 
 --- 根据羁绊模型Id获取羁绊的类型ID，如果没有找到该羁绊，则返回0
@@ -1147,17 +1150,17 @@ end
 --- 根据羁绊模型Id获取羁绊的成员，如果没有找到该羁绊，则返回{}
 --[[
 -- 参数
-prModelid: 羁绊模型Id
+    prModelid: 羁绊模型Id
 -- 返回值：
-{ -- 达成羁绊需要该表的每项中至少有一个元素都存在
-{ --
-modelId: 模型Id
-...
-},
+    { -- 达成羁绊需要该表的每项中至少有一个元素都存在
+        { --
+            modelId: 模型Id
+            ...
+        },
 
-....
-}
-]]
+        ....
+    }
+ ]]
 function ConfigFunc:getPrMemberById(prModelId)
     if not prModelId then
         return {}
@@ -1171,17 +1174,17 @@ end
 --- 根据羁绊模型Item获取羁绊的成员
 --[[
 -- 参数
-prModelItem: 羁绊模型表 PrModel 中的条目
+    prModelItem: 羁绊模型表 PrModel 中的条目
 -- 返回值：
-{ -- 达成羁绊需要该表的每项中至少有一个元素都存在
-{ --
-modelId: 模型Id
-...
-},
+    { -- 达成羁绊需要该表的每项中至少有一个元素都存在
+        { --
+            modelId: 模型Id
+            ...
+        },
 
-....
-}
-]]
+        ....
+    }
+ ]]
 function ConfigFunc:getPrMember(prModelItem)
     if not prModelItem or not prModelItem.member then
         return {}
@@ -1206,18 +1209,18 @@ end
 --- 根据学员模型Id获取学员的羁绊信息
 --[[
 -- 参数：
-heroModelId：主将模型Id
+    heroModelId：主将模型Id
 -- 返回值列表中每个条目为：
-{
-ID = "#ID",
-name = "名称",
-intro = "简介",
-member = "羁绊成员",
-typeID = "成员资源类型ID",
-APR = "攻击加成%",
-HPR = "生命加成%",
-DEFR = "防御加成%"
-}
+    {
+        ID = "#ID",
+        name = "名称",
+        intro = "简介",
+        member = "羁绊成员",
+        typeID = "成员资源类型ID",
+        APR = "攻击加成%",
+        HPR = "生命加成%",
+        DEFR = "防御加成%"
+    }
 ]]
 function ConfigFunc:getHeroPrInfos(heroModelId)
     require("Config.PrModel")
@@ -1232,9 +1235,9 @@ function ConfigFunc:getHeroPrInfos(heroModelId)
         end
     end
     table.sort(ret, function(item1, item2)
-    return item1.ID < item2.ID
-end)
-return ret
+        return item1.ID < item2.ID
+    end)
+    return ret
 end
 
 -- ================ GoodsModel.lua ( 获取物品模型配置表属性的接口 )============================
@@ -1332,13 +1335,13 @@ end
 --- 根据FightAttr是否是三级属性
 function ConfigFunc:fightAttrIsThirdAttr(fightAttrName)
     if fightAttrName == "HIT"
-        or fightAttrName == "DOD"
-        or fightAttrName == "CRI"
-        or fightAttrName == "TEN"
-        or fightAttrName == "BLO"
-        or fightAttrName == "BOG"
-        or fightAttrName == "CRID"
-        or fightAttrName == "TEND" then
+            or fightAttrName == "DOD"
+            or fightAttrName == "CRI"
+            or fightAttrName == "TEN"
+            or fightAttrName == "BLO"
+            or fightAttrName == "BOG"
+            or fightAttrName == "CRID"
+            or fightAttrName == "TEND" then
         return true
     end
     return false
@@ -1347,10 +1350,10 @@ end
 --- 根据 Fightattr 枚举值名字 获取 Fightattr 的英文名，如：“eHP” －－> "HP"
 --[[
 -- 参数：
-fightEnumName: 枚举名字
+    fightEnumName: 枚举名字
 -- 返回值：
-Fightattr 的英文名
-]]
+   Fightattr 的英文名
+ ]]
 function ConfigFunc:getFightNameByEnum(fightEnumName)
     for key, value in pairs(Fightattr) do
         if value == fightEnumName then
@@ -1363,38 +1366,38 @@ end
 -- ============ GuideRelation.lua ( 新手引导配置文件相关的接口 ) ====================
 -- 引导Id的意义：
 --[[
-1:  主引导
-.....
-.....
+    1:  主引导
+    .....
+    .....
 
-70: 进入战斗场景中战斗前、战斗后的对话
-71: 点击战斗节点后并且在进入战斗场景前的对话
-72: 进入新的章节的对话
-]]
+    70: 进入战斗场景中战斗前、战斗后的对话
+    71: 点击战斗节点后并且在进入战斗场景前的对话
+    72: 进入新的章节的对话
+ ]]
 
 -- 获取战斗节点的对白
 --[[
 -- 参数：
-fightNodeId: 战斗节点Id
+    fightNodeId: 战斗节点Id
 -- 返回值：
-{
-[1] = {   -- 该节点第一场的对白
-beforeChat = nil,   -- 战斗前对白
-afterChat = nil,    -- 战斗后对白
-extraChat = nil,    -- 战斗中额外的对白
-}
-[2] = {   -- 该节点第二场的对白
-beforeChat = nil,   -- 战斗前对白
-afterChat = nil,    -- 战斗后对白
-extraChat = nil,    -- 战斗中额外的对白
-}
-[3] = {   -- 该节点第三场的对白
-beforeChat = nil,   -- 战斗前对白
-afterChat = nil,    -- 战斗后对白
-extraChat = nil,    -- 战斗中额外的对白
-}
-}
-]]
+    {
+        [1] = {   -- 该节点第一场的对白
+            beforeChat = nil,   -- 战斗前对白
+            afterChat = nil,    -- 战斗后对白
+            extraChat = nil,    -- 战斗中额外的对白
+        }
+        [2] = {   -- 该节点第二场的对白
+            beforeChat = nil,   -- 战斗前对白
+            afterChat = nil,    -- 战斗后对白
+            extraChat = nil,    -- 战斗中额外的对白
+        }
+        [3] = {   -- 该节点第三场的对白
+            beforeChat = nil,   -- 战斗前对白
+            afterChat = nil,    -- 战斗后对白
+            extraChat = nil,    -- 战斗中额外的对白
+        }
+    }
+ ]]
 function ConfigFunc:getBattleNodeChat(fightNodeId)
     require("Config.GuideRelation")
     local ret = {{}, {}, {}}
@@ -1402,76 +1405,76 @@ function ConfigFunc:getBattleNodeChat(fightNodeId)
     local fightChatGuide = GuideRelation.items[70]
     if fightChatGuide then
         local function analyTriggerConfig(configStr)
-        local tempList = splitStrBySep(configStr, ",")
-        if #tempList == 2 then
-            local tempConfig = {}
-            tempConfig.fightNodeId = tonumber(tempList[1])
-            tempConfig.index = tonumber(tempList[2])
-            return tempConfig
+            local tempList = splitStrBySep(configStr, ",")
+            if #tempList == 2 then
+                local tempConfig = {}
+                tempConfig.fightNodeId = tonumber(tempList[1])
+                tempConfig.index = tonumber(tempList[2])
+                return tempConfig
+            end
         end
-    end
 
-    require("Data.NetworkResData")
-    require("Data.EnumType")
-    local playerId = NetworkResData:getPlayerInfo().PlayerId
-    for _, item in pairs(fightChatGuide) do
-        local tempConfig = analyTriggerConfig(item.triggerConfig)
-        if tempConfig and (fightNodeId == tempConfig.fightNodeId) and tempConfig.index then
-            if tempConfig.index == 1 then
-                if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
-                    if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eFirstBefore, playerId) then
-                        ret[tempConfig.index].beforeChat = item.eventID
-                        ret[tempConfig.index].beforeChatCB = function()
-                        LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eFirstBefore}, playerId)
+        require("Data.NetworkResData")
+        require("Data.EnumType")
+        local playerId = NetworkResData:getPlayerInfo().PlayerId
+        for _, item in pairs(fightChatGuide) do
+            local tempConfig = analyTriggerConfig(item.triggerConfig)
+            if tempConfig and (fightNodeId == tempConfig.fightNodeId) and tempConfig.index then
+                if tempConfig.index == 1 then
+                    if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eFirstBefore, playerId) then
+                            ret[tempConfig.index].beforeChat = item.eventID
+                            ret[tempConfig.index].beforeChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eFirstBefore}, playerId)
+                            end
+                        end
+                    elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eFirstAfter, playerId) then
+                            ret[tempConfig.index].afterChat = item.eventID
+                            ret[tempConfig.index].afterChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eFirstAfter}, playerId)
+                            end
+                        end
+                    end
+                elseif tempConfig.index == 2 then
+                    if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eSecondBefore, playerId) then
+                            ret[tempConfig.index].beforeChat = item.eventID
+                            ret[tempConfig.index].beforeChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eSecondBefore}, playerId)
+                            end
+                        end
+                    elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eSecondAfter, playerId) then
+                            ret[tempConfig.index].afterChat = item.eventID
+                            ret[tempConfig.index].afterChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eSecondAfter}, playerId)
+                            end
+                        end
+                    end
+                elseif tempConfig.index == 3 then
+                    if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eThirdBefore, playerId) then
+                            ret[tempConfig.index].beforeChat = item.eventID
+                            ret[tempConfig.index].beforeChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eThirdBefore}, playerId)
+                            end
+                        end
+                    elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
+                        if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eThirdAfter, playerId) then
+                            ret[tempConfig.index].afterChat = item.eventID
+                            ret[tempConfig.index].afterChatCB = function()
+                                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eThirdAfter}, playerId)
+                            end
+                        end
                     end
                 end
-            elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
-            if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eFirstAfter, playerId) then
-                ret[tempConfig.index].afterChat = item.eventID
-                ret[tempConfig.index].afterChatCB = function()
-                LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eFirstAfter}, playerId)
             end
         end
     end
-elseif tempConfig.index == 2 then
-if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
-    if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eSecondBefore, playerId) then
-        ret[tempConfig.index].beforeChat = item.eventID
-        ret[tempConfig.index].beforeChatCB = function()
-        LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eSecondBefore}, playerId)
-    end
-end
-elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
-if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eSecondAfter, playerId) then
-    ret[tempConfig.index].afterChat = item.eventID
-    ret[tempConfig.index].afterChatCB = function()
-    LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eSecondAfter}, playerId)
-end
-end
-end
-elseif tempConfig.index == 3 then
-if item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalStar then
-    if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eThirdBefore, playerId) then
-        ret[tempConfig.index].beforeChat = item.eventID
-        ret[tempConfig.index].beforeChatCB = function()
-        LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eThirdBefore}, playerId)
-    end
-end
-elseif item.triggerTypeEnum == GuideTriggerType.eBattleNodeOrdinalEnd then
-if not LocalData:getBattleNodeDlg(fightNodeId, BattleNodeDlgType.eThirdAfter, playerId) then
-    ret[tempConfig.index].afterChat = item.eventID
-    ret[tempConfig.index].afterChatCB = function()
-    LocalData:setBattleNodeDlg(fightNodeId, {BattleNodeDlgType.eThirdAfter}, playerId)
-end
-end
-end
-end
-end
-end
-end
 
-print_X(ret, "ConfigFunc:getBattleNodeChat")
-return ret
+    print_X(ret, "ConfigFunc:getBattleNodeChat")
+    return ret
 end
 
 -- 获取进入某节点对应战役前的对白的eventId
@@ -1491,28 +1494,28 @@ end
 -- 获取战斗节点对应的战役背景图
 --[[
 -- 参数
-fightNodeId = nil, -- 战斗节点Id
+    fightNodeId = nil, -- 战斗节点Id
 -- 返回值
-{
-第一场背景图,
-第二场背景图
-...
-}
-]]
+    {
+        第一场背景图,
+        第二场背景图
+        ...
+    }
+ ]]
 function ConfigFunc:getBattleNodeBgList(fightNodeId)
     if not fightNodeId then
         -- fightNodeId 为nil，则在预选列表中随机选择一个
         local primary = {
-        "langyawangshandong",
-        "douyawangzhimu",
-        "xiagu",
-        "senlin_yewan",
-        "gusi",
-        "nfjlql",
-        "dixiazhongrudong",
-        "dixiamuxue",
-        "shinei",
-        "nailuochengbao_caochang",
+            "langyawangshandong",
+            "douyawangzhimu",
+            "xiagu",
+            "senlin_yewan",
+            "gusi",
+            "nfjlql",
+            "dixiazhongrudong",
+            "dixiamuxue",
+            "shinei",
+            "nailuochengbao_caochang",
         }
         return primary[Random(10)]
     end
@@ -1551,51 +1554,51 @@ function ConfigFunc:getUpgradeRankReward(oldRank, oldStep, newRank)
 
     -- 获取某排名的钻石PvpRankRewardRelation
     local function getRankReward(step, rank)
-    if not rank then
-        return {}
-    end
-    local tempReward = PvpRankFirstRewardRelation.items[step][rank]
-    if not tempReward then
-        if step > 1 then
-            tempReward = PvpRankFirstRewardRelation.items[step - 1][1]
-        end
-        if not tempReward then
+        if not rank then
             return {}
         end
+        local tempReward = PvpRankFirstRewardRelation.items[step][rank]
+        if not tempReward then
+            if step > 1 then
+                tempReward = PvpRankFirstRewardRelation.items[step - 1][1]
+            end
+            if not tempReward then
+                return {}
+            end
+        end
+        return AnalysisStrResList(tempReward.firstReward)
     end
-    return AnalysisStrResList(tempReward.firstReward)
-end
 
-local newReward = getRankReward(oldStep, newRank)
-local oldReward = getRankReward(oldStep, oldRank)
-local ret = {}
-for _, item in pairs(newReward) do
-    local insertItem = clone(item)
-    for _, otherItem in pairs(oldReward) do
-        if item.resourcetypeSub == otherItem.resourcetypeSub and item.modelId == otherItem.modelId then
-            insertItem.count = insertItem.count - otherItem.count
-            break
+    local newReward = getRankReward(oldStep, newRank)
+    local oldReward = getRankReward(oldStep, oldRank)
+    local ret = {}
+    for _, item in pairs(newReward) do
+        local insertItem = clone(item)
+        for _, otherItem in pairs(oldReward) do
+            if item.resourcetypeSub == otherItem.resourcetypeSub and item.modelId == otherItem.modelId then
+                insertItem.count = insertItem.count - otherItem.count
+                break
+            end
+        end
+        if insertItem.count > 0 then
+            table.insert(ret, insertItem)
         end
     end
-    if insertItem.count > 0 then
-        table.insert(ret, insertItem)
-    end
-end
-return ret
+    return ret
 end
 
 -- ================== EquipGroupModel.lua (装备套装列表配置文件相关接口) ==================
 -- 根据装备模型Id和实例Id获取套装中的其他模型Id，
 --[[
-参数：
-equipModelId： 装备模型Id
-equipId: 装备实例Id，如果为nil则不判断该装备是否已上阵
-slotEquipModels: 如果该装备已上阵，该参数为该卡槽上的所有装备模型Id，如果为nil，则获取玩家自己阵容该卡槽的装备模型Id列表
-返回值：模型Id列表
-{
-modelId ,  -- modelId 为模型id
-...
-}
+    参数：
+        equipModelId： 装备模型Id
+        equipId: 装备实例Id，如果为nil则不判断该装备是否已上阵
+        slotEquipModels: 如果该装备已上阵，该参数为该卡槽上的所有装备模型Id，如果为nil，则获取玩家自己阵容该卡槽的装备模型Id列表
+    返回值：模型Id列表
+    {
+        modelId ,  -- modelId 为模型id
+        ...
+    }
 --]]
 function ConfigFunc:getGroupModelIds(equipModelId, equipId, slotEquipModels)
     if not equipModelId then
@@ -1622,68 +1625,68 @@ function ConfigFunc:getGroupModelIds(equipModelId, equipId, slotEquipModels)
         if typeIdList[index] == tempModelItem.typeID then  -- 与传入模型Id 的装备相同时，使用传入的模型Id
             table.insert(ret, equipModelId)
         elseif tempModels and #tempModels > 0 then
-        if #tempModels == 1 then   -- 如果套装列表中某类型装备只有一个ModelId可供选择，则直接使用这个即可
-            table.insert(ret, tempModels[1])
-        elseif #tempModels > 1 then -- 如果套装列表中某类型装备有多个，则需要找出最合适的一个。
-        require("Common.CommonFunc")
-        if IdIsValid(equipId) then -- 如果传入的装备实例id是无效值，则取该类型装备备选列表中的第一个
-            require("Data.NetworkResData")
-            local information, slotId = slotEquipModels ~= nil, nil
-            if not information then
-                information, slotId = NetworkResData:equipInFormation(equipId)
-                slotEquipModels = NetworkResData:getFormationEquipModel(slotId)
-            end
-            if information then
-                local found = false
-                for _, groupModelId in pairs(tempModels) do
-                    if slotEquipModels[groupModelId] then
-                        found = true
-                        table.insert(ret, groupModelId)  --
-                        break
+            if #tempModels == 1 then   -- 如果套装列表中某类型装备只有一个ModelId可供选择，则直接使用这个即可
+                table.insert(ret, tempModels[1])
+            elseif #tempModels > 1 then -- 如果套装列表中某类型装备有多个，则需要找出最合适的一个。
+                require("Common.CommonFunc")
+                if IdIsValid(equipId) then -- 如果传入的装备实例id是无效值，则取该类型装备备选列表中的第一个
+                    require("Data.NetworkResData")
+                    local information, slotId = slotEquipModels ~= nil, nil
+                    if not information then
+                        information, slotId = NetworkResData:equipInFormation(equipId)
+                        slotEquipModels = NetworkResData:getFormationEquipModel(slotId)
                     end
+                    if information then
+                        local found = false
+                        for _, groupModelId in pairs(tempModels) do
+                            if slotEquipModels[groupModelId] then
+                                found = true
+                                table.insert(ret, groupModelId)  --
+                                break
+                            end
+                        end
+                        if not found then  -- 如果该卡槽上上阵的装备不是套装中的任何一个，则使用套装列表中该类型列表的第一个
+                            table.insert(ret, tempModels[1])
+                        end
+                    else  -- 未上阵也使用套装列表中该类型列表的第一个
+                        table.insert(ret, tempModels[1])
+                    end
+                else
+                    for _, w in ipairs(tempModels) do
+                        local item = EquipModel.items[w]
+                        if item.colorLV == tempModelItem.colorLV then
+                            table.insert(ret, w)
+                            break
+                        end
+                    end
+                    --table.insert(ret, tempModels[1])
                 end
-                if not found then  -- 如果该卡槽上上阵的装备不是套装中的任何一个，则使用套装列表中该类型列表的第一个
-                    table.insert(ret, tempModels[1])
-                end
-            else  -- 未上阵也使用套装列表中该类型列表的第一个
-            table.insert(ret, tempModels[1])
-        end
-    else
-    for _, w in ipairs(tempModels) do
-        local item = EquipModel.items[w]
-        if item.colorLV == tempModelItem.colorLV then
-            table.insert(ret, w)
-            break
+            end
         end
     end
-    --table.insert(ret, tempModels[1])
-end
-end
-end
-end
-return ret
+    return ret
 end
 
 -- ================== NewWraithModel.lua (新妖灵模型配置文件相关接口)
 --- 获取新妖灵的显示属性
 --[[
 -- 参数
-newWraithModelId: 新妖灵的模型Id
-newWraithLv: 新妖灵的等级
+    newWraithModelId: 新妖灵的模型Id
+    newWraithLv: 新妖灵的等级
 -- 返回值
-{
-{
-name: 名称
-value: 值的字符串形式
-},
+    {
+        {
+            name: 名称
+            value: 值的字符串形式
+        },
 
-{
-name: 名称
-value: 值的字符串形式
-}
-...
-}
-]]
+        {
+            name: 名称
+            value: 值的字符串形式
+        }
+        ...
+    }
+ ]]
 function ConfigFunc:getNewWraithAttrInfo(newWraithModelId, newWraithLv)
     local ret = {}
     local tempModel = NewWraithModel.items[newWraithModelId]
@@ -1698,40 +1701,40 @@ function ConfigFunc:getNewWraithAttrInfo(newWraithModelId, newWraithLv)
         if newWraithLv > 0 then
             tempItem.value = getAttrViewStr(tempModel.attrEnum, tempModel.attrBaseVal + tempModel.attrUpVal * (newWraithLv - 1))
         else
-        tempItem.value = getAttrViewStr(tempModel.attrEnum, tempModel.attrBaseVal)
+            tempItem.value = getAttrViewStr(tempModel.attrEnum, tempModel.attrBaseVal)
+        end
+        table.insert(ret, tempItem)
     end
-    table.insert(ret, tempItem)
-end
-if tempModel.attrBaseVal2 > 0 or tempModel.attrUpVal2 > 0 then
-    local tempItem = {}
-    tempItem.name = FightattrName[tempModel.attrEnum2] or ""
+    if tempModel.attrBaseVal2 > 0 or tempModel.attrUpVal2 > 0 then
+        local tempItem = {}
+        tempItem.name = FightattrName[tempModel.attrEnum2] or ""
 
-    if newWraithLv > 0 then
-        tempItem.value = getAttrViewStr(tempModel.attrEnum2, tempModel.attrBaseVal2 + tempModel.attrUpVal2 * (newWraithLv - 1))
-    else
-    tempItem.value = getAttrViewStr(tempModel.attrEnum2, tempModel.attrBaseVal2)
-end
-table.insert(ret, tempItem)
-end
+        if newWraithLv > 0 then
+            tempItem.value = getAttrViewStr(tempModel.attrEnum2, tempModel.attrBaseVal2 + tempModel.attrUpVal2 * (newWraithLv - 1))
+        else
+            tempItem.value = getAttrViewStr(tempModel.attrEnum2, tempModel.attrBaseVal2)
+        end
+        table.insert(ret, tempItem)
+    end
 
-if tempModel.wraithType == 10 then -- 经验妖灵
-    local tempItem = {}
-    tempItem.name = TR("经验")
-    tempItem.value = tostring(tempModel.baseExp)
-    table.insert(ret, tempItem)
-end
+    if tempModel.wraithType == 10 then -- 经验妖灵
+        local tempItem = {}
+        tempItem.name = TR("经验")
+        tempItem.value = tostring(tempModel.baseExp)
+        table.insert(ret, tempItem)
+    end
 
-return ret
+    return ret
 end
 
 --- 判断新妖灵是否是可以叠加的妖灵（目前只有绿色妖灵经验可以叠加）
 --[[
 -- 参数
-newWraithModelId：新妖灵的模型Id
+   newWraithModelId：新妖灵的模型Id
 -- 返回值
-true:
-false:
-]]
+   true:
+   false:
+ ]]
 function ConfigFunc:newWraithHaveNum(newWraithModelId)
     local tempModel = NewWraithModel.items[newWraithModelId]
     if not tempModel then
@@ -1759,12 +1762,12 @@ end
 --- 判断宝石是否是可以叠加的
 --[[
 params:
-modelId
+   modelId
 retVal:
-true:
-false:
-]]
-function ConfigFunc:gemIsStack(modelId)
+   true:
+   false:
+ ]]
+ function ConfigFunc:gemIsStack(modelId)
     return false
 end
 
@@ -1780,9 +1783,9 @@ function ConfigFunc:getGoodsOutData(outOddsCode)
     local out = {}
     for i, v in ipairs(goodsOutputRelation) do
         table.insert(out, {
-        resourceTypeSub = v.outputTypeID,
-        modelId         = v.outputModelID,
-        num             = v.outputNum,
+            resourceTypeSub = v.outputTypeID,
+            modelId         = v.outputModelID,
+            num             = v.outputNum,
         })
     end
 
@@ -1790,92 +1793,92 @@ function ConfigFunc:getGoodsOutData(outOddsCode)
 end
 
 -- 宠物操作相关
-function ConfigFunc:getPlayerInfor(petModelId, Lv)
-    local petModel = PetModel.items[petModelId]
-    local attrString = splitStrBySep(petModel.baseAttrStr, ",")
-    local temp = {}
-    for i,v in pairs(attrString) do
-        local tempattr = splitStrBySep(v,"|")
-        temp[tonumber(tempattr[1])] = tonumber(tempattr[2])
-    end
-    local pet = {}
-    for i,v in pairs(temp) do
-        if i == Fightattr.ePetAPQua then
-            local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetAP, v, Lv )
-            pet.PetAP = va
-            pet.PetAPQua = v
-        elseif i == Fightattr.ePetHPQua then
-        local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetHP, v, Lv )
-        pet.PetHP = va
-        pet.PetHPQua = v
-    elseif i == Fightattr.ePetDEFQua then
-    local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetDEF, v, Lv )
-    pet.PetDEF = va
-    pet.PetDEFQua = v
-elseif i == Fightattr.ePetSPDQua then
-local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetSPD, v, Lv )
-pet.PetFSP = va
-pet.PetFSPQua = v
-end
-end
+-- function ConfigFunc:getPlayerInfor(petModelId, Lv)
+--     local petModel = PetModel.items[petModelId]
+--     local attrString = splitStrBySep(petModel.baseAttrStr, ",")
+--     local temp = {}
+--     for i,v in pairs(attrString) do
+--         local tempattr = splitStrBySep(v,"|")
+--         temp[tonumber(tempattr[1])] = tonumber(tempattr[2])
+--     end
+--     local pet = {}
+--     for i,v in pairs(temp) do
+--         if i == Fightattr.ePetAPQua then
+--             local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetAP, v, Lv )
+--             pet.PetAP = va
+--             pet.PetAPQua = v
+--         elseif i == Fightattr.ePetHPQua then
+--             local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetHP, v, Lv )
+--             pet.PetHP = va
+--             pet.PetHPQua = v
+--         elseif i == Fightattr.ePetDEFQua then
+--             local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetDEF, v, Lv )
+--             pet.PetDEF = va
+--             pet.PetDEFQua = v
+--         elseif i == Fightattr.ePetSPDQua then
+--             local va = self:calcPetAttrValue(petModel.petGrow, Fightattr.ePetSPD, v, Lv )
+--             pet.PetFSP = va
+--             pet.PetFSPQua = v
+--         end
+--     end
 
-pet.SkillIds = {
-["3"] = {
-[1] = {
-SkillId = petModel.baseSkillID,
-SkillIndex = 1,
-SkillExp = 0,
-},
-}
-}
+--     pet.SkillIds = {
+--         ["3"] = {
+--             [1] = {
+--                 SkillId = petModel.baseSkillID,
+--                 SkillIndex = 1,
+--                 SkillExp = 0,
+--             },
+--         }
+--     }
 
-return pet
-end
--- 计算宠物具体属性值
-function ConfigFunc:calcPetAttrValue( growR,attr,value,Lv )
-    local attrR
-    if attr == Fightattr.ePetAP then
-        attrR = PetConfig.items[1].petAPR
-    elseif attr == Fightattr.ePetHP then
-    attrR = PetConfig.items[1].petHPR
-elseif attr == Fightattr.ePetDEF then
-attrR = PetConfig.items[1].petDEFR
-elseif attr == Fightattr.ePetSPD then
-attrR = PetConfig.items[1].petSPDR
-end
-return  math.floor(growR / 10000 * value * attrR * Lv)
-end
+--     return pet
+-- end
+-- -- 计算宠物具体属性值
+-- function ConfigFunc:calcPetAttrValue( growR,attr,value,Lv )
+--     local attrR
+--     if attr == Fightattr.ePetAP then
+--         attrR = PetConfig.items[1].petAPR
+--     elseif attr == Fightattr.ePetHP then
+--         attrR = PetConfig.items[1].petHPR
+--     elseif attr == Fightattr.ePetDEF then
+--         attrR = PetConfig.items[1].petDEFR
+--     elseif attr == Fightattr.ePetSPD then
+--         attrR = PetConfig.items[1].petSPDR
+--     end
+--     return  math.floor(growR / 10000 * value * attrR * Lv)
+-- end
 
--- 获取宠物的属性名字
-function ConfigFunc:getPetAttrName( attrId,needColon )
-    local str = ""
-    if attrId == Fightattr.ePetAP then
-        str = TR("攻击")
-    elseif attrId == Fightattr.ePetHP then
-    str = TR("生命")
-elseif attrId == Fightattr.ePetDEF then
-str = TR("防御")
-elseif attrId == Fightattr.ePetSPD then
-str = TR("先手")
-end
-return needColon and str..":" or str
-end
+-- -- 获取宠物的属性名字
+-- function ConfigFunc:getPetAttrName( attrId,needColon )
+--     local str = ""
+--     if attrId == Fightattr.ePetAP then
+--         str = TR("攻击")
+--     elseif attrId == Fightattr.ePetHP then
+--         str = TR("生命")
+--     elseif attrId == Fightattr.ePetDEF then
+--         str = TR("防御")
+--     elseif attrId == Fightattr.ePetSPD then
+--         str = TR("先手")
+--     end
+--     return needColon and str..":" or str
+-- end
 
--- 根据技能列表整合排序主动技能
-function ConfigFunc:mergeAndSortActiveSkill( skillIdList )
-    --1,3 为主动,
-    local ret = clone(skillIdList["1"] or {})
-    for k,v in pairs(skillIdList["3"] or {}) do
-        table.insert(ret,v)
-    end
+-- -- 根据技能列表整合排序主动技能
+-- function ConfigFunc:mergeAndSortActiveSkill( skillIdList )
+--     --1,3 为主动,
+--     local ret = clone(skillIdList["1"] or {})
+--     for k,v in pairs(skillIdList["3"] or {}) do
+--         table.insert(ret,v)
+--     end
 
-    -- 根据技能的释放顺序排序
-    table.sort(ret,function ( left,right )
-    return left.SkillIndex < right.SkillIndex
-end)
+--     -- 根据技能的释放顺序排序
+--     table.sort(ret,function ( left,right )
+--         return left.SkillIndex < right.SkillIndex
+--     end)
 
-return ret
-end
+--     return ret
+-- end
 
 -- 是否是神将
 function ConfigFunc:isSuperHero( modelId )
@@ -1886,4 +1889,31 @@ function ConfigFunc:isSuperHero( modelId )
 
     -- 18资质为神将
     return tempModel.quality == 18
+end
+
+-- 获取天空之城的精灵的模型缩放值
+function ConfigFunc:getGodDomainMountScale( lv )
+    local tempModel = GoddomainMountLvRelation.items[lv]
+    if not tempModel then
+        return 1
+    end
+    return tempModel.body / 10000
+end
+
+-- 获取天空之城精灵技能buff的名字
+function ConfigFunc:getChipBuffName( buffId )
+    local tempTable = {
+        [GoddomainChipbuff.eOccupyTime] = TR("占领时间"),
+        [GoddomainChipbuff.eResurrectionTime] = TR("复活时间"),
+        [GoddomainChipbuff.eSpeed] = TR("速度"),
+        [GoddomainChipbuff.eSpeedR] = TR("速度%"),
+        [GoddomainChipbuff.eVertigo] = TR("眩晕"),
+        [GoddomainChipbuff.eInvisible] = TR("隐身"),
+        [GoddomainChipbuff.eFlash] = TR("闪现"),
+        [GoddomainChipbuff.eDelivery] = TR("传送"),
+        [GoddomainChipbuff.eTrap] = TR("陷阱"),
+        [GoddomainChipbuff.eMagicImmunity] = TR("魔免"),
+        [GoddomainChipbuff.eDispel] = TR("驱散"),
+    }
+    return tempTable[buffId] or ""
 end

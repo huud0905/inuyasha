@@ -1,23 +1,23 @@
 --[[
-文件名：GuideLayer
-描述：新手引导操作页面
-创建人：liaoyuangang
-创建时间：2014.10.08
+    文件名：GuideLayer
+	描述：新手引导操作页面
+	创建人：liaoyuangang
+	创建时间：2014.10.08
 -- ]]
 
 -- 透明区域图片效果类型
 CrystalCoverType = {
-eListCell = 1, -- 常用于显示列表中的一个Cell，使用 "guide_6.png"
-eBigView = 2, -- 常用于显示大区域，使用 “guide_7.png”
-eNormal = 3, -- 正常区域，使用 “guide_8.png”
-eSmallView = 4, -- 常用于小区域， 使用“guide_9.png”
+    eListCell = 1, -- 常用于显示列表中的一个Cell，使用 "guide_6.png"
+    eBigView = 2, -- 常用于显示大区域，使用 “guide_7.png”
+    eNormal = 3, -- 正常区域，使用 “guide_8.png”
+    eSmallView = 4, -- 常用于小区域， 使用“guide_9.png”
 }
 
 -- 语音提示对象Id
 local soundId = nil
 local lastGuidInfo = { -- 上一次引导信息, 用于防止同一个音效重复播放
-eventID = nil,
-musicFile = nil
+    eventID = nil,
+    musicFile = nil
 }
 
 local jumpChat = {}  -- 标记是否需要跳过所有对话
@@ -43,7 +43,7 @@ function getControlWorldSpaceRect(aNode)
 end
 
 local GuideLayer = class("GuideLayer", function()
-return cc.Layer:create()
+    return cc.Layer:create()
 end)
 
 local sharedDirector = cc.Director:getInstance()
@@ -51,15 +51,15 @@ local shareTextureCache = cc.Director:getInstance():getTextureCache()
 
 --[[
 -- 参数 params 中各个字段为：
-{
-eventID: 表现Id
-alwaysCallNext: 无论有无事件穿透区域，始终需要调用 nextStepCb 回调
+    {
+        eventID: 表现Id
+        alwaysCallNext: 无论有无事件穿透区域，始终需要调用 nextStepCb 回调
 
-getCrystalRectCb: 获取透明区的回调函数, 参数: (eventId)
-getClickRectCb: 获取点击事件穿透区域的回调函数, 参数: (eventId)
-getHintPosCb: 获取精灵提示的位置
-nextStepCb: 通知调用者跳转到下一步的回调, 参数: (eventId)
-}
+        getCrystalRectCb: 获取透明区的回调函数, 参数: (eventId)
+        getClickRectCb: 获取点击事件穿透区域的回调函数, 参数: (eventId)
+        getHintPosCb: 获取精灵提示的位置
+        nextStepCb: 通知调用者跳转到下一步的回调, 参数: (eventId)
+    }
 --]]
 function GuideLayer:ctor(params)
     -- 该页面所有控件的容器
@@ -70,64 +70,64 @@ function GuideLayer:ctor(params)
     self:setGuideInfo(params)
 
     local function touchBegin(touch, event)
-    if not self.mClickRect then
+        if (not self.mClickRect) or (not self.ok_) then
+            return true
+        end
+
+        local isContain = cc.rectContainsPoint(self.mClickRect, touch:getLocation())
+        if isContain and self.mAlwaysCallNext then
+            self:gotoNextGuideView()
+        end
+        return not isContain
+    end
+    local function touchMoved(touch, event)
+        -- Todo
         return true
     end
+    local function touchEnd(touch, event)
+        if not self.mClickRect then
+            return
+        end
 
-    local isContain = cc.rectContainsPoint(self.mClickRect, touch:getLocation())
-    if isContain and self.mAlwaysCallNext then
-        self:gotoNextGuideView()
+        -- 没有穿透区域的情况下，点击屏幕任何位置都需要通知调用者跳到下一步
+        if self.mClickRect.width == 0 and self.mClickRect.height == 0 then
+            self:gotoNextGuideView()
+        end
     end
-    return not isContain
-end
-local function touchMoved(touch, event)
--- Todo
-return true
-end
-local function touchEnd(touch, event)
-if not self.mClickRect then
-    return
-end
 
--- 没有穿透区域的情况下，点击屏幕任何位置都需要通知调用者跳到下一步
-if self.mClickRect.width == 0 and self.mClickRect.height == 0 then
-    self:gotoNextGuideView()
-end
-end
+    local tempListener = cc.EventListenerTouchOneByOne:create()
+    tempListener:setSwallowTouches(true)
+    tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN)
+    tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED)
+    tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED)
 
-local tempListener = cc.EventListenerTouchOneByOne:create()
-tempListener:setSwallowTouches(true)
-tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN)
-tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED)
-tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED)
+    local eventDispatcher = self:getEventDispatcher()
+    eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, self)
 
-local eventDispatcher = self:getEventDispatcher()
-eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, self)
-
-local function onNodeEvent(event)
-if "enter" == event then
-    -- Todo
-elseif "enterTransitionFinish" == event then
--- Todo
-elseif "exit" == event then
--- Todo
-end
-end
-self:registerScriptHandler(onNodeEvent)
+    local function onNodeEvent(event)
+        if "enter" == event then
+            -- Todo
+        elseif "enterTransitionFinish" == event then
+            -- Todo
+        elseif "exit" == event then
+            -- Todo
+        end
+    end
+    self:registerScriptHandler(onNodeEvent)
 end
 
 -- 设置引导页面当前的引导步骤
 --[[
 -- 参数 params 中各个字段为：
-{
-eventID: 表现Id
-alwaysCallNext: 无论有无事件穿透区域，始终需要调用 nextStepCb 回调
+    {
+        eventID: 表现Id
+        alwaysCallNext: 无论有无事件穿透区域，始终需要调用 nextStepCb 回调
 
-getCrystalRectCb: 获取透明区的回调函数
-getClickRectCb: 获取点击事件穿透区域的回调函数
-nextStepCb: 通知调用者跳转到下一步的回调
-}
-]]
+        getCrystalRectCb: 获取透明区的回调函数
+        getClickRectCb: 获取点击事件穿透区域的回调函数
+        nextStepCb: 通知调用者跳转到下一步的回调
+    }
+ ]]
 function GuideLayer:setGuideInfo(params)
     if not params then
         return
@@ -144,15 +144,16 @@ function GuideLayer:setGuideInfo(params)
     self:stopAllActions()
     local moveAction = cc.DelayTime:create(0.1)
     local callFunc = cc.CallFunc:create(function()
-    self.mEventID =  params.eventID
-    self.mAlwaysCallNext = params.alwaysCallNext
-    self.nextStepCb = params.nextStepCb
-    self.getHintPosCb = params.getHintPosCb
-    self:setOpacityUI(params.getCrystalRectCb)
-    self:setClickRect(params.getClickRectCb)
-    self:analysisGuideInfo()
-end)
-self:runAction(cc.Sequence:create(moveAction, callFunc))
+        self.ok_ = true
+        self.mEventID =  params.eventID
+        self.mAlwaysCallNext = params.alwaysCallNext
+        self.nextStepCb = params.nextStepCb
+        self.getHintPosCb = params.getHintPosCb
+        self:setOpacityUI(params.getCrystalRectCb)
+        self:setClickRect(params.getClickRectCb)
+        self:analysisGuideInfo()
+    end)
+    self:runAction(cc.Sequence:create(moveAction, callFunc))
 end
 
 -- 设置
@@ -163,11 +164,11 @@ function GuideLayer:setVisible(visible, allowSound)
     if self.mAllowSound then
         self:playerGuideEffect()
     else
-    if soundId then
-        stopEffect(soundId)
-        soundId = nil
+        if soundId then
+            stopEffect(soundId)
+            soundId = nil
+        end
     end
-end
 end
 
 function GuideLayer:getEventID( )
@@ -188,10 +189,10 @@ end
 -- 根据透明区域获取默认的遮罩图片类型
 --[[
 -- 参数：
-crystalRect: 透明区域，是经过屏幕适配后的大小
+    crystalRect: 透明区域，是经过屏幕适配后的大小
 -- 返回值：
---
-]]
+    --
+ ]]
 function GuideLayer:getCoverPicType(crystalRect)
     if not crystalRect then
         return CrystalCoverType.eNormal
@@ -201,12 +202,12 @@ function GuideLayer:getCoverPicType(crystalRect)
     if (tempWidth / tempHeight) > 3 then -- 如果宽度是高度的3倍以上，这使用 "guide_6.png"
         return CrystalCoverType.eListCell
     elseif tempWidth > 500 and tempHeight > 300 then -- 如果宽度和高度都比较大，这使用 “guide_7.png”
-    return CrystalCoverType.eBigView
-elseif tempWidth < 250 and tempHeight < 250 then -- 如果宽度和高度都比较小这使用 “guide_9.png”
-return CrystalCoverType.eSmallView
-else -- 其他情况都使用 “guide_8.png”
-return CrystalCoverType.eNormal
-end
+        return CrystalCoverType.eBigView
+    elseif tempWidth < 250 and tempHeight < 250 then -- 如果宽度和高度都比较小这使用 “guide_9.png”
+        return CrystalCoverType.eSmallView
+    else -- 其他情况都使用 “guide_8.png”
+        return CrystalCoverType.eNormal
+    end
 end
 
 -- 设置不透明区域
@@ -229,13 +230,13 @@ function GuideLayer:analysisGuideInfo()
     if eventModel.eventTypeEnum == GuideEventType.ePoint then -- 指引
         self.mGuideInfo.dialogList = eventModel.dialogList
     else
-    self.mGuideInfo.dialogList = ""
-end
-if eventModel.sound and eventModel.sound ~= "" then
-    self.mGuideInfo.sound = eventModel.sound
-end
+        self.mGuideInfo.dialogList = ""
+    end
+    if eventModel.sound and eventModel.sound ~= "" then
+        self.mGuideInfo.sound = eventModel.sound
+    end
 
-self:setGuideView()
+    self:setGuideView()
 end
 
 --
@@ -248,18 +249,18 @@ function GuideLayer:gotoNextGuideView()
             if self.nextStepCb then
                 self.nextStepCb(self.mEventID)
             else
-            self:removeFromParent()
+                self:removeFromParent()
+            end
+        else
+            self:setGuideView()
         end
     else
-    self:setGuideView()
-end
-else
-if self.nextStepCb then
-    self.nextStepCb(self.mEventID)
-else
-self:removeFromParent()
-end
-end
+        if self.nextStepCb then
+            self.nextStepCb(self.mEventID)
+        else
+            self:removeFromParent()
+        end
+    end
 end
 
 -- 设置引导内容
@@ -275,15 +276,15 @@ function GuideLayer:setGuideView()
         self:setHintView()
         self:playerGuideEffect()
     elseif self.mGuideInfo.eventTypeEnum == GuideEventType.eDailog then -- 对话
-    GuideMng:doShowDialogGuide(self, nil, nil, self.mEventID, function()
-    self.nextStepCb(self.mEventID)
-end)
-elseif self.mGuideInfo.eventTypeEnum == GuideEventType.eGoto then -- 跳转
-self:setHintView()
-self:playerGuideEffect()
-else
--- Todo
-end
+        GuideMng:doShowDialogGuide(self, nil, nil, self.mEventID, function()
+            self.nextStepCb(self.mEventID)
+        end)
+    elseif self.mGuideInfo.eventTypeEnum == GuideEventType.eGoto then -- 跳转
+        self:setHintView()
+        self:playerGuideEffect()
+    else
+        -- Todo
+    end
 end
 
 
@@ -303,21 +304,21 @@ function GuideLayer:getArrowRotation(clickPos)
             ret = -90
         end
     elseif clickPos.x >= maxPosX then
-    if clickPos.y <= minPosY then -- 在右下角
-        ret = 180
-    elseif clickPos.y >= maxPosY then -- 在右上角
-    ret = 90
-else -- 右侧
-ret = 135
-end
-else
-if clickPos.y <= minPosY then -- 底部
-    ret = -135
-elseif clickPos.y >= maxPosY then -- 顶部
-ret = 45
-end
-end
-return ret
+        if clickPos.y <= minPosY then -- 在右下角
+            ret = 180
+        elseif clickPos.y >= maxPosY then -- 在右上角
+            ret = 90
+        else -- 右侧
+            ret = 135
+        end
+    else
+        if clickPos.y <= minPosY then -- 底部
+            ret = -135
+        elseif clickPos.y >= maxPosY then -- 顶部
+            ret = 45
+        end
+    end
+    return ret
 end
 
 -- 根据点击区域获取提示内容的位置
@@ -341,23 +342,23 @@ function GuideLayer:getHintViewPos(clickRect)
             ret.x = rectMidX - math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
             needFlipX = true
         else -- 显示在右边
-        ret.x = rectMidX + math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
-    end
-else
-if rectMidY > maxPosY then
-    ret.y = rectMidY - math.max(200 * Adapter.AutoScaleY, rectHeight / 2)
-else
-ret.y = rectMidY - math.min(100 * Adapter.AutoScaleY, rectHeight / 2)
-end
+            ret.x = rectMidX + math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
+        end
+    else
+        if rectMidY > maxPosY then
+            ret.y = rectMidY - math.max(200 * Adapter.AutoScaleY, rectHeight / 2)
+        else
+            ret.y = rectMidY - math.min(100 * Adapter.AutoScaleY, rectHeight / 2)
+        end
 
-if rectMidX > display.cx then -- 显示在左边
-    ret.x = rectMidX - math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
-    needFlipX = true
-else -- 显示在右边
-ret.x = rectMidX + math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
-end
-end
-return ret, needFlipX
+        if rectMidX > display.cx then -- 显示在左边
+            ret.x = rectMidX - math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
+            needFlipX = true
+        else -- 显示在右边
+            ret.x = rectMidX + math.max(220 * Adapter.AutoScaleX, rectWidth / 2)
+        end
+    end
+    return ret, needFlipX
 end
 
 -- 显示提示引导内容
@@ -370,18 +371,18 @@ function GuideLayer:setHintView()
     local hintBgSize = ui.getImageSize("guide_3.png")
     -- 指示箭头的大小
     local arrowSize = {
-    height = 97,
-    width = 96,
+        height = 97,
+        width = 96,
     }
 
     -- 云母
     local hintEffect = ui.newEffect({
-    parent = self.mViewNode,
-    effectName = "ui_yunmuzhengmian",
-    position = cc.p(hintBgSize.width, -150),
-    scale = 0.6 * Adapter.MinScale,
-    loop = true,
-    endRelease = true,
+        parent = self.mViewNode,
+        effectName = "ui_yunmuzhengmian",
+        position = cc.p(hintBgSize.width, -150),
+        scale = 0.6 * Adapter.MinScale,
+        loop = true,
+        endRelease = true,
     })
     local effectOffset = cc.size((hintBgSize.width / 2 + 30) * Adapter.MinScale, (hintBgSize.height / 2 + 60) * Adapter.MinScale)
 
@@ -393,23 +394,23 @@ function GuideLayer:setHintView()
     local arrowSprite = cc.Node:create()
     self.mViewNode:addChild(arrowSprite)
     local tmp = ui.newEffect({
-    parent = arrowSprite,
-    effectName = "effect_ui_dianjitishi",
-    animation = "tidian",
-    scale = Adapter.MinScale,
-    loop = true,    -- 是否循环显示
-    endRelease = false
+        parent = arrowSprite,
+        effectName = "effect_ui_dianjitishi",
+        animation = "tidian",
+        scale = Adapter.MinScale,
+        loop = true,    -- 是否循环显示
+        endRelease = false
     })
 
     -- 拖动到目的区域
     if self.mDragToRect then
         local tmp  = ui.newEffect({
-        parent     = arrowSprite,
-        effectName = "effect_ui_dianjitishi",
-        animation  = "tidian",
-        scale      = Adapter.MinScale,
-        loop       = true,    -- 是否循环显示
-        endRelease = false
+            parent     = arrowSprite,
+            effectName = "effect_ui_dianjitishi",
+            animation  = "tidian",
+            scale      = Adapter.MinScale,
+            loop       = true,    -- 是否循环显示
+            endRelease = false
         })
         local x = cc.rectGetMidX(self.mDragToRect) - cc.rectGetMidX(self.mClickRect)
         local y = cc.rectGetMidY(self.mDragToRect) - cc.rectGetMidY(self.mClickRect)
@@ -417,12 +418,12 @@ function GuideLayer:setHintView()
     end
 
     local effect = ui.newEffect({
-    parent = arrowSprite,
-    effectName = "effect_ui_dianjitishi",
-    animation = "shouzhi",
-    scale = Adapter.MinScale,
-    loop = true,    -- 是否循环显示
-    endRelease = false
+        parent = arrowSprite,
+        effectName = "effect_ui_dianjitishi",
+        animation = "shouzhi",
+        scale = Adapter.MinScale,
+        loop = true,    -- 是否循环显示
+        endRelease = false
     })
 
     -- 拖动到目的区域
@@ -430,22 +431,22 @@ function GuideLayer:setHintView()
         local x = cc.rectGetMidX(self.mDragToRect) - cc.rectGetMidX(self.mClickRect)
         local y = cc.rectGetMidY(self.mDragToRect) - cc.rectGetMidY(self.mClickRect)
         effect:runAction(cc.RepeatForever:create(
-        cc.Sequence:create(
-        cc.MoveTo:create(0.05, cc.p(-20, 20)),
-        cc.MoveTo:create(1.1, cc.p(x-20, y+20))
-        )
+            cc.Sequence:create(
+                cc.MoveTo:create(0.05, cc.p(-20, 20)),
+                cc.MoveTo:create(1.1, cc.p(x-20, y+20))
+            )
         ))
     end
 
     -- 提示内容的Label
     local hintLabel = ui.newLabel({
-    text = self.mGuideInfo.dialogList,
-    font = _FONT_DEFAULT,
-    size = 22 * Adapter.MinScale,
-    color = ColorList.ccBlack,
-    align = ui.TEXT_ALIGN_CENTER,
-    valign = ui.TEXT_VALIGN_CENTER,
-    dimensions = cc.size(hintBgSize.width * 0.8 * Adapter.MinScale, hintBgSize.height * 0.8 * Adapter.MinScale)
+        text = self.mGuideInfo.dialogList,
+        font = _FONT_DEFAULT,
+        size = 22 * Adapter.MinScale,
+        color = ColorList.ccBlack,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_VALIGN_CENTER,
+        dimensions = cc.size(hintBgSize.width * 0.8 * Adapter.MinScale, hintBgSize.height * 0.8 * Adapter.MinScale)
     })
     hintLabel:setPosition(cc.p(hintBgSize.width / 2 * Adapter.MinScale, hintBgSize.height / 2* Adapter.MinScale))
     self.mViewNode:addChild(hintLabel)
@@ -458,46 +459,46 @@ function GuideLayer:setHintView()
     if self.mClickRect.width == 0 or self.mClickRect.height == 0 then
         arrowSprite:setVisible(false)
     else
-    local tempRotation = self:getArrowRotation(cc.p(cc.rectGetMidX(self.mClickRect), cc.rectGetMidY(self.mClickRect)))
-    arrowSprite:setRotation(tempRotation)
-    arrowSprite:setPosition(cc.p(self.mClickRect.x + self.mClickRect.width/2,
-    self.mClickRect.y + self.mClickRect.height/2))
-end
+        local tempRotation = self:getArrowRotation(cc.p(cc.rectGetMidX(self.mClickRect), cc.rectGetMidY(self.mClickRect)))
+        arrowSprite:setRotation(tempRotation)
+        arrowSprite:setPosition(cc.p(self.mClickRect.x + self.mClickRect.width/2,
+            self.mClickRect.y + self.mClickRect.height/2))
+    end
 
-local hintPos, needFlipX
-if self.getHintPosCb then
-    hintPos, needFlipX = self.getHintPosCb(self.mEventID)
-    if not hintPos then
+    local hintPos, needFlipX
+    if self.getHintPosCb then
+        hintPos, needFlipX = self.getHintPosCb(self.mEventID)
+        if not hintPos then
+            hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
+        end
+    else
         hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
     end
-else
-hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
-end
-print("hintPos, needFlipX", hintPos.x, hintPos.y, needFlipX)
-hintBgSprite:setPosition(hintPos)
-hintLabel:setPosition(hintPos)
-if needFlipX then
-    hintBgSprite:setFlippedX(true)
-    hintEffect:setRotationSkewY(180)
-    hintEffect:setPosition(cc.p(hintPos.x - effectOffset.width, hintPos.y - effectOffset.height))
-else
-hintEffect:setPosition(cc.p(hintPos.x + effectOffset.width, hintPos.y - effectOffset.height))
-end
+    print("hintPos, needFlipX", hintPos.x, hintPos.y, needFlipX)
+    hintBgSprite:setPosition(hintPos)
+    hintLabel:setPosition(hintPos)
+    if needFlipX then
+        hintBgSprite:setFlippedX(true)
+        hintEffect:setRotationSkewY(180)
+        hintEffect:setPosition(cc.p(hintPos.x - effectOffset.width, hintPos.y - effectOffset.height))
+    else
+        hintEffect:setPosition(cc.p(hintPos.x + effectOffset.width, hintPos.y - effectOffset.height))
+    end
 end
 
 -- 获取对话列表
 --[[
 -- 参数：
-dialogStr：对话数据列表的字符串形式
+    dialogStr：对话数据列表的字符串形式
 -- 返回值
-{
-{
-modelId = nil, -- 对话模型Id
-data = nil,  -- 对话内容
-},
-...
-}
-]]
+    {
+        {
+            modelId = nil, -- 对话模型Id
+            data = nil,  -- 对话内容
+        },
+        ...
+    }
+ ]]
 function GuideLayer:getDialogList(dialogStr)
     local ret = {}
 
@@ -520,8 +521,8 @@ end
 
 --[[
 -- 参数
-priPlayMusic：优先播放的音效
-]]
+    priPlayMusic：优先播放的音效
+ ]]
 function GuideLayer:playerGuideEffect(priPlayMusic)
     local fileName = priPlayMusic   -- 音效文件名
     if not fileName or fileName == "" then
@@ -536,13 +537,16 @@ function GuideLayer:playerGuideEffect(priPlayMusic)
         return
     end
 
-    if soundId then
+    if soundId and (not self.mIsMute) then
         stopEffect(soundId)
         soundId = nil
     end
 
     if not self.mIsMute then
         soundId = playEffect(fileName..".mp3")
+        if self.mEventID == 1642 then
+            soundId = nil
+        end
         lastGuidInfo = {eventID = self.mEventID, musicFile = fileName}
     end
 end

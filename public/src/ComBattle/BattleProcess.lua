@@ -49,7 +49,9 @@ function BattleProcess:onCoreLoop()
         posId = nil,
         callback = function(data , id)
         local display = false
-        if data and data.action then
+        if data and data.action
+            and (data.action.fromPos ~= bd.BattleTeamPet)
+            and (data.action.fromPos ~= bd.BattleEnemyPet) then
             local node = BattleData:findNodeByPos(data.action.fromPos)
 
             if node.config.standType == bd.StandType.eTeammate then

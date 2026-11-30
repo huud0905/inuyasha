@@ -100,7 +100,7 @@ function Adapter.HCellSize(width, height)
     return cc.size(width * Adapter.AutoScaleY, height * Adapter.AutoScaleY)
 end
 
---- 字体 --UTM CAFETA
+--- 字体
 _FONT_PANGWA    = "UTMCAFETA.ttf"   -- 方正胖娃简体
 _FONT_LiSHU     = "UTMCAFETA.ttf"           -- 隶书
 _FONT_NUMBER    = "UTMCAFETA.ttf"          -- 数字字体
@@ -188,50 +188,50 @@ math.max_num = 2147483647
 
 -- 常用颜色的定义
 ColorList = {
-black   = "{000000}", -- 黑
-white   = "{FFFFFF}",    -- 白
-green   = "{00FF00}",     -- 绿
-blue    = "{00ECFF}",     -- 蓝
-purple  = "{F100FF}",     -- 紫
-oranger = "{FF8800}",     -- 橙
-pink = "{FF99FF}", -- 粉色
-red     = "{FF0000}",     -- 红
-gold    = "{FBFE00}",     -- 金
-gray    = "{808080}",     -- 灰色
+    black   = "{000000}", -- 黑
+    white   = "{FFFFFF}",    -- 白
+    green   = "{00FF00}",     -- 绿
+    blue    = "{00ECFF}",     -- 蓝
+    purple  = "{F100FF}",     -- 紫
+    oranger = "{FF8800}",     -- 橙
+    pink = "{FF99FF}", -- 粉色
+    red     = "{FF0000}",     -- 红
+    gold    = "{FBFE00}",     -- 金
+    gray    = "{808080}",     -- 灰色
 
-btnText         = "{EFC34D}",    -- 按钮颜色
-btnSelText      = "{FFD780}",    -- 按钮选中颜色
-btnNotSelText   = "{EEDAAE}",    -- 按钮未选中颜色
-labelText       = "{FAF4E0}",    -- 描述文字颜色
-outline         = "{000000}",    -- 描边的颜色
+    btnText         = "{EFC34D}",    -- 按钮颜色
+    btnSelText      = "{FFD780}",    -- 按钮选中颜色
+    btnNotSelText   = "{EEDAAE}",    -- 按钮未选中颜色
+    labelText       = "{FAF4E0}",    -- 描述文字颜色
+    outline         = "{000000}",    -- 描边的颜色
 
---- ====================================
+    --- ====================================
 
-ccBlack = cc.c3b(0x00, 0x00, 0x00),   -- 黑
-ccWhite = cc.c3b(0xFF, 0xFF, 0xFF),   -- 白
-ccGreen = cc.c3b(0x00, 0xFF, 0x55),   -- 绿
-ccBlue  = cc.c3b(0x00, 0xEC, 0xFF),   -- 蓝
-ccPurple= cc.c3b(0xF1, 0x00, 0xFF),   -- 紫
-ccOranger = cc.c3b(0xFF, 0x88, 0x00), -- 橙
-ccPink  = cc.c3b(0xFF, 0x99, 0xFF), -- 粉
-ccRed   = cc.c3b(0xFF, 0x00, 0x00),   -- 红
-ccGold  = cc.c3b(0xFB, 0xFE, 0x00),   -- 金
-ccGray  = cc.c3b(0x80, 0x80, 0x80),   -- 灰色
+    ccBlack = cc.c3b(0x00, 0x00, 0x00),   -- 黑
+    ccWhite = cc.c3b(0xFF, 0xFF, 0xFF),   -- 白
+    ccGreen = cc.c3b(0x00, 0xFF, 0x55),   -- 绿
+    ccBlue  = cc.c3b(0x00, 0xEC, 0xFF),   -- 蓝
+    ccPurple= cc.c3b(0xF1, 0x00, 0xFF),   -- 紫
+    ccOranger = cc.c3b(0xFF, 0x88, 0x00), -- 橙
+    ccPink  = cc.c3b(0xFF, 0x99, 0xFF), -- 粉
+    ccRed   = cc.c3b(0xFF, 0x00, 0x00),   -- 红
+    ccGold  = cc.c3b(0xFB, 0xFE, 0x00),   -- 金
+    ccGray  = cc.c3b(0x80, 0x80, 0x80),   -- 灰色
 
-ccBtnText       = cc.c3b(0xFF, 0xFF, 0xFF),--cc.c3b(0xEF, 0xC3, 0x4D),  -- 按钮颜色
-ccBtnSelText    = cc.c3b(0xFF, 0xD7, 0x80),  -- 按钮选中颜色
-ccBtnNotSelText = cc.c3b(0xEE, 0xDA, 0xAE),  -- 按钮未选中颜色
-ccLabelText     = cc.c3b(0xFA, 0xF4, 0xE0),  -- 描述文字颜色
+    ccBtnText       = cc.c3b(0xFF, 0xFF, 0xFF),--cc.c3b(0xEF, 0xC3, 0x4D),  -- 按钮颜色
+    ccBtnSelText    = cc.c3b(0xFF, 0xD7, 0x80),  -- 按钮选中颜色
+    ccBtnNotSelText = cc.c3b(0xEE, 0xDA, 0xAE),  -- 按钮未选中颜色
+    ccLabelText     = cc.c3b(0xFA, 0xF4, 0xE0),  -- 描述文字颜色
 
-ccOutline       = cc.c4b(0, 0, 0, 255),  -- 描边的颜色
-ccShadow        = cc.c4b(0, 0, 0, 255),  -- 阴影的颜色
+    ccOutline       = cc.c4b(0, 0, 0, 255),  -- 描边的颜色
+    ccShadow        = cc.c4b(0, 0, 0, 255),  -- 阴影的颜色
 }
 
 
 -- 游戏内ZOrder定义值
 DefaultZOrder = {
-eMsgBox = 126,  -- 提示框显示层级
-eMax = 127,     -- 最大值，网络等待显示
+    eMsgBox = 126,  -- 提示框显示层级
+    eMax = 127,     -- 最大值，网络等待显示
 }
 
 Adapter.init() -- 在require该文件时就初始化

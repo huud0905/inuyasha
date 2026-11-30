@@ -1,8 +1,8 @@
 --[[
-文件名：RoleInforLayer
-描述：角色信息
-创建人：黄涛（大）
-创建时间：2014.07.25
+    文件名：RoleInforLayer
+	描述：角色信息
+	创建人：黄涛（大）
+	创建时间：2014.07.25
 -- ]]
 
 require("Config.VitConfig")
@@ -10,17 +10,17 @@ require("Config.StaConfig")
 
 local RoleInforLayer = class("RoleInforLayer", function()
 --    local bgSize = ui.getImageSize("c_43.png")
-return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+    return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
 --        color4B = cc.c4b(0, 0, 0, 180),
-bgImage = "c_181.png",
-closeBtnImage = "c_15.png",
-title = TR("角色信息"),
+        bgImage = "c_181.png",
+        closeBtnImage = "c_15.png",
+        title = TR("角色信息"),
 --        closeBtnPos = cc.p(bgSize.width, bgSize.height)
-}))
+    }))
 end)
 --[[
 --参数
-alterInforCallBack:成功修改玩家信息之后的回调函数
+ alterInforCallBack:成功修改玩家信息之后的回调函数
 -- ]]
 function RoleInforLayer:ctor(alterInforCallBack)
 
@@ -33,21 +33,21 @@ function RoleInforLayer:ctor(alterInforCallBack)
     --自己的头像
     -- 玩家主角头像
     local headPos = cc.p(self.mBgSize.width * 0.1, self.mBgSize.height * 0.72)
-    self.mHead = createCardNode({resourceTypeSub = ResourcetypeSub.eHero,
-    modelId = NetworkResData:getPlayerInfo().HeadImageId or 0,
-    cardShowAttrs = {CardShowAttr.eBorder,CardShowAttr.eRank},
-    fashionModelId = roleInforData.FashionModelId,
-    PVPInterLv = roleInforData.PVPInterLv
+    self.mHead = createCardNode({resourceTypeSub = ResourcetypeSub.eHero, 
+        modelId = NetworkResData:getPlayerInfo().HeadImageId or 0, 
+        cardShowAttrs = {CardShowAttr.eBorder,CardShowAttr.eRank},
+        fashionModelId = roleInforData.FashionModelId,
+        PVPInterLv = roleInforData.PVPInterLv
     })
     self.mHead:setPosition(headPos)
     self.mBgSprite:addChild(self.mHead)
     --名字
     local playerName = ui.newLabel({
-    text = roleInforData.PlayerName,
-    size = 24,
-    color = cc.c3b(0x08, 0x76, 0xCB),
-    font = _FONT_DEFAULT,
-    needOutLine = true,
+        text = roleInforData.PlayerName,
+        size = 24,
+        color = ColorList.ccWhite,
+        font = _FONT_DEFAULT,
+        needOutLine = true,
     })
     playerName:setAnchorPoint(cc.p(0, 1))
     playerName:setPosition(cc.p(self.mBgSize.width * 0.18, self.mBgSize.height * 0.8))
@@ -61,13 +61,13 @@ function RoleInforLayer:ctor(alterInforCallBack)
 
     --战斗力
     self.mFAPLabel = ui.newLabel({
-    text = string.format(" %d", roleInforData.FAP),
-    font = _FONT_TITLE,
-    size = 28,
-    color = cc.c3b(0x08, 0x76, 0xCB),
-    needOutLine = true,                  -- 是否需要描边
-    x = 100,
-    y = 16,
+        text = string.format(" %d", roleInforData.FAP),
+        font = _FONT_TITLE,
+        size = 28,
+        color = ColorList.ccWhite,
+        needOutLine = true,                  -- 是否需要描边
+        x = 100,
+        y = 16,
     })
     self.mFAPLabel:setAnchorPoint(cc.p(0, 0.5))
     fapSprite:addChild(self.mFAPLabel)
@@ -75,11 +75,11 @@ function RoleInforLayer:ctor(alterInforCallBack)
     local info =  NetworkResData:getServerInfo(true)
     --服务器
     local infoLabel = ui.newLabel({
-    text = TR("所在服务器: ") .. info.ServerName .. info.ServerID,
-    size = 24,
-    font = _FONT_TITLE,
-    color = ColorList.ccOranger,
-    needOutLine = true,
+        text = TR("所在服务器: ") .. info.ServerName,
+        size = 24,
+        font = _FONT_TITLE,
+        color = ColorList.ccOranger,
+        needOutLine = true,
     })
     infoLabel:setPosition(cc.p(self.mBgSize.width * 0.04, self.mBgSize.height * 0.54))
     infoLabel:setAnchorPoint(cc.p(0,0.5))
@@ -88,20 +88,31 @@ function RoleInforLayer:ctor(alterInforCallBack)
 
     --月卡所剩天数
     local monthDay = ui.newLabel({
-    text = TR("{0876CB}月卡所剩天数: {000000}未激活"),
-    size = 24,
-    font = _FONT_TITLE,
-    needOutLine = true,
+        text = TR("{fbfe00}月卡所剩天数: {ffffff}未激活"),
+        size = 24,
+        font = _FONT_TITLE,
+        needOutLine = true,
     })
     monthDay:setPosition(cc.p(self.mBgSize.width * 0.04, self.mBgSize.height * 0.44))
     monthDay:setAnchorPoint(cc.p(0,0.5))
     self.mBgSprite:addChild(monthDay)
 
     if  roleInforData.MonthCardExpireTime then
-        monthDay:setString(string.format(TR("{0876CB}月卡所剩天数: {000000}%d{0876CB} 天"), roleInforData.MonthCardExpireTime))
+        monthDay:setString(string.format(TR("{fbfe00}月卡所剩天数: {ffffff}%d{fbfe00} 天"), roleInforData.MonthCardExpireTime))
     end
 
-    --灰色底图
+    local userIdLabel = ui.newLabel({
+        text        = string.format("UID:%s",NetworkResData:getUserLoginInfo().UserID),
+        size        = 24,
+        needOutLine = true,
+        font        = _FONT_PANGWA,
+        color       = ColorList.ccGold,
+    })
+    userIdLabel:setAnchorPoint(cc.p(0,0.5))
+    userIdLabel:setPosition(cc.p(self.mBgSize.width * 0.35,self.mBgSize.height * 0.44))
+    self.mBgSprite:addChild(userIdLabel)
+
+        --灰色底图
     local huiBgSprite = cc.Scale9Sprite:create("sy_93.png")
     huiBgSprite:setContentSize(cc.size(705,150))
     huiBgSprite:setPosition(cc.p(self.mBgSize.width * 0.5, self.mBgSize.height * 0.22))
@@ -116,250 +127,249 @@ function RoleInforLayer:ctor(alterInforCallBack)
 
     --更换头像，购买月卡，礼包兑换
     local btnInfos = {
-    {
-    normalImage = "c_7.png",
-    text = TR("更换头像"),
-    clickAction = function()
-    self.mStaNode:setVisible(not self.mStaNode:isVisible())
-    self.mHeadNode:setVisible(not self.mHeadNode:isVisible())
-    if  self.mHeadNode:isVisible() then
-        self.mChangeNameBtn:setTitleText(TR("返回"))
-    else
-    self.mChangeNameBtn:setTitleText(TR("更换头像"))
-end
-end
-},
-}
-if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard) then
-    table.insert(btnInfos,{
-    normalImage = "c_77.png",
-    text = TR("购买月卡"),
-    clickAction = function()
-    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eMonthCard)
-    if not isOpen then
-        ui.showFlashView({parent = self, text = retInfo.openMessage,})
-        return
+        {
+            normalImage = "c_7.png",
+            text = TR("更换头像"),
+            clickAction = function()
+                self.mStaNode:setVisible(not self.mStaNode:isVisible())
+                self.mHeadNode:setVisible(not self.mHeadNode:isVisible())
+               if  self.mHeadNode:isVisible() then
+                   self.mChangeNameBtn:setTitleText(TR("返回"))
+               else
+                   self.mChangeNameBtn:setTitleText(TR("更换头像"))
+               end
+            end
+        },
+    }
+    if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard) then
+        table.insert(btnInfos,{
+                    normalImage = "c_77.png",
+                    text = TR("购买月卡"),
+                    clickAction = function()
+                        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eMonthCard)
+                        if not isOpen then
+                            ui.showFlashView({parent = self, text = retInfo.openMessage,})
+                            return
+                        end
+                        game.replaceScene(require("Store.RechargeScene").new(nil, ModuleSub.eMonthCard), "CCtransitionCrossFade", 0.15)
+                    end
+                })
     end
-    game.replaceScene(require("Store.RechargeScene").new(nil, ModuleSub.eMonthCard), "CCtransitionCrossFade", 0.15)
-end
-})
-end
--- 如果礼包兑换模块已开放则显示礼包兑换按钮
-if NetworkResData:moduleIsOpenInServer(ModuleSub.eExtraActivityCDK) then
-    table.insert(btnInfos, {
-    normalImage = "c_77.png",
-    text = TR("礼包兑换"),
-    clickAction = function()
-    game.replaceScene(require("ExtraActivity.ExtraActivityScene").new({moduleId = ModuleSub.eExtraActivityCDK}),"CCTransitionShrinkGrow", 0.2)
-end
-})
-end
-
-for index, btnInfo in pairs(btnInfos) do
-    local pButton = ui.newButton(btnInfo)
-    pButton:setPosition(cc.p(self.mBgSize.width * 0.83, self.mBgSize.height * (0.79 - (index -1) * 0.15)))
-    self.mBgSprite:addChild(pButton)
-    if index == 1 then
-        self.mChangeNameBtn =  pButton
+    -- 如果礼包兑换模块已开放则显示礼包兑换按钮
+    if NetworkResData:moduleIsOpenInServer(ModuleSub.eExtraActivityCDK) then
+        table.insert(btnInfos, {
+            normalImage = "c_77.png",
+            text = TR("礼包兑换"),
+            clickAction = function()
+                game.replaceScene(require("ExtraActivity.ExtraActivityScene").new({moduleId = ModuleSub.eExtraActivityCDK}),"CCTransitionShrinkGrow", 0.2)
+            end
+        })
     end
-end
+
+    for index, btnInfo in pairs(btnInfos) do
+        local pButton = ui.newButton(btnInfo)
+        pButton:setPosition(cc.p(self.mBgSize.width * 0.83, self.mBgSize.height * (0.79 - (index -1) * 0.15)))
+        self.mBgSprite:addChild(pButton)
+        if index == 1 then
+            self.mChangeNameBtn =  pButton
+        end
+    end
 
 
---改名按钮
-local changeNameButton = ui.newButton(
-{
-normalImage = "c_8.png",
-text = TR("更 名"),
-outlineColor = ColorList.ccOutline,
-position = cc.p(self.mBgSize.width * 0.5, self.mBgSize.height * 0.77),
-clickAction = function()
-self.messageBox = require("Common.MessageBoxLayer").new({
-bgImage = "c_43.png",
-title = TR("修改昵称"),
-closeBtnImage = "",
-DIYUiCallback = function(target, BgSprite, mBgSize)
-local bgKuang = cc.Sprite:create("sy_55.png")
-bgKuang:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.48))
-BgSprite:addChild(bgKuang)
+    --改名按钮
+    local changeNameButton = ui.newButton(
+        {
+            normalImage = "c_8.png",
+            text = TR("更 名"),
+            outlineColor = ColorList.ccOutline,
+            position = cc.p(self.mBgSize.width * 0.5, self.mBgSize.height * 0.77),
+            clickAction = function()
+                self.messageBox = require("Common.MessageBoxLayer").new({
+                    bgImage = "c_43.png",
+                    title = TR("修改昵称"),
+                    closeBtnImage = "",
+                    DIYUiCallback = function(target, BgSprite, mBgSize)
+                        local bgKuang = cc.Sprite:create("sy_55.png")
+                        bgKuang:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.48))
+                        BgSprite:addChild(bgKuang)
 
---提示
-local lable =  ui.newLabel({
-text = TR("随机一个昵称或输入新昵称"),
-font = _FONT_DEFAULT,
-size = 24,
-needShadow = true
-})
-lable:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.72))
-lable:setColor(cc.c3b(0x20, 0xFF, 0x09))
-BgSprite:addChild(lable)
+                        --提示
+                        local lable =  ui.newLabel({
+                            text = TR("随机一个昵称或输入新昵称"),
+                            font = _FONT_DEFAULT,
+                            size = 24,
+                            needShadow = true
+                        })
+                        lable:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.72))
+                        lable:setColor(cc.c3b(0xfb,0xfe,0x00))
+                        BgSprite:addChild(lable)
 
-self.mNameEditBox = ui.newEditBox({
-image = "c_71.png",
-multiLines = false,
-size = cc.size(320, 40),
-fontColor = ColorList.ccBlack,
-listener = function()
-end
-})
-self.mNameEditBox:setPlaceHolder(TR("请输入新的昵称"))
-self.mNameEditBox:setPosition(cc.p(mBgSize.width * 0.4, mBgSize.height * 0.60))
-BgSprite:addChild(self.mNameEditBox)
+                        self.mNameEditBox = ui.newEditBox({
+                            image = "c_71.png",
+                            multiLines = false,
+                            size = cc.size(320, 40),
+                            fontColor = ColorList.ccBlack,
+                            listener = function()
+                            end
+                        })
+                        self.mNameEditBox:setPlaceHolder(TR("请输入新的昵称"))
+                        self.mNameEditBox:setPosition(cc.p(mBgSize.width * 0.4, mBgSize.height * 0.57))
+                        BgSprite:addChild(self.mNameEditBox)
 
---骰子按钮
-local randomName = ui.newButton(
-{
-normalImage = "c_65.png",
-position = cc.p(mBgSize.width * 0.8, mBgSize.height * 0.57),
-clickAction = function()
+                        --骰子按钮
+                        local randomName = ui.newButton(
+                            {
+                                normalImage = "c_65.png",
+                                position = cc.p(mBgSize.width * 0.8, mBgSize.height * 0.57),
+                                clickAction = function()
 --                                    if self.nameList and #self.nameList >0 then
 --                                        local  num = math.random(1, #self.nameList)
 --                                        self.mNameEditBox:setText(self.nameList[num])
 --                                    else
 --                                        self:requestRandomName()
 --                                    end
-local name = self:getRandomName()
-self.mNameEditBox:setText(name)
-end,
-}
-)
-BgSprite:addChild(randomName)
---关闭按钮
-local closeButton = ui.newButton(
-{
-normalImage = "c_15.png",
-position = cc.p(mBgSize.width * 0.91, mBgSize.height * 0.9),
-clickAction = function()
-target:removeFromParentAndCleanup(true)
-self:removeFromParentAndCleanup(true)
-end,
-}
-)
-BgSprite:addChild(closeButton)
+                                    local name = self:getRandomName()
+                                    self.mNameEditBox:setText(name)
+                                end,
+                            }
+                        )
+                        BgSprite:addChild(randomName)
+                        --关闭按钮
+                        local closeButton = ui.newButton(
+                            {
+                                normalImage = "c_15.png",
+                                position = cc.p(mBgSize.width * 0.91, mBgSize.height * 0.9),
+                                clickAction = function()
+                                    target:removeFromParentAndCleanup(true)
+                                    self:removeFromParentAndCleanup(true)
+                                end,
+                            }
+                        )
+                        BgSprite:addChild(closeButton)
 
---消耗
-local xiaohao =  ui.newLabel({
-text = TR("消耗:"),
-font = _FONT_DEFAULT,
-size = 24,
-})
-xiaohao:setPosition(cc.p(mBgSize.width * 0.18, mBgSize.height * 0.45))
-xiaohao:setColor(ColorList.ccBlack)
-BgSprite:addChild(xiaohao)
+                        --消耗
+                        local xiaohao =  ui.newLabel({
+                            text = TR("消耗:"),
+                            font = _FONT_DEFAULT,
+                            size = 24,
+                        })
+                        xiaohao:setPosition(cc.p(mBgSize.width * 0.18, mBgSize.height * 0.45))
+                        xiaohao:setColor(ColorList.ccBlack)
+                        BgSprite:addChild(xiaohao)
 
-local book = ui.createLabelWithBg(
-{
-bgFilename = "c_1122.png",
-labelStr = "x 1",
-alignType = ui.TEXT_ALIGN_LEFT,
-offsetRate = 1.1,
-}
+                        local book = ui.createLabelWithBg(
+                            {
+                                bgFilename = "c_1122.png",
+                                labelStr = "x 1",
+                                alignType = ui.TEXT_ALIGN_LEFT,
+                                offsetRate = 1.1,
+                            }
 
-)
-book:setPosition(cc.p(mBgSize.width * 0.3, mBgSize.height * 0.45))
-BgSprite:addChild(book)
+                        )
+                        book:setPosition(cc.p(mBgSize.width * 0.3, mBgSize.height * 0.45))
+                        BgSprite:addChild(book)
 
---消耗
-local huo =  ui.newLabel({
-text = TR("或"),
-font = _FONT_DEFAULT,
-size = 26,
-})
-huo:setPosition(cc.p(mBgSize.width * 0.52, mBgSize.height * 0.45))
-huo:setColor(cc.c3b(0xfb,0xfe,0x00))
-BgSprite:addChild(huo)
+                        --消耗
+                        local huo =  ui.newLabel({
+                            text = TR("或"),
+                            font = _FONT_DEFAULT,
+                            size = 26,
+                        })
+                        huo:setPosition(cc.p(mBgSize.width * 0.52, mBgSize.height * 0.45))
+                        huo:setColor(cc.c3b(0xfb,0xfe,0x00))
+                        BgSprite:addChild(huo)
 
-local diamaond = ui.createLabelWithBg(
-{
-bgFilename = GetPlayerAttrImage(ResourcetypeSub.eDiamond, false),
-labelStr = "X 100",
-alignType = ui.TEXT_ALIGN_LEFT,
-offsetRate = 1.1,
-}
+                        local diamaond = ui.createLabelWithBg(
+                            {
+                                bgFilename = GetPlayerAttrImage(ResourcetypeSub.eDiamond, false),
+                                labelStr = "X 100",
+                                alignType = ui.TEXT_ALIGN_LEFT,
+                                offsetRate = 1.1,
+                            }
 
-)
-diamaond :setPosition(cc.p(mBgSize.width * 0.65, mBgSize.height * 0.45))
-BgSprite:addChild(diamaond )
+                        )
+                        diamaond :setPosition(cc.p(mBgSize.width * 0.65, mBgSize.height * 0.45))
+                        BgSprite:addChild(diamaond )
 
---拥有
-local have =  ui.newLabel({
-text = TR("拥有:"),
-font = _FONT_DEFAULT,
-size = 24,
-})
-have :setPosition(cc.p(mBgSize.width * 0.18, mBgSize.height * 0.35))
-have :setColor(ColorList.ccBlack)
-BgSprite:addChild(have)
+                        --拥有
+                        local have =  ui.newLabel({
+                            text = TR("拥有:"),
+                            font = _FONT_DEFAULT,
+                            size = 24,
+                        })
+                        have :setPosition(cc.p(mBgSize.width * 0.18, mBgSize.height * 0.35))
+                        have :setColor(ColorList.ccBlack)
+                        BgSprite:addChild(have)
 
-local haveBook = ui.createLabelWithBg(
-{
-bgFilename = "c_1122.png",
-labelStr = string.format("x %d",NetworkResData:getGoodsCountByModelId(16050002)),
-alignType = ui.TEXT_ALIGN_LEFT,
-offsetRate = 1.1,
-}
+                        local haveBook = ui.createLabelWithBg(
+                            {
+                                bgFilename = "c_1122.png",
+                                labelStr = string.format("x %d",NetworkResData:getGoodsCountByModelId(16050002)),
+                                alignType = ui.TEXT_ALIGN_LEFT,
+                                offsetRate = 1.1,
+                            }
 
-)
-haveBook:setPosition(cc.p(mBgSize.width * 0.3, mBgSize.height * 0.35))
-BgSprite:addChild(haveBook)
---确定按钮
+                        )
+                        haveBook:setPosition(cc.p(mBgSize.width * 0.3, mBgSize.height * 0.35))
+                        BgSprite:addChild(haveBook)
+                        --确定按钮
 
-local sureButton = ui.newButton(
-{
-normalImage = "c_7.png",
-position = cc.p(mBgSize.width * 0.5, mBgSize.height * 0.18),
-text = TR("确定修改"),
-fontSize = 30,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-clickAction = function()
-self:requestAlterName()
-end,
-}
-)
-BgSprite:addChild(sureButton)
-end})
-self:setVisible(false)
-display.getRunningScene():addChild(self.messageBox)
-end,
-}
-)
-self.mBgSprite:addChild(changeNameButton)
+                        local sureButton = ui.newButton(
+                            {
+                                normalImage = "c_7.png",
+                                position = cc.p(mBgSize.width * 0.5, mBgSize.height * 0.18),
+                                text = TR("确定修改"),
+                                fontSize = 30,
+                                textColor = ColorList.ccBtnText,
+                                outlineColor = ColorList.ccOutline,
+                                clickAction = function()
+                                    self:requestAlterName()
+                                end,
+                            }
+                        )
+                        BgSprite:addChild(sureButton)
+                    end})
+                self:setVisible(false)
+                display.getRunningScene():addChild(self.messageBox)
+            end,
+        }
+    )
+    self.mBgSprite:addChild(changeNameButton)
 --
-self:createSTAInfor()
-self:createHeadList()
+    self:createSTAInfor()
+    self:createHeadList()
 
-self.mStaNode:setVisible(true)
-self.mHeadNode:setVisible(false)
+    self.mStaNode:setVisible(true)
+    self.mHeadNode:setVisible(false)
 
 end
 
 function RoleInforLayer:createSTAInfor()
     --体力，以及体力恢复，耐力，耐力恢复显示
     local textList ={
-    string.format(TR("体力: %d/%d"), 0, 0),
-    string.format(TR("体力恢复时间: %02d:%02d:%02d"), 0, 0, 0),
-    string.format(TR("体力回满时间: %02d:%02d:%02d"), 0, 0, 0),
-    string.format(TR("耐力: %d/%d"), 0, 0),
-    string.format(TR("耐力恢复时间: %02d:%02d:%02d"), 0, 0, 0),
-    string.format(TR("耐力回满时间: %02d:%02d:%02d"), 0, 0, 0),
+        string.format(TR("体力: %d/%d"), 0, 0),
+        string.format(TR("体力恢复时间: %02d:%02d:%02d"), 0, 0, 0),
+        string.format(TR("体力回满时间: %02d:%02d:%02d"), 0, 0, 0),
+        string.format(TR("耐力: %d/%d"), 0, 0),
+        string.format(TR("耐力恢复时间: %02d:%02d:%02d"), 0, 0, 0),
+        string.format(TR("耐力回满时间: %02d:%02d:%02d"), 0, 0, 0),
     }
     local PositionList = {
-    cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.36),
-    cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.30),
-    cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.24),
-    cc.p(self.mBgSize.width * 0.5,self.mBgSize.height * 0.36),
-    cc.p(self.mBgSize.width * 0.5,self.mBgSize.height * 0.30),
-    cc.p(self.mBgSize.width * 0.62,self.mBgSize.height * 0.24),
+        cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.32),
+        cc.p(self.mBgSize.width * 0.28,self.mBgSize.height * 0.32),
+        cc.p(self.mBgSize.width * 0.62,self.mBgSize.height * 0.32),
+        cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.24),
+        cc.p(self.mBgSize.width * 0.28,self.mBgSize.height * 0.24),
+        cc.p(self.mBgSize.width * 0.62,self.mBgSize.height * 0.24),
     }
-    -- cc.p(self.mBgSize.width * 0.5,self.mBgSize.height * 0.30),
     self.refeshLableList = {}
 
     for i, v in pairs(textList) do
         local lable = ui.newLabel({
-        text = v,
-        font = _FONT_DEFAULT,
-        size = 23,
-        color = ColorList.ccBlack
+            text = v,
+            font = _FONT_DEFAULT,
+            size = 23,
+            color = ColorList.ccBlack
         })
         lable:setAnchorPoint(cc.p(0, 0.5))
         lable:setPosition(PositionList[i])
@@ -371,52 +381,54 @@ function RoleInforLayer:createSTAInfor()
 
     --计时器
     self.refeshLableList[1]:scheduleUpdateWithPriorityLua(function()
-    self.refeshLableList[1]:setString(string.format(TR("体力: %d/%d"), roleInforData.VIT,VitConfig.items[1].maxNum))
-    self.refeshLableList[4]:setString(string.format(TR("耐力: %d/%d"), roleInforData.STA,roleInforData.STAMaxNum))
+        self.refeshLableList[1]:setString(string.format(TR("体力: %d/%d"), roleInforData.VIT,VitConfig.items[1].maxNum))
+        self.refeshLableList[4]:setString(string.format(TR("耐力: %d/%d"), roleInforData.STA,roleInforData.STAMaxNum))
 
-    local serverTime = NetworkResData:getCurrentTime()
-    local STAtime = roleInforData.STANextRecoverTime - serverTime
-    local VITtime = roleInforData.VITNextRecoverTime - serverTime
+        local serverTime = NetworkResData:getCurrentTime()
+        local STAtime = roleInforData.STANextRecoverTime - serverTime
+        local VITtime = roleInforData.VITNextRecoverTime - serverTime
 
-    --体力
-    if roleInforData.VIT >=  VitConfig.items[1].maxNum then
-        self.refeshLableList[2]:setString(TR("体力已满!"))
-        self.refeshLableList[3]:setString("")
-    else
-    local h,m,s = getDateFromSeconds(VITtime, true)
-    local h2,m2,s2 = getDateFromSeconds(VITtime + (VitConfig.items[1].maxNum - roleInforData.VIT - 1) * VitConfig.items[1].recoverCD, true)
-    self.refeshLableList[2]:setString(string.format(TR("体力恢复时间: %02d:%02d:%02d"),h,m,s))
-    self.refeshLableList[3]:setString(string.format(TR("体力回满时间: %02d:%02d:%02d"),h2,m2,s2))
+        --体力
+        if roleInforData.VIT >=  VitConfig.items[1].maxNum then
+            self.refeshLableList[2]:setString(TR("体力已满!"))
+            self.refeshLableList[2]:setPositionX(self.mBgSize.width * 0.4)
+            self.refeshLableList[3]:setString("")
+        else
+            local h,m,s = getDateFromSeconds(VITtime, true)
+            local h2,m2,s2 = getDateFromSeconds(VITtime + (VitConfig.items[1].maxNum - roleInforData.VIT - 1) * VitConfig.items[1].recoverCD, true)
+            self.refeshLableList[2]:setString(string.format(TR("体力恢复时间: %02d:%02d:%02d"),h,m,s))
+            self.refeshLableList[3]:setString(string.format(TR("体力回满时间: %02d:%02d:%02d"),h2,m2,s2))
 
-end
+        end
 
---耐力
-if roleInforData.STA >= roleInforData.STAMaxNum then
-    self.refeshLableList[5]:setString(TR("耐力已满!"))
-    self.refeshLableList[6]:setString("")
-else
-local h,m,s = getDateFromSeconds(STAtime , true)
-local h2,m2,s2 = getDateFromSeconds(STAtime + (roleInforData.STAMaxNum - roleInforData.STA - 1) * StaConfig.items[1].recoverCD, true)
-self.refeshLableList[5]:setString(string.format(TR("耐力恢复时间: %02d:%02d:%02d"),h,m,s))
-self.refeshLableList[6]:setString(string.format(TR("耐力回满时间: %02d:%02d:%02d"),h2,m2,s2))
-end
-end, 0)
+        --耐力
+        if roleInforData.STA >= roleInforData.STAMaxNum then
+            self.refeshLableList[5]:setString(TR("耐力已满!"))
+            self.refeshLableList[5]:setPositionX(self.mBgSize.width * 0.4)
+            self.refeshLableList[6]:setString("")
+        else
+            local h,m,s = getDateFromSeconds(STAtime , true)
+            local h2,m2,s2 = getDateFromSeconds(STAtime + (roleInforData.STAMaxNum - roleInforData.STA - 1) * StaConfig.items[1].recoverCD, true)
+            self.refeshLableList[5]:setString(string.format(TR("耐力恢复时间: %02d:%02d:%02d"),h,m,s))
+            self.refeshLableList[6]:setString(string.format(TR("耐力回满时间: %02d:%02d:%02d"),h2,m2,s2))
+        end
+    end, 0)
 
---横线
-local lineSprite = cc.Sprite:create("c_40.png")
-lineSprite:setPosition(cc.p(self.mBgSize.width * 0.45,self.mBgSize.height * 0.18))
-lineSprite:setScaleX(2.5)
-self.mStaNode:addChild(lineSprite)
---创建钻石金币
-local tempLable = ui.newLabel({
-text = string.format("{db_1111.png}%d    {db_1112.png}%d    {db_1117.png}%d",roleInforData.Diamond,roleInforData.Gold,roleInforData.HeroEXP),
-font = _FONT_DEFAULT,
-size = 23,
-color = ColorList.ccBlack
-})
-self.mStaNode:addChild(tempLable)
-tempLable:setPosition(cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.12))
-tempLable:setAnchorPoint(cc.p(0,0.5))
+    --横线
+    local lineSprite = cc.Sprite:create("c_40.png")
+    lineSprite:setPosition(cc.p(self.mBgSize.width * 0.45,self.mBgSize.height * 0.18))
+    lineSprite:setScaleX(2.5)
+    self.mStaNode:addChild(lineSprite)
+    --创建钻石金币
+    local tempLable = ui.newLabel({
+        text = string.format("{db_1111.png}%d    {db_1112.png}%d    {db_1117.png}%d",roleInforData.Diamond,roleInforData.Gold,roleInforData.HeroEXP),
+        font = _FONT_DEFAULT,
+        size = 23,
+        color = ColorList.ccBlack
+    })
+    self.mStaNode:addChild(tempLable)
+    tempLable:setPosition(cc.p(self.mBgSize.width * 0.08,self.mBgSize.height * 0.12))
+    tempLable:setAnchorPoint(cc.p(0,0.5))
 
 end
 
@@ -434,71 +446,67 @@ function RoleInforLayer:createHeadList()
     listView:setTouchEnabled(true)
     listView:setBounceEnabled(true)
     local function listViewEvent(sender, eventType)
-    if eventType == ccui.ListViewEventType.ons_selected_item then
-        print("select child index = ",sender:getCurSelectedIndex())
-    end
-end
-listView:addEventListener(listViewEvent)
-self.mHeadNode:addChild(listView)
-
-local playerInfo = NetworkResData:getPlayerInfo()
-for i , v in pairs(heroList) do
-    local cellSize = cc.size(120, 180)
-    local cell = ccui.Layout:create()
-    cell:setContentSize(cellSize)
-
-    local touchFunction = function(heroCard, data)
-    LoadingWait:begin(self)
-    HttpRequest("Player","AlterPlayerHeadId", {v}, function(event)
-    LoadingWait:ends()
-    if event and event.Status == 0 then
-        self.mHead:setHero({HeroModelId = NetworkResData:getPlayerInfo().HeadImageId or 0},
-        {CardShowAttr.eBorder,CardShowAttr.eRank}, false, nil, playerInfo.FashionModelId, playerInfo.PVPInterLv)
-        local sprite = heroCard and heroCard.getChildByTag and heroCard:getChildByTag(1)
-        if type(sprite) == "table" and sprite.setTexture then
-            if type(self.mkuangSprite) == "table" and self.mkuangSprite.setTexture then
-                self.mkuangSprite:setTexture(cc.Director:getInstance():getTextureCache():addImage("sy_53.png"))
-            end
-
-            sprite:setTexture(cc.Director:getInstance():getTextureCache():addImage("sy_54.png"))
-            self.mkuangSprite = sprite
+        if eventType == ccui.ListViewEventType.ons_selected_item then
+            print("select child index = ",sender:getCurSelectedIndex())
         end
-
-        NetworkResData:updateHeadImageId(v)
-        if self.mAlterCallBack then
-            self.mAlterCallBack()
-        end
-
     end
+    listView:addEventListener(listViewEvent)
+    self.mHeadNode:addChild(listView)
 
-end)
-end
-local card = createCardNode({resourceTypeSub = ResourcetypeSub.eHero, modelId = v,
-cardShowAttrs = {}, isTouch = true, callFunc = touchFunction,
-fashionModelId = playerInfo.FashionModelId})  -- 模型Id})
-cell:addChild(card)
-card:setPosition(cc.p(cellSize.width * 0.5, cellSize.height * 0.5))
+    local playerInfo = NetworkResData:getPlayerInfo()
+    for i , v in pairs(heroList) do
+        local cellSize = cc.size(120, 180)
+        local cell = ccui.Layout:create()
+        cell:setContentSize(cellSize)
 
-local kuang =cc.Sprite:create("sy_53.png")
-card:addChild(kuang)
-kuang:setTag(1)
-kuang:setPosition(cc.p(card:getContentSize().width * 0.5, card:getContentSize().height * 0.5))
+        local touchFunction = function(heroCard, data)
+            LoadingWait:begin(self)
+            HttpRequest("Player","AlterPlayerHeadId", {v}, function(event)
+                LoadingWait:ends()
+                if event and event.Status == 0 then
+                    self.mHead:setHero({HeroModelId = NetworkResData:getPlayerInfo().HeadImageId or 0}, 
+                        {CardShowAttr.eBorder,CardShowAttr.eRank}, false, nil, playerInfo.FashionModelId, playerInfo.PVPInterLv)
+                    local sprite = heroCard and heroCard.getChildByTag and heroCard:getChildByTag(1)
+                    if type(sprite) == "table" and sprite.setTexture then
+                    if type(self.mkuangSprite) == "table" and self.mkuangSprite.setTexture then
+                            self.mkuangSprite:setTexture(cc.Director:getInstance():getTextureCache():addImage("sy_53.png"))
+                        end
 
-listView:pushBackCustomItem(cell)
-end
+                        sprite:setTexture(cc.Director:getInstance():getTextureCache():addImage("sy_54.png"))
+                        self.mkuangSprite = sprite
+                    end
+NetworkResData:updateHeadImageId(v)
+
+                    if self.mAlterCallBack then
+                        self.mAlterCallBack()
+                    end
+
+                end
+
+            end)
+        end
+        local card = createCardNode({resourceTypeSub = ResourcetypeSub.eHero, modelId = v, 
+            cardShowAttrs = {}, isTouch = true, callFunc = touchFunction,
+            fashionModelId = playerInfo.FashionModelId})  -- 模型Id})
+        cell:addChild(card)
+        card:setPosition(cc.p(cellSize.width * 0.5, cellSize.height * 0.5))
+
+        local kuang =cc.Sprite:create("sy_53.png")
+        card:addChild(kuang)
+        kuang:setTag(1)
+        kuang:setPosition(cc.p(card:getContentSize().width * 0.5, card:getContentSize().height * 0.5))
+
+        listView:pushBackCustomItem(cell)
+    end
 end
 
 function RoleInforLayer:requestAlterName()
     local playerName = self.mNameEditBox:getText()
-    local charCount = string.utf8len(playerName)
-    print("修改昵称:",charCount, playerName)
-    if charCount <= 0 then
+    if string.utf8len(playerName) <= 0 then
         ui.showFlashView({parent = display.getRunningScene(), text = TR("名字不能为空！")})
         return
-    end
-
-    if charCount > PlayerNameMaxNum then
-        ui.showFlashView({parent = display.getRunningScene(), image = nil,text = TR("名字不能超过12个字符")})
+    elseif string.utf8len(playerName)  > PlayerNameMaxNum then
+        ui.showFlashView({parent = display.getRunningScene(), text =string.format(TR("昵称不能超过%d个字符！"), PlayerNameMaxNum)})
         return
     end
 
@@ -528,8 +536,8 @@ function RoleInforLayer:responseAlterName(event)
 
         -- 给平台设置角色名称变化的统计信息
         local nameTable = {Type = "UserNameChanged",
-        IsCreate = "0",
-        Name = NetworkResData:getPlayerInfo().PlayerName}
+            IsCreate = "0",
+            Name = NetworkResData:getPlayerInfo().PlayerName}
         IPlatform:getInstance():cpInfo(json.encode(nameTable))
         dump(nameTable, "Call IPlatform cpInfo UserNameChanged:")
     end
@@ -546,22 +554,22 @@ function RoleInforLayer:getRandomName()
             if v.type == 0 then
                 table.insert(self.mFirstNameList, v)
             else
-            table.insert(self.mLastNameList, v)
+                table.insert(self.mLastNameList, v)
+            end
         end
     end
-end
 
-local firstName = ""
-local lastName = ""
-local findex = math.random(1, #self.mFirstNameList)
-firstName = self.mFirstNameList[findex].value
+    local firstName = ""
+    local lastName = ""
+    local findex = math.random(1, #self.mFirstNameList)
+    firstName = self.mFirstNameList[findex].value
 
-local lindex = math.random(1, #self.mLastNameList)
-lastName = self.mLastNameList[lindex].value
+    local lindex = math.random(1, #self.mLastNameList)
+    lastName = self.mLastNameList[lindex].value
 
 --    print(findex, lindex, firstName, lastName)
 
-return firstName..lastName
+    return firstName..lastName
 end
 
 function RoleInforLayer:onEnterTransitionFinish()

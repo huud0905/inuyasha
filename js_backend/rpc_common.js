@@ -80,8 +80,47 @@ const ATTR_COLUMNS = new Map([
   [1117, "hero_exp"],
 ]);
 
+export const RESOURCETYPE = Object.freeze({
+  eChip: 28,
+  eDemonFashion: 29,
+  eGodIndia: 30,
+});
+
+export const RESOURCETYPE_SUB = Object.freeze({
+  eHeroDebris: 1501,
+  eEquipmentDebris: 1502,
+  eBookDebris: 1503,
+  eHorseDebris: 1504,
+  eNewZhenJueDebris: 1506,
+  ePetDebris: 1507,
+  eDemonFashionDebris: 1508,
+  ePet: 2401,
+  eChip: 2801,
+  eDemonFashion: 2901,
+  eGodIndiaBig: 3000,
+  eGodIndiaSmall: 3001,
+});
+
 const ATTR_AVATAR_KEYS = { ...CURRENCY_AVATAR_KEYS, hero_exp: ["HeroEXP"] };
-const REWARD_KINDS = new Set(["PlayerAttr", "Goods", "Equip", "Treasure", "Hero"]);
+const FEATURE_ATTR_SUB_MAP = new Map([
+  [1123, "PetCoin"],
+  [1124, "PetEXP"],
+  [1127, "GodDomainGlory"],
+  [1128, "RebornCoin"],
+]);
+const REWARD_KINDS = new Set([
+  "PlayerAttr",
+  "Goods",
+  "Equip",
+  "Treasure",
+  "Hero",
+  "Pet",
+  "Zhenjue",
+  "Chip",
+  "DemonFashion",
+  "GodindiaBig",
+  "GodindiaSmall",
+]);
 
 export function rank_fixtures() {
   return RANK_OPPONENTS.map(([name, modelId, level, fap, guild], index) => {
@@ -208,7 +247,17 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             }
 
             const column = ATTR_COLUMNS.get(resourceType);
-            if (column === undefined) break;
+            if (column === undefined) {
+              const featAttrKey = FEATURE_ATTR_SUB_MAP.get(resourceType);
+              if (featAttrKey) {
+                const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
+                const nextVal = Math.max(0, goodsInteger(wallet[featAttrKey]) + num);
+                wallet[featAttrKey] = nextVal;
+                save_feature_state(conn, player_id, "v600_wallet", wallet);
+                avatar[featAttrKey] = nextVal;
+              }
+              break;
+            }
 
             const rows = conn.execute(
               `
@@ -242,8 +291,29 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 (avatar.TreasureDebrisInfo ??= {}),
                 bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, [modelIdInt]),
               );
+            } else if (
+              resourceType === RESOURCETYPE_SUB.eDemonFashionDebris ||
+              (modelIdInt >= 15080000 && modelIdInt < 15090000)
+            ) {
+              const updatedList = ctx.upsert_player_goods(conn, player_id, "demon_fashion_debris", modelIdInt, num);
+              const dfMap = (avatar.DemonFashionDebris ??= {});
+              dfMap[String(modelIdInt)] = updatedList;
+            } else if (
+              resourceType === RESOURCETYPE_SUB.eNewZhenJueDebris ||
+              (modelIdInt >= 15060000 && modelIdInt < 15070000)
+            ) {
+              const updatedList = ctx.upsert_player_goods(conn, player_id, "zhenjue_debris", modelIdInt, num);
+              const zjMap = (avatar.GoodsZhenjueDebrisInfo ??= {});
+              zjMap[String(modelIdInt)] = updatedList;
             } else {
-              const category = resourceType === 1501 ? "hero_debris" : "props";
+              let category = "props";
+              if (resourceType === RESOURCETYPE_SUB.eHeroDebris || (modelIdInt >= 15010000 && modelIdInt < 15020000)) {
+                category = "hero_debris";
+              } else if (resourceType === RESOURCETYPE_SUB.eEquipmentDebris || (modelIdInt >= 15020000 && modelIdInt < 15030000)) {
+                category = "equip_debris";
+              } else if (resourceType === RESOURCETYPE_SUB.ePetDebris || (modelIdInt >= 15070000 && modelIdInt < 15080000)) {
+                category = "pet_debris";
+              }
               const updatedList = ctx.upsert_player_goods(conn, player_id, category, modelId, num);
               const goodsInfo = (avatar.GoodsInfo ??= {});
               Object.defineProperty(goodsInfo, modelId === null ? "None" : String(modelId), {
@@ -314,6 +384,125 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const hero = ctx.make_hero_row(conn.cursor(), player_id, modelId, 1, 0);
               (avatar.HeroInfo ??= []).push(hero);
             }
+            break;
+          }
+
+          case "Pet": {
+            const modelId = goodsInteger(entry.ModelId ?? entry.PetModelId ?? 24010101) || 24010101;
+            const petState = load_feature_state(conn, player_id, "pet", () => ({
+              Pets: [],
+              PetFormationInfo: { FormationStr: "" },
+              MigratedToPet2: true,
+            }));
+            if (!Array.isArray(petState.Pets)) petState.Pets = [];
+            for (let index = 0; index < num; index += 1) {
+              const petObj = {
+                Id: entry.Id || uuid4(),
+                ModelId: modelId,
+                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
+                Layer: goodsInteger(entry.Layer ?? 0),
+                CanUseTalNum: goodsInteger(entry.CanUseTalNum ?? 0),
+                TotalNum: goodsInteger(entry.TotalNum ?? 0),
+                BuffId: goodsInteger(entry.BuffId ?? 0),
+                TalentInfoList: Array.isArray(entry.TalentInfoList) ? entry.TalentInfoList : [],
+              };
+              petState.Pets.push(petObj);
+            }
+            save_feature_state(conn, player_id, "pet", petState);
+            avatar.PetInfo = petState.Pets;
+            break;
+          }
+
+          case "Zhenjue": {
+            const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
+            const zjState = load_feature_state(conn, player_id, "v600_zhenjue", () => ({ Items: [] }));
+            if (!Array.isArray(zjState.Items)) zjState.Items = [];
+            for (let index = 0; index < num; index += 1) {
+              const zjObj = {
+                Id: entry.Id || uuid4(),
+                ModelId: modelId,
+                Step: goodsInteger(entry.Step ?? 0),
+                UpAttrData: entry.UpAttrData || {},
+                UpAttrDataTemp: entry.UpAttrDataTemp || {},
+              };
+              zjState.Items.push(zjObj);
+              (avatar.ZhenjueInfo ??= []).push(zjObj);
+            }
+            save_feature_state(conn, player_id, "v600_zhenjue", zjState);
+            break;
+          }
+
+          case "Chip": {
+            const modelId = goodsInteger(entry.ChipModelId ?? entry.ModelId ?? 28010001) || 28010001;
+            const chipState = load_feature_state(conn, player_id, "v600_chips", () => ({ Chips: [] }));
+            if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
+            for (let index = 0; index < num; index += 1) {
+              const chipObj = {
+                ChipId: entry.ChipId || entry.Id || uuid4(),
+                ChipModelId: modelId,
+                ChipLv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
+                Lv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
+                ChipExp: goodsInteger(entry.ChipExp ?? 0),
+                MountModelId: goodsInteger(entry.MountModelId ?? 0),
+              };
+              chipState.Chips.push(chipObj);
+              (avatar.ChipInfo ??= []).push(chipObj);
+            }
+            save_feature_state(conn, player_id, "v600_chips", chipState);
+            break;
+          }
+
+          case "DemonFashion": {
+            const modelId = goodsInteger(entry.ModelId ?? entry.DemonFashionModelId ?? 29010001) || 29010001;
+            const dfState = load_feature_state(conn, player_id, "v600_demon_fashions", () => ({ Items: [] }));
+            if (!Array.isArray(dfState.Items)) dfState.Items = [];
+            for (let index = 0; index < num; index += 1) {
+              const dfObj = {
+                FashionId: entry.FashionId || entry.Id || uuid4(),
+                ModelId: modelId,
+              };
+              dfState.Items.push(dfObj);
+              (avatar.DemonFashion ??= []).push(dfObj);
+            }
+            save_feature_state(conn, player_id, "v600_demon_fashions", dfState);
+            break;
+          }
+
+          case "GodindiaBig": {
+            const modelId = goodsInteger(entry.ModelId ?? 30000004) || 30000004;
+            const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
+            if (!Array.isArray(giState.Big)) giState.Big = [];
+            for (let index = 0; index < num; index += 1) {
+              const bigObj = {
+                Id: entry.Id || uuid4(),
+                ModelId: modelId,
+                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
+                Exp: goodsInteger(entry.Exp ?? 0),
+                TalIDStr: String(entry.TalIDStr || ""),
+                TalList: Array.isArray(entry.TalList) ? entry.TalList : [],
+                ResetTalList: Array.isArray(entry.ResetTalList) ? entry.ResetTalList : [],
+              };
+              giState.Big.push(bigObj);
+            }
+            save_feature_state(conn, player_id, "v600_godindia", giState);
+            avatar.GodindiaBig = giState.Big;
+            break;
+          }
+
+          case "GodindiaSmall": {
+            const modelId = goodsInteger(entry.ModelId ?? 30011001) || 30011001;
+            const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
+            if (!Array.isArray(giState.Small)) giState.Small = [];
+            for (let index = 0; index < num; index += 1) {
+              const smallObj = {
+                Id: entry.Id || uuid4(),
+                ModelId: modelId,
+                UpAttrR: goodsInteger(entry.UpAttrR ?? 10000),
+              };
+              giState.Small.push(smallObj);
+            }
+            save_feature_state(conn, player_id, "v600_godindia", giState);
+            avatar.GodindiaSmall = giState.Small;
             break;
           }
         }

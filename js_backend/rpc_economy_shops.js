@@ -921,13 +921,38 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
         case "formation.list":
             return ok((ctx.build_slot_info ?? (() => []))(conn, player_id));
         case "handbook.gethandbook": {
+            // IllustratedHandbookLayer.lua checks:
+            //   HandBookType: 1=Equip, 2=Treasure, 3=Hero, 6=Pet, 7=Zhenjue (Yêu Hồn)
+            //   HandBookList: array of numeric ModelIds (compared directly via `if n == id`)
             const init = (ctx.get_player_full_init ?? emptyObject)(conn, player_id);
-            return ok(["Hero", "Equip", "Treasure"].map((type, index) => ({
-                HandBookType: index + 1,
-                HandBookList: (init[`${type}Info`] ?? []).map((row) => ({
-                    ModelId: get(row, `${type}ModelId`, row.ModelId ?? null),
-                })),
-            })));
+            const uniqueIds = (list, primaryKey, fallbackKey = "ModelId") => {
+                const seen = new Set();
+                const out = [];
+                for (const row of list ?? []) {
+                    const mid = integer(get(row, primaryKey, get(row, fallbackKey, 0)), 0);
+                    if (mid > 0 && !seen.has(mid)) {
+                        seen.add(mid);
+                        out.push(mid);
+                    }
+                }
+                return out;
+            };
+            const legacyHandbook = load_feature_state(conn, player_id, "v600_handbook", emptyObject);
+            const mergeHistory = (typeKey, currentIds) => {
+                const prev = Array.isArray(legacyHandbook[typeKey]) ? legacyHandbook[typeKey] : [];
+                const merged = [...new Set([...prev.map((x) => integer(x, 0)).filter((x) => x > 0), ...currentIds])];
+                legacyHandbook[typeKey] = merged;
+                return merged;
+            };
+            const res = [
+                { HandBookType: 1, HandBookList: mergeHistory("1", uniqueIds(init.EquipInfo, "EquipModelId")) },
+                { HandBookType: 2, HandBookList: mergeHistory("2", uniqueIds(init.TreasureInfo, "TreasureModelId")) },
+                { HandBookType: 3, HandBookList: mergeHistory("3", uniqueIds(init.HeroInfo, "HeroModelId")) },
+                { HandBookType: 6, HandBookList: mergeHistory("6", uniqueIds(init.PetInfo, "ModelId", "PetModelId")) },
+                { HandBookType: 7, HandBookList: mergeHistory("7", uniqueIds(init.ZhenjueInfo, "ModelId", "ZhenjueModelId")) },
+            ];
+            save_feature_state(conn, player_id, "v600_handbook", legacyHandbook);
+            return ok(res);
         }
         case "shopgoods.shopgoodslist":
         case "shopgift.shopgiftlist":

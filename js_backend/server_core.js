@@ -35,6 +35,7 @@ import { handle_progression_rpc } from "./rpc_progression_items.js";
 import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc } from "./rpc_events_activities.js";
+import { handle_v600_features_rpc } from "./rpc_v600_features.js";
 import { grant_reward_list } from "./rpc_common.js";
 
 function safeInt(val, fallback = 0) {
@@ -2155,6 +2156,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
       const domain_handlers = [
+        handle_v600_features_rpc,
         handle_economy_rpc,
         handle_gifts_rpc,
         handle_social_rpc,

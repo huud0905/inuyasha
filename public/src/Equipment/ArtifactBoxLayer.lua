@@ -1,12 +1,12 @@
 --[[
-文件名：ArtifactBoxLayer
-描述：
-创建人：黄涛（大）
-创建时间：2015.11.25
+    文件名：ArtifactBoxLayer
+	描述：
+	创建人：黄涛（大）
+	创建时间：2015.11.25
 -- ]]
 
 local ArtifactBoxLayer = class("ArtifactBoxLayer", function()
-return cc.Node:create()
+    return cc.Node:create()
 end)
 --[[
 --pragrams:假称信息
@@ -17,10 +17,10 @@ function ArtifactBoxLayer:ctor(pragrams)
     local addInfor = pragrams.currentAdd
     local oldAddInfor = pragrams.nextAdd
     local stringList = {
-    TR("武器"),
-    TR("头盔"),
-    TR("衣服"),
-    TR("项链"),
+        TR("武器"),
+        TR("头盔"),
+        TR("衣服"),
+        TR("项链"),
     }
     local bgSprite = ui.newSprite("jjds_8.png")
     bgSprite:setPosition(cc.p(display.cx, display.cy * 0.8))
@@ -41,10 +41,10 @@ function ArtifactBoxLayer:ctor(pragrams)
 
     --创建进阶头像
     local headImage = {
-    "jjds_6.png",
-    "jjds_5.png",
-    "jjds_4.png",
-    "jjds_3.png",
+        "jjds_6.png",
+        "jjds_5.png",
+        "jjds_4.png",
+        "jjds_3.png",
     }
 
     local headImage = ui.newSprite(headImage[addInfor.ArtifactModelId])
@@ -52,17 +52,17 @@ function ArtifactBoxLayer:ctor(pragrams)
     headImage:setPosition(cc.p(bgSize.width * 0.12, bgSize.height * 0.6))
 
     local dashi =  ui.newLabel({
-    text = TR("进阶大师"), size = 22,
-    font =_FONT_PANGWA,
-    needOutLine = true,
+        text = TR("进阶大师"), size = 28,
+        font =_FONT_PANGWA,
+        needOutLine = true,
     })
     dashi:setPosition(cc.p(bgSize.width * 0.12,bgSize.height * 0.2))
     bgSprite:addChild(dashi)
 
     --进阶等级
     local lv =  ui.newLabel({
-    text = string.format(TR("已达成进阶等级:{06FF00}lv.%d"),tempdata.Lv), size = 26,
-    needOutLine = true,
+        text = string.format(TR("已达成进阶等级:{06FF00}%d"),tempdata.Lv), size = 26,
+        needOutLine = true,
     })
     lv:setAnchorPoint(cc.p(0, 0.5))
     lv:setPosition(cc.p(bgSize.width * 0.25,bgSize.height * 0.82))
@@ -70,9 +70,9 @@ function ArtifactBoxLayer:ctor(pragrams)
 
     --提示语
     local tempLable = ui.newLabel({
-    size = 26,
-    needOutLine = true,
-    text = string.format(TR("已穿戴{06FF00}%d件%s{FFFFFF}品级均达到{06FF00}%d"),tempdata.needEquipNum,stringList[addInfor.ArtifactModelId],tempdata.needItemLv),
+        size = 26,
+        needOutLine = true,
+        text = string.format(TR("已穿戴{06FF00}%d件%s{FFFFFF}品级均达到{06FF00}%d"),tempdata.needEquipNum,stringList[addInfor.ArtifactModelId],tempdata.needItemLv),
     })
     tempLable:setAnchorPoint(cc.p(0, 0.5))
     tempLable:setPosition(cc.p(bgSize.width * 0.25,bgSize.height * 0.65))
@@ -89,8 +89,8 @@ function ArtifactBoxLayer:ctor(pragrams)
     local tempList = self:getAddInfor(tempdata,jump)
     for i ,v in ipairs(tempList) do
         local tempLable = ui.newLabel({
-        text = v, size = 26,
-        needOutLine = true,
+            text = v, size = 26,
+            needOutLine = true,
         })
         tempLable:setAnchorPoint(cc.p(0, 0.5))
         tempLable:setPosition(cc.p(bgSize.width * 0.25,bgSize.height * (0.48 -(i-1) * 0.17 )))
@@ -99,14 +99,14 @@ function ArtifactBoxLayer:ctor(pragrams)
 
     local array = {}
     table.insert(array, cc.Spawn:create({
-    cc.MoveBy:create(1.5, cc.p(0, 160)),
-    cc.FadeTo:create(1.5, 0),
+        cc.MoveBy:create(1.5, cc.p(0, 160)),
+        cc.FadeTo:create(1.5, 0),
     }))
     table.insert(array, cc.Hide:create())
     table.insert(array, cc.CallFunc:create(function ()
-    self:removeFromParent()
-end))
-self:runAction(cc.Sequence:create(array))
+        self:removeFromParent()
+    end))
+    self:runAction(cc.Sequence:create(array))
 
 
 end

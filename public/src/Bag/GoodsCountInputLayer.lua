@@ -1,18 +1,18 @@
 --[[
-文件名：GoodsCountInputLayer
-描述：  物品使用数量选择
-创建人：yangke (大)
-创建时间：2014.09.10
+    文件名：GoodsCountInputLayer
+	描述：  物品使用数量选择
+	创建人：yangke (大)
+	创建时间：2014.09.10
 -- ]]
 
 local Ctrl = require("Common.Ctrl")
 
 local GoodsCountInputLayer = class("GoodsCountInputLayer", function(params)
-return CCLayerExtend.extend(require("Common.MessageBoxLayer").new{
-bgImage         = "c_43.png",
-closeBtnImage   = "c_15.png",
-title           = params.title,
-})
+    return CCLayerExtend.extend(require("Common.MessageBoxLayer").new{
+        bgImage         = "c_43.png",
+        closeBtnImage   = "c_15.png",
+        title           = params.title,
+    })
 end)
 
 --[[
@@ -81,12 +81,12 @@ function GoodsCountInputLayer:createUI(params)
     if params.show.intro then
         local text = params.show.intro.text or goodsModel.intro
         local introLabel = ui.newLabel{
-        text    = text,
-        size    = 22,
-        color   = ColorList.ccBlack,
-        x       = 70,
-        y       = bgSize.height - 250,
-        dimensions = cc.size(bgSize.width - 160, 80)
+            text    = text,
+            size    = 26,
+            color   = ColorList.ccBlack,
+            x       = 70,
+            y       = bgSize.height - 250,
+            dimensions = cc.size(bgSize.width - 160, 80)
         }
         introLabel:setAnchorPoint(cc.p(0, 0.5))
         bgSprite:addChild(introLabel)
@@ -94,94 +94,129 @@ function GoodsCountInputLayer:createUI(params)
 
     -- 确定按钮
     local btnOK = ui.newButton{
-    normalImage = "c_7.png",
-    text        = TR("确定"),
-    textColor   = ColorList.ccWhite,
-    outlineColor= ColorList.ccOutline,
-    fontSize    = 30,
-    position    = cc.p(bgSize.width / 2 + 100, 110),
-    clickAction = function()
-    params.callback(0, self.mNumber)
-    self:removeFromParent()
-end
-}
-bgSprite:addChild(btnOK)
+        normalImage = "c_7.png",
+        text        = TR("确定"),
+        textColor   = ColorList.ccWhite,
+        outlineColor= ColorList.ccOutline,
+        fontSize    = 30,
+        position    = cc.p(bgSize.width / 2 + 100, 110),
+        clickAction = function()
+            self:editBoxTextToNumber()
+            if self.mNumber then 
+                if self.mNumber > self.mMaxNumber then 
+                    ui.showFlashView{text = TR("道具数量不足")}
+                    return
+                end
+                if self.mNumber < self.mMinNumber then
+                    ui.showFlashView{text = string.format(TR("道具数量至少为%d"), self.mMinNumber)}
+                    return                 
+                end
+                params.callback(0, self.mNumber)
+                self:removeFromParent()
+            else
+                ui.showFlashView{text = TR("请输入数字")}
+            end
+        end
+    }
+    bgSprite:addChild(btnOK)
 
--- 取消按钮
-local btnCancel = ui.newButton{
-normalImage = "c_7.png",
-text        = TR("取消"),
-textColor   = ColorList.ccWhite,
-outlineColor= ColorList.ccOutline,
-fontSize    = 30,
-position    = cc.p(bgSize.width / 2 - 100, 110),
-clickAction = function()
-params.callback(-1, self.mNumber)
-self:removeFromParent()
-end
-}
-bgSprite:addChild(btnCancel)
+    -- 取消按钮
+    local btnCancel = ui.newButton{
+        normalImage = "c_7.png",
+        text        = TR("取消"),
+        textColor   = ColorList.ccWhite,
+        outlineColor= ColorList.ccOutline,
+        fontSize    = 30,
+        position    = cc.p(bgSize.width / 2 - 100, 110),
+        clickAction = function()
+            params.callback(-1, self.mNumber)
+            self:removeFromParent()
+        end
+    }
+    bgSprite:addChild(btnCancel)
 
--- 数量
-local height = 200
-local tmpSprite = cc.Sprite:create("sc_3.png")
-tmpSprite:setPosition(bgSize.width / 2, height)
-bgSprite:addChild(tmpSprite)
-
-self.mNumberLabel = ui.newLabel{
-text = tostring(self.mNumber),
-size = 28,
-font = _FONT_DEFAULT,
-color = ColorList.ccLabelText,
-x   = bgSize.width / 2,
-y   = height,
-}
-bgSprite:addChild(self.mNumberLabel)
-
--- 按钮
-local btnInfo = {
-[1] = {
-text = "+1",
-position = cc.p(bgSize.width / 2 + 100, height),
-action = function()
-self:addNumber(1)
-end,
-},
-[2] = {
-text = "-1",
-position = cc.p(bgSize.width / 2 - 100, height),
-action = function()
-self:addNumber(-1)
-end,
-},
-[3] = {
-text = "+10",
-position = cc.p(bgSize.width / 2 + 190, height),
-action = function()
-self:addNumber(10)
-end,
-},
-[4] = {
-text = "-10",
-position = cc.p(bgSize.width / 2 - 190, height),
-action = function()
-self:addNumber(-10)
-end,
-},
-}
-for _, v in ipairs(btnInfo) do
-    local btn = self:createSpecialBtn({
-    img         = "dwdh_14.png",
-    text        = v.text,
-    position    = v.position,
-    textColor   = ColorList.ccGold,-- cc.c3b(0xF5, 0xC5, 0x35),
-    font        = _FONT_DEFAULT,
-    fontSize    = 28,
-    clickCallBack = v.action,
+    -- 数量输入框
+    local height = 200
+    self.mNumEditBox = ui.newEditBox({
+        image = "sc_3.png",
+        size = cc.size(100, 45),
+        fontName = _FONT_PANGWA,
+        fontSize = 28,
+        fontColor = ColorList.ccLabelText,
+        listener = function (event)
+        end
     })
-    btn:setPosition(v.position)
-    bgSprite:addChild(btn, 1)
-end
+    self.mNumEditBox:setPosition(bgSize.width / 2, height)
+    self.mNumEditBox:setInputMode(cc.EDITBOX_INPUT_MODE_NUMERIC)
+    self.mNumEditBox:setText(tostring(self.mNumber))
+    bgSprite:addChild(self.mNumEditBox)
+
+    -- 按钮
+    local btnInfo = {
+        [1] = {
+            text = "+ 10",
+            position = cc.p(bgSize.width / 2 + 100, height),
+            action = function()
+                self:editBoxTextToNumber()   
+                if self.mNumber then
+                    self:addNumber(10)
+                else
+                    ui.showFlashView{text = TR("请输入数字")}
+                end
+            end,
+        },
+        [2] = {
+            text = "- 10",
+            position = cc.p(bgSize.width / 2 - 100, height),
+            action = function()
+                self:editBoxTextToNumber()
+                if self.mNumber then
+                    self:addNumber(-10)
+                else
+                    ui.showFlashView{text = TR("请输入数字")}
+                end
+            end,
+        },
+        [3] = {
+            text = TR("最大"),
+            position = cc.p(bgSize.width / 2 + 190, height),
+            action = function()
+                self:editBoxTextToNumber()   
+                if self.mNumber then 
+                    self:addNumber(self.mMaxNumber - self.mNumber)
+                else
+                    self.mNumber = self.mMaxNumber 
+                    self.mNumEditBox:setText(tostring(self.mNumber))
+                end
+            end,
+        },
+        [4] = {
+            text = TR("最小"),
+            position = cc.p(bgSize.width / 2 - 190, height),
+            action = function()
+                self:editBoxTextToNumber()   
+                if self.mNumber then 
+                    self:addNumber(self.mMinNumber - self.mNumber)
+                else
+                    self.mNumber = self.mMinNumber 
+                    self.mNumEditBox:setText(tostring(self.mNumber))
+                end
+            end,
+        },
+    }
+    for _, v in ipairs(btnInfo) do
+        local btn = self:createSpecialBtn({
+            img         = "dwdh_14.png",
+            text        = v.text,
+            position    = v.position,
+            textColor   = ColorList.ccGold,-- cc.c3b(0xF5, 0xC5, 0x35),
+            font        = _FONT_PANGWA,
+            fontSize    = 28,
+            clickCallBack = v.action,
+        })
+        btn:setPosition(v.position)
+        bgSprite:addChild(btn, 1)
+    end
 end
 
 -- 创建图片、名字
@@ -193,8 +228,8 @@ function GoodsCountInputLayer:createGoodsItem(goods)
 
     -- 图标
     local card = require("Common.CardNode").new({
-    isBigCard = false,
-    isTouchEnabled = false,
+        isBigCard = false,
+        isTouchEnabled = false,
     })
     card:setGoods(goods, {CardShowAttr.eBorder, CardShowAttr.eDebris})
     card:setAnchorPoint(cc.p(0.5, 0.5))
@@ -203,14 +238,14 @@ function GoodsCountInputLayer:createGoodsItem(goods)
 
     -- 名字
     local nameLabel = ui.newLabel{
-    text = goodsModel.name,
-    size = 25,
-    font = _FONT_PANGWA,
-    color = GetColorByQuality(goodsModel.quality, 1),
-    needOutLine = true,
-    outlineColor = ColorList.ccOutline,
-    x = 110,
-    y = 80,
+        text = goodsModel.name,
+        size = 25,
+        font = _FONT_PANGWA,
+        color = GetColorByQuality(goodsModel.quality, 1),
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
+        x = 110,
+        y = 80,
     }
     nameLabel:setAnchorPoint(cc.p(0, 1))
     item:addChild(nameLabel)
@@ -228,39 +263,39 @@ function GoodsCountInputLayer:createPriceItem(priceType)
     local priceNode, priceLabel
     if (strIsImageFilename(imgStr)) then
         priceNode, priceLabel = ui.createLabelWithBg({
-        bgFilename= imgStr,
-        labelStr  = "0",
-        fontSize  = 25,
-        color     = ColorList.ccBlack,
-        fontName  = _FONT_DEFAULT,
-        alignType = ui.TEXT_ALIGN_LEFT,
-        offsetRate= 1,
+            bgFilename= imgStr,
+            labelStr  = "0",
+            fontSize  = 25,
+            color     = ColorList.ccBlack,
+            fontName  = _FONT_DEFAULT,
+            alignType = ui.TEXT_ALIGN_LEFT,
+            offsetRate= 1,
         })
     elseif (nameStr ~= "") then
-    priceNode = ui.newLabel({
-    text    = nameStr,
-    color   = ColorList.ccBlack,
-    size    = 23,
-    align   = ui.TEXT_ALIGN_LEFT,
-    })
-    priceLabel = ui.newLabel{
-    text    = "0",
-    color   = ColorList.ccBlack,
-    size    = 25,
-    font    = _FONT_DEFAULT,
-    align   = ui.TEXT_ALIGN_LEFT,
-    x       = priceNode:setContentSize().width,
-    y       = 0,
-    }
-    priceLabel:setAnchorPoint(cc.p(0, 0))
-    priceNode:addChild(priceLabel)
-end
+        priceNode = ui.newLabel({
+            text    = nameStr,
+            color   = ColorList.ccBlack,
+            size    = 23,
+            align   = ui.TEXT_ALIGN_LEFT,
+        })
+        priceLabel = ui.newLabel{
+            text    = "0",
+            color   = ColorList.ccBlack,
+            size    = 25,
+            font    = _FONT_DEFAULT,
+            align   = ui.TEXT_ALIGN_LEFT,
+            x       = priceNode:setContentSize().width,
+            y       = 0,
+        }
+        priceLabel:setAnchorPoint(cc.p(0, 0))
+        priceNode:addChild(priceLabel)
+    end
 
-function priceNode:setValue(value)
-    priceLabel:setString(tostring(value))
-end
+    function priceNode:setValue(value)
+        priceLabel:setString(tostring(value))
+    end
 
-return priceNode
+    return priceNode
 end
 
 -- 创建可长按按钮
@@ -283,15 +318,16 @@ function GoodsCountInputLayer:createSpecialBtn(params)
 
     if params.text then
         local label = ui.newLabel{
-        text    = params.text,
-        color   = params.textColor or ColorList.ccBtnText,
-        font    = params.font or _FONT_BUTTON,
-        size    = params.fontSize or 25,
-        needShadow = true,
-        outlineColor= params.outlineColor,
-        outlineSize = params.outlineSize or 1,
-        x       = size.width / 2,
-        y       = size.height / 2,
+            text    = params.text,
+            color   = params.textColor or ColorList.ccBtnText,
+            font    = params.font or _FONT_BUTTON,
+            size    = params.fontSize or 25,
+            --needShadow = true,
+            needOutLine = true,
+            outlineColor= params.outlineColor,
+            outlineSize = params.outlineSize or 1,
+            x       = size.width / 2,
+            y       = size.height / 2,
         }
         btn:addChild(label)
     end
@@ -299,78 +335,78 @@ function GoodsCountInputLayer:createSpecialBtn(params)
     -- 按钮大小
     local rctBtn = cc.rect(0, 0, size.width, size.height)
     local function containsPoint(pt)
-    return  pt.x >= 0
-    and pt.y >= 0
-    and size.width >= pt.x
-    and size.height >= pt.y
-end
-
-local isTouchInBtn = false
-local touchInsideTime, lastClickTime = 0, 0
-
-local function touchBegin(sender, eventType)
-local pt = btn:convertToNodeSpace(sender:getLocation())
-isTouchInBtn = containsPoint(pt)
-
-if isTouchInBtn == true then
-    btn:setScale(1.1)
-    playEffect("sound_dianji.mp3")
-end
-
-return true
-end
-
-local function touchMoved(sender, eventType)
-local pt = btn:convertToNodeSpace(sender:getLocation())
-
-if isTouchInBtn and containsPoint(pt) then
-    btn:setScale(1.1)
-else
-isTouchInBtn = false
-btn:setScale(1)
-end
-
-return true
-end
-
-local function touchEnd(sender, eventType)
-local pt = btn:convertToNodeSpace(sender:getLocation())
-
-if isTouchInBtn  and containsPoint(pt) then
-    -- 点击回调
-    local _ = clickCallBack and clickCallBack(btn)
-end
-isTouchInBtn = false
-touchInsideTime, lastClickTime = 0, 0
-btn:setScale(1)
-
-return true
-end
-
-local tempListener = cc.EventListenerTouchOneByOne:create()
-tempListener:setSwallowTouches(false)
-tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN )
-tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED )
-tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED )
-
-local eventDispatcher = btn:getEventDispatcher()
-eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, self)
-
-local function onUpdate(time)
-if isTouchInBtn then
-    touchInsideTime = touchInsideTime + time
-    if touchInsideTime >= 0.6 and touchInsideTime - lastClickTime >= 0.05 then
-        -- 长按时每0.05秒触发一次点击
-        lastClickTime = touchInsideTime
-
-        -- 点击回调
-        local _ = clickCallBack and clickCallBack(btn)
+        return  pt.x >= 0
+                and pt.y >= 0
+                and size.width >= pt.x
+                and size.height >= pt.y
     end
-end
-end
-btn:scheduleUpdateWithPriorityLua(onUpdate, 0)
 
-return btn
+    local isTouchInBtn = false
+    local touchInsideTime, lastClickTime = 0, 0
+
+    local function touchBegin(sender, eventType)
+        local pt = btn:convertToNodeSpace(sender:getLocation())
+        isTouchInBtn = containsPoint(pt)
+
+        if isTouchInBtn == true then
+            btn:setScale(1.1)
+            playEffect("sound_dianji.mp3")
+        end
+
+        return true
+    end
+
+    local function touchMoved(sender, eventType)
+        local pt = btn:convertToNodeSpace(sender:getLocation())
+
+        if isTouchInBtn and containsPoint(pt) then
+            btn:setScale(1.1)
+        else
+            isTouchInBtn = false
+            btn:setScale(1)
+        end
+
+        return true
+    end
+
+    local function touchEnd(sender, eventType)
+        local pt = btn:convertToNodeSpace(sender:getLocation())
+
+        if isTouchInBtn  and containsPoint(pt) then
+            -- 点击回调
+            local _ = clickCallBack and clickCallBack(btn)
+        end
+        isTouchInBtn = false
+        touchInsideTime, lastClickTime = 0, 0
+        btn:setScale(1)
+
+        return true
+    end
+
+    local tempListener = cc.EventListenerTouchOneByOne:create()
+    tempListener:setSwallowTouches(false)
+    tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN )
+    tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED )
+    tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED )
+
+    local eventDispatcher = btn:getEventDispatcher()
+    eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, self)
+
+    local function onUpdate(time)
+        if isTouchInBtn then
+            touchInsideTime = touchInsideTime + time
+            if touchInsideTime >= 0.6 and touchInsideTime - lastClickTime >= 0.05 then
+                -- 长按时每0.05秒触发一次点击
+                lastClickTime = touchInsideTime
+
+                -- 点击回调
+                local _ = clickCallBack and clickCallBack(btn)
+            end
+        end
+    end
+    btn:scheduleUpdateWithPriorityLua(onUpdate, 0)
+
+    return btn
 end
 
 function GoodsCountInputLayer:addNumber(addon)
@@ -384,10 +420,15 @@ function GoodsCountInputLayer:addNumber(addon)
         self.mNumber = self.mMaxNumber
     end
 
-    self.mNumberLabel:setString(tostring(self.mNumber))
+    self.mNumEditBox:setText(tostring(self.mNumber))
     if self.mPriceItem then
         self.mPriceItem:setValue(self.mNumber * self.mPrice)
     end
+end
+
+function GoodsCountInputLayer:editBoxTextToNumber()
+    local text = string.trim(self.mNumEditBox:getText())
+    self.mNumber = tonumber(text)
 end
 
 return GoodsCountInputLayer

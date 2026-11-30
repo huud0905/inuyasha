@@ -1,17 +1,17 @@
 
 
 --[[
-文件名：LocalData.lua
-描述：保存游戏状态数据，包括玩家设置，登陆信息等等
-创建人：liaoyuangang
-创建时间：2014.03.10
+    文件名：LocalData.lua
+	描述：保存游戏状态数据，包括玩家设置，登陆信息等等
+	创建人：liaoyuangang
+	创建时间：2014.03.10
 -- ]]
 
 -- 提交服务器调试信息等级
 DebugInfoLv = {
-lv1 = 1, -- 最重要的调试信息，同时纪录的信息也是最简洁的，目前游戏异常信息、缺少图片信息、配置信息不全等信息都为该等级
-lv2 = 2, -- 一般重要的调试信息，对大多数玩家不会造成影响，但会有使游戏异常的风险的地方需要添加该类调试信息，详细程度一般。
-lv3 = 3, -- 不重要的调试信息，如果需要更多的调试信息来分析问题可以添加该类调试信息，该类信息应该是最详细的，比如异常的调用栈信息。
+    lv1 = 1, -- 最重要的调试信息，同时纪录的信息也是最简洁的，目前游戏异常信息、缺少图片信息、配置信息不全等信息都为该等级
+    lv2 = 2, -- 一般重要的调试信息，对大多数玩家不会造成影响，但会有使游戏异常的风险的地方需要添加该类调试信息，详细程度一般。
+    lv3 = 3, -- 不重要的调试信息，如果需要更多的调试信息来分析问题可以添加该类调试信息，该类信息应该是最详细的，比如异常的调用栈信息。
 }
 
 -- 缺少文件资源的处理函数，该函数由C++代码调用
@@ -51,9 +51,9 @@ end
 -- 读取文件的数据到内存
 --[[
 -- 参数：
-filename: 保存文件的文件名
-defaultRet: 如果文件不存在或为空，默认的返回值，如果改参数为nil，则返回 {}
-]]
+    filename: 保存文件的文件名
+    defaultRet: 如果文件不存在或为空，默认的返回值，如果改参数为nil，则返回 {}
+ ]]
 function LocalData:readFileData(filename, defaultRet)
     local fileUtils = cc.FileUtils:getInstance()
     local tempPath = fileUtils:getWritablePath() .. filename
@@ -64,35 +64,35 @@ function LocalData:readFileData(filename, defaultRet)
         local content = io.readfile(tempPath)
 
         local function checkContent(aData)
-        -- 简单判断数据是否为json字符串
-        local ret = string.trim(aData or "")
-        local tempLen = string.len(ret)
-        if tempLen < 2 then
-            return
-        end
-        local firstChar, endChar = string.sub(ret, 1, 1), string.sub(ret, -1)
-        if firstChar ~= "{" and firstChar ~= "[" or endChar ~= "}" and endChar ~= "]" then
-            return
-        end
+            -- 简单判断数据是否为json字符串
+            local ret = string.trim(aData or "")
+            local tempLen = string.len(ret)
+            if tempLen < 2 then
+                return
+            end
+            local firstChar, endChar = string.sub(ret, 1, 1), string.sub(ret, -1)
+            if firstChar ~= "{" and firstChar ~= "[" or endChar ~= "}" and endChar ~= "]" then
+                return
+            end
 
-        return ret
-    end
-    local data = checkContent(content)
-    if not data then
-        -- 兼容加密存储的版本
-        content = self.mEncodeClass:DecryptDataWithBase64(content)
-        data = checkContent(content)
+            return ret
+        end
+        local data = checkContent(content)
         if not data then
-            return defaultRet
+            -- 兼容加密存储的版本
+            content = self.mEncodeClass:DecryptDataWithBase64(content)
+            data = checkContent(content)
+            if not data then
+                return defaultRet
+            end
         end
-    end
-    if not json then
-        require "cocos.cocos2d.json"
-    end
+        if not json then
+            require "cocos.cocos2d.json"
+        end
 
-    return cjson.decode(data) or defaultRet
-end
-return defaultRet
+        return cjson.decode(data) or defaultRet
+    end
+    return defaultRet
 end
 
 -- 保存内存中的数据到文件中
@@ -276,6 +276,30 @@ function LocalData:setLoginStatus(day, isTodaySelect)
     end
 end
 
+--保存超级月卡信息
+function LocalData:saveMonthCardInfos(info)
+    -- 如果 self.mLoginData为nil表示还没有从文件中读取过数据，需要从文件中读取原始数据
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+
+    if not info then
+        return
+    end
+
+    self.mLoginData.monthCardInfos = clone(info)
+    self:saveDataToFile(loginDataFile, self.mLoginData)
+end
+
+--获得超级月卡信息
+function LocalData:getMonthCardInfos()
+    -- 如果 self.mLoginData为nil表示还没有从文件中读取过数据，需要从文件中读取原始数据
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+    return self.mLoginData.monthCardInfos
+end
+
 
 --- ============================= 在线更新信息相关接口  ===========================
 
@@ -315,14 +339,14 @@ end
 
 -- 获取默认用户设置
 local function getDefaultUserSetting()
-local default = {
-musicEnabled = true,    -- 是否打开背景音乐，默认为 true
-effectEnabled = true,   -- 是否打开音效，默认为 true
-pushEnabled = true,     -- 是否打开消息推送，默认为 true
-musicVolume = 60,       -- 背景音乐音量，默认为 80
-effectVolume = 80,      -- 音效音量，默认为 80
-}
-return default
+    local default = {
+        musicEnabled = true,    -- 是否打开背景音乐，默认为 true
+        effectEnabled = true,   -- 是否打开音效，默认为 true
+        pushEnabled = true,     -- 是否打开消息推送，默认为 true
+        musicVolume = 60,       -- 背景音乐音量，默认为 80
+        effectVolume = 80,      -- 音效音量，默认为 80
+    }
+    return default
 end
 
 -- 恢复系统设置为默认值
@@ -350,14 +374,14 @@ end
 -- 返回系统设置
 --[[
 -- 返回值：
-{
-musicEnabled = true,    -- 是否打开背景音乐，默认为 true
-effectEnabled = true,   -- 是否打开音效，默认为 true
-pushEnabled = true,     -- 是否打开消息推送，默认为 true
-musicVolume = 80,       -- 背景音乐音量，默认为 80
-effectVolume = 80,      -- 音效音量，默认为 80
-}
-]]
+    {
+        musicEnabled = true,    -- 是否打开背景音乐，默认为 true
+        effectEnabled = true,   -- 是否打开音效，默认为 true
+        pushEnabled = true,     -- 是否打开消息推送，默认为 true
+        musicVolume = 80,       -- 背景音乐音量，默认为 80
+        effectVolume = 80,      -- 音效音量，默认为 80
+    }
+ ]]
 function LocalData:getSetting()
     -- 如果 self.mUserSetting为nil表示还没有从文件中读取过数据，需要从文件中读取原始数据
     if not self.mUserSetting then
@@ -391,8 +415,8 @@ function LocalData:setMusicEnabled(enable)
     if enable then
         engine:resumeMusic()
     else
-    engine:pauseMusic()
-end
+        engine:pauseMusic()
+    end
 end
 
 -- 获取用户设置的音效是否打开
@@ -418,8 +442,8 @@ function LocalData:setEffectEnabled(enable)
     if enable then
         engine:resumeAllEffects()
     else
-    engine:pauseAllEffects()
-end
+        engine:pauseAllEffects()
+    end
 end
 
 -- 获取用户设置的消息推送是否打开
@@ -519,9 +543,9 @@ end
 -- 保存新手引导数据到文件中
 --[[
 -- 参数
-guideId：引导Id
-ordinal：当前步骤
-]]
+    guideId：引导Id
+    ordinal：当前步骤
+ ]]
 function LocalData:saveGuideData(playerId, guideId, ordinal)
     if not playerId or playerId == "" then
         return
@@ -601,12 +625,12 @@ end
 -- 获取战斗关卡是否已播放了对话信息
 --[[
 -- 参数
-nodeId：关卡Id
-dlgType = ：关卡对话类型，在 EnumType.lua文件的BattleNodeDlgType 中定义
-playerId： 玩家Id, 默认为当前登陆玩家的Id
+    nodeId：关卡Id
+    dlgType = ：关卡对话类型，在 EnumType.lua文件的BattleNodeDlgType 中定义
+    playerId： 玩家Id, 默认为当前登陆玩家的Id
 -- 返回值
-如果已播放了该类型的对话返回true，否则返回false或nil
-]]
+    如果已播放了该类型的对话返回true，否则返回false或nil
+ ]]
 function LocalData:getBattleNodeDlg(nodeId, dlgType, playerId)
     if not nodeId or not dlgType then
         print("LocalData:getBattleNodeDlg not nodeId or not dlgType, so return")
@@ -635,27 +659,27 @@ function LocalData:getBattleNodeDlg(nodeId, dlgType, playerId)
     if dlgType == BattleNodeDlgType.eClickNode then
         return battleNodeData.clickNode
     elseif dlgType == BattleNodeDlgType.eFirstBefore then
-    return battleNodeData.firstBefore
-elseif dlgType == BattleNodeDlgType.eFirstAfter then
-return battleNodeData.firstAfter
-elseif dlgType == BattleNodeDlgType.eSecondBefore then
-return battleNodeData.secondBefore
-elseif dlgType == BattleNodeDlgType.eSecondAfter then
-return battleNodeData.secondAfter
-elseif dlgType == BattleNodeDlgType.eThirdBefore then
-return battleNodeData.thirdBefore
-elseif dlgType == BattleNodeDlgType.eThirdAfter then
-return battleNodeData.thirdAfter
-end
+        return battleNodeData.firstBefore
+    elseif dlgType == BattleNodeDlgType.eFirstAfter then
+        return battleNodeData.firstAfter
+    elseif dlgType == BattleNodeDlgType.eSecondBefore then
+        return battleNodeData.secondBefore
+    elseif dlgType == BattleNodeDlgType.eSecondAfter then
+        return battleNodeData.secondAfter
+    elseif dlgType == BattleNodeDlgType.eThirdBefore then
+        return battleNodeData.thirdBefore
+    elseif dlgType == BattleNodeDlgType.eThirdAfter then
+        return battleNodeData.thirdAfter
+    end
 end
 
 -- 保存战斗关卡是否已播放对话信息
 --[[
 -- 参数
-nodeId = 关卡Id
-dlgTypeList = {BattleNodeDlgType.eClickNode, BattleNodeDlgType.eFirstBefore, ...} ：关卡对话类型列表，在 EnumType.lua文件的BattleNodeDlgType 中定义
-playerId  -- 玩家Id, 默认为当前登陆玩家的Id
-]]
+    nodeId = 关卡Id
+    dlgTypeList = {BattleNodeDlgType.eClickNode, BattleNodeDlgType.eFirstBefore, ...} ：关卡对话类型列表，在 EnumType.lua文件的BattleNodeDlgType 中定义
+    playerId  -- 玩家Id, 默认为当前登陆玩家的Id
+ ]]
 function LocalData:setBattleNodeDlg(nodeId, dlgTypeList, playerId)
     if not nodeId or not dlgTypeList then
         return
@@ -684,21 +708,21 @@ function LocalData:setBattleNodeDlg(nodeId, dlgTypeList, playerId)
         if item == BattleNodeDlgType.eClickNode then
             self.mGuideData.battleNode[playerId][nodeId].clickNode = true
         elseif item == BattleNodeDlgType.eFirstBefore then
-        self.mGuideData.battleNode[playerId][nodeId].firstBefore = true
-    elseif item == BattleNodeDlgType.eFirstAfter then
-    self.mGuideData.battleNode[playerId][nodeId].firstAfter = true
-elseif item == BattleNodeDlgType.eSecondBefore then
-self.mGuideData.battleNode[playerId][nodeId].secondBefore = true
-elseif item == BattleNodeDlgType.eSecondAfter then
-self.mGuideData.battleNode[playerId][nodeId].secondAfter = true
-elseif item == BattleNodeDlgType.eThirdBefore then
-self.mGuideData.battleNode[playerId][nodeId].thirdBefore = true
-elseif item == BattleNodeDlgType.eThirdAfter then
-self.mGuideData.battleNode[playerId][nodeId].thirdAfter = true
-end
-end
+            self.mGuideData.battleNode[playerId][nodeId].firstBefore = true
+        elseif item == BattleNodeDlgType.eFirstAfter then
+            self.mGuideData.battleNode[playerId][nodeId].firstAfter = true
+        elseif item == BattleNodeDlgType.eSecondBefore then
+            self.mGuideData.battleNode[playerId][nodeId].secondBefore = true
+        elseif item == BattleNodeDlgType.eSecondAfter then
+            self.mGuideData.battleNode[playerId][nodeId].secondAfter = true
+        elseif item == BattleNodeDlgType.eThirdBefore then
+            self.mGuideData.battleNode[playerId][nodeId].thirdBefore = true
+        elseif item == BattleNodeDlgType.eThirdAfter then
+            self.mGuideData.battleNode[playerId][nodeId].thirdAfter = true
+        end
+    end
 
-self:saveDataToFile(guideLogFile, self.mGuideData)
+    self:saveDataToFile(guideLogFile, self.mGuideData)
 end
 
 --- ========================= 纪录缺少资源、运行错误、提价服务器调试信息等相关接口 ========================
@@ -727,10 +751,10 @@ end
 -- 缺少资源缓存数据中添加数据纪录
 --[[
 -- 参数
-aTable: 缓存调试信息的表
-aData: 需要提交的调试信息内容
-debugInfoLv: DebugInfoLv类型中定义的等级
-]]
+    aTable: 缓存调试信息的表
+    aData: 需要提交的调试信息内容
+    debugInfoLv: DebugInfoLv类型中定义的等级
+ ]]
 function LocalData:insertNoneDataToTable(aData, debugInfoLv)
     if not aData or aData == "" then
         return
@@ -780,11 +804,11 @@ function LocalData:addNoneConfigItem(tableName, noneConfigId)
     if not tableName or not noneConfigId then
         return
     end
-    -- 需要忽略的表
+     -- 需要忽略的表
     local ignoreConfig = {
-    HeroStepRelation = true,
-    EquipStepRelation = true,
-    TreasureLvRelation = true,
+        HeroStepRelation = true,
+        EquipStepRelation = true,
+        TreasureLvRelation = true,
     }
     if ignoreConfig[tableName] then
         return
@@ -969,8 +993,8 @@ function LocalData:getResourceVersionName()
         local MANIFEST_FILE = "project.manifest"
         local STORAGE_PATH = cc.FileUtils:getInstance():getWritablePath() .. "Download/"
         local am_ = require("Login.AssetsMgr").new{
-        manifest = MANIFEST_FILE,
-        storage  = STORAGE_PATH,
+            manifest = MANIFEST_FILE,
+            storage  = STORAGE_PATH,
         }
         self.mResourceName = am_:getLocalManifest():getVersion()
         am_:release()

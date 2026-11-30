@@ -67,6 +67,107 @@ export const PLAYER_LV_RELATION_DATA = [
 
 export const EMPTY_ENTITY_ID = "00000000-0000-0000-0000-000000000000";
 
+export const V600_PET_MODEL_IDS = [
+  24010101, 24010102, 24010103,
+  24010201, 24010202, 24010203,
+  24010301, 24010302, 24010303,
+  24010401, 24010402, 24010403, 24010404, 24010405, 24010406,
+  24010501, 24010502, 24010503, 24010504, 24010505, 24010506,
+  24010601, 24010602, 24010603, 24010604, 24010605, 24010606, 24010607,
+];
+const V600_PET_MODEL_SET = new Set(V600_PET_MODEL_IDS);
+const V600_PET_TIERS = {
+  1: [24010101, 24010102, 24010103],
+  2: [24010201, 24010202, 24010203],
+  3: [24010301, 24010302, 24010303],
+  4: [24010401, 24010402, 24010403, 24010404, 24010405, 24010406],
+  5: [24010501, 24010502, 24010503, 24010504, 24010505, 24010506],
+  6: [24010601, 24010602, 24010603, 24010604, 24010605, 24010606, 24010607],
+};
+
+function mapLegacyPetModelIdToV2(rawModelId, legacyColor = 1) {
+  const mid = Math.trunc(Number(rawModelId || 0));
+  if (V600_PET_MODEL_SET.has(mid)) return mid;
+  // Pet 1.0 IDs were 2401XX0Y where XX = pet index (01..27), Y = colorLV (1..7)
+  const inferredTier = Math.max(
+    1,
+    Math.min(6, Math.trunc(Number(legacyColor || (mid > 0 ? mid % 10 : 1))) || 1)
+  );
+  const bucket = V600_PET_TIERS[inferredTier] || V600_PET_TIERS[1];
+  const idx = mid > 0 ? Math.abs(Math.floor(mid / 100)) % bucket.length : 0;
+  return bucket[idx];
+}
+
+export function migratePlayerPetsV2(conn, playerId) {
+  const row = conn
+    .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pet'", [playerId])
+    .fetchone();
+  if (!row || !row[0]) {
+    return { Pets: [], PetFormationInfo: { FormationStr: "" }, MigratedToPet2: true };
+  }
+  const state = safeParseJson(row[0], {}) || {};
+  const rawPets = Array.isArray(state.Pets) ? state.Pets : [];
+  let changed = !state.MigratedToPet2;
+  const legacyBackup = [];
+
+  const migratedPets = rawPets.map((raw) => {
+    const p = raw && typeof raw === "object" ? raw : {};
+    const hasLegacyFields =
+      p.ModelId === undefined ||
+      !V600_PET_MODEL_SET.has(Math.trunc(Number(p.ModelId || 0))) ||
+      p.TalentInfoList === undefined ||
+      p.Layer === undefined;
+    if (hasLegacyFields) {
+      changed = true;
+      legacyBackup.push({ ...p });
+    }
+    const rawId = String(p.Id || "").trim();
+    const id = rawId && rawId !== EMPTY_ENTITY_ID && rawId.length >= 8 ? rawId : uuid4();
+    if (id !== rawId) changed = true;
+    const oldMid = p.ModelId ?? p.PetModelId ?? 24010101;
+    const modelId = mapLegacyPetModelIdToV2(oldMid, p.Color ?? 1);
+    const lv = Math.max(1, Math.min(100, Math.trunc(Number(p.Lv ?? 1)) || 1));
+    const talentList = Array.isArray(p.TalentInfoList) ? p.TalentInfoList : [];
+    const spentPts = talentList.reduce((acc, t) => acc + Math.max(0, Math.trunc(Number(t?.TalentNum ?? 0))), 0);
+    const defaultTotal = Math.max(spentPts, Math.floor((lv - 1) / 5));
+    const totalNum = Math.max(spentPts, Math.trunc(Number(p.TotalNum ?? defaultTotal)) || defaultTotal);
+    const canUseTalNum = Math.max(0, Math.trunc(Number(p.CanUseTalNum ?? (totalNum - spentPts))));
+    return {
+      Id: id,
+      ModelId: modelId,
+      Lv: lv,
+      Layer: Math.max(0, Math.trunc(Number(p.Layer ?? 0))),
+      CanUseTalNum: canUseTalNum,
+      TotalNum: totalNum,
+      BuffId: Math.trunc(Number(p.BuffId ?? 0)),
+      TalentInfoList: talentList,
+    };
+  });
+
+  if (!state.PetFormationInfo || typeof state.PetFormationInfo !== "object") {
+    state.PetFormationInfo = { FormationStr: "" };
+    changed = true;
+  } else if (typeof state.PetFormationInfo.FormationStr !== "string") {
+    state.PetFormationInfo.FormationStr = String(state.PetFormationInfo.FormationStr || "");
+    changed = true;
+  }
+
+  if (changed) {
+    if (legacyBackup.length > 0 && !state.LegacyPet1Backup) {
+      state.LegacyPet1Backup = legacyBackup;
+    }
+    state.Pets = migratedPets;
+    state.MigratedToPet2 = true;
+    conn.execute(
+      `INSERT INTO player_feature_state (player_id, feature, data_json)
+       VALUES (?, 'pet', ?)
+       ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+      [playerId, JSON.stringify(state)]
+    );
+  }
+  return state;
+}
+
 function safeParseJson(txt, fallback) {
   if (!txt) return fallback;
   try {
@@ -551,6 +652,47 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
     .fetchone();
   const slotGemsMap = sgRow && sgRow.data_json ? safeParseJson(sgRow.data_json, {}) : {};
 
+  // Additive v600 slot attachments (GodindiaBig, GodindiaSmall on equips, Pet, Zhenjue)
+  const giRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_godindia'",
+      [playerId]
+    )
+    .fetchone();
+  const giState = giRow && giRow.data_json ? safeParseJson(giRow.data_json, {}) : {};
+  const giBigById = Object.fromEntries(
+    (Array.isArray(giState.Big) ? giState.Big : []).map((b) => [String(b.Id), b])
+  );
+  const giSmallById = Object.fromEntries(
+    (Array.isArray(giState.Small) ? giState.Small : []).map((sm) => [String(sm.Id), sm])
+  );
+  const giBigSlots = giState.SlotBig && typeof giState.SlotBig === "object" ? giState.SlotBig : {};
+  const giSmallEquips = giState.EquipSmall && typeof giState.EquipSmall === "object" ? giState.EquipSmall : {};
+
+  const petRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pet'",
+      [playerId]
+    )
+    .fetchone();
+  const petState = petRow && petRow.data_json ? safeParseJson(petRow.data_json, {}) : {};
+  const petById = Object.fromEntries(
+    (Array.isArray(petState.Pets) ? petState.Pets : []).map((pt) => [String(pt.Id), pt])
+  );
+  const slotPets = petState.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
+
+  const zjRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_zhenjue'",
+      [playerId]
+    )
+    .fetchone();
+  const zjState = zjRow && zjRow.data_json ? safeParseJson(zjRow.data_json, {}) : {};
+  const zjById = Object.fromEntries(
+    (Array.isArray(zjState.Items) ? zjState.Items : []).map((z) => [String(z.Id), z])
+  );
+  const slotZhenjue = zjState.SlotZhenjue && typeof zjState.SlotZhenjue === "object" ? zjState.SlotZhenjue : {};
+
   const slotRows = cur
     .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
     .fetchall();
@@ -564,11 +706,14 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
       const eid = s[colName] || "";
       if (eid && eqMap[eid]) {
         const e = eqMap[eid];
+        const smallId = giSmallEquips[String(e.id)] || "";
+        const smallObj = smallId && giSmallById[String(smallId)] ? giSmallById[String(smallId)] : {};
         return {
           Id: e.id,
           EquipModelId: e.equip_model_id,
           Lv: e.lv,
           Step: Math.trunc(Number(e.step ?? 0)),
+          GodindiaSmall: smallObj,
         };
       }
       return emptyEquipSlot();
@@ -594,6 +739,15 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
         ? rawGems
         : Array.from({ length: 6 }, () => ({ Id: EMPTY_ENTITY_ID, ModelId: 0 }));
 
+    const bigId = giBigSlots[String(s.slot_id)] || "";
+    const bigObj = bigId && giBigById[String(bigId)] ? giBigById[String(bigId)] : {};
+    const petId = slotPets[String(s.slot_id)] || "";
+    const petObj = petId && petById[String(petId)] ? petById[String(petId)] : {};
+    const rawZj = slotZhenjue[String(s.slot_id)];
+    const zjSlots = Array.isArray(rawZj)
+      ? rawZj.map((zid) => (zid && zjById[String(zid)] ? zjById[String(zid)] : { Id: EMPTY_ENTITY_ID, ModelId: 0 }))
+      : [];
+
     const slotObj = {
       SlotId: s.slot_id,
       HeroId: s.hero_id ? s.hero_id : EMPTY_ENTITY_ID,
@@ -606,6 +760,9 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
       Book: _trObj("book_id"),
       Horse: _trObj("horse_id"),
       Gem: gemSlots,
+      GodindiaBig: bigObj,
+      Pet: petObj,
+      Zhenjue: zjSlots,
     };
 
     if (s.hero_id) {
@@ -725,6 +882,25 @@ export function getPlayerFullInit(conn, playerId) {
   const playerGuildId = playerGuild ? String(playerGuild.Id || EMPTY_ENTITY_ID) : EMPTY_ENTITY_ID;
   const playerGuildName = playerGuild ? String(playerGuild.Name || "") : "";
 
+  const readFeatureJson = (feat, fallback) => {
+    const r = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [playerId, feat])
+      .fetchone();
+    return r && r[0] ? safeParseJson(r[0], fallback) : fallback;
+  };
+
+  // Safe Pet 1.0 -> Pet 2.0 auto-migration (idempotent, preserves legacy backup)
+  const petStateV2 = migratePlayerPetsV2(conn, playerId);
+  const v600Wallet = readFeatureJson("v600_wallet", {}) || {};
+  const demonState = readFeatureJson("v600_demon", {}) || {};
+  const demonHeroes = demonState.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes : {};
+  const zhenjueState = readFeatureJson("v600_zhenjue", { Items: [] }) || { Items: [] };
+  const chipState = readFeatureJson("v600_chips", { Chips: [] }) || { Chips: [] };
+  const demonFashionState = readFeatureJson("v600_demon_fashions", { Items: [] }) || { Items: [] };
+  const godindiaState = readFeatureJson("v600_godindia", { Big: [], Small: [] }) || { Big: [], Small: [] };
+  const fashionState = readFeatureJson("fashion", { FashionInfo: [] }) || { FashionInfo: [] };
+  const upRedState = readFeatureJson("v600_upred", { Step: 0 }) || { Step: 0 };
+
   const playerInfo = {
     PlayerId: pDict.player_id,
     PlayerName: pDict.player_name,
@@ -777,9 +953,13 @@ export function getPlayerFullInit(conn, playerId) {
     GXCoin: unlimitedVal,
     GXExp: 0,
     ZBCoin: unlimitedVal,
-    PetCoin: unlimitedVal,
-    PetSoul: unlimitedVal,
-    RebornCoin: unlimitedVal,
+    PetCoin: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.PetCoin ?? 0))),
+    PetSoul: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.PetEXP ?? 0))),
+    PetEXP: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.PetEXP ?? 0))),
+    RebornCoin: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.RebornCoin ?? 0))),
+    GodDomainGlory: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.GodDomainGlory ?? 0))),
+    SvipState: Math.trunc(Number(v600Wallet.SvipState ?? 0)),
+    UpRedStep: Math.trunc(Number(upRedState.Step ?? 0)),
     IsDefaultName: 0,
     AppErrorLevel: 0,
     MarqueeInterval: 60,
@@ -792,6 +972,7 @@ export function getPlayerFullInit(conn, playerId) {
     const skills = h.skills_json
       ? safeParseJson(h.skills_json, [{ id: h.hero_model_id * 10 + 1, level: 1 }])
       : [{ id: h.hero_model_id * 10 + 1, level: 1 }];
+    const dMeta = demonHeroes[String(h.id)] || {};
     heroes.push({
       Id: h.id,
       HeroModelId: h.hero_model_id,
@@ -799,6 +980,11 @@ export function getPlayerFullInit(conn, playerId) {
       Step: h.step,
       LiantiLv: h.lianti_lv,
       WarfareColorLv: h.warfare_color_lv,
+      DemonLv: Math.trunc(Number(dMeta.DemonLv ?? 0)),
+      DemonBuffId: Math.trunc(Number(dMeta.DemonBuffId ?? 0)),
+      DemonBuff: String(dMeta.DemonBuff || ""),
+      DemonFashion: String(dMeta.DemonFashion || EMPTY_ENTITY_ID),
+      DemonFashionModelId: Math.trunc(Number(dMeta.DemonFashionModelId ?? 0)),
       HP: h.hp,
       AP: h.ap,
       DEF: h.def,
@@ -835,6 +1021,10 @@ export function getPlayerFullInit(conn, playerId) {
 
   const goodsProps = [];
   const goodsHeroDebris = [];
+  const goodsEquipDebris = [];
+  const goodsPetDebris = [];
+  const goodsZhenjueDebris = [];
+  const demonFashionDebris = [];
   const treasureDebris = [];
   for (const g of cur
     .execute("SELECT * FROM player_goods WHERE player_id = ?", [playerId])
@@ -852,6 +1042,14 @@ export function getPlayerFullInit(conn, playerId) {
     const item = { Id: g.id, GoodsModelId: g.goods_model_id, Num: g.num };
     if (g.category === "hero_debris") {
       goodsHeroDebris.push(item);
+    } else if (g.category === "equip_debris") {
+      goodsEquipDebris.push(item);
+    } else if (g.category === "pet_debris") {
+      goodsPetDebris.push(item);
+    } else if (g.category === "zhenjue_debris") {
+      goodsZhenjueDebris.push(item);
+    } else if (g.category === "demon_fashion_debris") {
+      demonFashionDebris.push(item);
     } else {
       goodsProps.push(item);
     }
@@ -934,7 +1132,9 @@ export function getPlayerFullInit(conn, playerId) {
     TreasureInfo: treasures,
     GoodsPropsInfo: goodsProps,
     GoodsHeroDebrisInfo: goodsHeroDebris,
-    GoodsEquipDebrisInfo: [],
+    GoodsEquipDebrisInfo: goodsEquipDebris,
+    GoodsPetDebrisInfo: goodsPetDebris,
+    GoodsZhenjueDebrisInfo: goodsZhenjueDebris,
     SlotInfo: slots,
     SlotFormationInfo: slotFormation,
     TreasureDebrisInfo: treasureDebris,
@@ -956,9 +1156,18 @@ export function getPlayerFullInit(conn, playerId) {
     GuideInfo: [],
     SkillList: [],
     StarSignInfo: [],
-    FashionInfo: [],
+    FashionInfo: Array.isArray(fashionState.FashionInfo) ? fashionState.FashionInfo : [],
     GemInfo: gemInfo,
-    PetInfo: [],
+    PetInfo: Array.isArray(petStateV2.Pets) ? petStateV2.Pets : [],
+    PetFormationInfo: petStateV2.PetFormationInfo || { FormationStr: "" },
+    ZhenjueInfo: Array.isArray(zhenjueState.Items) ? zhenjueState.Items : [],
+    ChipInfo: Array.isArray(chipState.Chips) ? chipState.Chips : [],
+    DemonFashion: Array.isArray(demonFashionState.Items) ? demonFashionState.Items : [],
+    DemonFashionDebris: demonFashionDebris,
+    GodindiaSmall: Array.isArray(godindiaState.Small) ? godindiaState.Small : [],
+    GodindiaBig: Array.isArray(godindiaState.Big) ? godindiaState.Big : [],
+    OnlineTime: 0,
+    ZoneInfo: { ZoneOffset: 25200 },
     WarfarespiritInfo: [],
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
     RebornGoodsList: [],

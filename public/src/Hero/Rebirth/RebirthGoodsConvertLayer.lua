@@ -1,29 +1,29 @@
 --[[
-文件名：RebirthGoodsConvertLayer.lua
-描述： 转生道具转化界面
-创建人：yejiyun
-创建时间：2016.12.13
+    文件名：RebirthGoodsConvertLayer.lua
+	描述： 转生道具转化界面
+	创建人：yejiyun
+	创建时间：2016.12.13
 --]]
 
 local RebirthGoodsConvertLayer = class("RebirthGoodsConvertLayer",function ( ... )
-local layer
-layer = require("Common.ModalColorLayer").new({
-bgImage = "c_43.png",
-title = TR("材料转化"),
-closeBtnImage = "c_15.png",
-returnAction = function()
-layer:removeFromParent()
-end
-})
-return layer
+	local layer 
+    layer = require("Common.ModalColorLayer").new({
+        bgImage = "c_43.png",
+        title = TR("材料转化"),
+        closeBtnImage = "c_15.png",
+        returnAction = function()
+            layer:removeFromParent()
+        end
+    })
+    return layer
 end)
 
 function RebirthGoodsConvertLayer:ctor(params)
-    --获取道具的模型ID
-    self.mGoodsInfo = params and params.goodsInfo
+	--获取道具的模型ID
+	self.mGoodsInfo = params and params.goodsInfo
     self.mCallBack = params and params.callback
 
-    --道具数据表
+	--道具数据表
     self.mGoodsDataModel = RebornGoodsModel
     self:loadData()
     self:createUI()
@@ -51,10 +51,10 @@ end
 function RebirthGoodsConvertLayer:createUI()
     --提示标签
     local tipLabel = ui.newLabel({
-    text = TR("请选择需要转化道具的数量"),
-    color = ColorList.ccBlack,
-    size = 24,
-    valign = ui.TEXT_ALIGN_CENTER,
+        text = TR("请选择需要转化道具的数量"),
+        color = ColorList.ccBlack,
+        size = 24,
+        valign = ui.TEXT_ALIGN_CENTER,
     })
     tipLabel:setPosition(self.mBgSize.width / 2 , 380)
     self.mBgSprite:addChild(tipLabel)
@@ -67,150 +67,150 @@ function RebirthGoodsConvertLayer:createUI()
     self.mBgSprite:addChild(btnsSprite)
     -- -10按钮
     local minusTenBtn = ui.newButton({
-    normalImage = "c_8.png",
-    text = "-10",
-    scale = 0.7,
-    fontSize = 25,
-    textColor = ColorList.ccBtnText,
-    outlineColor = ColorList.ccOutline,
-    outlineSize = 2,
-    position = cc.p(50, btnsSpriteSize.height / 2),
-    clickAction = function()
-    if self.mCurNum <= 1 then
-        return
-    end
-    self.mCurNum = math.max(self.mCurNum - 10, 1)
-    self:refreshLayer()
-end,
-})
-btnsSprite:addChild(minusTenBtn)
--- -1按钮
-local minusOneBtn = ui.newButton({
-normalImage = "c_8.png",
-text = "-1",
-scale = 0.7,
-fontSize = 25,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-outlineSize = 2,
-position = cc.p(130, btnsSpriteSize.height / 2),
-clickAction = function()
-if self.mCurNum <= 1 then
-    return
-end
-self.mCurNum = math.max(self.mCurNum - 1, 1)
-self:refreshLayer()
-end,
-})
-btnsSprite:addChild(minusOneBtn)
---当前数量背景
-local curNumBgSpriteSize = cc.size(80, 48)
-local curNumBgSprite = ui.newScale9Sprite("c_63.png")
-curNumBgSprite:setContentSize(curNumBgSpriteSize)
-curNumBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
-curNumBgSprite:setPosition(btnsSpriteSize.width / 2, btnsSpriteSize.height / 2)
-btnsSprite:addChild(curNumBgSprite)
---当前数量标签
-self.mCurNumLabel = ui.newLabel({
-text = string.format("%d", self.mCurNum),
-color = ColorList.ccWhite,
-size = 24,
-needoutline = true,
-outlineColor = ColorList.ccBlack,
-valign = ui.TEXT_ALIGN_CENTER,
-})
-self.mCurNumLabel:setPosition(curNumBgSpriteSize.width / 2 , curNumBgSpriteSize.height / 2)
-curNumBgSprite:addChild(self.mCurNumLabel)
---+1按钮
-local addOneBtn = ui.newButton({
-normalImage = "c_8.png",
-text = "+1",
-scale = 0.7,
-fontSize = 25,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-outlineSize = 2,
-position = cc.p(295, btnsSpriteSize.height / 2),
-clickAction = function()
-if self.mCurNum >= self.mGoodsNum then
-    ui.showFlashView{text = TR("已达最大数量")}
-    return
-end
-self.mCurNum = math.min(self.mCurNum + 1, self.mGoodsNum)
-self:refreshLayer()
-end,
-})
-btnsSprite:addChild(addOneBtn)
---+10按钮
-local addTenBtn = ui.newButton({
-normalImage = "c_8.png",
-text = "+10",
-scale = 0.7,
-fontSize = 25,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-outlineSize = 2,
-position = cc.p(375, btnsSpriteSize.height / 2),
-clickAction = function()
-if self.mCurNum >= self.mGoodsNum then
-    ui.showFlashView{text = TR("已达最大数量")}
-    return
-end
-self.mCurNum = math.min(self.mCurNum + 10, self.mGoodsNum)
-self:refreshLayer()
-end,
-})
-btnsSprite:addChild(addTenBtn)
---可得标签
-local name = GetResourceName(self.mGoodsOutput.resourcetypeSub, self.mGoodsOutput.modelId)
-local imageStr = getDaibiImage(self.mGoodsOutput.resourcetypeSub, self.mGoodsOutput.modelId)
-local num = self.mGoodsOutput.num * self.mCurNum
-self.mCanGetLabel = ui.newLabel({
-text = string.format(TR("可得%s:  {%s}%s"), name, imageStr, NumberToBigUnit(num)),
-color = ColorList.ccWhite,
-size = 24,
-needoutline = true,
-outlineColor = ColorList.ccBlack,
-valign = ui.TEXT_ALIGN_CENTER,
-})
-self.mCanGetLabel:setPosition(self.mBgSize.width / 2 , 230)
-function self.mCanGetLabel.refresh()
+        normalImage = "c_8.png",
+        text = "-10",
+        scale = 0.7,
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(50, btnsSpriteSize.height / 2),
+        clickAction = function()
+            if self.mCurNum <= 1 then 
+                return
+            end
+            self.mCurNum = math.max(self.mCurNum - 10, 1)
+            self:refreshLayer()
+        end, 
+    })
+    btnsSprite:addChild(minusTenBtn)
+    -- -1按钮
+    local minusOneBtn = ui.newButton({
+        normalImage = "c_8.png",
+        text = TR("-1"),
+        scale = 0.7,
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(130, btnsSpriteSize.height / 2),
+        clickAction = function()
+            if self.mCurNum <= 1 then 
+                return
+            end
+            self.mCurNum = math.max(self.mCurNum - 1, 1)
+            self:refreshLayer()
+        end, 
+    })
+    btnsSprite:addChild(minusOneBtn)
+    --当前数量背景
+    local curNumBgSpriteSize = cc.size(80, 48)
+    local curNumBgSprite = ui.newScale9Sprite("c_63.png")
+    curNumBgSprite:setContentSize(curNumBgSpriteSize)
+    curNumBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
+    curNumBgSprite:setPosition(btnsSpriteSize.width / 2, btnsSpriteSize.height / 2)
+    btnsSprite:addChild(curNumBgSprite)
+    --当前数量标签
+    self.mCurNumLabel = ui.newLabel({
+        text = string.format("%d", self.mCurNum),
+        color = ColorList.ccWhite,
+        size = 24,
+        needoutline = true,
+        outlineColor = ColorList.ccBlack,
+        valign = ui.TEXT_ALIGN_CENTER,
+    })
+    self.mCurNumLabel:setPosition(curNumBgSpriteSize.width / 2 , curNumBgSpriteSize.height / 2)
+    curNumBgSprite:addChild(self.mCurNumLabel)
+    --+1按钮
+    local addOneBtn = ui.newButton({
+        normalImage = "c_8.png",
+        text = "+1",
+        scale = 0.7,
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(295, btnsSpriteSize.height / 2),
+        clickAction = function()
+            if self.mCurNum >= self.mGoodsNum then 
+                ui.showFlashView{text = TR("已达最大数量")}
+                return
+            end
+            self.mCurNum = math.min(self.mCurNum + 1, self.mGoodsNum)
+            self:refreshLayer()
+        end, 
+    })
+    btnsSprite:addChild(addOneBtn)
+    --+10按钮
+    local addTenBtn = ui.newButton({
+        normalImage = "c_8.png",
+        text = "+10",
+        scale = 0.7,
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(375, btnsSpriteSize.height / 2),
+        clickAction = function()
+            if self.mCurNum >= self.mGoodsNum then
+                ui.showFlashView{text = TR("已达最大数量")}
+                return
+            end
+            self.mCurNum = math.min(self.mCurNum + 10, self.mGoodsNum)
+            self:refreshLayer()
+        end, 
+    })
+    btnsSprite:addChild(addTenBtn)
+    --可得标签
+    local name = GetResourceName(self.mGoodsOutput.resourcetypeSub, self.mGoodsOutput.modelId)
+    local imageStr = getDaibiImage(self.mGoodsOutput.resourcetypeSub, self.mGoodsOutput.modelId)
     local num = self.mGoodsOutput.num * self.mCurNum
-    self.mCanGetLabel:setString(string.format(TR("可得%s:  {%s}%s"), name, imageStr, NumberToBigUnit(num)))
-end
-self.mBgSprite:addChild(self.mCanGetLabel)
---转化按钮
-local convertBtn = ui.newButton({
-normalImage = "c_76.png",
-text = TR("转化"),
-fontSize = 25,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-outlineSize = 2,
-position = cc.p(self.mBgSize.width / 2 + 100, 150),
-clickAction = function()
-if self.mCurNum > self.mGoodsNum then
-    ui.showFlashView{text = TR("数量不足")}
-    return
-end
-self:requestConvert(self.mGoodsModelId, self.mCurNum)
-end,
-})
-self.mBgSprite:addChild(convertBtn)
---取消按钮
-local cancelBtn = ui.newButton({
-normalImage = "c_76.png",
-text = TR("取消"),
-fontSize = 25,
-textColor = ColorList.ccBtnText,
-outlineColor = ColorList.ccOutline,
-outlineSize = 2,
-position = cc.p(self.mBgSize.width / 2 - 100, 150),
-clickAction = function()
-self:removeFromParent()
-end,
-})
-self.mBgSprite:addChild(cancelBtn)
+    self.mCanGetLabel = ui.newLabel({
+        text = string.format(TR("可得%s:  {%s}%s"), name, imageStr, NumberToBigUnit(num)),
+        color = ColorList.ccWhite,
+        size = 24,
+        needoutline = true,
+        outlineColor = ColorList.ccBlack,
+        valign = ui.TEXT_ALIGN_CENTER,
+    })
+    self.mCanGetLabel:setPosition(self.mBgSize.width / 2 , 230)
+    function self.mCanGetLabel.refresh()
+        local num = self.mGoodsOutput.num * self.mCurNum
+        self.mCanGetLabel:setString(string.format(TR("可得%s:  {%s}%s"), name, imageStr, NumberToBigUnit(num)))
+    end
+    self.mBgSprite:addChild(self.mCanGetLabel)
+    --转化按钮
+    local convertBtn = ui.newButton({
+        normalImage = "c_76.png",
+        text = TR("转化"),
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(self.mBgSize.width / 2 + 100, 150),
+        clickAction = function()
+            if self.mCurNum > self.mGoodsNum then 
+                ui.showFlashView{text = TR("数量不足")}
+                return 
+            end
+            self:requestConvert(self.mGoodsModelId, self.mCurNum)
+        end, 
+    })
+    self.mBgSprite:addChild(convertBtn)
+    --取消按钮
+    local cancelBtn = ui.newButton({
+        normalImage = "c_76.png",
+        text = TR("取消"),
+        fontSize = 25,
+        textColor = ColorList.ccBtnText,
+        outlineColor = ColorList.ccOutline,
+        outlineSize = 2,
+        position = cc.p(self.mBgSize.width / 2 - 100, 150),
+        clickAction = function()
+            self:removeFromParent()
+        end, 
+    })
+    self.mBgSprite:addChild(cancelBtn)
 end
 
 --刷新界面
@@ -225,18 +225,18 @@ end
 function RebirthGoodsConvertLayer:requestConvert(modelId, num)
     LoadingWait:begin(self)
     HttpRequest("RebornInfo", "RebornGoodsRefine", {modelId, num}, function(result)
-    LoadingWait:ends()
-    if result and result.Status == 0 then
-        result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{}}
-        if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
-            ShowRewardGoods(result.Value.BaseGetGameResourceList)
-        end
+        LoadingWait:ends()
+        if result and result.Status == 0 then
+            result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{}}
+            if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
+                ShowRewardGoods(result.Value.BaseGetGameResourceList)
+            end
 
-        if self.mCallBack then
-            self.mCallBack()
+            if self.mCallBack then
+                self.mCallBack()
+            end
+            self:removeFromParent()
         end
-        self:removeFromParent()
-    end
-end)
+    end)
 end
 return RebirthGoodsConvertLayer

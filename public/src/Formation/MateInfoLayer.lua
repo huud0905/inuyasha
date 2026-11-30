@@ -1,8 +1,8 @@
 --[[
-文件名：MateInfoLayer
-描述：小伙伴信息页面，在这个页面有更换和卸下小伙伴的入口
-创建人：liaoyuangang
-创建时间：2014.09.10
+    文件名：MateInfoLayer
+	描述：小伙伴信息页面，在这个页面有更换和卸下小伙伴的入口
+	创建人：liaoyuangang
+	创建时间：2014.09.10
 -- ]]
 require("Config.AttackModel")
 require("Config.HeroLvRelation")
@@ -10,28 +10,27 @@ require("Config.HeroModel")
 
 --[[
 -- 参数 params 中的各项为：
-{
-mateSlotId = 1,             -- 小伙伴卡槽Id
+    {
+        mateSlotId = 1,             -- 小伙伴卡槽Id
 
-onTakeOffCallback = nil,    -- 点击卸下小伙伴的回调函数
-onReplaceCallback = nil,    -- 点击更换小伙伴的回调函数
-onCloseCallback = nil,      -- 关闭该窗体时通知调用者的回调函数
-}
+        onTakeOffCallback = nil,    -- 点击卸下小伙伴的回调函数
+        onReplaceCallback = nil,    -- 点击更换小伙伴的回调函数
+        onCloseCallback = nil,      -- 关闭该窗体时通知调用者的回调函数
+    }
 --]]
 local MateInfoLayer = class("MateInfoLayer", function(params)
-return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
---        color4B = cc.c4b(0, 0, 0, 120),
-bgImage = "c_37.png",
-title = TR("小伙伴信息"),
-showPlayerAttrs = {},
-closeBtnImage = "c_15.png",
-onCloseCallback = function(self)
-if self.onCloseCallback then
-    self.onCloseCallback(self)
-end
-self:removeFromParent()
-end,
-}))
+    return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+        bgImage         = "c_37.png",
+        title           = TR("小伙伴信息"),
+        showPlayerAttrs = {},
+        closeBtnImage   = "c_15.png",
+        onCloseCallback = function(self)
+            if self.onCloseCallback then
+                self.onCloseCallback(self)
+            end
+            self:removeFromParent()
+        end,
+    }))
 end)
 
 local shareTextureCache = cc.Director:getInstance():getTextureCache()
@@ -74,7 +73,7 @@ function MateInfoLayer:ctor(params)
     -- 创建小伙伴卡牌
     local cardNode = require("Common.CardNode").new({isBigCard = true, isTouchEnabled = false,})
     local cardShowAttr = {CardShowAttr.eLevel, CardShowAttr.eStep,
-    CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eHeroRace, CardShowAttr.eStar, CardShowAttr.eRebirth}
+        CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eHeroRace, CardShowAttr.eStar, CardShowAttr.eRebirth}
     cardNode:setHero(self.mHeroInfo, cardShowAttr, true)
     cardNode:setPosition(cc.p(self.mBgSize.width * 0.22, self.mBgSize.height * 0.43))
     self.mBgSprite:addChild(cardNode)
@@ -89,28 +88,28 @@ function MateInfoLayer:ctor(params)
     local heroModel = HeroModel.items[self.mHeroInfo.HeroModelId]  -- 当前学员模型
     -- ========================== 创建 攻、防、血 属性控件 =========================
     require("Hero.GetHeroAttribute")
-    local currentHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHeroInfo.Id, self.mHeroInfo.HeroModelId, self.mHeroInfo.Lv, self.mHeroInfo.Step)
+    local currentHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHeroInfo.Id, self.mHeroInfo.HeroModelId, self.mHeroInfo.Lv, self.mHeroInfo.Step, self.mHeroInfo.DemonLv)
     local attrList = {
-    {
-    name = "SP",
-    imageName = "c_21.png",
-    value = currentHeroLvInfor and currentHeroLvInfor.FSP or 0,
-    },
-    {
-    name = TR("血"),
-    imageName = "c_24.png",
-    value = currentHeroLvInfor and currentHeroLvInfor.HP or 0,
-    },
-    {
-    name = "AD",
-    imageName = "c_22.png",
-    value = currentHeroLvInfor and currentHeroLvInfor.AP or 0,
-    },
-    {
-    name = "DF",
-    imageName = "c_23.png",
-    value = currentHeroLvInfor and currentHeroLvInfor.DEF or 0,
-    },
+        {
+            name = TR("先"),
+            imageName = "c_21.png",
+            value = currentHeroLvInfor and currentHeroLvInfor.FSP or 0,
+        },
+        {
+            name = TR("血"),
+            imageName = "c_24.png",
+            value = currentHeroLvInfor and currentHeroLvInfor.HP or 0,
+        },
+        {
+            name = TR("攻"),
+            imageName = "c_22.png",
+            value = currentHeroLvInfor and currentHeroLvInfor.AP or 0,
+        },
+        {
+            name = TR("防"),
+            imageName = "c_23.png",
+            value = currentHeroLvInfor and currentHeroLvInfor.DEF or 0,
+        },
     }
     local tempSize = ui.getImageSize("c_12.png")
     local startPosX = 100
@@ -126,32 +125,32 @@ function MateInfoLayer:ctor(params)
 
         -- 创建属性的标识和名字
         local tempSprite, tempLabel = ui.createLabelWithBg({
-        bgFilename = item.imageName,   -- 背景图片的文件名
-        labelStr = item.name,       -- 需要显示的字符串
-        fontSize = 24,              -- 字体大小(可选参数), 默认为24
-        fontName = _FONT_TITLE,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-        labelWidth = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
-        color = ColorList.ccWhite,  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
-        alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
-        offsetRate = 1.05,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
-        needOutLine = true,                  -- 是否需要阴影
+            bgFilename = item.imageName,   -- 背景图片的文件名
+            labelStr = item.name,       -- 需要显示的字符串
+            fontSize = 24,              -- 字体大小(可选参数), 默认为24
+            fontName = _FONT_TITLE,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
+            labelWidth = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
+            color = ColorList.ccWhite,  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
+            alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
+            offsetRate = 1.05,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
+            needOutLine = true,                  -- 是否需要阴影
         })
         tempSprite:setAnchorPoint(cc.p(0, 0.5))
-        tempSprite:setPosition(cc.p(0, tempSize.height / 2))
+        tempSprite:setPosition(cc.p(10, tempSize.height / 2))
         tempBgSprite:addChild(tempSprite)
         -- 值
         tempLabel = ui.newLabel({
-        text = tostring(item.value),        -- 显示的内容
-        font = _FONT_DEFAULT,                -- 显示的字体, 默认为 _FONT_DEFAULT
-        size = 26,                          -- 显示字体的大小,默认为24号字
-        color = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
-        outlineColor = nil,                 -- 描边的颜色，可选设置，不设置表示不需要描边
-        outlineSize = 0,                    -- 描边的大小，可选设置，如果 outlineColor 为nil，该参数无效，默认为 1
-        align = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
-        valign = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-        x = tempSize.width * 0.4 + 10,           -- x坐标， 默认为0
-        y = tempSize.height / 2,            -- y坐标，默认为0
-        dimensions = cc.size(150, 40),      -- 显示区域大小，默认不设置大小
+            text = tostring(item.value),        -- 显示的内容
+            font = _FONT_DEFAULT,                -- 显示的字体, 默认为 _FONT_DEFAULT
+            size = 26,                          -- 显示字体的大小,默认为24号字
+            color = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
+            outlineColor = nil,                 -- 描边的颜色，可选设置，不设置表示不需要描边
+            outlineSize = 0,                    -- 描边的大小，可选设置，如果 outlineColor 为nil，该参数无效，默认为 1
+            align = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
+            valign = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
+            x = tempSize.width * 0.4 + 10,           -- x坐标， 默认为0
+            y = tempSize.height / 2,            -- y坐标，默认为0
+            dimensions = cc.size(150, 40),      -- 显示区域大小，默认不设置大小
         })
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
         tempBgSprite:addChild(tempLabel)
@@ -178,264 +177,260 @@ function MateInfoLayer:ctor(params)
 
     -- 创建标题与分割线
     local function createTitleAndSpace(title, needSpace)
-    if needSpace then
-        local tempSprite = cc.Sprite:create("c_19.png")
-        tempSprite:setAnchorPoint(cc.p(0, 0.5))
-        tempSprite:setPosition(cc.p(0, parentPosY))
-        parentNode:addChild(tempSprite)
-        parentPosY = parentPosY - 20
+        if needSpace then
+            local tempSprite = cc.Sprite:create("c_19.png")
+            tempSprite:setAnchorPoint(cc.p(0, 0.5))
+            tempSprite:setPosition(cc.p(0, parentPosY))
+            parentNode:addChild(tempSprite)
+            parentPosY = parentPosY - 20
+        end
+        if title and title ~= "" then
+            local tempLabel = ui.newLabel({
+                text = title,
+                size = NameFontSize,
+                color = CCIntroColor,
+                font = _FONT_DEFAULT,
+                align = ui.TEXT_ALIGN_LEFT,
+                valign = ui.TEXT_VALIGN_TOP,
+                x = 0,
+                y = parentPosY,
+                dimensions = cc.size(150, 40),
+            })
+            tempLabel:setAnchorPoint(cc.p(0, 1))
+            parentNode:addChild(tempLabel)
+            parentPosY = parentPosY - 40
+        end
     end
-    if title and title ~= "" then
-        local tempLabel = ui.newLabel({
-        text = title,
-        size = NameFontSize,
-        color = CCIntroColor,
-        font = _FONT_DEFAULT,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_VALIGN_TOP,
-        x = 0,
-        y = parentPosY,
-        dimensions = cc.size(300, 40),
+
+    -- ======================== 攻击技能 ======================
+    parentPosY = parentPosY - 10
+    createTitleAndSpace(TR("攻击技能"), false)
+
+    local function createSkillInfo(skillItem, bgImg)
+        if not skillItem then
+            return
+        end
+
+        -- 显示技能图标和名称
+        local tempSprite, tempLabel = ui.createLabelWithBg({
+            bgFilename = bgImg,   -- 背景图片的文件名
+            labelStr = skillItem.name,     -- 需要显示的字符串
+            fontSize = NameFontSize,     -- 字体大小(可选参数), 默认为24
+            fontName = _FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
+            labelWidth = 150,   --  显示label的宽度(可选参数)，默认为背景图的宽度
+            color = PrColor,        --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
+            alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
+            offsetRate = 1.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
         })
+        tempSprite:setPosition(cc.p(30, parentPosY))
+        tempSprite:setAnchorPoint(cc.p(0, 1))
+        parentNode:addChild(tempSprite)
+        parentPosY = parentPosY - 40
+
+        tempLabel = ui.newLabel({
+            text = skillItem.intro,
+            size = IntroFontSize,
+            color = CCIntroColor,
+            font = _FONT_DEFAULT,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_VALIGN_TOP,
+            x = 75,
+            y = parentPosY,
+--            dimensions = cc.size(scrViewWidth - 80, 50),
+        })
+        tempLabel:setMaxLineWidth(scrViewWidth - 110)
         tempLabel:setAnchorPoint(cc.p(0, 1))
         parentNode:addChild(tempLabel)
-        parentPosY = parentPosY - 40
+
+        local tempSize = tempLabel:getDimensions()
+        parentPosY = parentPosY - tempLabel:getContentSize().height
     end
-end
 
--- ======================== 攻击技能 ======================
-parentPosY = parentPosY - 10
-createTitleAndSpace(TR("攻击技能"), false)
-
-local function createSkillInfo(skillItem, bgImg)
-if not skillItem then
-    return
-end
-
--- 显示技能图标和名称
-local tempSprite, tempLabel = ui.createLabelWithBg({
-bgFilename = bgImg,   -- 背景图片的文件名
-labelStr = skillItem.name,     -- 需要显示的字符串
-fontSize = NameFontSize,     -- 字体大小(可选参数), 默认为24
-fontName = _FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-labelWidth = 300,   --  显示label的宽度(可选参数)，默认为背景图的宽度
-color = PrColor,        --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
-alignType = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
-offsetRate = 1.1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
-})
-tempSprite:setPosition(cc.p(10, parentPosY))
-tempSprite:setAnchorPoint(cc.p(0, 1))
-parentNode:addChild(tempSprite)
-parentPosY = parentPosY - 40
-
-tempLabel = ui.newLabel({
-text = skillItem.intro,
-size = IntroFontSize,
-color = CCIntroColor,
-font = _FONT_DEFAULT,
-align = ui.TEXT_ALIGN_LEFT,
-valign = ui.TEXT_VALIGN_TOP,
-x = 55,
-y = parentPosY,
---            dimensions = cc.size(scrViewWidth - 80, 50),
-})
-tempLabel:setMaxLineWidth(scrViewWidth - 130)
-tempLabel:setAnchorPoint(cc.p(0, 1))
-parentNode:addChild(tempLabel)
-
-local tempSize = tempLabel:getDimensions()
-parentPosY = parentPosY - tempLabel:getContentSize().height
-end
-
-local heroTalModel = HeroTalRelation.items[self.mHeroInfo.HeroModelId] and HeroTalRelation.items[self.mHeroInfo.HeroModelId][self.mHeroInfo.Step] or nil
-local heroTalId = heroTalModel and heroTalModel.TALModelID or nil
-local talItem = heroTalId and TalModel.items[heroTalId] or nil
--- 普通攻击
-if talItem and talItem.NAID > 0 then
-    createSkillInfo(AttackModel.items[talItem.NAID], "c_97.png")
-else
-createSkillInfo(AttackModel.items[heroModel.NAID], "c_97.png")
-end
--- 技能攻击
-if talItem and talItem.RAID > 0 then
-    createSkillInfo( AttackModel.items[talItem.RAID], "c_98.png")
-else
-createSkillInfo( AttackModel.items[heroModel.RAID], "c_98.png")
-end
-parentPosY = parentPosY - 15
-
--- 技能攻击与羁绊控件之间的分割线
-createTitleAndSpace(TR("羁绊"), true)
--- 羁绊
-local heroPrInfos = ConfigFunc:getHeroPrInfos(self.mHeroInfo.HeroModelId)
-for prIndex, prItem in ipairs(heroPrInfos) do
-    local prNameWidth = 200
-    local havePr = NetworkResData:slotHavePrMember(self.mMateSlotId, prItem, true)
-    local nameColor = havePr and PrColor or NotPrColor
-    local introColor = havePr and PrColor or NotPrColor
-
-    -- 搭配的名称
-    local nameLabel = ui.newLabel({
-    text = prItem.name,
-    size = IntroFontSize,
-    color = nameColor,
-    font = _FONT_DEFAULT,
-    align = ui.TEXT_ALIGN_LEFT,
-    valign = ui.TEXT_VALIGN_TOP,
-    x = 20,
-    y = parentPosY,
-    dimensions = cc.size(prNameWidth, 40),
-    })
-    nameLabel:setAnchorPoint(cc.p(0, 1))
-    parentNode:addChild(nameLabel)
-
-    -- 和搭配的描述
-    local introLabel = ui.newLabel({
-    text =  ConfigFunc:getPrIntro({
-    prModelId = prItem.ID,
-    slotId = self.mMateSlotId,
-    isMateSlot = true,
-    }),
-    --            text = prItem.intro,
-    size = IntroFontSize,
-    color = nameColor,
-    font = _FONT_DEFAULT,
-    align = ui.TEXT_ALIGN_LEFT,
-    valign = ui.TEXT_VALIGN_TOP,
-    x = 20 + prNameWidth,
-    y = parentPosY,
-    --            dimensions = cc.size(scrViewWidth - prNameWidth - 30, 40),
-    })
-    introLabel:setAnchorPoint(cc.p(0, 1))
-    introLabel:setMaxLineWidth(scrViewWidth - prNameWidth - 50)
-    parentNode:addChild(introLabel)
-    if nameLabel:getContentSize().height > introLabel:getContentSize().height then
-        parentPosY = parentPosY - nameLabel:getContentSize().height - 10
+    local heroTalModel = HeroTalRelation.items[self.mHeroInfo.HeroModelId] and HeroTalRelation.items[self.mHeroInfo.HeroModelId][self.mHeroInfo.Step] or nil
+    local heroTalId = heroTalModel and heroTalModel.TALModelID or nil
+    local talItem = heroTalId and TalModel.items[heroTalId] or nil
+    -- 普通攻击
+    if talItem and talItem.NAID > 0 then
+        createSkillInfo(AttackModel.items[talItem.NAID], "c_97.png")
     else
-    parentPosY = parentPosY - introLabel:getContentSize().height - 10
-end
+        createSkillInfo(AttackModel.items[heroModel.NAID], "c_97.png")
+    end
+    -- 技能攻击
+    if talItem and talItem.RAID > 0 then
+        createSkillInfo( AttackModel.items[talItem.RAID], "c_98.png")
+    else
+        createSkillInfo( AttackModel.items[heroModel.RAID], "c_98.png")
+    end
+    parentPosY = parentPosY - 15
 
-end
+    -- 技能攻击与羁绊控件之间的分割线
+    createTitleAndSpace(TR("羁绊"), true)
+    -- 羁绊
+    local heroPrInfos = ConfigFunc:getHeroPrInfos(self.mHeroInfo.HeroModelId)
+    for prIndex, prItem in ipairs(heroPrInfos) do
+        local prNameWidth = 120
+        local havePr = NetworkResData:slotHavePrMember(self.mMateSlotId, prItem, true)
+        local nameColor = havePr and PrColor or NotPrColor
+        local introColor = havePr and PrColor or NotPrColor
 
--- ======================= 天赋突破 ============================
-if (heroModel) then
-    createTitleAndSpace(TR("天赋突破"), true)
-
-    require("Config.HeroTalRelation")
-    local heroTals = DeleteTableKey(HeroTalRelation.items[heroModel.ID])
-    if heroTals then
-        table.sort(heroTals, function(item1, item2)
-        return item1.step < item2.step
-    end)
-    for index, item in ipairs(heroTals) do
-        require("Config.TalModel")
-        local prNameWidth = 180
-        local isUnlock = self.mHeroInfo.Step >= item.step
         -- 搭配的名称
         local nameLabel = ui.newLabel({
-        text = item.TALName,
-        size = IntroFontSize,
-        color = isUnlock and PrColor or NotPrColor,
-        font = _FONT_DEFAULT,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_VALIGN_TOP,
-        x = 20,
-        y = parentPosY,
-        dimensions = cc.size(prNameWidth, 40),
+            text = prItem.name,
+            size = IntroFontSize,
+            color = nameColor,
+            font = _FONT_DEFAULT,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_VALIGN_TOP,
+            x = 40,
+            y = parentPosY,
+            dimensions = cc.size(prNameWidth, 40),
         })
         nameLabel:setAnchorPoint(cc.p(0, 1))
         parentNode:addChild(nameLabel)
 
-        local tempTal = TalModel.items[item.TALModelID]
-        -- 描述
+        -- 和搭配的描述
         local introLabel = ui.newLabel({
-        text = tempTal.intro,
-        size = IntroFontSize,
-        color = isUnlock and PrColor or NotPrColor,
-        font = _FONT_DEFAULT,
-        align = ui.TEXT_ALIGN_LEFT,
-        valign = ui.TEXT_VALIGN_TOP,
-        x = 20 + prNameWidth,
-        y = parentPosY,
+            text =  ConfigFunc:getPrIntro({
+                heroId = self.mHeroInfo.Id,
+                prModelId = prItem.ID,
+                slotId = self.mMateSlotId,
+                isMateSlot = true,
+            }),
+--            text = prItem.intro,
+            size = IntroFontSize,
+            color = nameColor,
+            font = _FONT_DEFAULT,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_VALIGN_TOP,
+            x = 40 + prNameWidth,
+            y = parentPosY,
+--            dimensions = cc.size(scrViewWidth - prNameWidth - 30, 40),
         })
-        introLabel:setMaxLineWidth(scrViewWidth - prNameWidth - 90)
         introLabel:setAnchorPoint(cc.p(0, 1))
+        introLabel:setMaxLineWidth(scrViewWidth - prNameWidth - 50)
         parentNode:addChild(introLabel)
         parentPosY = parentPosY - introLabel:getContentSize().height - 10
     end
-else
-parentPosY = parentPosY - 60
-end
-end
--- ================= 学员小传 ======================
-if (heroModel) then
-    createTitleAndSpace(TR("人物简介"), true)
 
-    local introLabel = ui.newLabel({
-    text = heroModel.intro,
-    size = IntroFontSize,
-    color = CCIntroColor,
-    font = _FONT_DEFAULT,
-    align = ui.TEXT_ALIGN_LEFT,
-    valign = ui.TEXT_VALIGN_TOP,
-    x = 20,
-    y = parentPosY,
-    })
-    introLabel:setMaxLineWidth(scrViewWidth - 90)
-    introLabel:setAnchorPoint(cc.p(0, 1))
-    parentNode:addChild(introLabel, 1)
-    parentPosY = parentPosY - introLabel:getContentSize().height - 10
-end
+    -- ======================= 天赋突破 ============================
+    if (heroModel) then
+        createTitleAndSpace(TR("天赋突破"), true)
 
--- 重新设置parentNode的位置
-local offset = math.abs(parentPosY)
-offset = scrViewHeight > offset  and scrViewHeight or offset
-parentNode:setPosition(cc.p(0, offset))
-tempScrView:setInnerContainerSize(cc.size(scrViewWidth, offset))
-tempScrView:jumpToTop()
+        require("Config.HeroTalRelation")
+        local heroTals = DeleteTableKey(HeroTalRelation.items[heroModel.ID])
+        if heroTals then
+            table.sort(heroTals, function(item1, item2)
+                return item1.step < item2.step
+            end)
+            for index, item in ipairs(heroTals) do
+                require("Config.TalModel")
+                local prNameWidth = 120
+                local isUnlock = self.mHeroInfo.Step >= item.step
+                -- 搭配的名称
+                local nameLabel = ui.newLabel({
+                    text = item.TALName,
+                    size = IntroFontSize,
+                    color = isUnlock and PrColor or NotPrColor,
+                    font = _FONT_DEFAULT,
+                    align = ui.TEXT_ALIGN_LEFT,
+                    valign = ui.TEXT_VALIGN_TOP,
+                    x = 40,
+                    y = parentPosY,
+                    dimensions = cc.size(prNameWidth, 40),
+                })
+                nameLabel:setAnchorPoint(cc.p(0, 1))
+                parentNode:addChild(nameLabel)
 
-local function GoToStepOrReborn( type )
--- body
-local parent = self:getParent()
-local data = {
-mateSlotId = self.mMateSlotId,
-onTakeOffCallback = self.onTakeOffCallback,
-onReplaceCallback = self.onReplaceCallback,
-onCloseCallback = self.onCloseCallback,
-}
-local HeroInfo = self.mHeroInfo
-self:removeFromParent()
-local sharedDirector = cc.Director:getInstance()
-sharedDirector:pushScene(require("Hero.HeroUpdateScene").new(type,HeroInfo, function()
-sharedDirector:popScene()
-parent:addChild(require("Formation.MateInfoLayer").new(data))
-end))
-end
+                local tempTal = TalModel.items[item.TALModelID]
+                -- 描述
+                local introLabel = ui.newLabel({
+                    text = tempTal.intro,
+                    size = IntroFontSize,
+                    color = isUnlock and PrColor or NotPrColor,
+                    font = _FONT_DEFAULT,
+                    align = ui.TEXT_ALIGN_LEFT,
+                    valign = ui.TEXT_VALIGN_TOP,
+                    x = 40 + prNameWidth,
+                    y = parentPosY,
+                })
+                introLabel:setMaxLineWidth(scrViewWidth - prNameWidth - 90)
+                introLabel:setAnchorPoint(cc.p(0, 1))
+                parentNode:addChild(introLabel)
+                parentPosY = parentPosY - introLabel:getContentSize().height - 10
+            end
+        else
+            parentPosY = parentPosY - 60
+        end
+    end
+    -- ================= 学员小传 ======================
+    if (heroModel) then
+        createTitleAndSpace(TR("人物简介"), true)
 
--- ======================== 创建替换和卸下按钮   =======================
-local optBtnInfo = {
-{
-text = TR("更换"),
-clickAction = function()
-if self.onReplaceCallback then
-    self.onReplaceCallback(self.mMateSlotId)
-end
-end
-},
-{
-text = TR("卸下"),
-clickAction = function()
-if self.onTakeOffCallback then
-    self.onTakeOffCallback(self.mMateSlotId)
-end
-end
-},
-{
-text = TR("突破"),
-clickAction = function()
-GoToStepOrReborn(2)
-end
-},
+        local introLabel = ui.newLabel({
+            text = heroModel.intro,
+            size = IntroFontSize,
+            color = CCIntroColor,
+            font = _FONT_DEFAULT,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_VALIGN_TOP,
+            x = 40,
+            y = parentPosY,
+        })
+        introLabel:setMaxLineWidth(scrViewWidth - 90)
+        introLabel:setAnchorPoint(cc.p(0, 1))
+        parentNode:addChild(introLabel, 1)
+        parentPosY = parentPosY - introLabel:getContentSize().height - 10
+    end
+
+    -- 重新设置parentNode的位置
+    local offset = math.abs(parentPosY)
+    offset = scrViewHeight > offset  and scrViewHeight or offset
+    parentNode:setPosition(cc.p(0, offset))
+    tempScrView:setInnerContainerSize(cc.size(scrViewWidth, offset))
+    tempScrView:jumpToTop()
+
+    local function GoToStepOrReborn( type )
+        -- body
+        local parent = self:getParent()
+        local data = {
+            mateSlotId = self.mMateSlotId,
+            onTakeOffCallback = self.onTakeOffCallback,
+            onReplaceCallback = self.onReplaceCallback,
+            onCloseCallback = self.onCloseCallback,
+        }
+        local HeroInfo = self.mHeroInfo
+        self:removeFromParent()
+        local sharedDirector = cc.Director:getInstance()
+        sharedDirector:pushScene(require("Hero.HeroUpdateScene").new(type,HeroInfo, function()
+            sharedDirector:popScene()
+            parent:addChild(require("Formation.MateInfoLayer").new(data))
+        end))
+    end
+
+    -- ======================== 创建替换和卸下按钮   =======================
+    local optBtnInfo = {
+        {
+            text = TR("更换"),
+            clickAction = function()
+                if self.onReplaceCallback then
+                    self.onReplaceCallback(self, self.mMateSlotId)
+                end
+            end
+        },
+        {
+            text = TR("卸下"),
+            clickAction = function()
+                if self.onTakeOffCallback then
+                    self.onTakeOffCallback(self, self.mMateSlotId)
+                end
+            end
+        },
+        {
+            text = TR("突破"),
+            clickAction = function()
+                GoToStepOrReborn(2)
+            end
+        },
 --        {
 --            text = TR("转生"),
 --            clickAction = function()
@@ -454,19 +449,19 @@ end
 --                GoToStepOrReborn(3)
 --            end
 --        },
-}
-local startPosX = (self.mRightSize.width - (#optBtnInfo - 1) * 130) / 2 - 20
-for index, item in ipairs(optBtnInfo) do
-    item.normalImage = "c_7.png"
-    item.fontSize = 20
-    item.fontName = _FONT_BUTTON
-    item.textColor = ColorList.ccWhite
-    item.outlineColor = ColorList.ccOutline
-    item.outlineSize = 2
-    item.position = cc.p(startPosX + (index - 1) * 170, 35)
-    local tempBtn = ui.newButton(item)
-    rightNode:addChild(tempBtn)
-end
+    }
+    local startPosX = (self.mRightSize.width - (#optBtnInfo - 1) * 130) / 2 - 20
+    for index, item in ipairs(optBtnInfo) do
+        item.normalImage = "c_8.png"
+        item.fontSize = 20
+        item.fontName = _FONT_BUTTON
+        item.textColor = ColorList.ccWhite
+        item.outlineColor = ColorList.ccOutline
+        item.outlineSize = 2
+        item.position = cc.p(startPosX + (index - 1) * 130, 35)
+        local tempBtn = ui.newButton(item)
+        rightNode:addChild(tempBtn)
+    end
 end
 
 return MateInfoLayer

@@ -1,284 +1,363 @@
 --[[
-文件名：LimitthebountyLayer.lua
-描述： 限时赏金界面
-创建人：yejiyun
-创建时间：2016.5.12
+    文件名：LimitthebountyLayer.lua
+    描述： 限时赏金界面
+    创建人：yejiyun
+    创建时间：2016.5.12
 -- ]]
 
 --每一行的物品数
 local numX = 4
 local LimitthebountyLayer = class("LimitthebountyLayer", function(params)
-local layer
-layer = require("Common.ModalColorLayer").new({
-bgImage = "xshd_79.png",
-closeBtnImage = "c_15.png",
-closeBtnPos = cc.p(915, 440),
-returnAction = function()
-if params and params.returnCallback then
-    params.returnCallback(layer)
-else
-layer:removeFromParent()
-end
-end
-})
-local function onNodeEvent(event)
-if "enter" == event then
-    if layer.onEnter then
-        layer:onEnter()
+	local layer
+    layer = require("Common.ModalColorLayer").new({
+        bgImage = "xssj_1.png",
+        closeBtnImage = "c_15.png",
+        onCloseCallback = function()
+            if params and params.returnCallback then
+                params.returnCallback(layer)
+        	else
+            	layer:removeFromParent()
+       		end
+        end
+    })
+    local function onNodeEvent(event)
+        if "enter" == event then
+            if layer.onEnter then
+                layer:onEnter()
+            end
+        elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
+            layer:onEnterTransitionFinish()
+        elseif "exit" == event then
+            if layer.onExit then
+                layer:onExit()
+            end
+        end
     end
-elseif ("enterTransitionFinish" == event) and (layer.onEnterTransitionFinish) then
-layer:onEnterTransitionFinish()
-elseif "exit" == event then
-if layer.onExit then
-    layer:onExit()
-end
-end
-end
-layer:registerScriptHandler(onNodeEvent)
-return layer
+    layer:registerScriptHandler(onNodeEvent)
+    return layer
 end)
 
 function LimitthebountyLayer:ctor(params)
-    --界面数据
-    self.mEndTime = 0  	--结束时间
-    self.mGoodsData = {} 	-- 奖励物品
-    self.mItemIndex = 1      --奖励索引
-    self.mReceiveLv = 0 --领取等级
-    self.mReturnCallFunc = params and params.returnCallback --回调函数
-    --创建界面
-    self:createUI()
+	self.mReceiveLv = 0 --领取等级
+	self.mReturnCallFunc = params and params.returnCallback --回调函数
+
+ 	self:createUI()
 end
 
-function LimitthebountyLayer:onExit()
-
-end
-
-function LimitthebountyLayer:onEnterTransitionFinish()
-    if not self.mOnEnterTransitionFinished then
-        self.mOnEnterTransitionFinished = true
-        --请求消息
-        self:requestInfo()
-    end
+function LimitthebountyLayer:onEnter()
+    self:requestInfo()
 end
 
 function LimitthebountyLayer:createUI()
-    --重置背景图位置
-    self.mBgSprite:setPosition(Adapter.AutoPos(530, 370))
+    self.mCloseButton:setPosition(cc.p(1050,590))
 
-    --消息来以后创建的控件的容器
-    self.mWidgetContainer = ccui.Widget:create()
-    self.mWidgetContainer:setAnchorPoint(cc.p(0, 0))
-    self.mWidgetContainer:setPosition(cc.p(0, 0))
-    self.mBgSprite:addChild(self.mWidgetContainer)
-
-end
-
---创建物品列表
-function LimitthebountyLayer:createGoodsListView(viewSize)
-    local goodsListView = ccui.ListView:create()
-    goodsListView:setDirection(ccui.ScrollViewDir.vertical)
-    goodsListView:setBounceEnabled(true)
-    goodsListView:setTouchEnabled(true)
-    goodsListView:setContentSize(viewSize)
-    goodsListView:setAnchorPoint(cc.p(0.5, 0.5))
-    goodsListView:setPosition(cc.p(560, 215))
-    return goodsListView
-end
-
---每一行物品容器
-function LimitthebountyLayer:createLayout(layoutSize)
-    local layout = ccui.Layout:create()
-    layout:setContentSize(layoutSize)
-    layout:setAnchorPoint(cc.p(0, 1))
-    return layout
-end
-
---创建所有物品
-function LimitthebountyLayer:createGoods(viewSize)
-    local cardSize = cc.size(92, 92)
-    --物品横间隔
-    local  spaceX = (viewSize.width - numX * cardSize.width) / (numX + 1)
-    for i = 1, math.ceil(#self.mGoodsData / 4) do
-        local layout = self:createLayout(cc.size(viewSize.width, viewSize.height / 2 + 5 ))
-        for j = 1, numX do
-            if self.mGoodsData[(i - 1) * numX + j] then
-                local cardNode = self:creatGoodsItem(self.mGoodsData[(i - 1) * numX + j], {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName})
-                local posX = spaceX * j + cardSize.width * (j - 1)
-                local posY = (viewSize.height / 2 + 5 - cardSize.height + 20) / 2
-                cardNode:setPosition(cc.p(posX, posY))
-                layout:addChild(cardNode)
-            end
-        end
-        self.mGoodsListView:pushBackCustomItem(layout)
-    end
-end
-
---创建一个物品
-function LimitthebountyLayer:creatGoodsItem(data, showAttr)
-    local cardNode = createCardNode({
-    resourceTypeSub = data.resourcetypeSub,
-    modelId = data.modelId,
-    num = data.count,
-    isTouch = true,
-    cardShowAttrs = showAttr
+    local tempLabel = ui.newLabel({
+        text        = TR("限时时间内,升级到对应等级就可领取丰厚奖励~~"),
+        color       = ColorList.ccBlue,
+        font        = _FONT_PANGWA,
+        size        = 20,
+        needOutLine = true,
+        dimensions  = cc.size(770,0)
     })
-    cardNode:setAnchorPoint(cc.p(0, 0))
-    return cardNode
+    tempLabel:setPosition(cc.p(self.mBgSize.width / 2,525))
+    self.mBgSprite:addChild(tempLabel)
+
+    self.mCountDownLab = ui.newLabel({
+        text        = TR("倒计时:00:00:00"),
+        color       = ColorList.ccGreen,
+        font        = _FONT_PANGWA,
+        size        = 24,
+        needOutLine = true,
+    })
+    self.mCountDownLab:setPosition(cc.p(800,525))
+    self.mBgSprite:addChild(self.mCountDownLab)
+
+    self.mListViewSize = cc.size(930,440)
+    self.mCellSize     = cc.size(930,130)
+
+    self.mListView = ccui.ListView:create()
+    self.mListView:setDirection(ccui.ScrollViewDir.vertical)
+    self.mListView:setBounceEnabled(false)
+    self.mListView:setTouchEnabled(true)
+    self.mListView:setContentSize(self.mListViewSize)
+    self.mListView:setPosition(cc.p(103,65))
+    self.mBgSprite:addChild(self.mListView)
+
+    self:loadListViewData()
 end
 
---加载界面数据
-function LimitthebountyLayer:loadData(triggerLv)
-    self:getItemIndex(triggerLv)
-    self.mGoodsData = {}
-    self.mReceiveLv = LimitthebountyModel.items and LimitthebountyModel.items[self.mItemIndex] and LimitthebountyModel.items[self.mItemIndex].receiveLV or 0 --领取等级
-    if LimitthebountyModel.items and LimitthebountyModel.items[self.mItemIndex] and LimitthebountyModel.items[self.mItemIndex].reward then
-        local reward = {}
-        reward = AnalysisStrResList(LimitthebountyModel.items[self.mItemIndex].reward)
-        for j = 1 , #reward do
-            table.insert(self.mGoodsData,reward[j])
+function LimitthebountyLayer:loadListViewData( ... )
+    local function getReceviceStatus( recevieLv )
+        if recevieLv < self.mReceiveLv then
+            return 2
+        elseif NetworkResData:getPlayerInfo().Lv >= recevieLv and recevieLv >= self.mReceiveLv then
+            return 1
+        else
+            return 0
         end
     end
-end
 
---计算获得当前是第几个活动
-function LimitthebountyLayer:getItemIndex(triggerLv)
-    for i = 1 ,LimitthebountyModel.items_count do
-        if LimitthebountyModel.items and LimitthebountyModel.items[i] and LimitthebountyModel.items[i].triggerLV and triggerLv >= LimitthebountyModel.items[i].triggerLV then
-            self.mItemIndex = i
+    local function cellForListView( data )
+        local layout = ccui.Layout:create()
+        layout:setContentSize(self.mCellSize)
+
+        local lvBgSprite = ui.newSprite("c_60.png")
+        lvBgSprite:setPosition(cc.p(90,self.mCellSize.height / 2))
+        lvBgSprite:setScale(0.8)
+        layout:addChild(lvBgSprite)
+
+        local lvLabel = ui.newLabel({
+            text        = string.format(TR("%d级"),data.receiveLV),
+            color       = cc.c3b(181,244,58),
+            font        = _FONT_PANGWA,
+            size        = 30,
+            needOutLine = true,
+        })
+        lvLabel:setPosition(cc.p(80,self.mCellSize.height / 2))
+        layout:addChild(lvLabel)
+
+        local rewardGift = AnalysisStrResList(data.reward)
+        local startPoint = cc.p(200,self.mCellSize.height / 2)
+
+        local rewardList = ccui.ListView:create()
+        rewardList:setDirection(ccui.ScrollViewDir.horizontal)
+        rewardList:setBounceEnabled(false)
+        rewardList:setTouchEnabled(table.maxn(rewardGift) > 5)
+        rewardList:setContentSize(cc.size(620,self.mCellSize.height))
+        rewardList:setPosition(cc.p(160,0))
+        layout:addChild(rewardList)
+
+        for i,v in ipairs(rewardGift) do
+            local cardSprite = createCardNode({
+                resourceTypeSub = v.resourcetypeSub,
+                modelId         = v.modelId,
+                num             = v.count,
+                isTouch         = true,
+                cardShowAttrs   = {CardShowAttr.eBorder,CardShowAttr.eName,CardShowAttr.eHeroRace,CardShowAttr.eNum},
+            })
+            cardSprite:setContentSize(cc.size(120,80))
+            rewardList:pushBackCustomItem(cardSprite)
+            
+            --cardSprite:setOpacity(0)
+            --cardSprite:runAction(cc.Sequence:create(cc.DelayTime:create(0.15*i),cc.FadeIn:create(0.15)))
+        end
+
+        local normalImage = "c_7.png"
+        local text = TR("领取")
+        local status = getReceviceStatus(data.receiveLV)
+        if status == 2 then
+            normalImage = "c_7.png"
+            text = TR("已领取")
+        elseif status == 0 then
+            normalImage = "c_77.png"
+            text = TR("去冒险")
+        end
+
+        local reciveBtn = ui.newButton({
+            normalImage = normalImage,
+            text = text,
+            fontSize = 26,
+            textColor = ColorList.ccBtnText,
+            outlineColor = ColorList.ccOutline,
+            outlineSize = 2,
+            position = cc.p(580, 60),
+            clickAction = function()
+                local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+                if otherGuideId then
+                    local eventId = GuideMng:getGuideEventID(otherGuideId)
+                    if eventId == 273 then
+                        GuideMng:addGuideOrdinal(otherGuideId)
+                        self:executeGuide()
+                    end
+                end
+
+                local status = getReceviceStatus(data.receiveLV)
+                if status == 2 then
+                    ui.showFlashView({parent = self,text = TR("你已经领取了奖励")})
+                elseif status == 0 then
+                    game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNormal))
+                else
+                    self:requestReceiveReward()
+                end
+            end,
+        })
+        reciveBtn:setScale(0.8)
+        reciveBtn:setPosition(cc.p(850,self.mCellSize.height / 2))
+        layout:addChild(reciveBtn)
+
+        if tolua.isnull(self.mReceiveRewardBtn) and status == 1 then
+            self.mReceiveRewardBtn = reciveBtn
+        end
+
+        if status == 1 then
+            local effectNode = ui.newEffect{
+                parent      = reciveBtn,
+                effectName  = "effect_ui_shouchong",
+                position    = cc.p(reciveBtn:getContentSize().width * 0.5, reciveBtn:getContentSize().height * 0.5 + 1),
+                loop        = true,
+                endRelease  = false,
+            }
+            effectNode:setScale(0.8)
+        end
+
+        return layout
+    end
+
+    self.mReceiveRewardBtn = nil
+    self.mListView:removeAllItems()
+
+    local tempTab = {}
+    for i,v in ipairs(LimitthebountyModel.items) do
+         table.insert(tempTab,v)
+    end
+
+    local lv = NetworkResData:getPlayerInfo().Lv 
+    table.sort(tempTab,function ( l,r )
+        if lv >= l.receiveLV and l.receiveLV >= self.mReceiveLv and lv >= r.receiveLV and r.receiveLV >= self.mReceiveLv then
+            return l.receiveLV < r.receiveLV
+        elseif lv >= l.receiveLV and l.receiveLV >= self.mReceiveLv then
+            return true
+        elseif lv >= r.receiveLV and r.receiveLV >= self.mReceiveLv then
+            return false
+        elseif l.receiveLV >= self.mReceiveLv and r.receiveLV >= self.mReceiveLv then
+            return l.receiveLV < r.receiveLV
+        elseif l.receiveLV < self.mReceiveLv and r.receiveLV < self.mReceiveLv then
+            return l.receiveLV < r.receiveLV
+        else
+            return l.receiveLV > self.mReceiveLv
+        end
+    end)
+
+    for i,v in ipairs(tempTab) do
+        local item = cellForListView(v)
+        if not tolua.isnull(item) then
+            self.mListView:pushBackCustomItem(item)
         end
     end
 end
 
 --刷新界面
-function LimitthebountyLayer:refreshView()
-    --清空组件
-    self.mWidgetContainer:removeAllChildren()
+function LimitthebountyLayer:refreshView( value )
+    for k,v in pairs(LimitthebountyModel.items) do
+        if v.triggerLV == value.TriggerLv then
+            self.mReceiveLv = v.receiveLV
+            break
+        end
+    end
 
-    --等级条件
-    self.mLvConditionLable = ui.newLabel{
-    text = string.format("%d", self.mReceiveLv),
-    size = 26,
-    needOutLine = true,
-    align = ui.TEXT_ALIGN_CENTER,
-    color = ColorList.ccGold,
-    font = _FONT_PANGWA,
-    }
-    self.mLvConditionLable:setPosition(cc.p(642, 412))
-    self.mWidgetContainer:addChild(self.mLvConditionLable)
+    if value.EndDate then
+        self.mEndData = value.EndDate
 
-    --剩余时间
-    self.mLeftTimeLable = ui.newLabel{
-    text = "{FBFE00}",
-    size = 22,
-    needOutLine = true,
-    align = ui.TEXT_ALIGN_CENTER,
-    color = ColorList.ccGold,
-    font = _FONT_DEFAULT,
-    }
-    self.mLeftTimeLable:setPosition(cc.p(570, 380))
-    local strLeftTime = string.format("%s%s%s", TR("剩余时间:"), ColorList.green, formatTime(self.mEndTime - NetworkResData:getCurrentTime()))
-    self.mLeftTimeLable:setString(strLeftTime)
-    self.mWidgetContainer:addChild(self.mLeftTimeLable)
+        schedule(self.mCountDownLab,function ( ... )
+        local countDown = self.mEndData - NetworkResData:getCurrentTime()
+            if countDown <= 0 then
+                self.mCountDownLab:stopAllActions()
+                ui.showFlashView({parent = nil,text = TR("活动已结束!")})
+                self:removeFromParent()
+                return
+            end
+            self.mCountDownLab:setString(string.format(TR("倒计时:%s"),formatTime(countDown)))
+        end,1)
+    end
 
-    --物品列表
-    self.mGoodsListView = self:createGoodsListView(cc.size(450, 280))
-    self.mWidgetContainer:addChild(self.mGoodsListView)
-    self:createGoods(self.mGoodsListView:getContentSize())
-
-    --领取按钮
-    self.mReceiveRewardBtn = ui.newButton({
-    normalImage = "c_7.png",
-    text = NetworkResData:getPlayerInfo().Lv >= self.mReceiveLv and TR("领取") or TR("去冒险"),
-    fontSize = 25,
-    textColor = ColorList.ccBtnText,
-    outlineColor = ColorList.ccOutline,
-    outlineSize = 2,
-    position = cc.p(570, 40),
-    clickAction = function()
-    if NetworkResData:getPlayerInfo().Lv >= self.mReceiveLv  then
-        self:requestReceiveReward()
-    else
-    game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNormal))
-end
-end,
-})
-self.mWidgetContainer:addChild(self.mReceiveRewardBtn)
-end
-
---获取操作
-function LimitthebountyLayer:onBtnReceiveReward()
-
+    self:loadListViewData()
 end
 
 --请求消息
 function LimitthebountyLayer:requestInfo()
-    LoadingWait:begin(self)
-    HttpRequest("Limitthebounty", "GetInfo", {}, function(result)
-    LoadingWait:ends()
-    self:responseInfo(result)
-end)
+	LoadingWait:begin(self)
+	HttpRequest("Limitthebounty", "GetInfo", {}, function(result)
+		LoadingWait:ends()
+        self:responseInfo(result)
+    end)
 end
 
 --请求消息回复
 function LimitthebountyLayer:responseInfo(result)
-    if result and result.Status == 0 then
-        self.mEndTime = tonumber(result.Value.EndDate)
-        if self.mEndTime - NetworkResData:getCurrentTime() > 0 then
-            self:loadData(result.Value.TriggerLv)
-            self:refreshView()
-            if self.mLeftTimeLable then
-                schedule(self.mLeftTimeLable, function()
-                if self.mLeftTimeLable then
-                    if self.mEndTime - NetworkResData:getCurrentTime() <= 0 then
-                        if self.mReturnCallFunc then
-                            self.mReturnCallFunc(self)
-                        else
-                        self:removeFromParent()
-                    end
-                else
-                local strLeftTime = string.format("%s%s%s", TR("剩余时间:"), ColorList.green, formatTime(math.round(self.mEndTime - NetworkResData:getCurrentTime())))
-                self.mLeftTimeLable:setString(strLeftTime)
-            end
-        end
-    end, 1)
-end
-else
-if self.mReturnCallFunc then
-    self.mReturnCallFunc(self)
-else
-self:removeFromParent()
-end
-end
-
-end
+	if result and result.Status == 0 then
+		self:refreshView(result.Value)
+        self:executeGuide()
+	end
 end
 
 --请求获得奖励
 function LimitthebountyLayer:requestReceiveReward()
-    LoadingWait:begin(self)
-    HttpRequest("Limitthebounty", "ReceivedReward", {}, function(result)
-    LoadingWait:ends()
-    self:responseReceiveReward(result)
-end)
+	LoadingWait:begin(self)
+	HttpRequest("Limitthebounty", "ReceivedReward", {}, function(result)
+		LoadingWait:ends()
+        self:responseReceiveReward(result)
+    end)
 end
 
 --请求获得奖励回复
 function LimitthebountyLayer:responseReceiveReward(result)
-    if result and result.Status == 0 then
-        result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{}}
-        if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
-            ShowRewardGoods(result.Value.BaseGetGameResourceList)
-        end
+    local function check( )
         if NetworkResData:getLimitedBountyTriggerLv() > 0 then
             self:requestInfo()
         else
-        if self.mReturnCallFunc then
-            self.mReturnCallFunc(self)
-        else
-        self:removeFromParent()
+            if self.mReturnCallFunc then
+                self.mReturnCallFunc(self)
+            else
+                self:removeFromParent()
+            end
+        end
+    end
+
+    if result and result.Status == 0 then
+        if next(result.Value.BaseGetGameResourceList) then
+            ShowRewardGoods(result.Value.BaseGetGameResourceList)
+     	end
+        check()
     end
 end
-end
+
+function LimitthebountyLayer:executeGuide()
+    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+    if otherGuideId then
+        local eventId = GuideMng:getGuideEventID(otherGuideId)
+        if not tolua.isnull(self.mGuideLayer) then
+            self.mGuideLayer:removeFromParent()
+        end
+        if eventId == 273 then
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID          = eventId,
+                getCrystalRectCb = function ()
+                    return getControlWorldSpaceRect(self.mReceiveRewardBtn)
+                end,
+                getClickRectCb   = function ()
+                    return getControlWorldSpaceRect(self.mReceiveRewardBtn)
+                end,
+                getHintPosCb     = function()
+                    return cc.p(display.cx + 100 * Adapter.MinScale, display.cy - 90 * Adapter.MinScale)
+                end,
+                nextStepCb       = function()
+                    end,
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mGuideLayer)
+        elseif eventId == 275 then
+            self.mGuideLayer = require("Guide.GuideLayer").new({
+                eventID          = eventId,
+                getCrystalRectCb = function ()
+                    return getControlWorldSpaceRect(self.mCloseButton)
+                end,
+                getClickRectCb   = function ()
+                    return getControlWorldSpaceRect(self.mCloseButton)
+                end,
+                getHintPosCb     = function()
+                    return cc.p(display.cx + 100 * Adapter.MinScale, display.cy - 90 * Adapter.MinScale)
+                end,
+                nextStepCb       = function()
+                    end,
+            })
+            self.mGuideLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mGuideLayer)
+        end
+    else
+        if not tolua.isnull(self.mGuideLayer) then
+            self.mGuideLayer:removeFromParent()
+        end
+    end
 end
 
 return LimitthebountyLayer

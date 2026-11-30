@@ -11,20 +11,20 @@ require("Config.GoodsModel")
 require("Config.GoodsOutputRelation")
 
 local FashionChoiceLayer = class("FashionChoiceLayer", function()
-return Ctrl.newFrame({
-name       = "FashionChoiceLayer",
-background = "zdjs_5.png",
-modalMask  = true,
-closeImage = "",
-})
+    return Ctrl.newFrame({
+        name       = "FashionChoiceLayer",
+        background = "zdjs_5.png",
+        modalMask  = true,
+        closeImage = "",
+    })
 end)
 
 
 --[[
 params:
 {
-outid,
-selectedCallback,
+    outid,
+    selectedCallback,
 }
 --]]
 function FashionChoiceLayer:ctor(params)
@@ -65,48 +65,48 @@ function FashionChoiceLayer:createUI(params)
     self.mTipNode = cc.Node:create()
     self.mBgSprite:addChild(self.mTipNode)
     local tipLabel = ui.newLabel{
-    text       = TR("喜欢哪套时装，"),
-    x          = self.mBgSize.width / 2,
-    y          = self.mBgSize.height / 2 + 100,
-    needShadow = true,
+        text       = TR("喜欢哪套时装，"),
+        x          = self.mBgSize.width / 2,
+        y          = self.mBgSize.height / 2 + 100,
+        needShadow = true,
     }
     self.mTipNode:addChild(tipLabel)
 
     local tipLabel = ui.newLabel{
-    text       = TR("就点击选中他的头像，然后点击确定就可以了"),
-    x          = self.mBgSize.width / 2,
-    y          = self.mBgSize.height / 2 + 70,
-    needShadow = true,
+        text       = TR("就点击选中他的头像，然后点击确定就可以了"),
+        x          = self.mBgSize.width / 2,
+        y          = self.mBgSize.height / 2 + 70,
+        needShadow = true,
     }
     self.mTipNode:addChild(tipLabel)
 
     local btnOK = ui.newButton{
-    text        = TR("确定"),
-    normalImage = "c_7.png",
-    position    = cc.p(self.mBgSize.width / 2 - 120, self.mBgSize.height / 2 - 220),
-    clickAction = function()
-    if not self.mSeletedID then
-        return ui.showFlashView{parent = self, text = TR("请选择您喜爱的时装")}
-    end
-    params.selectedCallback(self, self.mSeletedID)
-end,
-}
-self.mBgSprite:addChild(btnOK)
+        text        = TR("确定"),
+        normalImage = "c_7.png",
+        position    = cc.p(self.mBgSize.width / 2 + 120, self.mBgSize.height / 2 - 220),
+        clickAction = function()
+            if not self.mSeletedID then
+                return ui.showFlashView{parent = self, text = TR("请选择您喜爱的时装")}
+            end
+            params.selectedCallback(self, self.mSeletedID)
+        end,
+    }
+    self.mBgSprite:addChild(btnOK)
 
-local btnOK = ui.newButton{
-text        = TR("取消"),
-normalImage = "c_7.png",
-position    = cc.p(self.mBgSize.width / 2 + 120, self.mBgSize.height / 2 - 220),
-clickAction = function()
-params.selectedCallback(self)
-end,
-}
-self.mBgSprite:addChild(btnOK)
+    local btnOK = ui.newButton{
+        text        = TR("取消"),
+        normalImage = "c_7.png",
+        position    = cc.p(self.mBgSize.width / 2 - 120, self.mBgSize.height / 2 - 220),
+        clickAction = function()
+            params.selectedCallback(self)
+        end,
+    }
+    self.mBgSprite:addChild(btnOK)
 
-self.mCardNode = self:createHeroHead(params.outid)
-self.mCardNode:setAnchorPoint(cc.p(0.5, 0.5))
-self.mCardNode:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 - 50)
-self.mBgSprite:addChild(self.mCardNode)
+    self.mCardNode = self:createHeroHead(params.outid)
+    self.mCardNode:setAnchorPoint(cc.p(0.5, 0.5))
+    self.mCardNode:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 - 50)
+    self.mBgSprite:addChild(self.mCardNode)
 end
 
 function FashionChoiceLayer:createHeroHead(outid)
@@ -116,10 +116,10 @@ function FashionChoiceLayer:createHeroHead(outid)
     local outputModelIds = {}
     for _, v in pairs(goodsOutputRelation) do
         table.insert(outputModelIds, {resourceTypeSub = v.outputTypeID,
-        modelId = v.outputModelID,
-        num = v.outputNum,
-        cardShowAttrs = {CardShowAttr.eName, CardShowAttr.eBorder}
-        })
+                                      modelId = v.outputModelID,
+                                      num = v.outputNum,
+                                      cardShowAttrs = {CardShowAttr.eName, CardShowAttr.eBorder}
+                                    })
     end
 
     -- 卡牌占位大小
@@ -142,19 +142,19 @@ function FashionChoiceLayer:createHeroHead(outid)
 
         local posX = xPos  -- 闭包问题
         cardData.callFunc = function()
-        cursorSprite:setPosition(posX, 65)
-        self:setSelected(cardData)
+            cursorSprite:setPosition(posX, 65)
+            self:setSelected(cardData)
+        end
+        local cardNode = createCardNode(cardData)
+        table.insert(card, cardNode)
+
+        cardNode:setPosition(xPos, 65)
+        xPos = xPos + xOffset
+        node:addChild(cardNode)
     end
-    local cardNode = createCardNode(cardData)
-    table.insert(card, cardNode)
+    node.card = card
 
-    cardNode:setPosition(xPos, 65)
-    xPos = xPos + xOffset
-    node:addChild(cardNode)
-end
-node.card = card
-
-return node
+    return node
 end
 
 function FashionChoiceLayer:setSelected(cardData)
@@ -182,77 +182,77 @@ function FashionChoiceLayer:setSelected(cardData)
             stopEffect(heroAni._heroSoundId)
         end
         heroAni:runAction(cc.Sequence:create(
-        cc.JumpTo:create(delta, cc.p(self.mBgSize.width + 200, self.mBgSize.height / 2 - 30), 160, 1),
-        cc.CallFunc:create(function()
-        heroAni:removeFromParent()
-    end)
-    ))
-end
-
-local heroAni = cc.Node:create()
-heroAni:setPosition(-200, self.mBgSize.height / 2)
-self.mBgSprite:addChild(heroAni)
-
-local card = require("Common.CardNode").new({
-isBigCard      = true,
-isTouchEnabled = false,
-})
-card:setScale(0.7)
-card:setPosition(0, 90)
-card:setHeroFashion({HeroFashionModelId = cardData.modelId, Num = 1},{})
-heroAni:addChild(card)
-
-require("Config.HeroModel")
-local tempModel = HeroModel.items[cardData.modelId]
-if tempModel then
-    if tempModel.staySound and tempModel.staySound ~= "" then
-        local tempStr = string.format("%s.mp3", tempModel.staySound)
-        heroAni._heroSoundId = playEffect(tempStr)
+            cc.JumpTo:create(delta, cc.p(self.mBgSize.width + 200, self.mBgSize.height / 2 - 30), 160, 1),
+            cc.CallFunc:create(function()
+                heroAni:removeFromParent()
+            end)
+        ))
     end
-    -- 显示音效对应的文字和文字背景
-    if tempModel.chatText and tempModel.chatText ~= "" then
-        -- 气泡框
-        heroAni._talkingBgSprite = cc.Sprite:create("dw_15.png")
-        heroAni._talkingBgSprite:setAnchorPoint(cc.p(0, 0))
-        heroAni._talkingBgSprite:setScale(1.5)
-        heroAni._talkingBgSprite:setPosition(80, 150)
-        heroAni:addChild(heroAni._talkingBgSprite, 16)
 
-        -- 内容
-        local tempSize = ui.getImageSize("dw_15.png")
-        heroAni._talkingLabel = ui.newLabel({
-        text       = "",
-        font       = _FONT_DEFAULT,
-        size       = 18,
-        color      = ColorList.ccBlack,
-        align      = ui.TEXT_ALIGN_LEFT,
-        valign     = ui.TEXT_VALIGN_CENTER,
-        dimensions = cc.size(tempSize.width * 0.75, tempSize.height * 0.75)
-        })
-        heroAni._talkingLabel:setPosition(cc.p(tempSize.width * 0.53, tempSize.height / 2))
-        heroAni._talkingLabel:setString("    " .. tempModel.chatText)
-        heroAni._talkingBgSprite:addChild(heroAni._talkingLabel)
+    local heroAni = cc.Node:create()
+    heroAni:setPosition(-200, self.mBgSize.height / 2)
+    self.mBgSprite:addChild(heroAni)
 
-        heroAni._talkingBgSprite:stopAllActions()
-        heroAni._talkingBgSprite:setOpacity(255)
-        heroAni._talkingBgSprite:setScale(0.1)
-        local array = {
-        cc.Show:create(),
-        cc.ScaleTo:create(0.2, 1.2),
-        cc.ScaleTo:create(0.1, 0.8),
-        cc.ScaleTo:create(0.1, 1),
-        cc.DelayTime:create(2),
-        cc.FadeOut:create(0.5),
-        cc.Hide:create(),
-        }
-        heroAni._talkingBgSprite:runAction(cc.Sequence:create(array))
+    local card = require("Common.CardNode").new({
+        isBigCard      = true,
+        isTouchEnabled = false,
+    })
+    card:setScale(0.7)
+    card:setPosition(0, 90)
+    card:setHeroFashion({HeroFashionModelId = cardData.modelId, Num = 1},{})
+    heroAni:addChild(card)
+
+    require("Config.HeroModel")
+    local tempModel = HeroModel.items[cardData.modelId]
+    if tempModel then
+        if tempModel.staySound and tempModel.staySound ~= "" then
+            local tempStr = string.format("%s.mp3", tempModel.staySound)
+            heroAni._heroSoundId = playEffect(tempStr)
+        end
+        -- 显示音效对应的文字和文字背景
+        if tempModel.chatText and tempModel.chatText ~= "" then
+            -- 气泡框
+            heroAni._talkingBgSprite = cc.Sprite:create("dw_15.png")
+            heroAni._talkingBgSprite:setAnchorPoint(cc.p(0, 0))
+            heroAni._talkingBgSprite:setScale(1.5)
+            heroAni._talkingBgSprite:setPosition(80, 150)
+            heroAni:addChild(heroAni._talkingBgSprite, 16)
+
+            -- 内容
+            local tempSize = ui.getImageSize("dw_15.png")
+            heroAni._talkingLabel = ui.newLabel({
+                text       = "",
+                font       = _FONT_DEFAULT,
+                size       = 18,
+                color      = ColorList.ccBlack,
+                align      = ui.TEXT_ALIGN_LEFT,
+                valign     = ui.TEXT_VALIGN_CENTER,
+                dimensions = cc.size(tempSize.width * 0.75, tempSize.height * 0.75)
+            })
+            heroAni._talkingLabel:setPosition(cc.p(tempSize.width * 0.53, tempSize.height / 2))
+            heroAni._talkingLabel:setString("    " .. tempModel.chatText)
+            heroAni._talkingBgSprite:addChild(heroAni._talkingLabel)
+
+            heroAni._talkingBgSprite:stopAllActions()
+            heroAni._talkingBgSprite:setOpacity(255)
+            heroAni._talkingBgSprite:setScale(0.1)
+            local array = {
+                cc.Show:create(),
+                cc.ScaleTo:create(0.2, 1.2),
+                cc.ScaleTo:create(0.1, 0.8),
+                cc.ScaleTo:create(0.1, 1),
+                cc.DelayTime:create(2),
+                cc.FadeOut:create(0.5),
+                cc.Hide:create(),
+            }
+            heroAni._talkingBgSprite:runAction(cc.Sequence:create(array))
+        end
     end
-end
 
-heroAni:runAction(cc.JumpTo:create(delta, cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 30), 160, 1))
-self.mHeroAni = heroAni
+    heroAni:runAction(cc.JumpTo:create(delta, cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 30), 160, 1))
+    self.mHeroAni = heroAni
 
-self.mSeletedID = cardData.modelId
+    self.mSeletedID = cardData.modelId
 end
 
 return FashionChoiceLayer

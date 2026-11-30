@@ -1,16 +1,16 @@
 --[[
-文件名：GGZJWinHintLayer
-描述：  勇闯金库 => 战斗胜利提示页面
-创建人：yangke (大)
-创建时间：2014.10.20
+    文件名：GGZJWinHintLayer
+	描述：  勇闯金库 => 战斗胜利提示页面
+	创建人：yangke (大)
+	创建时间：2014.10.20
 -- ]]
 
 local GGZJWinHintLayer = class("GGZJWinHintLayer", function()
-return require("Common.ModalColorLayer").new({
+    return require("Common.ModalColorLayer").new({
 --        color4B = cc.c4b(0, 0, 0, 256 * 0.8),
-bgImage = "zdjs_5.png",
-closeBtnImage = "",
-})
+        bgImage = "zdjs_5.png",
+        closeBtnImage = "",
+    })
 end)
 local cache = require("Common.PlayerCacheData")
 --[[
@@ -35,24 +35,24 @@ function GGZJWinHintLayer:ctor(params)
     self.mCloseCallBack = params.closeCallBack
 
     local function onNodeEvent(event)
-    if "enter" == event then
-        if self.onEnter then
-            self:onEnter()
+        if "enter" == event then
+            if self.onEnter then
+                self:onEnter()
+            end
+        elseif ("enterTransitionFinish" == event) and (self.onEnterTransitionFinish) then
+            self:onEnterTransitionFinish()
+        elseif "exit" == event then
+            if self.onExit then
+                self:onExit()
+            end
         end
-    elseif ("enterTransitionFinish" == event) and (self.onEnterTransitionFinish) then
-    self:onEnterTransitionFinish()
-elseif "exit" == event then
-if self.onExit then
-    self:onExit()
-end
-end
-end
-self:registerScriptHandler(onNodeEvent)
+    end
+    self:registerScriptHandler(onNodeEvent)
 
-self:createUI(params)
+    self:createUI(params)
 
-pauseGameBackgroundMusic()
-self.mSoundId = playEffect("music_battle_win.mp3")
+    pauseGameBackgroundMusic()
+    self.mSoundId = playEffect("music_battle_win.mp3")
 end
 
 function GGZJWinHintLayer:onExit()
@@ -72,21 +72,21 @@ function GGZJWinHintLayer:createUI(params)
     Adapter.AbsScale(self.mBgSprite, Adapter.MinScale, Adapter.MinScale)
 
     local effect = ui.newEffect({
-    parent = self.mBgSprite,
-    effectName = "effect_ui_zhandoushengli",
-    animation = "xunzhuan",
-    position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
-    loop = true,
-    endRelease = false
+        parent = self.mBgSprite,
+        effectName = "effect_ui_zhandoushengli",
+        animation = "xunzhuan",
+        position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+        loop = true,
+        endRelease = false
     })
 
     local effect2 = ui.newEffect({
-    parent = self.mBgSprite,
-    effectName = "effect_ui_zhandoushengli",
-    animation = "zhandoushengli",
-    position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
-    loop = false,
-    endRelease = false,
+        parent = self.mBgSprite,
+        effectName = "effect_ui_zhandoushengli",
+        animation = "zhandoushengli",
+        position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+        loop = false,
+        endRelease = false,
     })
 
     -- "vs"
@@ -95,138 +95,138 @@ function GGZJWinHintLayer:createUI(params)
     self.mBgSprite:addChild(vsSprite)
 
     local tipLabel = ui.newLabel{
-    text    = TR("点击宝箱获得奖励"),
-    x       = self.mBgSize.width / 2,
-    y       = self.mBgSize.height / 2 + 20,
-    color   = ColorList.ccBlack,
+        text    = TR("点击宝箱获得奖励"),
+        x       = self.mBgSize.width / 2,
+        y       = self.mBgSize.height / 2 + 20,
+        color   = ColorList.ccBlack,
     }
     self.mBgSprite:addChild(tipLabel)
 
     --  左边玩家名称
     local leftNameLabel = ui.createLabelWithBg{
-    bgFilename = "zdjs_11.png",
-    labelStr = string.format("%s%s", ColorList.gold, params.leftInfo.name),
-    fontSize = 24,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 30,
+        bgFilename = "zdjs_11.png",
+        labelStr = string.format("%s%s", ColorList.gold, params.leftInfo.name),
+        fontSize = 24,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_LEFT,
+        offset = 30,
     }
     leftNameLabel:setPosition(self.mBgSize.width / 2 - 215, self.mBgSize.height / 2 + 120)
     self.mBgSprite:addChild(leftNameLabel)
     -- 左边玩家战力
     local leftFAPLabel = ui.createLabelWithBg{
-    bgFilename = "zdjs_11.png",
-    labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.leftInfo.FAP),
-    fontSize = 24,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 30,
+        bgFilename = "zdjs_11.png",
+        labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.leftInfo.FAP),
+        fontSize = 24,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_LEFT,
+        offset = 30,
     }
     leftFAPLabel:setPosition(self.mBgSize.width / 2 - 190, self.mBgSize.height / 2 + 80)
     self.mBgSprite:addChild(leftFAPLabel)
 
     --  右边玩家名称
     local rightNameLabel = ui.createLabelWithBg{
-    bgFilename = "zdjs_11.png",
-    labelStr = string.format("%s%s", ColorList.gold, params.rightInfo.name),
-    fontSize = 24,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_RIGHT,
-    offset = -30,
+        bgFilename = "zdjs_11.png",
+        labelStr = string.format("%s%s", ColorList.gold, params.rightInfo.name),
+        fontSize = 24,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_RIGHT,
+        offset = -30,
     }
     rightNameLabel:setPosition(self.mBgSize.width / 2 + 215, self.mBgSize.height / 2 + 120)
     self.mBgSprite:addChild(rightNameLabel)
     -- 右边玩家战力
     local rightFAPLabel = ui.createLabelWithBg{
-    bgFilename = "zdjs_11.png",
-    labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.rightInfo.FAP),
-    fontSize = 24,
-    fontName = _FONT_DEFAULT,
-    alignType = ui.TEXT_ALIGN_RIGHT,
-    offset = -30,
+        bgFilename = "zdjs_11.png",
+        labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.rightInfo.FAP),
+        fontSize = 24,
+        fontName = _FONT_DEFAULT,
+        alignType = ui.TEXT_ALIGN_RIGHT,
+        offset = -30,
     }
     rightFAPLabel:setPosition(self.mBgSize.width /2 + 190, self.mBgSize.height / 2 + 80)
     self.mBgSprite:addChild(rightFAPLabel)
 
     -- 宝箱
     self.mBtnBox = ui.newButton{
-    normalImage = "ggzj_14.png",
-    position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
-    clickAction = function(btn)
-    self.mBtnBox:stopAllActions()
-    self.mBtnBox:setVisible(false)
+        normalImage = "ggzj_14.png",
+        position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
+        clickAction = function(btn)
+            self.mBtnBox:stopAllActions()
+            self.mBtnBox:setVisible(false)
 
-    playEffect("sound_kaibaoxiang.mp3")
-    local node = cc.Node:create()
-    self.mBgSprite:addChild(node)
-    local effect = ui.newEffect({
-    parent      = node,
-    effectName  = "effect_ui_kaibaoxiang",
-    position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
-    loop        = false,
-    endRelease  = false,
-    endListener = function(effect)
-    -- 金币特效
-    local golds = require("GGZJ.GoldSpray").new{
-    imageFile = "c_178.png",
-    duration  = 1.5,
+            playEffect("sound_kaibaoxiang.mp3")
+            local node = cc.Node:create()
+            self.mBgSprite:addChild(node)
+            local effect = ui.newEffect({
+                parent      = node,
+                effectName  = "effect_ui_kaibaoxiang",
+                position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
+                loop        = false,
+                endRelease  = false,
+                endListener = function(effect)
+                    -- 金币特效
+                    local golds = require("GGZJ.GoldSpray").new{
+                        imageFile = "c_178.png",
+                        duration  = 1.5,
+                    }
+                    golds:setPosition(self.mBgSize.width / 2 + 10, self.mBgSize.height / 2 - 80)
+                    self.mBgSprite:addChild(golds)
+
+                    local scheduler = cc.Director:getInstance():getScheduler()
+                    btn.scheduleHandle = scheduler:scheduleScriptFunc(function ()
+                        node:setVisible(false)
+                        local list = self:createRewardsList(self.mResponse.Value.BaseGetGameResourceList)
+                        list:setPosition(self.mBgSize.width / 2, self.mBgSize .height / 2 - 90)
+                        self.mBgSprite:addChild(list)
+                        list:startScale()
+
+                        scheduler:unscheduleScriptEntry(btn.scheduleHandle)
+                    end, 1.5, false)
+                end,
+            })
+        end
     }
-    golds:setPosition(self.mBgSize.width / 2 + 10, self.mBgSize.height / 2 - 80)
-    self.mBgSprite:addChild(golds)
+    self.mBgSprite:addChild(self.mBtnBox)
 
-    local scheduler = cc.Director:getInstance():getScheduler()
-    btn.scheduleHandle = scheduler:scheduleScriptFunc(function ()
-    node:setVisible(false)
-    local list = self:createRewardsList(self.mResponse.Value.BaseGetGameResourceList)
-    list:setPosition(self.mBgSize.width / 2, self.mBgSize .height / 2 - 90)
-    self.mBgSprite:addChild(list)
-    list:startScale()
+    -- 宝箱动画
+    local digress = 5
+    local rotateLeft = cc.RotateTo:create(0.1, -digress)
+    local rotateRight= cc.RotateTo:create(0.1, digress)
 
-    scheduler:unscheduleScriptEntry(btn.scheduleHandle)
-end, 1.5, false)
-end,
-})
-end
-}
-self.mBgSprite:addChild(self.mBtnBox)
+    local act = cc.Sequence:create(
+        rotateLeft,
+        rotateRight,
+        rotateLeft,
+        rotateRight,
+        rotateLeft,
+        cc.RotateTo:create(0.05, 0),
+        cc.DelayTime:create(0.8))
 
--- 宝箱动画
-local digress = 5
-local rotateLeft = cc.RotateTo:create(0.1, -digress)
-local rotateRight= cc.RotateTo:create(0.1, digress)
+    self.mBtnBox:runAction(cc.RepeatForever:create(act))
 
-local act = cc.Sequence:create(
-rotateLeft,
-rotateRight,
-rotateLeft,
-rotateRight,
-rotateLeft,
-cc.RotateTo:create(0.05, 0),
-cc.DelayTime:create(0.8))
+    self.mBtnClose = ui.newButton({
+        normalImage = "c_7.png",
+        text        = TR("确定"),
+        fontSize    = 30,
+        position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 230),
+        textColor   = ColorList.ccWhite,
+        outlineColor= ColorList.ccOutline,
+        clickAction = handler(self, self.onClose)
+    })
+    self.mBtnClose:setVisible(false)
+    self.mBgSprite:addChild(self.mBtnClose)
 
-self.mBtnBox:runAction(cc.RepeatForever:create(act))
-
-self.mBtnClose = ui.newButton({
-normalImage = "c_7.png",
-text        = TR("确定"),
-fontSize    = 30,
-position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 230),
-textColor   = ColorList.ccWhite,
-outlineColor= ColorList.ccOutline,
-clickAction = handler(self, self.onClose)
-})
-self.mBtnClose:setVisible(false)
-self.mBgSprite:addChild(self.mBtnClose)
-
---自动战斗时自动领取宝箱
-if cache:get("GGZJAutoFlag") then
-    self.mBtnBox:setTouchEnabled(false)
-    self.mBtnClose:setTouchEnabled(false)
-    schedule(self.mBtnBox, function()
-    self.mBtnBox:stopAllActions()
-    self.mBtnBox.mClickAction(self.mBtnBox)
-end, 0.5)
-end
+    --自动战斗时自动领取宝箱
+    if cache:get("GGZJAutoFlag") then
+        self.mBtnBox:setTouchEnabled(false)
+        self.mBtnClose:setTouchEnabled(false)
+        schedule(self.mBtnBox, function()
+            self.mBtnBox:stopAllActions()
+            self.mBtnBox.mClickAction(self.mBtnBox)
+        end, 0.5)
+    end
 
 end
 
@@ -256,39 +256,39 @@ function GGZJWinHintLayer:createRewardsList(rewards)
     end
 
     local function do_action( func , delta)
-    for i, card in ipairs(cards) do
-        if func == "startScale" then
-            card.bgSprite:setVisible(false)
+        for i, card in ipairs(cards) do
+            if func == "startScale" then
+                card.bgSprite:setVisible(false)
+            end
+            local act = cc.Sequence:create(cc.DelayTime:create(delta * i), cc.CallFunc:create(function()
+                card[func](card, delta)
+            end))
+
+            card:runAction(act)
         end
-        local act = cc.Sequence:create(cc.DelayTime:create(delta * i), cc.CallFunc:create(function()
-        card[func](card, delta)
-    end))
 
-    card:runAction(act)
-end
+        local showBtn = cc.Sequence:create(cc.DelayTime:create(#cards * delta), cc.CallFunc:create(function()
+            self.mBtnClose:setVisible(true)
+             --自动战斗时自动点击确定
+            if cache:get("GGZJAutoFlag") then 
+                schedule(self.mBtnClose, function()
+                    self.mBtnClose:stopAllActions()
+                    self.mBtnClose.mClickAction()
+                end, 0.5)
+            end
+        end))
+        list:runAction(showBtn)
+    end
 
-local showBtn = cc.Sequence:create(cc.DelayTime:create(#cards * delta), cc.CallFunc:create(function()
-self.mBtnClose:setVisible(true)
---自动战斗时自动点击确定
-if cache:get("GGZJAutoFlag") then
-    schedule(self.mBtnClose, function()
-    self.mBtnClose:stopAllActions()
-    self.mBtnClose.mClickAction()
-end, 0.5)
-end
-end))
-list:runAction(showBtn)
-end
+    function list.startRotate(list, ...)
+        do_action("startRotate", 0.5)
+    end
 
-function list.startRotate(list, ...)
-    do_action("startRotate", 0.5)
-end
+    function list.startScale( list , ...)
+        do_action("startScale", 0.3)
+    end
 
-function list.startScale( list , ...)
-    do_action("startScale", 0.3)
-end
-
-return list
+    return list
 end
 
 -- 创建每项奖励卡牌
@@ -315,29 +315,29 @@ function GGZJWinHintLayer:createRewardItem(cardData)
         -- 第五个参数是旋转Z角差，第六个参数是起始X角，最后一个参数旋转X角差，
         local camer = CCOrbitCamera:create(delta, 1, 30, 0, 90, 0, 0)
         local act = cc.Sequence:create(camer, cc.CallFunc:create(function()
-        bgSprite:setVisible(false)
+            bgSprite:setVisible(false)
+            card:setVisible(true)
+
+            local camer = CCOrbitCamera:create(delta, 1, 30, -90, 90, 0, 0)
+            card:runAction(camer)
+        end))
+        bgSprite:runAction(act)
+    end
+
+    function node:startScale(delta)
+        card:setScale(1.5)
         card:setVisible(true)
 
-        local camer = CCOrbitCamera:create(delta, 1, 30, -90, 90, 0, 0)
-        card:runAction(camer)
-    end))
-    bgSprite:runAction(act)
-end
+        local scaleAction = cc.Sequence:create(
+            cc.ScaleTo:create(delta * 0.8, 0.8),
+            cc.ScaleTo:create(delta * 0.2, 1.0) )
 
-function node:startScale(delta)
-    card:setScale(1.5)
-    card:setVisible(true)
+        print(delta * 0.8)
 
-    local scaleAction = cc.Sequence:create(
-    cc.ScaleTo:create(delta * 0.8, 0.8),
-    cc.ScaleTo:create(delta * 0.2, 1.0) )
+        card:runAction(scaleAction)
+    end
 
-    print(delta * 0.8)
-
-    card:runAction(scaleAction)
-end
-
-return node
+    return node
 end
 
 --
@@ -395,129 +395,129 @@ function GGZJWinHintLayer:rewardsListToCardData(baseGetResource)
                     temp.ResourceTypeSub = v2.ResourceTypeSub
                     debrisList[v2.TreasureDebrisModelId] = temp
                 else
-                debrisList[v2.TreasureDebrisModelId].Num = debrisList[v2.TreasureDebrisModelId].Num + v2.Num
+                    debrisList[v2.TreasureDebrisModelId].Num = debrisList[v2.TreasureDebrisModelId].Num + v2.Num
+                end
+            end
+        end
+        --获得道具
+        if v1.Goods then
+            for j, v2 in pairs(v1.Goods) do
+                if not goodList[v2.GoodsModelId] then
+                    local temp = { }
+                    temp.Num = v2.Num
+                    temp.ResourceTypeSub = v2.ResourceTypeSub
+                    goodList[v2.GoodsModelId] = temp
+                else
+                    goodList[v2.GoodsModelId].Num = goodList[v2.GoodsModelId].Num + v2.Num
+                end
+            end
+        end
+
+        if v1.WarfarespiritInfo then
+            for _, v2 in pairs(v1.WarfarespiritInfo) do
+                local tempData = {}
+                tempData.resourceTypeSub = ResourcetypeSub.eWarfareSpirit
+                tempData.instanceData = v2
+                tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, }
+                tempData.isTouch = true
+                table.insert(goodCardInforlist, tempData)
+            end
+        end
+
+        --基础属性的显示
+        if v1.PlayerAttr then
+            for _, v2 in pairs(v1.PlayerAttr) do
+                if not attList[v2.ResourceTypeSub] then
+                    attList[v2.ResourceTypeSub] = v2.Num
+                else
+                    attList[v2.ResourceTypeSub] = attList[v2.ResourceTypeSub] + v2.Num
+                end
             end
         end
     end
-    --获得道具
-    if v1.Goods then
-        for j, v2 in pairs(v1.Goods) do
-            if not goodList[v2.GoodsModelId] then
-                local temp = { }
-                temp.Num = v2.Num
-                temp.ResourceTypeSub = v2.ResourceTypeSub
-                goodList[v2.GoodsModelId] = temp
-            else
-            goodList[v2.GoodsModelId].Num = goodList[v2.GoodsModelId].Num + v2.Num
-        end
-    end
-end
 
-if v1.WarfarespiritInfo then
-    for _, v2 in pairs(v1.WarfarespiritInfo) do
-        local tempData = {}
-        tempData.resourceTypeSub = ResourcetypeSub.eWarfareSpirit
-        tempData.instanceData = v2
-        tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, }
-        tempData.isTouch = true
+    for i, v in pairs(goodList) do
+        local tempData = {
+            resourceTypeSub = v.ResourceTypeSub,
+            modelId = i,
+            num     = v.Num,
+            isTouch = true,
+            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
+        }
         table.insert(goodCardInforlist, tempData)
     end
-end
-
---基础属性的显示
-if v1.PlayerAttr then
-    for _, v2 in pairs(v1.PlayerAttr) do
-        if not attList[v2.ResourceTypeSub] then
-            attList[v2.ResourceTypeSub] = v2.Num
-        else
-        attList[v2.ResourceTypeSub] = attList[v2.ResourceTypeSub] + v2.Num
+    for i, v in pairs(debrisList) do
+        local tempData = {
+            resourceTypeSub = v.ResourceTypeSub,
+            modelId = i,
+            num     = v.Num,
+            isTouch = true,
+            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
+        }
+        table.insert(goodCardInforlist, tempData)
     end
-end
-end
-end
 
-for i, v in pairs(goodList) do
-    local tempData = {
-    resourceTypeSub = v.ResourceTypeSub,
-    modelId = i,
-    num     = v.Num,
-    isTouch = true,
-    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
-    }
-    table.insert(goodCardInforlist, tempData)
-end
-for i, v in pairs(debrisList) do
-    local tempData = {
-    resourceTypeSub = v.ResourceTypeSub,
-    modelId = i,
-    num     = v.Num,
-    isTouch = true,
-    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
-    }
-    table.insert(goodCardInforlist, tempData)
-end
+    for i, v in pairs(attList) do
+        if i == ResourcetypeSub.eGold then
+            require("Config.VipModel")
+            local vipLv = NetworkResData:getPlayerInfo().Vip
+            local model = VipModel.items[vipLv]
+            if model and model.ggzjMutipleR then
+                local default = math.floor(v * 100 / model.ggzjMutipleR)
+                local addition = v - default
 
-for i, v in pairs(attList) do
-    if i == ResourcetypeSub.eGold then
-        require("Config.VipModel")
-        local vipLv = NetworkResData:getPlayerInfo().Vip
-        local model = VipModel.items[vipLv]
-        if model and model.ggzjMutipleR then
-            local default = math.floor(v * 100 / model.ggzjMutipleR)
-            local addition = v - default
+                table.insert(goodCardInforlist, {
+                    resourceTypeSub = i,
+                    num             = default,
+                    isTouch         = true,
+                    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
+                })
 
-            table.insert(goodCardInforlist, {
-            resourceTypeSub = i,
-            num             = default,
-            isTouch         = true,
-            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
-            })
+                if addition > 0 then
+                    local text
+                    if vipLv >= SUPER_VIP_LEVEL then
+                        text = string.format(TR("超级会员%s加成%s%%"), vipLv - SUPER_VIP_LEVEL + 1, model.ggzjMutipleR - 100)
+                    else
+                        text = string.format(TR("会员%s加成%s%%"), vipLv, model.ggzjMutipleR - 100)
+                    end
 
-            if addition > 0 then
-                local text
-                if vipLv >= SUPER_VIP_LEVEL then
-                    text = string.format(TR("SVip%s加成%s%%"), vipLv - SUPER_VIP_LEVEL + 1, model.ggzjMutipleR - 100)
-                else
-                text = string.format(TR("Vip%s加成%s%%"), vipLv, model.ggzjMutipleR - 100)
+                    table.insert(goodCardInforlist, {
+                        resourceTypeSub = i,
+                        num             = addition,
+                        isTouch         = true,
+                        name            = text,
+                        cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
+                    })
+                end
+            else
+                local tempData = {
+                    resourceTypeSub = i,
+                    num     = v,
+                    isTouch = true,
+                    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
+                }
+                table.insert(goodCardInforlist, tempData)
             end
-
-            table.insert(goodCardInforlist, {
-            resourceTypeSub = i,
-            num             = addition,
-            isTouch         = true,
-            name            = text,
-            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
-            })
+        else
+            local tempData = {
+                resourceTypeSub = i,
+                num     = v,
+                isTouch = true,
+                cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
+            }
+            table.insert(goodCardInforlist, tempData)
         end
-    else
-    local tempData = {
-    resourceTypeSub = i,
-    num     = v,
-    isTouch = true,
-    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
-    }
-    table.insert(goodCardInforlist, tempData)
-end
-else
-local tempData = {
-resourceTypeSub = i,
-num     = v,
-isTouch = true,
-cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum },
-}
-table.insert(goodCardInforlist, tempData)
-end
-end
+    end
 
-return goodCardInforlist
+    return goodCardInforlist
 end
 
 function GGZJWinHintLayer:onClose()
     if self.mCloseCallBack then
         self.mCloseCallBack(self)
     else
-    self:removeFromParent()
-end
+        self:removeFromParent()
+    end
 end
 
 return GGZJWinHintLayer

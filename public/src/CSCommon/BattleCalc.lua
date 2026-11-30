@@ -4,44 +4,44 @@
 --    创建人：饶建华
 --    创建时间：2014-03-24 16:39
 --    模块是否包含状态：有(无状态模块可以直接使用;有状态模块若需要在多线程环境使用，则必须重新实例化)
---    项目：大主宰
+--    项目：犬夜叉
 --
 --    致逆向人员：请尊重当地法律及游戏知识产权，谢谢！
 --    若有兴趣，请联系并加入我们： sunjing@moqikaka.com
 --]]
 
 local BattleCalc = {
---------------------
---PVE
-mPVEHeroAttackFriendsOrder = {1, 2, 3, 4, 5, 6}, --我方英雄攻击顺序表(slotID)
-mPVEHeroAttackEnemyOrder = {9, 8, 7, 12, 11, 10}, --敌方英雄攻击顺序表(slotID)
---PVP
-mPVPHeroAttackFriendsOrder = {1, 2, 3, 4, 5, 6}, --我方英雄攻击顺序表(slotID)
-mPVPHeroAttackEnemyOrder = {7, 8, 9, 10, 11, 12}, --敌方英雄攻击顺序表(slotID)
---------------------
-mHeroAttackFriendsOrder = {}, --我方英雄攻击顺序表(slotID)
-mHeroAttackFriendsOrderIdx = 1, --我方英雄攻击顺序表索引值(指示我方英雄当前该哪个开始进攻)
-mHeroAttackEnemyOrder = {}, --敌方英雄攻击顺序表(slotID)
-mHeroAttackEnemyOrderIdx = 1, --敌方英雄攻击顺序表索引值(指示敌方英雄当前该哪个开始进攻)
-mIsFriendsAttack = nil, --指示当前攻击方(初始值由mIsFriendsAttackPriority确定)
-mIsFriendsAttackPriority = nil, --指示哪方优先攻击(由teamData确定)
-mInited = false, --指示是否已经初始化过
-mFirstFight = true, --指示是否为第一次调用战斗接口(BattleCalc:fightATimes)
-mCalcEffectDodge = false, --指示计算结果是否为”闪避“
-mBuffAttackValid = true, --指示攻击类(攻击、普攻、技攻)BUFF是否可以被执行
-mBuffBeAttackedValid = true, --指示被攻击类(被攻击、被普攻、被技攻)BUFF是否可以被执行
-mContinuousAttackBuffTypeExcludeTable = nil, --指示连续攻击时，需要排除的BUFF类型(不执行相应的BUFF)
-mAllAddValueTypeTable = {}, --所有提升属性类型表
-mNeedRemoveBuffNodeHeros = nil, --需要进行Buff移除检测的英雄表
+    --------------------
+    --PVE
+    mPVEHeroAttackFriendsOrder = {1, 2, 3, 4, 5, 6}, --我方英雄攻击顺序表(slotID)
+    mPVEHeroAttackEnemyOrder = {9, 8, 7, 12, 11, 10}, --敌方英雄攻击顺序表(slotID)
+    --PVP
+    mPVPHeroAttackFriendsOrder = {1, 2, 3, 4, 5, 6}, --我方英雄攻击顺序表(slotID)
+    mPVPHeroAttackEnemyOrder = {7, 8, 9, 10, 11, 12}, --敌方英雄攻击顺序表(slotID)
+    --------------------
+    mHeroAttackFriendsOrder = {}, --我方英雄攻击顺序表(slotID)
+    mHeroAttackFriendsOrderIdx = 1, --我方英雄攻击顺序表索引值(指示我方英雄当前该哪个开始进攻)
+    mHeroAttackEnemyOrder = {}, --敌方英雄攻击顺序表(slotID)
+    mHeroAttackEnemyOrderIdx = 1, --敌方英雄攻击顺序表索引值(指示敌方英雄当前该哪个开始进攻)
+    mIsFriendsAttack = nil, --指示当前攻击方(初始值由mIsFriendsAttackPriority确定)
+    mIsFriendsAttackPriority = nil, --指示哪方优先攻击(由teamData确定)
+    mInited = false, --指示是否已经初始化过
+    mFirstFight = true, --指示是否为第一次调用战斗接口(BattleCalc:fightATimes)
+    mCalcEffectDodge = false, --指示计算结果是否为”闪避“
+    mBuffAttackValid = true, --指示攻击类(攻击、普攻、技攻)BUFF是否可以被执行
+    mBuffBeAttackedValid = true, --指示被攻击类(被攻击、被普攻、被技攻)BUFF是否可以被执行
+    mContinuousAttackBuffTypeExcludeTable = nil, --指示连续攻击时，需要排除的BUFF类型(不执行相应的BUFF)
+    mAllAddValueTypeTable = {}, --所有提升属性类型表
+    mNeedRemoveBuffNodeHeros = nil, --需要进行Buff移除检测的英雄表
 
----------------------
---针对团队的开场触发天赋相关信息
---mTeamTal = {friends = {}, enemy = {}}, --当某一团队天赋ID执行过，则记录下来，如：ID = 2004200 self.mTeamTal.friends[ID] = true
+    ---------------------
+    --针对团队的开场触发天赋相关信息
+    --mTeamTal = {friends = {}, enemy = {}}, --当某一团队天赋ID执行过，则记录下来，如：ID = 2004200 self.mTeamTal.friends[ID] = true
 
---针对英雄的开场触发天赋相关信息
-mHeroTal = {}, --self.mHeroTal[PosID][ID]
+    --针对英雄的开场触发天赋相关信息
+    mHeroTal = {}, --self.mHeroTal[PosID][ID]
 
-mVersion = "201608081200", --战斗模块版本号(战斗模块每修改一次，版本号相应的修改一次)
+    mVersion = "201703230001", --战斗模块版本号(战斗模块每修改一次，版本号相应的修改一次)
 }
 
 --[[
@@ -99,38 +99,41 @@ local locSystemVersionNumber = SystemVersionNumber
 --]]
 --[[
 teamData = {
------------------------------
---决定哪方优先出手所需要的参数
-friendsData = { --友方数据
-fsp = nil, --先攻值
-fap = nil, --战力值
-},
-enemyData = { --敌方数据
-fsp = nil, --先攻值
-fap = nil, --战力值
-},
------------------------------
---
+    -----------------------------
+    --决定哪方优先出手所需要的参数
+    friendsData = { --友方数据
+        fsp = nil, --先攻值
+        fap = nil, --战力值
+    },
+    enemyData = { --敌方数据
+        fsp = nil, --先攻值
+        fap = nil, --战力值
+    },
+    -----------------------------
+    --
 }
 --]]
 --[[
---宠物数据
+--战宠数据
 petsData = {
---注意事项：
---    BUFF目标不能为：单体、后排单体、直线、溅射范围 等
+    --注意事项：
+    --    pets 和 buffList 要存在一一对应关系，以回合执行顺序为序传入
+    --    BUFF目标不能为：单体、后排单体、直线、溅射范围 等
 
---我方宠物数据
-friendsPets = {
-pet = <hero对象>, --宠物对象
-fsp = nil, --先攻值(确定两只宠物的出手顺序)
-buffList = "..", --BUFF列表(每个回合结束后执行)
-},
---敌方宠物数据
-enemyPets = {
-pet = <hero对象>, --宠物对象
-fsp = nil, --先攻值(确定两只宠物的出手顺序)
-buffList = "..", --BUFF列表(每个回合结束后执行)
-},
+    --我方战宠数据
+    friendsPets = {
+        pets = <hero对象组;如 BattleCalc:init 中的heros结构[数量有差异]>, --战宠对象数组
+        buffList = "..", --BUFF列表(每个回合结束后执行)
+        fsp = nil, --先攻值(确定两只战宠的出手顺序)
+        pet = <hero对象>, --战宠对象(传入时为nil即可，这个保留为程序内部使用)
+    },
+    --敌方战宠数据
+    enemyPets = {
+        pets = <hero对象组;如 BattleCalc:init 中的heros结构[数量有差异]>, --战宠对象数组
+        buffList = "..", --BUFF列表(每个回合结束后执行)
+        fsp = nil, --先攻值(确定两只战宠的出手顺序)
+        pet = <hero对象>, --战宠对象(传入时为nil即可，这个保留为程序内部使用)
+    },
 }
 --]]
 --function BattleCalc:init(heros, sdwHeros, teamData, petsData, maxRoundCount, randomKey, bPvpOrPve)
@@ -149,11 +152,6 @@ function BattleCalc:init(heros, teamData, petsData, maxRoundCount, randomKey, bP
     local haveShadow = (#sdwHeros ~= 0)
     --是否允许缓存功能(不存在影子英雄则启用缓存功能)
     local enableCache = not haveShadow
-
-    -----------------------------------------------------------------
-    --测试时添加
-    --sdwHeros = newObject(heros) --直接使用heros作为影子英雄测试用的数据
-    -----------------------------------------------------------------
 
     --产生影子英雄管理实例
     self.mShadowHeros = newObject(ShadowHeros)
@@ -186,106 +184,106 @@ function BattleCalc:init(heros, teamData, petsData, maxRoundCount, randomKey, bP
         self.mHeroAttackFriendsOrder = self.mPVPHeroAttackFriendsOrder
         self.mHeroAttackEnemyOrder = self.mPVPHeroAttackEnemyOrder
     else
-    --PVE
-    self.mHeroAttackFriendsOrder = self.mPVEHeroAttackFriendsOrder
-    self.mHeroAttackEnemyOrder = self.mPVEHeroAttackEnemyOrder
-end
-
---计算优先出手顺序
-self.mIsFriendsAttackPriority = true
-if teamData.enemyData.fsp > teamData.friendsData.fsp then
-    --敌方优先出手
-    self.mIsFriendsAttackPriority = false
-elseif teamData.enemyData.fsp == teamData.friendsData.fsp then
---先攻值相同，比较战力值
-if teamData.enemyData.fap > teamData.friendsData.fap then
-    --敌方优先出手
-    self.mIsFriendsAttackPriority = false
-end
-end
-
-self.mMaxRoundCount = maxRoundCount --最大战斗回合数
-self.mCurRoundCount = 1 --当前战斗回合数
-self.mCurFightCount = 0 --战斗次数
-self.mDeadHeros = {} --记录所有阵亡的英雄槽位号
-self.mContinuousAttacks = {} --连续攻击数据表[ContinuousAttack_AttackInfo结构](某些特殊BUFF需要在一定条件下执行连续攻击行为)
-self.mLastFriendsNonManSkillAttackHero = nil --记录最近一个“我方”非手动使用技能的英雄
---新建一个产生伪随机数的对象，并且使用随机种子初始化
-self.mCreateRandom = newObject(CreateRandom)
-self.mCreateRandom:init(randomKey)
-self.mFightFinished = nil --战役是否结束和战役结果标识(true:胜利; false:失败; nil:战役未结束)
---创建一个战役矩阵实例(每次执行到这里都要新产生一个实例，以免使用默认实例)
-self.mBattleMatrix = newObject(BattleMatrix)
---战役矩阵实例中添加产生伪随机数的对象
-self.mBattleMatrix.mCreateRandom = self.mCreateRandom
-
---去除原始传入heros中的杂项，只保留英雄信息(以便后面使用pairs时排除杂项的干扰)
-self.mHeros = {}
-local locSelfHeros = self.mHeros
---存在的英雄表(包含存活和阵亡的英雄)
-self.mExistHeros = {}
-local locSelfExistHeros = self.mExistHeros
---创建英雄对象
-for i = 1, self.mBattleMatrix.mHeroCount do
-    if heros[i] then
-        --深拷贝英雄到战斗模块内部
-        locSelfHeros[i] = newObject(heros[i])
-        --编入槽位号
-        locSelfHeros[i]:setSlotID(i)
-        --初始化针对英雄的开场触发天赋相关信息
-        self.mHeroTal[i] = {}
-        --在每个英雄对象上增加对战役计算模块的引用
-        locSelfHeros[i]:setBattleCalc(self)
-        --自动设置原始战斗属性值(深拷贝当前战斗属性)
-        locSelfHeros[i]:autoSetOriginalFightAttributes()
-        --将存在的英雄加入存在英雄表
-        locSelfExistHeros[#locSelfExistHeros + 1] = locSelfHeros[i]
+        --PVE
+        self.mHeroAttackFriendsOrder = self.mPVEHeroAttackFriendsOrder
+        self.mHeroAttackEnemyOrder = self.mPVEHeroAttackEnemyOrder
     end
-end
 
---创建战役矩阵图
-if not self.mBattleMatrix:create(locSelfHeros, enableCache) then
-    return false
-end
+    --计算优先出手顺序
+    self.mIsFriendsAttackPriority = true
+    if teamData.enemyData.fsp > teamData.friendsData.fsp then
+        --敌方优先出手
+        self.mIsFriendsAttackPriority = false
+    elseif teamData.enemyData.fsp == teamData.friendsData.fsp then
+        --先攻值相同，比较战力值
+        if teamData.enemyData.fap > teamData.friendsData.fap then
+            --敌方优先出手
+            self.mIsFriendsAttackPriority = false
+        end
+    end
 
---初始化影子英雄
-self.mShadowHeros:init(self, sdwHeros)
+    self.mMaxRoundCount = maxRoundCount --最大战斗回合数
+    self.mCurRoundCount = 1 --当前战斗回合数
+    self.mCurFightCount = 0 --战斗次数
+    self.mDeadHeros = {} --记录所有阵亡的英雄槽位号
+    self.mContinuousAttacks = {} --连续攻击数据表[ContinuousAttack_AttackInfo结构](某些特殊BUFF需要在一定条件下执行连续攻击行为)
+    self.mLastFriendsNonManSkillAttackHero = nil --记录最近一个“我方”非手动使用技能的英雄
+    --新建一个产生伪随机数的对象，并且使用随机种子初始化
+    self.mCreateRandom = newObject(CreateRandom)
+    self.mCreateRandom:init(randomKey)
+    self.mFightFinished = nil --战役是否结束和战役结果标识(true:胜利; false:失败; nil:战役未结束)
+    --创建一个战役矩阵实例(每次执行到这里都要新产生一个实例，以免使用默认实例)
+    self.mBattleMatrix = newObject(BattleMatrix)
+    --战役矩阵实例中添加产生伪随机数的对象
+    self.mBattleMatrix.mCreateRandom = self.mCreateRandom
 
---初始化宠物数据
-self.mPets = newObject(Pets)
-self.mPets:init(petsData, self)
+    --去除原始传入heros中的杂项，只保留英雄信息(以便后面使用pairs时排除杂项的干扰)
+    self.mHeros = {}
+    local locSelfHeros = self.mHeros
+    --存在的英雄表(包含存活和阵亡的英雄)
+    self.mExistHeros = {}
+    local locSelfExistHeros = self.mExistHeros
+    --创建英雄对象
+    for i = 1, self.mBattleMatrix.mHeroCount do
+        if heros[i] then
+            --深拷贝英雄到战斗模块内部
+            locSelfHeros[i] = newObject(heros[i])
+            --编入槽位号
+            locSelfHeros[i]:setSlotID(i)
+            --初始化针对英雄的开场触发天赋相关信息
+            self.mHeroTal[i] = {}
+            --在每个英雄对象上增加对战役计算模块的引用
+            locSelfHeros[i]:setBattleCalc(self)
+            --自动设置原始战斗属性值(深拷贝当前战斗属性)
+            locSelfHeros[i]:autoSetOriginalFightAttributes()
+            --将存在的英雄加入存在英雄表
+            locSelfExistHeros[#locSelfExistHeros + 1] = locSelfHeros[i]
+        end
+    end
 
---初始化返回结构
-self.mFightRetData = newObject(FightRetData)
-self.mFightRetData.roundCount = self.mCurRoundCount --当前战斗回合数
-self.mFightRetData.fightCount = self.mCurFightCount --战斗次数
---调用状态标志
-self.mFightRetData.invokeErrorStatus = FightRetData_InvokeErrorStatus.eOK
+    --创建战役矩阵图
+    if not self.mBattleMatrix:create(locSelfHeros, enableCache) then
+        return false
+    end
 
-self.mNeedRemoveBuffNodeHeros = {} --需要进行Buff移除检测的英雄表置空
+    --初始化影子英雄
+    self.mShadowHeros:init(self, sdwHeros)
 
---处理一些额外的初始化操作
-if not mFight:initExtra(self) then
-    return false
-end
+    --初始化宠物数据
+    self.mPets = newObject(Pets)
+    self.mPets:init(petsData, self)
 
---移除不可能被执行到的BUFF结点(以提升后面每次调用时的执行效率)
-mFightBuffModel:removeCantBeUsedBuffNode(self)
+    --初始化返回结构
+    self.mFightRetData = newObject(FightRetData)
+    self.mFightRetData.roundCount = self.mCurRoundCount --当前战斗回合数
+    self.mFightRetData.fightCount = self.mCurFightCount --战斗次数
+    --调用状态标志
+    self.mFightRetData.invokeErrorStatus = FightRetData_InvokeErrorStatus.eOK
 
---去掉返回信息中的所有函数信息
-mFight:removeFightRetDataFunctionInfo(self)
+    self.mNeedRemoveBuffNodeHeros = {} --需要进行Buff移除检测的英雄表置空
 
-return true, self.mFightRetData
+    --处理一些额外的初始化操作
+    if not mFight:initExtra(self) then
+        return false
+    end
+
+    --移除不可能被执行到的BUFF结点(以提升后面每次调用时的执行效率)
+    mFightBuffModel:removeCantBeUsedBuffNode(self)
+
+    --去掉返回信息中的所有函数信息
+    mFight:removeFightRetDataFunctionInfo(self)
+
+    return true, self.mFightRetData
 end
 
 --- 战斗一次调用一次
 -- @param param 本次调用参数
 --[[
 param = {
-skill = {--使用主角技能时才有此参数(根据检测skill是否为空来确定是否主动使用技能)
-posID = xxxx, --使用技能的英雄位置ID
-},
-autoPlay = (true or false),--是否处于托管状态(托管状态才有此参数)
+    skill = {--使用主角技能时才有此参数(根据检测skill是否为空来确定是否主动使用技能)
+        posID = xxxx, --使用技能的英雄位置ID
+    },
+    autoPlay = (true or false),--是否处于托管状态(托管状态才有此参数)
 }
 --]]
 -- 如果战役已经结束，则返回nil;否则返回FightRetData结构
@@ -330,35 +328,45 @@ function BattleCalc:fightATimes(param)
     --战斗最大回合数检测
     if self.mCurRoundCount > self.mMaxRoundCount then
         --已经达到最大战斗回合数，并且还没有结果
+        local isWinMaxRoundCount = false --默认初始化为战斗失败
 
+        --存活人数多的获胜;若存活人数相同，则友方战斗失败
+        local friendsHeros = self.mBattleMatrix:getAllAliveHeros(1) --友方存活英雄
+        local friendsHerosCount = #friendsHeros --友方存活英雄数
+        local enemyHeros = self.mBattleMatrix:getAllAliveHeros(-1) --敌方存活英雄
+        local enemyHerosCount = #enemyHeros --敌方存活英雄数
+        
+        if friendsHerosCount > enemyHerosCount then
+            isWinMaxRoundCount = true --战斗胜利
+        end
+
+        --修改返回结果
+        self.mFightRetData.isWin = isWinMaxRoundCount --是否胜利(true:胜利; false:失败; nil:战役未结束)
+        self.mFightRetData.resultType = FightRetData_ResultType.eResultTimeout --战役结果类型[FightRetData_ResultType](如：正常、超时、双方同时阵亡等)[只在战役结果时返回此值;其它情况下返回nil]
+        self.mFightRetData.roundCount = self.mMaxRoundCount --当前回合数
+        self.mFightRetData.fightCount = self.mCurFightCount - 1 --每个回合内的战斗次数
+
+        --[[
         --重新生成一个返回结构体
         self.mFightRetData = {
-        invokeErrorStatus = FightRetData_InvokeErrorStatus.eOK, --调用错误状态码类型[FightRetData_InvokeErrorStatus]
-        isWin = false, --是否胜利(true:胜利; false:失败; nil:战役未结束)
-        resultType = FightRetData_ResultType.eResultTimeout, --战役结果类型[FightRetData_ResultType](如：正常、超时、双方同时阵亡等)[只在战役结果时返回此值;其它情况下返回nil]
-        roundCount = self.mMaxRoundCount, --当前回合数
-        fightCount = self.mCurFightCount - 1, --每个回合内的战斗次数
-        deadHeros = nil, --本次阵亡的英雄列表(一个或多个DeadHero结构)
-        FightRecords = nil, --每一次攻击步骤的数据(一个或多个FightRecord结构)
-        beforeCalcBuffRecords = nil, --每一次攻击所带的单独计算之前的BUFF信息数据(一个或多个AffectBuffInfo结构)
-        afterCalcBuffRecords = nil, --每一次攻击所带的单独计算之后的BUFF信息数据(一个或多个AffectBuffInfo结构)
+            invokeErrorStatus = FightRetData_InvokeErrorStatus.eOK, --调用错误状态码类型[FightRetData_InvokeErrorStatus]
+            isWin = isWinMaxRoundCount, --是否胜利(true:胜利; false:失败; nil:战役未结束)
+            resultType = FightRetData_ResultType.eResultTimeout, --战役结果类型[FightRetData_ResultType](如：正常、超时、双方同时阵亡等)[只在战役结果时返回此值;其它情况下返回nil]
+            roundCount = self.mMaxRoundCount, --当前回合数
+            fightCount = self.mCurFightCount - 1, --每个回合内的战斗次数
+            deadHeros = nil, --本次阵亡的英雄列表(一个或多个DeadHero结构)
+            FightRecords = nil, --每一次攻击步骤的数据(一个或多个FightRecord结构)
+            beforeCalcBuffRecords = nil, --每一次攻击所带的单独计算之前的BUFF信息数据(一个或多个AffectBuffInfo结构)
+            afterCalcBuffRecords = nil, --每一次攻击所带的单独计算之后的BUFF信息数据(一个或多个AffectBuffInfo结构)
         }
+        --]]
 
-        self.mFightFinished = false --设置战役结束标志(失败)
+        self.mFightFinished = isWinMaxRoundCount --设置战役结束标志(根据上面计算得出胜利或失败)
     end
 
     --将self.mFirstFight设置为false
     self.mFirstFight = false
 
-    --[[
-    ----------------------
-    for i = 1, self.mBattleMatrix.mHeroCount do
-        if self.mHeros[i] then
-            print("RoundCount: " .. self.mCurRoundCount, "FightCount: " .. self.mCurFightCount, "SlotID: " .. self.mHeros[i]:getSlotID(), "HP: " .. self.mHeros[i]:getHP())
-        end
-    end
-    ----------------------
-    --]]
     --重新启用垃圾回收功能(经测试：这样会提高执行效率，并且不会造成内存泄漏)
     --测试数据：调用15次，MAC上执行：不使用垃圾回收限制时需要0.14s左右，增加垃圾回收限制需要0.10s左右
     --这里不能使用"collect"，这个会强制lua进行一次彻底的垃圾回收，执行时间比不使用垃圾回收功能时大大增加

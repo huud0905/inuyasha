@@ -18,6 +18,8 @@ require("Common.LocalData")
 require("Common.CommonFunc")
 require("Common.MD5")
 require("Data.Notification")
+require("Pet.PetHelper")
+require("Helper.GodIndiaHelper")
 
 
 game = class("game")
@@ -60,7 +62,7 @@ function game:run()
     if not LocalData:getMusicEnabled() then
         cc.SimpleAudioEngine:getInstance():pauseMusic()
     end
-elseif eventName == "KeyBack" then  -- 关闭顶层页面 或 退出游戏
+elseif eventName == "KeyBack" or eventName == "closeTopLayerOrDestroyApp" then  -- 关闭顶层页面 或 退出游戏
 closeTopLayer()
 end
 end)
@@ -224,6 +226,10 @@ end)
 MQHandlerHelper:getInstance():addEventHandler("LOGOUT", function()
 -- 退出聊天功能
 require("Chat.ChatMng")
+if ServerInfo then
+    ServerInfo:setLoginInfo()
+    ServerInfo:setServerListInfo()
+end
 ChatMng:logout()
 game.replaceRootScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
 end)

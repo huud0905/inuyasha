@@ -1,8 +1,8 @@
 --[[
-文件名：BattleDataCache.lua
-描述：战役数据缓存
-创建人：shuaixitao
-创建时间：2014.05.28
+    文件名：BattleDataCache.lua
+	描述：战役数据缓存
+	创建人：shuaixitao
+	创建时间：2014.05.28
 -- ]]
 local BattleDataCache = {}
 
@@ -16,7 +16,7 @@ function BattleDataCache:init()
         self.mBattleNodeList = {}
         return false
     end
-    return true
+	return true
 end
 
 function BattleDataCache:clear()
@@ -45,7 +45,7 @@ end
 
 -- 战役章节列表信息的读写
 function BattleDataCache:readChapterList()
-    if table.maxn(self.mChapterList) > 0 then
+    if table.maxn(self.mChapterList) > 0 then 
         return self.mChapterList
     end
 end
@@ -55,11 +55,11 @@ end
 
 -- 根据章节模型ID读取章节信息
 function BattleDataCache:readChapter(chapterId)
-    for _, v in pairs(self.mChapterList) do
-        if v.ChapterModelId == chapterId then
-            return v
-        end
-    end
+	for _, v in pairs(self.mChapterList) do
+		if v.ChapterModelId == chapterId then
+			return v
+		end
+	end
 end
 ---更新章节相关数据
 function BattleDataCache:updateChapterInfo(chapter)
@@ -79,7 +79,7 @@ function BattleDataCache:updateChapterInfo(chapter)
 end
 -- 插入新的章节信息
 function BattleDataCache:insertChapter(chapter)
-    if self.mChapterList then
+    if self.mChapterList then  
         table.insert(self.mChapterList, chapter)
         self.mBattleInfo.MaxChapterId = chapter.ChapterModelId
     end
@@ -94,7 +94,7 @@ function BattleDataCache:readBattleNodes(chaptreID)
     if currentDay.yday ~= self.mServerDay.yday then
         result = false
     end
-    return result, self.mBattleNodeList[chaptreID]
+	return result, self.mBattleNodeList[chaptreID]
 end
 
 -- @ chaptreID: 章节模型ID
@@ -106,53 +106,53 @@ end
 -- 根据返回值更新所有缓存数据
 function BattleDataCache:udpateCacheData(value)
     local function getNodeInfo(modelId)
-    local nodeOfChapterId = self:getChapterModelIdByNodeId(modelId)
-    if nodeOfChapterId > 0 then
-        local curNodeList = self.mBattleNodeList[nodeOfChapterId]
-        for _, v in pairs(curNodeList) do
-            if v.NodeModelId == modelId then
-                return v
+        local nodeOfChapterId = self:getChapterModelIdByNodeId(modelId)
+        if nodeOfChapterId > 0 then
+            local curNodeList = self.mBattleNodeList[nodeOfChapterId]
+            for _, v in pairs(curNodeList) do
+                if v.NodeModelId == modelId then
+                    return v
+                end
             end
         end
+        return nil
     end
-    return nil
-end
 
----更新章节信息数据
-if value.CurrentChapter then
-    self:updateChapterInfo(value.CurrentChapter)
-end
--- 插入新章节
-if value.NextChapter then
-    self:insertChapter(value.NextChapter)
-end
--- 更新节点信息数据
-if value.CurrentNode then
-    self:udpateNodeInfo(value.CurrentNode)
-end
--- 插入新节点
-if value.NextNode then
-    local nextNode = getNodeInfo(value.NextNode.NodeModelId)
-    if not nextNode then
-        dump("有新节点了")
-        local chapterId = self:getChapterModelIdByNodeId(value.NextNode.NodeModelId)
-        table.insert(self.mBattleNodeList[chapterId], value.NextNode)
-        self.mBattleInfo.MaxNodeId = value.NextNode.NodeModelId
-        self.mNewBattleNode = clone(value.NextNode)
+    ---更新章节信息数据
+    if value.CurrentChapter then
+        self:updateChapterInfo(value.CurrentChapter)
     end
-end
+    -- 插入新章节
+    if value.NextChapter then
+        self:insertChapter(value.NextChapter)
+    end
+    -- 更新节点信息数据
+    if value.CurrentNode then
+        self:udpateNodeInfo(value.CurrentNode)
+    end
+    -- 插入新节点
+    if value.NextNode then
+        local nextNode = getNodeInfo(value.NextNode.NodeModelId)
+        if not nextNode then
+            dump("有新节点了")
+            local chapterId = self:getChapterModelIdByNodeId(value.NextNode.NodeModelId)
+            table.insert(self.mBattleNodeList[chapterId], value.NextNode)
+            self.mBattleInfo.MaxNodeId = value.NextNode.NodeModelId
+            self.mNewBattleNode = clone(value.NextNode)
+        end
+    end
 
-if value.BossId then
-    self.mBattleInfo.HasBoss = "True"
-    self.mBattleInfo.BossId = value.BossId
-end
+    if value.BossId then
+        self.mBattleInfo.HasBoss = "True"
+        self.mBattleInfo.BossId = value.BossId
+    end
 end
 
 --- 更新一个指定节点的信息
 -- @ newNode: 新节点信息
 function BattleDataCache:udpateNodeInfo(newNode)
     local nodeOfChapterId = self:getChapterModelIdByNodeId(newNode.NodeModelId)
-    if nodeOfChapterId > 0 then
+    if nodeOfChapterId > 0 then 
         local nodeList = self.mBattleNodeList[nodeOfChapterId]
         for _, node in pairs(nodeList) do
             if (node.NodeModelId == newNode.NodeModelId) then
@@ -163,28 +163,28 @@ function BattleDataCache:udpateNodeInfo(newNode)
                 node.ResetFightCount= newNode.ResetFightCount
                 node.ResetFightTime = newNode.ResetFightTime
                 if newNode.StarCount > node.StarCount then
-                    if not self.mNewStarNum then
-                        self.mNewStarNum = {}
+                    if not self.mNewStarNum then 
+                        self.mNewStarNum = {} 
                     end
                     self.mNewStarNum[newNode.NodeModelId] = newNode.StarCount
                 end
                 node.StarCount = newNode.StarCount
                 break
             end
-        end
-    end
+        end 
+    end  
 end
 
 function BattleDataCache:updateBossInfo(param)
     if self.mBattleInfo then
-        if param == true then
-            print(" self.mBattleInfo.HasBoss = True")
-            self.mBattleInfo.HasBoss = "True"
-        else
-        print(" self.mBattleInfo.HasBoss = False")
-        self.mBattleInfo.HasBoss = "False"
+         if param == true then
+             print(" self.mBattleInfo.HasBoss = True")
+             self.mBattleInfo.HasBoss = "True"
+         else
+             print(" self.mBattleInfo.HasBoss = False")
+             self.mBattleInfo.HasBoss = "False"
+         end
     end
-end
 end
 
 function BattleDataCache:udpateNodeFightCount(modelId, count)
@@ -201,12 +201,12 @@ function BattleDataCache:udpateNodeFightCount(modelId, count)
 end
 
 function BattleDataCache:getChapterModelIdByNodeId(modelId)
-    if not BattleNodeModel then
+    if not BattleNodeModel then 
         require("Config.BattleNodeModel")
     end
 
     local nodeModel = BattleNodeModel.items[modelId]
-    if nodeModel then
+    if nodeModel then 
         return nodeModel.chapterModelID
     end
 
@@ -215,7 +215,7 @@ end
 
 --其他战役需要缓存的数据
 function BattleDataCache:setFightInfo(info)
-    self.mFightInfo  = clone(info)
+   self.mFightInfo  = clone(info)
 end
 
 function BattleDataCache:getFightInfo()
@@ -305,7 +305,7 @@ function BattleDataCache:getSelectEliteIndex()
 end
 
 function  BattleDataCache:getFightRetryCount()
-    if not self.mFightRetryCount then
+    if not self.mFightRetryCount then 
         self.mFightRetryCount = 0
     end
     self.mFightRetryCount = self.mFightRetryCount + 1
@@ -325,11 +325,11 @@ function BattleDataCache:getShowHand()
 end
 
 function BattleDataCache:getNewStar(modelId)
-    if not self.mNewStarNum then
-        return 0
+    if not self.mNewStarNum then 
+        return 0 
     end
-    if not self.mNewStarNum[modelId] then
-        return 0
+    if not self.mNewStarNum[modelId] then 
+        return 0 
     end
     local star = self.mNewStarNum[modelId]
     self.mNewStarNum[modelId] = 0
@@ -349,9 +349,9 @@ end
 
 function BattleDataCache:getIsTriggerTrader()
     local v = self.mIsTriggerTrader
-    self.mIsTriggerTrader = nil
+    self.mIsTriggerTrader = nil 
     return v
-end
+end 
 
 function BattleDataCache:setIsTriggerTrader(value)
     self.mIsTriggerTrader = value
@@ -373,8 +373,8 @@ end
 
 function BattleDataCache:getNewBattleNode()
     local newNode = clone(self.mNewBattleNode)
-    if newNode then
-        self.mNewBattleNode = nil
+    if newNode then 
+        self.mNewBattleNode = nil 
         return newNode
     end
     return nil
@@ -399,7 +399,7 @@ end
 
 function BattleDataCache:isAutoFightFlag()
     return self.autoBackFlag
-end
+end 
 
 function BattleDataCache:clearAutoFightFlag()
     self.autoBackFlag = false
@@ -427,6 +427,12 @@ function BattleDataCache:getXSBZData()
     return v
 end
 
+function BattleDataCache:setXSBZSkip(skip)
+    self.mXSBZSkip = skip
+end
+function BattleDataCache:getXSBZSkip()
+    return self.mXSBZSkip
+end
 --组队副本数据
 function BattleDataCache:setTeamData(value)
     self.mTeamData = value
@@ -436,6 +442,17 @@ function BattleDataCache:getTeamData()
     local v = self.mTeamData
     self.mTeamData = nil
     return v
+end
+
+-- 是否跳过
+function BattleDataCache:setIsSkip( isSkip )
+    self.mIsSkip = isSkip
+end
+
+function BattleDataCache:getIsSkip( ... )
+    local tempVal = self.mIsSkip or false
+    self.mIsSkip = nil
+    return tempVal
 end
 
 return BattleDataCache

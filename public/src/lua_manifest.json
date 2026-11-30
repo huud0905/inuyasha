@@ -1,6 +1,6 @@
 {
-  "total_files": 1148,
-  "total_size_bytes": 20053482,
+  "total_files": 1375,
+  "total_size_bytes": 31051198,
   "files": [
     {
       "module": "Adventure.AdventureScene",
@@ -11,74 +11,74 @@
     {
       "module": "Adventure.AutoAdventure",
       "path": "Adventure/AutoAdventure.lua",
-      "size": 49908,
-      "md5": "f1358e8f400a5c5f780d66ed4e843f6b"
+      "size": 61188,
+      "md5": "9c23fa7882e00dfee5b95540bfd54a94"
     },
     {
       "module": "Adventure.BatchRewardLayer",
       "path": "Adventure/BatchRewardLayer.lua",
-      "size": 12508,
-      "md5": "b7ae5de9ef9284e64bc554c1e4d8dd2b"
+      "size": 14763,
+      "md5": "dec25bfb6a83c224ed0cb646ee872f4e"
     },
     {
       "module": "Adventure.BattleDataCache",
       "path": "Adventure/BattleDataCache.lua",
-      "size": 12001,
-      "md5": "ea57f56b1bc3298d8a15dc0cdecdffe0"
+      "size": 12094,
+      "md5": "703f5010efa2b481af26c47c05807118"
     },
     {
       "module": "Adventure.BattleDropLayer",
       "path": "Adventure/BattleDropLayer.lua",
-      "size": 26274,
-      "md5": "e292c3754d20f7d8eb0889183fb3c506"
+      "size": 29707,
+      "md5": "18f388d1056cfafa3a8e9bedab8396d6"
     },
     {
       "module": "Adventure.BattleLayer",
       "path": "Adventure/BattleLayer.lua",
-      "size": 99422,
-      "md5": "7b2577e6d24e588722eb4a4a75652e2f"
+      "size": 124049,
+      "md5": "d64b42db40cd26e8cc743d5fd5c6ac5f"
     },
     {
       "module": "Adventure.BattleLoseHintLayer",
       "path": "Adventure/BattleLoseHintLayer.lua",
-      "size": 12030,
-      "md5": "5ceb63e71c63896989d33f1264ea56cf"
+      "size": 13086,
+      "md5": "b57dfa0306d12c5f2757ee4a3fc345f4"
     },
     {
       "module": "Adventure.BattleSettleLayer",
       "path": "Adventure/BattleSettleLayer.lua",
-      "size": 17011,
-      "md5": "f7c7c1bed3b32d7446a3a8eb80687dcf"
+      "size": 20171,
+      "md5": "4ce9e9302b712f378b33244f68c194f2"
     },
     {
       "module": "Adventure.BattleStarBoxLayer",
       "path": "Adventure/BattleStarBoxLayer.lua",
-      "size": 3430,
-      "md5": "8b6a432dfe9fa5919104283aadf3ce8a"
+      "size": 3714,
+      "md5": "09f5f3be2ce342d9887782426ef460a5"
     },
     {
       "module": "Adventure.BattleWinHintLayer",
       "path": "Adventure/BattleWinHintLayer.lua",
-      "size": 32008,
-      "md5": "5be0bd6de28225e9a9f169114eab2988"
+      "size": 36028,
+      "md5": "3e2d6355e8b3a3ee7a971cf4852ddf3b"
     },
     {
       "module": "Adventure.BossAppearLayer",
       "path": "Adventure/BossAppearLayer.lua",
-      "size": 20404,
-      "md5": "0e7849598ae8309eb69b9f61cd4c884b"
+      "size": 23354,
+      "md5": "c39260956458a1cee7d90f5808ffb84b"
     },
     {
       "module": "Adventure.BossRewardPreviewLayer",
       "path": "Adventure/BossRewardPreviewLayer.lua",
-      "size": 20684,
-      "md5": "2acd4fc161b4f1105b49eb7b0642bd67"
+      "size": 22779,
+      "md5": "4ef2a49d0b9f799e975b82f23e300f29"
     },
     {
       "module": "Adventure.DrawBoxRewardLayer",
       "path": "Adventure/DrawBoxRewardLayer.lua",
-      "size": 7187,
-      "md5": "df7bd76aac33df5f240067296f418d67"
+      "size": 7704,
+      "md5": "501241017eadaa1f71be9ed78d9ae55e"
     },
     {
       "module": "Adventure.EliteDropLayer",
@@ -89,20 +89,20 @@
     {
       "module": "Adventure.EliteFirstRewardLayer",
       "path": "Adventure/EliteFirstRewardLayer.lua",
-      "size": 2660,
-      "md5": "b1d9280aae192b30b80f402df4536970"
+      "size": 2761,
+      "md5": "5dd9296da0aff94e09bda0b193dd868d"
     },
     {
       "module": "Adventure.EliteLayer",
       "path": "Adventure/EliteLayer.lua",
-      "size": 23854,
-      "md5": "fef3034c6b7767606b7b3c0ac851d499"
+      "size": 25469,
+      "md5": "a934fddea81c6524051153ad767885df"
     },
     {
       "module": "Adventure.MonsterLayer",
       "path": "Adventure/MonsterLayer.lua",
-      "size": 41491,
-      "md5": "829e2f189a5ae8d6ccfba83bd6175bcd"
+      "size": 48851,
+      "md5": "4850252e3853910489a051fe3a14df1a"
     },
     {
       "module": "Adventure.NightmareDataCache",
@@ -113,26 +113,26 @@
     {
       "module": "Adventure.NightmareRankLayer",
       "path": "Adventure/NightmareRankLayer.lua",
-      "size": 9403,
-      "md5": "3f83ce4a20528474eb0db6f26286b4c9"
+      "size": 9919,
+      "md5": "8124c0437c48724e5d7950da9d5888ac"
     },
     {
       "module": "Adventure.SeniorSweepLayer",
       "path": "Adventure/SeniorSweepLayer.lua",
-      "size": 20230,
-      "md5": "2cd137e1805504e278d733daae8a6323"
+      "size": 22670,
+      "md5": "d24b425739122e959099eefffaedee30"
     },
     {
       "module": "Artifact.ArtifactScene",
       "path": "Artifact/ArtifactScene.lua",
-      "size": 18214,
-      "md5": "713dec3d7b0aec0cbad0e4418827a734"
+      "size": 22960,
+      "md5": "ad53b460cd5051c6a81a14ba5e542839"
     },
     {
       "module": "Bag.BagExEquipTreasure",
       "path": "Bag/BagExEquipTreasure.lua",
-      "size": 20601,
-      "md5": "a85e440931076e85a0d748fa5ab3f5f1"
+      "size": 23988,
+      "md5": "3e7e5b756f5126f6fb9c5a9efffe110f"
     },
     {
       "module": "Bag.BagExGem",
@@ -141,10 +141,22 @@
       "md5": "1f798dfc7203cb5de8cf45abb648253a"
     },
     {
+      "module": "Bag.BagExGodIndiaBig",
+      "path": "Bag/BagExGodIndiaBig.lua",
+      "size": 2475,
+      "md5": "1cec3bfe0cc84d098a572189467c8baa"
+    },
+    {
+      "module": "Bag.BagExGodIndiaSmall",
+      "path": "Bag/BagExGodIndiaSmall.lua",
+      "size": 2329,
+      "md5": "dd725b7bd69fe74dd5d5c9e9045358c6"
+    },
+    {
       "module": "Bag.BagExHero",
       "path": "Bag/BagExHero.lua",
-      "size": 16729,
-      "md5": "ff2e9600fbe2a3d1c00b53d4b7a095b7"
+      "size": 18497,
+      "md5": "10c5323c8de321bc853766e056bb4cb9"
     },
     {
       "module": "Bag.BagExHeroDebris",
@@ -159,10 +171,22 @@
       "md5": "e04e148cc1f1a554f661543857ed57b9"
     },
     {
+      "module": "Bag.BagExPet",
+      "path": "Bag/BagExPet.lua",
+      "size": 8766,
+      "md5": "1cc3d185e00cce59fc2aa7213f9b41c0"
+    },
+    {
+      "module": "Bag.BagExPetDebris",
+      "path": "Bag/BagExPetDebris.lua",
+      "size": 575,
+      "md5": "869e50c92da66b7db96b2e3bd7676686"
+    },
+    {
       "module": "Bag.BagExProps",
       "path": "Bag/BagExProps.lua",
-      "size": 5179,
-      "md5": "8137b96408c63d00cdc88ef45807f556"
+      "size": 6706,
+      "md5": "9801ff279015ff6c2897bf2b6d22384b"
     },
     {
       "module": "Bag.BagExWarfareArms",
@@ -183,16 +207,28 @@
       "md5": "82640e98126401d8c14bbf68026edcdb"
     },
     {
+      "module": "Bag.BagExZhenJue",
+      "path": "Bag/BagExZhenJue.lua",
+      "size": 2582,
+      "md5": "ff45672cc7c45f838e13e439ccb6d8af"
+    },
+    {
+      "module": "Bag.BagExZhenJueDebris",
+      "path": "Bag/BagExZhenJueDebris.lua",
+      "size": 899,
+      "md5": "9e8a033976a4630655cfe13e78c4abee"
+    },
+    {
       "module": "Bag.BagScene",
       "path": "Bag/BagScene.lua",
-      "size": 82273,
-      "md5": "c2e36850f173b330452373bb866d11d9"
+      "size": 104049,
+      "md5": "a79e952bbdbd4db2f35e5f3938afd945"
     },
     {
       "module": "Bag.FashionChoiceLayer",
       "path": "Bag/FashionChoiceLayer.lua",
-      "size": 8310,
-      "md5": "07f6598e81946b9d10268952ba9d5bb6"
+      "size": 8766,
+      "md5": "428595902ce209e2a9dc1a3092465d15"
     },
     {
       "module": "Bag.FashionInfoLayer",
@@ -201,16 +237,22 @@
       "md5": "08b36015ab64a2f6acfe7e038d88bdba"
     },
     {
+      "module": "Bag.GodIndiaBagLayer",
+      "path": "Bag/GodIndiaBagLayer.lua",
+      "size": 22561,
+      "md5": "a64c611bf7d03082672fc950449b8dc1"
+    },
+    {
       "module": "Bag.GoodsCountInputLayer",
       "path": "Bag/GoodsCountInputLayer.lua",
-      "size": 10845,
-      "md5": "95a5d3072f5cf9c20ed0909f2ecd35a7"
+      "size": 13593,
+      "md5": "ad6dc1df11e22006ac99c447d1be8ec6"
     },
     {
       "module": "Bag.GoodsOutViewerLayer",
       "path": "Bag/GoodsOutViewerLayer.lua",
-      "size": 12040,
-      "md5": "b1d42717adaf772a3a3e5df9e0e45ab0"
+      "size": 13354,
+      "md5": "7ea6bf78cb775a8c3ad45252b94184b4"
     },
     {
       "module": "Bag.SpecialGoodsOut",
@@ -231,6 +273,24 @@
       "md5": "41a332b3b697d75a153a14ba62a6a5b2"
     },
     {
+      "module": "Challenge.ArenaPVP.ArenaExchangeLayer",
+      "path": "Challenge/ArenaPVP/ArenaExchangeLayer.lua",
+      "size": 20800,
+      "md5": "9aa21bdbd0a4145b298422cf9ee0680e"
+    },
+    {
+      "module": "Challenge.ArenaPVP.ArenaHomeScene",
+      "path": "Challenge/ArenaPVP/ArenaHomeScene.lua",
+      "size": 70678,
+      "md5": "c61175f85a90b26ee7cfc228c3d50091"
+    },
+    {
+      "module": "Challenge.ArenaPVP.ArenaRankLayer",
+      "path": "Challenge/ArenaPVP/ArenaRankLayer.lua",
+      "size": 19073,
+      "md5": "48ac40a20d85be1e3726dab074cc9371"
+    },
+    {
       "module": "Challenge.ArenaRankLayer",
       "path": "Challenge/ArenaRankLayer.lua",
       "size": 18162,
@@ -239,14 +299,14 @@
     {
       "module": "Challenge.ChallengeListLayer",
       "path": "Challenge/ChallengeListLayer.lua",
-      "size": 24784,
-      "md5": "0b435973b60476c227f218a8b150093f"
+      "size": 31682,
+      "md5": "2e339a07cb8e10e470f181b6e1066e86"
     },
     {
       "module": "Challenge.CrossServerBattleScene",
       "path": "Challenge/CrossServerBattleScene.lua",
-      "size": 49124,
-      "md5": "4848dc4c212fe7072d04f19e569cc9c0"
+      "size": 49837,
+      "md5": "723735a22f3b37968b4cc1f0c87cbfa5"
     },
     {
       "module": "Challenge.CrossServerBlanceLayer",
@@ -255,22 +315,52 @@
       "md5": "038cc394329d42558a56de1a6ebba485"
     },
     {
+      "module": "Challenge.CrossServerPVP.CrossServerBattleScene",
+      "path": "Challenge/CrossServerPVP/CrossServerBattleScene.lua",
+      "size": 63668,
+      "md5": "11aea0bdae96e4151977f90dc3e445b5"
+    },
+    {
+      "module": "Challenge.CrossServerPVP.CrossServerBlanceLayer",
+      "path": "Challenge/CrossServerPVP/CrossServerBlanceLayer.lua",
+      "size": 10480,
+      "md5": "5b4f82b11892099c112dc2cb1c23be1e"
+    },
+    {
+      "module": "Challenge.CrossServerPVP.CrossServerRankLayer",
+      "path": "Challenge/CrossServerPVP/CrossServerRankLayer.lua",
+      "size": 12339,
+      "md5": "562e95fe74513ef584254804ab4add18"
+    },
+    {
+      "module": "Challenge.CrossServerPVP.CrossServerShopLayer",
+      "path": "Challenge/CrossServerPVP/CrossServerShopLayer.lua",
+      "size": 12396,
+      "md5": "2c8ab1cc7fadce9e2966e8bfc16d6b09"
+    },
+    {
+      "module": "Challenge.CrossServerPVP.CSBSecondScene",
+      "path": "Challenge/CrossServerPVP/CSBSecondScene.lua",
+      "size": 68989,
+      "md5": "fb0b901ec03bbdceab29dc778d7b9612"
+    },
+    {
       "module": "Challenge.CrossServerRankLayer",
       "path": "Challenge/CrossServerRankLayer.lua",
-      "size": 10698,
-      "md5": "a1c0292fe7d814cb6d00cdd11c564e0f"
+      "size": 11057,
+      "md5": "1f0a3b6b118663b4012124c4dda387fa"
     },
     {
       "module": "Challenge.CrossServerRewardLayer",
       "path": "Challenge/CrossServerRewardLayer.lua",
-      "size": 4624,
-      "md5": "fb30f93fe4055c0a54d239a7a602abf3"
+      "size": 5194,
+      "md5": "0343d1a91164bb41239d66bd647781d9"
     },
     {
       "module": "Challenge.CrossServerShopLayer",
       "path": "Challenge/CrossServerShopLayer.lua",
-      "size": 6160,
-      "md5": "d048bb067d4c1fb4949dbaa8ef22489e"
+      "size": 7238,
+      "md5": "3994fb1f556e4df3ef55f7dee07b0548"
     },
     {
       "module": "Challenge.CSBSecondScene",
@@ -279,10 +369,82 @@
       "md5": "bd62c382835cd194e0a55885061c6c42"
     },
     {
+      "module": "Challenge.FairPVP.FairCacheData",
+      "path": "Challenge/FairPVP/FairCacheData.lua",
+      "size": 5137,
+      "md5": "2834ab2e37fd7eeed5b95e6e5aa33c74"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpBattleRecordLayer",
+      "path": "Challenge/FairPVP/FairPvpBattleRecordLayer.lua",
+      "size": 7018,
+      "md5": "60c2a22051b0aa4ea3cd11bc2259c2f1"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpRankLayer",
+      "path": "Challenge/FairPVP/FairPvpRankLayer.lua",
+      "size": 11052,
+      "md5": "d3b75c750b29c2d62e90b22547e6dc9f"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpRewardLayer",
+      "path": "Challenge/FairPVP/FairPvpRewardLayer.lua",
+      "size": 8644,
+      "md5": "9ca261bfab4825cb29b75e96de57263d"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpRewardPreviewLayer",
+      "path": "Challenge/FairPVP/FairPvpRewardPreviewLayer.lua",
+      "size": 3786,
+      "md5": "ef5c226fe7b5916ee05bace20d362307"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpScene",
+      "path": "Challenge/FairPVP/FairPvpScene.lua",
+      "size": 36406,
+      "md5": "feea960ac52af90d0939455d5b7dbe83"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpSelectedFashionLayer",
+      "path": "Challenge/FairPVP/FairPvpSelectedFashionLayer.lua",
+      "size": 3997,
+      "md5": "c837d195d20884635866ef0ec69364ed"
+    },
+    {
+      "module": "Challenge.FairPVP.FairPvpSelectedHeroLayer",
+      "path": "Challenge/FairPVP/FairPvpSelectedHeroLayer.lua",
+      "size": 7958,
+      "md5": "d3dffa76314eb145422bc5c8c4cbdf2e"
+    },
+    {
       "module": "Challenge.WrestleExchangeLayer",
       "path": "Challenge/WrestleExchangeLayer.lua",
       "size": 25199,
       "md5": "4e3e934f3a81d3ab27009e33b7b16974"
+    },
+    {
+      "module": "Challenge.WrestlePVP.WrestleExchangeLayer",
+      "path": "Challenge/WrestlePVP/WrestleExchangeLayer.lua",
+      "size": 28474,
+      "md5": "bd02ffac7dc6ca99432c3ae90d272d54"
+    },
+    {
+      "module": "Challenge.WrestlePVP.WrestleRaceScene",
+      "path": "Challenge/WrestlePVP/WrestleRaceScene.lua",
+      "size": 86109,
+      "md5": "c4882f2b5a9ef04147b1ecfc909bee9d"
+    },
+    {
+      "module": "Challenge.WrestlePVP.WrestleRevengeLayer",
+      "path": "Challenge/WrestlePVP/WrestleRevengeLayer.lua",
+      "size": 9682,
+      "md5": "f2a66d8a9cc653be25443a751a78171b"
+    },
+    {
+      "module": "Challenge.WrestlePVP.WrestleRewardLayer",
+      "path": "Challenge/WrestlePVP/WrestleRewardLayer.lua",
+      "size": 20298,
+      "md5": "fcacc70c5479451b1c2e5956fdf27d76"
     },
     {
       "module": "Challenge.WrestleRaceScene",
@@ -305,14 +467,20 @@
     {
       "module": "Chat.ChatLayer",
       "path": "Chat/ChatLayer.lua",
-      "size": 53012,
-      "md5": "24705881ff463b2b4b1396c695b4a275"
+      "size": 62311,
+      "md5": "7f75a196e159956a1e24765305fa7970"
     },
     {
       "module": "Chat.ChatMng",
       "path": "Chat/ChatMng.lua",
-      "size": 17544,
-      "md5": "cbc46f06c041bc77a62665941aa7c3d0"
+      "size": 20798,
+      "md5": "dcec1f192ca1f253b1e1d587c32727f7"
+    },
+    {
+      "module": "Chat.SocketMng",
+      "path": "Chat/SocketMng.lua",
+      "size": 9566,
+      "md5": "af733f5f003157e44aa35fe5a11212f1"
     },
     {
       "module": "cocos.cocos2d.bitExtend",
@@ -545,8 +713,8 @@
     {
       "module": "ComBattle.BattleAttackAction",
       "path": "ComBattle/BattleAttackAction.lua",
-      "size": 4036,
-      "md5": "38413988c2c184027d4b4bb28f286660"
+      "size": 4912,
+      "md5": "8b9e2bf86a8aa26b29c9e97483c96edf"
     },
     {
       "module": "ComBattle.BattleCameraAction",
@@ -557,20 +725,20 @@
     {
       "module": "ComBattle.BattleControl",
       "path": "ComBattle/BattleControl.lua",
-      "size": 7407,
-      "md5": "c0cdfbf7e841c84fdfe4fed4cbd79894"
+      "size": 8016,
+      "md5": "a175ba4f370291b2f9bf6c9fe08abffa"
     },
     {
       "module": "ComBattle.BattleData",
       "path": "ComBattle/BattleData.lua",
-      "size": 27227,
-      "md5": "0512bcba97a6f5a9936cb3bb127d71f5"
+      "size": 28537,
+      "md5": "d3641b3520491acce6113cf19a85c708"
     },
     {
       "module": "ComBattle.BattleDefine",
       "path": "ComBattle/BattleDefine.lua",
-      "size": 42773,
-      "md5": "bf2d8d4240833ee9418dc3051f4dcb3f"
+      "size": 49058,
+      "md5": "e28c909f4244e67ddf48e880724af8ec"
     },
     {
       "module": "ComBattle.BattleEntry",
@@ -593,62 +761,62 @@
     {
       "module": "ComBattle.BattleFigureLabel",
       "path": "ComBattle/BattleFigureLabel.lua",
-      "size": 6267,
-      "md5": "3e1a4c672f7f74f077379b64d41b8bb1"
+      "size": 7299,
+      "md5": "59239954e0ed4bf105caeafde62ec424"
     },
     {
       "module": "ComBattle.BattleFigureNode",
       "path": "ComBattle/BattleFigureNode.lua",
-      "size": 15389,
-      "md5": "e75de7588b6666d16162cda1d3300355"
+      "size": 15553,
+      "md5": "2e3fc9dbada4df3408e30095222c2bc7"
     },
     {
       "module": "ComBattle.BattleGuider",
       "path": "ComBattle/BattleGuider.lua",
-      "size": 49770,
-      "md5": "2171eb30b71748d43a14a58613b541e7"
+      "size": 59431,
+      "md5": "923e7fdb67ee8a00ca4b950acde7adf9"
     },
     {
       "module": "ComBattle.BattleLayer",
       "path": "ComBattle/BattleLayer.lua",
-      "size": 13301,
-      "md5": "b3ccb918fc26d457438afeeca754f821"
+      "size": 14108,
+      "md5": "4383d906a7ec63c4abfcbd3bd14733f1"
     },
     {
       "module": "ComBattle.BattleLoadingLayer",
       "path": "ComBattle/BattleLoadingLayer.lua",
-      "size": 14946,
-      "md5": "2a89445c10fc76471a00037ecfca2db6"
+      "size": 13930,
+      "md5": "f781fcbaa9a59470b2dfc33a8ce4a4c8"
     },
     {
       "module": "ComBattle.BattleMap",
       "path": "ComBattle/BattleMap.lua",
-      "size": 55753,
-      "md5": "79b2606a7120e4afc3e1a1d7b9a791e2"
+      "size": 66353,
+      "md5": "ca73d859229eb3f69ce14232645ec9a6"
     },
     {
       "module": "ComBattle.BattleProcess",
       "path": "ComBattle/BattleProcess.lua",
-      "size": 26539,
-      "md5": "30a4a27c6d0e1e52f7bb8ca56d337f89"
+      "size": 26940,
+      "md5": "c1e81cea1a01f97f4e86ac30ffd9a5fa"
     },
     {
       "module": "ComBattle.BattleSkillAction",
       "path": "ComBattle/BattleSkillAction.lua",
-      "size": 30668,
-      "md5": "ce8021f5ba8d1a58111034adbff62757"
+      "size": 42314,
+      "md5": "aa3fdf30dcf30f8f48125af919f9bacc"
     },
     {
       "module": "ComBattle.BattleStateAction",
       "path": "ComBattle/BattleStateAction.lua",
-      "size": 31006,
-      "md5": "42beb5a9159caae11c25549fbeb7af60"
+      "size": 30967,
+      "md5": "ce10526033b08903183eaa09dd47a5c5"
     },
     {
       "module": "ComBattle.BattleUILayer",
       "path": "ComBattle/BattleUILayer.lua",
-      "size": 15366,
-      "md5": "f59736f827c97824fd34d012f0b811cb"
+      "size": 19163,
+      "md5": "e0fc5a5d0cc73e11ec15e62cab3c9289"
     },
     {
       "module": "ComBattle.BattleVerify",
@@ -819,6 +987,18 @@
       "md5": "e4b998778f14bf3df9e6007177aecfa2"
     },
     {
+      "module": "ComBattle.Config.hero_cuizikuangbao_nuji",
+      "path": "ComBattle/Config/hero_cuizikuangbao_nuji.lua",
+      "size": 1390,
+      "md5": "157c8b5dda7b3dc3defb72b96bd004c4"
+    },
+    {
+      "module": "ComBattle.Config.hero_cuizikuangbao_pugong",
+      "path": "ComBattle/Config/hero_cuizikuangbao_pugong.lua",
+      "size": 1422,
+      "md5": "c5f630c79fa707b2fc52ab159f4e582e"
+    },
+    {
       "module": "ComBattle.Config.hero_daodaozhai_nuji",
       "path": "ComBattle/Config/hero_daodaozhai_nuji.lua",
       "size": 1300,
@@ -835,6 +1015,18 @@
       "path": "ComBattle/Config/hero_donglan_nuji.lua",
       "size": 1294,
       "md5": "29676305b5b8ede22aded70c76c503da"
+    },
+    {
+      "module": "ComBattle.Config.hero_douyawangkuangbao_nuji",
+      "path": "ComBattle/Config/hero_douyawangkuangbao_nuji.lua",
+      "size": 1397,
+      "md5": "69ec5e8f2ba24dbc0e411bdf01bc4ea1"
+    },
+    {
+      "module": "ComBattle.Config.hero_douyawangkuangbao_pugong",
+      "path": "ComBattle/Config/hero_douyawangkuangbao_pugong.lua",
+      "size": 1556,
+      "md5": "2bcf87aabe28419078636e2db0986415"
     },
     {
       "module": "ComBattle.Config.hero_feitian_nuji",
@@ -871,6 +1063,30 @@
       "path": "ComBattle/Config/hero_hupo_pugong.lua",
       "size": 2249,
       "md5": "37414cff44f4d22663d80586c2305172"
+    },
+    {
+      "module": "ComBattle.Config.hero_laodongjienan_nuji",
+      "path": "ComBattle/Config/hero_laodongjienan_nuji.lua",
+      "size": 1353,
+      "md5": "31d9e9a18a723c9c9a07dbb6bc8304db"
+    },
+    {
+      "module": "ComBattle.Config.hero_laodongjienan_pugong",
+      "path": "ComBattle/Config/hero_laodongjienan_pugong.lua",
+      "size": 1545,
+      "md5": "48f4976b09c5813039ce55122cbe6fc9"
+    },
+    {
+      "module": "ComBattle.Config.hero_laodongjienv_nuji",
+      "path": "ComBattle/Config/hero_laodongjienv_nuji.lua",
+      "size": 1564,
+      "md5": "a9416e5bf20f76cfc7a77428f47e4d90"
+    },
+    {
+      "module": "ComBattle.Config.hero_laodongjienv_pugong",
+      "path": "ComBattle/Config/hero_laodongjienv_pugong.lua",
+      "size": 1572,
+      "md5": "82e79d105c988a10472c9e70be7823a8"
     },
     {
       "module": "ComBattle.Config.hero_liangu_nuji",
@@ -945,6 +1161,30 @@
       "md5": "8716bed4ea158079c7b21969db5dc372"
     },
     {
+      "module": "ComBattle.Config.hero_nailuoe_nuji",
+      "path": "ComBattle/Config/hero_nailuoe_nuji.lua",
+      "size": 1479,
+      "md5": "6237d72c909c1a61b40a8597525b4825"
+    },
+    {
+      "module": "ComBattle.Config.hero_nailuoe_pugong",
+      "path": "ComBattle/Config/hero_nailuoe_pugong.lua",
+      "size": 1560,
+      "md5": "057b249be3e41978eb3d24389bb25a3f"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhujiao_yz_nuji",
+      "path": "ComBattle/Config/hero_nanzhujiao_yz_nuji.lua",
+      "size": 1729,
+      "md5": "7442884db879b447e559c8cdfddaea91"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhujiao_yz_pugong",
+      "path": "ComBattle/Config/hero_nanzhujiao_yz_pugong.lua",
+      "size": 1400,
+      "md5": "0d5fbc93b12510c4b8cfd272c4d319b9"
+    },
+    {
       "module": "ComBattle.Config.hero_nanzhujue_a_nuji",
       "path": "ComBattle/Config/hero_nanzhujue_a_nuji.lua",
       "size": 1298,
@@ -961,6 +1201,48 @@
       "path": "ComBattle/Config/hero_nanzhujue_c_nuji.lua",
       "size": 1829,
       "md5": "a01acadd990391f265eccbb5773ed1f0"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhujxinnianzhuang_nuji",
+      "path": "ComBattle/Config/hero_nanzhujxinnianzhuang_nuji.lua",
+      "size": 1415,
+      "md5": "eab60233cec3206fdbf2ad1a0839cc31"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhujxinnianzhuang_pugong",
+      "path": "ComBattle/Config/hero_nanzhujxinnianzhuang_pugong.lua",
+      "size": 789,
+      "md5": "74a0fca841c90127c292101db2b68223"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhuqiuri_nuji",
+      "path": "ComBattle/Config/hero_nanzhuqiuri_nuji.lua",
+      "size": 1919,
+      "md5": "94bd3b0bb2d4dd13dace9023dcaa4570"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhuqiuri_pugong",
+      "path": "ComBattle/Config/hero_nanzhuqiuri_pugong.lua",
+      "size": 1906,
+      "md5": "583ea6a629153c56c2d05ede53437e2b"
+    },
+    {
+      "module": "ComBattle.Config.hero_nanzhuyuandan_nuji",
+      "path": "ComBattle/Config/hero_nanzhuyuandan_nuji.lua",
+      "size": 1317,
+      "md5": "106ac10e3364967e3df2bbbb37166bbd"
+    },
+    {
+      "module": "ComBattle.Config.hero_niexiaoqian_nuji",
+      "path": "ComBattle/Config/hero_niexiaoqian_nuji.lua",
+      "size": 1462,
+      "md5": "e74634f0084d8dd4dc31aa2021347f85"
+    },
+    {
+      "module": "ComBattle.Config.hero_niexiaoqian_pugong",
+      "path": "ComBattle/Config/hero_niexiaoqian_pugong.lua",
+      "size": 1463,
+      "md5": "1a29b3085c9af053afa1b851faba2aef"
     },
     {
       "module": "ComBattle.Config.hero_nifajieluo_nuji",
@@ -993,6 +1275,30 @@
       "md5": "8e6f1355b7e0e0e0d946bb3dced23d8e"
     },
     {
+      "module": "ComBattle.Config.hero_nvzhujue_yz_nuji",
+      "path": "ComBattle/Config/hero_nvzhujue_yz_nuji.lua",
+      "size": 1867,
+      "md5": "d37384ee0f03c331d81f4a4dd03e41cb"
+    },
+    {
+      "module": "ComBattle.Config.hero_nvzhujue_yz_pugong",
+      "path": "ComBattle/Config/hero_nvzhujue_yz_pugong.lua",
+      "size": 1548,
+      "md5": "da44e1465943015ae47e2810d8b56ab5"
+    },
+    {
+      "module": "ComBattle.Config.hero_nvzhuxinnianzhuang_nuji",
+      "path": "ComBattle/Config/hero_nvzhuxinnianzhuang_nuji.lua",
+      "size": 1734,
+      "md5": "927b634c8da35d61f29b0a1db9cee985"
+    },
+    {
+      "module": "ComBattle.Config.hero_nvzhuxinnianzhuang_pugong",
+      "path": "ComBattle/Config/hero_nvzhuxinnianzhuang_pugong.lua",
+      "size": 821,
+      "md5": "0ff1a159ac50fc048fddb1931efc9782"
+    },
+    {
       "module": "ComBattle.Config.hero_qibao_nuji",
       "path": "ComBattle/Config/hero_qibao_nuji.lua",
       "size": 1282,
@@ -1009,6 +1315,18 @@
       "path": "ComBattle/Config/hero_qinfang_nuji.lua",
       "size": 1445,
       "md5": "682858cd25b82abcb97c1be9d0beb610"
+    },
+    {
+      "module": "ComBattle.Config.hero_qingmingboy_nuji",
+      "path": "ComBattle/Config/hero_qingmingboy_nuji.lua",
+      "size": 1762,
+      "md5": "7c33b0b97ba217217ca3e8c69a88ce08"
+    },
+    {
+      "module": "ComBattle.Config.hero_qingmingboy_pugong",
+      "path": "ComBattle/Config/hero_qingmingboy_pugong.lua",
+      "size": 1682,
+      "md5": "c690a0b219c9ee0319af3c2033df3da5"
     },
     {
       "module": "ComBattle.Config.hero_qingrenjie_nan_nuji",
@@ -1059,6 +1377,18 @@
       "md5": "5e4b803032c8a3b31090d1998de06861"
     },
     {
+      "module": "ComBattle.Config.hero_quanyechayaohuadaidao_nuji",
+      "path": "ComBattle/Config/hero_quanyechayaohuadaidao_nuji.lua",
+      "size": 1692,
+      "md5": "1a669f55722465b484f852dd54b3bfdc"
+    },
+    {
+      "module": "ComBattle.Config.hero_quanyechayaohuadaidao_pugong",
+      "path": "ComBattle/Config/hero_quanyechayaohuadaidao_pugong.lua",
+      "size": 1623,
+      "md5": "2d67bf4ddade8ec56f5073098c79296e"
+    },
+    {
       "module": "ComBattle.Config.hero_sanhu_pugong",
       "path": "ComBattle/Config/hero_sanhu_pugong.lua",
       "size": 2203,
@@ -1069,6 +1399,18 @@
       "path": "ComBattle/Config/hero_shanamengwan_nuji.lua",
       "size": 1497,
       "md5": "7865efdba1598cfd3828fcf051877011"
+    },
+    {
+      "module": "ComBattle.Config.hero_shanamengwankuangbao_nuji",
+      "path": "ComBattle/Config/hero_shanamengwankuangbao_nuji.lua",
+      "size": 1560,
+      "md5": "0460b50dadc975c40c46f91ed7752edc"
+    },
+    {
+      "module": "ComBattle.Config.hero_shanamengwankuangbao_pugong",
+      "path": "ComBattle/Config/hero_shanamengwankuangbao_pugong.lua",
+      "size": 1408,
+      "md5": "750354cc3e2f36c8823bacced57e3a41"
     },
     {
       "module": "ComBattle.Config.hero_shanhu_nuji",
@@ -1087,6 +1429,18 @@
       "path": "ComBattle/Config/hero_shashengwanyaohua_nuji.lua",
       "size": 1110,
       "md5": "d1ceeae06814a34a1946c1f7a286d493"
+    },
+    {
+      "module": "ComBattle.Config.hero_shashengwanyaohuadaidao_nuji",
+      "path": "ComBattle/Config/hero_shashengwanyaohuadaidao_nuji.lua",
+      "size": 1523,
+      "md5": "5dc32d51c4dae782e0b442620d1fce12"
+    },
+    {
+      "module": "ComBattle.Config.hero_shashengwanyaohuadaidao_pugong",
+      "path": "ComBattle/Config/hero_shashengwanyaohuadaidao_pugong.lua",
+      "size": 1534,
+      "md5": "bae79f5d8aa048d371bfc6f4be35ddb4"
     },
     {
       "module": "ComBattle.Config.hero_shegu_nuji",
@@ -1153,6 +1507,18 @@
       "path": "ComBattle/Config/hero_shouluo_nuji.lua",
       "size": 1449,
       "md5": "9a75e29ca1264251471a2f981b8bd2d8"
+    },
+    {
+      "module": "ComBattle.Config.hero_sidoushen_nuji",
+      "path": "ComBattle/Config/hero_sidoushen_nuji.lua",
+      "size": 1396,
+      "md5": "513189ce9a6e08bfe7dda9560eed2af7"
+    },
+    {
+      "module": "ComBattle.Config.hero_sidoushen_pugong",
+      "path": "ComBattle/Config/hero_sidoushen_pugong.lua",
+      "size": 1533,
+      "md5": "049f33861e3656a42206d9f7f6666f6e"
     },
     {
       "module": "ComBattle.Config.hero_sishengui_nuji",
@@ -1243,6 +1609,18 @@
       "path": "ComBattle/Config/hero_yinglangwan_nuji.lua",
       "size": 1304,
       "md5": "38665e0b847cafa7127cffa1d8455627"
+    },
+    {
+      "module": "ComBattle.Config.hero_yuandanshizhuang_nuji",
+      "path": "ComBattle/Config/hero_yuandanshizhuang_nuji.lua",
+      "size": 1306,
+      "md5": "5efdcf6ac5b4224e72fc1ed159d59597"
+    },
+    {
+      "module": "ComBattle.Config.hero_yuandanshizhuang_pugong",
+      "path": "ComBattle/Config/hero_yuandanshizhuang_pugong.lua",
+      "size": 1577,
+      "md5": "be4233aceb0f19408658867d9188fa40"
     },
     {
       "module": "ComBattle.Config.hero_yuehuangquan_nuji",
@@ -2687,8 +3065,8 @@
     {
       "module": "ComBattle.Script.BattleScript0000",
       "path": "ComBattle/Script/BattleScript0000.lua",
-      "size": 6527,
-      "md5": "b364ffa0394e4d92df564087b3484f38"
+      "size": 9924,
+      "md5": "8a94f19e69bf4ada5a2be1ad335aba84"
     },
     {
       "module": "ComBattle.Script.BattleScript1111",
@@ -2801,20 +3179,20 @@
     {
       "module": "ComBattle.ThreadCalc",
       "path": "ComBattle/ThreadCalc.lua",
-      "size": 4197,
-      "md5": "f7d8a78aaab04239328dd0223f72063c"
+      "size": 4628,
+      "md5": "4e6c7556b4036fcd8d1a09d64d8abf8b"
     },
     {
       "module": "Common.Adapter",
       "path": "Common/Adapter.lua",
-      "size": 8003,
-      "md5": "140dfb2b88ba416b4ff9c0f92d5c65be"
+      "size": 8126,
+      "md5": "bf5013e4c81dfd5efeab58e9ec014fef"
     },
     {
       "module": "Common.CardNode",
       "path": "Common/CardNode.lua",
-      "size": 98233,
-      "md5": "e0fa3574e1975e348a9ee4ae63341aa7"
+      "size": 130213,
+      "md5": "a25927829e76af0cf9807945975e5af4"
     },
     {
       "module": "Common.CCLayerExtend",
@@ -2831,20 +3209,20 @@
     {
       "module": "Common.CommonBgLayer",
       "path": "Common/CommonBgLayer.lua",
-      "size": 17709,
-      "md5": "886b5920c90dd0e39a36575b0ae9bcff"
+      "size": 20340,
+      "md5": "f37836f2194842290a91e997acbb9c26"
     },
     {
       "module": "Common.CommonFunc",
       "path": "Common/CommonFunc.lua",
-      "size": 120183,
-      "md5": "1b9f194a719b2e5709c33aef14c5a80c"
+      "size": 162006,
+      "md5": "0f83fbadd3d3105ce3546a6ef36c930e"
     },
     {
       "module": "Common.CommonPopLayer",
       "path": "Common/CommonPopLayer.lua",
-      "size": 12658,
-      "md5": "9cc8400e0ea763a6d7056c83166d60ee"
+      "size": 12854,
+      "md5": "d4a8c5f76822abf315234bbd8dd17570"
     },
     {
       "module": "Common.CommonPopLRLayer",
@@ -2855,8 +3233,8 @@
     {
       "module": "Common.ConfigFunc",
       "path": "Common/ConfigFunc.lua",
-      "size": 60741,
-      "md5": "a992c8508936b422324de37068beff24"
+      "size": 65658,
+      "md5": "2447bca9a885478c88a4851ffb15ec70"
     },
     {
       "module": "Common.ControlSlider",
@@ -2867,8 +3245,8 @@
     {
       "module": "Common.Ctrl",
       "path": "Common/Ctrl.lua",
-      "size": 72525,
-      "md5": "ac1bcc10ac5d886ac0f756ba11e0e8be"
+      "size": 70910,
+      "md5": "3f3a0e92482599c58208911b23ecb93c"
     },
     {
       "module": "Common.Device",
@@ -2903,8 +3281,8 @@
     {
       "module": "Common.GetGoldWayLayer",
       "path": "Common/GetGoldWayLayer.lua",
-      "size": 4398,
-      "md5": "51e62439d7c2eb9c8526841e5f49718e"
+      "size": 5090,
+      "md5": "3d6fc0109387225a7d4814d621f646fc"
     },
     {
       "module": "Common.ImageLabel",
@@ -2921,8 +3299,8 @@
     {
       "module": "Common.LocalData",
       "path": "Common/LocalData.lua",
-      "size": 36684,
-      "md5": "50930b2c3887636a3fd75c3c012fefe4"
+      "size": 36965,
+      "md5": "d008d4083e9df143ef376b0f790c175c"
     },
     {
       "module": "Common.MarqueeMessageLayer",
@@ -2939,20 +3317,26 @@
     {
       "module": "Common.MessageBoxLayer",
       "path": "Common/MessageBoxLayer.lua",
-      "size": 19991,
-      "md5": "1e5fb473ce430ff6365334413b3c44c2"
+      "size": 13250,
+      "md5": "89c4ac18ea53c5f2452024d7880d9578"
     },
     {
       "module": "Common.ModalColorLayer",
       "path": "Common/ModalColorLayer.lua",
-      "size": 3576,
-      "md5": "1a983dd34bf682a3b97d4c39456feb16"
+      "size": 4096,
+      "md5": "a0ebb4e9c57e56116ce037966df17589"
     },
     {
       "module": "Common.ModuleJumpLayer",
       "path": "Common/ModuleJumpLayer.lua",
       "size": 10750,
       "md5": "62ab77feb5a1d38bc9c613802b9ef98e"
+    },
+    {
+      "module": "Common.MqMath",
+      "path": "Common/MqMath.lua",
+      "size": 710,
+      "md5": "c980e2de30e175b28db73b0cf36fd5bf"
     },
     {
       "module": "Common.PageIndicator",
@@ -2963,8 +3347,8 @@
     {
       "module": "Common.PageView",
       "path": "Common/PageView.lua",
-      "size": 10609,
-      "md5": "7441400db75857cf10577904d1fcea56"
+      "size": 9579,
+      "md5": "bdd38993635561aaaa7aa340800a24e2"
     },
     {
       "module": "Common.PlayerCacheData",
@@ -2975,14 +3359,14 @@
     {
       "module": "Common.ProgressBar",
       "path": "Common/ProgressBar.lua",
-      "size": 6459,
-      "md5": "4e344c7ba390057b027b48c9cba31d73"
+      "size": 6699,
+      "md5": "9937609b76937b06b4a7c58a76b7e5b6"
     },
     {
       "module": "Common.ShowResourceLayer",
       "path": "Common/ShowResourceLayer.lua",
-      "size": 6377,
-      "md5": "1888990847b376054c19e060dd743ead"
+      "size": 7942,
+      "md5": "1b1535f7f31b8cdbc4daed5d6aebf488"
     },
     {
       "module": "Common.SliderTableView",
@@ -2993,14 +3377,14 @@
     {
       "module": "Common.StartPageBgLayer",
       "path": "Common/StartPageBgLayer.lua",
-      "size": 4998,
-      "md5": "d165ea44ae0bb2ef684bac24e3e18f6f"
+      "size": 7834,
+      "md5": "0bbba2f1b3b313b4499c90d1d56c2938"
     },
     {
       "module": "Common.TabView",
       "path": "Common/TabView.lua",
-      "size": 15136,
-      "md5": "f5bf9d9c45542f408cdc23bd5a207b09"
+      "size": 12912,
+      "md5": "802bf0af882abf30267ce82f60ea4f03"
     },
     {
       "module": "Common.TimeTickCache",
@@ -3011,14 +3395,14 @@
     {
       "module": "Common.Ui",
       "path": "Common/Ui.lua",
-      "size": 108181,
-      "md5": "b7813b88f097e1fe76ddbfc90c4e2abb"
+      "size": 100514,
+      "md5": "9c3adf42a132295d053bf58766621252"
     },
     {
       "module": "Common.UpgradeLayer",
       "path": "Common/UpgradeLayer.lua",
-      "size": 15025,
-      "md5": "f63509d538ffeba2d08878fb1197dcbe"
+      "size": 16681,
+      "md5": "cb743bdd9d0a3c0792712dc3f82f0fdb"
     },
     {
       "module": "Common.Utf8",
@@ -3027,22 +3411,22 @@
       "md5": "95f79878cf813997025d6ef5b50b0f1c"
     },
     {
-      "module": "config",
-      "path": "config.lua",
-      "size": 3005,
-      "md5": "69fccc00735232bab5360b9bbe177441"
-    },
-    {
       "module": "Config.ActiverankingModel",
       "path": "Config/ActiverankingModel.lua",
       "size": 1666,
       "md5": "41fbb81c37450f7af7324c6fbf6d4516"
     },
     {
+      "module": "Config.ActivityNoticeRelation",
+      "path": "Config/ActivityNoticeRelation.lua",
+      "size": 1999,
+      "md5": "ec6d6dff8f296f52abfe8b31f69dbeb4"
+    },
+    {
       "module": "Config.AttackModel",
       "path": "Config/AttackModel.lua",
-      "size": 155396,
-      "md5": "725fb1e7add47f07bc64694ab1a02ce5"
+      "size": 252938,
+      "md5": "11374e0c5aec8397a5650b88d999f05d"
     },
     {
       "module": "Config.AttrtreeHeromodelRelation",
@@ -3083,20 +3467,20 @@
     {
       "module": "Config.BagModel",
       "path": "Config/BagModel.lua",
-      "size": 900,
-      "md5": "2dc9eb1e6933be504b0c9cae2108df4e"
+      "size": 1686,
+      "md5": "14fa6ce00e1f9d871f27eaebbc5ca408"
     },
     {
       "module": "Config.BattleChapterBoxRelation",
       "path": "Config/BattleChapterBoxRelation.lua",
-      "size": 22049,
-      "md5": "86ad9e39465354125af41ce6ea80702c"
+      "size": 33963,
+      "md5": "a5d8807ce636a2370c52244df5e83045"
     },
     {
       "module": "Config.BattleChapterModel",
       "path": "Config/BattleChapterModel.lua",
-      "size": 25212,
-      "md5": "8e96e53c11e568491634bedf2e1c4004"
+      "size": 48556,
+      "md5": "d7802ec1ccb045564b1175971bd15d0f"
     },
     {
       "module": "Config.BattleConfig",
@@ -3107,14 +3491,14 @@
     {
       "module": "Config.BattleNodeBgRelation",
       "path": "Config/BattleNodeBgRelation.lua",
-      "size": 70442,
-      "md5": "269d514dc5fcf7ad6ca6bf159cd12047"
+      "size": 154320,
+      "md5": "7d88f039d314613572d5057e217953f0"
     },
     {
       "module": "Config.BattleNodeDropRelation",
       "path": "Config/BattleNodeDropRelation.lua",
-      "size": 434904,
-      "md5": "f7965ff038e7f510e74804b6b88c8b99"
+      "size": 868061,
+      "md5": "79671b757c8078ce0e44e0de0e9ac928"
     },
     {
       "module": "Config.BattleNodeGuidenpcRelation",
@@ -3125,8 +3509,8 @@
     {
       "module": "Config.BattleNodeModel",
       "path": "Config/BattleNodeModel.lua",
-      "size": 231052,
-      "md5": "076bbfd84f46806dc803af1a55c256dc"
+      "size": 430999,
+      "md5": "a04bb2a869c35d403385d28c5330a199"
     },
     {
       "module": "Config.BattleResetUseRelation",
@@ -3137,20 +3521,20 @@
     {
       "module": "Config.BattleRoadBoxRelation",
       "path": "Config/BattleRoadBoxRelation.lua",
-      "size": 27211,
-      "md5": "a3cbc635cebbf5b36f831eff9cbea107"
+      "size": 42633,
+      "md5": "55c590ffa50e24869b765403fb178243"
     },
     {
       "module": "Config.BddBuffShopRelation",
       "path": "Config/BddBuffShopRelation.lua",
-      "size": 4115,
-      "md5": "2c18ee3310663d2a3adedfc8b0f77412"
+      "size": 6620,
+      "md5": "c8137121de8865b0d380898c837eea5f"
     },
     {
       "module": "Config.BddClearanceModel",
       "path": "Config/BddClearanceModel.lua",
-      "size": 889,
-      "md5": "9c8d688def0adafe0aa3845a58ecfc79"
+      "size": 1266,
+      "md5": "5edfb5babdedc24c49cd0fcd61569ea6"
     },
     {
       "module": "Config.BddEquipShopRelation",
@@ -3161,14 +3545,14 @@
     {
       "module": "Config.BddNodeModel",
       "path": "Config/BddNodeModel.lua",
-      "size": 8401,
-      "md5": "0ae9107c047d2403d4852369bfe234dc"
+      "size": 31820,
+      "md5": "4d0583803eaa6c3b4ffea119a7cc03a9"
     },
     {
       "module": "Config.BddPointModel",
       "path": "Config/BddPointModel.lua",
-      "size": 23375,
-      "md5": "03eef32ae10db0b694872fed85b9bc33"
+      "size": 91866,
+      "md5": "dd0a4ed3dad6603af7e229bcfee534b5"
     },
     {
       "module": "Config.BddResetUseRelation",
@@ -3179,20 +3563,20 @@
     {
       "module": "Config.BddRewardStarsRelation",
       "path": "Config/BddRewardStarsRelation.lua",
-      "size": 3966,
-      "md5": "ebf001eabf496158c2afd41f152de8f1"
+      "size": 14924,
+      "md5": "e85f588fe72c258c02627e3f09b3dd75"
     },
     {
       "module": "Config.BddWraithShopRelation",
       "path": "Config/BddWraithShopRelation.lua",
-      "size": 5453,
-      "md5": "d72080baac71e6ae4736a64741449592"
+      "size": 10276,
+      "md5": "0948051133553fd9e5f6dc7f2b51b036"
     },
     {
       "module": "Config.BuffModel",
       "path": "Config/BuffModel.lua",
-      "size": 135411,
-      "md5": "b5f5a7f5a12e53e785cf623d195c9d93"
+      "size": 470022,
+      "md5": "c24bcb2cf7bf32b7f000b7686015ffb8"
     },
     {
       "module": "Config.CallequipConfig",
@@ -3207,16 +3591,22 @@
       "md5": "6dd3760e60eff99358dee886b9fa8c43"
     },
     {
+      "module": "Config.CardAddRelation",
+      "path": "Config/CardAddRelation.lua",
+      "size": 8742,
+      "md5": "b148b4a4fa30e7f270bf620cf6120448"
+    },
+    {
       "module": "Config.CardModel",
       "path": "Config/CardModel.lua",
-      "size": 503,
-      "md5": "233abd58d4c7e744501f959d69119622"
+      "size": 1316,
+      "md5": "75139a796eeab85a48020f657895f860"
     },
     {
       "module": "Config.ChargeConfig",
       "path": "Config/ChargeConfig.lua",
-      "size": 779,
-      "md5": "3e94ad1b2c3d1b6e399fed9344691ae0"
+      "size": 953,
+      "md5": "9accda280a235ea6fcbe34a341a169ca"
     },
     {
       "module": "Config.DailytaskConfig",
@@ -3227,20 +3617,20 @@
     {
       "module": "Config.DailytaskExpRelation",
       "path": "Config/DailytaskExpRelation.lua",
-      "size": 4644,
-      "md5": "4d3a963de5cecde0e2d997505513f42e"
+      "size": 9973,
+      "md5": "337718fef186bc4b8741923f88a5aaf3"
     },
     {
       "module": "Config.DailytaskModel",
       "path": "Config/DailytaskModel.lua",
-      "size": 6139,
-      "md5": "8b48d6996493264d6e90f04a1723dba3"
+      "size": 9325,
+      "md5": "38cdf21dda24502c43cae8e51e977292"
     },
     {
       "module": "Config.DailytaskRewardModel",
       "path": "Config/DailytaskRewardModel.lua",
-      "size": 1297,
-      "md5": "3e3af930835489da89f8caedc2828785"
+      "size": 1822,
+      "md5": "448af2a278ccc890245ca634b5dd4b6a"
     },
     {
       "module": "Config.DaydayfundModel",
@@ -3255,6 +3645,24 @@
       "md5": "83dbf27f67c8787a45ebb89a3eb04224"
     },
     {
+      "module": "Config.DemonBuffModel",
+      "path": "Config/DemonBuffModel.lua",
+      "size": 55712,
+      "md5": "f3681823564959d3da9281e5b219bca7"
+    },
+    {
+      "module": "Config.DemonFashionModel",
+      "path": "Config/DemonFashionModel.lua",
+      "size": 3034,
+      "md5": "5dcddc1397c1cfbdec1e1d70eb3b4b2a"
+    },
+    {
+      "module": "Config.DemonModel",
+      "path": "Config/DemonModel.lua",
+      "size": 15883,
+      "md5": "9b9fc20245b2d6d7262da202b0fcf917"
+    },
+    {
       "module": "Config.ElitebattleConfig",
       "path": "Config/ElitebattleConfig.lua",
       "size": 436,
@@ -3263,32 +3671,32 @@
     {
       "module": "Config.ElitebattleNodeDropRelation",
       "path": "Config/ElitebattleNodeDropRelation.lua",
-      "size": 81405,
-      "md5": "42f6bad49e43dd8c5846bab455a10a6c"
+      "size": 141258,
+      "md5": "0a684064b98c4d15c769027da3c3e17a"
     },
     {
       "module": "Config.ElitebattleNodeModel",
       "path": "Config/ElitebattleNodeModel.lua",
-      "size": 9297,
-      "md5": "3b8eb10af2fc714141976b7a6f78d880"
+      "size": 13477,
+      "md5": "152621f4eda0c723176db477176244eb"
     },
     {
       "module": "Config.Enums",
       "path": "Config/Enums.lua",
-      "size": 33234,
-      "md5": "f3aa3ca69dba7cc819e18acbc2377a38"
+      "size": 42354,
+      "md5": "a482652a032a701588761b68e60a5004"
     },
     {
       "module": "Config.EquipArtifactRelation",
       "path": "Config/EquipArtifactRelation.lua",
-      "size": 158882,
-      "md5": "8b310dab28167bda4f1e64cc721496f6"
+      "size": 277561,
+      "md5": "98697a9c490aaf7bbab4baf4ca1f778a"
     },
     {
       "module": "Config.EquipColorRelation",
       "path": "Config/EquipColorRelation.lua",
-      "size": 904,
-      "md5": "ce101880ec1a0ece34c0605c0bd465cc"
+      "size": 1513,
+      "md5": "c4acbb535f2351a29916257b6e452fc4"
     },
     {
       "module": "Config.EquipGroupActiveRelation",
@@ -3299,20 +3707,20 @@
     {
       "module": "Config.EquipLvUpuseRelation",
       "path": "Config/EquipLvUpuseRelation.lua",
-      "size": 83078,
-      "md5": "cd4f62ca5bf53498c0ea467cfaf9be54"
+      "size": 244002,
+      "md5": "1280f6b57e1830771c760d3e37912821"
     },
     {
       "module": "Config.EquipModel",
       "path": "Config/EquipModel.lua",
-      "size": 79372,
-      "md5": "9e3ee262c5d6b9def93e9ae461bf5a56"
+      "size": 128678,
+      "md5": "e9cc20a6f1f68666f8dcf0cc4de15107"
     },
     {
       "module": "Config.EquipRebirthRelation",
       "path": "Config/EquipRebirthRelation.lua",
-      "size": 5173,
-      "md5": "15464f3421f81d621432e9ad26b8240d"
+      "size": 11233,
+      "md5": "6d18c33fc7a1442cf17cdaf783288352"
     },
     {
       "module": "Config.EquipStepRelation",
@@ -3323,8 +3731,8 @@
     {
       "module": "Config.ExploreBaseAwardsRelation",
       "path": "Config/ExploreBaseAwardsRelation.lua",
-      "size": 8227,
-      "md5": "6aa8d6440db39fe89a88fd763b76d85e"
+      "size": 16890,
+      "md5": "c12be278cec5655ceeae2551966a7f1c"
     },
     {
       "module": "Config.ExploreConfig",
@@ -3363,46 +3771,82 @@
       "md5": "081d3f85a1b9779121d8b273ca4384b7"
     },
     {
+      "module": "Config.FairpvpBoxRelation",
+      "path": "Config/FairpvpBoxRelation.lua",
+      "size": 522,
+      "md5": "0e3b1a7551d66a5ce8a373484495a1d2"
+    },
+    {
+      "module": "Config.FairpvpCampAttr",
+      "path": "Config/FairpvpCampAttr.lua",
+      "size": 572,
+      "md5": "c8fa559e006491e73eb37ab1e73101d7"
+    },
+    {
+      "module": "Config.FairpvpConfig",
+      "path": "Config/FairpvpConfig.lua",
+      "size": 675,
+      "md5": "ac6f5abbc9485d99ec7463d3219aeb2d"
+    },
+    {
+      "module": "Config.FairpvpHeroNpc",
+      "path": "Config/FairpvpHeroNpc.lua",
+      "size": 68417,
+      "md5": "4a4cc3d236083f7244799d4861fd297d"
+    },
+    {
+      "module": "Config.FairpvpPointRank",
+      "path": "Config/FairpvpPointRank.lua",
+      "size": 300,
+      "md5": "eb971f1e4cd2c581bed5e0386b05ee62"
+    },
+    {
+      "module": "Config.FairpvpRankReward",
+      "path": "Config/FairpvpRankReward.lua",
+      "size": 1099,
+      "md5": "6829d326f5b7ad0ee47e40478b3f322e"
+    },
+    {
       "module": "Config.FashionModel",
       "path": "Config/FashionModel.lua",
-      "size": 5903,
-      "md5": "f6318541cf68b678907d8b04a21bc373"
+      "size": 17596,
+      "md5": "73d0fd3c02504a595a4f1fcf78bb611f"
     },
     {
       "module": "Config.FashionPrRelation",
       "path": "Config/FashionPrRelation.lua",
-      "size": 907,
-      "md5": "faead9aab050b914f399d2c45a80ceb0"
+      "size": 2364,
+      "md5": "49fea492a35149b69267d54b2561ebc1"
     },
     {
       "module": "Config.FashionStepRelation",
       "path": "Config/FashionStepRelation.lua",
-      "size": 12896,
-      "md5": "0f306c69cec1aee37225efe27aacf04b"
+      "size": 40284,
+      "md5": "3fa90b157de0945acfefd496748f385d"
     },
     {
       "module": "Config.FunctionOpenModel",
       "path": "Config/FunctionOpenModel.lua",
-      "size": 5882,
-      "md5": "3bfe89f028fb09b6ca96a443532b0c34"
+      "size": 10808,
+      "md5": "4787f997fb56b2ab0802bd2879fc7523"
     },
     {
       "module": "Config.GddhAttackRewardRelation",
       "path": "Config/GddhAttackRewardRelation.lua",
-      "size": 492,
-      "md5": "6c64c870b1463e4b05d0396c6df77d1c"
+      "size": 630,
+      "md5": "2977fc867d64ee83ae81be66369c8ff5"
     },
     {
       "module": "Config.GddhBuynumRelation",
       "path": "Config/GddhBuynumRelation.lua",
-      "size": 1229,
-      "md5": "20ae7b1cd1238f76b73e1fc66858b9cb"
+      "size": 2358,
+      "md5": "a5828f1bf975ebb28e30acb9cc1cb85a"
     },
     {
       "module": "Config.GddhConfig",
       "path": "Config/GddhConfig.lua",
-      "size": 1171,
-      "md5": "7b205d61bb6d51e4e6ceba920f478b78"
+      "size": 1587,
+      "md5": "78a4367eff4032e07112a4edee52834a"
     },
     {
       "module": "Config.GddhGuildrewardRelation",
@@ -3413,8 +3857,8 @@
     {
       "module": "Config.GddhRankRewardRelation",
       "path": "Config/GddhRankRewardRelation.lua",
-      "size": 5768,
-      "md5": "4cafac77dce97e586f017e7be10535c6"
+      "size": 11672,
+      "md5": "482a91e35918c36c4ffba3f727b1990f"
     },
     {
       "module": "Config.GddhShopModel",
@@ -3425,38 +3869,38 @@
     {
       "module": "Config.GemModel",
       "path": "Config/GemModel.lua",
-      "size": 32381,
-      "md5": "bca1f0a40b2eaeb961b937b8d3ce8563"
+      "size": 43945,
+      "md5": "247f0e82269bef1e8890b80c7a3354a8"
     },
     {
       "module": "Config.GgzjBoxRewardRelation",
       "path": "Config/GgzjBoxRewardRelation.lua",
-      "size": 571,
-      "md5": "06614f57713dd8efdcc769c8894011ea"
+      "size": 870,
+      "md5": "3667b673c67bcd995b36c6c762cf0bc9"
     },
     {
       "module": "Config.GgzjConfig",
       "path": "Config/GgzjConfig.lua",
-      "size": 881,
-      "md5": "5c4289817158d01373c3a045478824cc"
+      "size": 1196,
+      "md5": "4545f445ba229e5ef6565738c32367bc"
     },
     {
       "module": "Config.GgzjRewardViewModel",
       "path": "Config/GgzjRewardViewModel.lua",
-      "size": 1011,
-      "md5": "3f84bb1eeb5aa3bac30f0462e95e09e6"
+      "size": 2089,
+      "md5": "2878c816e12ba13516721d7262b2211b"
     },
     {
       "module": "Config.GgzjSystemHeroRelation",
       "path": "Config/GgzjSystemHeroRelation.lua",
-      "size": 323652,
-      "md5": "c6ae51d67aa40aa912438e067ee5d7af"
+      "size": 2090280,
+      "md5": "af65b0512586d658b49ee92e507e3e53"
     },
     {
       "module": "Config.GiftBoxModel",
       "path": "Config/GiftBoxModel.lua",
-      "size": 3493,
-      "md5": "c43fe626d131837aabd8089f6c4b1d4b"
+      "size": 5055,
+      "md5": "3445b9c7fb8cad559ef9145c58eb9317"
     },
     {
       "module": "Config.GiftLoginRelation",
@@ -3473,8 +3917,8 @@
     {
       "module": "Config.GloryLvRelation",
       "path": "Config/GloryLvRelation.lua",
-      "size": 16000,
-      "md5": "a692f22dbcfd766323f3d5720890be2e"
+      "size": 27759,
+      "md5": "4e78f01fa6447f060477673fd5c7d2e2"
     },
     {
       "module": "Config.GloryTypeModel",
@@ -3483,22 +3927,58 @@
       "md5": "3337a2935eed8fe68017b82d4cf6c9cd"
     },
     {
+      "module": "Config.GoddomainChipbuffModel",
+      "path": "Config/GoddomainChipbuffModel.lua",
+      "size": 86098,
+      "md5": "3f92f82113e0e06c80d1325ddfaf904f"
+    },
+    {
+      "module": "Config.GoddomainChipConfig",
+      "path": "Config/GoddomainChipConfig.lua",
+      "size": 242,
+      "md5": "ce495527566699e7f4134fb64fa93738"
+    },
+    {
+      "module": "Config.GoddomainChipExpModel",
+      "path": "Config/GoddomainChipExpModel.lua",
+      "size": 957,
+      "md5": "a38fafeb1ae24a1c2c0098456686b8c9"
+    },
+    {
+      "module": "Config.GoddomainChipLvBuffRelation",
+      "path": "Config/GoddomainChipLvBuffRelation.lua",
+      "size": 30505,
+      "md5": "8fd14134b44accfbb09b7c7740105cba"
+    },
+    {
+      "module": "Config.GoddomainChipModel",
+      "path": "Config/GoddomainChipModel.lua",
+      "size": 11736,
+      "md5": "42728724539a642eb8a0909ac984e583"
+    },
+    {
       "module": "Config.GoddomainConfig",
       "path": "Config/GoddomainConfig.lua",
-      "size": 2404,
-      "md5": "0d7dfb1489589e8e4d081b6f54009253"
+      "size": 3287,
+      "md5": "927ecba40ee78feb15323705f7402e60"
+    },
+    {
+      "module": "Config.GoddomainGainRelation",
+      "path": "Config/GoddomainGainRelation.lua",
+      "size": 1093,
+      "md5": "61a9532b1e2352ede4ed53e78cf43b70"
     },
     {
       "module": "Config.GoddomainMountLvRelation",
       "path": "Config/GoddomainMountLvRelation.lua",
-      "size": 1466,
-      "md5": "61cbd536eca62ac17bf21362c85c0ee8"
+      "size": 2147,
+      "md5": "69c4b6a7f67a226ffe1852720068c313"
     },
     {
       "module": "Config.GoddomainMountModel",
       "path": "Config/GoddomainMountModel.lua",
-      "size": 1254,
-      "md5": "917214f78204f0f671be2fe6decf86f9"
+      "size": 2820,
+      "md5": "af5d83dd4db15f393daf9bce1d9f944e"
     },
     {
       "module": "Config.GoddomainPointModel",
@@ -3525,28 +4005,130 @@
       "md5": "f7af9b7eb2e29b774e309f2bf32687d1"
     },
     {
+      "module": "Config.GoddomainSlotPriceRelation",
+      "path": "Config/GoddomainSlotPriceRelation.lua",
+      "size": 437,
+      "md5": "a76ed51274564d05254bd8a1c5f325b2"
+    },
+    {
+      "module": "Config.GoddomainTeamConfig",
+      "path": "Config/GoddomainTeamConfig.lua",
+      "size": 1500,
+      "md5": "38be1f9aebfa2edf37bdf0a05362fd55"
+    },
+    {
+      "module": "Config.GoddomainTimeModel",
+      "path": "Config/GoddomainTimeModel.lua",
+      "size": 1025,
+      "md5": "aaa2f8cfc42d1e8f20bbe6f56a395b29"
+    },
+    {
       "module": "Config.GoddomainWinnerboxRelation",
       "path": "Config/GoddomainWinnerboxRelation.lua",
-      "size": 377,
-      "md5": "b79debf1acd4ec0c88f4ad19a492cfec"
+      "size": 552,
+      "md5": "81a0b3ade29fed52cd866dd04c55a52e"
+    },
+    {
+      "module": "Config.GodindiaBigLvRelation",
+      "path": "Config/GodindiaBigLvRelation.lua",
+      "size": 6528,
+      "md5": "27cd117e4e6a0ce9696b56ea8ef15350"
+    },
+    {
+      "module": "Config.GodindiaBigModel",
+      "path": "Config/GodindiaBigModel.lua",
+      "size": 1607,
+      "md5": "da799d1378d9a863fb6653737a1f7f42"
+    },
+    {
+      "module": "Config.GodindiaBigTalnumRelation",
+      "path": "Config/GodindiaBigTalnumRelation.lua",
+      "size": 566,
+      "md5": "3786660dffaf83b426ab47769062ad9a"
+    },
+    {
+      "module": "Config.GodindiaBigTalRelation",
+      "path": "Config/GodindiaBigTalRelation.lua",
+      "size": 102763,
+      "md5": "0edb807ce48d9e75619a01bf0a6b8a3b"
+    },
+    {
+      "module": "Config.GodindiaBigTalResetRelation",
+      "path": "Config/GodindiaBigTalResetRelation.lua",
+      "size": 580,
+      "md5": "665d4ead835e0d666f94e051f8e32861"
+    },
+    {
+      "module": "Config.GodindiaEquipRelation",
+      "path": "Config/GodindiaEquipRelation.lua",
+      "size": 12488,
+      "md5": "75b6c1bbe547c11bf66ecb28fa834e8a"
+    },
+    {
+      "module": "Config.GodindiaRebirthRelation",
+      "path": "Config/GodindiaRebirthRelation.lua",
+      "size": 4048,
+      "md5": "b6b4f28126d35343f4627af1740038a4"
+    },
+    {
+      "module": "Config.GodindiaSmallModel",
+      "path": "Config/GodindiaSmallModel.lua",
+      "size": 10599,
+      "md5": "1c217cabbef20e6d2602b1298f314e09"
+    },
+    {
+      "module": "Config.GodindiaSmallPercentageRelation",
+      "path": "Config/GodindiaSmallPercentageRelation.lua",
+      "size": 1100,
+      "md5": "1a81d8a27c83006e5ec7c98e2c82785b"
+    },
+    {
+      "module": "Config.GodweaponConfig",
+      "path": "Config/GodweaponConfig.lua",
+      "size": 211,
+      "md5": "0c8675eefc075b1ea48a3db69e54fe17"
+    },
+    {
+      "module": "Config.GodweaponEquipGetexp",
+      "path": "Config/GodweaponEquipGetexp.lua",
+      "size": 9517,
+      "md5": "ed5ad568aace380a80264c139d55bcf7"
+    },
+    {
+      "module": "Config.GodweaponExpMultipleRelation",
+      "path": "Config/GodweaponExpMultipleRelation.lua",
+      "size": 757,
+      "md5": "6c05aec6b81067f08f3d2002e4ced558"
+    },
+    {
+      "module": "Config.GodweaponLvRelation",
+      "path": "Config/GodweaponLvRelation.lua",
+      "size": 61025,
+      "md5": "67e392ab2e2ae3dd22281fc34ab1455f"
     },
     {
       "module": "Config.GoodsDjqModel",
       "path": "Config/GoodsDjqModel.lua",
-      "size": 73609,
-      "md5": "95ab5737d210d7af2e110c1b731d78b2"
+      "size": 269238,
+      "md5": "1aae02d714fad853c84ac0cccabaeb24"
     },
     {
       "module": "Config.GoodsModel",
       "path": "Config/GoodsModel.lua",
-      "size": 464386,
-      "md5": "483250d370d652272d19645b2eac4937"
+      "size": 804352,
+      "md5": "53daaf23848a9fcfe9d8ee5f961a0a32"
+    },
+    {
+      "module": "Config.GoodsOutputNumRelation",
+      "path": "Config/GoodsOutputNumRelation.lua",
+      "size": 2233,
+      "md5": "a454247afcb88bfd84f36eee80040e90"
     },
     {
       "module": "Config.GoodsOutputRelation",
       "path": "Config/GoodsOutputRelation.lua",
-      "size": 569816,
-      "md5": "16ffd22ef133c9c125db7321b4d32e58"
+      "size": 866673,
+      "md5": "f7c29370943bbdb1ccf654cdc5526468"
     },
     {
       "module": "Config.GuideDialogModel",
@@ -3557,8 +4139,8 @@
     {
       "module": "Config.GuideEventModel",
       "path": "Config/GuideEventModel.lua",
-      "size": 63921,
-      "md5": "738a795d9a6bf9f1e9cfc2d0661bb3a1"
+      "size": 159567,
+      "md5": "2b1824f96ebf1669cf6a0457473b3213"
     },
     {
       "module": "Config.GuideRelation",
@@ -3569,8 +4151,8 @@
     {
       "module": "Config.GuildBossModel",
       "path": "Config/GuildBossModel.lua",
-      "size": 2257,
-      "md5": "98cf395c1651963181a388d63b865dc1"
+      "size": 3658,
+      "md5": "2aa236d86705b90421662116a07a3a6f"
     },
     {
       "module": "Config.GuildBuildingLvRelation",
@@ -3581,20 +4163,26 @@
     {
       "module": "Config.GuildBuildingModel",
       "path": "Config/GuildBuildingModel.lua",
-      "size": 1158,
-      "md5": "cc2c5aaa431391355e508ed517684b3a"
+      "size": 1917,
+      "md5": "15e4a765b44b387b0e014d907f60978b"
+    },
+    {
+      "module": "Config.GuildBuildRewardRelation",
+      "path": "Config/GuildBuildRewardRelation.lua",
+      "size": 540,
+      "md5": "487b49a98f57b75d55c29df4fcf9bd20"
     },
     {
       "module": "Config.GuildBuildtypeModel",
       "path": "Config/GuildBuildtypeModel.lua",
-      "size": 870,
-      "md5": "9540b2cbb72b0d02ade8dd0dc69f837c"
+      "size": 1321,
+      "md5": "03866aa79834ac050884430ec7268abe"
     },
     {
       "module": "Config.GuildConfig",
       "path": "Config/GuildConfig.lua",
-      "size": 1339,
-      "md5": "b6df215de2e2f9253b0936903883f0d4"
+      "size": 1768,
+      "md5": "9f4a5fa006f3fc3263d4dd75ca41aed3"
     },
     {
       "module": "Config.GuildDonateRelation",
@@ -3605,14 +4193,14 @@
     {
       "module": "Config.GuildFbChapterModel",
       "path": "Config/GuildFbChapterModel.lua",
-      "size": 3028,
-      "md5": "7b53b77d26398b4e34fe2444f98c28ac"
+      "size": 4195,
+      "md5": "00ae89426af5fe5366bcff5dc1192cfc"
     },
     {
       "module": "Config.GuildFbConfig",
       "path": "Config/GuildFbConfig.lua",
-      "size": 364,
-      "md5": "efa87900c16c9ad786f0e661c814e2ea"
+      "size": 465,
+      "md5": "a4c06f03121b7ae25c50d2773ebf4031"
     },
     {
       "module": "Config.GuildFbFightnumBuyRelation",
@@ -3623,14 +4211,14 @@
     {
       "module": "Config.GuildFbNodeModel",
       "path": "Config/GuildFbNodeModel.lua",
-      "size": 13126,
-      "md5": "2d6bec681b8e6a76ec358bd709d5e855"
+      "size": 23121,
+      "md5": "a321c5d0870655e3456009e9308c4d29"
     },
     {
       "module": "Config.GuildFbNpcRelation",
       "path": "Config/GuildFbNpcRelation.lua",
-      "size": 104981,
-      "md5": "e32e5d94a5c3ea04c6c0db7bff5fc556"
+      "size": 267357,
+      "md5": "6e64df89af81b76dd0f0358d860ef069"
     },
     {
       "module": "Config.GuildFbPointsRelation",
@@ -3641,14 +4229,14 @@
     {
       "module": "Config.GuildFbRankingRelation",
       "path": "Config/GuildFbRankingRelation.lua",
-      "size": 523,
-      "md5": "e5fb2a14e07f3578a65a24016440d389"
+      "size": 1186,
+      "md5": "79d5a273cf3497a11cb94dece452542d"
     },
     {
       "module": "Config.GuildFbShopRelation",
       "path": "Config/GuildFbShopRelation.lua",
-      "size": 3049,
-      "md5": "40ec8f620aa795f17ea7c42c4f37da74"
+      "size": 3253,
+      "md5": "caaf38b9940f6b1f28e31a3b3d112f7d"
     },
     {
       "module": "Config.GuildLvRelation",
@@ -3659,8 +4247,8 @@
     {
       "module": "Config.GuildPostModel",
       "path": "Config/GuildPostModel.lua",
-      "size": 502,
-      "md5": "94dca1b55e26d6bd333fec75e4527d66"
+      "size": 733,
+      "md5": "a6fe0657861f919afeff04d9d2b03dea"
     },
     {
       "module": "Config.GuildShareRelation",
@@ -3675,6 +4263,36 @@
       "md5": "35c7fd648bb4affc37ba3389527fe93f"
     },
     {
+      "module": "Config.GuildWarfareBettingRelation",
+      "path": "Config/GuildWarfareBettingRelation.lua",
+      "size": 1217,
+      "md5": "f03fc02158b5f3bf0f9fd3c6760cc5eb"
+    },
+    {
+      "module": "Config.GuildWarfareConfig",
+      "path": "Config/GuildWarfareConfig.lua",
+      "size": 1060,
+      "md5": "15953664b19ab132a09e29c1d22ab34d"
+    },
+    {
+      "module": "Config.GuildWarfareRankRelation",
+      "path": "Config/GuildWarfareRankRelation.lua",
+      "size": 1290,
+      "md5": "0c835266e4b034f09782c933d11298a5"
+    },
+    {
+      "module": "Config.HeroChangeRelation",
+      "path": "Config/HeroChangeRelation.lua",
+      "size": 119911,
+      "md5": "915408a82f9c8af1937188d8f76f8f98"
+    },
+    {
+      "module": "Config.HeroChangeTranslateRelation",
+      "path": "Config/HeroChangeTranslateRelation.lua",
+      "size": 1394,
+      "md5": "e3948af00aec56698b5c75ac7cf2af53"
+    },
+    {
       "module": "Config.HeroConfig",
       "path": "Config/HeroConfig.lua",
       "size": 158,
@@ -3683,26 +4301,26 @@
     {
       "module": "Config.HeroLvRelation",
       "path": "Config/HeroLvRelation.lua",
-      "size": 43805,
-      "md5": "5805199f36d01dd9923bf70dd702cce6"
+      "size": 94665,
+      "md5": "ebe0e85c948367106f5d7499b0ace216"
     },
     {
       "module": "Config.HeroModel",
       "path": "Config/HeroModel.lua",
-      "size": 171684,
-      "md5": "504f246abc810389af2b7a4d89b5c7a5"
+      "size": 289353,
+      "md5": "c6f7458306316a9ebee4ebf8239acd49"
     },
     {
       "module": "Config.HeroPrRelation",
       "path": "Config/HeroPrRelation.lua",
-      "size": 40746,
-      "md5": "b8a42b281c190d015a576a956ae93668"
+      "size": 85986,
+      "md5": "515d495feae2e66a01c6a17b0c9b5aa0"
     },
     {
       "module": "Config.HeroRebirthRelation",
       "path": "Config/HeroRebirthRelation.lua",
-      "size": 16419,
-      "md5": "29a931062c917b36b3ba25245215ce9c"
+      "size": 37313,
+      "md5": "77ff4e63a6e40745a0f4deedc8523fc9"
     },
     {
       "module": "Config.HeroRebornCheer",
@@ -3713,32 +4331,32 @@
     {
       "module": "Config.HeroRecruitModel",
       "path": "Config/HeroRecruitModel.lua",
-      "size": 5819,
-      "md5": "1810f454c5bedf6974a0066abcf0b659"
+      "size": 6828,
+      "md5": "e6b2fb30284027d803a7ca580e3cbb27"
     },
     {
       "module": "Config.HeroStepCheer",
       "path": "Config/HeroStepCheer.lua",
-      "size": 12729,
-      "md5": "5e6dff4ebfccf6ee842a9f610054414d"
+      "size": 39005,
+      "md5": "168b95cf2a63539144fb99d21a67502d"
     },
     {
       "module": "Config.HeroStepRelation",
       "path": "Config/HeroStepRelation.lua",
-      "size": 11030,
-      "md5": "b6d9a94fa9d4090912e5d6625cdee766"
+      "size": 19833,
+      "md5": "1ec246549519c7b6de7ae304bcf37fcf"
     },
     {
       "module": "Config.HeroTalRelation",
       "path": "Config/HeroTalRelation.lua",
-      "size": 206269,
-      "md5": "0146cb5507127dcb59a6066bd1f040ce"
+      "size": 479465,
+      "md5": "8c8afb57f8f1be87fbd11958adbaafb7"
     },
     {
       "module": "Config.HighVipLvIntroRelation",
       "path": "Config/HighVipLvIntroRelation.lua",
-      "size": 5116,
-      "md5": "2075ea35d9be7cd528b373c42a15b58c"
+      "size": 9413,
+      "md5": "1cf5cc7ab832134407f5eb21564815d5"
     },
     {
       "module": "Config.InviteConditionRewardModel",
@@ -3749,20 +4367,20 @@
     {
       "module": "Config.InviteConfig",
       "path": "Config/InviteConfig.lua",
-      "size": 449,
-      "md5": "715172f60f85adec6f95c951854726fd"
+      "size": 671,
+      "md5": "ccfc7299d6fcb898ce55ffeeaea70404"
     },
     {
       "module": "Config.KfzHero",
       "path": "Config/KfzHero.lua",
-      "size": 1126506,
-      "md5": "dbee5d1439a014571ba9155da9b683ad"
+      "size": 405935,
+      "md5": "02256ba73025d72d51e44f72b4a04efa"
     },
     {
       "module": "Config.KfzPlayer",
       "path": "Config/KfzPlayer.lua",
-      "size": 87183,
-      "md5": "22e36840ac549d7a7cc0bba4e7d2f2a2"
+      "size": 31536,
+      "md5": "52d1059b363a3be0e979fe83f2d5c3be"
     },
     {
       "module": "Config.LeaderboardConfig",
@@ -3791,14 +4409,14 @@
     {
       "module": "Config.LiantiModel",
       "path": "Config/LiantiModel.lua",
-      "size": 611,
-      "md5": "56c53507278fd1762ec6d3c1e79113a9"
+      "size": 915,
+      "md5": "390a169199bbb361b830cb23f534e203"
     },
     {
       "module": "Config.LimitthebountyModel",
       "path": "Config/LimitthebountyModel.lua",
-      "size": 1271,
-      "md5": "5ecc12014794dbfb2b281e01a838bdab"
+      "size": 1808,
+      "md5": "1dc657a9862240fa2ebbc529ccda1857"
     },
     {
       "module": "Config.LuckbossConfig",
@@ -3821,20 +4439,38 @@
     {
       "module": "Config.LvPlanConfig",
       "path": "Config/LvPlanConfig.lua",
-      "size": 137,
-      "md5": "74f41a3f59d352b5bead325b72f3369f"
+      "size": 185,
+      "md5": "98e2aa6379be17cec8d6a2d6fc1ee6cf"
     },
     {
       "module": "Config.LvPlanRewardModel",
       "path": "Config/LvPlanRewardModel.lua",
-      "size": 766,
-      "md5": "ab33e511740ab1016fb2081ae59b483f"
+      "size": 1293,
+      "md5": "374043f520d3b13985dababbada051f0"
     },
     {
       "module": "Config.MarqueeTemplateModel",
       "path": "Config/MarqueeTemplateModel.lua",
-      "size": 2285,
-      "md5": "8cee8b3ca2f1e2069de1d67ff5a24fdd"
+      "size": 2747,
+      "md5": "ac117bc06549055ffbcd83a2997dff51"
+    },
+    {
+      "module": "Config.MillionaireConfig",
+      "path": "Config/MillionaireConfig.lua",
+      "size": 201,
+      "md5": "88f67860ee9e1c496d0eccfd78243468"
+    },
+    {
+      "module": "Config.MillionaireDiceRelation",
+      "path": "Config/MillionaireDiceRelation.lua",
+      "size": 554,
+      "md5": "a42f422a56e6ab5268db6802f9ff1da3"
+    },
+    {
+      "module": "Config.MillionaireModel",
+      "path": "Config/MillionaireModel.lua",
+      "size": 4640,
+      "md5": "e2764e41dae92ff6af23f82c578257ec"
     },
     {
       "module": "Config.ModuleRelation",
@@ -3845,8 +4481,8 @@
     {
       "module": "Config.ModuleSubModel",
       "path": "Config/ModuleSubModel.lua",
-      "size": 77927,
-      "md5": "6669435d6f5ff1a74d16e3494fc4a4a8"
+      "size": 172939,
+      "md5": "69d3b57e2302b94793e53b651a8bca2f"
     },
     {
       "module": "Config.MysteryshopConfig",
@@ -3857,20 +4493,20 @@
     {
       "module": "Config.MysteryshopFixedRelation",
       "path": "Config/MysteryshopFixedRelation.lua",
-      "size": 1405,
-      "md5": "fb36778e359c6dd654ccf937e47ee468"
+      "size": 2197,
+      "md5": "1e2dceef6d8d9a4934f84be8ba830c50"
     },
     {
       "module": "Config.MysteryshopOddsPseudoRelation",
       "path": "Config/MysteryshopOddsPseudoRelation.lua",
-      "size": 16076,
-      "md5": "808ecfd6391d8517b8ccbfa435c928f9"
+      "size": 25678,
+      "md5": "f8039bb48376f62acb563e05fc2dc35e"
     },
     {
       "module": "Config.MysteryshopVipOddsRelation",
       "path": "Config/MysteryshopVipOddsRelation.lua",
-      "size": 6483,
-      "md5": "b7b9ed2fec0f468da2e75df57e15d14e"
+      "size": 10152,
+      "md5": "09b9bd8875b6f1ea1d493f51304490bf"
     },
     {
       "module": "Config.NightmareChapterBoxRelation",
@@ -3881,8 +4517,8 @@
     {
       "module": "Config.NightmareChapterModel",
       "path": "Config/NightmareChapterModel.lua",
-      "size": 16856,
-      "md5": "2ca0c8bdfd6a4da4d7f48d05d1be739e"
+      "size": 27890,
+      "md5": "bb9f7b7c2de07a4abeac62d8fbebff84"
     },
     {
       "module": "Config.NightmareConfig",
@@ -3899,8 +4535,8 @@
     {
       "module": "Config.NightmareNodeModel",
       "path": "Config/NightmareNodeModel.lua",
-      "size": 133272,
-      "md5": "d42f8e4f530a935e5025e3fe137addf4"
+      "size": 219630,
+      "md5": "4f58b7ef6a0b6b2944e8617b63f6ed02"
     },
     {
       "module": "Config.NightmareResetUseRelation",
@@ -3911,32 +4547,38 @@
     {
       "module": "Config.OpencontestProject",
       "path": "Config/OpencontestProject.lua",
-      "size": 1445,
-      "md5": "e900118c15ce1bc1ba5716232aa79d12"
+      "size": 2009,
+      "md5": "3cb3bc4e56e1a8a7edf8cc50ce6797b9"
     },
     {
       "module": "Config.OpencontestRankingrewards",
       "path": "Config/OpencontestRankingrewards.lua",
-      "size": 4049,
-      "md5": "53044abbcc32723351e98446cb5fec8d"
+      "size": 7518,
+      "md5": "ba996f3cf370118dfa384eb630d48588"
     },
     {
       "module": "Config.PetConfig",
       "path": "Config/PetConfig.lua",
-      "size": 748,
-      "md5": "f5ffc7a965103cecd6c522fd8dcf5b41"
+      "size": 446,
+      "md5": "0e97aed039e422e33c5c43732d069f2a"
+    },
+    {
+      "module": "Config.PetExtraBuffRelation",
+      "path": "Config/PetExtraBuffRelation.lua",
+      "size": 11492,
+      "md5": "afed2b12415ecf9a5033e69b200418a7"
     },
     {
       "module": "Config.PetLvRelation",
       "path": "Config/PetLvRelation.lua",
-      "size": 68767,
-      "md5": "bf25f5bd0e08bcd2eb186349000801af"
+      "size": 8446,
+      "md5": "0a70ab10799e03bc1af3a25ba948eb36"
     },
     {
       "module": "Config.PetModel",
       "path": "Config/PetModel.lua",
-      "size": 41665,
-      "md5": "99c99f0ea285a6c698b972419b2aafff"
+      "size": 33458,
+      "md5": "6f3d8302c992b9f37478931f566042aa"
     },
     {
       "module": "Config.PetNewSkillrangeModel",
@@ -4001,8 +4643,14 @@
     {
       "module": "Config.PetRebirthRelation",
       "path": "Config/PetRebirthRelation.lua",
-      "size": 3255,
-      "md5": "cd57a1f16d647c2233a74827e5d51b4a"
+      "size": 6837,
+      "md5": "a2f9735b8510898a824680e649de946d"
+    },
+    {
+      "module": "Config.PetShopOddsRelation",
+      "path": "Config/PetShopOddsRelation.lua",
+      "size": 6320,
+      "md5": "3b01bef9b3fd2c0e2dca926145109503"
     },
     {
       "module": "Config.PetSkillModel",
@@ -4011,28 +4659,34 @@
       "md5": "a43858b1dc8dada42e8d4c791bd96824"
     },
     {
+      "module": "Config.PetTalTreeModel",
+      "path": "Config/PetTalTreeModel.lua",
+      "size": 57274,
+      "md5": "010520ee4f2fe96e7e96bb5a05d6313c"
+    },
+    {
       "module": "Config.PlayerConfig",
       "path": "Config/PlayerConfig.lua",
-      "size": 1769,
-      "md5": "f7c1e787da180468c2d1199ca08e12d3"
+      "size": 2309,
+      "md5": "5d18d2ff14e5002f0da3e69b0d3c6b93"
     },
     {
       "module": "Config.PlayerLvRelation",
       "path": "Config/PlayerLvRelation.lua",
-      "size": 24638,
-      "md5": "1a1356eed754195c51744cad26901c1c"
+      "size": 47183,
+      "md5": "d7d53323172c20383541a86650670af7"
     },
     {
       "module": "Config.PlayerNameModel",
       "path": "Config/PlayerNameModel.lua",
-      "size": 28823,
-      "md5": "3677a285162859536918a8887c33557f"
+      "size": 100837,
+      "md5": "6ab80da284ec090e38212686bc6302f1"
     },
     {
       "module": "Config.PrModel",
       "path": "Config/PrModel.lua",
-      "size": 95475,
-      "md5": "1af2a60af606ff7ea10ba1527abcba7f"
+      "size": 167434,
+      "md5": "ec0ac691957295f8c7fa35bdc12df8f3"
     },
     {
       "module": "Config.PvpinterBuynumRelation",
@@ -4049,8 +4703,8 @@
     {
       "module": "Config.PvpinterLvRelation",
       "path": "Config/PvpinterLvRelation.lua",
-      "size": 2360,
-      "md5": "55e979b975f0668f4afabe84a7fa4514"
+      "size": 3295,
+      "md5": "8625787acf8811451b92d357fa0c1e30"
     },
     {
       "module": "Config.PvpinterShopModel",
@@ -4079,50 +4733,50 @@
     {
       "module": "Config.PvpinterWinBoxModel",
       "path": "Config/PvpinterWinBoxModel.lua",
-      "size": 2166,
-      "md5": "7e805b064edabc30849d918b0b24ab16"
+      "size": 4354,
+      "md5": "d8d1e3a717503e5924a1a8db44f1ca05"
     },
     {
       "module": "Config.PvpRankFirstRewardRelation",
       "path": "Config/PvpRankFirstRewardRelation.lua",
-      "size": 303788,
-      "md5": "c43368d78ff394faaa99c741e2ff0983"
+      "size": 606893,
+      "md5": "07da44e8b0668001daad4ce12a538357"
     },
     {
       "module": "Config.PvpRankRewardRelation",
       "path": "Config/PvpRankRewardRelation.lua",
-      "size": 1061,
-      "md5": "23b0fee391d76b21dd11ae5bc8004d83"
+      "size": 1410,
+      "md5": "3dbb5e041b9c6ddc200c2cba71cdf4e4"
     },
     {
       "module": "Config.PvpRankRewardRelation_1",
       "path": "Config/PvpRankRewardRelation_1.lua",
-      "size": 141849,
-      "md5": "e60ae4695a69096e76c53e44701ef93e"
+      "size": 261892,
+      "md5": "2d04814f2d52e846c615bb72570d97c6"
     },
     {
       "module": "Config.PvpRankRewardRelation_2",
       "path": "Config/PvpRankRewardRelation_2.lua",
-      "size": 141929,
-      "md5": "5029db743f0436b9a4a004ffd72a8d63"
+      "size": 261893,
+      "md5": "12410b3a0a61213118ca8771c29c9f2e"
     },
     {
       "module": "Config.PvpRankRewardRelation_3",
       "path": "Config/PvpRankRewardRelation_3.lua",
-      "size": 145626,
-      "md5": "9feef5cc10bfaa5fc5688f97d54d10da"
+      "size": 261893,
+      "md5": "4294546128ac42ef5910d2b8d96528bd"
     },
     {
       "module": "Config.PvpRankRewardRelation_4",
       "path": "Config/PvpRankRewardRelation_4.lua",
-      "size": 145849,
-      "md5": "075a20bc203611e7d79ddd1d205362a0"
+      "size": 262026,
+      "md5": "6304bf8b40eb8d19694b1fabed2ff48b"
     },
     {
       "module": "Config.PvpRankRewardRelation_5",
       "path": "Config/PvpRankRewardRelation_5.lua",
-      "size": 145849,
-      "md5": "b666c9e72dee60856e93fda8e1a365bd"
+      "size": 265893,
+      "md5": "02f53f01fb0575b12e2085a8dc06fbc4"
     },
     {
       "module": "Config.PvpShopModel",
@@ -4139,8 +4793,8 @@
     {
       "module": "Config.QuickchatModel",
       "path": "Config/QuickchatModel.lua",
-      "size": 2219,
-      "md5": "822bab272abe1a17bee2beaa6f81790f"
+      "size": 3185,
+      "md5": "d6547926d2cc5dd86403f9e5571362fb"
     },
     {
       "module": "Config.RebornConfig",
@@ -4151,20 +4805,20 @@
     {
       "module": "Config.RebornGoodsModel",
       "path": "Config/RebornGoodsModel.lua",
-      "size": 8750,
-      "md5": "33b4ab15fd5acc9f987ef643a88d931c"
+      "size": 11352,
+      "md5": "5e2cdaa8e76f8dd965c34a2109c5beb7"
     },
     {
       "module": "Config.RebornLvActiveModel",
       "path": "Config/RebornLvActiveModel.lua",
-      "size": 1347,
-      "md5": "fa373810e1343908376edf9374609915"
+      "size": 1859,
+      "md5": "236d465d775166d37a952382a0b6198f"
     },
     {
       "module": "Config.RebornLvModel",
       "path": "Config/RebornLvModel.lua",
-      "size": 99396,
-      "md5": "f9888a45bfd810a4de8e4b7e483cd28a"
+      "size": 152965,
+      "md5": "e91faf94d5449f2a0799628d4e26b874"
     },
     {
       "module": "Config.RebornPrtypeRelation",
@@ -4175,8 +4829,8 @@
     {
       "module": "Config.RebornShopOddsRelation",
       "path": "Config/RebornShopOddsRelation.lua",
-      "size": 7588,
-      "md5": "c445d22707412fe70b1e4b42497c31d0"
+      "size": 12546,
+      "md5": "3b708e34531d9203b1c579347139fac8"
     },
     {
       "module": "Config.RebornSlotRelation",
@@ -4193,14 +4847,14 @@
     {
       "module": "Config.RequireAllConfig",
       "path": "Config/RequireAllConfig.lua",
-      "size": 8036,
-      "md5": "a00712a8bf0f48353b0040cfaf2ef71b"
+      "size": 10934,
+      "md5": "31787f83d9f66b949e541997d0ce3ead"
     },
     {
       "module": "Config.ShareConfig",
       "path": "Config/ShareConfig.lua",
-      "size": 311,
-      "md5": "63dbfcb0fb4c4aa26b78dfd8f18f1baf"
+      "size": 432,
+      "md5": "86721149e430ed19f19fa41e3574716f"
     },
     {
       "module": "Config.ShengyuanwarsBuffModel",
@@ -4247,26 +4901,26 @@
     {
       "module": "Config.ShiwanyuanbaoRelation",
       "path": "Config/ShiwanyuanbaoRelation.lua",
-      "size": 2446,
-      "md5": "e2f35cbd6a62ead86f46e47b62ff637c"
+      "size": 5348,
+      "md5": "a5319ecda2a2232926898b2699f54566"
     },
     {
       "module": "Config.ShopGoodsModel",
       "path": "Config/ShopGoodsModel.lua",
-      "size": 1639,
-      "md5": "5508150f63be3942f507b23e267f60fe"
+      "size": 2801,
+      "md5": "9f46957392178631fe46809dc517e364"
     },
     {
       "module": "Config.ShopGoodsPriceRelation",
       "path": "Config/ShopGoodsPriceRelation.lua",
-      "size": 4232,
-      "md5": "c5f3b63182a1c60f0d986d2f6d2e04e0"
+      "size": 9648,
+      "md5": "9baf08484bf9a496cc2b3c229eba37ed"
     },
     {
       "module": "Config.ShopVipGiftModel",
       "path": "Config/ShopVipGiftModel.lua",
-      "size": 2931,
-      "md5": "f4a8f1fa0ead8fe7bfe14338928b9f49"
+      "size": 4706,
+      "md5": "8b15fe2dea25836dc2707fb980f775a7"
     },
     {
       "module": "Config.StaConfig",
@@ -4277,32 +4931,32 @@
     {
       "module": "Config.StrongFormModel",
       "path": "Config/StrongFormModel.lua",
-      "size": 1804,
-      "md5": "71cbb502c57bedffe9a51f75e973f0fc"
+      "size": 2840,
+      "md5": "ebbc1ce9fc29d8ff812986186a5f5632"
     },
     {
       "module": "Config.StrongModel",
       "path": "Config/StrongModel.lua",
-      "size": 2527,
-      "md5": "54fc727e2cc4ac50f7fbccd85665d450"
+      "size": 4697,
+      "md5": "e8ba04ece1359fcca1bb3535b1b1727d"
     },
     {
       "module": "Config.SuccessPurchaseModel",
       "path": "Config/SuccessPurchaseModel.lua",
-      "size": 2894,
-      "md5": "b0630743a53015e9f5f31a5fd40a9fea"
+      "size": 5063,
+      "md5": "8584b8a792bd7ca03acde21bf3b39900"
     },
     {
       "module": "Config.SuccessTargetModel",
       "path": "Config/SuccessTargetModel.lua",
-      "size": 7320,
-      "md5": "c877eb41ea7eacd08982422a66381d17"
+      "size": 10453,
+      "md5": "2838c3c62af1fb5c2e46f79a65570b3a"
     },
     {
       "module": "Config.SuccessTargetRewardRelation",
       "path": "Config/SuccessTargetRewardRelation.lua",
-      "size": 52949,
-      "md5": "ff2f56812ad84de08708b262b092a973"
+      "size": 107756,
+      "md5": "facc170fb472f6344fbd65dc7cf1febc"
     },
     {
       "module": "Config.SuccessTimeModel",
@@ -4313,14 +4967,14 @@
     {
       "module": "Config.SystemVersionNumber",
       "path": "Config/SystemVersionNumber.lua",
-      "size": 151,
-      "md5": "a1b9a9fcac2438e4623a9870c6a7813a"
+      "size": 198,
+      "md5": "6bbe05dc26b0011ff417cce1e556079b"
     },
     {
       "module": "Config.TalModel",
       "path": "Config/TalModel.lua",
-      "size": 60037,
-      "md5": "b5bf352b62551fb8c5d0d174734ab323"
+      "size": 298616,
+      "md5": "2556d2f22bbe02da6c14262da47e40cb"
     },
     {
       "module": "Config.TeambattleConfig",
@@ -4337,8 +4991,8 @@
     {
       "module": "Config.TeambattleHoldDropoddsRelation",
       "path": "Config/TeambattleHoldDropoddsRelation.lua",
-      "size": 16160,
-      "md5": "1bb1a7d3a55b46ef1fba314483fe6a87"
+      "size": 26098,
+      "md5": "9e6dc16cf1c1396c11d24e0c88a938f2"
     },
     {
       "module": "Config.TeambattleNodeDropHeroRelation",
@@ -4349,14 +5003,14 @@
     {
       "module": "Config.TeambattleNodeModel",
       "path": "Config/TeambattleNodeModel.lua",
-      "size": 12979,
-      "md5": "b15cff3202a877d43bc7bfdaff3fb7ca"
+      "size": 16872,
+      "md5": "be6f27842e457d86b70b6364d38ee687"
     },
     {
       "module": "Config.TeambattlePlayerNpc",
       "path": "Config/TeambattlePlayerNpc.lua",
-      "size": 12745,
-      "md5": "e459ec96ea1c6a85fd953b8261c4703d"
+      "size": 20146,
+      "md5": "2caea3315308e4a2e19280a455a2f30b"
     },
     {
       "module": "Config.TeambattleShopModel",
@@ -4365,10 +5019,58 @@
       "md5": "5b9a5a8eba7e539932d1bf9bbb13ab13"
     },
     {
+      "module": "Config.TeamhuntBuyhunttimesRelation",
+      "path": "Config/TeamhuntBuyhunttimesRelation.lua",
+      "size": 893,
+      "md5": "ccd65f974a3401f3dea32346a8f3ccf2"
+    },
+    {
+      "module": "Config.TeamhuntChatRelation",
+      "path": "Config/TeamhuntChatRelation.lua",
+      "size": 1367,
+      "md5": "9c3090db6bb79bdba7096e9bc58cfb3e"
+    },
+    {
+      "module": "Config.TeamhuntConfig",
+      "path": "Config/TeamhuntConfig.lua",
+      "size": 789,
+      "md5": "50c1bcad5426701b5289da8ee423f601"
+    },
+    {
+      "module": "Config.TeamhuntDifficultyRelation",
+      "path": "Config/TeamhuntDifficultyRelation.lua",
+      "size": 3677,
+      "md5": "774a518cfe11d2325e6c984dc3fda10a"
+    },
+    {
+      "module": "Config.TeamhuntDropPetidRelation",
+      "path": "Config/TeamhuntDropPetidRelation.lua",
+      "size": 11941,
+      "md5": "ff3c00f447f15e5bb3de4b630126d171"
+    },
+    {
+      "module": "Config.TeamhuntDropPetvalueRelation",
+      "path": "Config/TeamhuntDropPetvalueRelation.lua",
+      "size": 797884,
+      "md5": "11ed49b8c669fa3ffa726d7b34c48c81"
+    },
+    {
+      "module": "Config.TeamhuntPetoutGroupRelation",
+      "path": "Config/TeamhuntPetoutGroupRelation.lua",
+      "size": 946,
+      "md5": "8a84e83a2fec8ec3104fb9a10755ffdb"
+    },
+    {
+      "module": "Config.TeamhuntPetoutPetRelation",
+      "path": "Config/TeamhuntPetoutPetRelation.lua",
+      "size": 6397,
+      "md5": "9b1a27b145d65a19d3cd164a5a209af4"
+    },
+    {
       "module": "Config.TextModel",
       "path": "Config/TextModel.lua",
-      "size": 42730,
-      "md5": "4314f85ee849a3016b85f023d8272139"
+      "size": 55107,
+      "md5": "66666d52b490b78ec61cbd2379443423"
     },
     {
       "module": "Config.TimedRecruitBlessoddsModel",
@@ -4385,8 +5087,8 @@
     {
       "module": "Config.TimedRecruitModel",
       "path": "Config/TimedRecruitModel.lua",
-      "size": 3480,
-      "md5": "4a32f148f29770cbae527bd45fcb869b"
+      "size": 5184,
+      "md5": "aea003d70d39132652b1e90ca0b10bea"
     },
     {
       "module": "Config.TimedRecruitRankrewardModel",
@@ -4419,6 +5121,12 @@
       "md5": "806e193956148bdce258d81a4cd9c095"
     },
     {
+      "module": "Config.TreasureChangeRelation",
+      "path": "Config/TreasureChangeRelation.lua",
+      "size": 11308,
+      "md5": "dcc4a496a5e92a8936c345c2168649d4"
+    },
+    {
       "module": "Config.TreasureColorModel",
       "path": "Config/TreasureColorModel.lua",
       "size": 280,
@@ -4427,8 +5135,8 @@
     {
       "module": "Config.TreasureDebrisModel",
       "path": "Config/TreasureDebrisModel.lua",
-      "size": 56778,
-      "md5": "17e1e150c4e447d6b82de161cc613544"
+      "size": 64511,
+      "md5": "839b8aba16b2c3f48e40cd1ab37b16a4"
     },
     {
       "module": "Config.TreasureLootConfig",
@@ -4445,50 +5153,104 @@
     {
       "module": "Config.TreasureLvRelation",
       "path": "Config/TreasureLvRelation.lua",
-      "size": 4830,
-      "md5": "b2e68a6753320f31255ddf52d858d396"
+      "size": 10179,
+      "md5": "d1d9dddfbf0fae1f70fb3bd82a78c749"
     },
     {
       "module": "Config.TreasureModel",
       "path": "Config/TreasureModel.lua",
-      "size": 29426,
-      "md5": "18fcbcb99fd2b202b444959f13a0b349"
+      "size": 41222,
+      "md5": "c42ee54a97c96cfd4158887b28178568"
     },
     {
       "module": "Config.TreasureRebirthRelation",
       "path": "Config/TreasureRebirthRelation.lua",
-      "size": 2717,
-      "md5": "3a1ffb42eb7b68c4e783022fbb5b4438"
+      "size": 13359,
+      "md5": "5280107f0855eb79fc3679d0c0bef7a0"
     },
     {
       "module": "Config.TreasureStepAttrRelation",
       "path": "Config/TreasureStepAttrRelation.lua",
-      "size": 7158,
-      "md5": "b745fd3d83d61b6ed2a91ca1c0cf24da"
+      "size": 22535,
+      "md5": "d8a8cdc438f7e253e35ad9f8d3a3a24a"
     },
     {
       "module": "Config.TreasureStepRelation",
       "path": "Config/TreasureStepRelation.lua",
-      "size": 5584,
-      "md5": "3eec7c7d34029a1b27f47532bb9cbee8"
+      "size": 16338,
+      "md5": "e417ddd9f122e4cd68e7429ca760dc7c"
+    },
+    {
+      "module": "Config.UnchartedConfig",
+      "path": "Config/UnchartedConfig.lua",
+      "size": 357,
+      "md5": "039b8975d68d3532795b552f60e170bc"
+    },
+    {
+      "module": "Config.UnchartedLimitHeroRelation",
+      "path": "Config/UnchartedLimitHeroRelation.lua",
+      "size": 1357,
+      "md5": "9e248253734b14582abf2e624abf4339"
+    },
+    {
+      "module": "Config.UnchartedMapModel",
+      "path": "Config/UnchartedMapModel.lua",
+      "size": 1685,
+      "md5": "00cb4ba3ef65222fe0143ecddf03d809"
+    },
+    {
+      "module": "Config.UnchartedNumRewardRelation",
+      "path": "Config/UnchartedNumRewardRelation.lua",
+      "size": 530,
+      "md5": "c2eb35f587a0299d7580f09cb32f7d05"
+    },
+    {
+      "module": "Config.UnchartedRankRewardRelation",
+      "path": "Config/UnchartedRankRewardRelation.lua",
+      "size": 736,
+      "md5": "15940986efdc84e467af36d321f3f647"
+    },
+    {
+      "module": "Config.UnchartedShopModel",
+      "path": "Config/UnchartedShopModel.lua",
+      "size": 1476,
+      "md5": "886618325764e99fc9654c60451b02bf"
+    },
+    {
+      "module": "Config.UnchartedTerritoryRelation",
+      "path": "Config/UnchartedTerritoryRelation.lua",
+      "size": 562,
+      "md5": "5c5f630d7e90388973c3f843cbf05e18"
+    },
+    {
+      "module": "Config.UnchartedTimeModel",
+      "path": "Config/UnchartedTimeModel.lua",
+      "size": 1039,
+      "md5": "7b05a58f9836050af6d719d41e356991"
+    },
+    {
+      "module": "Config.UpRedModel",
+      "path": "Config/UpRedModel.lua",
+      "size": 2402,
+      "md5": "887a5af7f1f031f6e1e9e97daab3efcb"
     },
     {
       "module": "Config.VipBuyLimitModel",
       "path": "Config/VipBuyLimitModel.lua",
-      "size": 47360,
-      "md5": "3d790045486cd5a6d607257847432910"
+      "size": 106963,
+      "md5": "2d8d2a365fb62181a0b40f1a43dafa53"
     },
     {
       "module": "Config.VipLvIntroRelation",
       "path": "Config/VipLvIntroRelation.lua",
-      "size": 37598,
-      "md5": "2e5300d04242b797f0abdbcf750e6f5d"
+      "size": 56844,
+      "md5": "86be2caf001260755cd592a717116fa9"
     },
     {
       "module": "Config.VipModel",
       "path": "Config/VipModel.lua",
-      "size": 11936,
-      "md5": "5b6b03fae58a67941c7b9d95540e781f"
+      "size": 20238,
+      "md5": "e8be0d39b1de4183811b995ce8f7313c"
     },
     {
       "module": "Config.VipSlotRelation",
@@ -4559,8 +5321,8 @@
     {
       "module": "Config.XhzwConfig",
       "path": "Config/XhzwConfig.lua",
-      "size": 552,
-      "md5": "225a5e7afde7e7d2ae63631741c1c190"
+      "size": 678,
+      "md5": "528cb57736106bcb492fed4f5ccf1d5e"
     },
     {
       "module": "Config.XhzwLipRelation",
@@ -4593,22 +5355,28 @@
       "md5": "48d298fcdd34bc77fadac4c8bd9c7f91"
     },
     {
+      "module": "Config.XxbzFightnumBuyRelation",
+      "path": "Config/XxbzFightnumBuyRelation.lua",
+      "size": 561,
+      "md5": "69f8994a232d1ce8f9ca7802fec9c895"
+    },
+    {
       "module": "Config.XxbzModel",
       "path": "Config/XxbzModel.lua",
-      "size": 1438,
-      "md5": "48e0f29a76eecf15b6ff94e55da9da18"
+      "size": 1961,
+      "md5": "3421c4a87f197401acd8d27b305fccab"
     },
     {
       "module": "Config.XxbzRewardBaseRelation",
       "path": "Config/XxbzRewardBaseRelation.lua",
-      "size": 2502,
-      "md5": "a5ef44506d01861a26ee685ca7089cb5"
+      "size": 4107,
+      "md5": "9282dc3d2d69e1670a3f70c5e04fca23"
     },
     {
       "module": "Config.XxbzRewardConditionRelation",
       "path": "Config/XxbzRewardConditionRelation.lua",
-      "size": 3138,
-      "md5": "38820469a9ef32dc4e43e69d63eb9c7b"
+      "size": 5117,
+      "md5": "3a47a27793bac2d87d6f8cf5f5b9ce89"
     },
     {
       "module": "Config.ZcsfTypeModel",
@@ -4619,14 +5387,20 @@
     {
       "module": "Config.ZcsfUseRelation",
       "path": "Config/ZcsfUseRelation.lua",
-      "size": 533,
-      "md5": "e3ea8c4801b1c55e3035c19235bc596d"
+      "size": 241,
+      "md5": "c66b9c437f0100f63167047d9b4c704e"
+    },
+    {
+      "module": "Config.ZhenjueConfig",
+      "path": "Config/ZhenjueConfig.lua",
+      "size": 814,
+      "md5": "62c64f5abd9634eadc2634ef06b545f9"
     },
     {
       "module": "Config.ZhenjueModel",
       "path": "Config/ZhenjueModel.lua",
-      "size": 13244,
-      "md5": "2ac305c07481f50f5496113f4bb2aecc"
+      "size": 18735,
+      "md5": "af0b7d2270017d8905c0cd67b50432f1"
     },
     {
       "module": "Config.ZhenjueOutBaseOddsRelation",
@@ -4641,10 +5415,28 @@
       "md5": "ef68bfb4c736fdea7f963cc8f912949c"
     },
     {
+      "module": "Config.ZhenjuePriceRelation",
+      "path": "Config/ZhenjuePriceRelation.lua",
+      "size": 1999,
+      "md5": "f2467147c5b5fda38c7fcd4271bc1f87"
+    },
+    {
+      "module": "Config.ZhenjueRebirthRelation",
+      "path": "Config/ZhenjueRebirthRelation.lua",
+      "size": 893,
+      "md5": "5992c8012abe794e91f82ddb03c2c8db"
+    },
+    {
       "module": "Config.ZhenjueScoreRelation",
       "path": "Config/ZhenjueScoreRelation.lua",
       "size": 1239,
       "md5": "ab4053fa738464f827e6d27d83933c9a"
+    },
+    {
+      "module": "Config.ZhenjueStepRelation",
+      "path": "Config/ZhenjueStepRelation.lua",
+      "size": 17634,
+      "md5": "bc3fce4c9814f5eb15531acac789a3e2"
     },
     {
       "module": "Config.ZhenjueUpattruse1Relation",
@@ -4653,10 +5445,22 @@
       "md5": "6af5ea3522fc7429b2381f06a10755f2"
     },
     {
+      "module": "Config.ZhenjueUpmaxLvRelation",
+      "path": "Config/ZhenjueUpmaxLvRelation.lua",
+      "size": 1938,
+      "md5": "48ee0ea0cf4df231711f6fa8f00a9a88"
+    },
+    {
       "module": "Config.ZhenjueUpoddsRelation",
       "path": "Config/ZhenjueUpoddsRelation.lua",
       "size": 11461,
       "md5": "ae136ba9229886a96eedceb5239b9668"
+    },
+    {
+      "module": "config",
+      "path": "config.lua",
+      "size": 3005,
+      "md5": "69fccc00735232bab5360b9bbe177441"
     },
     {
       "module": "CrashInfo.CrashInfo",
@@ -4679,8 +5483,8 @@
     {
       "module": "CSCommon.BattleCalc",
       "path": "CSCommon/BattleCalc.lua",
-      "size": 16846,
-      "md5": "eb9e982944bf89682577fffcb046b93a"
+      "size": 18173,
+      "md5": "6cb563a99b02f97e15f301607d9ac640"
     },
     {
       "module": "CSCommon.BattleCheck",
@@ -4691,8 +5495,8 @@
     {
       "module": "CSCommon.BattleMatrix",
       "path": "CSCommon/BattleMatrix.lua",
-      "size": 26889,
-      "md5": "a42d4ba838f3bfdf2b96f871b3afbd98"
+      "size": 27196,
+      "md5": "7982f89231f0524b1943ef821ed02d17"
     },
     {
       "module": "CSCommon.CacheManager",
@@ -4715,20 +5519,20 @@
     {
       "module": "CSCommon.FightAttack",
       "path": "CSCommon/FightAttack.lua",
-      "size": 45293,
-      "md5": "ed3e4d061bad69e4c73049f2e6b96c22"
+      "size": 52159,
+      "md5": "716b558e8b3ce96c70a56dc8aaadcafe"
     },
     {
       "module": "CSCommon.FightBuffModel",
       "path": "CSCommon/FightBuffModel.lua",
-      "size": 131629,
-      "md5": "4c7713941caf975042f1e4fef268d46b"
+      "size": 136252,
+      "md5": "9eef45fbd6315a6c32e7073f0e127537"
     },
     {
       "module": "CSCommon.FightEnum",
       "path": "CSCommon/FightEnum.lua",
-      "size": 3191,
-      "md5": "3b6e5a9c0528376f0b9fd3e11296be3c"
+      "size": 3381,
+      "md5": "8e657c2a2b110bac8a6a9c0d5449fa12"
     },
     {
       "module": "CSCommon.FightExpression",
@@ -4751,8 +5555,8 @@
     {
       "module": "CSCommon.Hero",
       "path": "CSCommon/Hero.lua",
-      "size": 46474,
-      "md5": "4d80aa336e4e3234e632a6235a0b8872"
+      "size": 47185,
+      "md5": "cd946defea3d8d912289e6f85c73b4a8"
     },
     {
       "module": "CSCommon.jsonlua",
@@ -4835,14 +5639,14 @@
     {
       "module": "CSCommon.Pets",
       "path": "CSCommon/Pets.lua",
-      "size": 9131,
-      "md5": "f5cba56ceea32ec6d0a2262a5b02a41d"
+      "size": 10402,
+      "md5": "bb0d91bbbec5c02ce642de604a483f27"
     },
     {
       "module": "CSCommon.ServerInterface",
       "path": "CSCommon/ServerInterface.lua",
-      "size": 13097,
-      "md5": "f596a386fae654eba518b58e90c6635b"
+      "size": 14562,
+      "md5": "b9dafc492c47a8061a56b12da2da82e5"
     },
     {
       "module": "CSCommon.ServerRandomInterface",
@@ -4889,14 +5693,14 @@
     {
       "module": "Data.CalcPrefData",
       "path": "Data/CalcPrefData.lua",
-      "size": 46781,
-      "md5": "98e0d8c41f5943c7e596109306ee07b4"
+      "size": 71047,
+      "md5": "d20f606801a91d7a19cc17d8771067e4"
     },
     {
       "module": "Data.EnumType",
       "path": "Data/EnumType.lua",
-      "size": 2805,
-      "md5": "0cdfffe49c89f46225d08177c66f95c5"
+      "size": 3506,
+      "md5": "4f3f778449caae49221da623e5bc72a5"
     },
     {
       "module": "Data.Equipment",
@@ -4907,122 +5711,170 @@
     {
       "module": "Data.NetworkResData",
       "path": "Data/NetworkResData.lua",
-      "size": 180868,
-      "md5": "ce77c3aa880124b86e524ad645d8ab04"
+      "size": 227525,
+      "md5": "78cd8a2cf54113897e76f17d2af4b5e1"
     },
     {
       "module": "Data.Notification",
       "path": "Data/Notification.lua",
-      "size": 8143,
-      "md5": "fa7f74b4dd3fcb83fa13389df50e438d"
+      "size": 9386,
+      "md5": "a07d59f48fd67a47c8e7244cfb37fee0"
     },
     {
       "module": "Data.Rule",
       "path": "Data/Rule.lua",
-      "size": 12600,
-      "md5": "6e546ac98fcef413c2cf60fdb39345b0"
+      "size": 23929,
+      "md5": "a63df1a7ae2cd20578a343497a94bf60"
+    },
+    {
+      "module": "Data.ServerInfo",
+      "path": "Data/ServerInfo.lua",
+      "size": 482,
+      "md5": "59238fe1defc9708b180e4784feabee7"
     },
     {
       "module": "Disassemble.DisassembleNewScene",
       "path": "Disassemble/DisassembleNewScene.lua",
-      "size": 64675,
-      "md5": "f786b07b3c7fc883a43b8e2692510090"
+      "size": 85656,
+      "md5": "77fb41c987415cd361ad2c0ce7ebb3e9"
     },
     {
       "module": "Email.EmailHelper",
       "path": "Email/EmailHelper.lua",
-      "size": 5388,
-      "md5": "84eb8a6b5521426b87b45dd5a31c97c3"
+      "size": 6459,
+      "md5": "a150f90978237ac003c32414408a8c24"
     },
     {
       "module": "Email.EmailListLayer",
       "path": "Email/EmailListLayer.lua",
-      "size": 17858,
-      "md5": "2df641cb9e8d8dcfa1ff0d91d0cac99e"
+      "size": 23410,
+      "md5": "286713e5228643a632387cbed882da7b"
     },
     {
       "module": "Email.ReplyEmailLayer",
       "path": "Email/ReplyEmailLayer.lua",
-      "size": 3311,
-      "md5": "51c6bfeecca6dce67b089b3b9a84772b"
+      "size": 3386,
+      "md5": "b5149c6eaadc962d6acf625ef9c8f9a2"
     },
     {
       "module": "Equipment.ArtifactBoxLayer",
       "path": "Equipment/ArtifactBoxLayer.lua",
-      "size": 4143,
-      "md5": "908fb6ca37bf670dc0a220ea4f35332e"
+      "size": 4103,
+      "md5": "8d9259ed3927a6bc591bd60ad2efa76f"
     },
     {
       "module": "Equipment.ChoiceEquipmentLayer",
       "path": "Equipment/ChoiceEquipmentLayer.lua",
-      "size": 24652,
-      "md5": "50d564a353cd895111ab6cce907b2fdc"
+      "size": 27252,
+      "md5": "5df422437a3aa62fd89026005a0dc757"
     },
     {
       "module": "Equipment.EquipmentCommon",
       "path": "Equipment/EquipmentCommon.lua",
-      "size": 33038,
-      "md5": "9d81e504fa4a4bf1154d942be4f853a6"
+      "size": 37896,
+      "md5": "8a271d283826aec6f4f175bdeb939b8a"
     },
     {
       "module": "Equipment.EquipmentComposeLayer",
       "path": "Equipment/EquipmentComposeLayer.lua",
-      "size": 47284,
-      "md5": "b4c759ae425b201e6e4c1b6fc1d21ca7"
+      "size": 56837,
+      "md5": "c8403eb254aa9f031ce0306845f66e62"
     },
     {
       "module": "Equipment.EquipmentInfoLayer",
       "path": "Equipment/EquipmentInfoLayer.lua",
-      "size": 8300,
-      "md5": "933eb82dbe2696bad6ee096717c8b64c"
+      "size": 9011,
+      "md5": "9416e2cde405824aaa4592247b561cea"
     },
     {
       "module": "Equipment.EquipmentScene",
       "path": "Equipment/EquipmentScene.lua",
-      "size": 41733,
-      "md5": "190810d77e65d0f4d9d2c6a096d85434"
+      "size": 42086,
+      "md5": "a9efd821378bcc8ddcbc8a32b1663d20"
+    },
+    {
+      "module": "Equipment.GodIndiaBigInfoLayer",
+      "path": "Equipment/GodIndiaBigInfoLayer.lua",
+      "size": 10743,
+      "md5": "d11e25fdc6d3971378518c9ca903cef3"
+    },
+    {
+      "module": "Equipment.GodIndiaBigLvUpLayer",
+      "path": "Equipment/GodIndiaBigLvUpLayer.lua",
+      "size": 14441,
+      "md5": "44a799f1a9fe516fd27fcd922e33797d"
+    },
+    {
+      "module": "Equipment.GodIndiaBigTalResetLayer",
+      "path": "Equipment/GodIndiaBigTalResetLayer.lua",
+      "size": 4594,
+      "md5": "bd5604af8ee6a2d84bf4280beb54ae00"
+    },
+    {
+      "module": "Equipment.GodIndiaLayer",
+      "path": "Equipment/GodIndiaLayer.lua",
+      "size": 24045,
+      "md5": "468e31ad4279c0e6c0e1b8508e942bb8"
+    },
+    {
+      "module": "Equipment.GodIndiaSelectLayer",
+      "path": "Equipment/GodIndiaSelectLayer.lua",
+      "size": 8014,
+      "md5": "edb332e1fecc7f7a850499a4391157c0"
+    },
+    {
+      "module": "Equipment.GodWeaponEquipSelectLayer",
+      "path": "Equipment/GodWeaponEquipSelectLayer.lua",
+      "size": 7738,
+      "md5": "b6ad7755359e16ff12f8a0f3774f62d6"
+    },
+    {
+      "module": "Equipment.GodWeaponLayer",
+      "path": "Equipment/GodWeaponLayer.lua",
+      "size": 31434,
+      "md5": "388b0a1170dd9dd5a6eba0e99e8187c2"
     },
     {
       "module": "Equipment.Module.EquipmentEnhanceLayer",
       "path": "Equipment/Module/EquipmentEnhanceLayer.lua",
-      "size": 13510,
-      "md5": "9bd67e13924c227a814b4e8ed1e77da3"
+      "size": 14084,
+      "md5": "0accc292d47678f6af12ef8887780b66"
     },
     {
       "module": "Equipment.Module.EquipmentExtraLayer",
       "path": "Equipment/Module/EquipmentExtraLayer.lua",
-      "size": 20005,
-      "md5": "3fb6087de9ba4995621415cee5689c87"
+      "size": 22039,
+      "md5": "bccd6a5d260bfae99b0ebb93eead688d"
     },
     {
       "module": "Equipment.Module.EquipmentPropertyLayer",
       "path": "Equipment/Module/EquipmentPropertyLayer.lua",
-      "size": 14997,
-      "md5": "c5a32f21c9e6e4468a787b1ee2e61cf1"
+      "size": 13196,
+      "md5": "45036b8a54fd0628d1caf73a78d96384"
     },
     {
       "module": "Equipment.Module.TreasureEnhanceLayer",
       "path": "Equipment/Module/TreasureEnhanceLayer.lua",
-      "size": 22570,
-      "md5": "2e29a3dbc9e0aa42a7a4a75e8c539faa"
+      "size": 23269,
+      "md5": "4052c943436a52196126678d7c663dbd"
     },
     {
       "module": "Equipment.Module.TreasureExtraLayer",
       "path": "Equipment/Module/TreasureExtraLayer.lua",
-      "size": 13167,
-      "md5": "5ef128ac154e897b378c95403ac4447a"
+      "size": 14126,
+      "md5": "29b7d22fcdb01ff1930bc05da23f6314"
     },
     {
       "module": "Equipment.Module.TreasurePropertyLayer",
       "path": "Equipment/Module/TreasurePropertyLayer.lua",
-      "size": 16762,
-      "md5": "ba6e5d9ce5d788540d2e7a617d76b87c"
+      "size": 15185,
+      "md5": "84564df88ff09661a8c0e3e704c0741d"
     },
     {
       "module": "Equipment.NewArtifactLayer",
       "path": "Equipment/NewArtifactLayer.lua",
-      "size": 19648,
-      "md5": "56c2a3dcb3a91a979ac3895be087b861"
+      "size": 24574,
+      "md5": "9f1aab9aefe6af96e598e952667e778b"
     },
     {
       "module": "ExtraActivity.CDKExchangeLayer",
@@ -5033,8 +5885,8 @@
     {
       "module": "ExtraActivity.CoinFundLayer",
       "path": "ExtraActivity/CoinFundLayer.lua",
-      "size": 25987,
-      "md5": "8a2c29b221aa88ba6f75c4854ef62227"
+      "size": 29590,
+      "md5": "f1dab8e37c6fe8d0d9300ea8c2a9504a"
     },
     {
       "module": "ExtraActivity.DailyShareLayer",
@@ -5045,14 +5897,14 @@
     {
       "module": "ExtraActivity.DinnerLayer",
       "path": "ExtraActivity/DinnerLayer.lua",
-      "size": 3205,
-      "md5": "6c83f2f5575513ad29a9ebabeb272a16"
+      "size": 4671,
+      "md5": "65c9dd191ecb1523b9b3daac3d8e04b5"
     },
     {
       "module": "ExtraActivity.ExtraActivityScene",
       "path": "ExtraActivity/ExtraActivityScene.lua",
-      "size": 11992,
-      "md5": "57fcf2fdde1b307833c32c878637cd98"
+      "size": 12162,
+      "md5": "8b3ddf29dcc856fe65a85978b27cd07c"
     },
     {
       "module": "ExtraActivity.FollowWeChatLayer",
@@ -5075,26 +5927,26 @@
     {
       "module": "ExtraActivity.LevelPlanLayer",
       "path": "ExtraActivity/LevelPlanLayer.lua",
-      "size": 9546,
-      "md5": "45b0adc9675940f9522dca6754e5c41a"
+      "size": 10053,
+      "md5": "0637d37fdd5fb0e392bb23f38359b903"
     },
     {
       "module": "ExtraActivity.LuckyCatLayer",
       "path": "ExtraActivity/LuckyCatLayer.lua",
-      "size": 10097,
-      "md5": "9beddcac0cf91573fa46a871ad5f4994"
+      "size": 15170,
+      "md5": "d9e6a00cc4ff7dc06ca84aee8547a7fe"
     },
     {
       "module": "ExtraActivity.MonthCardLayer",
       "path": "ExtraActivity/MonthCardLayer.lua",
-      "size": 9072,
-      "md5": "865bcf17b1f26a5771c62dfe999e1190"
+      "size": 9416,
+      "md5": "b5e104a02ab17a79363424733bdb4fcd"
     },
     {
       "module": "ExtraActivity.MonthlySignLayer",
       "path": "ExtraActivity/MonthlySignLayer.lua",
-      "size": 10304,
-      "md5": "f0a6343a23eeae224d2ee4641491f7b5"
+      "size": 12549,
+      "md5": "4990d498a37b07babea0d76bff9b145d"
     },
     {
       "module": "ExtraActivity.StartworkRewardLayer",
@@ -5111,8 +5963,8 @@
     {
       "module": "ExtraActivity.VipWelfareLayer",
       "path": "ExtraActivity/VipWelfareLayer.lua",
-      "size": 5740,
-      "md5": "77892919a7da26a999eb387de66d379b"
+      "size": 5860,
+      "md5": "63458e7a1dedcda87f6034028393d29b"
     },
     {
       "module": "Formation.BattleDanMuLayer",
@@ -5121,10 +5973,28 @@
       "md5": "bc2aa2d0402f9a74cc489ab5afb6d75d"
     },
     {
+      "module": "Formation.DemonBuffSelectedLayer",
+      "path": "Formation/DemonBuffSelectedLayer.lua",
+      "size": 5681,
+      "md5": "8729f1ec7e5937db8a870789d542b0d9"
+    },
+    {
+      "module": "Formation.DemonFashionCountInputLayer",
+      "path": "Formation/DemonFashionCountInputLayer.lua",
+      "size": 12052,
+      "md5": "167d9e133fb484fbd4d2b2e3f41752e9"
+    },
+    {
+      "module": "Formation.DemonFashionSelectedLayer",
+      "path": "Formation/DemonFashionSelectedLayer.lua",
+      "size": 16370,
+      "md5": "d3194298cc1ebc1a967744a519a591df"
+    },
+    {
       "module": "Formation.EmbattleLayer",
       "path": "Formation/EmbattleLayer.lua",
-      "size": 12048,
-      "md5": "a476c1d6fce225882e0c7353cd7f7e40"
+      "size": 14716,
+      "md5": "494303a762b9921e9a2b1bf20c73f8b9"
     },
     {
       "module": "Formation.FashionAttributeLayer",
@@ -5141,8 +6011,8 @@
     {
       "module": "Formation.FashionLayer",
       "path": "Formation/FashionLayer.lua",
-      "size": 25627,
-      "md5": "f67ac474839ba99224e6104b683c41a8"
+      "size": 24552,
+      "md5": "6485816201854b08acfe6b0471a7aa50"
     },
     {
       "module": "Formation.FashionResolveLayer",
@@ -5153,14 +6023,14 @@
     {
       "module": "Formation.FashionStepUpLayer",
       "path": "Formation/FashionStepUpLayer.lua",
-      "size": 17376,
-      "md5": "556d1506a4546169c10903aa97582551"
+      "size": 20666,
+      "md5": "3ba8f636bfd3d7cc824e6ea23ccacdc0"
     },
     {
       "module": "Formation.HeroPrDetailsLayer",
       "path": "Formation/HeroPrDetailsLayer.lua",
-      "size": 8675,
-      "md5": "392b1b1c1245a3f04406bae87d6252eb"
+      "size": 9570,
+      "md5": "edf1340415aed6a706253dd608bbb640"
     },
     {
       "module": "Formation.LianTiGoodsPurchaseLayer",
@@ -5171,62 +6041,80 @@
     {
       "module": "Formation.MateInfoLayer",
       "path": "Formation/MateInfoLayer.lua",
-      "size": 18256,
-      "md5": "eb840771cf208609b483f5976f27e4d9"
+      "size": 19894,
+      "md5": "82ab2afe17eb0072f1fa73cae7bb6dfa"
     },
     {
       "module": "Formation.MyFormationLayer",
       "path": "Formation/MyFormationLayer.lua",
-      "size": 61980,
-      "md5": "14398f6a007c75ccea698cb8807b3fc6"
+      "size": 77882,
+      "md5": "166c230e12c11ad5e36745eecd25f7f5"
     },
     {
       "module": "Formation.PartnerCheerLayer",
       "path": "Formation/PartnerCheerLayer.lua",
-      "size": 16776,
-      "md5": "4745b0a4f8cc98e6938ed58a49f4f26d"
+      "size": 16712,
+      "md5": "24683ab039b62c0305fadba0124bded5"
     },
     {
       "module": "Formation.PlayerFormationLayer",
       "path": "Formation/PlayerFormationLayer.lua",
-      "size": 153822,
-      "md5": "e2a3360d06e192b63aaa6c9199608f24"
+      "size": 228562,
+      "md5": "c3ce254ea348d2937342400abef92470"
     },
     {
       "module": "Formation.StrongFormLayer",
       "path": "Formation/StrongFormLayer.lua",
-      "size": 4945,
-      "md5": "fe67a98dbc23319984eb7598dc559938"
+      "size": 4869,
+      "md5": "15d00bd79999c335c5227b21749ad06b"
+    },
+    {
+      "module": "Formation.ZhenJueSelectedLayer",
+      "path": "Formation/ZhenJueSelectedLayer.lua",
+      "size": 9784,
+      "md5": "fe03d601e1ef6dc4a843ecd10f0b8f32"
+    },
+    {
+      "module": "Formation.ZhenJueStepUpLayer",
+      "path": "Formation/ZhenJueStepUpLayer.lua",
+      "size": 9428,
+      "md5": "7dab5e4ace6be90a2dd3cf9184a2ab39"
     },
     {
       "module": "Friend.ContactLayer",
       "path": "Friend/ContactLayer.lua",
-      "size": 5137,
-      "md5": "5d1d883b8b79029aeda076d6eb9bf1fe"
+      "size": 5670,
+      "md5": "06e7b6701a0e0c62183a0c6710afecde"
     },
     {
       "module": "Friend.FriendMsgLayer",
       "path": "Friend/FriendMsgLayer.lua",
-      "size": 1762,
-      "md5": "8363ad35a82ae50b8f0cd927e970b07f"
+      "size": 1715,
+      "md5": "bc7e1cb72f09b7b22bf3d27f19a38b66"
     },
     {
       "module": "Friend.FriendScene",
       "path": "Friend/FriendScene.lua",
-      "size": 30360,
-      "md5": "302afa455c353445e96553c96362e2c3"
+      "size": 35554,
+      "md5": "a865dd8d045f2e0b07f83717de8a1200"
+    },
+    {
+      "module": "Friend.VipEmailLayer",
+      "path": "Friend/VipEmailLayer.lua",
+      "size": 6377,
+      "md5": "2168c8952e4a7ef190c1c3127d26d980"
     },
     {
       "module": "game",
       "path": "game.lua",
-      "size": 10790,
-      "md5": "7e52bbe6ad0e8c289e8efa1caf6b5699"
+      "size": 10986,
+      "md5": "484c86cd9deba2b2806b57cf6c51de29"
     },
     {
       "module": "Gem.GemLevelUpLayer",
       "path": "Gem/GemLevelUpLayer.lua",
-      "size": 9180,
-      "md5": "faf20946a22bd46b07a400a6f6722837"
+      "size": 9731,
+      "md5": "ca722526741440d40365a5f96eb028ed"
     },
     {
       "module": "Gem.GemSelectLayer",
@@ -5237,14 +6125,14 @@
     {
       "module": "GGZJ.GGZJHeroHireLayer",
       "path": "GGZJ/GGZJHeroHireLayer.lua",
-      "size": 21662,
-      "md5": "6fbd73b0ad339e90c24a990cef0c1f4c"
+      "size": 26676,
+      "md5": "c58d1bcf4e3619f28df0a881f37b0f1f"
     },
     {
       "module": "GGZJ.GGZJHomeScene",
       "path": "GGZJ/GGZJHomeScene.lua",
-      "size": 68204,
-      "md5": "dc649039a16ec0edc1ba689732bd484b"
+      "size": 80079,
+      "md5": "08b83934bc35d843db0b73364e191d5c"
     },
     {
       "module": "GGZJ.GGZJLoseHintLayer",
@@ -5255,20 +6143,140 @@
     {
       "module": "GGZJ.GGZJRewardsPreviewLayer",
       "path": "GGZJ/GGZJRewardsPreviewLayer.lua",
-      "size": 3737,
-      "md5": "69f5392ad12e7864afe052ef5d7723a2"
+      "size": 2529,
+      "md5": "983c8d57cd1cf1b4ea36f2b008b0f01b"
     },
     {
       "module": "GGZJ.GGZJWinHintLayer",
       "path": "GGZJ/GGZJWinHintLayer.lua",
-      "size": 16160,
-      "md5": "e86b5231cc8d73ceec082b2fc523bb94"
+      "size": 17725,
+      "md5": "011dc347d71c4ec6f432b177a07a838c"
     },
     {
       "module": "GGZJ.GoldSpray",
       "path": "GGZJ/GoldSpray.lua",
       "size": 2177,
       "md5": "91747e8ef3ccd8bb45d6cb2595dca045"
+    },
+    {
+      "module": "GodDomain.GDM_ChipInfoLayer",
+      "path": "GodDomain/GDM_ChipInfoLayer.lua",
+      "size": 13906,
+      "md5": "a80bd8e807db9a80c1d153ff2616d993"
+    },
+    {
+      "module": "GodDomain.GDM_SelectedChipLayer",
+      "path": "GodDomain/GDM_SelectedChipLayer.lua",
+      "size": 6111,
+      "md5": "bae0e38408abe2d4e889163795471be6"
+    },
+    {
+      "module": "GodDomain.GDM_SelectedChipUpLvLayer",
+      "path": "GodDomain/GDM_SelectedChipUpLvLayer.lua",
+      "size": 10054,
+      "md5": "70634e78110d880441bc13a62540b01c"
+    },
+    {
+      "module": "GodDomain.GodDomainChipBuffCalc",
+      "path": "GodDomain/GodDomainChipBuffCalc.lua",
+      "size": 2927,
+      "md5": "98bdbbb257b3089d1b80f00ce8d19bd6"
+    },
+    {
+      "module": "GodDomain.GodDomainChooseTeamMateLayer",
+      "path": "GodDomain/GodDomainChooseTeamMateLayer.lua",
+      "size": 6806,
+      "md5": "615f39c1c5d4e3d0285022d5d05d0da3"
+    },
+    {
+      "module": "GodDomain.GodDomainDayBoxLayer",
+      "path": "GodDomain/GodDomainDayBoxLayer.lua",
+      "size": 12283,
+      "md5": "25237209c7abd47f5ba5562987ef6ff4"
+    },
+    {
+      "module": "GodDomain.GodDomainDlgChatLayer",
+      "path": "GodDomain/GodDomainDlgChatLayer.lua",
+      "size": 11360,
+      "md5": "dafb2f887edd01c068ee558abf995e38"
+    },
+    {
+      "module": "GodDomain.GodDomainDlgCombatLayer",
+      "path": "GodDomain/GodDomainDlgCombatLayer.lua",
+      "size": 6122,
+      "md5": "8f441c699a1cdec20820eae8289dbc84"
+    },
+    {
+      "module": "GodDomain.GodDomainDlgLookLayer",
+      "path": "GodDomain/GodDomainDlgLookLayer.lua",
+      "size": 10107,
+      "md5": "b7057bc1de4c71c68639fda9ce05880e"
+    },
+    {
+      "module": "GodDomain.GodDomainEndPopLayer",
+      "path": "GodDomain/GodDomainEndPopLayer.lua",
+      "size": 5795,
+      "md5": "8f244fa6ba51a2ad10cab14bda5693db"
+    },
+    {
+      "module": "GodDomain.GodDomainExchangeLayer",
+      "path": "GodDomain/GodDomainExchangeLayer.lua",
+      "size": 13200,
+      "md5": "836cebd1dc9611b7200ecc63697d10d8"
+    },
+    {
+      "module": "GodDomain.GodDomainHelper",
+      "path": "GodDomain/GodDomainHelper.lua",
+      "size": 54690,
+      "md5": "abab035d1d4819abc951de39c20f6a33"
+    },
+    {
+      "module": "GodDomain.GodDomainMapScene",
+      "path": "GodDomain/GodDomainMapScene.lua",
+      "size": 46967,
+      "md5": "909315fed78955e7135814e05e0c9d39"
+    },
+    {
+      "module": "GodDomain.GodDomainRankLayer",
+      "path": "GodDomain/GodDomainRankLayer.lua",
+      "size": 14431,
+      "md5": "ef2ee0616308f1a775b859cc0c2fa02f"
+    },
+    {
+      "module": "GodDomain.GodDomainRebirthPopLayer",
+      "path": "GodDomain/GodDomainRebirthPopLayer.lua",
+      "size": 2573,
+      "md5": "80f0f19bf834aec2f3b7a1503aacd048"
+    },
+    {
+      "module": "GodDomain.GodDomainRewardLayer",
+      "path": "GodDomain/GodDomainRewardLayer.lua",
+      "size": 4297,
+      "md5": "6d2958b7fc3bdf0e581f715334014304"
+    },
+    {
+      "module": "GodDomain.GodDomainStartScene",
+      "path": "GodDomain/GodDomainStartScene.lua",
+      "size": 36836,
+      "md5": "6ea04f6e12d5e358e8451a26782f8ed6"
+    },
+    {
+      "module": "GodDomain.GodDomainStrongholdLayer",
+      "path": "GodDomain/GodDomainStrongholdLayer.lua",
+      "size": 31833,
+      "md5": "801d98278669620a98dfcc5c89c99937"
+    },
+    {
+      "module": "GodDomain.GodDomainTeamInvitedLayer",
+      "path": "GodDomain/GodDomainTeamInvitedLayer.lua",
+      "size": 4369,
+      "md5": "3cdda5032ab7ae79636163f444ac05e1"
+    },
+    {
+      "module": "GodDomain.GodDomainTeamLayer",
+      "path": "GodDomain/GodDomainTeamLayer.lua",
+      "size": 22003,
+      "md5": "80ca6dceee61656497f402b977817fc5"
     },
     {
       "module": "Grab.EnemyListLayer",
@@ -5279,32 +6287,32 @@
     {
       "module": "Grab.FightBalanceLayer",
       "path": "Grab/FightBalanceLayer.lua",
-      "size": 29911,
-      "md5": "df2b7f9fd71f877cba91f58d78951046"
+      "size": 37842,
+      "md5": "d4b5d104891783b9764c295eda39d751"
     },
     {
       "module": "Grab.GrabForOneKeyLayer",
       "path": "Grab/GrabForOneKeyLayer.lua",
-      "size": 10683,
-      "md5": "29c2fa8143d967438916b5b7c9cd1f48"
+      "size": 10818,
+      "md5": "4ca38c61dded161e45c7848a26c0080a"
     },
     {
       "module": "Grab.GrabListScene",
       "path": "Grab/GrabListScene.lua",
-      "size": 22781,
-      "md5": "a85e3005579d939ea5062ef1c01322af"
+      "size": 24886,
+      "md5": "7aac74b8846559a17c904ef9ec2406f1"
     },
     {
       "module": "Grab.GrabTenLayer",
       "path": "Grab/GrabTenLayer.lua",
-      "size": 9230,
-      "md5": "a3aa95591a69d1f022fd66baf2794f42"
+      "size": 9515,
+      "md5": "e41ea9f56e988c756af3779fa86d5586"
     },
     {
       "module": "Grab.GrabTreasureScene",
       "path": "Grab/GrabTreasureScene.lua",
-      "size": 19548,
-      "md5": "95d94b629702f417e421ee3f0d23e5c1"
+      "size": 23183,
+      "md5": "bfcad305940045c27b11eef5c728e46e"
     },
     {
       "module": "Grab.ShowEffectLayer",
@@ -5315,8 +6323,8 @@
     {
       "module": "Grab.TreasureDebrisLayer",
       "path": "Grab/TreasureDebrisLayer.lua",
-      "size": 36851,
-      "md5": "ef2855fe529cb0a8aa404d5c412cd82b"
+      "size": 39499,
+      "md5": "6461999a9dad0ec3a3d0be6af13b9484"
     },
     {
       "module": "Guide.AudioLength",
@@ -5327,404 +6335,404 @@
     {
       "module": "Guide.GuideLayer",
       "path": "Guide/GuideLayer.lua",
-      "size": 17302,
-      "md5": "a8011e88bd7df1234aa30f2b2f84b798"
+      "size": 18070,
+      "md5": "2c145c957961d0da53652a086c57b88f"
     },
     {
       "module": "Guide.GuideMng",
       "path": "Guide/GuideMng.lua",
-      "size": 49227,
-      "md5": "70b1abff75aa22c5d69f5b9d9ce66477"
+      "size": 54212,
+      "md5": "3da07e6d52f02adc076537f78430c584"
     },
     {
       "module": "Guide.Talk.102",
       "path": "Guide/Talk/102.lua",
-      "size": 3810,
-      "md5": "9383967405be6d5a56d6020becff5f37"
+      "size": 5126,
+      "md5": "fa65f00d099f6cd60aa770dbbbb28480"
     },
     {
       "module": "Guide.Talk.910006",
       "path": "Guide/Talk/910006.lua",
-      "size": 2947,
-      "md5": "6b624497040889a63446b695dae46a07"
+      "size": 3940,
+      "md5": "d2eb907a967b502762cd155a9f84346f"
     },
     {
       "module": "Guide.Talk.910007",
       "path": "Guide/Talk/910007.lua",
-      "size": 2819,
-      "md5": "9a37c2aabaeb63c8fb945ae419ca613a"
+      "size": 3956,
+      "md5": "0618fb4015a57c5cbe6fec2e4220753f"
     },
     {
       "module": "Guide.Talk.910008",
       "path": "Guide/Talk/910008.lua",
-      "size": 1649,
-      "md5": "788cb0cc3913439df6c389323170dc18"
+      "size": 2180,
+      "md5": "f924fb8460da124d8ff3b5c2fed76563"
     },
     {
       "module": "Guide.Talk.910009",
       "path": "Guide/Talk/910009.lua",
-      "size": 2796,
-      "md5": "c7e214d2df69b8dde44b9b365c9a4402"
+      "size": 3813,
+      "md5": "7a250ef948c8cf3f75a4fe9aabc09fc7"
     },
     {
       "module": "Guide.Talk.910010",
       "path": "Guide/Talk/910010.lua",
-      "size": 4124,
-      "md5": "faf5d33710cbead84f463a28f78510fe"
+      "size": 5624,
+      "md5": "217ed169c0b618e4accd4b6684da0b27"
     },
     {
       "module": "Guide.Talk.910011",
       "path": "Guide/Talk/910011.lua",
-      "size": 3539,
-      "md5": "d6f1186b49397acb8a1f9ba5cb317418"
+      "size": 4733,
+      "md5": "82d549d9940289acfc9d60a912446d19"
     },
     {
       "module": "Guide.Talk.910012",
       "path": "Guide/Talk/910012.lua",
-      "size": 4262,
-      "md5": "668f43d17a82d103eb6388fb4560469d"
+      "size": 5493,
+      "md5": "198eb79422c812c80880f570ecdc6892"
     },
     {
       "module": "Guide.Talk.910013",
       "path": "Guide/Talk/910013.lua",
-      "size": 3165,
-      "md5": "fb10aacf8f0b45a25f2d21e10f4fb977"
+      "size": 4365,
+      "md5": "cb5394ff4fd5fbee05b9a47f7c553272"
     },
     {
       "module": "Guide.Talk.910014",
       "path": "Guide/Talk/910014.lua",
-      "size": 2531,
-      "md5": "f3259a277f5a327ae8a08cc6457a1dc7"
+      "size": 3524,
+      "md5": "336ab66366aba6279b073dba33cc3020"
     },
     {
       "module": "Guide.Talk.910015",
       "path": "Guide/Talk/910015.lua",
-      "size": 3187,
-      "md5": "6a2c03e7ac5379a0460105113a150242"
+      "size": 4227,
+      "md5": "553413d983dcc68cd8c5ba435fff0a45"
     },
     {
       "module": "Guide.Talk.910016",
       "path": "Guide/Talk/910016.lua",
-      "size": 1898,
-      "md5": "464ff78be7d7ad3c345548a99f53bf8f"
+      "size": 2626,
+      "md5": "875f187a99f12fe5fa85725f82df0dc0"
     },
     {
       "module": "Guide.Talk.910017",
       "path": "Guide/Talk/910017.lua",
-      "size": 4368,
-      "md5": "9d9071ecc8acbaa2d06f496b7b7affd6"
+      "size": 6153,
+      "md5": "38a62ea4e92dfe11c6b6f47dc923f179"
     },
     {
       "module": "Guide.Talk.910018",
       "path": "Guide/Talk/910018.lua",
-      "size": 3945,
-      "md5": "64eaf1b31f0a23bd024c04e8040f50c6"
+      "size": 5412,
+      "md5": "d2b6ccf685d6ebcdfdd1d33d38db5184"
     },
     {
       "module": "Guide.Talk.910019",
       "path": "Guide/Talk/910019.lua",
-      "size": 3767,
-      "md5": "74175ce773af0fdf8c60ae447ef671e8"
+      "size": 5191,
+      "md5": "81df83b6f4e5a26e646e38542c4cb3ef"
     },
     {
       "module": "Guide.Talk.910020",
       "path": "Guide/Talk/910020.lua",
-      "size": 3145,
-      "md5": "d54cf6db05d6a22fdd4c5226f70179da"
+      "size": 4487,
+      "md5": "f62abdb3e87ebfdfb6b095018874ae71"
     },
     {
       "module": "Guide.Talk.910021",
       "path": "Guide/Talk/910021.lua",
-      "size": 1992,
-      "md5": "13942a2e5eab534d60ad29ed2586c0c7"
+      "size": 2652,
+      "md5": "6010480fbc1135e1f218ad6670f091dd"
     },
     {
       "module": "Guide.Talk.910022",
       "path": "Guide/Talk/910022.lua",
-      "size": 2202,
-      "md5": "03c357f3ec8879b1b1955eaddd41bfef"
+      "size": 3118,
+      "md5": "0d0cbd06e27b2255fa39685a67f96477"
     },
     {
       "module": "Guide.Talk.910023",
       "path": "Guide/Talk/910023.lua",
-      "size": 2556,
-      "md5": "56225ceea7245b2f63ea84c07efa1bd5"
+      "size": 3529,
+      "md5": "22ea9a356b085faeb5f3bb87918cb456"
     },
     {
       "module": "Guide.Talk.910024",
       "path": "Guide/Talk/910024.lua",
-      "size": 2945,
-      "md5": "29427b59c28ddc0b4aa86a4f4b89022b"
+      "size": 4113,
+      "md5": "e636abe9917a45e79c263a5896c5d665"
     },
     {
       "module": "Guide.Talk.910025",
       "path": "Guide/Talk/910025.lua",
-      "size": 4031,
-      "md5": "9c3671eb40a75a6427e41eac1bf3cf10"
+      "size": 5693,
+      "md5": "b76803983377809868d870a2448f256c"
     },
     {
       "module": "Guide.Talk.910026",
       "path": "Guide/Talk/910026.lua",
-      "size": 2415,
-      "md5": "8aeae8d69c10a1d88c1f7095e842aa0c"
+      "size": 3314,
+      "md5": "29f3553d6c6076f1efad201dec8cad50"
     },
     {
       "module": "Guide.Talk.910027",
       "path": "Guide/Talk/910027.lua",
-      "size": 3822,
-      "md5": "f8221bb68d699dd41a07c9d6967dd6d1"
+      "size": 5237,
+      "md5": "358325e12efab46c0470d59969fb13ff"
     },
     {
       "module": "Guide.Talk.910028",
       "path": "Guide/Talk/910028.lua",
-      "size": 2239,
-      "md5": "ea976a8134ed364fdaec1f23b11886e8"
+      "size": 3005,
+      "md5": "7e8943cbebd3167fa64afcc4e5999cc1"
     },
     {
       "module": "Guide.Talk.910029",
       "path": "Guide/Talk/910029.lua",
-      "size": 2642,
-      "md5": "73f39178c9f51ff717e73a732a19a34c"
+      "size": 3543,
+      "md5": "39238c27a397b6b6e9b99bdc8135481f"
     },
     {
       "module": "Guide.Talk.910030",
       "path": "Guide/Talk/910030.lua",
-      "size": 3797,
-      "md5": "069157ae33c2c94c724bfe8329b4eb56"
+      "size": 5401,
+      "md5": "2946f7408cbe84cf1b6afcf9be3f0cb1"
     },
     {
       "module": "Guide.Talk.910031",
       "path": "Guide/Talk/910031.lua",
-      "size": 2365,
-      "md5": "de0771beb59bd2cda7e615032fc02491"
+      "size": 3250,
+      "md5": "1baed72567811e92b8e19bd00928e2e6"
     },
     {
       "module": "Guide.Talk.910032",
       "path": "Guide/Talk/910032.lua",
-      "size": 2431,
-      "md5": "0810a7f50c67f966c97aafc91394fead"
+      "size": 3308,
+      "md5": "51c08700066840855f5ed31d97636e4d"
     },
     {
       "module": "Guide.Talk.910033",
       "path": "Guide/Talk/910033.lua",
-      "size": 3508,
-      "md5": "055e95f99306d9bb3db375af74bce184"
+      "size": 4828,
+      "md5": "1a726dedd7db2cabd5b98d9515c99e4c"
     },
     {
       "module": "Guide.Talk.910034",
       "path": "Guide/Talk/910034.lua",
-      "size": 2917,
-      "md5": "4c18d16c7e9f0bc96fad710c3d6d0834"
+      "size": 4075,
+      "md5": "a2492bfee7aa06fca18900a23d974d4b"
     },
     {
       "module": "Guide.Talk.910035",
       "path": "Guide/Talk/910035.lua",
-      "size": 3317,
-      "md5": "6f3ceea4432143144031b5b5a1afb426"
+      "size": 4647,
+      "md5": "9c765d7b2bebd363c329b04466c7f62f"
     },
     {
       "module": "Guide.Talk.910036",
       "path": "Guide/Talk/910036.lua",
-      "size": 3006,
-      "md5": "1a803af37ffadffeffcfefb761d1df6b"
+      "size": 4317,
+      "md5": "d3d012567c5ecd2c481990914761a2de"
     },
     {
       "module": "Guide.Talk.910037",
       "path": "Guide/Talk/910037.lua",
-      "size": 2588,
-      "md5": "cd92b0f6da6e832f4db3619b1ce78ac1"
+      "size": 3619,
+      "md5": "25341c10ac47a5ff3f9fbe3ba695419d"
     },
     {
       "module": "Guide.Talk.910038",
       "path": "Guide/Talk/910038.lua",
-      "size": 3050,
-      "md5": "2299f9606c241faafde12bf5ebec86d4"
+      "size": 4083,
+      "md5": "d8c88e8fb279e349c93d459b68924e31"
     },
     {
       "module": "Guide.Talk.910039",
       "path": "Guide/Talk/910039.lua",
-      "size": 3103,
-      "md5": "29af15738f845cca53ae5c89409eafe3"
+      "size": 4037,
+      "md5": "42f4d2386d1e86e637ec565e6e0ccebb"
     },
     {
       "module": "Guide.Talk.910040",
       "path": "Guide/Talk/910040.lua",
-      "size": 2610,
-      "md5": "d8a8542fe8489cf37cdf0fcf7d0a6cd1"
+      "size": 3536,
+      "md5": "7c362ff9796b4d00b99ec41527479bc2"
     },
     {
       "module": "Guide.Talk.910041",
       "path": "Guide/Talk/910041.lua",
-      "size": 3449,
-      "md5": "77bc97afa5c7aabf95af61f91a227310"
+      "size": 4681,
+      "md5": "123a0ce0d45405c2b2711b165e1982d1"
     },
     {
       "module": "Guide.Talk.910042",
       "path": "Guide/Talk/910042.lua",
-      "size": 1669,
-      "md5": "6d1aa99442964406af44a801e78f0e6c"
+      "size": 2361,
+      "md5": "4213fa87e9ec3a6f95e9b91480310987"
     },
     {
       "module": "Guide.Talk.910043",
       "path": "Guide/Talk/910043.lua",
-      "size": 3953,
-      "md5": "d2a20f1d494ab865df90c8d8df25d42e"
+      "size": 5727,
+      "md5": "264e7ff6297085b50362a2517ef2ebb6"
     },
     {
       "module": "Guide.Talk.910044",
       "path": "Guide/Talk/910044.lua",
-      "size": 3667,
-      "md5": "00e25de7041c603c0ba33fe1dbeb5227"
+      "size": 5065,
+      "md5": "a5dc21c88680c8e33d13ad15708b06d2"
     },
     {
       "module": "Guide.Talk.910045",
       "path": "Guide/Talk/910045.lua",
-      "size": 2204,
-      "md5": "44b1896c11884288a9135cee6f16431e"
+      "size": 3053,
+      "md5": "7822e35bf1d8045028ef07096d5c9a66"
     },
     {
       "module": "Guide.Talk.910046",
       "path": "Guide/Talk/910046.lua",
-      "size": 3576,
-      "md5": "a58252bbff2617ae624d208bff3491d5"
+      "size": 4761,
+      "md5": "88a05c02d46ea026549db0c7d363d171"
     },
     {
       "module": "Guide.Talk.910047",
       "path": "Guide/Talk/910047.lua",
-      "size": 3921,
-      "md5": "064656a37999974d591eb2cd5eec6a3b"
+      "size": 5390,
+      "md5": "13859815d0bcd26bc65660b25bc38d43"
     },
     {
       "module": "Guide.Talk.910048",
       "path": "Guide/Talk/910048.lua",
-      "size": 3042,
-      "md5": "ef123cc4be3b3df593a752a64300af9f"
+      "size": 4253,
+      "md5": "b47aae1b61fa38ae3289c3236a7fcf89"
     },
     {
       "module": "Guide.Talk.910049",
       "path": "Guide/Talk/910049.lua",
-      "size": 3260,
-      "md5": "bf8060c5fbd30cf0fdbc3b18b9468367"
+      "size": 4571,
+      "md5": "79e8f090b2adbde6dc8e66e7a3b7b7c0"
     },
     {
       "module": "Guide.Talk.910050",
       "path": "Guide/Talk/910050.lua",
-      "size": 3300,
-      "md5": "7607ef90b6c59290cc5c416f5c866fcf"
+      "size": 4705,
+      "md5": "6d7e92bb1fbac81947eed8ea2a20d360"
     },
     {
       "module": "Guide.Talk.910051",
       "path": "Guide/Talk/910051.lua",
-      "size": 3595,
-      "md5": "bf04b83350fbe48b1e071017b05ece76"
+      "size": 5065,
+      "md5": "99eaf6846f570d6114f7fe4f41790dad"
     },
     {
       "module": "Guide.Talk.910052",
       "path": "Guide/Talk/910052.lua",
-      "size": 2965,
-      "md5": "850479da3e3879bcf9209f37f105352e"
+      "size": 3990,
+      "md5": "4da87f16e15214aa8c6d96a6ffe0865d"
     },
     {
       "module": "Guide.Talk.910053",
       "path": "Guide/Talk/910053.lua",
-      "size": 4150,
-      "md5": "d6808b32f6a90894da1863a8e2ed3f88"
+      "size": 5749,
+      "md5": "8411cfab2ef3e3c4a0fc19e8c0604fb9"
     },
     {
       "module": "Guide.Talk.910054",
       "path": "Guide/Talk/910054.lua",
-      "size": 2245,
-      "md5": "a31893f3f7766a8fe736fcff3d418ee3"
+      "size": 2916,
+      "md5": "ec316e88fc3af4aba383d6ed48b47f5d"
     },
     {
       "module": "Guide.Talk.910055",
       "path": "Guide/Talk/910055.lua",
-      "size": 2634,
-      "md5": "38de7a2c54d48b5153f3e24f2cc630a1"
+      "size": 3665,
+      "md5": "3a95e3a48824b169872a22564374fa74"
     },
     {
       "module": "Guide.Talk.910056",
       "path": "Guide/Talk/910056.lua",
-      "size": 2043,
-      "md5": "0453d5edba9608d9d892b3e46ead988c"
+      "size": 2712,
+      "md5": "f101352767f9140cc1a2e50af570c846"
     },
     {
       "module": "Guide.Talk.910057",
       "path": "Guide/Talk/910057.lua",
-      "size": 3147,
-      "md5": "7b6f9738413a8cb841aaba40f29a4cd4"
+      "size": 4293,
+      "md5": "2663dd83336d23968fe7a28b0e57489e"
     },
     {
       "module": "Guide.Talk.910058",
       "path": "Guide/Talk/910058.lua",
-      "size": 2149,
-      "md5": "e13a5cd41ef1ed31e57116484a632ec9"
+      "size": 2950,
+      "md5": "a10fa6810eb936d5234bd03f399f4f99"
     },
     {
       "module": "Guide.Talk.930001",
       "path": "Guide/Talk/930001.lua",
-      "size": 3850,
-      "md5": "4d6ca08ce66309c3593581409445d685"
+      "size": 4919,
+      "md5": "5214b33a8cbf5078f1ad1d8efb4ad658"
     },
     {
       "module": "Guide.Talk.930002",
       "path": "Guide/Talk/930002.lua",
-      "size": 1889,
-      "md5": "43737b6b374394f20a3272627ca48878"
+      "size": 2498,
+      "md5": "4622c61fd76f6c9e70f34bcaaa90e960"
     },
     {
       "module": "Guide.Talk.930003",
       "path": "Guide/Talk/930003.lua",
-      "size": 3259,
-      "md5": "69c94c727fd5e4632649632f0d9567a3"
+      "size": 4699,
+      "md5": "a7a27b62b5bdd209824ecdffd29a0312"
     },
     {
       "module": "Guide.Talk.930004",
       "path": "Guide/Talk/930004.lua",
-      "size": 2639,
-      "md5": "09e43541286f33e6784c920e3ed3ebe4"
+      "size": 3716,
+      "md5": "8a4e1710949afb11d87367f1b70a1b51"
     },
     {
       "module": "Guide.Talk.930005",
       "path": "Guide/Talk/930005.lua",
-      "size": 2146,
-      "md5": "83dd8309b4358c037c17be4d5338b51a"
+      "size": 2990,
+      "md5": "a6627b79a67a9786c074d05285179526"
     },
     {
       "module": "Guide.Talk.930006",
       "path": "Guide/Talk/930006.lua",
-      "size": 3466,
-      "md5": "18fbe6830d07b5b12cc7aa2736f956a7"
+      "size": 5078,
+      "md5": "271ac73aa16a5f7ea2f2b9a126914d03"
     },
     {
       "module": "Guide.Talk.930007",
       "path": "Guide/Talk/930007.lua",
-      "size": 2220,
-      "md5": "db87e83c06c9fb0d401ff48f11321d8f"
+      "size": 3035,
+      "md5": "95437cc35a79875ca4351120e277c2d6"
     },
     {
       "module": "Guide.Talk.930008",
       "path": "Guide/Talk/930008.lua",
-      "size": 1984,
-      "md5": "886852a7a27f287dfd31b95b08021b28"
+      "size": 2500,
+      "md5": "f9f2213af2b54ff3006a90080de61654"
     },
     {
       "module": "Guide.Talk.930008111",
       "path": "Guide/Talk/930008111.lua",
-      "size": 1926,
-      "md5": "01491bd9d1aa7f03e1569a671d272fd5"
+      "size": 2455,
+      "md5": "19126e08c07972a510de93cebdae869e"
     },
     {
       "module": "Guide.Talk.93004",
       "path": "Guide/Talk/93004.lua",
-      "size": 1819,
-      "md5": "4cc5a7365fbd5d58e016766ee5d8e1ab"
+      "size": 2426,
+      "md5": "e7219de2a0a438528fc15dc847900082"
     },
     {
       "module": "Guide.Talk.93005",
       "path": "Guide/Talk/93005.lua",
-      "size": 1822,
-      "md5": "ad8a1717771ac2e2ccae5bce2fca7f09"
+      "size": 2429,
+      "md5": "1bb77a700ed3816496f7a13c55842fd5"
     },
     {
       "module": "Guide.Talk.AudioLength",
@@ -5765,38 +6773,44 @@
     {
       "module": "Guide.TalkView.Layer",
       "path": "Guide/TalkView/Layer.lua",
-      "size": 46353,
-      "md5": "5b8401b7be5c5bd9bc0fe92eb14354c9"
+      "size": 49823,
+      "md5": "2c56ed3fa97a2d8cc321ca5aa1b9597f"
     },
     {
       "module": "Guide.TalkView.Loader",
       "path": "Guide/TalkView/Loader.lua",
-      "size": 3906,
-      "md5": "3ec91be2eb1f1498ca19e427994a43b9"
+      "size": 4239,
+      "md5": "86b9c68b1ec161560d3e6773ca52d64a"
+    },
+    {
+      "module": "Guild.GuildActivityLayer",
+      "path": "Guild/GuildActivityLayer.lua",
+      "size": 6084,
+      "md5": "a7d8b539dbb04795916fefa73fa793df"
     },
     {
       "module": "Guild.GuildAngelLayer",
       "path": "Guild/GuildAngelLayer.lua",
-      "size": 18408,
-      "md5": "af4bfd08daa446df2e5ae98fa8ccbe47"
+      "size": 22206,
+      "md5": "5f469ae2608e001f9ff2639ecc6ed206"
     },
     {
       "module": "Guild.GuildApplyLayer",
       "path": "Guild/GuildApplyLayer.lua",
-      "size": 26490,
-      "md5": "785c201d6c488b0e06d636894c2354dc"
+      "size": 29112,
+      "md5": "cc8123b2ec44adde077935f451f28ecc"
     },
     {
       "module": "Guild.GuildApplyMgrLayer",
       "path": "Guild/GuildApplyMgrLayer.lua",
-      "size": 13576,
-      "md5": "689e08f2453de8ee8ad52fd7b7a12a31"
+      "size": 15166,
+      "md5": "60441e5c3e7ed43d6eee87a15deeacfd"
     },
     {
       "module": "Guild.GuildAppointLayer",
       "path": "Guild/GuildAppointLayer.lua",
-      "size": 13936,
-      "md5": "1e5a38b2ae2ba9f61f5f13ff9f58182c"
+      "size": 15119,
+      "md5": "30fa7983d54094b3c83f9e3c3e4c00c7"
     },
     {
       "module": "Guild.GuildAuctionBidLayer",
@@ -5813,20 +6827,20 @@
     {
       "module": "Guild.GuildBossLayer",
       "path": "Guild/GuildBossLayer.lua",
-      "size": 18178,
-      "md5": "e7b817d0b732df4a96428be9064fd230"
+      "size": 21542,
+      "md5": "5172bc67c020e2a6af48f8efd450e749"
     },
     {
       "module": "Guild.GuildBuildingLvUpLayer",
       "path": "Guild/GuildBuildingLvUpLayer.lua",
-      "size": 13716,
-      "md5": "b951a3c0ee46dfb29edfe4b38c966264"
+      "size": 16461,
+      "md5": "653591831d96f9ff667204721f652035"
     },
     {
       "module": "Guild.GuildBuildLayer",
       "path": "Guild/GuildBuildLayer.lua",
-      "size": 14378,
-      "md5": "7960d5e0040955147ab608c0b4d5db30"
+      "size": 23414,
+      "md5": "be8b58c22c31a0f840b0e0164fd6eadf"
     },
     {
       "module": "Guild.GuildCommonFunc",
@@ -5843,86 +6857,200 @@
     {
       "module": "Guild.GuildCreateLayer",
       "path": "Guild/GuildCreateLayer.lua",
-      "size": 5686,
-      "md5": "d26555b3759b6c858fd345e25a23322e"
+      "size": 6150,
+      "md5": "b9b18b178e777029c540513bdb9e4229"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBCacheData",
+      "path": "Guild/GuildFB/GuildFBCacheData.lua",
+      "size": 6299,
+      "md5": "fc6ed60f44577b04bdf73465d04bea8a"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBChallengeLayer",
+      "path": "Guild/GuildFB/GuildFBChallengeLayer.lua",
+      "size": 11905,
+      "md5": "be4ba169eb34d00668f68333297276a8"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBRankLayer",
+      "path": "Guild/GuildFB/GuildFBRankLayer.lua",
+      "size": 6103,
+      "md5": "017f2a86528e44c1b95fa63a20c46dec"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBRewardLayer",
+      "path": "Guild/GuildFB/GuildFBRewardLayer.lua",
+      "size": 10412,
+      "md5": "54de0b17439c005333aa1ff0b99eaf0e"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBScene",
+      "path": "Guild/GuildFB/GuildFBScene.lua",
+      "size": 19126,
+      "md5": "cf7451ccbe2dc42d58d9fbecf782edd5"
+    },
+    {
+      "module": "Guild.GuildFB.GuildFBStoreLayer",
+      "path": "Guild/GuildFB/GuildFBStoreLayer.lua",
+      "size": 10766,
+      "md5": "3bea2a1a2373fca6fc477406f15b2a77"
     },
     {
       "module": "Guild.GuildHomeScene",
       "path": "Guild/GuildHomeScene.lua",
-      "size": 32255,
-      "md5": "6db5215bcce5597290f52bc19f5c50f1"
+      "size": 37171,
+      "md5": "bf00f5c119a7a1f321d8d40516101010"
     },
     {
       "module": "Guild.GuildManageScene",
       "path": "Guild/GuildManageScene.lua",
-      "size": 7091,
-      "md5": "f96b0115a3e6580006125f1f1b84dc6e"
+      "size": 8640,
+      "md5": "eae133fee3a6bc63a0c5537d412a9825"
     },
     {
       "module": "Guild.GuildMemberLayer",
       "path": "Guild/GuildMemberLayer.lua",
-      "size": 16941,
-      "md5": "c99288e716de486456148326126bfdd5"
+      "size": 16217,
+      "md5": "8a168f9dad71ab47de4709133195a46c"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpArmyLayer",
+      "path": "Guild/GuildPVP/GuildPvpArmyLayer.lua",
+      "size": 21704,
+      "md5": "4ba7326153904e2d12a5a4e7266dbab1"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpBattleRecordLayer",
+      "path": "Guild/GuildPVP/GuildPvpBattleRecordLayer.lua",
+      "size": 8928,
+      "md5": "3017df6e4d2d19ca35334b554d51a242"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpCacheData",
+      "path": "Guild/GuildPVP/GuildPvpCacheData.lua",
+      "size": 8841,
+      "md5": "fbd50120cd20c2a4e22fafb885fd6093"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpCalcTime",
+      "path": "Guild/GuildPVP/GuildPvpCalcTime.lua",
+      "size": 2860,
+      "md5": "637add7ee70855392ee483bff1099468"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpChangePlayerLayer",
+      "path": "Guild/GuildPVP/GuildPvpChangePlayerLayer.lua",
+      "size": 6578,
+      "md5": "fa78c3eb1a1a86afd5754178df9d3b89"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpFightReplayLayer",
+      "path": "Guild/GuildPVP/GuildPvpFightReplayLayer.lua",
+      "size": 16397,
+      "md5": "4607113a9b26050b996bffe6466008e6"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpGuessLayer",
+      "path": "Guild/GuildPVP/GuildPvpGuessLayer.lua",
+      "size": 6208,
+      "md5": "5e1b8798bff3f0852b08c303bf424483"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpGuessRecordLayer",
+      "path": "Guild/GuildPVP/GuildPvpGuessRecordLayer.lua",
+      "size": 6286,
+      "md5": "88c304b21477801cb07851a1d3fb98be"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpRankLayer",
+      "path": "Guild/GuildPVP/GuildPvpRankLayer.lua",
+      "size": 6715,
+      "md5": "ae4af15be0e99b4cfe78adba43f67d57"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpRankRewardLayer",
+      "path": "Guild/GuildPVP/GuildPvpRankRewardLayer.lua",
+      "size": 3800,
+      "md5": "8b30cf033bc890a44a1fb5b865574c56"
+    },
+    {
+      "module": "Guild.GuildPVP.GuildPvpScene",
+      "path": "Guild/GuildPVP/GuildPvpScene.lua",
+      "size": 17499,
+      "md5": "d8c5018c175fbad12c4c6e169b7df02d"
     },
     {
       "module": "Guild.GuildShopLayer",
       "path": "Guild/GuildShopLayer.lua",
-      "size": 12507,
-      "md5": "9c4f62766f962e48c622d9fb32aea0e5"
+      "size": 15574,
+      "md5": "1bbe971e543ff7f830c050ea402905b8"
     },
     {
       "module": "Guild.GuildSlaveScene",
       "path": "Guild/GuildSlaveScene.lua",
-      "size": 20272,
-      "md5": "07a5eb83b535433d7e52bd6107228217"
+      "size": 21512,
+      "md5": "c9e11808f7ce2ea68d686439ed91456c"
+    },
+    {
+      "module": "Helper.GodIndiaHelper",
+      "path": "Helper/GodIndiaHelper.lua",
+      "size": 10927,
+      "md5": "31987f21e9e3d7291acf7c92ff477a95"
+    },
+    {
+      "module": "Hero.DemonLayer",
+      "path": "Hero/DemonLayer.lua",
+      "size": 14636,
+      "md5": "23885b6a88b9d31bcd249dfbac77db68"
     },
     {
       "module": "Hero.GetHeroAttribute",
       "path": "Hero/GetHeroAttribute.lua",
-      "size": 12914,
-      "md5": "178078ea2a4e5c133c04f8a67f06b476"
+      "size": 12706,
+      "md5": "79ace508e2abf960c36571e7573b548e"
     },
     {
       "module": "Hero.HeroBreakInforLayer",
       "path": "Hero/HeroBreakInforLayer.lua",
-      "size": 13984,
-      "md5": "6a92904195d4dc6cf7e95b7420f9a333"
+      "size": 17018,
+      "md5": "d44f18400cbcbddae8be3dec9dd80e71"
     },
     {
       "module": "Hero.HeroInforLayer",
       "path": "Hero/HeroInforLayer.lua",
-      "size": 19383,
-      "md5": "42ba86bf4ef1825efc556d820f757a60"
+      "size": 20671,
+      "md5": "06de48a08e5d82820b5e1f966da76961"
     },
     {
       "module": "Hero.HeroListScene",
       "path": "Hero/HeroListScene.lua",
-      "size": 24063,
-      "md5": "575a0d6cfc18f90d902b8ebaa525359c"
+      "size": 28124,
+      "md5": "08b62e4f20d7df23b30c59109b02f8d8"
     },
     {
       "module": "Hero.HeroSelectLayer",
       "path": "Hero/HeroSelectLayer.lua",
-      "size": 21132,
-      "md5": "57c2cdca2c703ecac3c87ddaf5843a27"
+      "size": 21026,
+      "md5": "0eb573c1964dd3f1588a2d22721ed24c"
     },
     {
       "module": "Hero.HeroUpdateScene",
       "path": "Hero/HeroUpdateScene.lua",
-      "size": 79862,
-      "md5": "412b4d64facb0796f04a9c4cfd1683c0"
+      "size": 90795,
+      "md5": "fa74ce56cad14c8989e8b366863bc9ee"
     },
     {
       "module": "Hero.LianHunDaShiLayer",
       "path": "Hero/LianHunDaShiLayer.lua",
-      "size": 12841,
-      "md5": "f46ee2d33d5680ae493bbefdd62ef9da"
+      "size": 14337,
+      "md5": "254c78c5ba226208d5f14aa7789417c3"
     },
     {
       "module": "Hero.lianHunDaShiUpdateBoxLayer",
       "path": "Hero/lianHunDaShiUpdateBoxLayer.lua",
-      "size": 3761,
-      "md5": "89ce20073436d6dd8f44c7d9df1c017b"
+      "size": 3929,
+      "md5": "51b4ac5a1987fd057d97e23eef8540eb"
     },
     {
       "module": "Hero.Rebirth.RebirthBagLayer",
@@ -5939,14 +7067,14 @@
     {
       "module": "Hero.Rebirth.RebirthDashiLayer",
       "path": "Hero/Rebirth/RebirthDashiLayer.lua",
-      "size": 7299,
-      "md5": "9a11320cede8d2538fda0d38e323cb39"
+      "size": 6749,
+      "md5": "abe6e6ade2ba6b96841c5d616b8f4e17"
     },
     {
       "module": "Hero.Rebirth.RebirthGoodsConvertLayer",
       "path": "Hero/Rebirth/RebirthGoodsConvertLayer.lua",
-      "size": 7388,
-      "md5": "6797e2cea04bf390ca7c28d4b98b37db"
+      "size": 8312,
+      "md5": "628d7d3a6a8aae63d487e198f4aa3d0e"
     },
     {
       "module": "Hero.Rebirth.RebirthGoodsGetLayer",
@@ -5957,20 +7085,32 @@
     {
       "module": "Hero.Rebirth.RebirthLayer",
       "path": "Hero/Rebirth/RebirthLayer.lua",
-      "size": 29923,
-      "md5": "de3aa0af50370894b281ced8f7133ea3"
+      "size": 28845,
+      "md5": "19233b025e5eecca0b5e1c8a14214e8f"
     },
     {
       "module": "Hero.Rebirth.RebirthStoreLayer",
       "path": "Hero/Rebirth/RebirthStoreLayer.lua",
-      "size": 20147,
-      "md5": "592e29eecfd031a9c0eb5ad72e395f28"
+      "size": 21997,
+      "md5": "3b3aae05909f86299d291911d6ec9d9d"
+    },
+    {
+      "module": "Home.ActiveFeedbackLayer",
+      "path": "Home/ActiveFeedbackLayer.lua",
+      "size": 23855,
+      "md5": "206709eb0807853d168d580648d49cd8"
+    },
+    {
+      "module": "Home.AntiAddictionLayer",
+      "path": "Home/AntiAddictionLayer.lua",
+      "size": 2284,
+      "md5": "d55a379b58850f1ac0c326a2c3576cdd"
     },
     {
       "module": "Home.BecomeStrongLayer",
       "path": "Home/BecomeStrongLayer.lua",
-      "size": 6147,
-      "md5": "438070bec48afab8afa10294ca2d6c5d"
+      "size": 6523,
+      "md5": "2e758893744e98aa0bbc0ca1e2444ddd"
     },
     {
       "module": "Home.ContinuousSignLayer",
@@ -5981,8 +7121,8 @@
     {
       "module": "Home.FirstRechargeLayer",
       "path": "Home/FirstRechargeLayer.lua",
-      "size": 14745,
-      "md5": "293ee53b2ec591c8d700e30bdfea31c1"
+      "size": 15417,
+      "md5": "a407651396a89d82abad3510e7e3b779"
     },
     {
       "module": "Home.GetCelebrateLayer",
@@ -5993,14 +7133,14 @@
     {
       "module": "Home.GetGoodsScene",
       "path": "Home/GetGoodsScene.lua",
-      "size": 24275,
-      "md5": "5352da312c553fe3fc5618e6d9ea648e"
+      "size": 39689,
+      "md5": "f05a5978e67b832dea63fd445a236340"
     },
     {
       "module": "Home.HomeScene",
       "path": "Home/HomeScene.lua",
-      "size": 153265,
-      "md5": "ca8de21547d1bc3853e0eb57db13075f"
+      "size": 210529,
+      "md5": "31a286f5dbf26afbc1b3b81a53bd8ca4"
     },
     {
       "module": "Home.LevelGiftLayer",
@@ -6017,32 +7157,32 @@
     {
       "module": "Home.RandomRedBagLayer",
       "path": "Home/RandomRedBagLayer.lua",
-      "size": 4689,
-      "md5": "96575d1d6e30f49a5f4131b8c76f3e13"
+      "size": 4697,
+      "md5": "adbc1e1d186d752adab29d43127483a6"
     },
     {
       "module": "Home.RankScene",
       "path": "Home/RankScene.lua",
-      "size": 19228,
-      "md5": "c66d99219b8e8bdd30c6dc76ca25eeda"
+      "size": 20529,
+      "md5": "ae4cd83b3753178088210ab230f8797a"
     },
     {
       "module": "Home.RewardCenterLayer",
       "path": "Home/RewardCenterLayer.lua",
-      "size": 13565,
-      "md5": "790dcef0569449ab6814d4205e619bec"
+      "size": 15244,
+      "md5": "700e729dabdd3eb0dc8f6bf3fdda78f4"
     },
     {
       "module": "Home.RoleInforLayer",
       "path": "Home/RoleInforLayer.lua",
-      "size": 19658,
-      "md5": "6da74b1a927f5b51730c306a2bd6dc8d"
+      "size": 25107,
+      "md5": "3ea1df6a664e94fa9a9dba3a52c23d2a"
     },
     {
       "module": "Home.ShiWanDiamond",
       "path": "Home/ShiWanDiamond.lua",
-      "size": 6378,
-      "md5": "5607ecdb81dbea93d5a8e73d50973c34"
+      "size": 8177,
+      "md5": "17548750fb3de9c222011678b6611e2b"
     },
     {
       "module": "Home.ShowRedBagLayer",
@@ -6053,8 +7193,8 @@
     {
       "module": "InstanceZones.InstanceExchangeLayer",
       "path": "InstanceZones/InstanceExchangeLayer.lua",
-      "size": 12874,
-      "md5": "312143706101d40847f9ef0bba517267"
+      "size": 14923,
+      "md5": "6c368ac3e6b6aec1659ed2dda2445a19"
     },
     {
       "module": "InstanceZones.InstanceMainScene",
@@ -6065,14 +7205,14 @@
     {
       "module": "InstanceZones.InstanceNewMainScene",
       "path": "InstanceZones/InstanceNewMainScene.lua",
-      "size": 35988,
-      "md5": "1fcf36a353d39d5fc640520303697687"
+      "size": 45806,
+      "md5": "378dd44d3de75124e9a88d9731b55db8"
     },
     {
       "module": "InstanceZones.InstanceWinHintLayer",
       "path": "InstanceZones/InstanceWinHintLayer.lua",
-      "size": 12194,
-      "md5": "defa158979699b8b232d21b25bb469bb"
+      "size": 13455,
+      "md5": "b0c3f18508baf042b3199c8cb844b76c"
     },
     {
       "module": "InstanceZones.NewListView",
@@ -6083,32 +7223,32 @@
     {
       "module": "InstanceZones.SeclectTeamScene",
       "path": "InstanceZones/SeclectTeamScene.lua",
-      "size": 15778,
-      "md5": "079d1171405f16143b5d64a8a9da7bd1"
+      "size": 17126,
+      "md5": "eb286c16e72708fbda1a748ca93f08fa"
     },
     {
       "module": "InstanceZones.SelectTeamHeroLayer",
       "path": "InstanceZones/SelectTeamHeroLayer.lua",
-      "size": 9749,
-      "md5": "1df908adf0e2a6b11aa40fec3ff077ad"
+      "size": 10005,
+      "md5": "71105d57be696937324b1e046d9ecf82"
     },
     {
       "module": "InstanceZones.TeamInviteLayer",
       "path": "InstanceZones/TeamInviteLayer.lua",
-      "size": 7080,
-      "md5": "5421d4100e8acaf19aa80335871ce80e"
+      "size": 7472,
+      "md5": "8b904dbca9b153bd1439957251c8b1a5"
     },
     {
       "module": "InstanceZones.TeamWaitScene",
       "path": "InstanceZones/TeamWaitScene.lua",
-      "size": 22178,
-      "md5": "dbda751aa832f4716d21e0e973e04211"
+      "size": 25322,
+      "md5": "7b9cad8bfd76146229efa42c76a05989"
     },
     {
       "module": "Language",
       "path": "Language.lua",
-      "size": 312358,
-      "md5": "8b560427dd77e502566a4f6a3d86a87f"
+      "size": 443448,
+      "md5": "52e5022452990253a16ca3fe5cc13e6f"
     },
     {
       "module": "Login.AccountManage",
@@ -6161,8 +7301,8 @@
     {
       "module": "Login.GameLoginScene",
       "path": "Login/GameLoginScene.lua",
-      "size": 17835,
-      "md5": "5444cdffac9048edc0962e10cedeb210"
+      "size": 20202,
+      "md5": "543064dfb2e3f546f7ce7e909009e7d6"
     },
     {
       "module": "Login.NewAnnouncementLayer",
@@ -6173,8 +7313,8 @@
     {
       "module": "Login.RegisterLayer",
       "path": "Login/RegisterLayer.lua",
-      "size": 6139,
-      "md5": "bb2c6be8ed63d10145397f1d5a47b9bc"
+      "size": 6439,
+      "md5": "ae91f07c75b7c44f4b4e76f16ca511cb"
     },
     {
       "module": "Login.RetrievePasswordLayer",
@@ -6185,8 +7325,8 @@
     {
       "module": "Login.RoleCreateScene",
       "path": "Login/RoleCreateScene.lua",
-      "size": 13528,
-      "md5": "222d1b83e5f376598a3a4de95f845296"
+      "size": 15724,
+      "md5": "cd334522f41fc5e93a1fc3a07d8cb1ad"
     },
     {
       "module": "Login.ServerListLayer",
@@ -6197,8 +7337,8 @@
     {
       "module": "Login.StartGameScene",
       "path": "Login/StartGameScene.lua",
-      "size": 24582,
-      "md5": "918a9295e80fd2dba9970981ed31fd27"
+      "size": 27879,
+      "md5": "4d4e2da0ca35b88543c6c481ef65887f"
     },
     {
       "module": "Login.UpdateResourceLayer",
@@ -6215,20 +7355,20 @@
     {
       "module": "main",
       "path": "main.lua",
-      "size": 2943,
-      "md5": "cc4a241e97a6e3475048370032fd755f"
+      "size": 2970,
+      "md5": "138f4f225cdb2b00ce52f9ad7c0e525c"
     },
     {
       "module": "Network.HttpClient",
       "path": "Network/HttpClient.lua",
-      "size": 11108,
-      "md5": "311b1c85de6d7a391e53e5845878c801"
+      "size": 15117,
+      "md5": "c647c51c9c6193fc1c10638075196841"
     },
     {
       "module": "Network.ServerMessage",
       "path": "Network/ServerMessage.lua",
-      "size": 37391,
-      "md5": "50005a7ec6de0c9de3d35ebc57104273"
+      "size": 51419,
+      "md5": "36fd43b11ac4d915caa568a5db906c47"
     },
     {
       "module": "NewWraith.NewWraithInfoLayer",
@@ -6245,56 +7385,56 @@
     {
       "module": "NewWraith.NewWraithUpdateLayer",
       "path": "NewWraith/NewWraithUpdateLayer.lua",
-      "size": 24654,
-      "md5": "8677041e74aa9dfbb51e3528d4a5b246"
+      "size": 27625,
+      "md5": "e3fce99590ede4876ab568377dbdda4a"
     },
     {
       "module": "NewXZYY.XzyyBuffLayer",
       "path": "NewXZYY/XzyyBuffLayer.lua",
-      "size": 5234,
-      "md5": "0de37b0218346bc749d24fa0804692e0"
+      "size": 5845,
+      "md5": "5e432baab7be4f9c12a1ff43456962aa"
     },
     {
       "module": "NewXZYY.XzyyMainScene",
       "path": "NewXZYY/XzyyMainScene.lua",
-      "size": 29848,
-      "md5": "6376b5c7beac9bdc04c7c72b5b51e5d0"
+      "size": 41409,
+      "md5": "ee19962f0f44e2f365ee658f32fe6663"
     },
     {
       "module": "NewXZYY.XzyyOneKeyLayer",
       "path": "NewXZYY/XzyyOneKeyLayer.lua",
-      "size": 7930,
-      "md5": "9269f64edbb600bbf954e9776ae76c6a"
+      "size": 8823,
+      "md5": "cdcab58b1bed58134140e018cf0c5971"
     },
     {
       "module": "NewXZYY.XzyyPrepareFightLayer",
       "path": "NewXZYY/XzyyPrepareFightLayer.lua",
-      "size": 5964,
-      "md5": "bbe9f19638e3e398789ecb30173c9d43"
+      "size": 6465,
+      "md5": "d2d49d20cd6a9f3e9f8194ebae3b073b"
     },
     {
       "module": "NewXZYY.XzyyRankLayer",
       "path": "NewXZYY/XzyyRankLayer.lua",
-      "size": 5934,
-      "md5": "51af140eff9209a406633e045647f4fc"
+      "size": 7290,
+      "md5": "e41f33b4199e8ba8324dfc18c52e0f58"
     },
     {
       "module": "NewXZYY.XzyyRewardLayer",
       "path": "NewXZYY/XzyyRewardLayer.lua",
-      "size": 3921,
-      "md5": "d14771ac41879a7bcc0e1c791234496c"
+      "size": 3816,
+      "md5": "4fa720337874d83101268e1d65da7675"
     },
     {
       "module": "NewXZYY.XzyyStoreScene",
       "path": "NewXZYY/XzyyStoreScene.lua",
-      "size": 17837,
-      "md5": "1591ee86ac17e3568f95f227e4da16d7"
+      "size": 22049,
+      "md5": "7a2000408ddc3377195350099008020d"
     },
     {
       "module": "OlderUserActivity.OlderNewServerLayer",
       "path": "OlderUserActivity/OlderNewServerLayer.lua",
-      "size": 17487,
-      "md5": "da0f53180226b9f848727e465fa0bfd5"
+      "size": 19632,
+      "md5": "ee4642858bd9ecb60979f71bc2b3215e"
     },
     {
       "module": "OlderUserActivity.OldUserComeBackLayer",
@@ -6305,8 +7445,8 @@
     {
       "module": "OpenActivity.CareWeiXinRedBagLayer",
       "path": "OpenActivity/CareWeiXinRedBagLayer.lua",
-      "size": 14225,
-      "md5": "d711e6b0b1a3b26d4f7688f74e26467b"
+      "size": 17243,
+      "md5": "ae99154038f2aaacc79af4f82694ca1f"
     },
     {
       "module": "OpenActivity.CumulativeSignLayer",
@@ -6329,20 +7469,26 @@
     {
       "module": "OpenActivity.OpenActivityLayer",
       "path": "OpenActivity/OpenActivityLayer.lua",
-      "size": 59760,
-      "md5": "d48c7bd34f48abc6d8667f1d6e052131"
+      "size": 82632,
+      "md5": "738d4d386df817378182589304c0534d"
     },
     {
       "module": "OpenActivity.OpenSeriveCompetitionLayer",
       "path": "OpenActivity/OpenSeriveCompetitionLayer.lua",
-      "size": 28970,
-      "md5": "a3b6282cc176b096de85e671fd98cbf7"
+      "size": 31409,
+      "md5": "d79c9af10ad07b6ab336379d18dcfa86"
     },
     {
       "module": "OpenActivity.SuccessTargetLayer",
       "path": "OpenActivity/SuccessTargetLayer.lua",
-      "size": 70132,
-      "md5": "79207297003ff06173d5d8e433cddf34"
+      "size": 94376,
+      "md5": "e81d14f05061ac2abd4e103fa9fba768"
+    },
+    {
+      "module": "Pet.PetBagLayer",
+      "path": "Pet/PetBagLayer.lua",
+      "size": 24163,
+      "md5": "e40a386df65864be27605d5df62cde53"
     },
     {
       "module": "Pet.PetChallengeInfoLayer",
@@ -6363,6 +7509,18 @@
       "md5": "9798b5df0bc38e034d98e276c83e29fc"
     },
     {
+      "module": "Pet.PetDetailViewLayer",
+      "path": "Pet/PetDetailViewLayer.lua",
+      "size": 21350,
+      "md5": "4ef614c9670f2aba234253d609e878d5"
+    },
+    {
+      "module": "Pet.PetHelper",
+      "path": "Pet/PetHelper.lua",
+      "size": 20087,
+      "md5": "cf01220801771074492ad60dfe2b4cb6"
+    },
+    {
       "module": "Pet.PetInforLayer",
       "path": "Pet/PetInforLayer.lua",
       "size": 14047,
@@ -6377,8 +7535,8 @@
     {
       "module": "Pet.PetSelectLayer",
       "path": "Pet/PetSelectLayer.lua",
-      "size": 9712,
-      "md5": "ca67f3b57f3fff9d60117c89c069b009"
+      "size": 12962,
+      "md5": "527c2267a8ba6bb0a20e6106120044eb"
     },
     {
       "module": "Pet.PetShopLayer",
@@ -6387,64 +7545,178 @@
       "md5": "e808fc058ec1baab8ef37168bf0fdcff"
     },
     {
+      "module": "Pet.PetSkillOrderLayer",
+      "path": "Pet/PetSkillOrderLayer.lua",
+      "size": 12048,
+      "md5": "172f252e65fbdcf932aed8e8b7b36d50"
+    },
+    {
+      "module": "Pet.PetStoreLayer",
+      "path": "Pet/PetStoreLayer.lua",
+      "size": 13273,
+      "md5": "127c9de18c178c226d4addfc874de368"
+    },
+    {
+      "module": "Pet.PetTeamHuntData",
+      "path": "Pet/PetTeamHuntData.lua",
+      "size": 9784,
+      "md5": "ee9682352aaab7944470c693f489afde"
+    },
+    {
+      "module": "Pet.PetTeamHuntFightResultLayer",
+      "path": "Pet/PetTeamHuntFightResultLayer.lua",
+      "size": 8269,
+      "md5": "7f7973fc2d9c0cb56098afcdb4c95c4c"
+    },
+    {
+      "module": "Pet.PetTeamHuntFightScene",
+      "path": "Pet/PetTeamHuntFightScene.lua",
+      "size": 15731,
+      "md5": "8cca6cad47557b83aad01e58aee61aca"
+    },
+    {
+      "module": "Pet.PetTeamHuntInvitedLayer",
+      "path": "Pet/PetTeamHuntInvitedLayer.lua",
+      "size": 7143,
+      "md5": "8f1c2b98f7e3a3e2dddb1012fca6928d"
+    },
+    {
+      "module": "Pet.PetTeamHuntJoinLayer",
+      "path": "Pet/PetTeamHuntJoinLayer.lua",
+      "size": 5105,
+      "md5": "9004ebe4a6a1edba32f1b91900f7754d"
+    },
+    {
+      "module": "Pet.PetTeamHuntScene",
+      "path": "Pet/PetTeamHuntScene.lua",
+      "size": 26605,
+      "md5": "db0a229b9e78c6fefe59c853684056ae"
+    },
+    {
+      "module": "Pet.PetTrainLayer",
+      "path": "Pet/PetTrainLayer.lua",
+      "size": 61099,
+      "md5": "06e4a17e4036550982515498ec8bbc37"
+    },
+    {
       "module": "Pet.SkillSelectLayer",
       "path": "Pet/SkillSelectLayer.lua",
       "size": 6824,
       "md5": "f04ae0f63c1e261811c1dfd188e02528"
     },
     {
+      "module": "PetOld.PetChallengeInfoLayer",
+      "path": "PetOld/PetChallengeInfoLayer.lua",
+      "size": 14446,
+      "md5": "e8737a538c7583412a60851dc05782f0"
+    },
+    {
+      "module": "PetOld.PetChallengeRankLayer",
+      "path": "PetOld/PetChallengeRankLayer.lua",
+      "size": 13854,
+      "md5": "5a380dc40f15f8d7aac2d15829d5a7e0"
+    },
+    {
+      "module": "PetOld.PetChallengeScene",
+      "path": "PetOld/PetChallengeScene.lua",
+      "size": 35824,
+      "md5": "7a2010ced8d7ba42a6100db41d9d7153"
+    },
+    {
+      "module": "PetOld.PetInforLayer",
+      "path": "PetOld/PetInforLayer.lua",
+      "size": 16105,
+      "md5": "33418af964763c03ac61bf62f850fb12"
+    },
+    {
+      "module": "PetOld.PetMainScene",
+      "path": "PetOld/PetMainScene.lua",
+      "size": 87544,
+      "md5": "3a98fc99b69d6028dabbfa547ec98f45"
+    },
+    {
+      "module": "PetOld.PetSelectLayer",
+      "path": "PetOld/PetSelectLayer.lua",
+      "size": 10144,
+      "md5": "c6b3faac7f03e2efd3e8c8cec22bbd2c"
+    },
+    {
+      "module": "PetOld.PetShopLayer",
+      "path": "PetOld/PetShopLayer.lua",
+      "size": 12148,
+      "md5": "72f6f2f519b5030688b93832235c94fe"
+    },
+    {
+      "module": "PetOld.SkillSelectLayer",
+      "path": "PetOld/SkillSelectLayer.lua",
+      "size": 7155,
+      "md5": "cbb44eaee98229ccbbb3439ceb60a7bc"
+    },
+    {
       "module": "Practice.GoddessKissScene",
       "path": "Practice/GoddessKissScene.lua",
-      "size": 28527,
-      "md5": "67b7be0069653934b07bb45f701585d7"
+      "size": 32879,
+      "md5": "cd4cd8703721509b56cbd20833fc37f0"
     },
     {
       "module": "Practice.KissPickerView",
       "path": "Practice/KissPickerView.lua",
-      "size": 12983,
-      "md5": "5273d3f5e7f7e5df65ae74740d9badc6"
+      "size": 13437,
+      "md5": "1d4931343df573fc4a6236bbc52cbf5d"
     },
     {
       "module": "Practice.KissRewardPreviewLayer",
       "path": "Practice/KissRewardPreviewLayer.lua",
-      "size": 12165,
-      "md5": "0f10f5fddb408dc6dae4877392b6892a"
+      "size": 12957,
+      "md5": "005be19ce8995f93252e075e81fb27db"
     },
     {
       "module": "Practice.LightenStarScene",
       "path": "Practice/LightenStarScene.lua",
-      "size": 59219,
-      "md5": "103aa1327328ca27fcb72a43cd0a4784"
+      "size": 72076,
+      "md5": "8ab84befe19859724e9b2cd6de4eea8d"
+    },
+    {
+      "module": "Practice.NewKissPickerView",
+      "path": "Practice/NewKissPickerView.lua",
+      "size": 4187,
+      "md5": "6e782dfb5434712c6adeafa8ea48b29e"
     },
     {
       "module": "Practice.PracticeListLayer",
       "path": "Practice/PracticeListLayer.lua",
-      "size": 22480,
-      "md5": "ef3ff2a22d5ea32ee9ebf2372f0e9fc0"
+      "size": 24594,
+      "md5": "5828d5a9ba37c93d729aefc342c9b587"
+    },
+    {
+      "module": "Practice.ShenHongScene",
+      "path": "Practice/ShenHongScene.lua",
+      "size": 11348,
+      "md5": "0c19723d6f8511807b66110104cdc65c"
     },
     {
       "module": "Practice.ShrineScene",
       "path": "Practice/ShrineScene.lua",
-      "size": 35720,
-      "md5": "2d31c1e5fc05c03309e80da08a5edb82"
+      "size": 36900,
+      "md5": "24a45d88a1bca40dd83d3e21ed8173bc"
     },
     {
       "module": "Practice.TimedTreasure",
       "path": "Practice/TimedTreasure.lua",
-      "size": 21299,
-      "md5": "c12c4fe45481873ac41e4c865c43dc4f"
+      "size": 23101,
+      "md5": "cd320c5e6cdf6e19ed0f82a6f697b1f3"
     },
     {
       "module": "Practice.XunYuScene",
       "path": "Practice/XunYuScene.lua",
-      "size": 45281,
-      "md5": "f2c1bf27641972b9a40ecc54378b60aa"
+      "size": 49595,
+      "md5": "873ece4bcc14c14e2c5f63cdc8df9c0a"
     },
     {
       "module": "Store.BatchRecruitLayer",
       "path": "Store/BatchRecruitLayer.lua",
-      "size": 8466,
-      "md5": "00063d3f0bd96c2ddede923f75182108"
+      "size": 9991,
+      "md5": "b41ebe997707e77183ca9d4d30a07dd4"
     },
     {
       "module": "Store.EquipRecruitPreviewLayer",
@@ -6467,14 +7739,14 @@
     {
       "module": "Store.LimitStoreScene",
       "path": "Store/LimitStoreScene.lua",
-      "size": 17179,
-      "md5": "cc57f3b96f0457e293cf9906c3eace03"
+      "size": 18888,
+      "md5": "e5e58fa2ec2b96ead78ffcc6a466d436"
     },
     {
       "module": "Store.MysticalStoreScene",
       "path": "Store/MysticalStoreScene.lua",
-      "size": 33454,
-      "md5": "036b006f0445da4df7d8478d6cbbde40"
+      "size": 37660,
+      "md5": "0a9cf265bff2ceab9ba960a5b3fee44a"
     },
     {
       "module": "Store.PreciousBoxLayer",
@@ -6485,104 +7757,134 @@
     {
       "module": "Store.RechargeHintLayer",
       "path": "Store/RechargeHintLayer.lua",
-      "size": 4815,
-      "md5": "e3d484eed54faaafd00fff02be2d7598"
+      "size": 5343,
+      "md5": "fe8f27b24a3284a970139b93bf5e2d88"
     },
     {
       "module": "Store.RechargeScene",
       "path": "Store/RechargeScene.lua",
-      "size": 70833,
-      "md5": "e68e8fe85ea9428aa49266949398fc61"
+      "size": 79800,
+      "md5": "43e523a4174d10efe2c1a85014e1396c"
     },
     {
       "module": "Store.RecruitPreviewLayer",
       "path": "Store/RecruitPreviewLayer.lua",
-      "size": 8687,
-      "md5": "81c3f9fa25f4aa3925ce3d13066111bf"
+      "size": 9229,
+      "md5": "1dce2abbd95bca3480e3907f3b1732ed"
     },
     {
       "module": "Store.RecruitResultLayer",
       "path": "Store/RecruitResultLayer.lua",
-      "size": 25279,
-      "md5": "ff72731a91aba3a04869b2f201ce9012"
+      "size": 32308,
+      "md5": "340ea5cc25eecdcddba40c83a2e5310e"
     },
     {
       "module": "Store.RecruitScene",
       "path": "Store/RecruitScene.lua",
-      "size": 52778,
-      "md5": "a34d045063e2c24d54c1909ff518811f"
+      "size": 55002,
+      "md5": "113950f4d8dfcc9a95931d9d5692ad19"
     },
     {
       "module": "Store.StoreScene",
       "path": "Store/StoreScene.lua",
-      "size": 32421,
-      "md5": "2f4d578e4613e8aec6f915fc56c4164b"
+      "size": 34307,
+      "md5": "35cc55d7a04a88d434cf31f5b6e3caf6"
     },
     {
       "module": "Store.VipGiftPreviewLayer",
       "path": "Store/VipGiftPreviewLayer.lua",
-      "size": 5241,
-      "md5": "187316620f08aed7db62e53e8a39dcb8"
+      "size": 5609,
+      "md5": "24b7ad1651c85f4d07a99f8ad34cabec"
     },
     {
       "module": "Store.VipPrivilegeScene",
       "path": "Store/VipPrivilegeScene.lua",
-      "size": 12637,
-      "md5": "e2b62c8ce56b71197c96be4acd78f40a"
+      "size": 13728,
+      "md5": "b5471f5c03ca54422ecce07220fc9a56"
     },
     {
       "module": "System.AccountSwitchLayer",
       "path": "System/AccountSwitchLayer.lua",
-      "size": 2644,
-      "md5": "7b483525858eea4ec3ef41c84a8fd10c"
+      "size": 3008,
+      "md5": "ec2c5829c376f62756c17ba0a841fcff"
     },
     {
       "module": "System.AnnouncementLayer",
       "path": "System/AnnouncementLayer.lua",
-      "size": 18616,
-      "md5": "d130ad75a0ed7faf04ceea63ba2eea83"
+      "size": 22651,
+      "md5": "f0603ba4c386671f6553cfd1e604a6ce"
     },
     {
       "module": "System.IllustratedHandbookLayer",
       "path": "System/IllustratedHandbookLayer.lua",
-      "size": 19664,
-      "md5": "1970ee5ee3e8b69fd6de319e1b6b86e3"
+      "size": 26588,
+      "md5": "ea76f9f30addd9c4b5a1b8861d3e6e02"
+    },
+    {
+      "module": "System.LiQuanInfoLayer",
+      "path": "System/LiQuanInfoLayer.lua",
+      "size": 10943,
+      "md5": "df3c02f4eab4591e03edc9739f7ec061"
     },
     {
       "module": "System.LiQuanLayer",
       "path": "System/LiQuanLayer.lua",
-      "size": 14042,
-      "md5": "4df61fa06f57dfdae7e0c9f202d86a29"
+      "size": 7118,
+      "md5": "1baf75b3891ecbe5e2390d95fdfc2e2b"
+    },
+    {
+      "module": "System.MoveSoulLayer",
+      "path": "System/MoveSoulLayer.lua",
+      "size": 24637,
+      "md5": "f21e66b41451f0e52a279fc88bd52fc7"
+    },
+    {
+      "module": "System.MoveSoulSelectedLayer",
+      "path": "System/MoveSoulSelectedLayer.lua",
+      "size": 14623,
+      "md5": "4bf5d67a6d6484ea57b1ce9709da529d"
     },
     {
       "module": "System.SettingLayer",
       "path": "System/SettingLayer.lua",
-      "size": 6226,
-      "md5": "65864e266bb5004826002d1b61346a9d"
+      "size": 8066,
+      "md5": "fe0a44dcdb03ca709c6f78f47cf5e805"
     },
     {
       "module": "System.Strategy",
       "path": "System/Strategy.lua",
-      "size": 13278,
-      "md5": "293460728dbfe301c615a1da8615396f"
+      "size": 15048,
+      "md5": "14764d329dc94f74f00fb442f4f466b6"
+    },
+    {
+      "module": "System.SystemAnnounceLayer",
+      "path": "System/SystemAnnounceLayer.lua",
+      "size": 6470,
+      "md5": "5cdc2d1bb167399b1f83e447cb2cab14"
     },
     {
       "module": "System.SystemLayer",
       "path": "System/SystemLayer.lua",
-      "size": 14435,
-      "md5": "cc90727df24b94643f105698ab98a4ca"
+      "size": 17562,
+      "md5": "fa1aeb430dc32dce19c973f0bb13d539"
+    },
+    {
+      "module": "System.TreasurePrLayer",
+      "path": "System/TreasurePrLayer.lua",
+      "size": 6706,
+      "md5": "d98b6b0ea6505b78e0e72857c65bd7a5"
     },
     {
       "module": "Task.DailyTasksLayer",
       "path": "Task/DailyTasksLayer.lua",
-      "size": 27575,
-      "md5": "7c714cb9c3c60d650441ff4c5fb3ba29"
+      "size": 30116,
+      "md5": "ad43253be13cbed70aec7a5ebbeee51b"
     },
     {
       "module": "Task.TaskRewardPreviewLayer",
       "path": "Task/TaskRewardPreviewLayer.lua",
-      "size": 5715,
-      "md5": "9729f098c5f9e582df5a50a50ff64b02"
+      "size": 6178,
+      "md5": "771879e9f2f8ff76bd600ebf1714e0b9"
     },
     {
       "module": "Task.TimedTask",
@@ -6641,8 +7943,8 @@
     {
       "module": "Territory.TerritoryMapScene",
       "path": "Territory/TerritoryMapScene.lua",
-      "size": 31106,
-      "md5": "2a6b7db1dc20c1b46b16adc12c85f718"
+      "size": 36087,
+      "md5": "aba3bacc9c33d94b0bf0673c0fd0ffa4"
     },
     {
       "module": "Territory.TerritoryRewardsLayer",
@@ -6659,20 +7961,32 @@
     {
       "module": "TimedActivity.ChargeRankLayer",
       "path": "TimedActivity/ChargeRankLayer.lua",
-      "size": 11275,
-      "md5": "e2516e44cb525913b633e51c1751eb00"
+      "size": 11906,
+      "md5": "a60a8edbb256dd8a14be82d7d4406e84"
     },
     {
       "module": "TimedActivity.CommonHolidayScene",
       "path": "TimedActivity/CommonHolidayScene.lua",
-      "size": 15343,
-      "md5": "eb14bc280e09e0f7af953d8eb4b24e4e"
+      "size": 16909,
+      "md5": "320908eddb6895525edc967fb63717a1"
+    },
+    {
+      "module": "TimedActivity.DafuWengScene",
+      "path": "TimedActivity/DafuWengScene.lua",
+      "size": 29983,
+      "md5": "b5d9da6eb060b46469c30d63800197b3"
     },
     {
       "module": "TimedActivity.FestivalActivityScene",
       "path": "TimedActivity/FestivalActivityScene.lua",
-      "size": 15494,
-      "md5": "9c44a328c688416740ade1c732f69ac9"
+      "size": 16831,
+      "md5": "c8344c54a2f092fca46fbc75b426a9c5"
+    },
+    {
+      "module": "TimedActivity.IntegralRankingScene",
+      "path": "TimedActivity/IntegralRankingScene.lua",
+      "size": 30428,
+      "md5": "dc699624ceab46822d64615d79b2ed6a"
     },
     {
       "module": "TimedActivity.LimittedBountyTipLayer",
@@ -6683,20 +7997,26 @@
     {
       "module": "TimedActivity.LimittedTimedRecruitLayer",
       "path": "TimedActivity/LimittedTimedRecruitLayer.lua",
-      "size": 35811,
-      "md5": "0deecce82db57c42038a68ec82699f80"
+      "size": 45668,
+      "md5": "590b66f71dfd2fd0d506398adf33cc0d"
     },
     {
       "module": "TimedActivity.LimitthebountyLayer",
       "path": "TimedActivity/LimitthebountyLayer.lua",
-      "size": 9286,
-      "md5": "efaed4f866bffef35f5ceebc5b414add"
+      "size": 12378,
+      "md5": "f970994023980ad4a76c41bd43a9f614"
     },
     {
       "module": "TimedActivity.MovingModel",
       "path": "TimedActivity/MovingModel.lua",
       "size": 3974,
       "md5": "aaf3ea071e65b0613bd0573fb0f7b5ef"
+    },
+    {
+      "module": "TimedActivity.ShaDianBaoZangLayer",
+      "path": "TimedActivity/ShaDianBaoZangLayer.lua",
+      "size": 10786,
+      "md5": "a6e951fd628bcccc35bea5cd96ee46dc"
     },
     {
       "module": "TimedActivity.SlotMachine",
@@ -6707,44 +8027,44 @@
     {
       "module": "TimedActivity.TimedAccumDays",
       "path": "TimedActivity/TimedAccumDays.lua",
-      "size": 10825,
-      "md5": "802c52e7b1dc9feff60c8fede52bba06"
+      "size": 11746,
+      "md5": "dd9d92779dab438cab1e1e9681b1c812"
     },
     {
       "module": "TimedActivity.TimedAccumulatedLoginLayer",
       "path": "TimedActivity/TimedAccumulatedLoginLayer.lua",
-      "size": 9754,
-      "md5": "d3550872cda83e1f057775dc0932600e"
+      "size": 11100,
+      "md5": "0cc842c2e66113936d8c7fe662969888"
     },
     {
       "module": "TimedActivity.TimedActivityRankLayer",
       "path": "TimedActivity/TimedActivityRankLayer.lua",
-      "size": 10371,
-      "md5": "7392f9a668691a1205e7e257997568aa"
+      "size": 11830,
+      "md5": "9c41c6f972b578f7a5558d598b24b770"
     },
     {
       "module": "TimedActivity.TimedActivityScene",
       "path": "TimedActivity/TimedActivityScene.lua",
-      "size": 18429,
-      "md5": "bb332960b29a3643b0d6f7e5de14a6c7"
+      "size": 20575,
+      "md5": "aa899198bb9077ff7b583543b685c0ea"
     },
     {
       "module": "TimedActivity.TimedChargeGiftLayer",
       "path": "TimedActivity/TimedChargeGiftLayer.lua",
-      "size": 10620,
-      "md5": "7879ae0d2848dd7d3ebd79ecab08f000"
+      "size": 12659,
+      "md5": "d5f2694f02e0d13e20b334120b82cea0"
     },
     {
       "module": "TimedActivity.TimedChargeSingle",
       "path": "TimedActivity/TimedChargeSingle.lua",
-      "size": 10047,
-      "md5": "5817d0f4cf559a341a9d5e2dd3c4196d"
+      "size": 10893,
+      "md5": "6c1501a1a90ff189db7208cba0172330"
     },
     {
       "module": "TimedActivity.TimedChargeTotal",
       "path": "TimedActivity/TimedChargeTotal.lua",
-      "size": 10096,
-      "md5": "1ddb6f75d2c1bd9858dcbff3563d050c"
+      "size": 10996,
+      "md5": "a12c475c8b959b1d1c036a2c05de1e55"
     },
     {
       "module": "TimedActivity.TimedDoubleDiamond",
@@ -6761,20 +8081,26 @@
     {
       "module": "TimedActivity.TimedExchange",
       "path": "TimedActivity/TimedExchange.lua",
-      "size": 10604,
-      "md5": "399ccf918c7bd49cc6b4fe1a045756ee"
+      "size": 14906,
+      "md5": "68722612bee17244a27d263c2d3c4590"
     },
     {
       "module": "TimedActivity.TimedMoneyTreeLayer",
       "path": "TimedActivity/TimedMoneyTreeLayer.lua",
-      "size": 13407,
-      "md5": "058e407ad4a70167e5ff649c3470fdb7"
+      "size": 17012,
+      "md5": "066ea77bc69cf71ce00dee4cc4445f35"
+    },
+    {
+      "module": "TimedActivity.TimedMountExchangeLayer",
+      "path": "TimedActivity/TimedMountExchangeLayer.lua",
+      "size": 12941,
+      "md5": "5be1b70610f8d15298daf336ad37ced9"
     },
     {
       "module": "TimedActivity.TimedPointsMallLayer",
       "path": "TimedActivity/TimedPointsMallLayer.lua",
-      "size": 12027,
-      "md5": "1657499b6cc3dd69d9b4f608e0cfffe6"
+      "size": 14228,
+      "md5": "efb4a67573e1b742aa77e32ae98cfb9d"
     },
     {
       "module": "TimedActivity.TimedPrayTree",
@@ -6785,8 +8111,8 @@
     {
       "module": "TimedActivity.TimedRecruitChoiceBoxLayer",
       "path": "TimedActivity/TimedRecruitChoiceBoxLayer.lua",
-      "size": 12406,
-      "md5": "07ba9eddc17ab1981d3e940e8a576ed6"
+      "size": 11181,
+      "md5": "8025ecf4962cf6edbd45edc97ba71ec9"
     },
     {
       "module": "TimedActivity.TimedRecruitEquipLayer",
@@ -6797,44 +8123,44 @@
     {
       "module": "TimedActivity.TimedRecruitLayer",
       "path": "TimedActivity/TimedRecruitLayer.lua",
-      "size": 44025,
-      "md5": "2b2b2fa3e7467ee31f4f773cc6d6369c"
+      "size": 49556,
+      "md5": "1f468b5ac9213b61a81ce9844b630ff5"
     },
     {
       "module": "TimedActivity.TimedSlotLayer",
       "path": "TimedActivity/TimedSlotLayer.lua",
-      "size": 40604,
-      "md5": "c39a3351d045ef68a4fb7a3fd2fe70ca"
+      "size": 48647,
+      "md5": "0bba104cd8a1ef2f08241dd473d4e859"
     },
     {
       "module": "TimedActivity.TimedSmashEggLayer",
       "path": "TimedActivity/TimedSmashEggLayer.lua",
-      "size": 14441,
-      "md5": "6704d50778c96924597ad7b80cf8219e"
+      "size": 15961,
+      "md5": "6aae0398702dd7703c4ade4e07c910a7"
     },
     {
       "module": "TimedActivity.TimedUseTotal",
       "path": "TimedActivity/TimedUseTotal.lua",
-      "size": 9409,
-      "md5": "35d1393b0d94a6da6d520b30979d3cb8"
+      "size": 10030,
+      "md5": "8d461ea1afe249eb710c61e0872811f9"
     },
     {
       "module": "TimedActivity.TimedWelfare",
       "path": "TimedActivity/TimedWelfare.lua",
-      "size": 8771,
-      "md5": "0277fb7276a4941003bd03f865e8278d"
+      "size": 9806,
+      "md5": "333259b66b6330f50966bf0167576632"
     },
     {
       "module": "TimedActivity.TimeSpikeKingLayer",
       "path": "TimedActivity/TimeSpikeKingLayer.lua",
-      "size": 9109,
-      "md5": "fe673072705a5cec37f843226b664941"
+      "size": 10444,
+      "md5": "7e2f60f52bd5611a8c0158c35406fa77"
     },
     {
       "module": "TimedActivity.TimeSpikeLayer",
       "path": "TimedActivity/TimeSpikeLayer.lua",
-      "size": 12064,
-      "md5": "7b6bbade66d727934ce0ea4b49c0df32"
+      "size": 12805,
+      "md5": "6307ac8a9a7ec04e008c414e3a18c312"
     },
     {
       "module": "TimedActivity.TimeSpikeTipLayer",
@@ -6851,8 +8177,44 @@
     {
       "module": "TimedActivity.YiJiDuoBaoLayer",
       "path": "TimedActivity/YiJiDuoBaoLayer.lua",
-      "size": 17649,
-      "md5": "094ddfc95f7f5364268d6b53c9f204bc"
+      "size": 19558,
+      "md5": "fc66d38b23fe939ed2bd6e6f6d074f4b"
+    },
+    {
+      "module": "Uncharted.UnchartedPrestigeRankLayer",
+      "path": "Uncharted/UnchartedPrestigeRankLayer.lua",
+      "size": 10002,
+      "md5": "372a0019a735bac53d658edbe0bb42d9"
+    },
+    {
+      "module": "Uncharted.UnchartedShopLayer",
+      "path": "Uncharted/UnchartedShopLayer.lua",
+      "size": 7949,
+      "md5": "e106ec5351ff17cf8876341550c2ac94"
+    },
+    {
+      "module": "Uncharted.UnchartedTerritoryFigthReportLayer",
+      "path": "Uncharted/UnchartedTerritoryFigthReportLayer.lua",
+      "size": 10203,
+      "md5": "a163d1ab131f376da143efd65b8485aa"
+    },
+    {
+      "module": "Uncharted.UnchartedTerritoryMainScene",
+      "path": "Uncharted/UnchartedTerritoryMainScene.lua",
+      "size": 50182,
+      "md5": "0efc994233e65df302464e4f92646be0"
+    },
+    {
+      "module": "Uncharted.UnchartedTerritoryMapScene",
+      "path": "Uncharted/UnchartedTerritoryMapScene.lua",
+      "size": 20091,
+      "md5": "6817ded424b2a6c40f5cc9e63fb3e9cd"
+    },
+    {
+      "module": "Uncharted.UnchartedTerritoryRankLayer",
+      "path": "Uncharted/UnchartedTerritoryRankLayer.lua",
+      "size": 6251,
+      "md5": "ccc9208994a2f57111d1a1c75142c2b9"
     },
     {
       "module": "Warfare.WarfareArmsInfoLayer",
@@ -6869,8 +8231,8 @@
     {
       "module": "Warfare.WarfareLevelLayer",
       "path": "Warfare/WarfareLevelLayer.lua",
-      "size": 20728,
-      "md5": "381225f6e0c6b5c4a6f62db8914a9ca6"
+      "size": 18492,
+      "md5": "2dfe1ecc051cb7626cc45d33f9483a01"
     },
     {
       "module": "Warfare.WarfareSpiritGetTipLayer",
@@ -6881,8 +8243,8 @@
     {
       "module": "Warfare.WarfareSpiritInfoLayer",
       "path": "Warfare/WarfareSpiritInfoLayer.lua",
-      "size": 6042,
-      "md5": "289f7cd7f667bb2ce3c2cf702f6f12a2"
+      "size": 6454,
+      "md5": "ae80b4fc3eac61fc6bce0888ec056e48"
     },
     {
       "module": "Warfare.WarfareSpiritSelectLayer",

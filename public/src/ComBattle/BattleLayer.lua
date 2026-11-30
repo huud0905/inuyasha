@@ -1,43 +1,43 @@
 
 --[[
-文件名：BattleLayer
-描述：战斗场景
-创建人：luoyibo
-创建时间：2015.04.22
+    文件名：BattleLayer
+	描述：战斗场景
+	创建人：luoyibo
+	创建时间：2015.04.22
 -- ]]
 
 require("ComBattle.BattleDefine")
 require("ComBattle.BattleData")
 
 local BattleLayer = class("BattleLayer", function(params)
-local layer = cc.Layer:create()
+    local layer = cc.Layer:create()
 
--- layer:setContentSize(cc.size(640, 1136))
--- layer:ignoreAnchorPointForPosition(false)
--- layer:setAnchorPoint(cc.p(0.5, 0.5))
--- layer:setPosition(cc.p(display.cx, display.cy))
--- layer:setScale(Adapter.MinScale)
+    -- layer:setContentSize(cc.size(640, 1136))
+    -- layer:ignoreAnchorPointForPosition(false)
+    -- layer:setAnchorPoint(cc.p(0.5, 0.5))
+    -- layer:setPosition(cc.p(display.cx, display.cy))
+    -- layer:setScale(Adapter.MinScale)
 
-local function onNodeEvent(event)
-if "exit" == event then
-    if layer.onExit then
-        layer:onExit()
+    local function onNodeEvent(event)
+        if "exit" == event then
+            if layer.onExit then
+                layer:onExit()
+            end
+        elseif "enterTransitionFinish" == event then
+            if layer.onEnterTransitionFinish then
+                layer:onEnterTransitionFinish()
+            end
+        end
     end
-elseif "enterTransitionFinish" == event then
-if layer.onEnterTransitionFinish then
-    layer:onEnterTransitionFinish()
-end
-end
-end
-layer:registerScriptHandler(onNodeEvent)
+    layer:registerScriptHandler(onNodeEvent)
 
---注册触摸事件 屏蔽层
-ui.registerSwallowTouch({node = layer})
-return layer
+    --注册触摸事件 屏蔽层
+    ui.registerSwallowTouch({node = layer})
+    return layer
 end)
 
 local BattleParentLayer = class("BattleParentLayer", function(params)
-return cc.Layer:create()
+    return cc.Layer:create()
 end)
 
 function BattleParentLayer:ctor(params)
@@ -52,7 +52,7 @@ function BattleLayer:onExit( ... )
     self:clear()
 
     --清理资源
-    --    display.removeSpriteFrames("effect_ui_skill_display.plist" , "effect_ui_skill_display.png")
+--    display.removeSpriteFrames("effect_ui_skill_display.plist" , "effect_ui_skill_display.png")
 
     BattleData:clearStage()
     BattleData:clearBattle()
@@ -94,51 +94,51 @@ function BattleLayer:ctor(params)
     if BattleData.game.firstLogin then
         --预加载界面
         local loadingLayer = require("ComBattle.BattleLoadingLayer").new({
-        scene = self,
-        callback = function(layer , loadingList , audioList)
-        self.loadRes = loadingList
-        self.loadAudio = audioList
-        --删除加载界面
-        layer:removeFromParent(true)
+            scene = self,
+            callback = function(layer , loadingList , audioList)
+                self.loadRes = loadingList
+                self.loadAudio = audioList
+                --删除加载界面
+                layer:removeFromParent(true)
 
-        BattleData.game.firstLogin = false
+                BattleData.game.firstLogin = false
 
-        if BattleData.battle.params.beforeBattleFunc then
-            BattleData.battle.params.beforeBattleFunc(self , function( ... )
-            self:onEnterTransitionFinish()
-        end)
-    else
-    self:onEnterTransitionFinish()
-end
-end
-})
-self:addChild(loadingLayer , bd.BattleLayerZorder.eLoading)
-end
+                if BattleData.battle.params.beforeBattleFunc then
+                    BattleData.battle.params.beforeBattleFunc(self , function( ... )
+                        self:onEnterTransitionFinish()
+                    end)
+                else
+                    self:onEnterTransitionFinish()
+                end
+            end
+        })
+        self:addChild(loadingLayer , bd.BattleLayerZorder.eLoading)
+    end
 
-self.justOneFlag = true
+    self.justOneFlag = true
 end
 
 function BattleLayer:forceSkipDisplay( ... )
     -- 跳过按钮
     local btnSkip = ui.newButton({
-    normalImage = "jq01.png",
-    position = bd.MinPos(560, 1100),
-    clickAction = function (pSender)
-    pSender:removeFromParent()
-    if BattleData.battle.guider_messageLayer then
-        BattleData.battle.guider_messageLayer:removeFromParent()
-    end
-    BattleData.battle.guider_messageLayer = nil
-    if self.onFinishBattle then
-        self:onFinishBattle({
-        isSkip = true,
-        value = true,
-        })
-    end
-end,
-scale = bd.MinScale,
-})
-self:addChild(btnSkip , 127)
+        position = bd.MinPos(1080 , 580),
+        normalImage = "zd_18.png",
+        clickAction = function (pSender)
+            pSender:removeFromParent()
+            if BattleData.battle.guider_messageLayer then
+                BattleData.battle.guider_messageLayer:removeFromParent()
+            end
+            BattleData.battle.guider_messageLayer = nil
+            if self.onFinishBattle then
+                self:onFinishBattle({
+                    isSkip = true,
+                    value = true,
+                })
+            end
+        end,
+        scale = bd.MinScale,
+    })
+    self:addChild(btnSkip , 127)
 end
 
 function BattleLayer:onEnterTransitionFinish( ... )
@@ -162,45 +162,45 @@ function BattleLayer:onEnterTransitionFinish( ... )
                 --初始化简单对话剧情逻辑
                 require("ComBattle.BattleGuider"):process()
             elseif BattleData.battle.params.guider then
-            --剧情显示名字
-            BattleData.game.viewName = true
+                --剧情显示名字
+                BattleData.game.viewName = true
 
-            require("ComBattle.BattleGuider"):convertGuiderFormation()
+                require("ComBattle.BattleGuider"):convertGuiderFormation()
 
-            self:createView()
+                self:createView()
 
-            --初始化简单对话剧情逻辑
-            require("ComBattle.BattleGuider"):process()
-        else
-        --开始转化格式
-        require("CSCommon.ServerInterface")
-        local v1 , v2 , v3 = ConvertDataToBattleData(BattleData.battle.params.data)
-        bd.convertNameFromServer(v1)
-        BattleData.battle.data = v1
-        BattleData.stage.challenge = v2
-        BattleData.stage.treasureId = v3
+                --初始化简单对话剧情逻辑
+                require("ComBattle.BattleGuider"):process()
+            else
+                --开始转化格式
+                require("CSCommon.ServerInterface")
+                local v1 , v2 , v3 = ConvertDataToBattleData(BattleData.battle.params.data)
+                bd.convertNameFromServer(v1)
+                BattleData.battle.data = v1
+                BattleData.stage.challenge = v2
+                BattleData.stage.treasureId = v3
 
-        self:parseBattleData(function( ... )
-        --不显示名字
-        BattleData.game.viewName = true
+                self:parseBattleData(function( ... )
+                    --不显示名字
+                    BattleData.game.viewName = true
 
-        self:createView()
+                    self:createView()
 
-        --初始化按键
-        self:initTouchLayer()
-        --启动循环
+                    --初始化按键
+                    self:initTouchLayer()
+                    --启动循环
 
-        require("ComBattle.BattleMap"):HeroMoveAction_firstStage({callback = function( ... )
-        --创建UI
-        self:createUI()
-        require("ComBattle.BattleProcess"):onBattleStart()
-    end})
-end)
-end
-end
+                    require("ComBattle.BattleMap"):HeroMoveAction_firstStage({callback = function( ... )
+                        --创建UI
+                        self:createUI()
+                        require("ComBattle.BattleProcess"):onBattleStart()
+                    end})
+                end)
+            end
+        end
 
-self.justOneFlag = false
-end
+        self.justOneFlag = false
+    end
 end
 
 --关卡结束(开始下一关卡战斗)
@@ -216,26 +216,26 @@ function BattleLayer:onFinishStage( ... )
 
     --初始化逻辑
     self:parseBattleData(function( ... )
-    --创建显示
-    self:createView()
-    --初始化按键
-    self:initTouchLayer()
-    --开始逻辑循环
-    if BattleData.battle.params.data.TeamInfo then
-        --组队战
-        --require("ComBattle.BattleMap"):HeroMoveAction_thirdStage({callback = function( ... )
-        --创建UI
-        self:createUI()
-        require("ComBattle.BattleProcess"):onBattleStart()
-        --end})
-    else
-    require("ComBattle.BattleMap"):HeroMoveAction_secondStage({callback = function( ... )
-    --创建UI
-    self:createUI()
-    require("ComBattle.BattleProcess"):onBattleStart()
-end})
-end
-end)
+        --创建显示
+        self:createView()
+        --初始化按键
+        self:initTouchLayer()
+        --开始逻辑循环
+        if BattleData.battle.params.data.TeamInfo then
+            --组队战
+            --require("ComBattle.BattleMap"):HeroMoveAction_thirdStage({callback = function( ... )
+                --创建UI
+                self:createUI()
+                require("ComBattle.BattleProcess"):onBattleStart()
+            --end})
+        else
+            require("ComBattle.BattleMap"):HeroMoveAction_secondStage({callback = function( ... )
+                --创建UI
+                self:createUI()
+                require("ComBattle.BattleProcess"):onBattleStart()
+            end})
+        end
+    end)
 end
 
 function BattleLayer:guider_start(callback)
@@ -252,31 +252,31 @@ function BattleLayer:guider_start(callback)
             callback()
         end
     else
-    --开始转化格式
-    require("CSCommon.ServerInterface")
-    local v1 , v2 , v3 = ConvertDataToBattleData(BattleData.battle.params.data)
-    bd.convertNameFromServer(v1)
-    BattleData.battle.data = v1
-    BattleData.stage.challenge = v2
-    BattleData.stage.treasureId = v3
+        --开始转化格式
+        require("CSCommon.ServerInterface")
+        local v1 , v2 , v3 = ConvertDataToBattleData(BattleData.battle.params.data)
+        bd.convertNameFromServer(v1)
+        BattleData.battle.data = v1
+        BattleData.stage.challenge = v2
+        BattleData.stage.treasureId = v3
 
-    --剧情显示名字
-    BattleData.game.viewName = true
+        --剧情显示名字
+        BattleData.game.viewName = true
 
-    self:parseBattleData(function( ... )
-    self:createView()
+        self:parseBattleData(function( ... )
+            self:createView()
 
-    --初始化按键
-    self:initTouchLayer()
+            --初始化按键
+            self:initTouchLayer()
 
-    --启动循环
-    require("ComBattle.BattleMap"):HeroMoveAction_firstStage({callback = function( ... )
-    if callback then
-        callback()
+            --启动循环
+            require("ComBattle.BattleMap"):HeroMoveAction_firstStage({callback = function( ... )
+                if callback then
+                    callback()
+                end
+            end})
+        end)
     end
-end})
-end)
-end
 end
 
 --解析数据
@@ -285,21 +285,23 @@ function BattleLayer:parseBattleData(callback)
     for i , v in pairs(data.heros) do
         if next(v) ~= nil then
             local node = BattleData:createNode({
-            idx = i ,
-            heroId = v:getHeroID(),
-            figure = v.figurePic,
-            normalId = v:getNAID(),
-            skillId = v:getRAID(),
-            cHP = v:getHP(),
-            mHP = v:getHPTotal(),
-            cRage = v:getRP(),
-            mRage = 200,
-            name = v.displayName,
-            quality = v.quality,
-            isBoss = v:getIsBoss(),
-            scale = v.scale,
-            tupo = v.tupo,
-            rebirth = v.rebirth,
+                idx = i ,
+                heroId = v:getHeroID(),
+                figure = v.figurePic,
+                normalId = v:getNAID(),
+                skillId = v:getRAID(),
+                cHP = v:getHP(),
+                mHP = v:getHPTotal(),
+                cRage = v:getRP(),
+                mRage = 200,
+                name = v.displayName,
+                quality = v.quality,
+                isBoss = v:getIsBoss(),
+                scale = v.scale,
+                tupo = v.tupo,
+                rebirth = v.rebirth,
+                DemonLv = v.DemonLv,
+                DemonFashionId = v.DemonFashionId,
             })
             self.plant:addChild(node)
         end
@@ -307,13 +309,13 @@ function BattleLayer:parseBattleData(callback)
 
     --初始化逻辑
     require("ComBattle.BattleProcess"):init({
-    data = data,
-    callback = function( ... )
-    if callback then
-        callback()
-    end
-end
-})
+        data = data,
+        callback = function( ... )
+            if callback then
+                callback()
+            end
+        end
+    })
 end
 
 --创建显示
@@ -344,9 +346,9 @@ end
 --创建显示人物(在loadinglayer中调用)
 function BattleLayer:displayFigure(node)
     require("ComBattle.BattleFigureNode").create({
-    node = node ,
-    shadow = true,
-    progressBar = node.config.progressBar,
+        node = node ,
+        shadow = true,
+        progressBar = node.config.progressBar,
     })
     --更新速度
     SkeletonAnimation.update({skeleton = node.figure , speed = BattleData.game.speed})
@@ -366,15 +368,15 @@ function BattleLayer:createBattlePlant()
     --创建一个不显示宠物节点，供放技能使用
     self.plant.frientPet = cc.Node:create()
     self.plant.frientPet.config = {
-    idx = 1,--表示我方
-    standType = bd.StandType.eTeammate
+        idx = 1,--表示我方
+        standType = bd.StandType.eTeammate
     }
     self.plant:addChild(self.plant.frientPet)
     --敌方
     self.plant.enemyPet = cc.Node:create()
     self.plant.enemyPet.config = {
-    idx = 7,--表示我方
-    standType = bd.StandType.eEnemy
+        idx = 7,--表示我方
+        standType = bd.StandType.eEnemy
     }
     self.plant:addChild(self.plant.enemyPet)
 
@@ -382,11 +384,11 @@ end
 
 --战斗结束
 --[[
-params:
-value       战斗结果
-data        校验参数
-return:
-NULL
+    params:
+        value       战斗结果
+        data        校验参数
+    return:
+        NULL
 ]]
 function BattleLayer:onFinishBattle(params)
     if params.data and DEBUG and DEBUG > 1 then
@@ -427,21 +429,21 @@ function BattleLayer:onFinishBattle(params)
     if BattleData.battle
         and BattleData.battle.params
         and BattleData.battle.params.callback
-        then
+      then
         local cb = BattleData.battle.params.callback
         BattleData.battle.params.callback = nil
 
         local damage , reward = require("ComBattle.BattleUILayer"):getCoinReward()
         cb({
-        isSkip = params.isSkip,
-        layer = self:getParent() ,
-        result = params.value ,
-        data = params.data,
-        optional = require("ComBattle.BattleUILayer"):getChallengeValue(),
-        damage = damage,
-        reward = reward,
-        leftHero = leftHero,
-        skipCallback = BattleData.stage.skipCallback,
+            isSkip = params.isSkip,
+            layer = self:getParent() ,
+            result = params.value ,
+            data = params.data,
+            optional = require("ComBattle.BattleUILayer"):getChallengeValue(),
+            damage = damage,
+            reward = reward,
+            leftHero = leftHero,
+            skipCallback = BattleData.stage.skipCallback,
         })
     end
 end

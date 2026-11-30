@@ -35,11 +35,11 @@ ChatMng.MAX_RECONNECT_COUNT               = 20
 
 --系统消息枚举
 ChatMng.System_Tag ={
-SYS = 0, -- 系统推送的普通系统消息
-WSB = 1, -- 世界频道发送红包消息
-WRB = 2, -- 世界频道领取红包消息
-USB = 3, -- 公会频道发送红包消息
-URB = 4, -- 公会频道领取红包消息
+    SYS = 0, -- 系统推送的普通系统消息
+    WSB = 1, -- 世界频道发送红包消息
+    WRB = 2, -- 世界频道领取红包消息
+    USB = 3, -- 公会频道发送红包消息
+    URB = 4, -- 公会频道领取红包消息
 }
 
 
@@ -87,16 +87,16 @@ function ChatMng:new()
             self.mListener_ = nil
             print("连接地址失败，请检查当前网络后再试!")
         else
-        -- 登陆玩家角色
-        self:login()
-        -- 更新玩家信息，玩家数据可能变化
-        self:updatePlayerInfo()
+            -- 登陆玩家角色
+            self:login()
+            -- 更新玩家信息，玩家数据可能变化
+            self:updatePlayerInfo()
+        end
+    else
+        self.mListener_ = nil
     end
-else
-self.mListener_ = nil
-end
 
-self:startScheduleHeartbeat()
+    self:startScheduleHeartbeat()
 end
 
 function ChatMng:destroy()
@@ -119,12 +119,12 @@ function ChatMng:startScheduleHeartbeat()
     -- 创建定时器
     if not self.heartbeatSheduler then
         self.heartbeatSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
-        if self.mSocketMng and self.mConnStatus then
-            print("发送心跳包")
-            self:sendHeartbeat()
-        end
-    end, 30, false)
-end
+            if self.mSocketMng and self.mConnStatus then
+                print("发送心跳包")
+                self:sendHeartbeat()
+            end
+        end, 30, false)
+    end
 end
 
 function ChatMng:stopScheduleHeartbeat()
@@ -145,21 +145,18 @@ function ChatMng:login()
 
     local GuildId = (player.GuildId or {}).Id or "00000000-0000-0000-0000-000000000000"
     local partnerId = IPlatform:getInstance():getConfigItem("PartnerID")
-    if partnerId == "1121" then -- 台湾黑桃
-        partnerId = tostring(NetworkResData:getUserLoginInfo().PartnerId)
-    end
     local serverId = NetworkResData:getServerInfo(true).ServerID
 
     local ctx = {
-    Id = playerId,
-    Name = playerName,
-    UnionId = GuildId,
-    PartnerId = tonumber(partnerId),
-    ServerId = tonumber(serverId),
-    ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
-    Sign = sign, --签名字符串(md5(Id-Name-LoginKey))
-    Lv = player.Lv,
-    Vip = player.Vip,
+        Id = playerId,
+        Name = playerName,
+        UnionId = GuildId,
+        PartnerId = tonumber(partnerId),
+        ServerId = tonumber(serverId),
+        ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
+        Sign = sign, --签名字符串(md5(Id-Name-LoginKey))
+        Lv = player.Lv,
+        Vip = player.Vip,
     }
 
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_LOGIN, Command = ctx})
@@ -181,6 +178,7 @@ function ChatMng:logout()
     print("ChatMng:logout")
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_LOGOUT, Command = ""})
     self.mSocketMng:addMessageToSendQueue(cmd)
+
     --由服务器返回信息删除manager对象
     self:destroy()
 end
@@ -189,12 +187,12 @@ function ChatMng:getTypeChatData(type)
     if type == ChatMng.CHANNEL_TYPE_WORLD then
         return WorldChatInfo
     elseif type == ChatMng.CHANNEL_TYPE_UNION then
-    return GuildChatInfo
-elseif type == ChatMng.CHANNEL_TYPE_PRIVATE then
-return PrivateChatInfo
-else
-return AllChatInfo
-end
+        return GuildChatInfo
+    elseif type == ChatMng.CHANNEL_TYPE_PRIVATE then
+        return PrivateChatInfo
+    else
+        return AllChatInfo
+    end
 end
 
 function ChatMng:getLastRecData()
@@ -208,94 +206,93 @@ end
 -- 处理网络状态
 function ChatMng:onRecvMessage(event, value)
     local function chatReconnect()
-    self.mConnStatus = false
-    if ReconnCount < ChatMng.MAX_RECONNECT_COUNT then
-        print("聊天服务器连接断开，尝试重连" .. ReconnCount)
-        ReconnCount = ReconnCount + 1
-        -- 创建定时器
-        if not self.socketSheduler then
-            self.socketSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
-            if self.mSocketMng then
-                self.mSocketMng:reconnect()
-                print("与聊天服务器断开,重新连接中")
+        self.mConnStatus = false
+        if ReconnCount < ChatMng.MAX_RECONNECT_COUNT then
+            print("聊天服务器连接断开，尝试重连" .. ReconnCount)
+            ReconnCount = ReconnCount + 1
+            -- 创建定时器
+            if not self.socketSheduler then
+                self.socketSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
+                    if self.mSocketMng then
+                        self.mSocketMng:reconnect()
+                        print("与聊天服务器断开,重新连接中")
+                    end
+                    -- 关闭定时器
+                    cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.socketSheduler)
+                    self.socketSheduler = nil
+                end, 1, false)
             end
-            -- 关闭定时器
-            cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.socketSheduler)
-            self.socketSheduler = nil
-        end, 1, false)
-    end
-else
-print("尝试次数达到上限")
-ReconnCount = 0
-self:destroy()
-end
-end
-
-if event == ChatMng.MSG_TYPE_SOCKET_ERROR then
-    print("创建连接失败")
-    -- ui.showFlashView({text = TR("连接服务器失败")})
-    --连接错误关闭界面
-    --self:removeFromParent()
-    self.mConnStatus = false
-    self:destroy()
-elseif event == ChatMng.MSG_TYPE_SOCKET_OPEN then
-print("连接建立成功")
-self.mConnStatus = true
---LoadingWait:ends()
-elseif event == ChatMng.MSG_TYPE_SOCKET_CLOSE then
-chatReconnect()
-elseif event == ChatMng.MSG_TYPE_SOCKET_RECONNECT_OPEN then
-print("重连成功")
-ReconnCount = 0
-self.mConnStatus = true
-self:login()
--- ui.showFlashView({text = TR("重新连接到网络，请尝试重新发送")})
-elseif event == ChatMng.MSG_TYPE_SOCKET_RECONNECT_ERROR then
-chatReconnect()
-elseif event == ChatMng.MSG_TYPE_RECEIVE_NEW_MESSAGE then
-local retValue = cjson.decode(value)
-print("收到新消息", dump(retValue))
-local dealCode = self:handleDecode(retValue)
-if dealCode and retValue.CommandType == ChatMng.CMD_TYPE_SEND_MSG then
-    local retData = retValue.Data
-    --收到消息保存到本地
-    if type(retData.ChannelType) ~= "number" then
-        retData.ChannelType = tonumber(retData.ChannelType)
-    end
-    if retData.ChannelType == ChatMng.CHANNEL_TYPE_WORLD then
-        --世界聊天消息
-        self:addWorldChat(retData)
-        self:addAllChat( retData )
-    elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_UNION then
-    --宗门消息
-    self:addGuildChat(retData)
-    self:addAllChat( retData )
-elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_PRIVATE then
---私聊消息
-self:addPrivateChat(retData)
-self:addAllChat( retData )
-elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_AVATAR then
-
-elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_SYSTEM then
-local messageInfo = cjson.decode(retData.Message)
-if messageInfo.Type == ChatMng.System_Tag.URB or messageInfo.Type == ChatMng.System_Tag.WRB then
-    dump(messageInfo.ExcludeIds)
-    for i,v in pairs(messageInfo.ExcludeIds) do
-        if v == NetworkResData:getPlayerInfo().PlayerId then
-            return
+        else
+            print("尝试次数达到上限")
+            ReconnCount = 0
+            self:destroy()
         end
     end
-end
-if messageInfo.Type == ChatMng.System_Tag.SYS or messageInfo.Type == ChatMng.System_Tag.WSB or messageInfo.Type == ChatMng.System_Tag.WRB then
-    dump(retData)
-    self:addWorldChat(retData)
-elseif messageInfo.Type == ChatMng.System_Tag.URB or messageInfo.Type == ChatMng.System_Tag.USB then
-self:addGuildChat(retData)
-end
-self:addAllChat(retData)
-end
-end
-end
+
+    if event == ChatMng.MSG_TYPE_SOCKET_ERROR then
+        print("创建连接失败")
+        -- ui.showFlashView({text = TR("连接服务器失败")})
+        --连接错误关闭界面
+        --self:removeFromParent()
+        self.mConnStatus = false
+        self:destroy()
+    elseif event == ChatMng.MSG_TYPE_SOCKET_OPEN then
+        print("连接建立成功")
+        self.mConnStatus = true
+        --LoadingWait:ends()
+    elseif event == ChatMng.MSG_TYPE_SOCKET_CLOSE then
+        chatReconnect()
+    elseif event == ChatMng.MSG_TYPE_SOCKET_RECONNECT_OPEN then
+        print("重连成功")
+        ReconnCount = 0
+        self.mConnStatus = true
+        self:login()
+        -- ui.showFlashView({text = TR("重新连接到网络，请尝试重新发送")})
+    elseif event == ChatMng.MSG_TYPE_SOCKET_RECONNECT_ERROR then
+        chatReconnect()
+    elseif event == ChatMng.MSG_TYPE_RECEIVE_NEW_MESSAGE then
+        local retValue = cjson.decode(value)
+        print("收到新消息", dump(retValue))
+        local dealCode = self:handleDecode(retValue)
+        if dealCode and retValue.CommandType == ChatMng.CMD_TYPE_SEND_MSG then
+            local retData = retValue.Data
+            --收到消息保存到本地
+            if type(retData.ChannelType) ~= "number" then
+                retData.ChannelType = tonumber(retData.ChannelType)
+            end
+            if retData.ChannelType == ChatMng.CHANNEL_TYPE_WORLD then
+                --世界聊天消息
+                self:addWorldChat(retData)
+                self:addAllChat( retData )
+            elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_UNION then
+                --宗门消息
+                self:addGuildChat(retData)
+                self:addAllChat( retData )
+            elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_PRIVATE then
+                --私聊消息
+                self:addPrivateChat(retData)
+                self:addAllChat( retData )
+            elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_AVATAR then
+
+            elseif retData.ChannelType == ChatMng.CHANNEL_TYPE_SYSTEM then
+                local messageInfo = cjson.decode(retData.Message)
+                if messageInfo.Type == ChatMng.System_Tag.URB or messageInfo.Type == ChatMng.System_Tag.WRB then
+                    dump(messageInfo.ExcludeIds)
+                    for i,v in pairs(messageInfo.ExcludeIds) do
+                        if v == NetworkResData:getPlayerInfo().PlayerId then
+                            return
+                        end
+                    end
+                end
+                if messageInfo.Type == ChatMng.System_Tag.SYS or messageInfo.Type == ChatMng.System_Tag.WSB or messageInfo.Type == ChatMng.System_Tag.WRB then
+                    self:addWorldChat(retData)
+                elseif messageInfo.Type == ChatMng.System_Tag.URB or messageInfo.Type == ChatMng.System_Tag.USB then
+                    self:addGuildChat(retData)
+                end
+                self:addAllChat(retData)
+            end
+        end
+    end
 end
 
 --添加世界聊天信息
@@ -333,10 +330,10 @@ end
 
 --添加所有消息
 function ChatMng:addAllChat( data )
-    table.insert(AllChatInfo,data)
-    if #AllChatInfo > ChatMng.MaxInfoCount then
-        table.remove(AllChatInfo, 1)
-    end
+   table.insert(AllChatInfo,data)
+   if #AllChatInfo > ChatMng.MaxInfoCount then
+       table.remove(AllChatInfo, 1)
+   end
 end
 
 --处理decode  如系统消息等
@@ -347,93 +344,117 @@ function ChatMng:handleDecode( decode )
         if decode.Message == "CantSendMessageToSelf" then
             ui.showFlashView({text = TR("不能给自己发送消息")})
         elseif decode.Message == "NotFoundTarget" then
-        ui.showFlashView({text = TR("玩家不在线")})
-    elseif decode.Message == "DataError" then
-    ui.showFlashView({text = TR("可能包含不能解析的符号,数据错误")})
-elseif decode.Message == "PlayerIsForbidden" then
-ui.showFlashView({text = TR("账号被禁止使用")})
-elseif decode.Message == "PlayerIsInSilent" then
-ui.showFlashView({text = TR("你被禁止发言")})
-elseif decode.Message == "NameError" then
-ui.showFlashView({text = TR("名称错误")})
-elseif decode.Message == "UnionIdError" then
-ui.showFlashView({text = TR("宗门ID错误")})
-elseif decode.Message == "NoLogin" then
-ui.showFlashView({text = TR("未登录")})
-elseif decode.Message == "LoginOnAnotherDevice" then
--- 异地登录，退出网络连接
---self:logout()
-local ServerMessage = require("Network.ServerMessage")
-gameLogout(ServerMessage[-1101] or TR("已经登录"))
-elseif decode.Message == "TargetPlayerOffline" then
-ui.showFlashView({text = TR("目标玩家不在线")})
-elseif decode.Message == "LvError" then
-ui.showFlashView({text = TR("等级错误")})
-elseif decode.Message == "VipError" then
-ui.showFlashView({text = TR("Vip等级错误")})
-elseif decode.Message == "SendMessageTooFast" then
-ui.showFlashView({text = TR("发送消息太快")})
-elseif decode.Message == "LvIsNotEnough" then
-ui.showFlashView({text = TR("等级不足，系统未开放")})
-elseif decode.Message == "RepeatTooMuch" then
-ui.showFlashView({text = TR("重复次数太多")})
-else
-dump(decode, "未知错误")
-end
-return false
-elseif decode.CommandType == ChatMng.CMD_TYPE_SEND_MSG and info.ChannelType == ChatMng.CHANNEL_TYPE_AVATAR then
-local pushContent = cjson.decode(info.Message)
--- 处理系统推送消息
-if pushContent.Module == "System" then
-    decode.Data.systemMsg = pushContent.Message
-else
-dump(pushContent.Module)
-dump(ModuleSub.eCelebrate)
--- 处理其它推送消息，不需要加入消息列表中
-if pushContent.Module == tostring(ModuleSub.eTeambattleHelp) then
-    -- 修改主队副本邀请的状态
-elseif pushContent.Module == tostring(ModuleSub.eTeambattleTeam) then
--- 修改主队副本邀请的状态
-elseif pushContent.Module == tostring(ModuleSub.eGuildBossBuff) then
-Notification:postNotification(EventsName.eGuildBossBoost)
-elseif pushContent.Module == tostring(ModuleSub.eGuildBossRank) then
-Notification:postNotification(EventsName.eGuildBossRank)
-elseif pushContent.Module == tostring(ModuleSub.eAuction) then
-local changeData = cjson.decode(pushContent.Message)
-Notification:postNotification(EventsName.eAuctionChange, changeData)
-elseif pushContent.Module == tostring(ModuleSub.eTeambattleInvite) then
-NetworkResData:setSpecificRed(ModuleSub.eTeambattleInvite)
-Notification:postNotification(EventsName.eTeambattleInvite)
-elseif pushContent.Module == tostring(ModuleSub.eCelebrate) then
-local changeData = cjson.decode(pushContent.Message)
-dump(changeData)
-
-NetworkResData:insertCelebrateInfor(changeData)
-Notification:postNotification(EventsName.eCelebrate)
-else
-dump(pushContent, "undefined chat event")
-end
-return false
-end
-end
-return true
+            ui.showFlashView({text = TR("玩家不在线")})
+        elseif decode.Message == "DataError" then
+            ui.showFlashView({text = TR("可能包含不能解析的符号,数据错误")})
+        elseif decode.Message == "PlayerIsForbidden" then
+            ui.showFlashView({text = TR("账号被禁止使用")})
+        elseif decode.Message == "PlayerIsInSilent" then
+            ui.showFlashView({text = TR("你被禁止发言")})
+        elseif decode.Message == "NameError" then
+            ui.showFlashView({text = TR("名称错误")})
+        elseif decode.Message == "UnionIdError" then
+            ui.showFlashView({text = TR("宗门ID错误")})
+        elseif decode.Message == "NoLogin" then
+            ui.showFlashView({text = TR("未登录")})
+        elseif decode.Message == "LoginOnAnotherDevice" then
+            -- 异地登录，退出网络连接
+            local ServerMessage = require("Network.ServerMessage")
+            gameLogout(ServerMessage[-1101] or TR("已经登录"))
+        elseif decode.Message == "TargetPlayerOffline" then
+            ui.showFlashView({text = TR("目标玩家不在线")})
+        elseif decode.Message == "LvError" then
+            ui.showFlashView({text = TR("等级错误")})
+        elseif decode.Message == "VipError" then
+            ui.showFlashView({text = TR("会员等级错误")})
+        elseif decode.Message == "SendMessageTooFast" then
+            ui.showFlashView({text = TR("发送消息太快")})
+        elseif decode.Message == "LvIsNotEnough" then
+            ui.showFlashView({text = TR("等级不足，系统未开放")})
+        elseif decode.Message == "RepeatTooMuch" then
+            ui.showFlashView({text = TR("重复次数太多")})
+        else
+            dump(decode, "未知错误")
+        end
+        return false
+    elseif decode.CommandType == ChatMng.CMD_TYPE_SEND_MSG and info.ChannelType == ChatMng.CHANNEL_TYPE_AVATAR then
+        local pushContent = cjson.decode(info.Message)
+        -- 处理系统推送消息
+        if pushContent.Module == "System" then
+            decode.Data.systemMsg = pushContent.Message
+        else
+            dump(pushContent.Module)
+            -- 处理其它推送消息，不需要加入消息列表中
+            if pushContent.Module == tostring(ModuleSub.eTeambattleHelp) then
+                -- 修改主队副本邀请的状态
+            elseif pushContent.Module == tostring(ModuleSub.eTeambattleTeam) then
+                -- 修改主队副本邀请的状态
+            elseif pushContent.Module == tostring(ModuleSub.eGuildBossBuff) then
+                Notification:postNotification(EventsName.eGuildBossBoost)
+            elseif pushContent.Module == tostring(ModuleSub.eGuildBossRank) then
+                Notification:postNotification(EventsName.eGuildBossRank)
+            elseif pushContent.Module == tostring(ModuleSub.eAuction) then
+                local changeData = cjson.decode(pushContent.Message)
+                Notification:postNotification(EventsName.eAuctionChange, changeData)
+            elseif pushContent.Module == tostring(ModuleSub.eTeambattleInvite) then
+                NetworkResData:setSpecificRed(ModuleSub.eTeambattleInvite)
+                Notification:postNotification(EventsName.eTeambattleInvite)
+            elseif pushContent.Module == tostring(ModuleSub.eCelebrate) then
+                local changeData = cjson.decode(pushContent.Message)
+                NetworkResData:insertCelebrateInfor(changeData)
+                Notification:postNotification(EventsName.eCelebrate)
+            elseif pushContent.Module == tostring(ModuleSub.eGoddoMainInvite) then
+                NetworkResData:setInvitedInfo(pushContent.Message)
+                NetworkResData:setSpecificRed(ModuleSub.eGoddoMainInvite)
+                Notification:postNotification(EventsName.eGoddoMainInvite, pushContent.Message)
+            elseif pushContent.Module == tostring(ModuleSub.eGoddoMainTeam) then
+                Notification:postNotification(EventsName.eGoddoMainTeam)
+            elseif pushContent.Module == tostring(ModuleSub.eGoddoMainChat) then
+                local message = pushContent.Message
+                Notification:postNotification(EventsName.eGoddoMainChat, message)
+            elseif pushContent.Module == tostring(ModuleSub.eGoddoMainMatch) then
+                local message = pushContent.Message
+                Notification:postNotification(EventsName.eGoddoMainMatch, message)
+            elseif pushContent.Module == tostring(ModuleSub.eGuildFB) then
+                Notification:postNotification(EventsName.eGuildFB, pushContent.Message)
+                Notification:postNotification(EventsName.eGuildFBChallenge, pushContent.Message)
+            elseif pushContent.Module == tostring(ModuleSub.eTeamhuntTeam) or pushContent.Module == tostring(ModuleSub.eTeamhuntHelp) then
+                NetworkResData:setSpecificRed(ModuleSub.eTeamhuntInvite)
+                Notification:postNotification(EventsName.ePetTeamHuntInvite)
+            elseif pushContent.Module == tostring(ModuleSub.eTeamhuntChange) then 
+                Notification:postNotification(EventsName.eTeamhuntChange)
+            elseif pushContent.Module == tostring(ModuleSub.eFairpvp) then
+                Notification:postNotification(EventsName.eFairPvp, pushContent.Message)
+            elseif pushContent.Module == tostring(ModuleSub.eUnchartedTerritory) then
+                local message = cjson.decode(pushContent.Message)
+                Notification:postNotification(EventsName.eUnchartedTerritory, message)
+            elseif pushContent.Module == tostring(ModuleSub.eUncharted) then
+                local message = cjson.decode(pushContent.Message)
+                Notification:postNotification(EventsName.eUncharted, message)
+            else
+                dump(pushContent, "undefined chat event")
+            end
+            return false
+        end
+    end
+    return true
 end
 
 -- 发送聊天信息
 -- 参数:channel: 频道, text:消息内容, playerId:私聊的目标玩家Id（如果是私聊才发此数据，反之则不发）
 -- 返回值:
 --[[ {
-ChannelType:聊天频道
-Message:消息内容
-FromId:发送消息的玩家的Id
-FromName:发送消息的玩家的名称
+	ChannelType:聊天频道
+	Message:消息内容
+	FromId:发送消息的玩家的Id
+	FromName:发送消息的玩家的名称
 } --]]
 function ChatMng:sendMessage(channel, text, playerId)
     print("ChatMng:sendMessage")
 
     local ctx = {
-    ChannelType = channel,
-    Message = text,
+        ChannelType = channel,
+        Message = text,
     }
     if channel == ChatMng.CHANNEL_TYPE_PRIVATE then
         ctx.ToPlayerId = playerId
@@ -447,21 +468,21 @@ end
 -- 参数: index,索引起始值(从0开始), count: 获取的数量
 -- 返回值:
 --[[{
-Count:总共玩家的数量
-PlayerList:对应玩家的信息数组，其中每一项为：
-Id:玩家Id
-Name:玩家名称
-Image:玩家头像
-Lv:玩家等级
-Vip:玩家vip等级
-UnionId:玩家公会Id，没有公会传空字符串
-ExtraMsg:额外信息（可为空字符串）
+	Count:总共玩家的数量
+	PlayerList:对应玩家的信息数组，其中每一项为：
+	 Id:玩家Id
+	 Name:玩家名称
+	 Image:玩家头像
+	 Lv:玩家等级
+	 Vip:玩家vip等级
+	 UnionId:玩家公会Id，没有公会传空字符串
+	 ExtraMsg:额外信息（可为空字符串）
 }--]]
 function ChatMng:getPlayerList(index, count)
     print("ChatMng:getPlayerList")
     local ctx = {
-    Index = index, --:从0开始的索引
-    Count = count -- 想要获取的玩家数量
+        Index = index, --:从0开始的索引
+        Count = count -- 想要获取的玩家数量
     }
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_GET_PLAYER_LIST, Command = ctx})
     self.mSocketMng:addMessageToSendQueue(cmd)
@@ -476,11 +497,11 @@ function ChatMng:updatePlayerInfo()
     end
     local player = NetworkResData:getPlayerInfo()
     local ctx = {
-    Name = player.PlayerName,
-    UnionId = NetworkResData:getPlayerInfo().GuildId,
-    ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
-    Lv = player.Lv,
-    Vip = player.Vip,
+        Name = player.PlayerName,
+        UnionId = NetworkResData:getPlayerInfo().GuildId,
+        ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
+        Lv = player.Lv,
+        Vip = player.Vip,
     }
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_UPDATE_PLAYER_INFO, Command = ctx})
 
@@ -493,15 +514,15 @@ function ChatMng:autoEncodeSendExt()
     local player = NetworkResData:getPlayerInfo()
     local heroInfo = NetworkResData:getFormationInfo().SlotInfos[1]
     local extTable = {
-    name            = player.PlayerName, --Player.playerName,
-    image           = player.HeadImageId, -- Player.headPortrait,
-    quality         = HeroModel.items[heroInfo.HeroModelId].quality,
-    fashionId       = player.FashionModelId or 0,
-    PVPInterLv      = player.PVPInterLv or 0,
-    vip             = player.Vip,
-    lv              = player.Lv, -- Player.LV,
-    userId          = NetworkResData:getUserLoginInfo().UserID, -- LocalData.userId,
-    ap              = player.FAP,
+        name            = player.PlayerName, --Player.playerName,
+        image           = player.HeadImageId, -- Player.headPortrait,
+        quality         = HeroModel.items[heroInfo.HeroModelId].quality,
+        fashionId       = player.FashionModelId or 0,
+        PVPInterLv      = player.PVPInterLv or 0,
+        vip             = player.Vip,
+        lv              = player.Lv, -- Player.LV,
+        userId          = NetworkResData:getUserLoginInfo().UserID, -- LocalData.userId,
+        ap              = player.FAP,
     }
     return json.encode(extTable)
 end

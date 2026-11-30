@@ -1,19 +1,19 @@
 --[[
-文件名：BecomeStrongLayer
-描述： 我要变强
-创建人：黄涛（大）
-创建时间：2015.07.29
+    文件名：BecomeStrongLayer
+	描述： 我要变强
+	创建人：黄涛（大）
+	创建时间：2015.07.29
 -- ]]
 require "Config.StrongModel"
 local BecomeStrongLayer = class("BecomeStrongLayer", function()
 --    local bgSize = ui.getImageSize("c_43.png")
-return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
---        color4B = cc.c4b(0, 0, 0, 180),
-bgImage = "c_181.png",
-closeBtnImage = "c_15.png",
-title = TR("我要变强"),
---        closeBtnPos = cc.p(bgSize.width, bgSize.height)
-}))
+    return CCLayerExtend.extend(require("Common.ModalColorLayer").new({
+        --        color4B = cc.c4b(0, 0, 0, 180),
+        bgImage = "c_181.png",
+        closeBtnImage = "c_15.png",
+        title = TR("我要变强"),
+        --        closeBtnPos = cc.p(bgSize.width, bgSize.height)
+    }))
 end)
 
 function  BecomeStrongLayer:ctor()
@@ -29,12 +29,12 @@ function  BecomeStrongLayer:ctor()
     -- 按星级排序
     for _, v in ipairs(tempData) do
         table.sort(v, function(a, b)
-        return a.recommendStar > b.recommendStar
-    end)
-end
+            return a.recommendStar > b.recommendStar
+        end)
+    end
 
---创建ListView
-self:createListView()
+    --创建ListView
+    self:createListView()
 
 --    for i, v in ipairs(tempData) do
 --        dump(v.category)
@@ -49,46 +49,46 @@ self:createListView()
 --    dump(self.mStrongData)
 --    dump(self.mLevelData)
 --    dump(self.mMoneyData)
---tableLayer
-local function cellOfPage(parent, idx)
-if idx == 1 then
-    self:createItems(self.mStrongData)
-elseif idx == 2 then
-self:createItems(self.mLevelData)
-elseif idx == 3 then
-self:createItems(self.mMoneyData)
-end
-end
+    --tableLayer
+    local function cellOfPage(parent, idx)
+        if idx == 1 then
+            self:createItems(self.mStrongData)
+        elseif idx == 2 then
+            self:createItems(self.mLevelData)
+        elseif idx == 3 then
+            self:createItems(self.mMoneyData)
+        end
+    end
 
-self.mTabLayer = require("Common.TabView").new({
-normalImage = "c_10.png",
-selectedImage = "c_9.png",
-cellSize  = cc.size(0, 0),
-default = 1,
-isVert = false,
-tabList = {
-{ x = 50, y = 0, text = TR("{sy_92.png}变强")},
-{ x = 220, y = 0, text = TR("{db_1101.png}升级")},
-{ x = 390, y = 0, text = TR("{db_1112.png}赚钱")},
-},
-cellHandler = cellOfPage,
-changedHandler = function()
-end
-})
-self.mTabLayer:setPosition(cc.p(0, 310))
-self.mBgSprite:addChild(self.mTabLayer)
+    self.mTabLayer = require("Common.TabView").new({
+        normalImage = "c_10.png",
+        selectedImage = "c_9.png",
+        cellSize  = cc.size(0, 0),
+        default = 1,
+        isVert = false,
+        tabList = {
+            { x = 50, y = 0, text = TR("{sy_92.png}变强")},
+            { x = 220, y = 0, text = TR("{db_1101.png}升级")},
+            { x = 390, y = 0, text = TR("{db_1112.png}赚钱")},
+        },
+        cellHandler = cellOfPage,
+        changedHandler = function()
+        end
+    })
+    self.mTabLayer:setPosition(cc.p(0, 310))
+    self.mBgSprite:addChild(self.mTabLayer)
 
-self.mBbgSize = self.mBgSprite:getContentSize()
+    self.mBbgSize = self.mBgSprite:getContentSize()
 
---横线
-local lineSprite = cc.Sprite:create("c_19.png")
-lineSprite:setPosition(cc.p(self.mBbgSize.width * 0.4, self.mBbgSize.height * 0.72))
-self.mBgSprite:addChild(lineSprite)
+    --横线
+    local lineSprite = cc.Sprite:create("c_19.png")
+    lineSprite:setPosition(cc.p(self.mBbgSize.width * 0.4, self.mBbgSize.height * 0.72))
+    self.mBgSprite:addChild(lineSprite)
 
---下滑箭头
-local jiantou = cc.Sprite:create("c_35.png")
-jiantou:setPosition(cc.p(self.mBbgSize.width * 0.5, self.mBbgSize.height * 0.02))
-self.mBgSprite:addChild(jiantou)
+    --下滑箭头
+    local jiantou = cc.Sprite:create("c_35.png")
+    jiantou:setPosition(cc.p(self.mBbgSize.width * 0.5, self.mBbgSize.height * 0.02))
+    self.mBgSprite:addChild(jiantou)
 
 
 end
@@ -137,66 +137,61 @@ function BecomeStrongLayer:createItems(data)
                     cc.SpriteFrameCache:getInstance():addSpriteFrames("homeNaviBtn.plist")
                     tempCard = cc.Sprite:createWithSpriteFrameName(tempData.pic..".png")
                 else
-                tempCard = cc.Sprite:create(tempData.pic..".png")
+                    tempCard = cc.Sprite:create(tempData.pic..".png")
+                end
+
+                tempCard:setPosition(cc.p(cellSize.width * ( 0.12 + (j-1) * 0.5), cellSize.height * 0.5))
+                tempCard:setScale(0.8)
+                cell:addChild(tempCard)
             end
 
-            tempCard:setPosition(cc.p(cellSize.width * ( 0.12 + (j-1) * 0.5), cellSize.height * 0.5))
-            tempCard:setScale(0.8)
-            cell:addChild(tempCard)
+            --推荐二字
+            local tuijian = ui.newLabel{
+                text = TR("推荐:"),
+                size = 24,
+                needOutLine = true,
+                font = _FONT_PANGWA,
+            }
+            tuijian:setPosition(cc.p(cellSize.width *  (0.21 + (j-1) * 0.5), cellSize.height * 0.78))
+            cell:addChild(tuijian)
+
+            --推荐星星(五颗)
+            for k = 1, 5 do
+                local star
+                if k <= tempData.recommendStar then
+                    star = cc.Sprite:create("star1.png")
+                else
+                    star = cc.Sprite:create("star2.png")
+                end
+                star:setPosition(cc.p(cellSize.width * ( 0.28 + (j-1) * 0.5 +(k-1) * 0.042),cellSize.height * 0.78))
+                star:setScale(0.7)
+                cell:addChild(star)
+            end
+
+            --前往
+            local goButton = ui.newButton({
+                normalImage = "c_8.png",
+                text = TR("前往"),
+                clickAction = function()
+                    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(tempData.moduleID)
+                    if not isOpen then
+                        return ui.showFlashView{parent = self, text = retInfo.openMessage, }
+                    end
+
+                    ShowSubModule({
+                        subModuleId = tempData.moduleID,
+
+                    })
+
+                end
+            })
+            goButton:setPosition(cc.p(cellSize.width *  (0.35 + (j-1) * 0.5), cellSize.height * 0.4))
+            cell:addChild(goButton)
+
         end
 
-        --推荐二字
-        local tuijian = ui.newLabel{
-        text = TR("推荐:"),
-        size = 24,
-        needOutLine = true,
-        font = _FONT_PANGWA,
-        }
-        tuijian:setPosition(cc.p(cellSize.width *  (0.15 + (j-1) * 0.5), cellSize.height * 0.78))
-        cell:addChild(tuijian)
-
-        --推荐星星(五颗)
-        for k = 1, 5 do
-            local star
-            if k <= tempData.recommendStar then
-                star = cc.Sprite:create("star1.png")
-            else
-            star = cc.Sprite:create("star2.png")
-        end
-        star:setPosition(cc.p(cellSize.width * ( 0.28 + (j-1) * 0.5 +(k-1) * 0.042),cellSize.height * 0.78))
-        star:setScale(0.7)
-        cell:addChild(star)
+        self.mListView:pushBackCustomItem(cell)
     end
-
-    --前往
-    local goButton = ui.newButton({
-    normalImage = "c_8.png",
-    text = TR("前往"),
-    clickAction = function()
-    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(tempData.moduleID)
-    if not isOpen then
-        return ui.showFlashView{parent = self, text = retInfo.openMessage, }
-    end
-
-    --屏蔽组队副本
-    if tempData.moduleID == 2319 then
-        ui.showFlashView("Not open for the moment!")
-    else
-    ShowSubModule({
-    subModuleId = tempData.moduleID,
-
-    })
-
-end
-end
-})
-goButton:setPosition(cc.p(cellSize.width *  (0.35 + (j-1) * 0.5), cellSize.height * 0.4))
-cell:addChild(goButton)
-
-end
-
-self.mListView:pushBackCustomItem(cell)
-end
 end
 
 return BecomeStrongLayer
