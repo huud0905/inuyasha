@@ -806,8 +806,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const spirit_id = asString(raw_id);
     let spirit = spirits.find((entry) => asString(entry.Id) === spirit_id);
 
-    const wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {};
-    const wsLvRelRaw = apk_config_engine._load_items("WarfarespiritLvRelation.json") || [];
+    let wsModels = {};
+    let wsLvRelRaw = [];
+    try { wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {}; } catch {}
+    try { wsLvRelRaw = apk_config_engine._load_items("WarfarespiritLvRelation.json") || []; } catch {}
     const getColorLvTable = (colorLv) => {
       if (Array.isArray(wsLvRelRaw)) {
         return wsLvRelRaw.find((tbl) => _int(tbl?.["0"]?.colorLV ?? tbl?.[0]?.colorLV, 0) === colorLv)

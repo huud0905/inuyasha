@@ -1419,7 +1419,8 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
         const updateGoods = ctx?.upsert_player_goods;
         const goodsUpdates = {};
         const spiritRewards = [];
-        const wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {};
+        let wsModels = {};
+        try { wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {}; } catch {}
         const wsByColor = new Map();
         for (const m of Object.values(wsModels)) {
             const c = integer(m?.colorLV, 1);

@@ -814,9 +814,11 @@ export function recalc_player_slots_apk(
     const reborn_state = _isPlainObject(feat_map.reborn) ? feat_map.reborn : {};
     const reborn_heroes = _isPlainObject(reborn_state.heroes) ? reborn_state.heroes : {};
 
-    const gem_models = _rows("GemModel.json");
+    let gem_models = {};
+    try { gem_models = _rows("GemModel.json"); } catch {}
     const slot_gems_map = _isPlainObject(feat_map.slot_gems) ? feat_map.slot_gems : {};
-    const ws_models = _rows("WarfarespiritModel.json");
+    let ws_models = {};
+    try { ws_models = _rows("WarfarespiritModel.json"); } catch {}
     const wf_state = _isPlainObject(feat_map.v600_warfare) ? feat_map.v600_warfare : {};
     const wf_slot_spirits = _isPlainObject(wf_state.SlotSpirits) ? wf_state.SlotSpirits : {};
     const ws_state = _isPlainObject(feat_map.warfarespirit) ? feat_map.warfarespirit : {};
