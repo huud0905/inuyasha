@@ -844,6 +844,7 @@ function getModelNameIndex() {
     ["GodindiaSmallModel.lua", null],
     ["GoddomainChipModel.lua", null],
     ["WarfarespiritModel.lua", null],
+    ["GemModel.lua", null],
   ];
   for (const [luaFile, jsonFile] of sources) {
     const list = loadCatalogRows(luaFile, jsonFile);
@@ -1581,6 +1582,7 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
     godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 3 },
     chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan", icon: "💎", priority: 3 },
     warfarespirit: { lua: "WarfarespiritModel.lua", file: null, rts: 2502, badge: "Linh Châu (Kết Giới)", icon: "🔮", priority: 3 },
+    gem: { lua: "GemModel.lua", file: null, rts: 2000, badge: "Bảo Thạch", icon: "💠", priority: 3 },
     reborn_goods: { lua: "RebornGoodsModel.lua", file: null, rts: 2701, badge: "VL Chuyển Sinh", icon: "🎎", priority: 3 },
     // 6. Mảnh ghép (5 loại)
     hero_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 4, filter: isHeroDebrisRow },
@@ -1667,7 +1669,7 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
       if (qNorm && !n.includes(qNorm) && !bNorm.includes(qNorm) && !String(id).includes(rawQ)) continue;
       const rowTypeId = mp.safeInt(row.typeID, 0);
       const rts =
-        spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
+        spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2000 || spec.rts === 2502 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
           ? spec.rts
           : rowTypeId || spec.rts;
       const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
