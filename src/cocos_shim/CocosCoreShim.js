@@ -932,6 +932,13 @@
             const maxRes = initialQuality === 'low' ? 1.0 : (initialQuality === 'medium' ? 1.15 : 1.5);
             const cappedResolution = Math.min(window.devicePixelRatio || 1, maxRes);
 
+            if (PIXI?.settings) {
+                if (PIXI.MIPMAP_TEXTURES !== undefined) {
+                    PIXI.settings.MIPMAP_TEXTURES = PIXI.MIPMAP_TEXTURES.OFF;
+                }
+                PIXI.settings.ROUND_PIXELS = true;
+            }
+
             this._app = new PIXI.Application({
                 view: canvas,
                 width: CONFIG_SCREEN_WIDTH,
@@ -939,7 +946,7 @@
                 backgroundColor: 0x000000,
                 autoDensity: true,
                 antialias: false,
-                powerPreference: 'low-power',
+                powerPreference: isMobile ? 'default' : 'high-performance',
                 resolution: cappedResolution
             });
 

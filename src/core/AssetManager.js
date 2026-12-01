@@ -67,6 +67,25 @@ export class AssetManager {
     return this.cache.get(path);
   }
 
+  pruneImages(maxImages = 120) {
+    let imageCount = 0;
+    for (const val of this.cache.values()) {
+      if (typeof HTMLImageElement !== "undefined" && val instanceof HTMLImageElement) {
+        imageCount++;
+      }
+    }
+    if (imageCount <= maxImages) return 0;
+    let removed = 0;
+    for (const [key, val] of this.cache.entries()) {
+      if (imageCount - removed <= maxImages) break;
+      if (typeof HTMLImageElement !== "undefined" && val instanceof HTMLImageElement) {
+        this.cache.delete(key);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
   async _load(path, loader) {
     if (this.cache.has(path)) return this.cache.get(path);
     if (this.pending.has(path)) return this.pending.get(path);

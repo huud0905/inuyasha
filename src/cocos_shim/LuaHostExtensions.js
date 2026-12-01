@@ -3688,6 +3688,9 @@ local function activate_scene(self, scene)
     end
     if not in_stack then
       unregister_node_tree(old_scene, 0)
+      if type(collectgarbage) == "function" then
+        collectgarbage("step", 200)
+      end
     end
   end
   if type(scene) == "table" then
@@ -8955,9 +8958,17 @@ do
   end
 end
 
+local round23c_gc_accum = 0
 local function round23c_host_tick(dt, scratch)
   dt = (tonumber(dt) or 0) * scheduler:getTimeScale()
   if scheduler:getTimeScale() == 0 then return end
+  round23c_gc_accum = round23c_gc_accum + dt
+  if round23c_gc_accum >= 5.0 then
+    round23c_gc_accum = 0
+    if type(collectgarbage) == "function" then
+      collectgarbage("step", 24)
+    end
+  end
   local count = 0
   local ok_spines, err_spines = pcall(round22_tick_spines, dt, scratch)
   if not ok_spines then __host_log("[Host spines tick error]", tostring(err_spines)) end

@@ -763,9 +763,9 @@ export function syncActiveSpines(activeIds, forcePrune = false) {
 
 export function pruneSpineCaches(activeIds) {
   syncActiveSpines(activeIds, true);
-  if (overrideTextureCache.size > 24) {
+  if (overrideTextureCache.size > 16) {
     for (const [key, tex] of overrideTextureCache) {
-      if (!tex || tex.destroyed || overrideTextureCache.size > 24) {
+      if (!tex || tex.destroyed || overrideTextureCache.size > 16) {
         overrideTextureCache.delete(key);
         try {
           if (tex && !tex.destroyed) tex.destroy(true);
@@ -773,7 +773,8 @@ export function pruneSpineCaches(activeIds) {
       }
     }
   }
-  while (dataCache.size > 64) {
+  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 32 : 48;
+  while (dataCache.size > maxData) {
     const oldestKey = dataCache.keys().next().value;
     if (oldestKey === undefined) break;
     dataCache.delete(oldestKey);

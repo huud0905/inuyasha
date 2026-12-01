@@ -910,8 +910,8 @@ function destroyOldDisplayTree(node) {
   if (node._isSpineContainer) return;
   if (node.mask) node.mask = null;
   if (Array.isArray(node.children)) {
-    for (const child of [...node.children]) {
-      destroyOldDisplayTree(child);
+    while (node.children.length > 0) {
+      destroyOldDisplayTree(node.children[node.children.length - 1]);
     }
   }
   const isTextOrGraphic =
@@ -1236,11 +1236,25 @@ function updateGameText(label, node, rawText, title, parent) {
   }
   const key = JSON.stringify(style);
   if (label._round25Style !== key) {
-    label.style = new PIXI.TextStyle(style);
+    label.style = getSharedPixiTextStyle(key, style);
     label._round25Style = key;
   }
   if (label.text !== text) label.text = text;
   label._textSig = nextSig;
+}
+
+const sharedTextStyleCache = new Map();
+function getSharedPixiTextStyle(key, style) {
+  let cached = sharedTextStyleCache.get(key);
+  if (!cached) {
+    if (sharedTextStyleCache.size >= 256) {
+      const oldest = sharedTextStyleCache.keys().next().value;
+      if (oldest !== undefined) sharedTextStyleCache.delete(oldest);
+    }
+    cached = new PIXI.TextStyle(style);
+    sharedTextStyleCache.set(key, cached);
+  }
+  return cached;
 }
 
 function createGameText(node, text, title, parent) {
@@ -2962,6 +2976,7 @@ function sameChildOrder(previous, next, current) {
   return true;
 }
 
+const nextChildIdScratch = new Set();
 function reconcileSceneChildren(display, previousNode, node, depth, meta, state) {
   const previous = previousNode.children || noSceneChildren;
   const next = node.children || noSceneChildren;
@@ -2975,7 +2990,8 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
     return;
   }
 
-  const nextIds = new Set();
+  const nextIds = nextChildIdScratch;
+  nextIds.clear();
   for (const child of next) {
     if (!child.nodeId || nextIds.has(child.nodeId)) {
       throw new Error('Missing or duplicate Cocos child ID');
@@ -3600,12 +3616,19 @@ async function start() {
     const ticker = PIXI.Ticker.shared || PIXI.Ticker.system;
     let lastSceneNodeId = null;
 
-    function collectLiveBaseTextures(node, out = new Set()) {
+    const liveBaseTextureScratch = new Set();
+    function collectLiveBaseTextures(node, out = liveBaseTextureScratch) {
+      if (out === liveBaseTextureScratch) out.clear();
       if (!node || node.destroyed) return out;
-      if (node.texture?.baseTexture) out.add(node.texture.baseTexture);
-      if (node._texture?.baseTexture) out.add(node._texture.baseTexture);
-      if (Array.isArray(node.children)) {
-        for (const child of node.children) collectLiveBaseTextures(child, out);
+      const stack = [node];
+      while (stack.length > 0) {
+        const cur = stack.pop();
+        if (!cur || cur.destroyed) continue;
+        if (cur.texture?.baseTexture) out.add(cur.texture.baseTexture);
+        if (cur._texture?.baseTexture) out.add(cur._texture.baseTexture);
+        if (Array.isArray(cur.children)) {
+          for (let i = 0; i < cur.children.length; i++) stack.push(cur.children[i]);
+        }
       }
       return out;
     }
@@ -3621,6 +3644,11 @@ async function start() {
         try {
           pruneSpineCaches(collectInstalledSpineKeys(stage));
         } catch { /* ignore */ }
+        try {
+          if (typeof assets?.pruneImages === 'function') {
+            assets.pruneImages(isMobileDevice ? 80 : 140);
+          }
+        } catch { /* ignore */ }
       }
       if (alphaMaskTextureCache.size > (forceGc ? 16 : 48)) {
         const liveBts = collectLiveBaseTextures(stage);
@@ -3631,7 +3659,48 @@ async function start() {
           }
         }
       }
-      if (forceGc && !isIOSDevice) {
+      if (forceGc) {
+        try {
+          const btCache = PIXI.utils?.BaseTextureCache;
+          const texCache = PIXI.utils?.TextureCache;
+          const maxBts = isMobileDevice ? 96 : 180;
+          if (btCache && Object.keys(btCache).length > maxBts) {
+            const liveBts = collectLiveBaseTextures(stage);
+            const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
+            if (frames) {
+              for (const k in frames) {
+                const bt = frames[k]?.baseTexture;
+                if (bt) liveBts.add(bt);
+              }
+            }
+            if (fallbackParticleTexture?.baseTexture) {
+              liveBts.add(fallbackParticleTexture.baseTexture);
+            }
+            const evictedBts = new Set();
+            for (const btKey of Object.keys(btCache)) {
+              const bt = btCache[btKey];
+              if (!bt || bt.destroyed) {
+                delete btCache[btKey];
+                continue;
+              }
+              if (liveBts.has(bt)) continue;
+              // Never evict SVG/Canvas/DataURI UI primitives or Spine/Atlas sheets
+              if (typeof btKey === 'string' && (/\.plist/i.test(btKey) || /^data:/i.test(btKey))) continue;
+              evictedBts.add(bt);
+              delete btCache[btKey];
+              try { bt.destroy(); } catch { /* ignore */ }
+            }
+            if (texCache && evictedBts.size > 0) {
+              for (const tk of Object.keys(texCache)) {
+                const t = texCache[tk];
+                if (!t || t.destroyed || evictedBts.has(t.baseTexture)) {
+                  delete texCache[tk];
+                  try { if (t && !t.destroyed) t.destroy(false); } catch { /* ignore */ }
+                }
+              }
+            }
+          }
+        } catch { /* ignore */ }
         try {
           if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
             renderer.textureGC.run();
@@ -3640,20 +3709,31 @@ async function start() {
       }
     }
 
+    let isWebglContextLost = false;
     try {
       const renderer = director._app?.renderer;
       if (renderer?.textureGC && PIXI?.GC_MODES) {
         renderer.textureGC.mode = PIXI.GC_MODES.AUTO;
-        renderer.textureGC.maxIdle = 60 * 20;
-        renderer.textureGC.checkCountMax = 60 * 6;
+        renderer.textureGC.maxIdle = isMobileDevice ? 60 * 12 : 60 * 20;
+        renderer.textureGC.checkCountMax = 60 * 5;
       }
       const view = director._app?.view;
       if (view && typeof view.addEventListener === 'function') {
         view.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
+          isWebglContextLost = true;
+          try { if (director._app?.stop) director._app.stop(); } catch { /* ignore */ }
         }, false);
         view.addEventListener('webglcontextrestored', () => {
+          isWebglContextLost = false;
+          try {
+            if (renderer?.texture?.boundTextures) {
+              renderer.texture.boundTextures.fill(null);
+            }
+          } catch { /* ignore */ }
           lastGraphSync = -Infinity;
+          syncState.spinesDirty = true;
+          try { if (director._app?.start) director._app.start(); } catch { /* ignore */ }
         }, false);
       }
       document.addEventListener('visibilitychange', () => {
@@ -3882,6 +3962,7 @@ async function start() {
     const heavyFrameThresholdMs = isMobileDevice ? 40 : 24;
 
     ticker.add(() => {
+      if (isWebglContextLost) return;
       try {
         const frameStart = performance.now();
         const frameGapMs = Math.min(120, Math.max(4, frameStart - lastRafPerfMs));
