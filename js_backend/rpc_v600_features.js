@@ -18,6 +18,7 @@
 import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
+import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
   load_feature_state,
   save_feature_state,
@@ -1175,9 +1176,11 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const delSet = new Set(validConsumes);
     st.Items = st.Items.filter((z) => String(z.Id) === String(target.Id) || !delSet.has(String(z.Id)));
     save_feature_state(conn, playerId, "v600_zhenjue", st);
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
     // Only send delta [target] in Avatar.ZhenjueInfo (sending all st.Items causes O(N^2) Lua freeze)
-    const av = mergeAvatarDiff({ ZhenjueInfo: [target], SlotInfo: slots }, spendAv);
+    const av = mergeAvatarDiff({ ZhenjueInfo: [target], SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(target, av);
   }
 
@@ -1205,6 +1208,11 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     if (target) av.ZhenjueInfo = [target];
+    if (typeof ctx.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    }
     return ok({ ZhenjueInfo: target || null, BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -1260,8 +1268,10 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
         target.TempUpAttrData = {};
       }
       save_feature_state(conn, playerId, "v600_zhenjue", st);
-      const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-      return ok({ Zhenjue: target }, { SlotInfo: slots });
+      const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+        ? ctx.recalc_player_slots(conn, playerId)
+        : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+      return ok({ Zhenjue: target }, { SlotInfo: slots, FAP: totalFap });
     }
   }
 
@@ -1294,8 +1304,10 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     }
     st.SlotZhenjue[String(slotId)] = arr.slice(0, 6);
     save_feature_state(conn, playerId, "v600_zhenjue", st);
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots });
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
   }
 
   return null;
@@ -1372,7 +1384,10 @@ function handleDemon(conn, playerId, method, data, ctx) {
     }
     demonState.Heroes[heroId] = meta;
     save_feature_state(conn, playerId, "v600_demon", demonState);
-    return ok({ FashionId: meta.DemonFashion, ModelId: meta.DemonFashionModelId });
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ FashionId: meta.DemonFashion, ModelId: meta.DemonFashionModelId }, { SlotInfo: slots, FAP: totalFap });
   }
 
   if (method === "fashiondecompose") {
@@ -1738,8 +1753,10 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     while (curTals.length < wantTals) curTals.push(String(1001 + curTals.length));
     big.TalIDStr = curTals.join(",");
     save_feature_state(conn, playerId, "v600_godindia", st);
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots }, spendAv);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok({ GodindiaBig: big }, av);
   }
 
@@ -1762,7 +1779,10 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const base = 1001 + (nowTs() % 5);
     big.TalIDStr = curTals.map((_, idx) => String(base + idx)).join(",");
     save_feature_state(conn, playerId, "v600_godindia", st);
-    return ok({ GodindiaBig: big }, { GodindiaBig: st.Big });
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ GodindiaBig: big }, { GodindiaBig: st.Big, SlotInfo: slots, FAP: totalFap });
   }
 
   if (module === "godindiabig" && method === "rebirth") {
@@ -1793,6 +1813,11 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     av.GodindiaBig = st.Big;
+    if (typeof ctx.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    }
     return ok({ GodindiaBig: big || null, BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -1808,8 +1833,10 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       st.SlotBig[String(slotId)] = bigId;
     }
     save_feature_state(conn, playerId, "v600_godindia", st);
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots, GodindiaBig: st.Big });
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap, GodindiaBig: st.Big });
   }
 
   if (module === "equip" && method === "godindiacombat") {
@@ -1824,8 +1851,10 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       st.EquipSmall[equipId] = smallId;
     }
     save_feature_state(conn, playerId, "v600_godindia", st);
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots, GodindiaSmall: st.Small });
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap, GodindiaSmall: st.Small });
   }
 
   return null;
@@ -2343,17 +2372,14 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     return ok({ PVPinterInfo: { WinBoxState: winNum }, BaseGetGameResourceList: [reward] }, av);
   }
 
-  if (key === "pvpinter.formation" || key === "slot.getslotformations") {
-    const full = typeof ctx.get_player_full_init === "function" ? ctx.get_player_full_init(conn, playerId) : {};
+  if (key === "pvpinter.getslotformations" || key === "pvpinter.formation" || key === "slot.getslotformations") {
+    const targetId = arg(data, 0, playerId);
+    const formation = _build_remote_formation(conn, playerId, targetId, ctx);
     return ok({
-      Formation: {
-        PlayerInfo: full.PlayerInfo || getPlayerRow(conn, playerId),
-        SlotInfos: full.SlotInfo || [],
-        CombatPet: (full.PetInfo || [])[0] || null,
-      },
-      Vip: toInt(full.PlayerInfo?.Vip, 0),
-      SkillInfos: [],
-      CombatPet: (full.PetInfo || [])[0] || null,
+      Formation: formation,
+      Vip: toInt(formation?.PlayerInfo?.Vip, 0),
+      SkillInfos: formation?.SkillInfos || [],
+      CombatPet: formation?.CombatPet || null,
     });
   }
 
