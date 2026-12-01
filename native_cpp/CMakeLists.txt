@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-set(APP_NAME InuYashaNative)
+set(APP_NAME InuYasha)
 
 project(${APP_NAME} LANGUAGES C CXX)
 if(APPLE)
@@ -256,8 +256,12 @@ if(COMMAND ax_setup_app_config)
     ax_setup_app_config(${APP_NAME})
 endif()
 
-if(WIN32 AND COMMAND ax_copy_target_dll)
-    ax_copy_target_dll(${APP_NAME})
+if(WIN32)
+    if(COMMAND ax_sync_target_dlls)
+        ax_sync_target_dlls(${APP_NAME} LUA)
+    elseif(COMMAND ax_copy_target_dll)
+        ax_copy_target_dll(${APP_NAME})
+    endif()
 endif()
 
 if(EXISTS "${content_folder}")

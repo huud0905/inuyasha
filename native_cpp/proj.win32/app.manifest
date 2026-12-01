@@ -3,9 +3,9 @@
   <assemblyIdentity
       version="1.0.0.0"
       processorArchitecture="*"
-      name="InuYasha.NativeCpp.Client"
+      name="InuYasha.Client"
       type="win32"/>
-  <description>InuYasha Native C++ Client (Axmol/Lua)</description>
+  <description>InuYasha</description>
 
   <!-- Per-Monitor V2 DPI Awareness for crisp 16:9 landscape rendering on HiDPI displays -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">

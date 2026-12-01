@@ -123,7 +123,7 @@ function(inuyasha_configure_ios_target target)
         add_custom_target("${target}_ipa"
             COMMAND "${CMAKE_COMMAND}"
                 "-DINUYASHA_IOS_APP=$<TARGET_BUNDLE_DIR:${target}>"
-                "-DINUYASHA_IOS_IPA=$<TARGET_FILE_DIR:${target}>/../InuYasha-Cpp-iOS-Unsigned.ipa"
+                "-DINUYASHA_IOS_IPA=$<TARGET_FILE_DIR:${target}>/../InuYasha-iOS-Unsigned.ipa"
                 -P "${_ios_dir}/CMakeIOSBundle.cmake"
             DEPENDS "${target}"
             VERBATIM
@@ -132,7 +132,9 @@ function(inuyasha_configure_ios_target target)
     set_property(TARGET "${target}" PROPERTY INUYASHA_IOS_CONFIGURED TRUE)
 endfunction()
 
-if(TARGET InuYashaNative)
+if(TARGET InuYasha)
+    inuyasha_configure_ios_target(InuYasha)
+elseif(TARGET InuYashaNative)
     inuyasha_configure_ios_target(InuYashaNative)
 endif()
 

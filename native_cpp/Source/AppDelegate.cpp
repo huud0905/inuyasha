@@ -97,7 +97,7 @@ void showFatalBootAlert(const std::string& message) {
     if (wlen > 0) {
         MultiByteToWideChar(CP_UTF8, 0, message.data(), static_cast<int>(message.size()), wmsg.data(), wlen);
     }
-    MessageBoxW(nullptr, wmsg.c_str(), L"InuYasha Native - Startup Error", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, wmsg.c_str(), L"InuYasha - Startup Error", MB_OK | MB_ICONERROR);
 #endif
 }
 
@@ -268,12 +268,12 @@ bool AppDelegate::applicationDidFinishLaunching() {
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
     (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
         renderView = RenderViewImpl::createWithRect(
-            "InuYasha Native",
+            "InuYasha",
             Rect(0, 0, kDesktopWindowWidth, kDesktopWindowHeight),
             1.0f,
             true);
 #else
-        renderView = RenderViewImpl::create("InuYasha Native");
+        renderView = RenderViewImpl::create("InuYasha");
 #endif
         director->setRenderView(renderView);
     }
@@ -357,7 +357,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
     if (resolvedEntry.empty() && !fu->isFileExist(entryScript)) {
         showFatalBootAlert(
             "Khong tim thay thu muc Content/src_override/main.lua!\n"
-            "Vui long giai nen day du file ZIP hoac cai dat bang file InuYasha-Cpp-Windows-Setup.exe.\n"
+            "Vui long giai nen day du file ZIP hoac cai dat bang file InuYasha-Windows-Setup.exe.\n"
             "Log: " + fu->getWritablePath() + "inuyasha_boot.log");
         return false;
     }

@@ -7,13 +7,13 @@
     <key>CFBundleDisplayName</key>
     <string>InuYasha</string>
     <key>CFBundleExecutable</key>
-    <string>InuYashaNative</string>
+    <string>InuYasha</string>
     <key>CFBundleIdentifier</key>
     <string>com.inuyasha.nativecpp</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>InuYashaNative</string>
+    <string>InuYasha</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

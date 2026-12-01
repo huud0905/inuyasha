@@ -14,18 +14,18 @@
 
 [Setup]
 AppId={{8F9B3B21-6F8A-4D25-9D5E-1A0C9A42E901}
-AppName=InuYasha Native
+AppName=InuYasha
 AppVersion={#AppVersion}
-AppPublisher=InuYasha Restore
-DefaultDirName={localappdata}\InuYashaNative
-DefaultGroupName=InuYasha Native
+AppPublisher=InuYasha
+DefaultDirName={localappdata}\InuYasha
+DefaultGroupName=InuYasha
 AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir={#OutDir}
-OutputBaseFilename=InuYasha-Cpp-Windows-Setup
+OutputBaseFilename=InuYasha-Windows-Setup
 SetupIconFile=inuyasha.ico
-UninstallDisplayIcon={app}\InuYashaNative.exe
+UninstallDisplayIcon={app}\InuYasha.exe
 Compression=lzma2/fast
 SolidCompression=no
 WizardStyle=modern
@@ -43,9 +43,9 @@ Name: "desktopicon"; Description: "Create a &Desktop shortcut"; GroupDescription
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\InuYasha Native"; Filename: "{app}\InuYashaNative.exe"; WorkingDir: "{app}"
-Name: "{group}\Uninstall InuYasha Native"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\InuYasha Native"; Filename: "{app}\InuYashaNative.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\InuYasha"; Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"
+Name: "{group}\Uninstall InuYasha"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\InuYasha"; Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\InuYashaNative.exe"; WorkingDir: "{app}"; Description: "Launch InuYasha Native now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Description: "Launch InuYasha now"; Flags: nowait postinstall skipifsilent

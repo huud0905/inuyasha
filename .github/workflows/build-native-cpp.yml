@@ -97,7 +97,7 @@ jobs:
           Pop-Location
           "AX_ROOT=$axRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Configure & build InuYashaNative (Win32 Release x64)
+      - name: Configure & build InuYasha (Win32 Release x64)
         shell: pwsh
         run: |
           cmake -S native_cpp -B native_cpp/build_win32 `
@@ -108,18 +108,18 @@ jobs:
             -DAX_ENABLE_EXT_GUI=ON `
             -DAX_ENABLE_EXT_COCOSTUDIO=ON `
             -DAX_BUILD_TESTS=OFF
-          cmake --build native_cpp/build_win32 --config Release --target InuYashaNative --parallel
+          cmake --build native_cpp/build_win32 --config Release --target InuYasha --parallel
 
       - name: Package Windows Installer (Setup.exe) and Portable ZIP
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYashaNative.exe" |
+          $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYasha.exe" |
             Where-Object { $_.FullName -match "Release" } |
             Select-Object -First 1
           if (-not $exe) {
-            $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYashaNative.exe" | Select-Object -First 1
+            $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYasha.exe" | Select-Object -First 1
           }
-          if (-not $exe) { throw "InuYashaNative.exe not found under native_cpp/build_win32" }
+          if (-not $exe) { throw "InuYasha.exe not found under native_cpp/build_win32" }
 
           $binDir = $exe.Directory.FullName
           $contentDst = Join-Path $binDir "Content"
@@ -130,7 +130,7 @@ jobs:
           $distDir = Join-Path $env:GITHUB_WORKSPACE "dist_native_cpp/windows"
           New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 
-          $stageDir = Join-Path $env:RUNNER_TEMP "InuYasha-Cpp-Windows"
+          $stageDir = Join-Path $env:RUNNER_TEMP "InuYasha-Windows"
           if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
           New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
           Copy-Item -Path (Join-Path $binDir "*") -Destination $stageDir -Recurse -Force
@@ -169,6 +169,26 @@ jobs:
             }
           }
 
+          # Explicitly bundle dynamically-loaded ANGLE (OpenGL ES -> D3D11) DLLs required by GLFW/Axmol on Windows.
+          # GLFW loads libEGL.dll at runtime via LoadLibraryW (not in static PE imports), so dumpbin alone misses them!
+          $dynamicAngleDlls = @("libEGL.dll", "libGLESv2.dll", "d3dcompiler_47.dll")
+          foreach ($angleDll in $dynamicAngleDlls) {
+            $dstAngle = Join-Path $stageDir $angleDll
+            if (-not (Test-Path $dstAngle)) {
+              $key = $angleDll.ToLowerInvariant()
+              if ($dllCandidates.ContainsKey($key)) {
+                Write-Host "  + Bundling dynamic ANGLE DLL: $angleDll <- $($dllCandidates[$key].Path)"
+                Copy-Item -Path $dllCandidates[$key].Path -Destination $dstAngle -Force
+              } elseif ($key -eq "d3dcompiler_47.dll") {
+                $sdkD3d = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\Redist\D3D\x64\d3dcompiler_47.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($sdkD3d) {
+                  Write-Host "  + Bundling dynamic ANGLE DLL: $angleDll <- $($sdkD3d.FullName)"
+                  Copy-Item -Path $sdkD3d.FullName -Destination $dstAngle -Force
+                }
+              }
+            }
+          }
+
           # Recursively resolve ALL non-Windows DLL dependencies using dumpbin /DEPENDENTS
           $systemDllExact = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
           @(
@@ -176,7 +196,7 @@ jobs:
             "shell32.dll","ole32.dll","oleaut32.dll","uuid.dll","odbc32.dll","odbccp32.dll",
             "ws2_32.dll","wsock32.dll","winhttp.dll","winmm.dll","crypt32.dll","bcrypt.dll",
             "ncrypt.dll","secur32.dll","shlwapi.dll","version.dll","imm32.dll","iphlpapi.dll",
-            "opengl32.dll","glu32.dll","dxgi.dll","d3d11.dll","d3d12.dll","d3dcompiler_47.dll",
+            "opengl32.dll","glu32.dll","dxgi.dll","d3d11.dll","d3d12.dll","d3d9.dll",
             "dwmapi.dll","uxtheme.dll","setupapi.dll","cfgmgr32.dll","hid.dll","xinput1_4.dll",
             "xinput9_1_0.dll","avrt.dll","mfplat.dll","mfreadwrite.dll","mfuuid.dll","propsys.dll",
             "ntdll.dll","msvcrt.dll","ucrtbase.dll","rpcrt4.dll","dbghelp.dll","psapi.dll",
@@ -186,7 +206,11 @@ jobs:
 
           $visited = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
           $queue = [System.Collections.Generic.Queue[string]]::new()
-          $queue.Enqueue((Join-Path $stageDir "InuYashaNative.exe"))
+          $queue.Enqueue((Join-Path $stageDir "InuYasha.exe"))
+          foreach ($angleDll in @("libEGL.dll", "libGLESv2.dll")) {
+            $p = Join-Path $stageDir $angleDll
+            if (Test-Path $p) { $queue.Enqueue($p) }
+          }
           $missingDlls = [System.Collections.Generic.List[string]]::new()
 
           while ($queue.Count -gt 0) {
@@ -223,15 +247,29 @@ jobs:
             throw "FATAL: Missing required Windows runtime DLLs: $($missingDlls -join ', ')"
           }
 
-          # Verify staged files
-          foreach ($chk in @("InuYashaNative.exe", "Content\src_override\main.lua", "Content\src_override\cocos\init.lua", "Content\src\Data\ServerInfo.lua", "Content\src\game.lua")) {
+          # Verify staged files & critical runtime DLLs (including dynamic ANGLE EGL/GLESv2)
+          foreach ($chk in @(
+            "InuYasha.exe",
+            "libEGL.dll",
+            "libGLESv2.dll",
+            "d3dcompiler_47.dll",
+            "plainlua.dll",
+            "zlib1.dll",
+            "OpenAL32.dll",
+            "libcrypto-3-x64.dll",
+            "libssl-3-x64.dll",
+            "Content\src_override\main.lua",
+            "Content\src_override\cocos\init.lua",
+            "Content\src\Data\ServerInfo.lua",
+            "Content\src\game.lua"
+          )) {
             if (-not (Test-Path (Join-Path $stageDir $chk))) { throw "Windows stage missing $chk" }
           }
-          Write-Host "All Windows DLL dependencies verified OK! Staged DLLs:"
+          Write-Host "All Windows DLL dependencies (including ANGLE libEGL/libGLESv2) verified OK! Staged DLLs:"
           Get-ChildItem -Path $stageDir -Filter "*.dll" | Format-Table Name, Length
 
-          # 1. Portable ZIP (extract and run InuYashaNative.exe)
-          $zipPath = Join-Path $distDir "InuYasha-Cpp-Windows-Portable.zip"
+          # 1. Portable ZIP (extract and run InuYasha.exe)
+          $zipPath = Join-Path $distDir "InuYasha-Windows-Portable.zip"
           Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal -Force
 
           # 2. Real Windows Setup Wizard Installer (.exe) via Inno Setup 6
@@ -248,20 +286,20 @@ jobs:
           }
           if (-not $iscc) { throw "Inno Setup ISCC.exe not found" }
 
-          & $iscc "/DStageDir=$stageDir" "/DOutDir=$distDir" "/DAppVersion=1.3.0" "native_cpp\proj.win32\installer.iss"
+          & $iscc "/DStageDir=$stageDir" "/DOutDir=$distDir" "/DAppVersion=1.3.1" "native_cpp\proj.win32\installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
-          $setupExe = Join-Path $distDir "InuYasha-Cpp-Windows-Setup.exe"
-          if (-not (Test-Path $setupExe)) { throw "InuYasha-Cpp-Windows-Setup.exe was not generated" }
+          $setupExe = Join-Path $distDir "InuYasha-Windows-Setup.exe"
+          if (-not (Test-Path $setupExe)) { throw "InuYasha-Windows-Setup.exe was not generated" }
           Get-ChildItem -Path $distDir | Format-Table Name, Length
 
-      - name: Upload Windows C++ artifacts
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: InuYasha-Cpp-Windows
+          name: InuYasha-Windows
           path: |
-            dist_native_cpp/windows/InuYasha-Cpp-Windows-Setup.exe
-            dist_native_cpp/windows/InuYasha-Cpp-Windows-Portable.zip
+            dist_native_cpp/windows/InuYasha-Windows-Setup.exe
+            dist_native_cpp/windows/InuYasha-Windows-Portable.zip
           retention-days: 30
 
   # ============================================================================
@@ -378,7 +416,7 @@ jobs:
 
           test -n "$RAW_APK" && test -f "$RAW_APK"
           mkdir -p "$GITHUB_WORKSPACE/dist_native_cpp/android"
-          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Cpp-Android.apk"
+          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Android.apk"
 
           # Align & sign APK with v1+v2+v3 schemes and verify contents
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
@@ -387,7 +425,7 @@ jobs:
             keytool -genkey -v -keystore "$KEYSTORE" \
               -storepass android -alias inuyasha -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=InuYashaNative,O=InuYasha,C=VN"
+              -dname "CN=InuYasha,O=InuYasha,C=VN"
           fi
           ALIGNED_APK="${RUNNER_TEMP}/inuyasha-aligned.apk"
           "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
@@ -408,7 +446,7 @@ jobs:
           APK_LIST_FILE="${RUNNER_TEMP}/apk_contents.txt"
           unzip -l "$OUT_APK" > "$APK_LIST_FILE"
           for entry in \
-            "lib/arm64-v8a/libInuYashaNative.so" \
+            "lib/arm64-v8a/libInuYasha.so" \
             "lib/arm64-v8a/libc++_shared.so" \
             "assets/src_override/main.lua" \
             "assets/src_override/cocos/init.lua" \
@@ -421,11 +459,11 @@ jobs:
           echo "Android APK integrity verified OK!"
           ls -lh "$OUT_APK"
 
-      - name: Upload Android C++ APK artifact
+      - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: InuYasha-Cpp-Android
-          path: dist_native_cpp/android/InuYasha-Cpp-Android.apk
+          name: InuYasha-Android
+          path: dist_native_cpp/android/InuYasha-Android.apk
           retention-days: 30
 
   # ============================================================================
@@ -506,13 +544,13 @@ jobs:
             -DAX_ENABLE_EXT_COCOSTUDIO=ON \
             -DAX_BUILD_TESTS=OFF
 
-      - name: Build unsigned iOS app & package InuYasha-Cpp-iOS-Unsigned.ipa
+      - name: Build iOS app & package InuYasha-iOS.ipa
         shell: bash
         run: |
           set -euo pipefail
           xcodebuild \
-            -project native_cpp/build_ios/InuYashaNative.xcodeproj \
-            -scheme InuYashaNative \
+            -project native_cpp/build_ios/InuYasha.xcodeproj \
+            -scheme InuYasha \
             -configuration Release \
             -sdk iphoneos \
             -arch arm64 \
@@ -522,16 +560,16 @@ jobs:
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
             build
 
-          APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYashaNative.app" | grep -E "Release-iphoneos|iphoneos" | head -n 1 || true)
+          APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYasha.app" | grep -E "Release-iphoneos|iphoneos" | head -n 1 || true)
           if [ -z "$APP_BUNDLE" ]; then
-            APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYashaNative.app" | head -n 1 || true)
+            APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYasha.app" | head -n 1 || true)
           fi
           test -n "$APP_BUNDLE" && test -d "$APP_BUNDLE"
 
           IPA_STAGE="${RUNNER_TEMP}/ipa_stage"
           rm -rf "$IPA_STAGE"
           mkdir -p "$IPA_STAGE/Payload" "$GITHUB_WORKSPACE/dist_native_cpp/ios"
-          DST_APP="$IPA_STAGE/Payload/InuYashaNative.app"
+          DST_APP="$IPA_STAGE/Payload/InuYasha.app"
           cp -R "$APP_BUNDLE" "$DST_APP"
 
           # Remove any stale macOS-style Resources/Content duplication and embed Content/ cleanly ONCE
@@ -548,13 +586,13 @@ jobs:
           plutil -convert binary1 "$DST_APP/Info.plist"
 
           # Verify real iphoneos arm64 Mach-O executable and permissions
-          chmod +x "$DST_APP/InuYashaNative"
-          lipo -info "$DST_APP/InuYashaNative" | grep -q "arm64"
-          otool -l "$DST_APP/InuYashaNative" | grep -E "platform|LC_BUILD_VERSION" | head -n 10
+          chmod +x "$DST_APP/InuYasha"
+          lipo -info "$DST_APP/InuYasha" | grep -q "arm64"
+          otool -l "$DST_APP/InuYasha" | grep -E "platform|LC_BUILD_VERSION" | head -n 10
 
           # Verify critical bundled Lua/asset files exist
           for f in \
-            "$DST_APP/InuYashaNative" \
+            "$DST_APP/InuYasha" \
             "$DST_APP/Info.plist" \
             "$DST_APP/Icon-60@2x.png" \
             "$DST_APP/Icon-60@3x.png" \
@@ -576,13 +614,13 @@ jobs:
             "$DST_APP"
           codesign --verify --verbose=2 "$DST_APP"
 
-          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-Cpp-iOS.ipa"
+          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-iOS.ipa"
           (cd "$IPA_STAGE" && zip -qry --symlinks "$OUT_IPA" Payload -x "*.DS_Store" "*__MACOSX*")
           ls -lh "$OUT_IPA"
 
-      - name: Upload iOS C++ IPA artifact
+      - name: Upload iOS IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: InuYasha-Cpp-iOS
-          path: dist_native_cpp/ios/InuYasha-Cpp-iOS.ipa
+          name: InuYasha-iOS
+          path: dist_native_cpp/ios/InuYasha-iOS.ipa
           retention-days: 30
