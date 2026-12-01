@@ -216,7 +216,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r140";
+const APP_VERSION = "r141";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -1169,6 +1169,28 @@ export class InuYashaGameDO {
           }
           if (sub === "player/update" && request.method === "POST") {
             return jsonResponse({ ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
+          }
+          if (sub === "player/summary" && request.method === "GET") {
+            const pid = url.searchParams.get("player_id") || url.searchParams.get("id") || "";
+            const summary = admin_engine.getPlayerSummaryAdmin(conn, pid);
+            return jsonResponse({ ok: true, summary });
+          }
+          if (sub === "player/reset-password" && request.method === "POST") {
+            const res = await admin_engine.resetPlayerPasswordAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, {
+              action: "player.reset_password",
+              category: "players",
+              summary: `Đặt lại mật khẩu cho ${res.player_name} (TK: ${res.account_key || res.account_id})`,
+              detail: {
+                player_id: res.player_id,
+                player_name: res.player_name,
+                account_id: res.account_id,
+                account_key: res.account_key,
+                revoked_sessions: res.revoked_sessions,
+              },
+            });
+            await flushWrites();
+            return jsonResponse({ ok: true, result: res });
           }
           if (sub === "player/vip" && request.method === "POST") {
             const res = admin_engine.setPlayerVipAdmin(conn, body);

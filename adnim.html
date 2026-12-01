@@ -696,6 +696,127 @@
       padding: 24px;
       box-shadow: 0 24px 64px rgba(0,0,0,0.45);
     }
+    .player-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      .player-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .ps-card {
+      background: var(--bg-sub, var(--bg-card-2));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .ps-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--muted);
+    }
+    .ps-card-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    .ps-card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .player-filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .player-filter-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .player-filter-pill:hover { border-color: var(--gold); color: var(--text); }
+    .player-filter-pill.active {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.16), rgba(245, 158, 11, 0.22));
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .player-name-link {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: var(--text);
+      font-weight: 700;
+      font-size: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    .player-name-link:hover { color: var(--gold); text-decoration: underline; }
+    .ps-modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 680px) {
+      .ps-modal-grid { grid-template-columns: 1fr; }
+    }
+    .ps-box {
+      background: var(--bg-sub, var(--bg-card-2));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .ps-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .ps-kv {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border-subtle);
+      font-size: 12.5px;
+    }
+    .ps-kv:last-child { border-bottom: none; }
+    .ps-kv span:first-child { color: var(--muted); }
+    .ps-kv strong { color: var(--text); text-align: right; word-break: break-all; }
+    .ps-mini-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .ps-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--bg-card, rgba(255,255,255,0.5));
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+    }
     pre.code-box {
       background: var(--bg-code);
       border: 1px solid var(--border);
@@ -1896,13 +2017,43 @@
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (S1 & S2)</h2>
               <div class="row-flex">
-                <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật..." style="width:240px;">
+                <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật hoặc tài khoản..." style="width:270px;">
                 <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
               </div>
             </div>
             <div class="callout callout-gold" style="margin-bottom:12px;">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-shield"/></svg>
-              <div>Hỗ trợ <strong>Nâng VIP nhanh (VIP 0 → VIP 20 / SVIP 10)</strong>, <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> và <strong>Xóa nhân vật</strong>. Muốn tặng trang bị/vật phẩm hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>.</div>
+              <div>Hỗ trợ <strong>Xem tóm tắt hồ sơ</strong>, <strong>Đặt lại mật khẩu</strong>, <strong>Nâng VIP nhanh (VIP 0 → VIP 20 / SVIP 10)</strong>, <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> và <strong>Xóa nhân vật</strong>. Bấm vào tên nhân vật hoặc nút <strong>Tóm tắt</strong> để xem chi tiết tài khoản & đội hình.</div>
+            </div>
+            <div class="player-summary-strip" id="players-summary-strip">
+              <div class="ps-card">
+                <div class="ps-card-label">Tổng Người Chơi</div>
+                <div class="ps-card-val" id="ps-total-count">0</div>
+                <div class="ps-card-sub" id="ps-server-split">S1: 0 • S2: 0</div>
+              </div>
+              <div class="ps-card">
+                <div class="ps-card-label">VIP Cao (VIP 10+)</div>
+                <div class="ps-card-val" style="color:var(--gold);" id="ps-vip-high">0</div>
+                <div class="ps-card-sub" id="ps-vip-max">VIP 20 / SVIP 10: 0</div>
+              </div>
+              <div class="ps-card">
+                <div class="ps-card-label">Hoạt Động 24h</div>
+                <div class="ps-card-val" style="color:var(--ok, #16a34a);" id="ps-active-24h">0</div>
+                <div class="ps-card-sub" id="ps-top-fap">Top lực chiến: —</div>
+              </div>
+              <div class="ps-card">
+                <div class="ps-card-label">Đang Bị Phạt</div>
+                <div class="ps-card-val" style="color:var(--danger);" id="ps-penalized-count">0</div>
+                <div class="ps-card-sub" id="ps-penalized-sub">Cấm chơi: 0 • Cấm chat: 0</div>
+              </div>
+            </div>
+            <div class="player-filter-bar" id="players-filter-bar">
+              <button type="button" class="player-filter-pill active" data-pfilter="all">Tất cả</button>
+              <button type="button" class="player-filter-pill" data-pfilter="s1">Server S1</button>
+              <button type="button" class="player-filter-pill" data-pfilter="s2">Server S2</button>
+              <button type="button" class="player-filter-pill" data-pfilter="vip10">VIP 10+</button>
+              <button type="button" class="player-filter-pill" data-pfilter="active24h">Hoạt động 24h</button>
+              <button type="button" class="player-filter-pill" data-pfilter="penalized">Đang bị cấm</button>
             </div>
             <div class="card-sub" style="margin-bottom:14px;">
               <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">👑 NÂNG VIP NHANH 1 CLICK</div>
@@ -2439,6 +2590,69 @@
           <button class="btn" id="btn-vip-cancel" type="button">Hủy</button>
           <button class="btn btn-gold" id="btn-vip-confirm" type="button">👑 Xác Nhận Nâng VIP</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYER SUMMARY MODAL -->
+  <div class="modal-backdrop" id="player-summary-modal-backdrop">
+    <div class="modal" style="max-width:720px;">
+      <div class="card-header">
+        <h3 id="ps-modal-title">📋 Thông Tin Tóm Tắt Người Chơi</h3>
+        <button class="btn btn-sm" id="btn-ps-close" type="button">✕</button>
+      </div>
+      <div id="ps-modal-body" style="min-height:140px;">
+        <div style="color:var(--muted);padding:18px 0;text-align:center;">Đang tải thông tin tóm tắt...</div>
+      </div>
+      <div class="row-flex" style="justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);">
+        <div class="row-flex" style="gap:8px;">
+          <button class="btn btn-sm btn-primary" id="btn-ps-open-resetpw" type="button">🔑 Đặt Lại Mật Khẩu</button>
+          <button class="btn btn-sm btn-gold" id="btn-ps-open-vip" type="button">👑 Nâng VIP</button>
+        </div>
+        <button class="btn btn-sm" id="btn-ps-done" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET PASSWORD MODAL -->
+  <div class="modal-backdrop" id="reset-pw-modal-backdrop">
+    <div class="modal" style="max-width:500px;">
+      <div class="card-header">
+        <h3>🔑 Đặt Lại Mật Khẩu Tài Khoản</h3>
+        <button class="btn btn-sm" id="btn-rpw-close" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label>Nhân vật & Tài khoản đăng nhập</label>
+        <div class="row-flex" style="justify-content:space-between;padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+          <div>
+            <strong id="rpw-target-name" style="color:var(--gold);">—</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Tài khoản: <strong id="rpw-target-account" style="color:var(--text);">—</strong></div>
+          </div>
+          <span class="badge" id="rpw-target-server">S1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="rpw-new-password">Mật khẩu mới (4 – 64 ký tự)</label>
+        <div class="row-flex" style="gap:6px;flex-wrap:nowrap;">
+          <input type="text" id="rpw-new-password" placeholder="Nhập mật khẩu mới hoặc bấm Tạo ngẫu nhiên..." autocomplete="off" style="flex:1;">
+          <button class="btn btn-sm" id="btn-rpw-gen" type="button" title="Tạo mật khẩu ngẫu nhiên">🎲 Ngẫu nhiên</button>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="rpw-revoke-sessions" checked style="width:auto;margin:0;">
+          <span>Đăng xuất các phiên đang đăng nhập cũ của tài khoản này</span>
+        </label>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:5px;">Lưu ý: Đổi mật khẩu áp dụng cho tài khoản đăng nhập (dùng chung mọi server của tài khoản này) và đồng bộ ngay lên Turso DB.</div>
+      </div>
+      <div id="rpw-success-box" style="display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(22,163,74,0.1);border:1px solid rgba(22,163,74,0.35);font-size:12.5px;">
+        <div style="font-weight:700;color:#15803d;margin-bottom:4px;">✅ Đã cập nhật mật khẩu thành công!</div>
+        <div id="rpw-success-detail" style="color:var(--text);"></div>
+        <button class="btn btn-sm" id="btn-rpw-copy" type="button" style="margin-top:8px;">📋 Copy Tài khoản & Mật khẩu gửi người chơi</button>
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn" id="btn-rpw-cancel" type="button">Đóng</button>
+        <button class="btn btn-primary" id="btn-rpw-confirm" type="button">🔑 Xác Nhận Đặt Lại MK</button>
       </div>
     </div>
   </div>
@@ -4360,31 +4574,105 @@
         }
       });
 
-      // ---- PLAYERS (MODERATION ONLY: MUTE / BAN / UNBAN / DELETE) ----
-      function renderPlayers(players) {
+      // ---- PLAYERS (SUMMARY, RESET PASSWORD, VIP, MUTE / BAN / DELETE) ----
+      let activePlayerFilter = "all";
+      let lastPlayersDataset = [];
+      let summaryCurrentPlayer = null;
+      let rpwTarget = { playerId: "", playerName: "", accountKey: "", serverId: 1, lastSetPwd: "" };
+
+      function fmtTsVN(tsSecOrMs) {
+        const n = Number(tsSecOrMs || 0);
+        if (!Number.isFinite(n) || n <= 0) return "Chưa rõ";
+        const ms = n > 1e12 ? n : n * 1000;
+        const d = new Date(ms);
+        if (Number.isNaN(d.getTime())) return "Chưa rõ";
+        return d.toLocaleString("vi-VN", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function isPlayerActive24h(p) {
+        const ts = Number(p?.last_login_at || 0);
+        if (!ts) return false;
+        const ms = ts > 1e12 ? ts : ts * 1000;
+        return Date.now() - ms <= 86400 * 1000;
+      }
+
+      function isPlayerMutedNow(p, mutedMap) {
+        const fallbackMute = p.chat_muted && (Number(p.chat_mute_until || 0) <= 0 || muteUntilToMs(p.chat_mute_until) > Date.now())
+          ? { untilTs: p.chat_mute_until || 0, reason: p.chat_mute_reason || "" }
+          : null;
+        return mutedMap[p.player_id] || fallbackMute;
+      }
+
+      function renderPlayersSummaryStrip(allPlayers) {
+        const list = Array.isArray(allPlayers) ? allPlayers : [];
         const mutedMap = getActiveMutedMap();
-        $("players-tbody").innerHTML = (players || [])
+        let s1 = 0, s2 = 0, vip10 = 0, vip20 = 0, active24 = 0, bannedCnt = 0, mutedCnt = 0;
+        let topPlayer = null;
+        for (const p of list) {
+          if (Number(p.server_id) === 2) s2++;
+          else s1++;
+          if (Number(p.vip) >= 10) vip10++;
+          if (Number(p.vip) >= 20) vip20++;
+          if (isPlayerActive24h(p)) active24++;
+          if (p.banned) bannedCnt++;
+          if (isPlayerMutedNow(p, mutedMap)) mutedCnt++;
+          if (!topPlayer || Number(p.fap || 0) > Number(topPlayer.fap || 0)) topPlayer = p;
+        }
+        const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+        setTxt("ps-total-count", fmtNum(list.length));
+        setTxt("ps-server-split", `S1: ${fmtNum(s1)} • S2: ${fmtNum(s2)}`);
+        setTxt("ps-vip-high", fmtNum(vip10));
+        setTxt("ps-vip-max", `VIP 20 / SVIP 10: ${fmtNum(vip20)}`);
+        setTxt("ps-active-24h", fmtNum(active24));
+        setTxt("ps-top-fap", topPlayer ? `Top LC: ${topPlayer.player_name} (${fmtNum(topPlayer.fap)})` : "Top lực chiến: —");
+        setTxt("ps-penalized-count", fmtNum(bannedCnt + mutedCnt));
+        setTxt("ps-penalized-sub", `Cấm chơi: ${fmtNum(bannedCnt)} • Cấm chat: ${fmtNum(mutedCnt)}`);
+      }
+
+      function applyPlayerFilterList(players) {
+        const list = Array.isArray(players) ? players : [];
+        const mutedMap = getActiveMutedMap();
+        if (activePlayerFilter === "s1") return list.filter((p) => Number(p.server_id) === 1);
+        if (activePlayerFilter === "s2") return list.filter((p) => Number(p.server_id) === 2);
+        if (activePlayerFilter === "vip10") return list.filter((p) => Number(p.vip) >= 10);
+        if (activePlayerFilter === "active24h") return list.filter((p) => isPlayerActive24h(p));
+        if (activePlayerFilter === "penalized") return list.filter((p) => p.banned || Boolean(isPlayerMutedNow(p, mutedMap)));
+        return list;
+      }
+
+      function renderPlayers(players) {
+        lastPlayersDataset = Array.isArray(players) ? players : [];
+        renderPlayersSummaryStrip(lastPlayersDataset);
+        const filtered = applyPlayerFilterList(lastPlayersDataset);
+        const mutedMap = getActiveMutedMap();
+        $("players-tbody").innerHTML = filtered
           .map((p) => {
             const displayName = p.player_name || "Chưa đặt tên";
             const nameHtml = p.player_name
-              ? `<strong>${esc(p.player_name)}</strong>`
+              ? `<button type="button" class="player-name-link btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt">${esc(p.player_name)}</button>`
               : `<span style="color:var(--muted);font-style:italic;">(Chưa đặt tên)</span>`;
+            const accSub = p.account_key
+              ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">TK: ${esc(p.account_key)}</div>`
+              : "";
             const banBadge = p.banned
               ? ` <span class="badge err" title="${esc(p.ban_reason || "Bị cấm")}">${ico("ban", "ico-sm")} Đang bị cấm</span>`
               : "";
             const banReason = p.banned && p.ban_reason
               ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">Lý do: ${esc(p.ban_reason)}</div>`
               : "";
-            const fallbackMute = p.chat_muted && (Number(p.chat_mute_until || 0) <= 0 || muteUntilToMs(p.chat_mute_until) > Date.now())
-              ? { untilTs: p.chat_mute_until || 0, reason: p.chat_mute_reason || "" }
-              : null;
-            const muteEntry = mutedMap[p.player_id] || fallbackMute;
+            const muteEntry = isPlayerMutedNow(p, mutedMap);
             const isMuted = Boolean(muteEntry);
             const muteBadge = isMuted
               ? ` <span class="badge warn" title="${esc(muteEntry.reason || "Đang bị cấm chat")}">${ico("mute", "ico-sm")} Cấm chat (${esc(fmtMuteRemaining(muteEntry.untilTs))})</span>`
               : "";
             return `<tr>
-              <td>${nameHtml}${banBadge}${muteBadge}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+              <td>${nameHtml}${banBadge}${muteBadge}${accSub}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
               <td><span class="badge">S${p.server_id}</span></td>
               <td>Lv.${p.lv} • VIP ${p.vip}</td>
               <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
@@ -4393,6 +4681,8 @@
               <td>${fmtNum(p.diamond)}</td>
               <td>${fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt">📋 Tóm tắt</button>
+                <button class="btn btn-sm btn-resetpw-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" title="Đặt lại mật khẩu đăng nhập">🔑 Đổi MK</button>
                 <button class="btn btn-sm btn-gold btn-vip-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-vip="${p.vip}">👑 VIP</button>
                 ${
                   isMuted
@@ -4411,6 +4701,19 @@
           .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
 
         syncQuickVipSelectors(DASH?.players || players || []);
+
+        document.querySelectorAll(".btn-summary-player").forEach((b) => {
+          b.addEventListener("click", () => openPlayerSummaryModal(b.dataset.pid));
+        });
+
+        document.querySelectorAll(".btn-resetpw-player").forEach((b) => {
+          b.addEventListener("click", () => openResetPwModal({
+            playerId: b.dataset.pid,
+            playerName: b.dataset.name,
+            accountKey: b.dataset.acc || "",
+            serverId: Number(b.dataset.sv) || 1,
+          }));
+        });
 
         document.querySelectorAll(".btn-vip-player").forEach((b) => {
           b.addEventListener("click", () => openVipModal(b.dataset.pid, b.dataset.name, Number(b.dataset.vip) || 0));
@@ -4476,6 +4779,211 @@
           });
         });
       }
+
+      document.querySelectorAll(".player-filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activePlayerFilter = btn.dataset.pfilter || "all";
+          document.querySelectorAll(".player-filter-pill").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []));
+        });
+      });
+
+      function closePlayerSummaryModal() {
+        $("player-summary-modal-backdrop")?.classList.remove("open");
+      }
+
+      async function openPlayerSummaryModal(playerId) {
+        if (!playerId) return;
+        summaryCurrentPlayer = null;
+        $("ps-modal-title").textContent = "📋 Thông Tin Tóm Tắt Người Chơi";
+        $("ps-modal-body").innerHTML = `<div style="color:var(--muted);padding:24px 0;text-align:center;">Đang tải hồ sơ tóm tắt...</div>`;
+        $("player-summary-modal-backdrop").classList.add("open");
+        try {
+          const res = await api(`player/summary?player_id=${encodeURIComponent(playerId)}`);
+          const s = res.summary;
+          if (!s) throw new Error("Không có dữ liệu tóm tắt");
+          summaryCurrentPlayer = s;
+          $("ps-modal-title").textContent = `📋 Hồ Sơ Tóm Tắt — ${s.player_name} (S${s.server_id})`;
+
+          const statusBadges = [];
+          if (s.banned) statusBadges.push(`<span class="badge err">Đang bị cấm chơi${s.ban_reason ? `: ${esc(s.ban_reason)}` : ""}</span>`);
+          if (s.chat_muted) statusBadges.push(`<span class="badge warn">Đang cấm chat</span>`);
+          if (statusBadges.length === 0) statusBadges.push(`<span class="badge ok">Hoạt động bình thường</span>`);
+
+          const siblingsHtml = (s.sibling_characters || []).length > 1
+            ? (s.sibling_characters || []).map((c) => `<span class="ps-chip">S${c.server_id} • ${esc(c.player_name)} (Lv.${c.lv})</span>`).join("")
+            : `<span style="color:var(--muted);font-size:12px;">Chỉ có nhân vật này</span>`;
+
+          const counts = s.counts || {};
+          const lineupHtml = (s.formation_heroes || []).length > 0
+            ? s.formation_heroes.map((h) => `<span class="ps-chip"><strong>#${h.slot_id}</strong> ${esc(h.name)} • Lv.${h.lv}${h.step > 0 ? ` +${h.step}` : ""}</span>`).join("")
+            : `<span style="color:var(--muted);font-size:12px;">Chưa ra trận tướng nào</span>`;
+
+          $("ps-modal-body").innerHTML = `
+            <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+              <div>${statusBadges.join(" ")}</div>
+              <span style="font-size:12px;color:var(--muted);">ID: <code>${esc(s.player_id)}</code></span>
+            </div>
+            <div class="ps-modal-grid">
+              <div class="ps-box">
+                <div class="ps-box-title">🔐 Tài Khoản Đăng Nhập</div>
+                <div class="ps-kv"><span>Tên đăng nhập</span><strong>${esc(s.account_key || "(Chưa rõ)")}</strong></div>
+                <div class="ps-kv"><span>Số điện thoại</span><strong>${esc(s.phone || "Chưa gắn")}</strong></div>
+                <div class="ps-kv"><span>Ngày tạo TK</span><strong>${esc(fmtTsVN(s.created_at))}</strong></div>
+                <div class="ps-kv"><span>Đăng nhập gần nhất</span><strong>${esc(fmtTsVN(s.last_login_at))}</strong></div>
+                <div class="ps-kv"><span>Phiên đang mở</span><strong>${fmtNum(s.active_sessions)} phiên</strong></div>
+                <div style="margin-top:8px;">
+                  <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Nhân vật cùng tài khoản:</div>
+                  <div class="ps-mini-chips">${siblingsHtml}</div>
+                </div>
+              </div>
+              <div class="ps-box">
+                <div class="ps-box-title">⚔️ Chỉ Số & Tiến Độ</div>
+                <div class="ps-kv"><span>Máy chủ / Cấp</span><strong>S${s.server_id} • Lv.${fmtNum(s.lv)}</strong></div>
+                <div class="ps-kv"><span>VIP</span><strong style="color:var(--gold);">${esc(formatVipLabel(s.vip))} (${fmtNum(s.vip_exp)} EXP)</strong></div>
+                <div class="ps-kv"><span>Lực Chiến</span><strong style="color:var(--gold);">${fmtNum(s.fap)}</strong></div>
+                <div class="ps-kv"><span>Công Hội</span><strong>${esc(s.guild_name || "Chưa vào công hội")}</strong></div>
+                <div class="ps-kv"><span>Chương / Sao</span><strong>Ch.${s.max_chapter} • ${fmtNum(s.star_count)} ★</strong></div>
+                <div class="ps-kv"><span>Thể lực / Hoạt lực</span><strong>${fmtNum(s.vit)} / ${fmtNum(s.sta)}</strong></div>
+              </div>
+              <div class="ps-box">
+                <div class="ps-box-title">💎 Tài Nguyên Chính</div>
+                <div class="ps-kv"><span>Kim Cương</span><strong>${fmtNum(s.diamond)}</strong></div>
+                <div class="ps-kv"><span>Vàng</span><strong>${fmtNum(s.gold)}</strong></div>
+                <div class="ps-kv"><span>EXP Tướng</span><strong>${fmtNum(s.hero_exp)}</strong></div>
+                <div class="ps-kv"><span>Hồn Tướng</span><strong>${fmtNum(s.hero_coin)}</strong></div>
+                <div class="ps-kv"><span>Điểm Đấu Trường</span><strong>${fmtNum(s.pvp_coin)}</strong></div>
+              </div>
+              <div class="ps-box">
+                <div class="ps-box-title">🎒 Tóm Tắt Kho Đồ</div>
+                <div class="ps-mini-chips">
+                  <span class="ps-chip">🦸 Tướng: <strong>${fmtNum(counts.heroes)}</strong></span>
+                  <span class="ps-chip">⚔️ Trang bị: <strong>${fmtNum(counts.equips)}</strong></span>
+                  <span class="ps-chip">📜 Bảo vật: <strong>${fmtNum(counts.treasures)}</strong></span>
+                  <span class="ps-chip">📦 Vật phẩm: <strong>${fmtNum(counts.goods)}</strong></span>
+                  <span class="ps-chip">💠 Đá: <strong>${fmtNum(counts.gems)}</strong></span>
+                  <span class="ps-chip">🐾 Sủng vật: <strong>${fmtNum(counts.pets)}</strong></span>
+                  <span class="ps-chip">👻 Yêu hồn: <strong>${fmtNum(counts.zhenjues)}</strong></span>
+                  <span class="ps-chip">🔥 Chiến hồn: <strong>${fmtNum(counts.warfarespirit)}</strong></span>
+                </div>
+              </div>
+            </div>
+            <div class="ps-box" style="margin-top:12px;">
+              <div class="ps-box-title">🛡️ Đội Hình Ra Trận (Top 6)</div>
+              <div class="ps-mini-chips">${lineupHtml}</div>
+            </div>
+          `;
+        } catch (e) {
+          $("ps-modal-body").innerHTML = `<div style="color:var(--danger);padding:18px 0;text-align:center;">Lỗi tải tóm tắt: ${esc(e.message)}</div>`;
+        }
+      }
+
+      $("btn-ps-close")?.addEventListener("click", closePlayerSummaryModal);
+      $("btn-ps-done")?.addEventListener("click", closePlayerSummaryModal);
+      $("player-summary-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("player-summary-modal-backdrop")) closePlayerSummaryModal();
+      });
+      $("btn-ps-open-resetpw")?.addEventListener("click", () => {
+        if (!summaryCurrentPlayer) return;
+        const s = summaryCurrentPlayer;
+        closePlayerSummaryModal();
+        openResetPwModal({
+          playerId: s.player_id,
+          playerName: s.player_name,
+          accountKey: s.account_key,
+          serverId: s.server_id,
+        });
+      });
+      $("btn-ps-open-vip")?.addEventListener("click", () => {
+        if (!summaryCurrentPlayer) return;
+        const s = summaryCurrentPlayer;
+        closePlayerSummaryModal();
+        openVipModal(s.player_id, s.player_name, s.vip);
+      });
+
+      function generateRandomResetPw() {
+        const digits = Math.floor(100000 + Math.random() * 900000);
+        return `Inu${digits}`;
+      }
+
+      function openResetPwModal(info) {
+        rpwTarget = {
+          playerId: info.playerId || "",
+          playerName: info.playerName || "—",
+          accountKey: info.accountKey || "",
+          serverId: Number(info.serverId) || 1,
+          lastSetPwd: "",
+        };
+        $("rpw-target-name").textContent = rpwTarget.playerName;
+        $("rpw-target-account").textContent = rpwTarget.accountKey || "(Đang liên kết theo ID)";
+        $("rpw-target-server").textContent = `S${rpwTarget.serverId}`;
+        $("rpw-new-password").value = "";
+        $("rpw-revoke-sessions").checked = true;
+        $("rpw-success-box").style.display = "none";
+        $("reset-pw-modal-backdrop").classList.add("open");
+        setTimeout(() => $("rpw-new-password")?.focus(), 40);
+      }
+
+      function closeResetPwModal() {
+        $("reset-pw-modal-backdrop")?.classList.remove("open");
+      }
+
+      $("btn-rpw-close")?.addEventListener("click", closeResetPwModal);
+      $("btn-rpw-cancel")?.addEventListener("click", closeResetPwModal);
+      $("reset-pw-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("reset-pw-modal-backdrop")) closeResetPwModal();
+      });
+      $("btn-rpw-gen")?.addEventListener("click", () => {
+        $("rpw-new-password").value = generateRandomResetPw();
+        $("rpw-new-password").focus();
+      });
+      $("btn-rpw-confirm")?.addEventListener("click", async () => {
+        const newPwd = ($("rpw-new-password")?.value || "").trim();
+        if (newPwd.length < 4) {
+          toast("Mật khẩu mới phải có ít nhất 4 ký tự!", "err");
+          $("rpw-new-password")?.focus();
+          return;
+        }
+        if (newPwd.length > 64) {
+          toast("Mật khẩu mới tối đa 64 ký tự!", "err");
+          return;
+        }
+        const revokeSessions = Boolean($("rpw-revoke-sessions")?.checked);
+        const btn = $("btn-rpw-confirm");
+        if (btn) btn.disabled = true;
+        try {
+          const res = await api("player/reset-password", {
+            method: "POST",
+            body: {
+              player_id: rpwTarget.playerId,
+              new_password: newPwd,
+              revoke_sessions: revokeSessions,
+            },
+          });
+          const accKey = res.result?.account_key || rpwTarget.accountKey || rpwTarget.playerName;
+          rpwTarget.accountKey = accKey;
+          rpwTarget.lastSetPwd = newPwd;
+          $("rpw-target-account").textContent = accKey;
+          $("rpw-success-detail").innerHTML = `Tài khoản: <strong>${esc(accKey)}</strong> • Mật khẩu mới: <code>${esc(newPwd)}</code>${revokeSessions ? ` (đã đăng xuất ${fmtNum(res.result?.revoked_sessions || 0)} phiên cũ)` : ""}`;
+          $("rpw-success-box").style.display = "block";
+          toast(`Đã đặt lại mật khẩu cho ${rpwTarget.playerName} (TK: ${accKey})!`);
+        } catch (e) {
+          toast("Lỗi đặt lại mật khẩu: " + e.message, "err");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+      $("btn-rpw-copy")?.addEventListener("click", async () => {
+        const text = `Tài khoản: ${rpwTarget.accountKey}\nMật khẩu mới: ${rpwTarget.lastSetPwd}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Đã copy Tài khoản & Mật khẩu mới!");
+        } catch {
+          prompt("Copy thông tin đăng nhập mới:", text);
+        }
+      });
 
       async function searchPlayers() {
         try {
@@ -4890,6 +5398,12 @@
         }
         if (e.key === "Escape" && $("vip-modal-backdrop")?.classList.contains("open")) {
           closeVipModal();
+        }
+        if (e.key === "Escape" && $("player-summary-modal-backdrop")?.classList.contains("open")) {
+          closePlayerSummaryModal();
+        }
+        if (e.key === "Escape" && $("reset-pw-modal-backdrop")?.classList.contains("open")) {
+          closeResetPwModal();
         }
       });
 

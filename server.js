@@ -31,7 +31,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r140";
+const APP_VERSION = "r141";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -728,6 +728,28 @@ async function main() {
           }
           if (sub === "players" && req.method === "GET") {
             return sendJson(res, { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") });
+          }
+          if (sub === "player/summary" && req.method === "GET") {
+            const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";
+            const summary = admin_engine.getPlayerSummaryAdmin(conn, pid);
+            return sendJson(res, { ok: true, summary });
+          }
+          if (sub === "player/reset-password" && req.method === "POST") {
+            const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, {
+              action: "player.reset_password",
+              category: "players",
+              summary: `Đặt lại mật khẩu cho ${result.player_name} (TK: ${result.account_key || result.account_id})`,
+              detail: {
+                player_id: result.player_id,
+                player_name: result.player_name,
+                account_id: result.account_id,
+                account_key: result.account_key,
+                revoked_sessions: result.revoked_sessions,
+              },
+            });
+            await flushWrites();
+            return sendJson(res, { ok: true, result });
           }
           if (sub === "player/update" && req.method === "POST") {
             return sendJson(res, { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
