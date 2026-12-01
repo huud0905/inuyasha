@@ -1102,6 +1102,7 @@ function PlayerFormationLayer:createBigHeroView()
                                     closeCallback = function()
                                         if self.mIsMyself then
                                             self.mBigSliderView:reloadData()
+                                            self:refreshOnSelItemChanged()
                                         end
                                     end
                                 })

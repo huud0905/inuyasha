@@ -6,6 +6,63 @@ import * as admin_engine from "./admin_engine.js";
 
 let _PET_MODELS_CACHE = null;
 let _PET_TAL_MODELS_CACHE = null;
+let _REBORN_LV_MODELS_CACHE = null;
+let _REBORN_SLOT_RELATION_CACHE = null;
+let _REBORN_PRTYPE_RELATION_CACHE = null;
+let _REBORN_LV_ACTIVE_MODELS_CACHE = null;
+
+export const SLOT_PROPS_SCHEMA_VERSION = 2;
+
+function _get_reborn_lv_models() {
+    if (_REBORN_LV_MODELS_CACHE) return _REBORN_LV_MODELS_CACHE;
+    try {
+        _REBORN_LV_MODELS_CACHE = _rows("RebornLvModel.json");
+    } catch {
+        _REBORN_LV_MODELS_CACHE = {};
+    }
+    return _REBORN_LV_MODELS_CACHE;
+}
+
+function _get_reborn_slot_relation() {
+    if (_REBORN_SLOT_RELATION_CACHE) return _REBORN_SLOT_RELATION_CACHE;
+    try {
+        const raw = _load_items("RebornSlotRelation.json");
+        _REBORN_SLOT_RELATION_CACHE = _isPlainObject(raw) ? raw : {};
+    } catch {
+        _REBORN_SLOT_RELATION_CACHE = {};
+    }
+    return _REBORN_SLOT_RELATION_CACHE;
+}
+
+function _get_reborn_prtype_relation() {
+    if (_REBORN_PRTYPE_RELATION_CACHE) return _REBORN_PRTYPE_RELATION_CACHE;
+    try {
+        _REBORN_PRTYPE_RELATION_CACHE = _rows("RebornPrtypeRelation.json");
+    } catch {
+        _REBORN_PRTYPE_RELATION_CACHE = {};
+    }
+    return _REBORN_PRTYPE_RELATION_CACHE;
+}
+
+function _get_reborn_lv_active_models() {
+    if (_REBORN_LV_ACTIVE_MODELS_CACHE) return _REBORN_LV_ACTIVE_MODELS_CACHE;
+    try {
+        const raw = _load_items("RebornLvActiveModel.json");
+        _REBORN_LV_ACTIVE_MODELS_CACHE = Array.isArray(raw) ? raw : (_isPlainObject(raw) ? Object.values(raw) : []);
+    } catch {
+        _REBORN_LV_ACTIVE_MODELS_CACHE = [];
+    }
+    return _REBORN_LV_ACTIVE_MODELS_CACHE;
+}
+
+function _parse_id_list(raw) {
+    const out = [];
+    for (const part of String(raw ?? "").split(/[,|]/)) {
+        const id = _int(part.trim(), 0);
+        if (id > 0) out.push(id);
+    }
+    return out;
+}
 
 function _get_pet_models() {
     if (_PET_MODELS_CACHE) return _PET_MODELS_CACHE;
@@ -725,7 +782,7 @@ export function recalc_player_slots_apk(
     const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
 
     const feat_rows = conn.execute(
-        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet')",
+        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet', 'reborn')",
         [player_id]
     ).fetchall();
     const feat_map = {};
@@ -750,20 +807,38 @@ export function recalc_player_slots_apk(
     }
     const slot_pets = _isPlainObject(pet_state.SlotPets) ? pet_state.SlotPets : {};
 
+    const reborn_lv_models = _get_reborn_lv_models();
+    const reborn_slot_relation = _get_reborn_slot_relation();
+    const reborn_prtype_relation = _get_reborn_prtype_relation();
+    const reborn_lv_active_models = _get_reborn_lv_active_models();
+    const reborn_state = _isPlainObject(feat_map.reborn) ? feat_map.reborn : {};
+    const reborn_heroes = _isPlainObject(reborn_state.heroes) ? reborn_state.heroes : {};
+
     const hero_rows = conn.execute(
         "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
         [player_id]
     ).fetchall();
     const heroes = {};
     for (const row of hero_rows) {
+        const hid_str = String(row.id !== undefined ? row.id : row[0]);
+        const hmid_val = row.hero_model_id !== undefined ? row.hero_model_id : row[1];
+        const hm_cfg = _getModel(hero_models, _int(hmid_val));
+        const base_rb_id = (_int(_fieldD(hm_cfg, ["rebornClassID"], 0), 0) || 13) * 1000;
+        const rh = _isPlainObject(reborn_heroes[hid_str]) ? reborn_heroes[hid_str] : {};
+        const raw_rb_id = _int(rh.RebornId, 0);
+        const eff_rb_id = raw_rb_id >= 1000 ? raw_rb_id : base_rb_id;
+        const rb_model = _getModel(reborn_lv_models, eff_rb_id);
         const hObj = {
             id: row.id !== undefined ? row.id : row[0],
-            hero_model_id: row.hero_model_id !== undefined ? row.hero_model_id : row[1],
+            hero_model_id: hmid_val,
             lv: row.lv !== undefined ? row.lv : row[2],
             step: row.step !== undefined ? row.step : row[3],
+            reborn_id: eff_rb_id,
+            reborn_num: _int(_fieldD(rb_model, ["rebornNum"], 0), 0),
+            reborn_step_info: Array.isArray(rh.RebornStepInfo) ? rh.RebornStepInfo : [],
         };
         if (row.reborn_step !== undefined) hObj.reborn_step = row.reborn_step;
-        heroes[String(hObj.id)] = hObj;
+        heroes[hid_str] = hObj;
     }
 
     const equip_rows = conn.execute(
@@ -875,6 +950,38 @@ export function recalc_player_slots_apk(
         hp_hero_r: 0.0, ap_hero_r: 0.0, df_hero_r: 0.0,
     });
 
+    // Team Reborn Master (Chuyển Sinh Đại Sư — mirrors NetworkResData:computeDashiInfo)
+    let reborn_dashi_lv = null;
+    let deployed_slot_count = 0;
+    for (const slot_row of slot_rows) {
+        const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
+        if (hero) {
+            deployed_slot_count++;
+            const rnum = _int(hero.reborn_num, 0);
+            if (reborn_dashi_lv === null || rnum < reborn_dashi_lv) {
+                reborn_dashi_lv = rnum;
+            }
+        } else {
+            reborn_dashi_lv = 0;
+        }
+    }
+    if (deployed_slot_count < 6 || reborn_dashi_lv === null) {
+        reborn_dashi_lv = 0;
+    }
+    const reborn_master_attr = { AP: 0.0, DEF: 0.0, HP: 0.0 };
+    if (reborn_dashi_lv > 0) {
+        for (const rla of reborn_lv_active_models) {
+            if (!_isPlainObject(rla)) continue;
+            const reqNum = _int(rla.rebornNum, 0);
+            if (reqNum >= 1 && reqNum <= reborn_dashi_lv) {
+                const ratio = _float(rla.PRRatio, 0.0);
+                if (rla.PRType === "APR") reborn_master_attr.AP += ratio;
+                else if (rla.PRType === "DEFR") reborn_master_attr.DEF += ratio;
+                else if (rla.PRType === "HPR") reborn_master_attr.HP += ratio;
+            }
+        }
+    }
+
     const team_tal_attrs = _new_attr_bag();
     for (const slot_row of slot_rows) {
         const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
@@ -891,6 +998,16 @@ export function recalc_player_slots_apk(
                     continue;
                 }
                 const tmodel = tal_models[String(_int(trow.TALModelID))] ?? {};
+                if (_isPlainObject(tmodel) && _int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 2) {
+                    _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), team_tal_attrs);
+                }
+            }
+        }
+        // Reborn team-wide talents from RebornLvModel.talIDStr
+        const rb_model = _getModel(reborn_lv_models, _int(hero.reborn_id, 0));
+        if (_isPlainObject(rb_model) && rb_model.talIDStr) {
+            for (const tid of _parse_id_list(rb_model.talIDStr)) {
+                const tmodel = tal_models[String(tid)] ?? {};
                 if (_isPlainObject(tmodel) && _int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 2) {
                     _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), team_tal_attrs);
                 }
@@ -936,6 +1053,40 @@ export function recalc_player_slots_apk(
                     if (_int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 1) {
                         _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), attrs);
                     }
+                }
+            }
+        }
+
+        // Reborn (Chuyển Sinh): cumulative allAttrStr + activated 4 slots + personal Reborn talents
+        const hero_reborn_id = _int(hero.reborn_id, 0);
+        const hero_reborn_num = _int(hero.reborn_num, 0);
+        const hero_rb_model = _getModel(reborn_lv_models, hero_reborn_id);
+        if (_isPlainObject(hero_rb_model) && Object.keys(hero_rb_model).length > 0) {
+            if (hero_rb_model.allAttrStr) {
+                _add_attr_pair_values(hero_rb_model.allAttrStr, attrs);
+            }
+            if (hero_rb_model.talIDStr) {
+                for (const tid of _parse_id_list(hero_rb_model.talIDStr)) {
+                    const tmodel = tal_models[String(tid)] ?? {};
+                    if (_isPlainObject(tmodel) && _int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 1) {
+                        _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), attrs);
+                    }
+                }
+            }
+        }
+        const rb_slot_entries = reborn_slot_relation[String(hero_reborn_id)];
+        if (rb_slot_entries && Array.isArray(hero.reborn_step_info) && hero.reborn_step_info.length > 0) {
+            for (const sInfo of hero.reborn_step_info) {
+                if (!_isPlainObject(sInfo) || _int(sInfo.Status, 0) !== 1) continue;
+                const sNum = _int(sInfo.Num, 0);
+                let relRow = null;
+                if (Array.isArray(rb_slot_entries)) {
+                    relRow = rb_slot_entries.find((r) => _isPlainObject(r) && _int(r.num, 0) === sNum) || null;
+                } else if (_isPlainObject(rb_slot_entries)) {
+                    relRow = rb_slot_entries[String(sNum)] || rb_slot_entries[sNum] || null;
+                }
+                if (relRow && relRow.attrStr) {
+                    _add_attr_pair_values(relRow.attrStr, attrs);
                 }
             }
         }
@@ -1176,14 +1327,22 @@ export function recalc_player_slots_apk(
             slot_equip_models,
             slot_treasure_models,
             step,
-            _int(_fieldD(hero, ["reborn_step"], 0))
+            hero_reborn_num > 0 ? hero_reborn_num : _int(_fieldD(hero, ["reborn_step"], 0))
         );
+        // Apply Reborn Duyên Phận scaling: personal RebornPrtypeRelation + team RebornLvActiveModel
+        // (exact match with ConfigFunc:getPrIntro (+X%) display!)
+        const rb_pr_key = Math.floor(hero_reborn_id / 10) * 10;
+        const rb_pr_row = _getModel(reborn_prtype_relation, rb_pr_key);
+        const rb_pr_apr_mult = _float(_fieldD(rb_pr_row, ["APR"], 0), 0) + reborn_master_attr.AP;
+        const rb_pr_hpr_mult = _float(_fieldD(rb_pr_row, ["HPR"], 0), 0) + reborn_master_attr.HP;
+        const rb_pr_defr_mult = _float(_fieldD(rb_pr_row, ["DEFR"], 0), 0) + reborn_master_attr.DEF;
+
         add_hp += bonds.flat_hp;
         add_ap += bonds.flat_ap;
         add_df += bonds.flat_def;
-        hpr_bp += bonds.hpr;
-        apr_bp += bonds.apr;
-        defr_bp += bonds.defr;
+        hpr_bp += Math.round(bonds.hpr * (1.0 + rb_pr_hpr_mult));
+        apr_bp += Math.round(bonds.apr * (1.0 + rb_pr_apr_mult));
+        defr_bp += Math.round(bonds.defr * (1.0 + rb_pr_defr_mult));
 
         const base_hp_i = Math.trunc(base_hp);
         const base_ap_i = Math.trunc(base_ap);
@@ -1224,6 +1383,7 @@ export function recalc_player_slots_apk(
         );
     }
 
+    slot_props_map._v = SLOT_PROPS_SCHEMA_VERSION;
     conn.execute(
         "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'slot_props', ?)",
         [player_id, JSON.stringify(slot_props_map)]

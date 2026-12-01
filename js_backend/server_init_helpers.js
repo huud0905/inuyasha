@@ -972,7 +972,17 @@ export function getPlayerFullInit(conn, playerId) {
     Math.trunc(Number(pDict.star_id || 0)),
     HERO_MODELS
   );
-  if (protoChanged) {
+  const slotPropsVerRow = cur
+    .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'", [playerId])
+    .fetchone();
+  const slotPropsCached =
+    slotPropsVerRow && (slotPropsVerRow.data_json ?? slotPropsVerRow[0])
+      ? safeParseJson(slotPropsVerRow.data_json ?? slotPropsVerRow[0], {})
+      : {};
+  const needSlotRecalc =
+    protoChanged ||
+    Math.trunc(Number(slotPropsCached?._v ?? 0)) !== apk_story_fap_engine.SLOT_PROPS_SCHEMA_VERSION;
+  if (needSlotRecalc) {
     recalcPlayerSlots(conn, playerId);
     pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
     pDict = { ...pRow };

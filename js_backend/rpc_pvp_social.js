@@ -423,6 +423,14 @@ function _get_hero_reborn(conn, player_id, state, hero_id) {
   return heroes[key];
 }
 
+function _reborn_recalc_avatar(conn, player_id, ctx) {
+  if (ctx && typeof ctx.recalc_player_slots === "function") {
+    const [slots, total_fap] = ctx.recalc_player_slots(conn, player_id);
+    return { SlotInfo: slots, FAP: total_fap };
+  }
+  return {};
+}
+
 export function _handle_reborninfo(conn, player_id, key, data, ctx) {
   const state = load_feature_state(conn, player_id, "reborn", _default_reborn_state);
   const hero_id = _arg(data, 0, "");
@@ -442,7 +450,8 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       hero_reborn.RebornStepInfo.push({ Num: slot_id, Status: 1 });
     }
     save_feature_state(conn, player_id, "reborn", state);
-    return ok(JSON.parse(JSON.stringify(hero_reborn)));
+    const av = _reborn_recalc_avatar(conn, player_id, ctx);
+    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
   }
 
   if (key === "reborninfo.composeandactivateforonekey") {
@@ -450,18 +459,48 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       step.Status = 1;
     }
     save_feature_state(conn, player_id, "reborn", state);
-    return ok(JSON.parse(JSON.stringify(hero_reborn)));
+    const av = _reborn_recalc_avatar(conn, player_id, ctx);
+    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
   }
 
   if (key === "reborninfo.reborn") {
     const baseId = _base_reborn_id_for_hero(conn, player_id, hero_id);
     const curId = _safe_int(hero_reborn.RebornId, baseId);
-    hero_reborn.RebornId = (curId < 1000 ? baseId : curId) + 1;
-    for (const step of hero_reborn.RebornStepInfo) {
-      step.Status = 0;
+    const nextId = (curId < 1000 ? baseId : curId) + 1;
+    let canAdvance = true;
+    try {
+      const rbModels = apk_config_engine._load_items("RebornLvModel.json");
+      if (rbModels && typeof rbModels === "object" && Object.keys(rbModels).length > 0) {
+        canAdvance = Boolean(rbModels[String(nextId)] || rbModels[nextId]);
+      }
+    } catch (_) {}
+
+    if (canAdvance) {
+      hero_reborn.RebornId = nextId;
+      for (const step of hero_reborn.RebornStepInfo) {
+        step.Status = 0;
+      }
+      const idList = _arg(data, 1, []);
+      if (Array.isArray(idList) && idList.length > 0) {
+        const deployedRows = conn
+          .execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [player_id])
+          .fetchall();
+        const protectedIds = new Set([String(hero_id)]);
+        for (const dr of deployedRows) {
+          const dhid = dr.hero_id !== undefined ? dr.hero_id : dr[0];
+          if (dhid) protectedIds.add(String(dhid));
+        }
+        for (const consumedId of idList) {
+          const cid = String(consumedId || "").trim();
+          if (cid && !protectedIds.has(cid)) {
+            conn.execute("DELETE FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, cid]);
+          }
+        }
+      }
     }
     save_feature_state(conn, player_id, "reborn", state);
-    return ok(JSON.parse(JSON.stringify(hero_reborn)));
+    const av = _reborn_recalc_avatar(conn, player_id, ctx);
+    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
   }
 
   return null;
