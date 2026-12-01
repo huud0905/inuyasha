@@ -133,28 +133,9 @@ function StartPageBgLayer:createDefaultBg( ... )
     end
 end
 
--- 健康游戏公告
+-- 健康游戏公告 (đã ẩn theo yêu cầu)
 function StartPageBgLayer:createGameAdvice( isLogin )
-    local tempList = {
-        TR("抵制不良游戏，拒绝盗版游戏。"),
-        TR("注意自我保护，谨防受骗上当。"),
-        TR("适度游戏益脑，沉迷游戏伤身。"),
-        TR("合理安排时间，享受健康生活。")
-    }
-
-    local startPosY = isLogin and 400 or 320
-    for index, item in pairs(tempList) do
-        local tempLabel = ui.newLabel({
-            text        = item,
-            size        = 22 * Adapter.MinScale,
-            font        = _FONT_PANGWA,
-            align       = cc.TEXT_ALIGNMENT_CENTER,
-            needOutLine = true,
-        })
-        tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
-        tempLabel:setPosition(Adapter.AutoPos(568, startPosY - (index - 1) * 32))
-        self:addChild(tempLabel)
-    end
+    return
 end
 
 function StartPageBgLayer:createGameInfo( ... )
