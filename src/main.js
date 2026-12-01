@@ -2230,6 +2230,10 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           }
 
           if (display._nineSlicePlane && !display._nineSlicePlane.destroyed) {
+            if (Array.isArray(display._ownVisuals)) {
+              const oldIdx = display._ownVisuals.indexOf(display._nineSlicePlane);
+              if (oldIdx >= 0) display._ownVisuals.splice(oldIdx, 1);
+            }
             display.removeChild(display._nineSlicePlane);
             display._nineSlicePlane.destroy();
           }
@@ -2241,7 +2245,12 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           if (node.color != null && canTintSceneTexture(node)) {
             plane.tint = parseNodeColor(node.color, 0xffffff);
           }
-          display.addChildAt(plane, 0);
+          const insertIdx =
+            display._rootBackdrop && display._rootBackdrop.parent === display ? 1 : 0;
+          display.addChildAt(plane, Math.min(insertIdx, display.children.length));
+          if (Array.isArray(display._ownVisuals) && !display._ownVisuals.includes(plane)) {
+            display._ownVisuals.unshift(plane);
+          }
           display._nineSlicePlane = plane;
           display._tintTarget = plane;
           if (display._sceneNode) {
@@ -2955,6 +2964,10 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
   const ownVisuals = Array.isArray(display._ownVisuals)
     ? display._ownVisuals.filter((v) => v && !v.destroyed && v.parent === display)
     : [];
+  if (display._nineSlicePlane && !display._nineSlicePlane.destroyed &&
+      display._nineSlicePlane.parent === display && !ownVisuals.includes(display._nineSlicePlane)) {
+    ownVisuals.unshift(display._nineSlicePlane);
+  }
   const mountGroup = (group, startIdx) => {
     let idx = startIdx;
     for (const child of group) {
