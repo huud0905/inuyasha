@@ -17,6 +17,7 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 import dev.axmol.lib.AxmolActivity;
+import dev.axmol.lib.SharedLoader;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -24,6 +25,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 public class AppActivity extends AxmolActivity {
+
+    static {
+        // Required by Axmol 2.x on Android emulators (MuMu, LDPlayer, BlueStacks) & devices
+        SharedLoader.load();
+    }
 
     private static final String TAG = "InuYashaNative";
     private static final String PREFS_NAME = "InuYashaNativePrefs";
@@ -33,7 +39,11 @@ public class AppActivity extends AxmolActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        super.setEnableVirtualButton(false);
         super.onCreate(savedInstanceState);
+        if (!isTaskRoot()) {
+            return;
+        }
         sInstance = new WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setupImmersiveMode();
