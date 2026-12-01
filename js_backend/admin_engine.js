@@ -1540,6 +1540,8 @@ export function saveGiftCodes(conn, list) {
 function toRewardGroups(list) {
   const playerAttrs = [];
   const goods = [];
+  const treasureDebris = [];
+  const rebornGoods = [];
   const equips = [];
   const heroes = [];
   const treasures = [];
@@ -1556,7 +1558,7 @@ function toRewardGroups(list) {
     const rts = mp.safeInt(r.ResourceTypeSub, 1111);
     const mid = mp.safeInt(r.ModelId ?? r.GoodsModelId, 0);
     const num = Math.max(1, mp.safeInt(r.Num ?? r.Count, 1));
-    if (rts < 1200 || rts === 2403 || rts === 2404) {
+    if (rts < 1200 || rts === 2403 || rts === 2404 || rts === 2602 || rts === 2702) {
       playerAttrs.push({ ResourceTypeSub: rts, Num: num });
     } else if (rts === 1201) {
       heroes.push({ HeroModelId: mid, ResourceTypeSub: rts, Num: num });
@@ -1564,6 +1566,8 @@ function toRewardGroups(list) {
       equips.push({ EquipModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts >= 1400 && rts < 1500) {
       treasures.push({ TreasureModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 1503 || rts === 1504 || (mid >= 15030000 && mid < 15050000)) {
+      treasureDebris.push({ TreasureDebrisModelId: mid, GoodsModelId: mid, ModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 1801) {
       zhenjues.push({ ModelId: mid, ZhenjueModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 1901) {
@@ -1574,6 +1578,8 @@ function toRewardGroups(list) {
       pets.push({ ModelId: mid, PetModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 2502 || (mid >= 25020000 && mid < 25030000)) {
       warfareSpirits.push({ ModelId: mid, WarfarespiritModelId: mid, ResourceTypeSub: 2502, Num: num });
+    } else if (rts === 2701 || (mid >= 27010000 && mid < 27020000)) {
+      rebornGoods.push({ RebornGoodsModelId: mid, ModelId: mid, GoodsModelId: mid, ResourceTypeSub: 2701, Num: num });
     } else if (rts === 2801) {
       chips.push({ ModelId: mid, ChipModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 2901) {
@@ -1589,12 +1595,14 @@ function toRewardGroups(list) {
   const group = {};
   if (playerAttrs.length) group.PlayerAttr = playerAttrs;
   if (goods.length) group.Goods = goods;
+  if (treasureDebris.length) group.TreasureDebris = treasureDebris;
+  if (rebornGoods.length) group.RebornGoods = rebornGoods;
   if (equips.length) group.Equip = equips;
   if (heroes.length) group.Hero = heroes;
   if (treasures.length) group.Treasure = treasures;
   if (pets.length) group.Pet = pets;
   if (gems.length) group.Gem = gems;
-  if (warfareSpirits.length) group.WarfareSpirit = warfareSpirits;
+  if (warfareSpirits.length) group.WarfarespiritInfo = warfareSpirits;
   if (zhenjues.length) group.Zhenjue = zhenjues;
   if (fashions.length) group.Fashion = fashions;
   if (chips.length) group.Chip = chips;

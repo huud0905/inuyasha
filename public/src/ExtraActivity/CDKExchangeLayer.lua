@@ -44,7 +44,7 @@ text= TR("立即领取"),
 clickAction= function()
 local code = string.trim(self.mCodeEditbox:getText())
 if #code > 0 then
-    if string.match(code, "^[%a%d]+$") then
+    if string.match(code, "^[%a%d_%-]+$") then
         self:requestActiveGift(code)
     else
     ui.showFlashView(TR("邀请码无效"))
@@ -80,7 +80,10 @@ function CDKExchangeLayer:handleActiveGift(ok, content)
     IPlatform:getInstance():cpInfo(json.encode(codeTable))
     dump(codeTable, "Call IPlatform cpInfo GiftCode:")
 
-    Ctrl.showRewardList(content)
+    if self.params and type(self.params.updateHandler) == "function" then
+        pcall(self.params.updateHandler)
+    end
+    pcall(Ctrl.showRewardList, content)
     ui.showFlashView(TR("领取成功"))
 end
 

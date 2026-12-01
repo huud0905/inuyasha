@@ -273,6 +273,7 @@ if event == "SUCCESS" then
                 { field = "GemInfo", mod = "Config.GemModel", key = "ModelId", fn = NetworkResData.insertGemItem },
                 { field = "ZhenjueInfo", mod = "Config.ZhenjueModel", key = "ModelId", fn = NetworkResData.modifyZhenJueInfo },
                 { field = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId", fn = NetworkResData.insertWarfarespirits },
+                { field = "FashionInfo", mod = "Config.FashionModel", key = "ModelId", fn = NetworkResData.insertHeroFashion },
             }
             -- 批量同步期间暂缓 CalcPrefData:beginCheck，避免同步 N 件物品时触发 N 次重算
             local origBeginCheck = CalcPrefData and CalcPrefData.beginCheck
@@ -287,7 +288,7 @@ if event == "SUCCESS" then
                 if type(raw) == "table" and type(entry.fn) == "function" then
                     pcall(require, entry.mod)
                     for _, item in ipairs(asInstanceList(raw)) do
-                        if type(item) == "table" and item.Id and item[entry.key] then
+                        if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then
                             seenAvatarIds[item.Id] = true
                             local syncOk, syncErr = pcall(entry.fn, NetworkResData, item)
                             if not syncOk and __host_log then
@@ -296,6 +297,38 @@ if event == "SUCCESS" then
                         end
                     end
                 end
+            end
+            if type(response.Avatar.ChipInfo) == "table" and type(NetworkResData.insertChip) == "function" then
+                NetworkResData.mChipInfo = NetworkResData.mChipInfo or {}
+                local existingChips = {}
+                for _, c in ipairs(NetworkResData.mChipInfo) do
+                    if type(c) == "table" and c.ChipId then existingChips[c.ChipId] = true end
+                end
+                local toAdd = {}
+                for _, item in ipairs(response.Avatar.ChipInfo) do
+                    if type(item) == "table" and item.ChipId and not existingChips[item.ChipId] then
+                        existingChips[item.ChipId] = true
+                        seenAvatarIds[item.ChipId] = true
+                        table.insert(toAdd, item)
+                    end
+                end
+                if #toAdd > 0 then pcall(NetworkResData.insertChip, NetworkResData, toAdd) end
+            end
+            if type(response.Avatar.DemonFashion) == "table" and type(NetworkResData.insertDemonFashion) == "function" then
+                NetworkResData.mDemonFashionList = NetworkResData.mDemonFashionList or {}
+                local existingDf = {}
+                for _, d in ipairs(NetworkResData.mDemonFashionList) do
+                    if type(d) == "table" and d.FashionId then existingDf[d.FashionId] = true end
+                end
+                local toAdd = {}
+                for _, item in ipairs(response.Avatar.DemonFashion) do
+                    if type(item) == "table" and item.FashionId and not existingDf[item.FashionId] then
+                        existingDf[item.FashionId] = true
+                        seenAvatarIds[item.FashionId] = true
+                        table.insert(toAdd, item)
+                    end
+                end
+                if #toAdd > 0 then pcall(NetworkResData.insertDemonFashion, NetworkResData, toAdd) end
             end
             if type(origBeginCheck) == "function" then
                 CalcPrefData.beginCheck = origBeginCheck

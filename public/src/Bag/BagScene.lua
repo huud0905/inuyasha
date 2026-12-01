@@ -831,13 +831,19 @@ end
 function BagScene:getGoodsTotalCnt(tabTag)
     local totalCnt = 0
     local bagModelID = self:getBagModelID(tabTag)
+    local itemCnt = #(self.mGoodsData[tabTag] or {})
+    local pageSlots = cntOfCol * cntOfRow
+    local rawSize = (bagModelID and self.mBagData and self.mBagData[bagModelID]) and self.mBagData[bagModelID].Size or 0
 
-    if bagModelID then
-        totalCnt = math.max(self.mBagData[bagModelID].Size, #self.mGoodsData[tabTag])
+    if bagModelID and rawSize > 320 then
+        -- Unlimited Mode (Size = 9999): avoid spawning 625 empty pages/dots; keep all items + 1 spare page
+        totalCnt = math.max(pageSlots * 2, (math.ceil(itemCnt / pageSlots) + 1) * pageSlots)
+    elseif bagModelID then
+        totalCnt = math.max(rawSize, itemCnt)
     else
-        totalCnt = #self.mGoodsData[tabTag]
-        if totalCnt < 16 then
-            totalCnt = 16
+        totalCnt = itemCnt
+        if totalCnt < pageSlots then
+            totalCnt = pageSlots
         end
     end
     return totalCnt

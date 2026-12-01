@@ -116,6 +116,7 @@ const FEATURE_ATTR_SUB_MAP = new Map([
 const REWARD_KINDS = new Set([
   "PlayerAttr",
   "Goods",
+  "TreasureDebris",
   "RebornGoods",
   "Equip",
   "Treasure",
@@ -552,7 +553,10 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const featAttrKey = FEATURE_ATTR_SUB_MAP.get(resourceType);
               if (featAttrKey) {
                 const wallet = getCachedState("v600_wallet", () => ({}));
-                const nextVal = Math.min(MAX_SAFE_GRANT_NUM, Math.max(0, goodsInteger(wallet[featAttrKey]) + num));
+                const curVal = temp_unlimited_config.is_unlimited()
+                  ? Math.max(temp_unlimited_config.UNLIMITED_CURRENCY, goodsInteger(wallet[featAttrKey]))
+                  : goodsInteger(wallet[featAttrKey]);
+                const nextVal = Math.min(MAX_SAFE_GRANT_NUM, Math.max(0, curVal + num));
                 wallet[featAttrKey] = nextVal;
                 markDirty("v600_wallet");
                 avatar[featAttrKey] = nextVal;
@@ -574,6 +578,17 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const val = rows[0][0];
               Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
             }
+            break;
+          }
+
+          case "TreasureDebris": {
+            const modelIdInt = goodsInteger(entry.TreasureDebrisModelId ?? entry.GoodsModelId ?? entry.ModelId);
+            if (modelIdInt <= 0) break;
+            bot_players_engine.grant_treasure_debris(conn, player_id, modelIdInt, num);
+            Object.assign(
+              (avatar.TreasureDebrisInfo ??= {}),
+              bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, [modelIdInt]),
+            );
             break;
           }
 
@@ -739,8 +754,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 TalentInfoList: Array.isArray(entry.TalentInfoList) ? entry.TalentInfoList : [],
               };
               petState.Pets.push(petObj);
-              (avatar.PetInfo ??= []).push(petObj);
             }
+            avatar.PetInfo = [...petState.Pets];
             markDirty("pet");
             break;
           }
@@ -816,6 +831,9 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const fObj = {
                 Id: entry.Id || uuid4(),
                 ModelId: modelId,
+                FashionModelId: modelId,
+                ResourceTypeSub: 1901,
+                Num: 1,
                 Step: goodsInteger(entry.Step ?? 0),
               };
               fState.FashionInfo.push(fObj);
@@ -880,8 +898,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 ResetTalList: Array.isArray(entry.ResetTalList) ? entry.ResetTalList : [],
               };
               giState.Big.push(bigObj);
-              (avatar.GodindiaBig ??= []).push(bigObj);
             }
+            avatar.GodindiaBig = [...giState.Big];
             markDirty("v600_godindia");
             break;
           }
@@ -898,8 +916,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 UpAttrR: goodsInteger(entry.UpAttrR ?? 10000),
               };
               giState.Small.push(smallObj);
-              (avatar.GodindiaSmall ??= []).push(smallObj);
             }
+            avatar.GodindiaSmall = [...giState.Small];
             markDirty("v600_godindia");
             break;
           }
