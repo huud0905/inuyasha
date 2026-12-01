@@ -445,22 +445,24 @@ end
 
 
 --检测关卡信息是否有效
-function AutoAdventure:infoAvailable( info )
+function AutoAdventure:infoAvailable( info, allowSameNode )
     local fightInfo = clone(BattleDataCache:getFightInfo())
-    --挑战关卡不能是当前的关卡
-    if fightInfo and info.nodeInfo.NodeModelId == fightInfo.nodeInfo.NodeModelId then
+    --挑战关卡不能是当前的关卡 (unless fallback pass when no other node is available)
+    if not allowSameNode and fightInfo and fightInfo.nodeInfo and info.nodeInfo.NodeModelId == fightInfo.nodeInfo.NodeModelId then
+        return false
+    end
+
+    if not info.nodeInfo or not info.nodeInfo.ModelData then
         return false
     end
 
     -- body
     if  --挑战次数
-        info.nodeInfo.FightCount < info.nodeInfo.ModelData.fightNumMax
+        (info.nodeInfo.FightCount or 0) < (info.nodeInfo.ModelData.fightNumMax or 999)
         --挑战的星级不能超过关卡最大星级
         and (isNightmare and (info.startCount == 0) or (info.startCount <= info.nodeInfo.ModelData.starCount))
-        --星数不能超过当前最大星级
-        --and info.startCount <= curStarLv
         --挑战星级不能超过节点当前星级 + 1
-        and info.startCount <= info.nodeInfo.StarCount + 1
+        and info.startCount <= (info.nodeInfo.StarCount or 0) + 1
         then
         return true
     end
@@ -471,7 +473,8 @@ end
 
 
 --开始战斗
-function AutoAdventure:startFight( info ,parent)
+function AutoAdventure:startFight( info ,parent, retryCount)
+    retryCount = tonumber(retryCount) or 0
     --检测背包
     if not checkBagSpace({expantCallback = function()
     end,switchType = 1,callback = function()
@@ -555,11 +558,22 @@ function AutoAdventure:startFight( info ,parent)
                     autoFlag = true
                 end)
             else
+                if response and response.Status ~= -1119 and response.Status ~= -1129 and response.Status ~= -1127 and retryCount < 2 and autoFlag and self.node and not tolua.isnull(self.node) then
+                    self.node:runAction(cc.Sequence:create(
+                        cc.DelayTime:create(1.5),
+                        cc.CallFunc:create(function()
+                            if autoFlag then
+                                self:startFight(info, parent, retryCount + 1)
+                            end
+                        end)
+                    ))
+                    return
+                end
                 if self.node then
                     local hintStr = ""
                     if response and response.Status == -1119 then
                         hintStr = TR("提示:玩家体力不足")
-                    elseif response and response.Status == -1129 or response.Status == -1127 then
+                    elseif response and (response.Status == -1129 or response.Status == -1127) then
                         hintStr = TR("提示:章节未开放")
                     else
                         hintStr = TR("提示:数据错误")
@@ -1033,75 +1047,87 @@ end
 
 
 --新的方式，获取需要挑战的节点和星数
-function AutoAdventure:getNeedChallengeInfo()
+function AutoAdventure:getNeedChallengeInfo(allowSameNode)
     -- body
     --查找每个章节
     local chapterList = BattleDataCache:readChapterList()
-    for i = maxChapter, table.maxn(chapterList) do
-        local chapter = chapterList[i]
-        if chapter then
-            local temp,nodelist = BattleDataCache:readBattleNodes(chapter.ChapterModelId)
+    if not chapterList then return nil end
+    local totalChapters = table.maxn(chapterList)
+    if maxChapter < 1 or maxChapter > totalChapters then
+        maxChapter = 1
+    end
 
-            if nodelist then
-                --查找该章节中是否有未挑战的星级
-                if isNightmare then
-                    for k,v in pairs(nodelist) do
-                        --modeldata
-                        v.ModelData = clone(NightmareNodeModel.items[v.NodeModelId])
-                        --查找当前星级是否通过
-                        if v.StarCount == 0 then
-                            --检测数据
-                            if AutoAdventure:infoAvailable( {chapter = chapter, nodeInfo = v, startCount = 0} ) then
-                                --返回查找到的战斗数据
-                                maxChapter = i
-                                return {chapter = chapter, nodeInfo = v, startCount = 0}
+    local function findInRange(startCh, startStar, sameNodeOk)
+        for i = startCh, totalChapters do
+            local chapter = chapterList[i]
+            if chapter then
+                local temp,nodelist = BattleDataCache:readBattleNodes(chapter.ChapterModelId)
+
+                if nodelist then
+                    local sortedNodes = {}
+                    for _, v in pairs(nodelist) do
+                        table.insert(sortedNodes, v)
+                    end
+                    table.sort(sortedNodes, function(a, b)
+                        return (tonumber(a.NodeModelId) or 0) < (tonumber(b.NodeModelId) or 0)
+                    end)
+
+                    --查找该章节中是否有未挑战的星级
+                    if isNightmare then
+                        for _,v in ipairs(sortedNodes) do
+                            v.ModelData = clone(NightmareNodeModel.items[v.NodeModelId])
+                            if v.StarCount == 0 then
+                                if AutoAdventure:infoAvailable( {chapter = chapter, nodeInfo = v, startCount = 0}, sameNodeOk ) then
+                                    maxChapter = i
+                                    return {chapter = chapter, nodeInfo = v, startCount = 0}
+                                end
                             end
                         end
-                    end
-                else
-                    for lv = curStarLv,maxStarLv do
-                        for k,v in pairs(nodelist) do
-                            --modeldata
-                            v.ModelData = clone(isNightmare and NightmareNodeModel.items[v.NodeModelId] or BattleNodeModel.items[v.NodeModelId])
-                            --查找当前星级是否通过
-                            if lv <= v.ModelData.starCount and v.StarCount < lv then
-                                --检测数据
-                                if AutoAdventure:infoAvailable( {chapter = chapter, nodeInfo = v, startCount = lv} ) then
-                                    --返回查找到的战斗数据
-                                    maxChapter = i
-                                    return {chapter = chapter, nodeInfo = v, startCount = lv}
+                    else
+                        for lv = startStar, maxStarLv do
+                            for _,v in ipairs(sortedNodes) do
+                                v.ModelData = clone(isNightmare and NightmareNodeModel.items[v.NodeModelId] or BattleNodeModel.items[v.NodeModelId])
+                                if v.ModelData and lv <= v.ModelData.starCount and v.StarCount < lv then
+                                    if AutoAdventure:infoAvailable( {chapter = chapter, nodeInfo = v, startCount = lv}, sameNodeOk ) then
+                                        maxChapter = i
+                                        return {chapter = chapter, nodeInfo = v, startCount = lv}
+                                    end
                                 end
                             end
                         end
                     end
                 end
-
-            else
-                --该章节没有节点信息
-                --ui.showFlashView({parent = nil, text = TR("没有节点信息"),})
             end
         end
+        return nil
     end
 
-    --查找是否有下一章节
+    local found = findInRange(maxChapter, curStarLv, allowSameNode)
+    if found then return found end
 
+    --查找是否有下一章节
     local chapter = chapterList[maxChapter + 1]
     if curStarLv > 1 and chapter then
         curStarLv = 1
         maxChapter = maxChapter + 1
-        return AutoAdventure:getNeedChallengeInfo()
+        found = findInRange(maxChapter, curStarLv, allowSameNode)
+        if found then return found end
     end
-
 
     --如果不是从第一章节开始搜寻,未找到可用章节需要从第一章节从新开始
     if needLookBack then
         needLookBack = false
         maxChapter = 1
         curStarLv = 1
-        return AutoAdventure:getNeedChallengeInfo()
+        found = findInRange(1, 1, allowSameNode)
+        if found then return found end
     end
 
-
+    -- Fallback: allow retrying the current node at next star level / remaining count instead of stopping
+    if not allowSameNode then
+        found = findInRange(1, 1, true)
+        if found then return found end
+    end
 end
 
 --高级挂机
