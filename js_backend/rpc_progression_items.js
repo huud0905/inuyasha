@@ -345,7 +345,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     let goods = _list(state.RebornShopGoodsData);
     let coin = Math.max(_int(wallet.RebornCoin, 0), _int(state.RebornCoin, 0));
     if (temp_unlimited_config.is_unlimited()) {
-      coin = Math.max(coin, 999_999);
+      coin = Math.max(coin, temp_unlimited_config.UNLIMITED_CURRENCY);
     }
     const buildShopGoods = () => {
       const guaranteed = [

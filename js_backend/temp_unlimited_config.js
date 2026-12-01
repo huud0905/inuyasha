@@ -18,12 +18,29 @@ export const STARTER_UNLIMITED_GOODS = Object.freeze([
   16050016,
   16050020,
   16050065,
+  16050072, // Thẻ Chuyển Sinh NVC
   16050090,
+  16050107, // Đá Yêu Khí (Yêu Hóa)
+  16050108, // Đá Tinh Phách Cam (Tăng Phẩm Thần Khí)
+  16050109, // Đá Tinh Phách Hồng (Tăng Phẩm Thần Khí)
+  16050110, // Đá Tinh Phách Đỏ (Tăng Phẩm Thần Khí)
+  16050111, // Đá Tinh Phách Màu Vàng (Tăng Phẩm Thần Khí)
   16030003,
   16030006,
   16030008,
   16040005,
   16060005,
+]);
+
+// Toàn bộ 28 vật liệu Chuyển Sinh (RebornGoodsModel.lua, category = 'reborn_goods', subtype = 2701)
+export const STARTER_UNLIMITED_REBORN_GOODS = Object.freeze([
+  27010101, 27010102, 27010103, 27010104,
+  27010301, 27010302, 27010303, 27010304,
+  27010601, 27010602, 27010603, 27010604,
+  27011001, 27011002, 27011003, 27011004,
+  27011501, 27011502, 27011503, 27011504,
+  27012001, 27012002, 27012003, 27012004,
+  27012301, 27012302, 27012303, 27012304,
 ]);
 
 const BREAKTHROUGH_FODDER_TREASURES = [14010501, 14010502, 14020501, 14020502];
@@ -123,7 +140,10 @@ export function ensure_player_unlimited(conn, player_id) {
     [player_id],
   ).fetchall();
   const goods = new Map(
-    existing.map((row) => [Number(row[0]), Math.trunc(Number(row[1] ?? 0))]),
+    existing.map((row) => [
+      Number(row.goods_model_id ?? row[0]),
+      Math.trunc(Number(row.num ?? row[1] ?? 0)),
+    ]),
   );
 
   const propsInserts = [];
@@ -145,6 +165,43 @@ export function ensure_player_unlimited(conn, player_id) {
     conn.executemany(
       "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
       propsUpdates
+    );
+  }
+
+  const existingReborn = conn.execute(
+    `
+    SELECT goods_model_id, num
+    FROM player_goods
+    WHERE player_id = ? AND category = 'reborn_goods'
+    `,
+    [player_id],
+  ).fetchall();
+  const rebornGoods = new Map(
+    existingReborn.map((row) => [
+      Number(row.goods_model_id ?? row[0]),
+      Math.trunc(Number(row.num ?? row[1] ?? 0)),
+    ]),
+  );
+
+  const rebornInserts = [];
+  const rebornUpdates = [];
+  for (const modelId of STARTER_UNLIMITED_REBORN_GOODS) {
+    if (!rebornGoods.has(modelId)) {
+      rebornInserts.push([player_id, uuid4(), modelId, UNLIMITED_ITEM_FLOOR]);
+    } else if (rebornGoods.get(modelId) < UNLIMITED_ITEM_FLOOR) {
+      rebornUpdates.push([UNLIMITED_ITEM_FLOOR, player_id, modelId]);
+    }
+  }
+  if (rebornInserts.length > 0) {
+    conn.executemany(
+      "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'reborn_goods', ?, ?)",
+      rebornInserts
+    );
+  }
+  if (rebornUpdates.length > 0) {
+    conn.executemany(
+      "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'reborn_goods' AND goods_model_id = ?",
+      rebornUpdates
     );
   }
 
