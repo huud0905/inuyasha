@@ -81,6 +81,17 @@ for gName, fallbackTbl in pairs(globalClassFallbacks) do
     end
 end
 
+for _, gName in ipairs({
+    "CCTileMapAtlas", "CCTMXLayer", "CCTMXTiledMap", "CCTMXMapInfo", "CCTMXObjectGroup",
+    "CCRenderTexture", "CCMenuItemToggle", "CCMenuItemLabel", "CCMenuItemSprite", "CCMenuItemFont",
+    "CCMenu", "CCProgressTimer", "CCParticleSystemQuad", "CCClippingNode", "CCDrawNode",
+}) do
+    if _G[gName] == nil then
+        local short = gName:gsub("^CC", "")
+        _G[gName] = (_G.cc and _G.cc[short]) or {}
+    end
+end
+
 -- Core Cocos2d-x Lua runtime modules
 safeRequire("cocos.cocos2d.Cocos2d")
 safeRequire("cocos.cocos2d.Cocos2dConstants")

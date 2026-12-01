@@ -27,6 +27,7 @@ void InitProcessDpiAwareness();
 // Attach F11 / Alt+Enter fullscreen toggle, 16:9 landscape resize lock, and app icon
 // to the created Axmol/GLFW game window.
 void AttachGameWindow(HWND hwnd);
+void AttachCurrentThreadGameWindow();
 
 // Toggle borderless fullscreen on the active game window (or explicit hwnd).
 bool ToggleFullscreen(HWND hwnd = nullptr);

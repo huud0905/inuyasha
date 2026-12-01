@@ -393,26 +393,6 @@ void updateAnimDuration(AnimationData& anim) {
     anim.duration = dur;
 }
 
-using SpineProgramState =
-    std::remove_pointer_t<decltype(ax::TrianglesCommand().getPipelineDescriptor().programState)>;
-
-SpineProgramState* getSharedSpineProgramState() {
-    static SpineProgramState* s_programState = nullptr;
-    if (!s_programState) {
-        if (auto* pm = ax::ProgramManager::getInstance()) {
-#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
-            auto* program = pm->getBuiltinProgram(ax::rhi::ProgramType::POSITION_TEXTURE_COLOR);
-#else
-            auto* program = pm->getBuiltinProgram(ax::backend::ProgramType::POSITION_TEXTURE_COLOR);
-#endif
-            if (program) {
-                s_programState = new SpineProgramState(program);
-            }
-        }
-    }
-    return s_programState;
-}
-
 }  // namespace
 
 // ============================================================================
@@ -1648,6 +1628,50 @@ Spine21Node::~Spine21Node() {
     m_trackCallbacks.clear();
     m_renderBatches.clear();
     m_ghostSnapshots.clear();
+    for (auto& kv : m_programStates) {
+        AX_SAFE_RELEASE(kv.second);
+    }
+    m_programStates.clear();
+}
+
+Spine21Node::ProgramStateType* Spine21Node::getOrCreateBatchProgramState(
+    ax::Texture2D* texture,
+    const ax::Mat4& projMat) {
+    if (!texture || !texture->getBackendTexture()) return nullptr;
+    void* key = static_cast<void*>(texture->getBackendTexture());
+    ProgramStateType* ps = nullptr;
+    auto it = m_programStates.find(key);
+    if (it != m_programStates.end()) {
+        ps = it->second;
+    } else {
+        auto* pm = ax::ProgramManager::getInstance();
+        if (!pm) return nullptr;
+#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
+        auto* program = pm->getBuiltinProgram(ax::rhi::ProgramType::POSITION_TEXTURE_COLOR);
+#else
+        auto* program = pm->getBuiltinProgram(ax::backend::ProgramType::POSITION_TEXTURE_COLOR);
+#endif
+        if (!program) return nullptr;
+        ps = new ProgramStateType(program);
+#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
+        ps->validateSharedVertexLayout(ax::rhi::VertexLayoutKind::Sprite);
+#else
+        ps->validateSharedVertexLayout(ax::backend::VertexLayoutType::Sprite);
+#endif
+        ps->setTexture(texture->getBackendTexture());
+        m_programStates.emplace(key, ps);
+    }
+
+#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
+    const auto mvpLoc = ps->getUniformLocation(ax::rhi::Uniform::MVP_MATRIX);
+#else
+    const auto mvpLoc = ps->getUniformLocation(ax::backend::Uniform::MVP_MATRIX);
+#endif
+    if (mvpLoc) {
+        ps->setUniform(mvpLoc, projMat.m, sizeof(projMat.m));
+    }
+    ps->setTexture(texture->getBackendTexture());
+    return ps;
 }
 
 bool Spine21Node::initWithData(std::shared_ptr<SkeletonData> data) {
@@ -2171,8 +2195,9 @@ void Spine21Node::computeSlotVertices(const Slot& slot,
 void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32_t flags) {
     if (!m_data || !renderer) return;
 
-    auto* programState = getSharedSpineProgramState();
-    if (!programState) return;
+    auto* director = ax::Director::getInstance();
+    if (!director) return;
+    const auto& projMat = director->getMatrix(ax::MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION);
 
     const auto dispColor = getDisplayedColor();
     const float nodeR = static_cast<float>(dispColor.r) / 255.0f;
@@ -2180,6 +2205,13 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
     const float nodeB = static_cast<float>(dispColor.b) / 255.0f;
     const float nodeA = static_cast<float>(getDisplayedOpacity()) / 255.0f;
     const bool skipAdditive = isUnlockEffectPath(m_data->skelPath);
+
+    // Evict expired ghost snapshots BEFORE queuing commands so deferred Renderer never sees freed commands
+    if (m_ghostEnabled && !m_ghostSnapshots.empty()) {
+        while (static_cast<int>(m_ghostSnapshots.size()) > std::max(1, m_maxGhostFrames)) {
+            m_ghostSnapshots.erase(m_ghostSnapshots.begin());
+        }
+    }
 
     // Draw ghost trail behind active skeleton
     if (m_ghostEnabled && !m_ghostSnapshots.empty()) {
@@ -2189,6 +2221,8 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             const float fade = static_cast<float>(gi + 1) / static_cast<float>(ghostCount + 1);
             for (auto& batch : snap->batches) {
                 if (!batch.texture || batch.vertices.empty() || batch.indices.empty()) continue;
+                auto* ps = getOrCreateBatchProgramState(batch.texture, projMat);
+                if (!ps) continue;
                 for (auto& vert : batch.vertices) {
                     vert.colors.r = m_ghostColor[0];
                     vert.colors.g = m_ghostColor[1];
@@ -2199,15 +2233,15 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
                 batch.triangles.vertCount = static_cast<int>(batch.vertices.size());
                 batch.triangles.indices = batch.indices.data();
                 batch.triangles.indexCount = static_cast<int>(batch.indices.size());
+                batch.command.getPipelineDescriptor().programState = ps;
                 batch.command.init(_globalZOrder, batch.texture, batch.blendFunc, batch.triangles,
                                    snap->modelTransform, flags);
-                batch.command.getPipelineDescriptor().programState = programState;
                 renderer->addCommand(&batch.command);
             }
         }
     }
 
-    m_renderBatches.clear();
+    size_t activeBatches = 0;
     std::vector<float> worldXY;
 
     for (int slotIdx : m_drawOrder) {
@@ -2252,18 +2286,26 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             bf = ax::BlendFunc::ADDITIVE;
         }
 
-        // Batch adjacent slots sharing identical texture & blendFunc
+        // Batch adjacent slots sharing identical texture & blendFunc (reuse pooled batches across frames)
         SlotRenderBatch* batch = nullptr;
-        if (!m_renderBatches.empty() && m_renderBatches.back()->texture == tex &&
-            m_renderBatches.back()->blendFunc == bf &&
-            m_renderBatches.back()->vertices.size() + vertCount < 65000) {
-            batch = m_renderBatches.back().get();
+        if (activeBatches > 0 &&
+            m_renderBatches[activeBatches - 1]->texture == tex &&
+            m_renderBatches[activeBatches - 1]->blendFunc == bf &&
+            m_renderBatches[activeBatches - 1]->vertices.size() + vertCount < 65000) {
+            batch = m_renderBatches[activeBatches - 1].get();
         } else {
-            auto nb = std::make_unique<SlotRenderBatch>();
-            nb->texture = tex;
-            nb->blendFunc = bf;
-            batch = nb.get();
-            m_renderBatches.push_back(std::move(nb));
+            if (activeBatches < m_renderBatches.size()) {
+                batch = m_renderBatches[activeBatches].get();
+                batch->vertices.clear();
+                batch->indices.clear();
+            } else {
+                auto nb = std::make_unique<SlotRenderBatch>();
+                batch = nb.get();
+                m_renderBatches.push_back(std::move(nb));
+            }
+            batch->texture = tex;
+            batch->blendFunc = bf;
+            ++activeBatches;
         }
 
         const uint16_t baseVert = static_cast<uint16_t>(batch->vertices.size());
@@ -2308,20 +2350,22 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
         }
     }
 
-    for (auto& batchPtr : m_renderBatches) {
-        auto& batch = *batchPtr;
+    for (size_t bi = 0; bi < activeBatches; ++bi) {
+        auto& batch = *m_renderBatches[bi];
         if (!batch.texture || batch.vertices.empty() || batch.indices.empty()) continue;
+        auto* ps = getOrCreateBatchProgramState(batch.texture, projMat);
+        if (!ps) continue;
         batch.triangles.verts = batch.vertices.data();
         batch.triangles.vertCount = static_cast<int>(batch.vertices.size());
         batch.triangles.indices = batch.indices.data();
         batch.triangles.indexCount = static_cast<int>(batch.indices.size());
+        batch.command.getPipelineDescriptor().programState = ps;
         batch.command.init(_globalZOrder, batch.texture, batch.blendFunc, batch.triangles, transform, flags);
-        batch.command.getPipelineDescriptor().programState = programState;
         renderer->addCommand(&batch.command);
     }
 
     if (m_ghostEnabled) {
-        captureGhostSnapshot(transform);
+        captureGhostSnapshot(transform, activeBatches);
     }
 
     if (m_debugBones || m_debugSlots || m_debugBBox) {
@@ -2329,15 +2373,16 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
     }
 }
 
-void Spine21Node::captureGhostSnapshot(const ax::Mat4& transform) {
+void Spine21Node::captureGhostSnapshot(const ax::Mat4& transform, size_t activeBatches) {
     ++m_ghostFrameCounter;
     if (m_ghostFrameCounter < std::max(1, m_ghostStepFrames)) return;
     m_ghostFrameCounter = 0;
 
     auto snap = std::make_unique<GhostSnapshot>();
     snap->modelTransform = transform;
-    snap->batches.reserve(m_renderBatches.size());
-    for (const auto& src : m_renderBatches) {
+    snap->batches.reserve(activeBatches);
+    for (size_t bi = 0; bi < activeBatches; ++bi) {
+        const auto& src = m_renderBatches[bi];
         GhostSnapshot::Batch b;
         b.texture = src->texture;
         b.blendFunc = src->blendFunc;
@@ -2346,9 +2391,6 @@ void Spine21Node::captureGhostSnapshot(const ax::Mat4& transform) {
         snap->batches.push_back(std::move(b));
     }
     m_ghostSnapshots.push_back(std::move(snap));
-    while (static_cast<int>(m_ghostSnapshots.size()) > std::max(1, m_maxGhostFrames)) {
-        m_ghostSnapshots.erase(m_ghostSnapshots.begin());
-    }
 }
 
 void Spine21Node::drawDebugOverlay() {

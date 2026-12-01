@@ -521,15 +521,34 @@ void OtaUpdater::applySearchPaths() {
     }
     rawPriority.push_back("src/");
 
+    static constexpr const char* kResSubdirs[] = {
+        "ui/", "animation/", "map/", "music/", "resManual/"
+    };
+    auto pushResWithSubdirs = [&rawPriority, fileUtils](const std::string& resBase, bool checkExists) {
+        if (checkExists && !fileUtils->isDirectoryExist(resBase)) {
+            return;
+        }
+        rawPriority.push_back(resBase);
+        for (const char* sub : kResSubdirs) {
+            const std::string subDir = resBase + sub;
+            if (!checkExists || fileUtils->isDirectoryExist(subDir)) {
+                rawPriority.push_back(subDir);
+            }
+        }
+    };
+
     if (!overlayDir.empty()) {
-        rawPriority.push_back(overlayDir + "res/");
+        pushResWithSubdirs(overlayDir + "res/", true);
     }
     if (!bundledDir.empty()) {
-        rawPriority.push_back(bundledDir + "res/");
-        rawPriority.push_back(bundledDir + "Content/res/");
-        rawPriority.push_back(bundledDir + "Resources/Content/res/");
+        const bool isAndroidAssets = (bundledDir == "assets/" || bundledDir.rfind("assets/", 0) == 0);
+        pushResWithSubdirs(bundledDir + "res/", !isAndroidAssets);
+        if (!isAndroidAssets) {
+            pushResWithSubdirs(bundledDir + "Content/res/", true);
+            pushResWithSubdirs(bundledDir + "Resources/Content/res/", true);
+        }
     }
-    rawPriority.push_back("res/");
+    pushResWithSubdirs("res/", false);
 
     if (!overlayDir.empty()) {
         rawPriority.push_back(overlayDir);

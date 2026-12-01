@@ -587,6 +587,25 @@ int l_spine_setGray(lua_State* L) {
     return 0;
 }
 
+int l_spine_loadEvent(lua_State* L) {
+    auto* self = checkSpineNode(L);
+    const char* path = luaL_optstring(L, 2, "");
+    const bool ok = self ? self->loadEvent(path ? path : "") : false;
+    lua_pushboolean(L, ok ? 1 : 0);
+    return 1;
+}
+
+int l_spine_clearEvent(lua_State* L) {
+    if (auto* self = checkSpineNode(L)) self->clearEvent();
+    return 0;
+}
+
+int l_spine_eventLoaded(lua_State* L) {
+    auto* self = checkSpineNode(L);
+    lua_pushboolean(L, (self && self->eventLoaded()) ? 1 : 0);
+    return 1;
+}
+
 int l_spine_registerSpineEventHandler(lua_State* L) {
     auto* self = checkSpineNode(L);
     if (!self) return 0;
@@ -708,6 +727,9 @@ static const luaL_Reg kSpineMethods[] = {
     {"setGhostColor", l_spine_setGhostColor},
     {"setBlur", l_spine_setBlur},
     {"setGray", l_spine_setGray},
+    {"loadEvent", l_spine_loadEvent},
+    {"clearEvent", l_spine_clearEvent},
+    {"eventLoaded", l_spine_eventLoaded},
     {"registerSpineEventHandler", l_spine_registerSpineEventHandler},
     {"unregisterSpineEventHandler", l_spine_unregisterSpineEventHandler},
     {"setStartListener", l_spine_setStartListener},

@@ -15,6 +15,10 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#if __has_include("main.h")
+#include "main.h"
+#define INU_HAS_WIN32_MAIN_H 1
+#endif
 #endif
 
 #if __has_include("audio/AudioEngine.h")
@@ -32,6 +36,19 @@
 #include "lua/LuaEngine.h"
 #else
 #include "LuaEngine.h"
+#endif
+
+#if __has_include("scripting/lua-bindings/manual/lua_module_register.h")
+#include "scripting/lua-bindings/manual/lua_module_register.h"
+#define INU_HAS_LUA_MODULE_REGISTER 1
+#elif __has_include("lua-bindings/manual/lua_module_register.h")
+#include "lua-bindings/manual/lua_module_register.h"
+#define INU_HAS_LUA_MODULE_REGISTER 1
+#elif __has_include("lua_module_register.h")
+#include "lua_module_register.h"
+#define INU_HAS_LUA_MODULE_REGISTER 1
+#else
+#define INU_HAS_LUA_MODULE_REGISTER 0
 #endif
 
 USING_NS_AX;
@@ -246,6 +263,9 @@ bool AppDelegate::applicationDidFinishLaunching() {
 #endif
         director->setRenderView(renderView);
     }
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) && defined(INU_HAS_WIN32_MAIN_H)
+    inuyasha::win32::AttachCurrentThreadGameWindow();
+#endif
 
     director->setStatsDisplay(false);
     director->setAnimationInterval(1.0f / 60.0f);
@@ -326,9 +346,11 @@ bool AppDelegate::applicationDidFinishLaunching() {
         stack->addSearchPath(it->c_str());
     }
 
-    // 3. Wire all InuYasha native C++->Lua bindings BEFORE running main.lua:
-    //    IPlatform, MQHandlerHelper, cjson, bit, crypto/MD5, cc.GLProgram greyscale,
-    //    OtaUpdater, NativeNetBridge (HTTP/WebSocket), Spine 2.1.27 (sp.SkeletonAnimation)
+    // 3. Register Axmol built-in Lua modules (axui.*, axext.*, ccs.*, AudioEngine, network, cjson)
+    //    FIRST, then wire InuYasha native C++->Lua bindings (Spine 2.1.27, NativeNetBridge, OtaUpdater, IPlatform)
+#if INU_HAS_LUA_MODULE_REGISTER
+    lua_module_register(L);
+#endif
     inuyasha::registerAllNativeLuaBindings(L);
 
     // 4. Start per-frame native callback pump & desktop/mobile key handlers

@@ -253,6 +253,22 @@ void AttachGameWindow(HWND hwnd) {
     }
 }
 
+BOOL CALLBACK EnumAttachGameWindowProc(HWND hwnd, LPARAM) {
+    if (IsLikelyGameWindow(hwnd)) {
+        AttachGameWindow(hwnd);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void AttachCurrentThreadGameWindow() {
+    if (g_gameHwnd && IsWindow(g_gameHwnd)) {
+        ApplyWindowIcons(g_gameHwnd);
+        return;
+    }
+    EnumThreadWindows(GetCurrentThreadId(), EnumAttachGameWindowProc, 0);
+}
+
 bool ToggleFullscreen(HWND hwnd) {
     HWND target = hwnd ? hwnd : g_gameHwnd;
     if (!target || !IsWindow(target)) return false;
@@ -338,7 +354,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpC
         inuyasha::win32::g_lockAspectRatio = false;
     }
 
+    inuyasha::win32::g_cbtHook = SetWindowsHookExW(
+        WH_CBT,
+        inuyasha::win32::CbtWindowWatchProc,
+        nullptr,
+        GetCurrentThreadId());
+
     AppDelegate app;
     const int exitCode = ax::Application::getInstance()->run();
+
+    if (inuyasha::win32::g_cbtHook) {
+        UnhookWindowsHookEx(inuyasha::win32::g_cbtHook);
+        inuyasha::win32::g_cbtHook = nullptr;
+    }
     return exitCode;
 }

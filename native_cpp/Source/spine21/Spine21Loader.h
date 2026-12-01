@@ -500,10 +500,22 @@ public:
     void setTrackEventCallback(int entryId, SpineEventType type, EventCallback cb);
     void setCleanupCallback(CleanupCallback cb) { m_cleanupCallback = std::move(cb); }
 
+    // Moqikaka .event file state helpers (used by BattleFigureNode.lua / BattleDefine.lua)
+    bool loadEvent(const std::string& path) {
+        m_eventPath = path;
+        return !m_eventPath.empty();
+    }
+    void clearEvent() { m_eventPath.clear(); }
+    bool eventLoaded() const { return !m_eventPath.empty(); }
+
     const std::shared_ptr<SkeletonData>& getSkeletonData() const { return m_data; }
 
 private:
     using VertexType = std::remove_pointer_t<decltype(ax::TrianglesCommand::Triangles::verts)>;
+    using ProgramStateType =
+        std::remove_pointer_t<decltype(ax::TrianglesCommand().getPipelineDescriptor().programState)>;
+
+    ProgramStateType* getOrCreateBatchProgramState(ax::Texture2D* texture, const ax::Mat4& projMat);
 
     struct SlotRenderBatch {
         ax::Texture2D* texture = nullptr;
@@ -547,7 +559,7 @@ private:
                              std::vector<float>& outXY) const;
     void emitEvent(const TrackEntry& entry, const SpineEventPayload& payload);
     float getMixDuration(const std::string& fromAnim, const std::string& toAnim) const;
-    void captureGhostSnapshot(const ax::Mat4& transform);
+    void captureGhostSnapshot(const ax::Mat4& transform, size_t activeBatches);
     void drawDebugOverlay();
 
     std::shared_ptr<SkeletonData> m_data;
@@ -584,6 +596,8 @@ private:
 
     std::vector<BindingNodeEntry> m_bindingNodes;
     std::vector<std::unique_ptr<SlotRenderBatch>> m_renderBatches;
+    std::unordered_map<void*, ProgramStateType*> m_programStates;
+    std::string m_eventPath;
 
     std::array<EventCallback, 4> m_nodeCallbacks;
     std::unordered_map<int, std::array<EventCallback, 4>> m_trackCallbacks;

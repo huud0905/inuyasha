@@ -1009,13 +1009,17 @@ end
 -- 3. Axmol 2.x -> Cocos2d-x 3.x Namespace Aliases (`ax.*` -> `cc.*`/`ccui.*`)
 -- ============================================================================
 
+local function isEmptyPlaceholder(v)
+    return type(v) == "table" and next(v) == nil and getmetatable(v) == nil
+end
+
 local function mirrorNamespace(srcTbl, dstTbl)
     if type(srcTbl) ~= "table" then
         return dstTbl
     end
     dstTbl = dstTbl or {}
     for k, v in pairs(srcTbl) do
-        if dstTbl[k] == nil then
+        if dstTbl[k] == nil or isEmptyPlaceholder(dstTbl[k]) then
             dstTbl[k] = v
         end
     end
@@ -1031,6 +1035,8 @@ local function installAxmolAliases()
     _G.cc = _G.cc or {}
     _G.ccui = _G.ccui or {}
     _G.ccext = _G.ccext or {}
+    _G.ccexp = _G.ccexp or {}
+    _G.ccb = _G.ccb or {}
     _G.sp = _G.sp or {}
 
     if type(_G.ax) == "table" then
@@ -1050,18 +1056,24 @@ local function installAxmolAliases()
         mirrorNamespace(_G.axext, _G.ccext)
         mirrorNamespace(_G.axext, _G.cc)
     end
+    if type(_G.axexp) == "table" then
+        mirrorNamespace(_G.axexp, _G.ccexp)
+    end
+    if type(_G.axb) == "table" then
+        mirrorNamespace(_G.axb, _G.ccb)
+    end
 
-    -- Common class aliases between Cocos2d-x 3.x and Axmol 2.x
-    if _G.ccui.Scale9Sprite and not _G.cc.Scale9Sprite then
+    -- Common class aliases between Cocos2d-x 3.x and Axmol 2.x (overwrite empty {} placeholders too)
+    if _G.ccui.Scale9Sprite and (_G.cc.Scale9Sprite == nil or isEmptyPlaceholder(_G.cc.Scale9Sprite)) then
         _G.cc.Scale9Sprite = _G.ccui.Scale9Sprite
     end
-    if _G.ccui.EditBox and not _G.cc.EditBox then
+    if _G.ccui.EditBox and (_G.cc.EditBox == nil or isEmptyPlaceholder(_G.cc.EditBox)) then
         _G.cc.EditBox = _G.ccui.EditBox
     end
-    if _G.cc.Application and not _G.CCApplication then
+    if _G.cc.Application and (_G.CCApplication == nil or isEmptyPlaceholder(_G.CCApplication)) then
         _G.CCApplication = _G.cc.Application
     end
-    if _G.cc.Director and not _G.CCDirector then
+    if _G.cc.Director and (_G.CCDirector == nil or isEmptyPlaceholder(_G.CCDirector)) then
         _G.CCDirector = _G.cc.Director
     end
 
@@ -1948,9 +1960,9 @@ local function installFontAndUiCompat()
         _G.ccui.RichElementText.__inuFontWrapped = true
     end
 
-    -- Moqikaka custom ccui.RichText extensions (called by Common/ImageLabel.lua & AnnouncementLayer.lua)
-    if type(_G.ccui.RichText) == "table" then
-        local RT = _G.ccui.RichText
+    -- Moqikaka custom ccui.RichText extensions (patch BOTH class tables AND tolua++ registry metatables!)
+    do
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
         local rtState = setmetatable({}, { __mode = "k" })
         local function getRtState(self)
             local st = rtState[self]
@@ -1960,67 +1972,83 @@ local function installFontAndUiCompat()
             end
             return st
         end
-
-        if type(RT.setAlignment) ~= "function" then
-            RT.setAlignment = function(self, hAlign, vAlign)
+        local rtMethods = {
+            setAlignment = function(self, hAlign, vAlign)
                 local st = getRtState(self)
                 st.hAlign = hAlign
                 st.vAlign = vAlign
                 if type(self.setHorizontalAlignment) == "function" and hAlign ~= nil then
                     pcall(self.setHorizontalAlignment, self, hAlign)
                 end
-            end
-        end
-        if type(RT.setTextArrange) ~= "function" then
-            RT.setTextArrange = function(self, arrange)
+            end,
+            setTextArrange = function(self, arrange)
                 getRtState(self).arrange = arrange
-            end
-        end
-        if type(RT.setLabelOutline) ~= "function" then
-            RT.setLabelOutline = function(self, outlineColor, outlineSize)
+            end,
+            setLabelOutline = function(self, outlineColor, outlineSize)
                 local st = getRtState(self)
                 st.outlineColor = outlineColor
                 st.outlineSize = tonumber(outlineSize) or 1
                 if type(self.setOutlineEnabled) == "function" then
                     pcall(self.setOutlineEnabled, self, true)
                 end
-            end
-        end
-        if type(RT.enableShadow) ~= "function" then
-            RT.enableShadow = function(self, shadowColor, shadowOffset)
+            end,
+            enableShadow = function(self, shadowColor, shadowOffset)
                 local st = getRtState(self)
                 st.shadowColor = shadowColor
                 st.shadowOffset = shadowOffset
-            end
-        end
-        if type(RT.setImageElementScale) ~= "function" then
-            RT.setImageElementScale = function(self, scale)
+            end,
+            setImageElementScale = function(self, scale)
                 getRtState(self).imageScale = tonumber(scale) or 1.0
+            end,
+        }
+        for _, tbl in ipairs({
+            _G.ccui and _G.ccui.RichText,
+            _G.axui and _G.axui.RichText,
+            reg and reg["axui.RichText"],
+            reg and reg["ccui.RichText"],
+        }) do
+            if type(tbl) == "table" then
+                for k, fn in pairs(rtMethods) do
+                    if rawget(tbl, k) == nil then rawset(tbl, k, fn) end
+                end
             end
         end
     end
 
-    -- Guard ccui.EditBox:setText(nil) (GameLoginScene.lua:258 passes nil on first install!)
-    if type(_G.ccui.EditBox) == "table" and not _G.ccui.EditBox.__inuSafeWrapped then
-        if type(_G.ccui.EditBox.setText) == "function" then
-            local origSetText = _G.ccui.EditBox.setText
-            _G.ccui.EditBox.setText = function(self, text)
-                return origSetText(self, tostring(text or ""))
+    -- Guard ccui.EditBox:setText(nil), font resolution, and Moqikaka getInactiveLabel() on BOTH class & metatable
+    do
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        for _, ebTbl in ipairs({
+            _G.ccui and _G.ccui.EditBox,
+            _G.axui and _G.axui.EditBox,
+            reg and reg["axui.EditBox"],
+            reg and reg["ccui.EditBox"],
+        }) do
+            if type(ebTbl) == "table" and not rawget(ebTbl, "__inuSafeWrapped") then
+                rawset(ebTbl, "__inuSafeWrapped", true)
+                if type(rawget(ebTbl, "setText")) == "function" then
+                    local origSetText = rawget(ebTbl, "setText")
+                    rawset(ebTbl, "setText", function(self, text)
+                        return origSetText(self, tostring(text or ""))
+                    end)
+                end
+                if type(rawget(ebTbl, "setFont")) == "function" then
+                    local origSetFont = rawget(ebTbl, "setFont")
+                    rawset(ebTbl, "setFont", function(self, fontName, fontSize)
+                        return origSetFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
+                    end)
+                end
+                if type(rawget(ebTbl, "setPlaceholderFont")) == "function" then
+                    local origSetPhFont = rawget(ebTbl, "setPlaceholderFont")
+                    rawset(ebTbl, "setPlaceholderFont", function(self, fontName, fontSize)
+                        return origSetPhFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
+                    end)
+                end
+                if rawget(ebTbl, "getInactiveLabel") == nil then
+                    rawset(ebTbl, "getInactiveLabel", function() return nil end)
+                end
             end
         end
-        if type(_G.ccui.EditBox.setFont) == "function" then
-            local origSetFont = _G.ccui.EditBox.setFont
-            _G.ccui.EditBox.setFont = function(self, fontName, fontSize)
-                return origSetFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
-            end
-        end
-        if type(_G.ccui.EditBox.setPlaceholderFont) == "function" then
-            local origSetPhFont = _G.ccui.EditBox.setPlaceholderFont
-            _G.ccui.EditBox.setPlaceholderFont = function(self, fontName, fontSize)
-                return origSetPhFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
-            end
-        end
-        _G.ccui.EditBox.__inuSafeWrapped = true
     end
 end
 
@@ -2580,19 +2608,454 @@ end
 -- 9. Public Entry Points
 -- ============================================================================
 
+local RES_SUBDIRS = { "ui", "animation", "map", "music", "resManual" }
+
+local function expandResSearchPaths(paths)
+    local out = {}
+    local seen = {}
+    local function push(p)
+        if type(p) ~= "string" or #p == 0 then return end
+        local norm = p:gsub("\\", "/")
+        if norm:sub(-1) ~= "/" then norm = norm .. "/" end
+        if not seen[norm] then
+            seen[norm] = true
+            out[#out + 1] = norm
+        end
+    end
+
+    for _, raw in ipairs(paths or {}) do
+        local p = tostring(raw or ""):gsub("\\", "/")
+        if #p > 0 then
+            if p:sub(-1) ~= "/" then p = p .. "/" end
+            push(p)
+            if p:match("/res/$") or p == "res/" then
+                for _, sub in ipairs(RES_SUBDIRS) do
+                    push(p .. sub .. "/")
+                end
+            end
+        end
+    end
+    push("res/")
+    for _, sub in ipairs(RES_SUBDIRS) do
+        push("res/" .. sub .. "/")
+    end
+    return out
+end
+
+local function installResSubdirSearchPaths()
+    if not (_G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function") then
+        return
+    end
+    local okFu, fu = pcall(_G.cc.FileUtils.getInstance, _G.cc.FileUtils)
+    if not okFu or not fu then return end
+
+    if type(fu.getSearchPaths) == "function" and type(fu.setSearchPaths) == "function" then
+        local mt = getmetatable(fu)
+        local idx = mt and mt.__index
+        if type(idx) == "table" and not rawget(idx, "__inuSearchPathsWrapped") then
+            rawset(idx, "__inuSearchPathsWrapped", true)
+            local origSet = rawget(idx, "setSearchPaths")
+            if type(origSet) == "function" then
+                rawset(idx, "setSearchPaths", function(self, arr)
+                    return origSet(self, expandResSearchPaths(arr))
+                end)
+            end
+        end
+        local okCur, curPaths = pcall(fu.getSearchPaths, fu)
+        if okCur and type(curPaths) == "table" then
+            pcall(fu.setSearchPaths, fu, expandResSearchPaths(curPaths))
+        end
+    elseif type(fu.addSearchPath) == "function" then
+        for _, sub in ipairs(RES_SUBDIRS) do
+            pcall(fu.addSearchPath, fu, "Content/res/" .. sub)
+            pcall(fu.addSearchPath, fu, "res/" .. sub)
+            pcall(fu.addSearchPath, fu, "assets/res/" .. sub)
+        end
+    end
+
+    if type(_G.InuOta) == "table" and type(_G.InuOta.applySearchPaths) == "function" and not _G.InuOta.__inuWrappedApply then
+        _G.InuOta.__inuWrappedApply = true
+        local origApply = _G.InuOta.applySearchPaths
+        _G.InuOta.applySearchPaths = function(...)
+            local r = origApply(...)
+            if type(fu.getSearchPaths) == "function" and type(fu.setSearchPaths) == "function" then
+                local okC, cp = pcall(fu.getSearchPaths, fu)
+                if okC and type(cp) == "table" then
+                    pcall(fu.setSearchPaths, fu, expandResSearchPaths(cp))
+                end
+            end
+            return r
+        end
+    end
+end
+
+local function installMoqikakaAndAxmol2MethodShims()
+    local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+    local function patchClassAndMt(ccCls, axCls, mtNames, methods)
+        local targets = {}
+        if type(ccCls) == "table" then targets[#targets + 1] = ccCls end
+        if type(axCls) == "table" and axCls ~= ccCls then targets[#targets + 1] = axCls end
+        if type(reg) == "table" and type(mtNames) == "table" then
+            for _, mtn in ipairs(mtNames) do
+                if type(reg[mtn]) == "table" then
+                    targets[#targets + 1] = reg[mtn]
+                end
+            end
+        end
+        for _, tbl in ipairs(targets) do
+            local idx = rawget(tbl, "__index")
+            for k, fn in pairs(methods) do
+                if rawget(tbl, k) == nil then
+                    rawset(tbl, k, fn)
+                end
+                if type(idx) == "table" and rawget(idx, k) == nil then
+                    rawset(idx, k, fn)
+                end
+            end
+        end
+    end
+
+    -- 1. Node & Widget: Axmol 2.x renames + Moqikaka getExtendNode/getExtendNode2 (Ui.lua:557-558)
+    patchClassAndMt(_G.cc and _G.cc.Node, _G.ax and _G.ax.Node,
+        {
+            "ax.Node", "cc.Node", "ax.Layer", "ax.LayerColor", "ax.Scene",
+            "ax.Sprite", "ax.Label", "axui.Widget", "axui.Layout", "axui.Button",
+            "axui.ImageView", "axui.Scale9Sprite", "sp.SkeletonAnimation",
+        },
+        {
+            ignoreAnchorPointForPosition = function(self, ignore)
+                if type(self.setIgnoreAnchorPointForPosition) == "function" then
+                    return self:setIgnoreAnchorPointForPosition(ignore and true or false)
+                end
+            end,
+            setZOrder = function(self, z)
+                if type(self.setLocalZOrder) == "function" then return self:setLocalZOrder(z) end
+            end,
+            getZOrder = function(self)
+                if type(self.getLocalZOrder) == "function" then return self:getLocalZOrder() end
+                return 0
+            end,
+            setVertexZ = function(self, z)
+                if type(self.setPositionZ) == "function" then return self:setPositionZ(z) end
+            end,
+            getVertexZ = function(self)
+                if type(self.getPositionZ) == "function" then return self:getPositionZ() end
+                return 0
+            end,
+            getOrderOfArrival = function(self)
+                if type(self.getLocalZOrder) == "function" then return self:getLocalZOrder() end
+                return 0
+            end,
+            setOrderOfArrival = function() end,
+            scheduleUpdate = function(self)
+                if type(self.scheduleUpdateWithPriorityLua) == "function" and type(self.update) == "function" then
+                    return self:scheduleUpdateWithPriorityLua(function(dt) self:update(dt) end, 0)
+                end
+            end,
+            getExtendNode = function(self)
+                local peer = tolua.getpeer(self)
+                if not peer then peer = {}; tolua.setpeer(self, peer) end
+                if not peer.__inuExtNode1 or tolua.isnull(peer.__inuExtNode1) then
+                    local n = _G.cc.Node:create()
+                    local sz = self:getContentSize()
+                    n:setPosition((sz and sz.width or 0) * 0.5, (sz and sz.height or 0) * 0.5)
+                    self:addChild(n, 10)
+                    peer.__inuExtNode1 = n
+                end
+                return peer.__inuExtNode1
+            end,
+            getExtendNode2 = function(self)
+                local peer = tolua.getpeer(self)
+                if not peer then peer = {}; tolua.setpeer(self, peer) end
+                if not peer.__inuExtNode2 or tolua.isnull(peer.__inuExtNode2) then
+                    local n = _G.cc.Node:create()
+                    local sz = self:getContentSize()
+                    n:setPosition((sz and sz.width or 0) * 0.5, (sz and sz.height or 0) * 0.5)
+                    self:addChild(n, 11)
+                    peer.__inuExtNode2 = n
+                end
+                return peer.__inuExtNode2
+            end,
+        }
+    )
+
+    -- 2. Sprite: setFlipX / setFlipY / isFlipX / isFlipY
+    patchClassAndMt(_G.cc and _G.cc.Sprite, _G.ax and _G.ax.Sprite, { "ax.Sprite", "cc.Sprite" }, {
+        setFlipX = function(self, flag)
+            if type(self.setFlippedX) == "function" then return self:setFlippedX(flag and true or false) end
+        end,
+        setFlipY = function(self, flag)
+            if type(self.setFlippedY) == "function" then return self:setFlippedY(flag and true or false) end
+        end,
+        isFlipX = function(self)
+            if type(self.isFlippedX) == "function" then return self:isFlippedX() end
+            return false
+        end,
+        isFlipY = function(self)
+            if type(self.isFlippedY) == "function" then return self:isFlippedY() end
+            return false
+        end,
+    })
+
+    -- 3. Layer: legacy Cocos2d-x touch & keypad handlers removed in Axmol 2.x
+    patchClassAndMt(_G.cc and _G.cc.Layer, _G.ax and _G.ax.Layer, { "ax.Layer", "cc.Layer", "ax.LayerColor" }, {
+        setKeypadEnabled = function(self, enabled)
+            if type(self.setKeyboardEnabled) == "function" then return self:setKeyboardEnabled(enabled and true or false) end
+        end,
+        isKeypadEnabled = function(self)
+            if type(self.isKeyboardEnabled) == "function" then return self:isKeyboardEnabled() end
+            return false
+        end,
+        setTouchEnabled = function(self, enabled)
+            local peer = tolua.getpeer(self)
+            if not peer then peer = {}; tolua.setpeer(self, peer) end
+            peer.__inuTouchEnabled = (enabled ~= false and enabled ~= nil)
+            if peer.__inuTouchListener and type(peer.__inuTouchListener.setEnabled) == "function" then
+                pcall(peer.__inuTouchListener.setEnabled, peer.__inuTouchListener, peer.__inuTouchEnabled)
+            end
+        end,
+        isTouchEnabled = function(self)
+            local peer = tolua.getpeer(self)
+            return peer and peer.__inuTouchEnabled == true or false
+        end,
+        setTouchMode = function() end,
+        getTouchMode = function() return 0 end,
+        setSwallowsTouches = function(self, sw)
+            local peer = tolua.getpeer(self)
+            if not peer then peer = {}; tolua.setpeer(self, peer) end
+            peer.__inuSwallow = (sw == true)
+            if peer.__inuTouchListener and type(peer.__inuTouchListener.setSwallowTouches) == "function" then
+                pcall(peer.__inuTouchListener.setSwallowTouches, peer.__inuTouchListener, peer.__inuSwallow)
+            end
+        end,
+        registerScriptTouchHandler = function(self, handlerFn, isMultiTouches, priority, swallowsTouches)
+            if type(handlerFn) ~= "function" then return end
+            local peer = tolua.getpeer(self)
+            if not peer then peer = {}; tolua.setpeer(self, peer) end
+            if peer.__inuTouchListener and type(self.getEventDispatcher) == "function" then
+                pcall(function() self:getEventDispatcher():removeEventListener(peer.__inuTouchListener) end)
+                peer.__inuTouchListener = nil
+            end
+            if _G.cc.EventListenerTouchOneByOne and type(_G.cc.EventListenerTouchOneByOne.create) == "function" then
+                local listener = _G.cc.EventListenerTouchOneByOne:create()
+                listener:setSwallowTouches(swallowsTouches == true)
+                local H = _G.cc.Handler or { EVENT_TOUCH_BEGAN = 40, EVENT_TOUCH_MOVED = 41, EVENT_TOUCH_ENDED = 42, EVENT_TOUCH_CANCELLED = 43 }
+                listener:registerScriptHandler(function(touch)
+                    if peer.__inuTouchEnabled == false then return false end
+                    local pt = touch:getLocation()
+                    local res = handlerFn("began", pt.x, pt.y)
+                    return res ~= false and res ~= nil
+                end, H.EVENT_TOUCH_BEGAN or 40)
+                listener:registerScriptHandler(function(touch)
+                    local pt = touch:getLocation()
+                    handlerFn("moved", pt.x, pt.y)
+                end, H.EVENT_TOUCH_MOVED or 41)
+                listener:registerScriptHandler(function(touch)
+                    local pt = touch:getLocation()
+                    handlerFn("ended", pt.x, pt.y)
+                end, H.EVENT_TOUCH_ENDED or 42)
+                listener:registerScriptHandler(function(touch)
+                    local pt = touch:getLocation()
+                    handlerFn("cancelled", pt.x, pt.y)
+                end, H.EVENT_TOUCH_CANCELLED or 43)
+                self:getEventDispatcher():addEventListenerWithSceneGraphPriority(listener, self)
+                peer.__inuTouchListener = listener
+                peer.__inuTouchEnabled = true
+            end
+        end,
+        unregisterScriptTouchHandler = function(self)
+            local peer = tolua.getpeer(self)
+            if peer and peer.__inuTouchListener and type(self.getEventDispatcher) == "function" then
+                pcall(function() self:getEventDispatcher():removeEventListener(peer.__inuTouchListener) end)
+                peer.__inuTouchListener = nil
+            end
+        end,
+    })
+
+    -- 4. Button / Scale9Sprite / CheckBox / PageView Cocos2d-x 3.x -> Axmol 2.x bridges on metatables
+    patchClassAndMt(_G.ccui and _G.ccui.Button, _G.axui and _G.axui.Button, { "axui.Button", "ccui.Button" }, {
+        getProtectedChildByTag = function(self, tag)
+            if tag == 1 and type(self.getRendererNormal) == "function" then return self:getRendererNormal() end
+            if tag == 2 and type(self.getRendererClicked) == "function" then return self:getRendererClicked() end
+            if tag == 3 and type(self.getRendererDisabled) == "function" then return self:getRendererDisabled() end
+            return nil
+        end,
+    })
+    patchClassAndMt(_G.ccui and _G.ccui.Scale9Sprite, _G.axui and _G.axui.Scale9Sprite, { "axui.Scale9Sprite", "ccui.Scale9Sprite" }, {
+        getSprite = function(self) return self end,
+    })
+    patchClassAndMt(_G.ccui and _G.ccui.CheckBox, _G.axui and _G.axui.CheckBox, { "axui.CheckBox", "ccui.CheckBox" }, {
+        setSelectedState = function(self, state)
+            if type(self.setSelected) == "function" then return self:setSelected(state and true or false) end
+        end,
+        getSelectedState = function(self)
+            if type(self.isSelected) == "function" then return self:isSelected() end
+            return false
+        end,
+        addEventListenerCheckBox = function(self, target, selector)
+            if type(self.addEventListener) == "function" and type(selector) == "function" then
+                return self:addEventListener(function(sender, eventType)
+                    if target ~= nil then return selector(target, sender, eventType) end
+                    return selector(sender, eventType)
+                end)
+            end
+        end,
+    })
+    patchClassAndMt(_G.ccui and _G.ccui.PageView, _G.axui and _G.axui.PageView, { "axui.PageView", "ccui.PageView" }, {
+        getCurPageIndex = function(self)
+            if type(self.getCurrentPageIndex) == "function" then return self:getCurrentPageIndex() end
+            return 0
+        end,
+        getPage = function(self, index)
+            if type(self.getItem) == "function" then return self:getItem(index) end
+            return nil
+        end,
+        getPages = function(self)
+            if type(self.getItems) == "function" then return self:getItems() end
+            return {}
+        end,
+    })
+
+    -- 5. Spine 2.1 .event helpers + DrawNode + FileUtils + TextureCache / SpriteFrameCache
+    patchClassAndMt(_G.sp and _G.sp.SkeletonAnimation, nil, { "sp.SkeletonAnimation" }, {
+        loadEvent = function(self, path)
+            local peer = tolua.getpeer(self)
+            if not peer then peer = {}; tolua.setpeer(self, peer) end
+            peer.__inuEventPath = (type(path) == "string" and #path > 0) and path or nil
+            return peer.__inuEventPath ~= nil
+        end,
+        clearEvent = function(self)
+            local peer = tolua.getpeer(self)
+            if peer then peer.__inuEventPath = nil end
+        end,
+        eventLoaded = function(self)
+            local peer = tolua.getpeer(self)
+            return (peer and peer.__inuEventPath ~= nil) or false
+        end,
+    })
+    patchClassAndMt(_G.cc and _G.cc.DrawNode, _G.ax and _G.ax.DrawNode, { "ax.DrawNode", "cc.DrawNode" }, {
+        setLineWidth = function() end,
+    })
+    patchClassAndMt(_G.cc and _G.cc.FileUtils, _G.ax and _G.ax.FileUtils, { "ax.FileUtils", "cc.FileUtils" }, {
+        createDirectory = function(self, dirPath)
+            if type(self.createDirectories) == "function" then return self:createDirectories(dirPath) end
+            return false
+        end,
+    })
+    patchClassAndMt(_G.cc and _G.cc.TextureCache, _G.ax and _G.ax.TextureCache, { "ax.TextureCache", "cc.TextureCache" }, {
+        sharedTextureCache = function(self)
+            if type(self.getInstance) == "function" then return self:getInstance() end
+            return _G.cc.Director:getInstance():getTextureCache()
+        end,
+    })
+    patchClassAndMt(_G.cc and _G.cc.SpriteFrameCache, _G.ax and _G.ax.SpriteFrameCache, { "ax.SpriteFrameCache", "cc.SpriteFrameCache" }, {
+        addSpriteFramesWithFile = function(self, plist, tex)
+            if type(self.addSpriteFrames) == "function" then
+                if tex ~= nil then return self:addSpriteFrames(plist, tex) end
+                return self:addSpriteFrames(plist)
+            end
+        end,
+    })
+
+    -- 6. Safe AssetsManagerEx / EventAssetsManagerEx / EventListenerAssetsManagerEx bridge
+    --    so LocalData:getResourceVersionName() and StartGameScene never fail on legacy CN hot-update checks
+    _G.cc.EventAssetsManagerEx = _G.cc.EventAssetsManagerEx or {}
+    _G.cc.EventAssetsManagerEx.EventCode = _G.cc.EventAssetsManagerEx.EventCode or {
+        ERROR_NO_LOCAL_MANIFEST = 0,
+        ERROR_DOWNLOAD_MANIFEST = 1,
+        ERROR_PARSE_MANIFEST    = 2,
+        NEW_VERSION_FOUND       = 3,
+        ALREADY_UP_TO_DATE      = 4,
+        UPDATE_PROGRESSION      = 5,
+        ASSET_UPDATED           = 6,
+        ERROR_UPDATING          = 7,
+        UPDATE_FINISHED         = 8,
+        UPDATE_FAILED           = 9,
+        ERROR_DECOMPRESS        = 10,
+    }
+    _G.cc.AssetsManagerExStatic = _G.cc.AssetsManagerExStatic or {
+        VERSION_ID  = "@version",
+        MANIFEST_ID = "@manifest",
+    }
+    if not (_G.cc.AssetsManagerEx and type(_G.cc.AssetsManagerEx.create) == "function") then
+        local manifestStub = {
+            isLoaded = function() return true end,
+            getVersion = function() return "1.0.0" end,
+            getPackageUrl = function() return "" end,
+            getManifestFileUrl = function() return "" end,
+            getVersionFileUrl = function() return "" end,
+        }
+        _G.cc.AssetsManagerEx = {
+            create = function(_, manifestUrl, storagePath)
+                local node = _G.cc.Node:create()
+                local peer = tolua.getpeer(node) or {}
+                tolua.setpeer(node, peer)
+                peer.getLocalManifest = function() return manifestStub end
+                peer.getRemoteManifest = function() return manifestStub end
+                peer.getStoragePath = function() return tostring(storagePath or "") end
+                peer.setPackageUrl = function() end
+                peer.update = function() end
+                peer.preDownloadManifest = function()
+                    if peer.__amCallback then
+                        local evt = {
+                            getEventCode = function() return _G.cc.EventAssetsManagerEx.EventCode.ALREADY_UP_TO_DATE end,
+                            getAssetId = function() return "" end,
+                            getPercent = function() return 100 end,
+                            getPercentByFile = function() return 100 end,
+                            getMessage = function() return "" end,
+                        }
+                        pcall(peer.__amCallback, evt)
+                    end
+                end
+                peer.downloadFailedAssets = function() end
+                peer.getDownloadSize = function() return 0 end
+                peer.getState = function() return 0 end
+                return node
+            end,
+        }
+    else
+        patchClassAndMt(_G.cc.AssetsManagerEx, _G.ax and _G.ax.AssetsManagerEx, { "ax.AssetsManagerEx", "cc.AssetsManagerEx" }, {
+            preDownloadManifest = function(self)
+                if type(self.update) == "function" then pcall(self.update, self) end
+            end,
+            getDownloadSize = function() return 0 end,
+        })
+    end
+    if not (_G.cc.EventListenerAssetsManagerEx and type(_G.cc.EventListenerAssetsManagerEx.create) == "function") then
+        _G.cc.EventListenerAssetsManagerEx = {
+            create = function(_, amNode, callback)
+                local peer = amNode and tolua.getpeer(amNode)
+                if peer then peer.__amCallback = callback end
+                if _G.cc.EventListenerCustom and type(_G.cc.EventListenerCustom.create) == "function" then
+                    return _G.cc.EventListenerCustom:create("__inu_assets_mgr_dummy", function() end)
+                end
+                return nil
+            end,
+        }
+    end
+end
+
 local function installNativeCocosLoader()
     if package and package.loaded and package.loaded["cocos.init"] == nil and package.preload then
         package.preload["cocos.init"] = function(name)
             local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
                 and _G.cc.FileUtils:getInstance()
-            if fu and type(fu.isFileExist) == "function" and fu:isFileExist("src_override/cocos/init.lua") then
-                local src = fu:getStringFromFile("src_override/cocos/init.lua")
-                if type(src) == "string" and #src > 0 then
-                    local chunk, err = load(src, "@src_override/cocos/init.lua", "t", _G)
-                    if chunk then
-                        return chunk(name, "src_override/cocos/init.lua")
+            if fu and type(fu.isFileExist) == "function" then
+                for _, cand in ipairs({
+                    "src_override/cocos/init.lua",
+                    "Content/src_override/cocos/init.lua",
+                    "assets/src_override/cocos/init.lua",
+                }) do
+                    if fu:isFileExist(cand) then
+                        local src = fu:getStringFromFile(cand)
+                        if type(src) == "string" and #src > 0 then
+                            local chunk, err = load(src, "@" .. cand, "t", _G)
+                            if chunk then
+                                return chunk(name, cand)
+                            end
+                            safeLog(cand .. " compile error:", err)
+                        end
                     end
-                    safeLog("src_override/cocos/init.lua compile error:", err)
                 end
             end
             -- Fallback to standard searchers if src_override/cocos/init.lua is absent
@@ -2616,7 +3079,9 @@ function M.installPreInit()
     installLuaRuntimeShims()
     installCryptoAndJsonShims()
     installAxmolAliases()
+    installResSubdirSearchPaths()
     installGlAndShaderCompat()
+    installMoqikakaAndAxmol2MethodShims()
     installAudioCompat()
     installPlatformAndSdkCompat()
     installNativeCocosLoader()
@@ -2631,6 +3096,7 @@ function M.installPostInit()
 
     -- Re-sync aliases & json/cjson after `cocos.init` runs (cocos.init loads JSON4Lua into `json`)
     installAxmolAliases()
+    installResSubdirSearchPaths()
     -- Axmol 2.x renamed Director:getOpenGLView() -> getRenderView(); Display.lua:41 calls getOpenGLView()
     if type(_G.cc) == "table" and _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
         local okDir, dir = pcall(function() return _G.cc.Director:getInstance() end)
@@ -2651,6 +3117,7 @@ function M.installPostInit()
         end
     end
     installGlAndShaderCompat()
+    installMoqikakaAndAxmol2MethodShims()
     installAudioCompat()
     installFontAndUiCompat()
     installNetworkCompat()
