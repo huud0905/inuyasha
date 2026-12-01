@@ -108,23 +108,92 @@ export function parse_resource_str(res_str) {
     const entry = { Num: num };
     let kind = null;
 
-    if (rtype >= 1101 && rtype <= 1199) {
+    if (
+      (rtype >= 1101 && rtype <= 1199) ||
+      rtype === 2403 ||
+      rtype === 2404 ||
+      rtype === 2602 ||
+      rtype === 2702
+    ) {
       kind = "PlayerAttr";
       entry.ResourceTypeSub = rtype;
     } else if (rtype === 1201) {
       kind = "Hero";
-      Object.assign(entry, { HeroModelId: mid, ModelId: mid });
+      Object.assign(entry, { ResourceTypeSub: rtype, HeroModelId: mid, ModelId: mid });
     } else if (rtype >= 1301 && rtype <= 1304) {
       kind = "Equip";
-      Object.assign(entry, { EquipModelId: mid, ModelId: mid });
+      Object.assign(entry, { ResourceTypeSub: rtype, EquipModelId: mid, ModelId: mid });
     } else if (rtype >= 1401 && rtype <= 1402) {
       kind = "Treasure";
-      Object.assign(entry, { TreasureModelId: mid, ModelId: mid });
+      Object.assign(entry, { ResourceTypeSub: rtype, TreasureModelId: mid, ModelId: mid });
     } else if (rtype >= 1500 && rtype <= 1699) {
       kind = "Goods";
       Object.assign(entry, {
         ResourceTypeSub: rtype,
         GoodsModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 1801) {
+      kind = "Zhenjue";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        ZhenjueModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 1901) {
+      kind = "Fashion";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        FashionModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 2401) {
+      kind = "Pet";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        PetModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 2701) {
+      kind = "RebornGoods";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        RebornGoodsModelId: mid,
+        GoodsModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 2801) {
+      kind = "Chip";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        ChipModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 2901) {
+      kind = "DemonFashion";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        DemonFashionModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 3000) {
+      kind = "GodindiaBig";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 3001) {
+      kind = "GodindiaSmall";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
         ModelId: mid,
         Count: num,
       });
