@@ -105,6 +105,8 @@ jobs:
             -DAX_ROOT="$env:AX_ROOT" `
             -DAX_ENABLE_EXT_LUA=ON `
             -DAX_ENABLE_EXT_SPINE=OFF `
+            -DAX_ENABLE_EXT_FAIRYGUI=OFF `
+            -DAX_ENABLE_EXT_DRAGONBONES=OFF `
             -DAX_ENABLE_EXT_GUI=ON `
             -DAX_ENABLE_EXT_COCOSTUDIO=ON `
             -DAX_BUILD_TESTS=OFF
@@ -550,6 +552,8 @@ jobs:
             -DAX_ROOT="$AX_ROOT" \
             -DAX_ENABLE_EXT_LUA=ON \
             -DAX_ENABLE_EXT_SPINE=OFF \
+            -DAX_ENABLE_EXT_FAIRYGUI=OFF \
+            -DAX_ENABLE_EXT_DRAGONBONES=OFF \
             -DAX_ENABLE_EXT_GUI=ON \
             -DAX_ENABLE_EXT_COCOSTUDIO=ON \
             -DAX_BUILD_TESTS=OFF

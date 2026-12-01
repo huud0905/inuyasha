@@ -38,17 +38,22 @@
 #include "LuaEngine.h"
 #endif
 
-#if __has_include("scripting/lua-bindings/manual/lua_module_register.h")
-#include "scripting/lua-bindings/manual/lua_module_register.h"
-#define INU_HAS_LUA_MODULE_REGISTER 1
-#elif __has_include("lua-bindings/manual/lua_module_register.h")
-#include "lua-bindings/manual/lua_module_register.h"
-#define INU_HAS_LUA_MODULE_REGISTER 1
-#elif __has_include("lua_module_register.h")
-#include "lua_module_register.h"
-#define INU_HAS_LUA_MODULE_REGISTER 1
+#if __has_include("lua-bindings/manual/ui/axlua_ui_manual.hpp")
+#include "lua-bindings/manual/network/axlua_network_manual.h"
+#include "lua-bindings/manual/cocostudio/axlua_cocostudio_manual.hpp"
+#include "lua-bindings/manual/extension/axlua_extension_manual.h"
+#include "lua-bindings/manual/ui/axlua_ui_manual.hpp"
+#include "lua-bindings/manual/audioengine/axlua_audioengine_manual.h"
+#define INU_HAS_AXMOL_LUA_EXT_MODULES 1
+#elif __has_include("scripting/lua-bindings/manual/ui/axlua_ui_manual.hpp")
+#include "scripting/lua-bindings/manual/network/axlua_network_manual.h"
+#include "scripting/lua-bindings/manual/cocostudio/axlua_cocostudio_manual.hpp"
+#include "scripting/lua-bindings/manual/extension/axlua_extension_manual.h"
+#include "scripting/lua-bindings/manual/ui/axlua_ui_manual.hpp"
+#include "scripting/lua-bindings/manual/audioengine/axlua_audioengine_manual.h"
+#define INU_HAS_AXMOL_LUA_EXT_MODULES 1
 #else
-#define INU_HAS_LUA_MODULE_REGISTER 0
+#define INU_HAS_AXMOL_LUA_EXT_MODULES 0
 #endif
 
 USING_NS_AX;
@@ -346,10 +351,15 @@ bool AppDelegate::applicationDidFinishLaunching() {
         stack->addSearchPath(it->c_str());
     }
 
-    // 3. Register Axmol built-in Lua modules (axui.*, axext.*, ccs.*, AudioEngine, network, cjson)
-    //    FIRST, then wire InuYasha native C++->Lua bindings (Spine 2.1.27, NativeNetBridge, OtaUpdater, IPlatform)
-#if INU_HAS_LUA_MODULE_REGISTER
-    lua_module_register(L);
+    // 3. Register Axmol built-in Lua modules (axui.*, axext.*, ccs.*, AudioEngine, network)
+    //    WITHOUT FairyGUI (since AX_ENABLE_EXT_SPINE=OFF and libfairygui GLoader3D references Spine 4.x),
+    //    then wire InuYasha native C++->Lua bindings (Spine 2.1.27, NativeNetBridge, OtaUpdater, IPlatform)
+#if INU_HAS_AXMOL_LUA_EXT_MODULES
+    register_network_module(L);
+    register_cocostudio_module(L);
+    register_ui_module(L);
+    register_extension_module(L);
+    register_audioengine_module(L);
 #endif
     inuyasha::registerAllNativeLuaBindings(L);
 

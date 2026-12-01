@@ -39,6 +39,8 @@ endif()
 # Spine 2.1.27 binary parser & runtime (Source/spine21/) owns `sp.SkeletonAnimation`.
 set(AX_ENABLE_EXT_LUA ON CACHE BOOL "Enable Axmol Lua bindings" FORCE)
 set(AX_ENABLE_EXT_SPINE OFF CACHE BOOL "Disable Axmol Spine 4.x in favor of InuYasha Spine 2.1.27" FORCE)
+set(AX_ENABLE_EXT_FAIRYGUI OFF CACHE BOOL "Disable unused FairyGUI (avoids GLoader3D Spine 4.x link dependency)" FORCE)
+set(AX_ENABLE_EXT_DRAGONBONES OFF CACHE BOOL "Disable unused DragonBones" FORCE)
 set(AX_ENABLE_EXT_GUI ON CACHE BOOL "Enable Axmol GUI extensions" FORCE)
 set(AX_ENABLE_EXT_COCOSTUDIO ON CACHE BOOL "Enable Axmol CocoStudio/UI extensions" FORCE)
 
