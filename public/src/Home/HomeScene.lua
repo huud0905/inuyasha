@@ -2081,13 +2081,11 @@ function HomeScene:createBottomLayer()
     local function setExpProgress(progBar)
         local player = NetworkResData:getPlayerInfo()
         local currLvExpTotal, nextLvExpTotal = 0, 100
-        if player.Lv <= PlayerLvRelation.items_count and player.Lv > 0 then
-            if player.Lv > 0 then
-                currLvExpTotal = PlayerLvRelation.items[player.Lv].EXPTotal
-            end
-            if PlayerLvRelation.items[player.Lv + 1] then
-                nextLvExpTotal = PlayerLvRelation.items[player.Lv + 1].EXPTotal
-            end
+        local currItem = player.Lv > 0 and PlayerLvRelation.items[player.Lv] or nil
+        local nextItem = player.Lv > 0 and PlayerLvRelation.items[player.Lv + 1] or nil
+        if currItem and nextItem then
+            currLvExpTotal = currItem.EXPTotal
+            nextLvExpTotal = nextItem.EXPTotal
         end
         local maxVal = math.max(1, nextLvExpTotal - currLvExpTotal)
         local curVal = math.max(0, math.min(maxVal, (player.EXP or 0) - currLvExpTotal))
