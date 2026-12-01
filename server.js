@@ -9,6 +9,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -30,7 +31,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r132";
+const APP_VERSION = "r134";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -147,15 +148,19 @@ function corsHeaders() {
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key",
     "Access-Control-Expose-Headers": "X-Inu-Cache",
+    "Access-Control-Max-Age": "86400",
   };
 }
 
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
-  const body = Buffer.from(JSON.stringify(data), "utf8");
+  const raw = Buffer.from(JSON.stringify(data), "utf8");
+  const useGzip = Boolean(res._acceptsGzip) && raw.length >= 1024;
+  const body = useGzip ? zlib.gzipSync(raw, { level: 1 }) : raw;
   res.writeHead(statusCode, {
     ...corsHeaders(),
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": String(body.length),
+    ...(useGzip ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
     ...extraHeaders,
   });
   res.end(body);
@@ -497,12 +502,69 @@ async function main() {
     return sent;
   }
 
+  // Coalesced background write-behind queue for Turso Cloud:
+  // In-memory SQLite is already updated immediately, so gameplay RPCs return
+  // without waiting for a ~70-150ms Singapore->Tokyo round-trip, while rapid
+  // bursts coalesce into 1 HTTP batch.
+  const tursoWriteQueue = [];
+  let tursoFlushTimer = null;
+  let tursoFlushInFlight = null;
+
+  async function drainTursoQueue() {
+    if (!turso) return;
+    if (tursoFlushInFlight) {
+      await tursoFlushInFlight;
+      if (tursoWriteQueue.length === 0) return;
+    }
+    tursoFlushInFlight = (async () => {
+      while (tursoWriteQueue.length > 0) {
+        const batch = tursoWriteQueue.splice(0, 120);
+        try {
+          await turso.executeBatch(batch);
+        } catch (err) {
+          console.warn("[Turso] Batch flush failed, retrying once:", err?.message || err);
+          try {
+            await new Promise((r) => setTimeout(r, 250));
+            await turso.executeBatch(batch);
+          } catch (err2) {
+            console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
+          }
+        }
+      }
+    })();
+    try {
+      await tursoFlushInFlight;
+    } finally {
+      tursoFlushInFlight = null;
+    }
+  }
+
+  function scheduleTursoFlush(writes, immediate = false) {
+    if (!turso || !Array.isArray(writes) || writes.length === 0) return;
+    for (const w of writes) tursoWriteQueue.push(w);
+    if (immediate || tursoWriteQueue.length >= 40) {
+      if (tursoFlushTimer) {
+        clearTimeout(tursoFlushTimer);
+        tursoFlushTimer = null;
+      }
+      void drainTursoQueue();
+      return;
+    }
+    if (!tursoFlushTimer) {
+      tursoFlushTimer = setTimeout(() => {
+        tursoFlushTimer = null;
+        void drainTursoQueue();
+      }, 180);
+    }
+  }
+
   function makeRequestDb(baseConn) {
     if (!turso) {
       return {
         conn: baseConn,
         dbManager: db,
         flushWrites: async () => {},
+        flushWritesAsync: () => {},
         cleanup: () => baseConn.close(),
       };
     }
@@ -522,7 +584,18 @@ async function main() {
       flushWrites: async () => {
         const writes = recConn.drainWrites();
         if (writes.length > 0) {
-          await turso.executeBatch(writes);
+          for (const w of writes) tursoWriteQueue.push(w);
+        }
+        if (tursoFlushTimer) {
+          clearTimeout(tursoFlushTimer);
+          tursoFlushTimer = null;
+        }
+        await drainTursoQueue();
+      },
+      flushWritesAsync: () => {
+        const writes = recConn.drainWrites();
+        if (writes.length > 0) {
+          scheduleTursoFlush(writes, false);
         }
       },
       cleanup: () => baseConn.close(),
@@ -553,8 +626,9 @@ async function main() {
 
   const server = http.createServer(async (req, res) => {
     try {
+      res._acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
       if (req.method === "OPTIONS") {
-        res.writeHead(200, corsHeaders());
+        res.writeHead(204, corsHeaders());
         res.end();
         return;
       }
@@ -828,7 +902,7 @@ async function main() {
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
-            await reqDb.flushWrites();
+            reqDb.flushWritesAsync();
             return sendJson(res, data, statusCode);
           } finally {
             reqDb.cleanup();
@@ -1072,7 +1146,7 @@ async function main() {
             }
             chatHistory = pruneChatHistory(chatHistory);
             mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
-            await reqDb.flushWrites();
+            reqDb.flushWritesAsync();
           } finally {
             reqDb.cleanup();
           }
@@ -1090,6 +1164,23 @@ async function main() {
     socket.on("close", () => chatClients.delete(socket));
     socket.on("error", () => chatClients.delete(socket));
   });
+
+  let shuttingDown = false;
+  async function gracefulShutdown(sig) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[InuYasha Web JS] Received ${sig}, flushing pending Turso writes...`);
+    try {
+      if (tursoFlushTimer) {
+        clearTimeout(tursoFlushTimer);
+        tursoFlushTimer = null;
+      }
+      await drainTursoQueue();
+    } catch {}
+    process.exit(0);
+  }
+  process.on("SIGTERM", () => void gracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => void gracefulShutdown("SIGINT"));
 
   server.listen(opts.port, bindHost, () => {
     console.log(`[InuYasha Web JS] Server listening on ${bindHost}:${opts.port} (DB: ${opts.db})`);

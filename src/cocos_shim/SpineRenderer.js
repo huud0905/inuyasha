@@ -314,7 +314,8 @@ const isMobileDevice =
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 20) : (1 / 30);
 const getSpineMeshInterval = () => {
   const v = Number(globalThis.__INU_SPINE_INTERVAL__);
-  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+  const base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+  return globalThis.__INU_HEAVY_FRAME__ ? base * 1.35 : base;
 };
 const CULL_MARGIN = 420;
 const STAGE_W = 1136;

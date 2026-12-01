@@ -12,7 +12,15 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261201r134';
+} from './cocos_shim/SpineRenderer.js?v=20261201r135';
+
+// Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
+// and eliminates WebGL texture-upload frame spikes on mobile & desktop.
+try {
+  if (globalThis.PIXI?.settings && globalThis.PIXI?.MIPMAP_MODES) {
+    globalThis.PIXI.settings.MIPMAP_TEXTURES = globalThis.PIXI.MIPMAP_MODES.OFF;
+  }
+} catch { /* ignore */ }
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -3501,9 +3509,9 @@ async function start() {
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const defaultGraphicsQuality = isMobileDevice ? 'low' : 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 1.0, activeSyncHz: 24, idleSyncHz: 15, spineHz: 20, ecoBg: true },
-      medium: { fps: 45, maxRes: 1.15, activeSyncHz: 28, idleSyncHz: 20, spineHz: 25, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: 1.5, activeSyncHz: 30, idleSyncHz: 30, spineHz: 30, ecoBg: false },
+      low: { fps: 30, maxRes: 1.0, activeSyncHz: 22, idleSyncHz: 10, spineHz: 20, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.15, activeSyncHz: 26, idleSyncHz: 12, spineHz: 25, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.5, activeSyncHz: 30, idleSyncHz: 15, spineHz: 30, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -3533,6 +3541,9 @@ async function start() {
       return out;
     }
 
+    const isIOSDevice =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
     let lastGpuPruneMs = 0;
     function pruneUnusedGpuMemory(stage, forceGc = false) {
       lastGpuPruneMs = performance.now();
@@ -3551,19 +3562,21 @@ async function start() {
           }
         }
       }
-      try {
-        if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
-          renderer.textureGC.run();
-        }
-      } catch { /* ignore */ }
+      if (forceGc && !isIOSDevice) {
+        try {
+          if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
+            renderer.textureGC.run();
+          }
+        } catch { /* ignore */ }
+      }
     }
 
     try {
       const renderer = director._app?.renderer;
       if (renderer?.textureGC && PIXI?.GC_MODES) {
         renderer.textureGC.mode = PIXI.GC_MODES.AUTO;
-        renderer.textureGC.maxIdle = 60 * 30;
-        renderer.textureGC.checkCountMax = 60 * 10;
+        renderer.textureGC.maxIdle = 60 * 20;
+        renderer.textureGC.checkCountMax = 60 * 6;
       }
       const view = director._app?.view;
       if (view && typeof view.addEventListener === 'function') {
@@ -3796,9 +3809,16 @@ async function start() {
       bgStats.fallbackTimerActive = false;
     });
 
+    let emaFrameMs = isMobileDevice ? 30 : 16.6;
+    const heavyFrameThresholdMs = isMobileDevice ? 40 : 24;
+
     ticker.add(() => {
       try {
         const frameStart = performance.now();
+        const frameGapMs = Math.min(120, Math.max(4, frameStart - lastRafPerfMs));
+        emaFrameMs = emaFrameMs * 0.88 + frameGapMs * 0.12;
+        const isHeavyFrame = emaFrameMs > heavyFrameThresholdMs;
+        globalThis.__INU_HEAVY_FRAME__ = isHeavyFrame;
         lastRafPerfMs = frameStart;
         const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
         const stepDt = Math.min(MAX_STEP_DT, rawDt);
@@ -3819,10 +3839,11 @@ async function start() {
         }
 
         const now = performance.now();
-        const graphSyncIntervalMs =
+        const baseSyncMs =
           inActiveBattle || (now - lastInteractionMs) < 1500
             ? activeGraphSyncMs
             : idleGraphSyncMs;
+        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.35 : baseSyncMs;
         const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
         const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
         let didSyncGraph = false;
@@ -3836,12 +3857,10 @@ async function start() {
             const sceneName = String(sceneGraph.name || sceneGraph.className || '');
             inActiveBattle = /battle|fight/i.test(sceneName);
             const stage = director._app.stage;
+            let sceneChanged = false;
             if (lastSceneNodeId !== sceneGraph.nodeId) {
-              const hadPrevScene = lastSceneNodeId !== null;
+              sceneChanged = lastSceneNodeId !== null;
               lastSceneNodeId = sceneGraph.nodeId;
-              if (hadPrevScene) pruneUnusedGpuMemory(stage, true);
-            } else if ((now - lastGpuPruneMs) >= 30000) {
-              pruneUnusedGpuMemory(stage, false);
             }
             const root = displayById.get(sceneGraph.nodeId);
             syncState.spinesDirty = false;
@@ -3861,6 +3880,11 @@ async function start() {
                   console.warn('[RenderSceneGraph] Recovered display tree:', error);
                 }
               }
+            }
+            if (sceneChanged) {
+              pruneUnusedGpuMemory(stage, true);
+            } else if ((now - lastGpuPruneMs) >= 30000) {
+              pruneUnusedGpuMemory(stage, false);
             }
             if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
             if (scrollPresses.size > 0 || wheelRelease.size > 0) {
