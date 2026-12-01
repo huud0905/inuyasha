@@ -7,7 +7,7 @@
 
 import { getEnvVar, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
-import { grant_reward_list } from "./rpc_common.js";
+import { grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "0") !== "0",
@@ -1539,17 +1539,7 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
 
   const groups = toRewardGroups(gc.rewards);
   const avatar = grant_reward_list(conn, pid, groups, ctx);
-  const displayGroup = { ...(groups[0] || {}) };
-  if (Array.isArray(avatar?.HeroInfo) && avatar.HeroInfo.length > 0) {
-    displayGroup.Hero = avatar.HeroInfo;
-  }
-  if (Array.isArray(avatar?.EquipInfo) && avatar.EquipInfo.length > 0) {
-    displayGroup.Equip = avatar.EquipInfo;
-  }
-  if (Array.isArray(avatar?.TreasureInfo) && avatar.TreasureInfo.length > 0) {
-    displayGroup.Treasure = avatar.TreasureInfo;
-  }
-  const displayGroups = Object.keys(displayGroup).length > 0 ? [displayGroup] : [];
+  const displayGroups = hydrate_reward_groups(groups, avatar);
   gc.usedCount += 1;
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);

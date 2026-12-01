@@ -379,6 +379,10 @@ export function parse_resource_str_to_reward(resStr, mult = 1) {
       (reward.Zhenjue ??= []).push({ ResourceTypeSub: 1801, ZhenjueModelId: mid, ModelId: mid, Num: num, Count: num });
     } else if (sub === 1901 || (mid >= 19010000 && mid < 19020000)) {
       (reward.Fashion ??= []).push({ ResourceTypeSub: 1901, FashionModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === 2000 || (mid >= 20000000 && mid < 20010000)) {
+      (reward.Gem ??= []).push({ ResourceTypeSub: 2000, GemModelId: mid, ModelId: mid, Num: num, Count: num });
+    } else if (sub === 2502 || (mid >= 25020000 && mid < 25030000)) {
+      (reward.WarfarespiritInfo ??= []).push({ ResourceTypeSub: 2502, WarfarespiritModelId: mid, ModelId: mid, Num: num, Count: num });
     } else if (mid > 0) {
       (reward.Goods ??= []).push({ ResourceTypeSub: sub, GoodsModelId: mid, ModelId: mid, Num: num, Count: num });
     }
@@ -721,6 +725,44 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             break;
           }
 
+          case "Gem": {
+            const modelId = goodsInteger(entry.ModelId ?? entry.GemModelId ?? 20001001) || 20001001;
+            const gemsState = load_feature_state(conn, player_id, "gems", () => ({ GemInfo: [] }));
+            if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
+              const gemObj = {
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                ModelId: modelId,
+              };
+              gemsState.GemInfo.push(gemObj);
+            }
+            save_feature_state(conn, player_id, "gems", gemsState);
+            avatar.GemInfo = gemsState.GemInfo;
+            break;
+          }
+
+          case "WarfarespiritInfo":
+          case "WarfareSpirit": {
+            const modelId = goodsInteger(entry.WarfarespiritModelId ?? entry.ModelId ?? 25020001) || 25020001;
+            const wsState = load_feature_state(conn, player_id, "warfarespirit", () => ({ Items: [] }));
+            if (!Array.isArray(wsState.Items)) wsState.Items = [];
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
+              const wsObj = {
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                WarfarespiritModelId: modelId,
+                ModelId: modelId,
+                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
+                EXP: goodsInteger(entry.EXP ?? 0),
+              };
+              wsState.Items.push(wsObj);
+            }
+            save_feature_state(conn, player_id, "warfarespirit", wsState);
+            avatar.WarfarespiritInfo = wsState.Items;
+            break;
+          }
+
           case "Zhenjue": {
             const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
             const zjState = load_feature_state(conn, player_id, "v600_zhenjue", () => ({ Items: [] }));
@@ -728,7 +770,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
               const zjObj = {
-                Id: entry.Id || uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
                 ModelId: modelId,
                 Step: goodsInteger(entry.Step ?? 0),
                 UpAttrData: entry.UpAttrData || {},
@@ -844,6 +886,38 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   }
 
   return avatar;
+}
+
+export function hydrate_reward_groups(groups, avatar) {
+  if (!Array.isArray(groups) || groups.length === 0 || !avatar || typeof avatar !== "object") {
+    return Array.isArray(groups) ? groups : [];
+  }
+  const first = { ...(groups[0] || {}) };
+  for (const [ek, ak] of [
+    ["Hero", "HeroInfo"],
+    ["Equip", "EquipInfo"],
+    ["Treasure", "TreasureInfo"],
+    ["Zhenjue", "ZhenjueInfo"],
+    ["Chip", "ChipInfo"],
+    ["DemonFashion", "DemonFashion"],
+  ]) {
+    if (ek in first && Array.isArray(avatar[ak]) && avatar[ak].length > 0) {
+      first[ek] = avatar[ak];
+    }
+  }
+  for (const [ek, ak] of [
+    ["Pet", "PetInfo"],
+    ["GodindiaBig", "GodindiaBig"],
+    ["GodindiaSmall", "GodindiaSmall"],
+    ["Fashion", "FashionInfo"],
+  ]) {
+    if (ek in first && Array.isArray(avatar[ak]) && avatar[ak].length > 0) {
+      const reqList = Array.isArray(first[ek]) ? first[ek] : [first[ek]];
+      const totalReq = reqList.reduce((s, r) => s + Math.min(50, Math.max(1, Number(r?.Num ?? r?.Count ?? 1) || 1)), 0);
+      first[ek] = avatar[ak].slice(-Math.min(avatar[ak].length, totalReq));
+    }
+  }
+  return [first, ...groups.slice(1)];
 }
 
 export function ok(value, avatar = null, msg = "Thành công") {

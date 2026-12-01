@@ -15,6 +15,7 @@ import {
   save_feature_state,
   spend_currency,
   grant_reward_list,
+  hydrate_reward_groups,
   ok,
   err,
   rank_fixtures,
@@ -141,7 +142,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, count);
       const granted = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
       granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), [boxModelId]: updatedBox ?? [] };
-      return ok({ BaseGetGameResourceList: [reward] }, granted);
+      return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted) }, granted);
     }
 
     const item = _selected_item(data);

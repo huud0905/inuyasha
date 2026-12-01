@@ -7,6 +7,7 @@ import * as admin_engine from "./admin_engine.js";
 import {
   err,
   grant_reward_list,
+  hydrate_reward_groups,
   load_feature_state,
   ok,
   save_feature_state,
@@ -179,18 +180,7 @@ function _claim(conn, player_id, feature, state, resources, ctx, value = null) {
   const response = { ...(value ?? {}) };
   const grouped = _group_resources(resources);
   const avatar = _grant(conn, player_id, grouped, ctx);
-  if (grouped.length > 0 && typeof avatar === "object" && avatar !== null) {
-    for (const [ek, ak] of [
-      ["Hero", "HeroInfo"],
-      ["Equip", "EquipInfo"],
-      ["Treasure", "TreasureInfo"],
-    ]) {
-      if (ek in grouped[0] && ak in avatar) {
-        grouped[0][ek] = avatar[ak];
-      }
-    }
-  }
-  response.BaseGetGameResourceList = grouped;
+  response.BaseGetGameResourceList = hydrate_reward_groups(grouped, avatar);
   save_feature_state(conn, player_id, feature, state);
   return ok(response, avatar);
 }

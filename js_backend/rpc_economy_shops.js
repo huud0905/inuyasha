@@ -7,6 +7,7 @@ import {
     save_feature_state,
     spend_currency,
     grant_reward_list,
+    hydrate_reward_groups,
     ok,
     err,
     R25_CONFIG,
@@ -829,7 +830,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
         avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated ?? [] };
         avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated ?? [] };
-        return ok({ BaseGetGameResourceList: [reward] }, avatar);
+        return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
     }
 
     // Deduct companion required resource (e.g. chest keys in GoodsModel.useResource)
@@ -884,7 +885,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     } else if (modelId >= 15080000 && modelId < 15090000) {
         avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated ?? [] };
     }
-    return ok({ BaseGetGameResourceList: [reward] }, avatar);
+    return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
 }
 
 function getPlayerHeroBagLimit(conn, player_id) {
