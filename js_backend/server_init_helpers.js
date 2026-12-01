@@ -1164,6 +1164,20 @@ export function getPlayerFullInit(conn, playerId) {
     }
   }
 
+  let warfarespiritInfo = [];
+  const wsRow = conn
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+      [playerId, "warfarespirit"]
+    )
+    .fetchone();
+  if (wsRow && wsRow[0]) {
+    const wsRaw = safeParseJson(wsRow[0], null);
+    if (wsRaw && typeof wsRaw === "object" && Array.isArray(wsRaw.Items)) {
+      warfarespiritInfo = wsRaw.Items;
+    }
+  }
+
   const bagSizes = [
     [1, 40], [2, 200], [3, 200], [4, 100], [5, 100], [6, 100], [7, 20], [8, 30],
   ];
@@ -1224,7 +1238,7 @@ export function getPlayerFullInit(conn, playerId) {
     GodindiaBig: Array.isArray(godindiaState.Big) ? godindiaState.Big : [],
     OnlineTime: 0,
     ZoneInfo: { ZoneOffset: 25200 },
-    WarfarespiritInfo: [],
+    WarfarespiritInfo: warfarespiritInfo,
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
     RebornGoodsList: cur
       .execute(

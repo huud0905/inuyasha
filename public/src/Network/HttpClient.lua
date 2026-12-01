@@ -237,6 +237,9 @@ if event == "SUCCESS" then
                 Equip = { mod = "Config.EquipModel", key = "EquipModelId" },
                 Treasure = { mod = "Config.TreasureModel", key = "TreasureModelId" },
                 Hero = { mod = "Config.HeroModel", key = "HeroModelId" },
+                Gem = { mod = "Config.GemModel", key = "ModelId" },
+                Zhenjue = { mod = "Config.ZhenjueModel", key = "ModelId" },
+                WarfarespiritInfo = { mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId" },
             }
             for k, v in pairs(grp) do
                 local rule = spec[k]
@@ -250,7 +253,7 @@ if event == "SUCCESS" then
                         end
                     end
                     if #list > 0 then out[k] = list; hasAny = true end
-                elseif k == "StarSign" or k == "NewWraith" or k == "Fashion" or k == "Gem" or k == "Pet" or k == "WarfarespiritInfo" then
+                elseif k == "StarSign" or k == "NewWraith" or k == "Fashion" or k == "Pet" then
                     if type(v) == "table" and next(v) ~= nil then
                         out[k] = v
                         hasAny = true
@@ -267,6 +270,9 @@ if event == "SUCCESS" then
                 { field = "EquipInfo", mod = "Config.EquipModel", key = "EquipModelId", fn = NetworkResData.insertEquipItem },
                 { field = "TreasureInfo", mod = "Config.TreasureModel", key = "TreasureModelId", fn = NetworkResData.insertTreasureItem },
                 { field = "HeroInfo", mod = "Config.HeroModel", key = "HeroModelId", fn = NetworkResData.insertHero },
+                { field = "GemInfo", mod = "Config.GemModel", key = "ModelId", fn = NetworkResData.insertGemItem },
+                { field = "ZhenjueInfo", mod = "Config.ZhenjueModel", key = "ModelId", fn = NetworkResData.modifyZhenJueInfo },
+                { field = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId", fn = NetworkResData.insertWarfarespirits },
             }
             for _, entry in ipairs(avSpec) do
                 local raw = response.Avatar[entry.field]

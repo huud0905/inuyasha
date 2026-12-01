@@ -150,11 +150,27 @@ export function parse_resource_str(res_str) {
         ModelId: mid,
         Count: num,
       });
+    } else if (rtype === 2000) {
+      kind = "Gem";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        GemModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
     } else if (rtype === 2401) {
       kind = "Pet";
       Object.assign(entry, {
         ResourceTypeSub: rtype,
         PetModelId: mid,
+        ModelId: mid,
+        Count: num,
+      });
+    } else if (rtype === 2502) {
+      kind = "WarfarespiritInfo";
+      Object.assign(entry, {
+        ResourceTypeSub: rtype,
+        WarfarespiritModelId: mid,
         ModelId: mid,
         Count: num,
       });
