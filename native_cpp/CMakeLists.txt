@@ -196,6 +196,17 @@ if(WIN32)
         )
     endif()
 elseif(ANDROID)
+    if(NOT TARGET lua_android_spec AND EXISTS "${_AX_ROOT}/extensions/scripting/lua-bindings/proj.android/CMakeLists.txt")
+        add_subdirectory(
+            "${_AX_ROOT}/extensions/scripting/lua-bindings/proj.android"
+            "${CMAKE_BINARY_DIR}/engine/extensions/lua-android")
+    endif()
+    if(TARGET cpp_android_spec)
+        target_link_libraries(${APP_NAME} -Wl,--whole-archive cpp_android_spec -Wl,--no-whole-archive)
+    endif()
+    if(TARGET lua_android_spec)
+        target_link_libraries(${APP_NAME} -Wl,--whole-archive lua_android_spec -Wl,--no-whole-archive)
+    endif()
     target_link_libraries(${APP_NAME}
         android
         log
