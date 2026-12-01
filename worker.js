@@ -149,6 +149,8 @@ function isAllowedAdminOrigin(originHeader, request) {
     const host = parsed.hostname.toLowerCase();
     return (
       host === "inuyasha-web.huud09052009.workers.dev" ||
+      host === "inuyasha.onrender.com" ||
+      host === "huud0905.github.io" ||
       host === "localhost" ||
       host === "127.0.0.1"
     );
