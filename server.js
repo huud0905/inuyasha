@@ -146,8 +146,8 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key",
-    "Access-Control-Expose-Headers": "X-Inu-Cache",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key, X-Idempotency-Key",
+    "Access-Control-Expose-Headers": "X-Inu-Cache, X-Idempotency-Replayed",
     "Access-Control-Max-Age": "86400",
   };
 }
@@ -558,12 +558,90 @@ async function main() {
     }
   }
 
+  // Admin idempotency & anti-duplicate cache (in-flight coalescing + completed replay)
+  const adminIdempotencyCache = new Map(); // key -> { promise, response, expires }
+  const ADMIN_IDEM_TTL_MS = 60_000;
+  const ADMIN_FP_TTL_MS = 3_500;
+  const ADMIN_IDEM_MAX_ENTRIES = 500;
+  const ADMIN_FP_ROUTES = new Set(["reward/send", "email/send", "broadcast", "rankings/reward"]);
+
+  function pruneAdminIdempotencyCache() {
+    const now = Date.now();
+    for (const [k, v] of adminIdempotencyCache.entries()) {
+      if (!v.promise && v.expires <= now) adminIdempotencyCache.delete(k);
+    }
+    if (adminIdempotencyCache.size > ADMIN_IDEM_MAX_ENTRIES) {
+      const evictable = [...adminIdempotencyCache.entries()]
+        .filter(([, v]) => !v.promise)
+        .sort((a, b) => a[1].expires - b[1].expires);
+      const excess = adminIdempotencyCache.size - ADMIN_IDEM_MAX_ENTRIES;
+      for (let i = 0; i < Math.min(excess, evictable.length); i++) {
+        adminIdempotencyCache.delete(evictable[i][0]);
+      }
+    }
+  }
+  const _idemPruneTimer = setInterval(pruneAdminIdempotencyCache, 30_000);
+  if (typeof _idemPruneTimer.unref === "function") _idemPruneTimer.unref();
+
+  function resolveAdminIdempotency(sub, req, bodyStr) {
+    const hdr = String(req.headers["x-idempotency-key"] || "").trim().slice(0, 120);
+    if (hdr) {
+      return { key: `hdr:${sub}:${hdr}`, ttlMs: ADMIN_IDEM_TTL_MS };
+    }
+    if (ADMIN_FP_ROUTES.has(sub)) {
+      const hash = crypto
+        .createHash("sha1")
+        .update(String(bodyStr || ""))
+        .digest("hex")
+        .slice(0, 16);
+      return { key: `fp:${sub}:${hash}`, ttlMs: ADMIN_FP_TTL_MS };
+    }
+    return null;
+  }
+
+  // Fast direct flush for admin writes: bypasses waiting behind gameplay tursoWriteQueue
+  // while guaranteeing Turso delivery (falls back to retry queue ONLY on failure, never double-writes).
+  async function flushAdminWritesFast(writes, timeoutMs = 2500) {
+    if (!turso || !Array.isArray(writes) || writes.length === 0) return;
+    let nextIdx = 0;
+    const directFlush = (async () => {
+      try {
+        while (nextIdx < writes.length) {
+          const batch = writes.slice(nextIdx, nextIdx + 120);
+          await turso.executeBatch(batch);
+          nextIdx += batch.length;
+        }
+      } catch (err) {
+        const remaining = writes.slice(nextIdx);
+        console.warn(
+          `[Turso] Admin fast flush failed (${remaining.length} writes queued for retry):`,
+          err?.message || err
+        );
+        if (remaining.length > 0) {
+          scheduleTursoFlush(remaining, true);
+        }
+      }
+    })();
+
+    let timer = null;
+    const timeoutPromise = new Promise((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+      if (typeof timer.unref === "function") timer.unref();
+    });
+    try {
+      await Promise.race([directFlush, timeoutPromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   function makeRequestDb(baseConn) {
     if (!turso) {
       return {
         conn: baseConn,
         dbManager: db,
         flushWrites: async () => {},
+        flushWritesFast: async () => {},
         flushWritesAsync: () => {},
         cleanup: () => baseConn.close(),
       };
@@ -583,14 +661,18 @@ async function main() {
       dbManager: { getConnection: () => nonClosingConn },
       flushWrites: async () => {
         const writes = recConn.drainWrites();
-        if (writes.length > 0) {
-          for (const w of writes) tursoWriteQueue.push(w);
-        }
+        if (writes.length === 0) return;
+        for (const w of writes) tursoWriteQueue.push(w);
         if (tursoFlushTimer) {
           clearTimeout(tursoFlushTimer);
           tursoFlushTimer = null;
         }
         await drainTursoQueue();
+      },
+      flushWritesFast: async (timeoutMs = 2500) => {
+        const writes = recConn.drainWrites();
+        if (writes.length === 0) return;
+        await flushAdminWritesFast(writes, timeoutMs);
       },
       flushWritesAsync: () => {
         const writes = recConn.drainWrites();
@@ -653,264 +735,311 @@ async function main() {
         }
         const sub = pathLower.slice("/api/admin/".length);
         let body = {};
+        let bodyStr = "";
         if (req.method === "POST") {
-          const bodyStr = await readBody(req);
+          bodyStr = await readBody(req);
           if (bodyStr) {
             try { body = JSON.parse(bodyStr); } catch {
               return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
             }
           }
         }
-        const reqDb = makeRequestDb(db.getConnection());
-        try {
-          const conn = reqDb.conn;
-          const flushWrites = reqDb.flushWrites;
-          if (sub === "dashboard" && req.method === "GET") {
-            const dash = admin_engine.getAdminDashboard(conn, {
-              chatOnline: chatClients.size,
-              dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
-              version: APP_VERSION,
-            });
-            dash.chatHistory = (chatHistory.world || []).slice(-60);
-            return sendJson(res, { ok: true, data: dash });
+
+        // Idempotency / duplicate-click guard for admin POST mutations
+        const idemInfo = req.method === "POST" ? resolveAdminIdempotency(sub, req, bodyStr) : null;
+        if (idemInfo) {
+          const existing = adminIdempotencyCache.get(idemInfo.key);
+          const nowMs = Date.now();
+          if (existing) {
+            if (existing.promise) {
+              const resp = await existing.promise;
+              return sendJson(res, resp.data, resp.status, { "X-Idempotency-Replayed": "in-flight" });
+            }
+            if (existing.response && existing.expires > nowMs) {
+              return sendJson(res, existing.response.data, existing.response.status, { "X-Idempotency-Replayed": "cache" });
+            }
+            adminIdempotencyCache.delete(idemInfo.key);
           }
-          if (sub === "system" && req.method === "POST") {
-            const saved = admin_engine.saveSystemConfig(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "system.save", category: "system", summary: `Cập nhật cấu hình hệ thống (Bảo trì: ${saved.maintenanceMode ? "BẬT" : "TẮT"})`, detail: saved });
-            await flushWrites();
-            return sendJson(res, { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") });
-          }
-          if (sub === "events" && req.method === "POST") {
-            const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
-            const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
-            admin_engine.appendAuditLog(conn, { action: "events.save", category: "events", summary: `Lưu cấu hình sự kiện (${saved.length} sự kiện)`, detail: { count: saved.length } });
-            await flushWrites();
-            return sendJson(res, { ok: true, events: saved, activeTimedActivityOpenInfo: active, pushedOnline: broadcastLiveUpdate(conn, "events") });
-          }
-          if (sub === "modules" && req.method === "POST") {
-            const saved = admin_engine.saveAdminModules(conn, body.modules ?? []);
-            admin_engine.appendAuditLog(conn, { action: "modules.save", category: "modules", summary: `Cập nhật cấu hình tính năng (${saved.length} mục)`, detail: { count: saved.length } });
-            await flushWrites();
-            return sendJson(res, { ok: true, modules: saved, pushedOnline: broadcastLiveUpdate(conn, "modules") });
-          }
-          if (sub === "notices" && req.method === "POST") {
-            const saved = admin_engine.saveAdminNotices(conn, body.notices ?? body.list ?? []);
-            admin_engine.appendAuditLog(conn, { action: "notices.save", category: "system", summary: `Lưu bảng tin thông báo (${saved.length} thông báo)`, detail: { count: saved.length } });
-            await flushWrites();
-            return sendJson(res, { ok: true, notices: saved, pushedOnline: broadcastLiveUpdate(conn, "notices") });
-          }
-          if (sub === "reward/send" && req.method === "POST") {
-            const result = admin_engine.sendRewardMail(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "reward.send", category: "rewards", summary: `Phát quà "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, campaigns: admin_engine.getGlobalRewardCampaigns(conn), pushedOnline: broadcastLiveUpdate(conn, "reward") });
-          }
-          if (sub === "reward/delete" && req.method === "POST") {
-            const campaigns = admin_engine.deleteGlobalRewardCampaign(conn, body.id);
-            admin_engine.appendAuditLog(conn, { action: "reward.delete", category: "rewards", summary: `Xóa chiến dịch phát quà ID: ${String(body.id || "")}`, detail: { id: body.id } });
-            await flushWrites();
-            return sendJson(res, { ok: true, campaigns });
-          }
-          if (sub === "email/send" && req.method === "POST") {
-            const result = admin_engine.sendSystemEmail(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "email.send", category: "rewards", summary: `Gửi thư hệ thống "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "email") });
-          }
-          if (sub === "giftcodes" && req.method === "GET") {
-            return sendJson(res, { ok: true, giftcodes: admin_engine.getGiftCodes(conn) });
-          }
-          if (sub === "giftcodes" && req.method === "POST") {
-            const saved = admin_engine.saveGiftCodes(conn, body.giftcodes ?? body.list ?? []);
-            admin_engine.appendAuditLog(conn, { action: "giftcodes.save", category: "giftcodes", summary: `Lưu danh sách Giftcode (${saved.length} mã)`, detail: { count: saved.length } });
-            await flushWrites();
-            return sendJson(res, { ok: true, giftcodes: saved });
-          }
-          if (sub === "players" && req.method === "GET") {
-            return sendJson(res, { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") });
-          }
-          if (sub === "player/summary" && req.method === "GET") {
-            const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";
-            const summary = admin_engine.getPlayerSummaryAdmin(conn, pid);
-            return sendJson(res, { ok: true, summary });
-          }
-          if (sub === "player/reset-password" && req.method === "POST") {
-            const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, {
-              action: "player.reset_password",
-              category: "players",
-              summary: `Đặt lại mật khẩu cho ${result.player_name} (TK: ${result.account_key || result.account_id})`,
-              detail: {
-                player_id: result.player_id,
-                player_name: result.player_name,
-                account_id: result.account_id,
-                account_key: result.account_key,
-                revoked_sessions: result.revoked_sessions,
-              },
-            });
-            await flushWrites();
-            return sendJson(res, { ok: true, result });
-          }
-          if (sub === "player/update" && req.method === "POST") {
-            return sendJson(res, { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
-          }
-          if (sub === "player/vip" && req.method === "POST") {
-            const result = admin_engine.setPlayerVipAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, {
-              action: "player.vip",
-              category: "players",
-              summary: `Nâng VIP ${result.player_name}: VIP ${result.vipBefore} -> VIP ${result.vipAfter}`,
-              detail: result,
-            });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
-          }
-          if (sub === "player/ban" && req.method === "POST") {
-            const result = admin_engine.setPlayerBan(conn, body);
-            admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
-          }
-          if (sub === "player/delete" && req.method === "POST") {
-            const result = admin_engine.deletePlayerAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "player.delete", category: "players", summary: `Xóa nhân vật ${result.player_id}`, detail: result });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
-          }
-          if (sub === "catalog" && req.method === "GET") {
-            const kind = parsedUrl.searchParams.get("kind") || "all";
-            const q = parsedUrl.searchParams.get("q") || "";
-            const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
-            const items = admin_engine.searchCatalog(kind, q, lim);
-            return sendJson(res, { ok: true, total: items.length, items });
-          }
-          if (sub === "chat/history" && req.method === "GET") {
-            return sendJson(res, { ok: true, online: chatClients.size, world: (chatHistory.world || []).slice(-60) });
-          }
-          if (sub === "chat/clear" && req.method === "POST") {
-            chatHistory.world = [];
-            chatHistory = pruneChatHistory(chatHistory);
-            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
-            admin_engine.appendAuditLog(conn, { action: "chat.clear", category: "chat", summary: "Xóa lịch sử Chat Thế Giới", detail: { channel: "world" } });
-            await flushWrites();
-            return sendJson(res, { ok: true, world: [] });
-          }
-          if (sub === "broadcast" && req.method === "POST") {
-            const text = String(body.message || "").trim().slice(0, 400);
-            if (!text) return sendJson(res, { ok: false, error: "Nội dung loa không được trống" }, 400);
-            const senderName = String(body.senderName || "[Hệ Thống]").trim().slice(0, 40);
-            const msgData = normalizeChatMsgData({
-              ChannelType: 1, Message: text, FromId: "00000000-0000-0000-0000-000000000000",
-              FromName: senderName, Lv: 100, Vip: 15, ServerId: mp.safeInt(body.serverId, 1),
-              ServerName: "Hệ Thống", Time: Math.floor(Date.now() / 1000),
-            });
-            chatHistory.world.push(msgData);
-            chatHistory = pruneChatHistory(chatHistory);
-            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
-            const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
-            let sent = 0;
-            for (const [sock] of chatClients.entries()) { wsSend(sock, envelope); sent++; }
-            admin_engine.appendAuditLog(conn, { action: "chat.broadcast", category: "chat", summary: `Phát loa hệ thống: "${text.slice(0, 80)}"`, detail: { senderName, message: text, sentOnline: sent } });
-            await flushWrites();
-            return sendJson(res, { ok: true, sentOnline: sent, msg: msgData });
-          }
-          if (sub === "servers" && req.method === "GET") {
-            return sendJson(res, { ok: true, servers: admin_engine.getAdminServers(conn) });
-          }
-          if (sub === "servers" && req.method === "POST") {
-            const list = Array.isArray(body) ? body : (body.servers ?? body.list ?? []);
-            const saved = admin_engine.saveAdminServers(conn, list);
-            admin_engine.appendAuditLog(conn, { action: "servers.save", category: "servers", summary: `Cập nhật danh sách máy chủ (${saved.length} máy chủ)`, detail: { count: saved.length } });
-            await flushWrites();
-            return sendJson(res, { ok: true, servers: saved, pushedOnline: broadcastLiveUpdate(conn, "servers") });
-          }
-          if (sub === "audit" && req.method === "GET") {
-            const logs = admin_engine.getAuditLogs(conn, {
-              category: parsedUrl.searchParams.get("category") || "",
-              q: parsedUrl.searchParams.get("q") || "",
-              limit: Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)),
-            });
-            return sendJson(res, { ok: true, logs });
-          }
-          if (sub === "audit/clear" && req.method === "POST") {
-            const result = admin_engine.clearAuditLogs(conn);
-            await flushWrites();
-            return sendJson(res, { ok: true, result, logs: [] });
-          }
-          if (sub === "chat/moderation" && req.method === "GET") {
-            return sendJson(res, { ok: true, moderation: admin_engine.getChatModeration(conn) });
-          }
-          if (sub === "chat/moderation" && req.method === "POST") {
-            const moderation = admin_engine.saveChatModeration(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "chat.moderation.save", category: "chat", summary: `Cập nhật lọc chat (${moderation.bannedWords.length} từ cấm)` });
-            await flushWrites();
-            return sendJson(res, { ok: true, moderation });
-          }
-          if (sub === "chat/mute" && req.method === "POST") {
-            const result = admin_engine.mutePlayerChat(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "chat.mute", category: "chat", summary: `Cấm chat ${result.entry.playerName}` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") });
-          }
-          if (sub === "chat/unmute" && req.method === "POST") {
-            const result = admin_engine.unmutePlayerChat(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "chat.unmute", category: "chat", summary: `Gỡ cấm chat ${result.playerId}` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") });
-          }
-          if (sub === "guilds" && req.method === "GET") {
-            return sendJson(res, { ok: true, guilds: admin_engine.listGuildsAdmin(conn, parsedUrl.searchParams.get("q") || "") });
-          }
-          if (sub === "guild/rename" && req.method === "POST") {
-            const result = admin_engine.renameGuildAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "guild.rename", category: "guilds", summary: `Đổi tên Công Hội -> ${result.name}` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") });
-          }
-          if (sub === "guild/disband" && req.method === "POST") {
-            const result = admin_engine.disbandGuildAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "guild.disband", category: "guilds", summary: `Giải tán Công Hội ${result.name}` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") });
-          }
-          if (sub === "rankings" && req.method === "GET") {
-            const kind = parsedUrl.searchParams.get("kind") || "fap";
-            const enumId = Number(parsedUrl.searchParams.get("enumId")) || 81;
-            const serverId = Number(parsedUrl.searchParams.get("serverId")) || 0;
-            const limit = Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 50));
-            return sendJson(res, { ok: true, kind, enumId, serverId, rankings: admin_engine.getTopRankingsAdmin(conn, { kind, enumId, serverId, limit }) });
-          }
-          if (sub === "rankings/reward" && req.method === "POST") {
-            const result = admin_engine.distributeRankRewardsAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "rankings.reward", category: "rewards", summary: `Phát thưởng Top -> ${result.deliveredCount} người chơi` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "reward") });
-          }
-          if (sub === "backup/export" && req.method === "GET") {
-            return sendJson(res, { ok: true, backup: admin_engine.exportAdminBackup(conn) });
-          }
-          if (sub === "backup/import" && req.method === "POST") {
-            const payload = body?.backup && typeof body.backup === "object" ? body.backup : body;
-            const result = admin_engine.importAdminBackup(conn, payload);
-            admin_engine.appendAuditLog(conn, { action: "backup.import", category: "backup", summary: `Khôi phục Backup JSON` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "sync") });
-          }
-          if (sub === "charges" && req.method === "GET") {
-            return sendJson(res, { ok: true, ...admin_engine.getChargeOrdersAdmin(conn, { q: parsedUrl.searchParams.get("q") || "", status: parsedUrl.searchParams.get("status") || "", limit: Math.min(300, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)) }) });
-          }
-          if (sub === "charges/reconcile" && req.method === "POST") {
-            const result = admin_engine.reconcileChargeOrderAdmin(conn, body);
-            admin_engine.appendAuditLog(conn, { action: "charges.reconcile", category: "charges", summary: `Đối soát đơn nạp ${result.orderId}` });
-            await flushWrites();
-            return sendJson(res, { ok: true, result, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) });
-          }
-          return sendJson(res, { ok: false, error: `Unknown admin route: ${sub}` }, 404);
-        } catch (adminErr) {
-          return sendJson(res, { ok: false, error: String(adminErr?.message || adminErr) }, 400);
-        } finally {
-          reqDb.cleanup();
         }
+
+        const runAdminRoute = async () => {
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const conn = reqDb.conn;
+            const flushWrites = reqDb.flushWritesFast;
+            if (sub === "dashboard" && req.method === "GET") {
+              const dash = admin_engine.getAdminDashboard(conn, {
+                chatOnline: chatClients.size,
+                dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
+                version: APP_VERSION,
+              });
+              dash.chatHistory = (chatHistory.world || []).slice(-60);
+              return { status: 200, data: { ok: true, data: dash } };
+            }
+            if (sub === "system" && req.method === "POST") {
+              const saved = admin_engine.saveSystemConfig(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "system.save", category: "system", summary: `Cập nhật cấu hình hệ thống (Bảo trì: ${saved.maintenanceMode ? "BẬT" : "TẮT"})`, detail: saved });
+              await flushWrites();
+              return { status: 200, data: { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") } };
+            }
+            if (sub === "events" && req.method === "POST") {
+              const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
+              const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
+              admin_engine.appendAuditLog(conn, { action: "events.save", category: "events", summary: `Lưu cấu hình sự kiện (${saved.length} sự kiện)`, detail: { count: saved.length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, events: saved, activeTimedActivityOpenInfo: active, pushedOnline: broadcastLiveUpdate(conn, "events") } };
+            }
+            if (sub === "modules" && req.method === "POST") {
+              const saved = admin_engine.saveAdminModules(conn, body.modules ?? []);
+              admin_engine.appendAuditLog(conn, { action: "modules.save", category: "modules", summary: `Cập nhật cấu hình tính năng (${saved.length} mục)`, detail: { count: saved.length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, modules: saved, pushedOnline: broadcastLiveUpdate(conn, "modules") } };
+            }
+            if (sub === "notices" && req.method === "POST") {
+              const saved = admin_engine.saveAdminNotices(conn, body.notices ?? body.list ?? []);
+              admin_engine.appendAuditLog(conn, { action: "notices.save", category: "system", summary: `Lưu bảng tin thông báo (${saved.length} thông báo)`, detail: { count: saved.length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, notices: saved, pushedOnline: broadcastLiveUpdate(conn, "notices") } };
+            }
+            if (sub === "reward/send" && req.method === "POST") {
+              const result = admin_engine.sendRewardMail(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "reward.send", category: "rewards", summary: `Phát quà "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, campaigns: admin_engine.getGlobalRewardCampaigns(conn), pushedOnline: broadcastLiveUpdate(conn, "reward") } };
+            }
+            if (sub === "reward/delete" && req.method === "POST") {
+              const campaigns = admin_engine.deleteGlobalRewardCampaign(conn, body.id);
+              admin_engine.appendAuditLog(conn, { action: "reward.delete", category: "rewards", summary: `Xóa chiến dịch phát quà ID: ${String(body.id || "")}`, detail: { id: body.id } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, campaigns } };
+            }
+            if (sub === "email/send" && req.method === "POST") {
+              const result = admin_engine.sendSystemEmail(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "email.send", category: "rewards", summary: `Gửi thư hệ thống "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "email") } };
+            }
+            if (sub === "giftcodes" && req.method === "GET") {
+              return { status: 200, data: { ok: true, giftcodes: admin_engine.getGiftCodes(conn) } };
+            }
+            if (sub === "giftcodes" && req.method === "POST") {
+              const saved = admin_engine.saveGiftCodes(conn, body.giftcodes ?? body.list ?? []);
+              admin_engine.appendAuditLog(conn, { action: "giftcodes.save", category: "giftcodes", summary: `Lưu danh sách Giftcode (${saved.length} mã)`, detail: { count: saved.length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, giftcodes: saved } };
+            }
+            if (sub === "players" && req.method === "GET") {
+              return { status: 200, data: { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") } };
+            }
+            if (sub === "player/summary" && req.method === "GET") {
+              const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";
+              const summary = admin_engine.getPlayerSummaryAdmin(conn, pid);
+              return { status: 200, data: { ok: true, summary } };
+            }
+            if (sub === "player/reset-password" && req.method === "POST") {
+              const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, {
+                action: "player.reset_password",
+                category: "players",
+                summary: `Đặt lại mật khẩu cho ${result.player_name} (TK: ${result.account_key || result.account_id})`,
+                detail: {
+                  player_id: result.player_id,
+                  player_name: result.player_name,
+                  account_id: result.account_id,
+                  account_key: result.account_key,
+                  revoked_sessions: result.revoked_sessions,
+                },
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
+            }
+            if (sub === "player/update" && req.method === "POST") {
+              return { status: 403, data: { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." } };
+            }
+            if (sub === "player/vip" && req.method === "POST") {
+              const result = admin_engine.setPlayerVipAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, {
+                action: "player.vip",
+                category: "players",
+                summary: `Nâng VIP ${result.player_name}: VIP ${result.vipBefore} -> VIP ${result.vipAfter}`,
+                detail: result,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "player/ban" && req.method === "POST") {
+              const result = admin_engine.setPlayerBan(conn, body);
+              admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "player/delete" && req.method === "POST") {
+              const result = admin_engine.deletePlayerAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "player.delete", category: "players", summary: `Xóa nhân vật ${result.player_id}`, detail: result });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "catalog" && req.method === "GET") {
+              const kind = parsedUrl.searchParams.get("kind") || "all";
+              const q = parsedUrl.searchParams.get("q") || "";
+              const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
+              const items = admin_engine.searchCatalog(kind, q, lim);
+              return { status: 200, data: { ok: true, total: items.length, items } };
+            }
+            if (sub === "chat/history" && req.method === "GET") {
+              return { status: 200, data: { ok: true, online: chatClients.size, world: (chatHistory.world || []).slice(-60) } };
+            }
+            if (sub === "chat/clear" && req.method === "POST") {
+              chatHistory.world = [];
+              chatHistory = pruneChatHistory(chatHistory);
+              mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+              admin_engine.appendAuditLog(conn, { action: "chat.clear", category: "chat", summary: "Xóa lịch sử Chat Thế Giới", detail: { channel: "world" } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, world: [] } };
+            }
+            if (sub === "broadcast" && req.method === "POST") {
+              const text = String(body.message || "").trim().slice(0, 400);
+              if (!text) return { status: 400, data: { ok: false, error: "Nội dung loa không được trống" } };
+              const senderName = String(body.senderName || "[Hệ Thống]").trim().slice(0, 40);
+              const msgData = normalizeChatMsgData({
+                ChannelType: 1, Message: text, FromId: "00000000-0000-0000-0000-000000000000",
+                FromName: senderName, Lv: 100, Vip: 15, ServerId: mp.safeInt(body.serverId, 1),
+                ServerName: "Hệ Thống", Time: Math.floor(Date.now() / 1000),
+              });
+              chatHistory.world.push(msgData);
+              chatHistory = pruneChatHistory(chatHistory);
+              mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+              const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+              let sent = 0;
+              for (const [sock] of chatClients.entries()) { wsSend(sock, envelope); sent++; }
+              admin_engine.appendAuditLog(conn, { action: "chat.broadcast", category: "chat", summary: `Phát loa hệ thống: "${text.slice(0, 80)}"`, detail: { senderName, message: text, sentOnline: sent } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, sentOnline: sent, msg: msgData } };
+            }
+            if (sub === "servers" && req.method === "GET") {
+              return { status: 200, data: { ok: true, servers: admin_engine.getAdminServers(conn) } };
+            }
+            if (sub === "servers" && req.method === "POST") {
+              const list = Array.isArray(body) ? body : (body.servers ?? body.list ?? []);
+              const saved = admin_engine.saveAdminServers(conn, list);
+              admin_engine.appendAuditLog(conn, { action: "servers.save", category: "servers", summary: `Cập nhật danh sách máy chủ (${saved.length} máy chủ)`, detail: { count: saved.length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, servers: saved, pushedOnline: broadcastLiveUpdate(conn, "servers") } };
+            }
+            if (sub === "audit" && req.method === "GET") {
+              const logs = admin_engine.getAuditLogs(conn, {
+                category: parsedUrl.searchParams.get("category") || "",
+                q: parsedUrl.searchParams.get("q") || "",
+                limit: Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)),
+              });
+              return { status: 200, data: { ok: true, logs } };
+            }
+            if (sub === "audit/clear" && req.method === "POST") {
+              const result = admin_engine.clearAuditLogs(conn);
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, logs: [] } };
+            }
+            if (sub === "chat/moderation" && req.method === "GET") {
+              return { status: 200, data: { ok: true, moderation: admin_engine.getChatModeration(conn) } };
+            }
+            if (sub === "chat/moderation" && req.method === "POST") {
+              const moderation = admin_engine.saveChatModeration(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "chat.moderation.save", category: "chat", summary: `Cập nhật lọc chat (${moderation.bannedWords.length} từ cấm)` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, moderation } };
+            }
+            if (sub === "chat/mute" && req.method === "POST") {
+              const result = admin_engine.mutePlayerChat(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "chat.mute", category: "chat", summary: `Cấm chat ${result.entry.playerName}` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "chat/unmute" && req.method === "POST") {
+              const result = admin_engine.unmutePlayerChat(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "chat.unmute", category: "chat", summary: `Gỡ cấm chat ${result.playerId}` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "guilds" && req.method === "GET") {
+              return { status: 200, data: { ok: true, guilds: admin_engine.listGuildsAdmin(conn, parsedUrl.searchParams.get("q") || "") } };
+            }
+            if (sub === "guild/rename" && req.method === "POST") {
+              const result = admin_engine.renameGuildAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "guild.rename", category: "guilds", summary: `Đổi tên Công Hội -> ${result.name}` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") } };
+            }
+            if (sub === "guild/disband" && req.method === "POST") {
+              const result = admin_engine.disbandGuildAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "guild.disband", category: "guilds", summary: `Giải tán Công Hội ${result.name}` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") } };
+            }
+            if (sub === "rankings" && req.method === "GET") {
+              const kind = parsedUrl.searchParams.get("kind") || "fap";
+              const enumId = Number(parsedUrl.searchParams.get("enumId")) || 81;
+              const serverId = Number(parsedUrl.searchParams.get("serverId")) || 0;
+              const limit = Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 50));
+              return { status: 200, data: { ok: true, kind, enumId, serverId, rankings: admin_engine.getTopRankingsAdmin(conn, { kind, enumId, serverId, limit }) } };
+            }
+            if (sub === "rankings/reward" && req.method === "POST") {
+              const result = admin_engine.distributeRankRewardsAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "rankings.reward", category: "rewards", summary: `Phát thưởng Top -> ${result.deliveredCount} người chơi` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "reward") } };
+            }
+            if (sub === "backup/export" && req.method === "GET") {
+              return { status: 200, data: { ok: true, backup: admin_engine.exportAdminBackup(conn) } };
+            }
+            if (sub === "backup/import" && req.method === "POST") {
+              const payload = body?.backup && typeof body.backup === "object" ? body.backup : body;
+              const result = admin_engine.importAdminBackup(conn, payload);
+              admin_engine.appendAuditLog(conn, { action: "backup.import", category: "backup", summary: `Khôi phục Backup JSON` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "sync") } };
+            }
+            if (sub === "charges" && req.method === "GET") {
+              return { status: 200, data: { ok: true, ...admin_engine.getChargeOrdersAdmin(conn, { q: parsedUrl.searchParams.get("q") || "", status: parsedUrl.searchParams.get("status") || "", limit: Math.min(300, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)) }) } };
+            }
+            if (sub === "charges/reconcile" && req.method === "POST") {
+              const result = admin_engine.reconcileChargeOrderAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "charges.reconcile", category: "charges", summary: `Đối soát đơn nạp ${result.orderId}` });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
+            }
+            return { status: 404, data: { ok: false, error: `Unknown admin route: ${sub}` } };
+          } catch (adminErr) {
+            return { status: 400, data: { ok: false, error: String(adminErr?.message || adminErr) } };
+          } finally {
+            reqDb.cleanup();
+          }
+        };
+
+        if (idemInfo) {
+          const execPromise = runAdminRoute();
+          adminIdempotencyCache.set(idemInfo.key, {
+            promise: execPromise,
+            response: null,
+            expires: Date.now() + idemInfo.ttlMs,
+          });
+          const resp = await execPromise;
+          if (resp.status >= 400) {
+            adminIdempotencyCache.delete(idemInfo.key);
+          } else {
+            adminIdempotencyCache.set(idemInfo.key, {
+              promise: null,
+              response: resp,
+              expires: Date.now() + idemInfo.ttlMs,
+            });
+            if (adminIdempotencyCache.size > ADMIN_IDEM_MAX_ENTRIES) {
+              pruneAdminIdempotencyCache();
+            }
+          }
+          return sendJson(res, resp.data, resp.status);
+        }
+
+        const resp = await runAdminRoute();
+        return sendJson(res, resp.data, resp.status);
       }
 
       if (req.method === "POST") {

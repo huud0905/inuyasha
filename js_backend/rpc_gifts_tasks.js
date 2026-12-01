@@ -974,6 +974,14 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
   if (module === "playeremail" && ["getemailsbypage", "deleteemail"].includes(method)) {
     const feature = "player_email";
     let rows = load_feature_state(conn, player_id, feature, () => [_welcome_mail(now)]);
+    if (!Array.isArray(rows)) {
+      rows = [];
+    }
+    const mergedEmails = admin_engine.mergeGlobalEmailsForPlayer(conn, player_id, rows);
+    if (mergedEmails.changed) {
+      rows = mergedEmails.rows;
+      save_feature_state(conn, player_id, feature, rows);
+    }
     if (method === "getemailsbypage") {
       const mail_type = args.length > 0 ? _integer(args, 0, 0) : 0;
       const page = args.length > 1 ? _integer(args, 1, 0) : 0;

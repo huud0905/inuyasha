@@ -637,6 +637,17 @@ export function saveGlobalRewardCampaigns(conn, list) {
   return list;
 }
 
+export function getGlobalEmailCampaigns(conn) {
+  if (!conn) return [];
+  const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_global_emails", () => ({ list: [] }));
+  return Array.isArray(st.list) ? st.list : [];
+}
+
+export function saveGlobalEmailCampaigns(conn, list) {
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_global_emails", { list: Array.isArray(list) ? list : [] });
+  return list;
+}
+
 export const CURRENCY_CATALOG = [
   { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 24, iconUrl: "/public/res/ui/db_1111.png", desc: "Mua shop, quay tướng, reset lượt & tham gia sự kiện" },
   { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23, iconUrl: "/public/res/ui/db_1112.png", desc: "Cường hóa trang bị, nâng cấp tướng & kỹ năng" },
@@ -919,6 +930,52 @@ export function hasPendingGlobalRewards(conn, playerId) {
   );
 }
 
+export function mergeGlobalEmailsForPlayer(conn, playerId, currentRows) {
+  const campaigns = getGlobalEmailCampaigns(conn);
+  if (campaigns.length === 0) return { rows: currentRows, changed: false };
+  const serverId = mp.getPlayerServerId(conn, playerId);
+  const deliveredSt = mp.loadSharedState(conn, String(playerId), "admin_delivered_emails", () => ({ ids: [] }));
+  const delivered = new Set(Array.isArray(deliveredSt.ids) ? deliveredSt.ids : []);
+  const existingIds = new Set((Array.isArray(currentRows) ? currentRows : []).map((r) => String(r.Id)));
+  const rows = Array.isArray(currentRows) ? [...currentRows] : [];
+  let changed = false;
+
+  for (const camp of campaigns) {
+    if (!camp || !camp.Id) continue;
+    if (camp.ServerId && mp.safeInt(camp.ServerId, 0) !== serverId) continue;
+    if (delivered.has(camp.Id)) continue;
+    delivered.add(camp.Id);
+    if (!existingIds.has(camp.Id)) {
+      rows.unshift({
+        Id: camp.Id,
+        Type: mp.safeInt(camp.Type, 1),
+        Title: camp.Title || "Thư Hệ Thống",
+        Content: camp.Content || "",
+        SendTime: camp.SendTime || nowTs(),
+        IsRead: false,
+      });
+      existingIds.add(camp.Id);
+    }
+    changed = true;
+  }
+
+  if (changed) {
+    mp.saveSharedState(conn, String(playerId), "admin_delivered_emails", { ids: Array.from(delivered) });
+  }
+  return { rows: rows.slice(0, 80), changed };
+}
+
+export function hasPendingGlobalEmails(conn, playerId) {
+  const campaigns = getGlobalEmailCampaigns(conn);
+  if (campaigns.length === 0) return false;
+  const serverId = mp.getPlayerServerId(conn, playerId);
+  const deliveredSt = mp.loadSharedState(conn, String(playerId), "admin_delivered_emails", () => ({ ids: [] }));
+  const delivered = new Set(Array.isArray(deliveredSt.ids) ? deliveredSt.ids : []);
+  return campaigns.some(
+    (c) => c && c.Id && (!c.ServerId || mp.safeInt(c.ServerId, 0) === serverId) && !delivered.has(c.Id)
+  );
+}
+
 export function sendRewardMail(conn, payload) {
   const target = String(payload.target || "ALL").trim(); // "ALL", "S1", "S2", "S3"..., or specific player_id
   const title = String(payload.title || "Quà Từ Admin").trim().slice(0, 100);
@@ -999,30 +1056,36 @@ export function sendSystemEmail(conn, payload) {
     IsRead: false,
   };
 
-  let targetPids = [];
   const serverMatch = /^S(\d+)$/i.exec(target);
   if (target === "ALL" || serverMatch) {
     const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
-    const rows = conn
+    const normalizedTarget = serverId > 0 ? `S${serverId}` : "ALL";
+    const campaigns = getGlobalEmailCampaigns(conn);
+    campaigns.unshift({ ...mailObj, ServerId: serverId, TargetLabel: normalizedTarget });
+    // Keep up to 50 recent global email campaigns (O(1) atomic Turso write, delivered lazily on fetch)
+    saveGlobalEmailCampaigns(conn, campaigns.slice(0, 50));
+
+    const cntRows = conn
       .execute(
         serverId > 0 ? "SELECT player_id FROM players WHERE server_id = ?" : "SELECT player_id FROM players",
         serverId > 0 ? [serverId] : []
       )
       .fetchall();
-    targetPids = rows.map((r) => String(r.player_id || "")).filter((pid) => !mp.isBotPlayerId(pid));
-  } else {
-    const pRow = mp.getPlayerRow(conn, target);
-    if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
-    targetPids = [String(pRow.player_id)];
+    let count = 0;
+    for (const r of cntRows) {
+      if (!mp.isBotPlayerId(String(r.player_id || ""))) count++;
+    }
+    return { mailId, deliveredCount: count, global: true, target: normalizedTarget };
   }
 
-  for (const pid of targetPids) {
-    const cur = mp.loadSharedState(conn, pid, "player_email", () => []);
-    const arr = Array.isArray(cur) ? cur : [];
-    arr.unshift(mailObj);
-    mp.saveSharedState(conn, pid, "player_email", arr.slice(0, 80));
-  }
-  return { mailId, deliveredCount: targetPids.length };
+  const pRow = mp.getPlayerRow(conn, target);
+  if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
+  const pid = String(pRow.player_id);
+  const cur = mp.loadSharedState(conn, pid, "player_email", () => []);
+  const arr = Array.isArray(cur) ? cur : [];
+  arr.unshift(mailObj);
+  mp.saveSharedState(conn, pid, "player_email", arr.slice(0, 80));
+  return { mailId, deliveredCount: 1, global: false, target: pRow.player_name || pid };
 }
 
 // ---------------------------------------------------------------------------

@@ -335,6 +335,47 @@
     .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
     .btn-xs { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
     .btn-block { width: 100%; }
+    .btn:disabled, .btn.is-busy {
+      opacity: 0.65;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+      transform: none !important;
+      filter: grayscale(0.15);
+    }
+    .btn-spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: inu-btn-spin 0.65s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes inu-btn-spin {
+      to { transform: rotate(360deg); }
+    }
+    #api-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--green));
+      z-index: 99999;
+      opacity: 0;
+      pointer-events: none;
+      transition: width 0.2s ease, opacity 0.25s ease;
+    }
+    #api-progress-bar.active {
+      opacity: 1;
+      animation: inu-progress-pulse 1.3s ease-in-out infinite;
+    }
+    @keyframes inu-progress-pulse {
+      0% { width: 22%; }
+      55% { width: 82%; }
+      100% { width: 22%; }
+    }
 
     /* Main Layout */
     #app { display: none; min-height: 100vh; }
@@ -1633,6 +1674,7 @@
   </style>
 </head>
 <body>
+  <div id="api-progress-bar" aria-hidden="true"></div>
   <!-- LINE ICON SPRITE (Lucide-style 24x24 outline icons) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <symbol id="i-swords" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></symbol>
@@ -3512,20 +3554,118 @@
           .replace(/"/g, "&quot;");
       }
 
-      async function api(path, opts = {}) {
-        const res = await fetch(API_BASE + "/api/admin/" + path, {
-          method: opts.method || "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Admin-Key": ADMIN_KEY,
-          },
-          body: opts.body ? JSON.stringify(opts.body) : undefined,
-        });
-        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+      const inFlightApiLocks = new Set();
+      const activeBusyButtons = new WeakSet();
+      let activeApiRequests = 0;
+
+      function updateApiProgressBar() {
+        const bar = $("api-progress-bar");
+        if (!bar) return;
+        if (activeApiRequests > 0) {
+          bar.classList.add("active");
+        } else {
+          bar.classList.remove("active");
+          bar.style.width = "100%";
+          setTimeout(() => {
+            if (activeApiRequests === 0) bar.style.width = "0%";
+          }, 220);
         }
-        return data;
+      }
+
+      function makeClientIdempotencyKey() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return "adm_" + window.crypto.randomUUID();
+        }
+        return `adm_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      async function api(path, opts = {}) {
+        const method = String(opts.method || "GET").toUpperCase();
+        const isMutation = method !== "GET" && method !== "HEAD";
+        const lockKey = opts.lockKey || (isMutation ? `${method}:${path}` : "");
+
+        if (lockKey && inFlightApiLocks.has(lockKey)) {
+          throw new Error("Thao tác đang được xử lý, vui lòng chờ giây lát và không bấm liên tục!");
+        }
+        if (lockKey) inFlightApiLocks.add(lockKey);
+
+        const timeoutMs = Number(opts.timeoutMs) || (isMutation ? 25000 : 20000);
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+        const headers = {
+          "Content-Type": "application/json",
+          "X-Admin-Key": ADMIN_KEY,
+          ...(opts.headers || {}),
+        };
+        if (isMutation && !headers["X-Idempotency-Key"]) {
+          headers["X-Idempotency-Key"] = opts.idempotencyKey || makeClientIdempotencyKey();
+        }
+
+        activeApiRequests++;
+        updateApiProgressBar();
+
+        try {
+          const res = await fetch(API_BASE + "/api/admin/" + path, {
+            method,
+            headers,
+            body: opts.body ? JSON.stringify(opts.body) : undefined,
+            signal: controller ? controller.signal : undefined,
+          });
+          const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
+          return data;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            throw new Error(`Hết thời gian chờ (${Math.round(timeoutMs / 1000)}s). Hãy bấm Làm mới để kiểm tra trước khi gửi lại!`);
+          }
+          throw err;
+        } finally {
+          if (timer) clearTimeout(timer);
+          if (lockKey) inFlightApiLocks.delete(lockKey);
+          activeApiRequests = Math.max(0, activeApiRequests - 1);
+          updateApiProgressBar();
+        }
+      }
+
+      async function withBusyButton(btn, busyText, fn, opts = {}) {
+        if (!btn) {
+          try {
+            return await fn();
+          } catch (e) {
+            if (opts.rethrow) throw e;
+            toast((opts.errPrefix || "Lỗi: ") + (e?.message || e), "err");
+            return undefined;
+          }
+        }
+        if (activeBusyButtons.has(btn) || btn.disabled) return undefined;
+        activeBusyButtons.add(btn);
+        const originalHtml = btn.innerHTML;
+        const prevKeep = btn.dataset.keepDisabled;
+        btn.disabled = true;
+        btn.classList.add("is-busy");
+        btn.setAttribute("aria-busy", "true");
+        btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${esc(busyText || "Đang xử lý...")}</span>`;
+        try {
+          return await fn();
+        } catch (e) {
+          if (opts.rethrow) throw e;
+          toast((opts.errPrefix || "Lỗi: ") + (e?.message || e), "err");
+          return undefined;
+        } finally {
+          activeBusyButtons.delete(btn);
+          btn.removeAttribute("aria-busy");
+          btn.classList.remove("is-busy");
+          btn.innerHTML = originalHtml;
+          if (btn.dataset.keepDisabled === "true") {
+            btn.disabled = true;
+          } else {
+            btn.disabled = false;
+            if (prevKeep !== "true") delete btn.dataset.keepDisabled;
+          }
+        }
       }
 
       // Login setup
@@ -3546,7 +3686,7 @@
         renderAll();
       }
 
-      $("btn-login").addEventListener("click", async () => {
+      $("btn-login").addEventListener("click", () => {
         $("login-error").style.display = "none";
         const key = $("login-secret").value;
         const url = $("login-api-url").value.trim();
@@ -3555,13 +3695,15 @@
           $("login-error").style.display = "block";
           return;
         }
-        try {
-          await tryLogin(key, url);
-          toast("Đăng nhập quản trị thành công!");
-        } catch (e) {
-          $("login-error").textContent = e.message;
-          $("login-error").style.display = "block";
-        }
+        withBusyButton($("btn-login"), "Đang đăng nhập...", async () => {
+          try {
+            await tryLogin(key, url);
+            toast("Đăng nhập quản trị thành công!");
+          } catch (e) {
+            $("login-error").textContent = e.message;
+            $("login-error").style.display = "block";
+          }
+        });
       });
 
       $("login-secret").addEventListener("keydown", (e) => {
@@ -3575,15 +3717,13 @@
         $("login-screen").style.display = "flex";
       });
 
-      $("btn-refresh").addEventListener("click", async () => {
-        try {
+      $("btn-refresh").addEventListener("click", () => {
+        withBusyButton($("btn-refresh"), "Đang đồng bộ...", async () => {
           const res = await api("dashboard");
           DASH = res.data;
           renderAll();
           toast("Đã đồng bộ dữ liệu mới nhất!");
-        } catch (e) {
-          toast("Lỗi tải dữ liệu: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi tải dữ liệu: " });
       });
 
       // Mobile Slide-Over Drawer
@@ -3634,10 +3774,24 @@
         btn.addEventListener("click", () => activateTab(btn.dataset.tab));
       });
 
-      // Render All
-      function renderAll() {
+      // Render Overview Summary (also called after mutations so counts update instantly)
+      function renderOverviewSummary() {
         if (!DASH) return;
-        const st = DASH.stats || {};
+        const st = DASH.stats || (DASH.stats = {});
+        if (Array.isArray(DASH.players)) {
+          st.totalPlayers = DASH.players.length;
+          st.s1Players = DASH.players.filter((p) => Number(p.server_id) === 1).length;
+          st.s2Players = DASH.players.filter((p) => Number(p.server_id) === 2).length;
+        }
+        if (Array.isArray(DASH.events)) st.totalEventsCount = DASH.events.length;
+        if (DASH.activeTimedActivityOpenInfo && typeof DASH.activeTimedActivityOpenInfo === "object") {
+          st.activeEventsCount = Object.values(DASH.activeTimedActivityOpenInfo).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+        }
+        if (Array.isArray(DASH.giftcodes)) st.giftcodesCount = DASH.giftcodes.length;
+        if (Array.isArray(DASH.campaigns)) st.campaignsCount = DASH.campaigns.length;
+        if (Array.isArray(DASH.notices)) st.noticesCount = DASH.notices.length;
+        if (Array.isArray(DASH.guilds)) st.guildsCount = DASH.guilds.length;
+
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
         $("hdr-ver").textContent = st.version || "r130";
         const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
@@ -3675,6 +3829,12 @@
           </tr>`
           )
           .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có người chơi.</td></tr>';
+      }
+
+      // Render All
+      function renderAll() {
+        if (!DASH) return;
+        renderOverviewSummary();
 
         renderServers();
         renderEvents();
@@ -4102,25 +4262,24 @@
         }
       });
 
-      $("btn-save-events").addEventListener("click", async () => {
-        try {
-          const list = collectEventsFromDom();
-          const conflict = findAnyEnabledEventConflict(list);
-          if (conflict) {
-            toast(
-              `Chỉ được bật tối đa 1 sự kiện "${conflict.info.label}" cùng lúc! Đang xung đột giữa "${conflict.first.name}" và "${conflict.second.name}". Hãy tắt bớt 1 sự kiện trước khi lưu.`,
-              "err"
-            );
-            return;
-          }
+      $("btn-save-events").addEventListener("click", () => {
+        const list = collectEventsFromDom();
+        const conflict = findAnyEnabledEventConflict(list);
+        if (conflict) {
+          toast(
+            `Chỉ được bật tối đa 1 sự kiện "${conflict.info.label}" cùng lúc! Đang xung đột giữa "${conflict.first.name}" và "${conflict.second.name}". Hãy tắt bớt 1 sự kiện trước khi lưu.`,
+            "err"
+          );
+          return;
+        }
+        withBusyButton($("btn-save-events"), "Đang lưu sự kiện...", async () => {
           const res = await api("events", { method: "POST", body: { events: list } });
           DASH.events = res.events;
           DASH.activeTimedActivityOpenInfo = res.activeTimedActivityOpenInfo;
           renderEvents();
+          renderOverviewSummary();
           toast("Đã lưu danh sách sự kiện vào Turso! Có hiệu lực ngay.");
-        } catch (e) {
-          toast("Lỗi lưu sự kiện: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu sự kiện: " });
       });
 
       // ---- REWARDS & MAIL ----
@@ -4190,44 +4349,45 @@
       }
       initRwCurrencyPicker();
 
-      $("btn-send-reward").addEventListener("click", async () => {
+      $("btn-send-reward").addEventListener("click", () => {
         if (rwCart.length === 0) return toast("Hãy thêm ít nhất 1 phần thưởng!", "err");
-        try {
+        const target = $("rw-target").value;
+        const title = $("rw-title").value.trim();
+        const content = $("rw-content").value.trim();
+        const resourcesPayload = rwCart.map((r) => ({ ...r }));
+        withBusyButton($("btn-send-reward"), "Đang phát quà...", async () => {
           const res = await api("reward/send", {
             method: "POST",
             body: {
-              target: $("rw-target").value,
-              title: $("rw-title").value.trim(),
-              content: $("rw-content").value.trim(),
-              resources: rwCart,
+              target,
+              title,
+              content,
+              resources: resourcesPayload,
             },
           });
           DASH.campaigns = res.campaigns || DASH.campaigns;
           renderCampaigns();
+          renderOverviewSummary();
           rwCart = [];
           renderRwCart();
           toast(`Đã phát quà thành công cho ${res.result.deliveredCount} người chơi!`);
-        } catch (e) {
-          toast("Lỗi gửi quà: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi gửi quà: " });
       });
 
-      $("btn-send-email").addEventListener("click", async () => {
-        try {
+      $("btn-send-email").addEventListener("click", () => {
+        const content = $("mail-content").value.trim();
+        if (!content) return toast("Nội dung thư không được để trống!", "err");
+        const target = $("mail-target").value;
+        const type = Number($("mail-type").value) || 1;
+        const title = $("mail-title").value.trim();
+        withBusyButton($("btn-send-email"), "Đang gửi thư...", async () => {
           const res = await api("email/send", {
             method: "POST",
-            body: {
-              target: $("mail-target").value,
-              type: Number($("mail-type").value) || 1,
-              title: $("mail-title").value.trim(),
-              content: $("mail-content").value.trim(),
-            },
+            body: { target, type, title, content },
           });
           $("mail-content").value = "";
           toast(`Đã gửi thư cho ${res.result.deliveredCount} người chơi!`);
-        } catch (e) {
-          toast("Lỗi gửi thư: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi gửi thư: " });
       });
 
       function renderCampaigns() {
@@ -4249,15 +4409,14 @@
           )
           .join("");
         document.querySelectorAll(".camp-del").forEach((b) => {
-          b.addEventListener("click", async () => {
-            try {
+          b.addEventListener("click", () => {
+            withBusyButton(b, "Đang xóa...", async () => {
               const res = await api("reward/delete", { method: "POST", body: { id: b.dataset.id } });
               DASH.campaigns = res.campaigns;
               renderCampaigns();
+              renderOverviewSummary();
               toast("Đã xóa chiến dịch quà toàn server.");
-            } catch (e) {
-              toast(e.message, "err");
-            }
+            });
           });
         });
       }
@@ -4321,16 +4480,15 @@
         renderNotices();
       });
 
-      $("btn-save-notices").addEventListener("click", async () => {
-        try {
-          const list = collectNoticesFromDom();
+      $("btn-save-notices").addEventListener("click", () => {
+        const list = collectNoticesFromDom();
+        withBusyButton($("btn-save-notices"), "Đang lưu...", async () => {
           const res = await api("notices", { method: "POST", body: { notices: list } });
           DASH.notices = res.notices;
           renderNotices();
+          renderOverviewSummary();
           toast("Đã lưu danh sách thông báo!");
-        } catch (e) {
-          toast("Lỗi lưu thông báo: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu thông báo: " });
       });
 
       // ---- BROADCAST & WORLD CHAT VIEWER ----
@@ -4391,7 +4549,7 @@
           b.addEventListener("click", () => openMuteModal(b.dataset.pid, b.dataset.name));
         });
         box.querySelectorAll(".wc-unmute-btn").forEach((b) => {
-          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name, b));
         });
         if (wasAtBottom) box.scrollTop = box.scrollHeight;
       }
@@ -4407,17 +4565,17 @@
         }
       }
 
-      $("btn-chat-refresh")?.addEventListener("click", () => refreshWorldChat(false));
-      $("btn-chat-clear")?.addEventListener("click", async () => {
+      $("btn-chat-refresh")?.addEventListener("click", () => {
+        withBusyButton($("btn-chat-refresh"), "Đang tải...", () => refreshWorldChat(false));
+      });
+      $("btn-chat-clear")?.addEventListener("click", () => {
         if (!confirm("Xóa toàn bộ lịch sử Chat Thế Giới trên server?")) return;
-        try {
+        withBusyButton($("btn-chat-clear"), "Đang xóa...", async () => {
           await api("chat/clear", { method: "POST", body: {} });
           if (DASH) DASH.chatHistory = [];
           renderWorldChat([]);
           toast("Đã xóa lịch sử Chat Thế Giới!");
-        } catch (e) {
-          toast("Lỗi xóa lịch sử: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi xóa lịch sử: " });
       });
 
       setInterval(() => {
@@ -4426,11 +4584,11 @@
         }
       }, 5000);
 
-      $("btn-quick-bc").addEventListener("click", async () => {
+      $("btn-quick-bc").addEventListener("click", () => {
         const message = $("quick-bc-msg").value.trim();
         const senderName = $("quick-bc-sender").value.trim() || "[Hệ Thống]";
         if (!message) return toast("Nhập nội dung loa trước!", "err");
-        try {
+        withBusyButton($("btn-quick-bc"), "Đang phát loa...", async () => {
           const res = await api("broadcast", { method: "POST", body: { message, senderName } });
           $("quick-bc-msg").value = "";
           if (DASH) {
@@ -4438,9 +4596,7 @@
             renderWorldChat(DASH.chatHistory, res.sentOnline);
           }
           toast(`Đã phát loa tới ${res.sentOnline} người đang online!`);
-        } catch (e) {
-          toast("Lỗi phát loa: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi phát loa: " });
       });
 
       // ---- MODULES ----
@@ -4559,19 +4715,17 @@
         $("new-mod-id").value = "";
       });
 
-      $("btn-save-modules").addEventListener("click", async () => {
+      $("btn-save-modules").addEventListener("click", () => {
         const mods = (DASH.modules || []).map((m) => ({
           SubModuleId: Number(m.SubModuleId),
           IfOpen: m.IfOpen ? 1 : 0,
         }));
-        try {
+        withBusyButton($("btn-save-modules"), "Đang lưu...", async () => {
           const res = await api("modules", { method: "POST", body: { modules: mods } });
           DASH.modules = res.modules;
           renderModules();
           toast("Đã lưu cấu hình ModulesInfo!");
-        } catch (e) {
-          toast("Lỗi lưu tính năng: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu tính năng: " });
       });
 
       // ---- PLAYERS (SUMMARY, RESET PASSWORD, VIP, MUTE / BAN / DELETE) ----
@@ -4724,14 +4878,14 @@
         });
 
         document.querySelectorAll(".btn-unmute-player").forEach((b) => {
-          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+          b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name, b));
         });
 
         document.querySelectorAll(".btn-ban-player").forEach((b) => {
-          b.addEventListener("click", async () => {
+          b.addEventListener("click", () => {
             const reason = prompt(`Nhập lý do cấm người chơi "${b.dataset.name}":`, "Vi phạm quy định máy chủ");
             if (reason === null) return;
-            try {
+            withBusyButton(b, "Đang cấm...", async () => {
               const res = await api("player/ban", {
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: true, reason },
@@ -4739,16 +4893,14 @@
               DASH.players = res.players || DASH.players;
               renderPlayers(DASH.players);
               toast(`Đã cấm người chơi "${b.dataset.name}"!`);
-            } catch (e) {
-              toast("Lỗi cấm người chơi: " + e.message, "err");
-            }
+            }, { errPrefix: "Lỗi cấm người chơi: " });
           });
         });
 
         document.querySelectorAll(".btn-unban-player").forEach((b) => {
-          b.addEventListener("click", async () => {
+          b.addEventListener("click", () => {
             if (!confirm(`Mở cấm cho người chơi "${b.dataset.name}"?`)) return;
-            try {
+            withBusyButton(b, "Đang mở...", async () => {
               const res = await api("player/ban", {
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: false },
@@ -4756,16 +4908,14 @@
               DASH.players = res.players || DASH.players;
               renderPlayers(DASH.players);
               toast(`Đã mở cấm cho "${b.dataset.name}"!`);
-            } catch (e) {
-              toast("Lỗi mở cấm: " + e.message, "err");
-            }
+            }, { errPrefix: "Lỗi mở cấm: " });
           });
         });
 
         document.querySelectorAll(".btn-del-player").forEach((b) => {
-          b.addEventListener("click", async () => {
+          b.addEventListener("click", () => {
             if (!confirm(`XÓA VĨNH VIỄN nhân vật "${b.dataset.name}" và toàn bộ dữ liệu của nhân vật này? Thao tác này không thể hoàn tác!`)) return;
-            try {
+            withBusyButton(b, "Đang xóa...", async () => {
               const res = await api("player/delete", {
                 method: "POST",
                 body: { player_id: b.dataset.pid },
@@ -4773,9 +4923,7 @@
               DASH.players = res.players || DASH.players;
               renderAll();
               toast(`Đã xóa nhân vật "${b.dataset.name}" khỏi hệ thống!`);
-            } catch (e) {
-              toast("Lỗi xóa nhân vật: " + e.message, "err");
-            }
+            }, { errPrefix: "Lỗi xóa nhân vật: " });
           });
         });
       }
@@ -4939,7 +5087,7 @@
         $("rpw-new-password").value = generateRandomResetPw();
         $("rpw-new-password").focus();
       });
-      $("btn-rpw-confirm")?.addEventListener("click", async () => {
+      $("btn-rpw-confirm")?.addEventListener("click", () => {
         const newPwd = ($("rpw-new-password")?.value || "").trim();
         if (newPwd.length < 4) {
           toast("Mật khẩu mới phải có ít nhất 4 ký tự!", "err");
@@ -4951,9 +5099,7 @@
           return;
         }
         const revokeSessions = Boolean($("rpw-revoke-sessions")?.checked);
-        const btn = $("btn-rpw-confirm");
-        if (btn) btn.disabled = true;
-        try {
+        withBusyButton($("btn-rpw-confirm"), "Đang đặt lại...", async () => {
           const res = await api("player/reset-password", {
             method: "POST",
             body: {
@@ -4969,11 +5115,7 @@
           $("rpw-success-detail").innerHTML = `Tài khoản: <strong>${esc(accKey)}</strong> • Mật khẩu mới: <code>${esc(newPwd)}</code>${revokeSessions ? ` (đã đăng xuất ${fmtNum(res.result?.revoked_sessions || 0)} phiên cũ)` : ""}`;
           $("rpw-success-box").style.display = "block";
           toast(`Đã đặt lại mật khẩu cho ${rpwTarget.playerName} (TK: ${accKey})!`);
-        } catch (e) {
-          toast("Lỗi đặt lại mật khẩu: " + e.message, "err");
-        } finally {
-          if (btn) btn.disabled = false;
-        }
+        }, { errPrefix: "Lỗi đặt lại mật khẩu: " });
       });
       $("btn-rpw-copy")?.addEventListener("click", async () => {
         const text = `Tài khoản: ${rpwTarget.accountKey}\nMật khẩu mới: ${rpwTarget.lastSetPwd}`;
@@ -4986,13 +5128,11 @@
       });
 
       async function searchPlayers() {
-        try {
+        await withBusyButton($("btn-search-players"), "Đang tìm...", async () => {
           const q = $("player-search").value.trim();
           const res = await api(`players?q=${encodeURIComponent(q)}`);
           renderPlayers(res.players);
-        } catch (e) {
-          toast(e.message, "err");
-        }
+        });
       }
       $("btn-search-players").addEventListener("click", searchPlayers);
       $("player-search").addEventListener("keydown", (e) => {
@@ -5024,26 +5164,22 @@
         $("lbl-exp-mult").textContent = Number($("sys-exp-mult").value).toFixed(1) + "x";
       });
 
-      $("btn-save-system").addEventListener("click", async () => {
-        try {
-          const res = await api("system", {
-            method: "POST",
-            body: {
-              unlimitedMode: $("sys-unlimited").checked,
-              redRecruitEnabled: $("sys-red-recruit").checked,
-              maintenanceMode: $("sys-maint").checked,
-              maintenanceMsg: $("sys-maint-msg").value.trim(),
-              storyDifficultyMult: Number($("sys-diff-mult").value),
-              storyGoldMult: Number($("sys-gold-mult").value),
-              storyExpMult: Number($("sys-exp-mult").value),
-            },
-          });
+      $("btn-save-system").addEventListener("click", () => {
+        const body = {
+          unlimitedMode: $("sys-unlimited").checked,
+          redRecruitEnabled: $("sys-red-recruit").checked,
+          maintenanceMode: $("sys-maint").checked,
+          maintenanceMsg: $("sys-maint-msg").value.trim(),
+          storyDifficultyMult: Number($("sys-diff-mult").value),
+          storyGoldMult: Number($("sys-gold-mult").value),
+          storyExpMult: Number($("sys-exp-mult").value),
+        };
+        withBusyButton($("btn-save-system"), "Đang lưu...", async () => {
+          const res = await api("system", { method: "POST", body });
           DASH.systemConfig = res.systemConfig;
           renderSystem();
           toast("Đã lưu cấu hình hệ thống toàn server!");
-        } catch (e) {
-          toast("Lỗi lưu cấu hình: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu cấu hình: " });
       });
 
       // ---- GIFTCODES ----
@@ -5177,49 +5313,53 @@
           el.addEventListener("change", () => { DASH.giftcodes[Number(el.dataset.i)].enabled = el.checked; });
         });
         tb.querySelectorAll(".gc-del").forEach((el) => {
-          el.addEventListener("click", async () => {
-            DASH.giftcodes.splice(Number(el.dataset.i), 1);
-            await saveGiftcodesToServer();
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.i);
+            const targetCode = DASH.giftcodes?.[idx]?.code || "";
+            if (targetCode && !confirm(`Xóa Giftcode "${targetCode}"?`)) return;
+            withBusyButton(el, "Đang xóa...", async () => {
+              const nextList = (DASH.giftcodes || []).filter((_, i) => i !== idx);
+              await saveGiftcodesToServer(nextList);
+            }, { errPrefix: "Lỗi xóa Giftcode: " });
           });
         });
       }
 
-      async function saveGiftcodesToServer() {
-        const res = await api("giftcodes", { method: "POST", body: { giftcodes: DASH.giftcodes || [] } });
+      async function saveGiftcodesToServer(nextList = null) {
+        const payloadList = Array.isArray(nextList) ? nextList : (DASH.giftcodes || []);
+        const res = await api("giftcodes", { method: "POST", body: { giftcodes: payloadList } });
         DASH.giftcodes = res.giftcodes || [];
         renderGiftcodes();
+        renderOverviewSummary();
         toast("Đã lưu danh sách Giftcode vào Turso!");
       }
 
-      $("btn-gc-create")?.addEventListener("click", async () => {
-        try {
-          const code = $("gc-code").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-          if (!code) return toast("Vui lòng nhập Mã Code!", "err");
-          if (gcDraftRewards.length === 0) return toast("Vui lòng thêm ít nhất 1 phần quà!", "err");
-          const list = [...(DASH?.giftcodes || [])];
-          if (list.some((g) => g.code === code)) return toast("Mã Code này đã tồn tại!", "err");
-          list.unshift({
-            id: `gc-${Date.now()}`,
-            code,
-            name: $("gc-name").value.trim() || `Giftcode ${code}`,
-            rewards: gcDraftRewards.map((r) => ({ ...r })),
-            maxUses: Math.max(0, Number($("gc-maxuses").value) || 0),
-            usedCount: 0,
-            usedBy: [],
-            endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
-            enabled: true,
-          });
-          DASH.giftcodes = list;
-          await saveGiftcodesToServer();
+      $("btn-gc-create")?.addEventListener("click", () => {
+        const code = $("gc-code").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (!code) return toast("Vui lòng nhập Mã Code!", "err");
+        if (gcDraftRewards.length === 0) return toast("Vui lòng thêm ít nhất 1 phần quà!", "err");
+        const curList = [...(DASH?.giftcodes || [])];
+        if (curList.some((g) => g.code === code)) return toast("Mã Code này đã tồn tại!", "err");
+        const newGc = {
+          id: `gc-${Date.now()}`,
+          code,
+          name: $("gc-name").value.trim() || `Giftcode ${code}`,
+          rewards: gcDraftRewards.map((r) => ({ ...r })),
+          maxUses: Math.max(0, Number($("gc-maxuses").value) || 0),
+          usedCount: 0,
+          usedBy: [],
+          endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
+          enabled: true,
+        };
+        withBusyButton($("btn-gc-create"), "Đang tạo Code...", async () => {
+          await saveGiftcodesToServer([newGc, ...curList]);
           $("gc-code").value = "";
           $("gc-name").value = "";
-        } catch (e) {
-          toast("Lỗi tạo Giftcode: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi tạo Giftcode: " });
       });
 
-      $("btn-gc-save-all")?.addEventListener("click", async () => {
-        try { await saveGiftcodesToServer(); } catch (e) { toast("Lỗi lưu: " + e.message, "err"); }
+      $("btn-gc-save-all")?.addEventListener("click", () => {
+        withBusyButton($("btn-gc-save-all"), "Đang lưu...", () => saveGiftcodesToServer(), { errPrefix: "Lỗi lưu: " });
       });
 
       // ---- SERVERS MANAGER ----
@@ -5322,9 +5462,9 @@
         toast(`Đã thêm S${nextId} (nhớ bấm 💾 Lưu Máy Chủ để áp dụng)!`);
       });
 
-      $("btn-save-servers")?.addEventListener("click", async () => {
-        try {
-          const list = collectServersFromDom();
+      $("btn-save-servers")?.addEventListener("click", () => {
+        const list = collectServersFromDom();
+        withBusyButton($("btn-save-servers"), "Đang lưu...", async () => {
           const res = await api("servers", { method: "POST", body: { servers: list } });
           DASH.servers = res.servers || list;
           renderServers();
@@ -5332,9 +5472,7 @@
           renderNotices();
           renderRankServerSelect();
           toast(`Đã lưu ${DASH.servers.length} máy chủ! Đã đồng bộ tới client.`);
-        } catch (e) {
-          toast("Lỗi lưu máy chủ: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu máy chủ: " });
       });
 
       // ---- CHAT MODERATION & QUICK MUTE MODAL ----
@@ -5655,9 +5793,9 @@
         $("vip-modal-backdrop")?.classList.remove("open");
       }
 
-      async function doApplyPlayerVip(playerId, playerName, targetVip, fromModal = false) {
+      async function doApplyPlayerVip(playerId, playerName, targetVip, fromModal = false, btn = null) {
         if (!playerId) return toast("Vui lòng chọn người chơi!", "err");
-        try {
+        await withBusyButton(btn, "Đang nâng VIP...", async () => {
           const res = await api("player/vip", {
             method: "POST",
             body: { player_id: playerId, vip: targetVip },
@@ -5668,9 +5806,7 @@
           if (fromModal) closeVipModal();
           renderPlayers(DASH?.players || []);
           toast(`Đã nâng ${playerName} từ ${formatVipLabel(res.result?.vipBefore)} → ${formatVipLabel(res.result?.vipAfter)}!`);
-        } catch (e) {
-          toast("Lỗi nâng VIP: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi nâng VIP: " });
       }
 
       $("btn-vip-close")?.addEventListener("click", closeVipModal);
@@ -5679,7 +5815,7 @@
         if (e.target === $("vip-modal-backdrop")) closeVipModal();
       });
       $("btn-vip-confirm")?.addEventListener("click", () => {
-        doApplyPlayerVip(vipTarget.playerId, vipTarget.playerName, vipTarget.selectedVip, true);
+        doApplyPlayerVip(vipTarget.playerId, vipTarget.playerName, vipTarget.selectedVip, true, $("btn-vip-confirm"));
       });
       document.querySelectorAll(".quick-vip-preset").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -5710,19 +5846,21 @@
           return;
         }
         const pname = pObj?.player_name || pid;
-        doApplyPlayerVip(pid, pname, targetVip, false);
+        doApplyPlayerVip(pid, pname, targetVip, false, $("btn-quick-vip-apply"));
       });
 
-      $("btn-mute-confirm")?.addEventListener("click", async () => {
+      $("btn-mute-confirm")?.addEventListener("click", () => {
         if (!muteTarget.playerId) return closeMuteModal();
         const minutes = Number($("mute-duration").value);
         const reason = $("mute-reason").value.trim() || "Vi phạm quy định chat";
-        try {
+        const targetPid = muteTarget.playerId;
+        const targetName = muteTarget.playerName;
+        withBusyButton($("btn-mute-confirm"), "Đang cấm chat...", async () => {
           const res = await api("chat/mute", {
             method: "POST",
             body: {
-              playerId: muteTarget.playerId,
-              playerName: muteTarget.playerName,
+              playerId: targetPid,
+              playerName: targetName,
               minutes: Number.isFinite(minutes) ? minutes : 60,
               reason,
             },
@@ -5735,15 +5873,13 @@
           renderChatModeration();
           renderPlayers(DASH?.players || []);
           renderWorldChat(DASH?.chatHistory || []);
-          toast(`Đã cấm chat "${muteTarget.playerName}" (${minutes === 0 ? "Vĩnh viễn" : `${minutes} phút`})!`);
-        } catch (e) {
-          toast("Lỗi cấm chat: " + e.message, "err");
-        }
+          toast(`Đã cấm chat "${targetName}" (${minutes === 0 ? "Vĩnh viễn" : `${minutes} phút`})!`);
+        }, { errPrefix: "Lỗi cấm chat: " });
       });
 
-      async function doUnmutePlayer(playerId, playerName) {
+      async function doUnmutePlayer(playerId, playerName, btn = null) {
         if (!confirm(`Gỡ cấm chat cho người chơi "${playerName || playerId}"?`)) return;
-        try {
+        await withBusyButton(btn, "Đang gỡ...", async () => {
           const res = await api("chat/unmute", {
             method: "POST",
             body: { playerId },
@@ -5756,9 +5892,7 @@
           renderPlayers(DASH?.players || []);
           renderWorldChat(DASH?.chatHistory || []);
           toast(`Đã gỡ cấm chat cho "${playerName || playerId}"!`);
-        } catch (e) {
-          toast("Lỗi gỡ cấm chat: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi gỡ cấm chat: " });
       }
 
       function renderChatModeration() {
@@ -5787,7 +5921,7 @@
             .join("") || '<tr><td colspan="4" style="color:var(--muted);">Hiện không có người chơi nào bị cấm chat.</td></tr>';
 
           tb.querySelectorAll(".btn-unmute-list").forEach((b) => {
-            b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name));
+            b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name, b));
           });
         }
 
@@ -5804,23 +5938,21 @@
         $("chat-moderation-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
-      $("btn-chat-mod-refresh")?.addEventListener("click", async () => {
-        try {
+      $("btn-chat-mod-refresh")?.addEventListener("click", () => {
+        withBusyButton($("btn-chat-mod-refresh"), "Đang tải...", async () => {
           const res = await api("chat/moderation");
           if (DASH) DASH.chatModeration = res.moderation;
           renderChatModeration();
           renderPlayers(DASH?.players || []);
           renderWorldChat(DASH?.chatHistory || []);
           toast("Đã cập nhật danh sách cấm chat!");
-        } catch (e) {
-          toast("Lỗi tải kiểm duyệt chat: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi tải kiểm duyệt chat: " });
       });
 
-      $("btn-save-chat-mod")?.addEventListener("click", async () => {
-        try {
-          const filterMode = $("chat-filter-mode").value === "block" ? "block" : "mask";
-          const bannedWords = $("chat-banned-words").value;
+      $("btn-save-chat-mod")?.addEventListener("click", () => {
+        const filterMode = $("chat-filter-mode").value === "block" ? "block" : "mask";
+        const bannedWords = $("chat-banned-words").value;
+        withBusyButton($("btn-save-chat-mod"), "Đang lưu...", async () => {
           const res = await api("chat/moderation", {
             method: "POST",
             body: { filterMode, bannedWords },
@@ -5828,9 +5960,7 @@
           if (DASH) DASH.chatModeration = res.moderation;
           renderChatModeration();
           toast(`Đã lưu ${(res.moderation?.bannedWords || []).length} từ cấm (chế độ: ${filterMode === "block" ? "Chặn gửi" : "Che bằng ***"})!`);
-        } catch (e) {
-          toast("Lỗi lưu lọc từ cấm: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi lưu lọc từ cấm: " });
       });
 
       // ---- GUILDS & TOP RANKINGS ----
@@ -5859,12 +5989,12 @@
           .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có công hội nào.</td></tr>';
 
         tb.querySelectorAll(".btn-guild-rename").forEach((b) => {
-          b.addEventListener("click", async () => {
+          b.addEventListener("click", () => {
             const newName = prompt(`Nhập tên mới cho Công Hội "${b.dataset.name}":`, b.dataset.name);
             if (newName === null) return;
             const trimmed = newName.trim();
             if (!trimmed) return toast("Tên công hội không được để trống!", "err");
-            try {
+            withBusyButton(b, "Đang đổi...", async () => {
               const res = await api("guild/rename", {
                 method: "POST",
                 body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1, name: trimmed },
@@ -5872,38 +6002,33 @@
               DASH.guilds = res.guilds || DASH.guilds;
               renderGuilds(DASH.guilds);
               toast(`Đã đổi tên công hội thành "${trimmed}"!`);
-            } catch (e) {
-              toast("Lỗi đổi tên công hội: " + e.message, "err");
-            }
+            }, { errPrefix: "Lỗi đổi tên công hội: " });
           });
         });
 
         tb.querySelectorAll(".btn-guild-disband").forEach((b) => {
-          b.addEventListener("click", async () => {
+          b.addEventListener("click", () => {
             if (!confirm(`GIẢI TÁN vĩnh viễn Công Hội "${b.dataset.name}" (ID: ${b.dataset.gid})? Toàn bộ thành viên sẽ rời khỏi công hội.`)) return;
-            try {
+            withBusyButton(b, "Đang giải tán...", async () => {
               const res = await api("guild/disband", {
                 method: "POST",
                 body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1 },
               });
               DASH.guilds = res.guilds || DASH.guilds;
               renderGuilds(DASH.guilds);
+              renderOverviewSummary();
               toast(`Đã giải tán Công Hội "${b.dataset.name}"!`);
-            } catch (e) {
-              toast("Lỗi giải tán công hội: " + e.message, "err");
-            }
+            }, { errPrefix: "Lỗi giải tán công hội: " });
           });
         });
       }
 
       async function searchGuilds() {
-        try {
+        await withBusyButton($("btn-guild-search"), "Đang tìm...", async () => {
           const q = ($("guild-search")?.value || "").trim();
           const res = await api(`guilds?q=${encodeURIComponent(q)}`);
           renderGuilds(res.guilds || []);
-        } catch (e) {
-          toast("Lỗi tìm công hội: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi tìm công hội: " });
       }
       $("btn-guild-search")?.addEventListener("click", searchGuilds);
       $("guild-search")?.addEventListener("keydown", (e) => {
@@ -6012,7 +6137,9 @@
       $("rank-kind")?.addEventListener("change", () => loadRankings(false));
       $("rank-enum")?.addEventListener("change", () => loadRankings(false));
       $("rank-server")?.addEventListener("change", () => loadRankings(false));
-      $("btn-rank-load")?.addEventListener("click", () => loadRankings(false));
+      $("btn-rank-load")?.addEventListener("click", () => {
+        withBusyButton($("btn-rank-load"), "Đang tải...", () => loadRankings(false));
+      });
 
       function syncRankCatTierSelect() {
         const sel = $("rank-cat-tier");
@@ -6187,7 +6314,7 @@
       }
       initRankVisualPicker();
 
-      $("btn-rank-distribute")?.addEventListener("click", async () => {
+      $("btn-rank-distribute")?.addEventListener("click", () => {
         const kind = $("rank-kind").value;
         const enumId = Number($("rank-enum").value) || 81;
         const serverId = Number($("rank-server").value) || 0;
@@ -6209,26 +6336,20 @@
         ) {
           return;
         }
-        try {
+        const tiersPayload = validTiers.map((t) => ({
+          rankMin: Number(t.rankMin),
+          rankMax: Number(t.rankMax),
+          resources: t.resources.map((r) => ({
+            ResourceTypeSub: Number(r.ResourceTypeSub),
+            ModelId: Number(r.ModelId) || 0,
+            Count: Math.max(1, Number(r.Count ?? r.Num) || 1),
+            Name: r.Name || rewardDisplayName(r),
+          })),
+        }));
+        withBusyButton($("btn-rank-distribute"), "Đang phát thưởng...", async () => {
           const res = await api("rankings/reward", {
             method: "POST",
-            body: {
-              kind,
-              enumId,
-              serverId,
-              title,
-              content,
-              tiers: validTiers.map((t) => ({
-                rankMin: Number(t.rankMin),
-                rankMax: Number(t.rankMax),
-                resources: t.resources.map((r) => ({
-                  ResourceTypeSub: Number(r.ResourceTypeSub),
-                  ModelId: Number(r.ModelId) || 0,
-                  Count: Math.max(1, Number(r.Count ?? r.Num) || 1),
-                  Name: r.Name || rewardDisplayName(r),
-                })),
-              })),
-            },
+            body: { kind, enumId, serverId, title, content, tiers: tiersPayload },
           });
           const cnt = res.result?.deliveredCount || 0;
           const recs = res.result?.recipients || [];
@@ -6245,9 +6366,7 @@
                 : ""
             }</div>`;
           }
-        } catch (e) {
-          toast("Lỗi phát thưởng Top: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi phát thưởng Top: " });
       });
 
       // ---- BACKUP & RESTORE JSON ----
@@ -6263,8 +6382,8 @@
         chatModeration: "Kiểm duyệt chat & Từ cấm",
       };
 
-      $("btn-backup-export")?.addEventListener("click", async () => {
-        try {
+      $("btn-backup-export")?.addEventListener("click", () => {
+        withBusyButton($("btn-backup-export"), "Đang xuất...", async () => {
           const res = await api("backup/export");
           const backup = res.backup;
           const now = new Date();
@@ -6281,9 +6400,7 @@
           a.remove();
           URL.revokeObjectURL(url);
           toast(`Đã xuất file ${filename}!`);
-        } catch (e) {
-          toast("Lỗi xuất backup: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi xuất backup: " });
       });
 
       $("backup-file-input")?.addEventListener("change", async (e) => {
@@ -6291,7 +6408,10 @@
         const preview = $("backup-preview");
         const importBtn = $("btn-backup-import");
         pendingBackupData = null;
-        if (importBtn) importBtn.disabled = true;
+        if (importBtn) {
+          delete importBtn.dataset.keepDisabled;
+          importBtn.disabled = true;
+        }
         if (!file) {
           if (preview) preview.style.display = "none";
           return;
@@ -6332,7 +6452,7 @@
         }
       });
 
-      $("btn-backup-import")?.addEventListener("click", async () => {
+      $("btn-backup-import")?.addEventListener("click", () => {
         if (!pendingBackupData) return toast("Vui lòng chọn file backup hợp lệ trước!", "err");
         const foundKeys = Object.keys(BACKUP_SECTION_LABELS).filter((k) => pendingBackupData[k] !== undefined);
         const sectionNames = foundKeys.map((k) => "- " + BACKUP_SECTION_LABELS[k]).join("\n");
@@ -6343,20 +6463,20 @@
         ) {
           return;
         }
-        try {
-          const res = await api("backup/import", { method: "POST", body: pendingBackupData });
+        const payloadToImport = pendingBackupData;
+        const btn = $("btn-backup-import");
+        withBusyButton(btn, "Đang khôi phục...", async () => {
+          const res = await api("backup/import", { method: "POST", body: payloadToImport });
           const restored = res.result?.restoredSections || foundKeys;
           pendingBackupData = null;
           if ($("backup-file-input")) $("backup-file-input").value = "";
           if ($("backup-preview")) $("backup-preview").style.display = "none";
-          if ($("btn-backup-import")) $("btn-backup-import").disabled = true;
+          if (btn) btn.dataset.keepDisabled = "true";
           const dashRes = await api("dashboard");
           DASH = dashRes.data;
           renderAll();
           toast(`Đã khôi phục thành công ${restored.length} mục cấu hình!`);
-        } catch (e) {
-          toast("Lỗi khôi phục backup: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi khôi phục backup: " });
       });
 
       // ---- AUDIT LOG ----
@@ -6410,7 +6530,9 @@
         }
       }
 
-      $("btn-audit-refresh")?.addEventListener("click", () => refreshAuditLogs(false));
+      $("btn-audit-refresh")?.addEventListener("click", () => {
+        withBusyButton($("btn-audit-refresh"), "Đang tải...", () => refreshAuditLogs(false));
+      });
       $("audit-category")?.addEventListener("change", () => refreshAuditLogs(false));
       let _auditTimer = null;
       $("audit-search")?.addEventListener("input", () => {
@@ -6421,16 +6543,14 @@
         if (e.key === "Enter") { clearTimeout(_auditTimer); refreshAuditLogs(false); }
       });
 
-      $("btn-audit-clear")?.addEventListener("click", async () => {
+      $("btn-audit-clear")?.addEventListener("click", () => {
         if (!confirm("Xóa toàn bộ Nhật Ký Quản Trị (Audit Log)? Thao tác này không thể hoàn tác!")) return;
-        try {
+        withBusyButton($("btn-audit-clear"), "Đang xóa...", async () => {
           await api("audit/clear", { method: "POST", body: {} });
           if (DASH) DASH.auditLogs = [];
           renderAuditLogs([]);
           toast("Đã xóa toàn bộ nhật ký quản trị!");
-        } catch (e) {
-          toast("Lỗi xóa nhật ký: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi xóa nhật ký: " });
       });
 
       // ---- PLAYER CHARGE ORDERS & RECONCILIATION ----
@@ -6531,7 +6651,9 @@
         }
       }
 
-      $("btn-charges-refresh")?.addEventListener("click", () => loadChargeOrders(false));
+      $("btn-charges-refresh")?.addEventListener("click", () => {
+        withBusyButton($("btn-charges-refresh"), "Đang tải...", () => loadChargeOrders(false));
+      });
       $("charges-status")?.addEventListener("change", () => loadChargeOrders(false));
       let _chargeSearchTimer = null;
       $("charges-search")?.addEventListener("input", () => {
@@ -6543,7 +6665,7 @@
         if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10);
       });
 
-      $("charges-tbody")?.addEventListener("click", async (ev) => {
+      $("charges-tbody")?.addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-charge-act]");
         if (!btn) return;
         const action = btn.dataset.chargeAct;
@@ -6557,26 +6679,24 @@
             : `Đánh dấu đã đối soát đơn ${orderId}. Ghi chú đối soát (mã GD ngân hàng...):`;
         const note = prompt(promptMsg, "");
         if (note === null) return;
-        try {
+        withBusyButton(btn, "Đang xử lý...", async () => {
           const res = await api("charges/reconcile", {
             method: "POST",
             body: { action, orderId, note },
           });
           renderChargeOrders(res.orders || [], res.summary || {});
           toast(`Đã cập nhật đối soát đơn ${orderId}!`);
-        } catch (e) {
-          toast("Lỗi đối soát đơn nạp: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi đối soát đơn nạp: " });
       });
 
-      $("btn-charge-manual-grant")?.addEventListener("click", async () => {
+      $("btn-charge-manual-grant")?.addEventListener("click", () => {
         const playerId = ($("charge-manual-player")?.value || "").trim();
         const chargePoint = Math.max(1, Number($("charge-manual-point")?.value) || 0);
         const diamond = Math.max(1, Number($("charge-manual-diamond")?.value) || chargePoint * 10);
         const note = ($("charge-manual-note")?.value || "").trim();
         if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
         if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (${chargePoint} điểm nạp) cho ${playerId}?`)) return;
-        try {
+        withBusyButton($("btn-charge-manual-grant"), "Đang nạp bù...", async () => {
           const res = await api("charges/reconcile", {
             method: "POST",
             body: { action: "grant_manual", playerId, chargePoint, diamond, note },
@@ -6584,9 +6704,7 @@
           renderChargeOrders(res.orders || [], res.summary || {});
           toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
-        } catch (e) {
-          toast("Lỗi nạp bù: " + e.message, "err");
-        }
+        }, { errPrefix: "Lỗi nạp bù: " });
       });
 
       // Auto-login if key already in sessionStorage

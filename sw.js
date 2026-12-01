@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v166";
+const CODE_CACHE = "inu-code-v167";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -130,6 +130,7 @@ self.addEventListener("fetch", (event) => {
     if (
       url.pathname === "/" ||
       url.pathname === "/index.html" ||
+      url.pathname === "/adnim.html" ||
       url.pathname === "/manifest.json"
     ) {
       event.respondWith(networkFirstCode(req));
