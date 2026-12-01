@@ -515,6 +515,7 @@ export class InuYashaGameDO {
             try {
               const rec = new TursoWriteRecorderConn(this._baseConn);
               ensureFullPlayerLvRelation(rec);
+              admin_engine.cleanupUnnamedAccounts(rec);
               const writes = rec.drainWrites();
               if (writes.length > 0) {
                 for (let i = 0; i < writes.length; i += 30) {
@@ -1712,7 +1713,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v56");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v57");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }

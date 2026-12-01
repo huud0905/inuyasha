@@ -1027,6 +1027,61 @@ export function deletePlayerAdmin(conn, payload = {}) {
   return { ok: true, player_id: pid, deleted: true };
 }
 
+export function cleanupUnnamedAccounts(conn) {
+  const rows = conn
+    .execute(
+      `SELECT player_id, account_id FROM players WHERE TRIM(COALESCE(player_name, '')) = ''`
+    )
+    .fetchall();
+
+  const targets = rows.filter((r) => {
+    const pid = String(r.player_id || "");
+    return pid && !mp.isBotPlayerId(pid);
+  });
+
+  if (targets.length === 0) {
+    return { deletedPlayers: 0, deletedAccounts: 0 };
+  }
+
+  const playerTables = [
+    "player_heroes",
+    "player_slots",
+    "player_equips",
+    "player_treasures",
+    "player_goods",
+    "player_guides",
+    "player_battle_nodes",
+    "player_chapters",
+    "player_feature_state",
+    "sessions",
+    "players",
+  ];
+
+  const candidateAccounts = new Set();
+  for (const r of targets) {
+    const pid = String(r.player_id || "");
+    const accId = String(r.account_id || "");
+    if (accId) candidateAccounts.add(accId);
+    for (const tbl of playerTables) {
+      conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+    }
+  }
+
+  let deletedAccounts = 0;
+  for (const accId of candidateAccounts) {
+    const rem = conn
+      .execute("SELECT COUNT(*) AS cnt FROM players WHERE account_id = ?", [accId])
+      .fetchone();
+    const cnt = Number(rem?.cnt ?? rem?.[0] ?? 0);
+    if (cnt === 0) {
+      conn.execute("DELETE FROM accounts WHERE account_id = ?", [accId]);
+      deletedAccounts += 1;
+    }
+  }
+
+  return { deletedPlayers: targets.length, deletedAccounts };
+}
+
 export function listRealPlayers(conn, search = "") {
   const q = String(search || "").trim().toLowerCase();
   const banMap = getBannedPlayers(conn);
@@ -1047,7 +1102,8 @@ export function listRealPlayers(conn, search = "") {
   for (const r of rows) {
     const pid = String(r.player_id || "");
     if (mp.isBotPlayerId(pid)) continue;
-    const name = String(r.player_name || "");
+    const name = String(r.player_name || "").trim();
+    if (!name) continue;
     if (q && !name.toLowerCase().includes(q) && !pid.toLowerCase().includes(q)) continue;
     const ban = banMap[pid] || null;
     const mute = mutedMap[pid] || null;
@@ -2116,9 +2172,11 @@ export function getTopRankingsAdmin(conn, opts = {}) {
   for (const r of playerRows) {
     const pid = String(r.player_id || "");
     if (mp.isBotPlayerId(pid)) continue;
+    const pname = String(r.player_name || "").trim();
+    if (!pname) continue;
     const item = {
       playerId: pid,
-      playerName: String(r.player_name || pid),
+      playerName: pname,
       serverId: mp.safeInt(r.server_id, 1),
       serverName: serverNameMap.get(mp.safeInt(r.server_id, 1)) || `S${mp.safeInt(r.server_id, 1)}`,
       lv: mp.safeInt(r.lv, 1),
