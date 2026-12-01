@@ -131,7 +131,8 @@ local function createPropsInfoNodes(self, data)
 
                 local cardShowAttrs = {CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eHeroRace}
                 if tempData.outputTypeID == ResourcetypeSub.eNewZhenJue then
-                    table.insert(cardShowAttrs, CardShowAttr.eZhenJueType, CardShowAttr.eZhenJueStep)
+                    table.insert(cardShowAttrs, CardShowAttr.eZhenJueType)
+                    table.insert(cardShowAttrs, CardShowAttr.eZhenJueStep)
                 elseif tempData.outputTypeID == ResourcetypeSub.eNewZhenJueDebris then
                     table.insert(cardShowAttrs, CardShowAttr.eDebris)
                 end
