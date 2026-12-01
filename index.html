@@ -1013,18 +1013,11 @@
           var urls = [
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
-            location.origin + "/public/libs/spine21.js" + buildVer,
             location.origin + "/public/libs/lua_polyfills.lua",
-            location.origin + "/public/src/lua_boot_bundle.json" + buildVer,
-            location.origin + "/public/src/chunks/chunks_manifest.json" + buildVer,
             assetBase + "/public/res/UTMCAFETA.ttf",
             assetBase + "/public/res/ui/icon.png",
             assetBase + "/public/res/res_index.json" + buildVer
           ];
-          for (var i = 0; i <= 15; i++) {
-            var num = i < 10 ? "0" + i : String(i);
-            urls.push(location.origin + "/public/src/chunks/lua_chunk_" + num + ".json" + buildVer);
-          }
 
           try {
             var res = await fetch(assetBase + "/public/res/res_index.json" + buildVer);

@@ -394,6 +394,14 @@ export function createSchemaTables(conn) {
       gem_slot_max INTEGER NOT NULL
     )
   `);
+
+  // Critical B-tree indexes to prevent full-table scans across all players on 0.1 vCPU
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_heroes_pid ON player_heroes(player_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_equips_pid ON player_equips(player_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_treasures_pid ON player_treasures(player_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_pid ON sessions(player_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)");
 }
 
 export function ensureFullPlayerLvRelation(conn) {

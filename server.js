@@ -155,15 +155,31 @@ function corsHeaders() {
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
   const raw = Buffer.from(JSON.stringify(data), "utf8");
   const useGzip = Boolean(res._acceptsGzip) && raw.length >= 1024;
-  const body = useGzip ? zlib.gzipSync(raw, { level: 1 }) : raw;
-  res.writeHead(statusCode, {
-    ...corsHeaders(),
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": String(body.length),
-    ...(useGzip ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
-    ...extraHeaders,
+  if (!useGzip) {
+    if (res.writableEnded) return;
+    res.writeHead(statusCode, {
+      ...corsHeaders(),
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": String(raw.length),
+      ...extraHeaders,
+    });
+    res.end(raw);
+    return;
+  }
+  // Async gzip on libuv threadpool (level 5 shrinks JSON ~25-35% vs level 1 without blocking main thread)
+  zlib.gzip(raw, { level: 5 }, (err, compressed) => {
+    if (res.writableEnded) return;
+    const body = !err && compressed && compressed.length < raw.length ? compressed : raw;
+    const isGz = body === compressed;
+    res.writeHead(statusCode, {
+      ...corsHeaders(),
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": String(body.length),
+      ...(isGz ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
+      ...extraHeaders,
+    });
+    res.end(body);
   });
-  res.end(body);
 }
 
 // Minimal RFC 6455 WebSocket helper (zero npm dependencies)
@@ -502,13 +518,94 @@ async function main() {
     return sent;
   }
 
-  // Coalesced background write-behind queue for Turso Cloud:
+  // Coalesced + deduplicated background write-behind queue for Turso Cloud:
   // In-memory SQLite is already updated immediately, so gameplay RPCs return
   // without waiting for a ~70-150ms Singapore->Tokyo round-trip, while rapid
-  // bursts coalesce into 1 HTTP batch.
+  // bursts coalesce into 1 HTTP batch and drop superseded full-row overwrites
+  // (especially large player_feature_state.data_json blobs -> saves ~80-90% outbound BW).
   const tursoWriteQueue = [];
   let tursoFlushTimer = null;
   let tursoFlushInFlight = null;
+
+  function tursoWriteDedupeKey(w) {
+    if (!w || typeof w.sql !== "string") return null;
+    const norm = w.sql.replace(/\s+/g, " ").trim();
+    const p = Array.isArray(w.params) ? w.params : [];
+    // Full-row overwrite of player_feature_state (biggest outbound bandwidth consumer)
+    if (
+      /^(?:INSERT\s+OR\s+REPLACE\s+INTO|INSERT\s+INTO)\s+player_feature_state\s*\(\s*player_id\s*,\s*feature\s*,\s*data_json\s*\)/i.test(norm) &&
+      p.length >= 3
+    ) {
+      return { table: "player_feature_state", key: `pfs:${p[0]}:${p[1]}` };
+    }
+    // Full-row overwrite of player_slots metrics/equipment by (player_id, slot_id)
+    if (
+      /^UPDATE\s+player_slots\s+SET\b/i.test(norm) &&
+      /\bWHERE\s+player_id\s*=\s*\?\s+AND\s+slot_id\s*=\s*\?$/i.test(norm) &&
+      !/[+-]\s*\?/.test(norm) &&
+      p.length >= 2
+    ) {
+      return { table: "player_slots", key: `ps:${norm}:${p[p.length - 2]}:${p[p.length - 1]}` };
+    }
+    // Absolute-value UPDATE of player_goods (never dedupe relative num = num + ?)
+    if (
+      /^UPDATE\s+player_goods\s+SET\s+num\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+category\s*=\s*\?\s+AND\s+goods_model_id\s*=\s*\?$/i.test(norm) &&
+      p.length >= 4
+    ) {
+      return { table: "player_goods", key: `pg:${p[1]}:${p[2]}:${p[3]}` };
+    }
+    // Absolute-value UPDATE of players by exact SQL template & player_id (no +/- arithmetic)
+    if (
+      /^UPDATE\s+players\s+SET\b/i.test(norm) &&
+      /\bWHERE\s+player_id\s*=\s*\?$/i.test(norm) &&
+      !/[+-]\s*\?|COALESCE|MAX\(/i.test(norm) &&
+      p.length >= 1
+    ) {
+      return { table: "players", key: `pl:${norm}:${p[p.length - 1]}` };
+    }
+    return null;
+  }
+
+  function compactTursoBatch(items) {
+    if (!Array.isArray(items) || items.length <= 1) return items || [];
+    const out = [];
+    // key -> index in `out`; invalidated if any DELETE/unknown barrier touches that table
+    const lastIdxByKey = new Map();
+    const keysByTable = new Map();
+
+    const clearTable = (tbl) => {
+      const set = keysByTable.get(tbl);
+      if (!set) return;
+      for (const k of set) lastIdxByKey.delete(k);
+      set.clear();
+    };
+
+    for (const w of items) {
+      const info = tursoWriteDedupeKey(w);
+      if (info) {
+        const prevIdx = lastIdxByKey.get(info.key);
+        if (prevIdx !== undefined) {
+          out[prevIdx] = null; // superseded by newer identical-key full overwrite
+        }
+        const idx = out.length;
+        out.push(w);
+        lastIdxByKey.set(info.key, idx);
+        let tSet = keysByTable.get(info.table);
+        if (!tSet) {
+          tSet = new Set();
+          keysByTable.set(info.table, tSet);
+        }
+        tSet.add(info.key);
+      } else {
+        const sqlLower = String(w?.sql || "").toLowerCase();
+        for (const tbl of ["player_feature_state", "player_slots", "player_goods", "players"]) {
+          if (sqlLower.includes(tbl)) clearTable(tbl);
+        }
+        out.push(w);
+      }
+    }
+    return out.filter(Boolean);
+  }
 
   async function drainTursoQueue() {
     if (!turso) return;
@@ -518,16 +615,20 @@ async function main() {
     }
     tursoFlushInFlight = (async () => {
       while (tursoWriteQueue.length > 0) {
-        const batch = tursoWriteQueue.splice(0, 120);
-        try {
-          await turso.executeBatch(batch);
-        } catch (err) {
-          console.warn("[Turso] Batch flush failed, retrying once:", err?.message || err);
+        const rawChunk = tursoWriteQueue.splice(0, 400);
+        const compacted = compactTursoBatch(rawChunk);
+        for (let i = 0; i < compacted.length; i += 120) {
+          const batch = compacted.slice(i, i + 120);
           try {
-            await new Promise((r) => setTimeout(r, 250));
             await turso.executeBatch(batch);
-          } catch (err2) {
-            console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
+          } catch (err) {
+            console.warn("[Turso] Batch flush failed, retrying once:", err?.message || err);
+            try {
+              await new Promise((r) => setTimeout(r, 250));
+              await turso.executeBatch(batch);
+            } catch (err2) {
+              console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
+            }
           }
         }
       }
@@ -542,7 +643,7 @@ async function main() {
   function scheduleTursoFlush(writes, immediate = false) {
     if (!turso || !Array.isArray(writes) || writes.length === 0) return;
     for (const w of writes) tursoWriteQueue.push(w);
-    if (immediate || tursoWriteQueue.length >= 40) {
+    if (immediate || tursoWriteQueue.length >= 250) {
       if (tursoFlushTimer) {
         clearTimeout(tursoFlushTimer);
         tursoFlushTimer = null;
@@ -554,7 +655,7 @@ async function main() {
       tursoFlushTimer = setTimeout(() => {
         tursoFlushTimer = null;
         void drainTursoQueue();
-      }, 180);
+      }, 4000);
     }
   }
 

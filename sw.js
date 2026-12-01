@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v167";
+const CODE_CACHE = "inu-code-v168";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -83,6 +83,17 @@ async function cacheFirstAsset(request) {
   return networkRes;
 }
 
+async function cacheFirstCode(request) {
+  const cache = await caches.open(CODE_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const networkRes = await fetch(request);
+  if (networkRes && networkRes.ok) {
+    cache.put(request, networkRes.clone()).catch(() => {});
+  }
+  return networkRes;
+}
+
 async function networkFirstCode(request) {
   const cache = await caches.open(CODE_CACHE);
   try {
@@ -138,9 +149,11 @@ self.addEventListener("fetch", (event) => {
     }
     if (
       url.pathname.startsWith("/src/") ||
+      url.pathname.startsWith("/public/src/") ||
       url.pathname.toLowerCase() === "/public/libs/spine21.js"
     ) {
-      event.respondWith(networkFirstCode(req));
+      // Cache-first inside versioned CODE_CACHE: downloads once per release instead of re-fetching ~49MB on every reload
+      event.respondWith(cacheFirstCode(req));
       return;
     }
   }
