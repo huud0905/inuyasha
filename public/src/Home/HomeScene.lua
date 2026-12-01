@@ -3512,7 +3512,7 @@ function HomeScene:setTopBtnAttr()
                 end
 
                 if btnInfo.muduleId == ModuleSub.eVipMail then
-                    needVisible = (NetworkResData:getPlayerInfo().SvipState > 0)
+                    needVisible = ((NetworkResData:getPlayerInfo().SvipState or 0) > 0)
                 end
 
                 if btnInfo.muduleId == ModuleSub.eTimedRecruit then
