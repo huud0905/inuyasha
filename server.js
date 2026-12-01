@@ -4,6 +4,7 @@
  * Uses ONLY Node.js built-in modules (node:http, node:fs, node:path, node:os, node:sqlite).
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -19,15 +20,17 @@ import {
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
+  ensureFullPlayerLvRelation,
   handleSdkRequest,
   handleServerlistRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
+import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r130";
+const APP_VERSION = "r132";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -114,7 +117,7 @@ function parseCliArgs(argv) {
   const opts = {
     host: "0.0.0.0",
     tailscale: false,
-    port: 8089,
+    port: Number(process.env.PORT) || 8089,
     db: path.join(WEB_ROOT, "data", "inuyasha.db"),
     initOnly: false,
     noTurso: false,
@@ -126,7 +129,7 @@ function parseCliArgs(argv) {
     } else if (arg === "--tailscale") {
       opts.tailscale = true;
     } else if (arg === "--port" && argv[i + 1]) {
-      opts.port = parseInt(argv[++i], 10) || 8089;
+      opts.port = parseInt(argv[++i], 10) || Number(process.env.PORT) || 8089;
     } else if (arg === "--db" && argv[i + 1]) {
       opts.db = path.resolve(argv[++i]);
     } else if (arg === "--init-only") {
@@ -141,19 +144,142 @@ function parseCliArgs(argv) {
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key",
+    "Access-Control-Expose-Headers": "X-Inu-Cache",
   };
 }
 
-function sendJson(res, data, statusCode = 200) {
+function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
   const body = Buffer.from(JSON.stringify(data), "utf8");
   res.writeHead(statusCode, {
     ...corsHeaders(),
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": String(body.length),
+    ...extraHeaders,
   });
   res.end(body);
+}
+
+// Minimal RFC 6455 WebSocket helper (zero npm dependencies)
+function wsEncodeTextFrame(text) {
+  const payload = Buffer.from(String(text), "utf8");
+  const len = payload.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.from([0x81, len]);
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+function wsEncodePongFrame(payload) {
+  const p = payload && payload.length < 126 ? payload : Buffer.alloc(0);
+  return Buffer.concat([Buffer.from([0x8a, p.length]), p]);
+}
+
+function wsDecodeFrames(buf) {
+  const frames = [];
+  let offset = 0;
+  while (offset + 2 <= buf.length) {
+    const b0 = buf[offset];
+    const b1 = buf[offset + 1];
+    const opcode = b0 & 0x0f;
+    const masked = (b1 & 0x80) !== 0;
+    let len = b1 & 0x7f;
+    let pos = offset + 2;
+    if (len === 126) {
+      if (pos + 2 > buf.length) break;
+      len = buf.readUInt16BE(pos);
+      pos += 2;
+    } else if (len === 127) {
+      if (pos + 8 > buf.length) break;
+      len = Number(buf.readBigUInt64BE(pos));
+      pos += 8;
+    }
+    const maskLen = masked ? 4 : 0;
+    if (pos + maskLen + len > buf.length) break;
+    let payload = buf.subarray(pos + maskLen, pos + maskLen + len);
+    if (masked) {
+      const mask = buf.subarray(pos, pos + 4);
+      const unmasked = Buffer.allocUnsafe(len);
+      for (let i = 0; i < len; i++) unmasked[i] = payload[i] ^ mask[i & 3];
+      payload = unmasked;
+    }
+    frames.push({ opcode, payload });
+    offset = pos + maskLen + len;
+  }
+  return { frames, remaining: buf.subarray(offset) };
+}
+
+function pruneChatHistory(hist) {
+  const out = {
+    world: Array.isArray(hist?.world) ? hist.world.slice(-60) : [],
+    guild: {},
+    private: {},
+  };
+  if (hist?.guild && typeof hist.guild === "object") {
+    for (const [k, arr] of Object.entries(hist.guild)) {
+      if (Array.isArray(arr) && arr.length > 0) out.guild[k] = arr.slice(-30);
+    }
+  }
+  if (hist?.private && typeof hist.private === "object") {
+    for (const [k, arr] of Object.entries(hist.private)) {
+      if (Array.isArray(arr) && arr.length > 0) out.private[k] = arr.slice(-30);
+    }
+  }
+  return out;
+}
+
+function normalizeChatMsgData(raw) {
+  const d = raw && typeof raw === "object" ? { ...raw } : {};
+  const fromId = String(d.From?.Id || d.FromId || "");
+  const fromName = String(d.From?.Name || d.FromName || "Chiến Binh");
+  const lv = mp.safeInt(d.From?.Lv ?? d.Lv, 1);
+  const vip = mp.safeInt(d.From?.Vip ?? d.Vip, 0);
+  const unionId = String(d.From?.UnionId || d.UnionId || "");
+  let extraMsg = String(d.From?.ExtraMsg || d.ExtraMsg || "").trim();
+  if (!extraMsg.startsWith("{")) {
+    extraMsg = JSON.stringify({
+      name: fromName,
+      image: 12010004,
+      quality: 13,
+      fashionId: 0,
+      PVPInterLv: 0,
+      vip,
+      lv,
+      userId: fromId,
+      ap: 10000,
+    });
+  }
+  const toPlayerId = String(d.To?.Id || d.ToPlayerId || "");
+  const chType = mp.safeInt(d.ChannelType, 1);
+  const msgText = String(d.Message || "");
+  const msgTime = mp.safeInt(d.Time, Math.floor(Date.now() / 1000));
+  const msgId = String(d.MsgId || `${msgTime}|${chType}|${fromId}|${msgText.slice(0, 32)}`);
+  return {
+    ...d,
+    MsgId: msgId,
+    ChannelType: chType,
+    Message: msgText,
+    From: { Id: fromId, Name: fromName, UnionId: unionId, Lv: lv, Vip: vip, ExtraMsg: extraMsg },
+    ...(toPlayerId ? { To: { Id: toPlayerId, Name: String(d.To?.Name || "") } } : {}),
+    FromId: fromId,
+    FromName: fromName,
+    ToPlayerId: toPlayerId,
+    UnionId: unionId,
+    ExtraMsg: extraMsg,
+    Time: msgTime,
+  };
 }
 
 function readBody(req) {
@@ -292,6 +418,8 @@ async function main() {
   const opts = parseCliArgs(process.argv.slice(2));
   setRuntimeEnv(process.env);
 
+  setRuntimeEnv(process.env);
+  fs.mkdirSync(path.dirname(opts.db), { recursive: true });
   const db = new NodeSqliteDB(opts.db);
   const initConn = db.getConnection();
   try {
@@ -302,18 +430,71 @@ async function main() {
   }
 
   let turso = null;
+  let tursoHydrated = false;
   if (!opts.noTurso) {
-    const tursoCfg = loadLocalTursoConfig(WEB_ROOT);
-    if (tursoCfg.url && tursoCfg.token) {
-      turso = new TursoHttpClient(tursoCfg.url, tursoCfg.token);
+    const localCfg = loadLocalTursoConfig(WEB_ROOT);
+    const tursoUrl = String(process.env.TURSO_DATABASE_URL || localCfg.url || "").trim();
+    const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
+    if (tursoUrl && tursoToken) {
+      turso = new TursoHttpClient(tursoUrl, tursoToken);
       try {
         const synced = await pullTursoToSqlite(db, turso);
         const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
+        tursoHydrated = true;
         console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso into ${opts.db}`);
+        const postConn = db.getConnection();
+        try {
+          const rec = new TursoWriteRecorderConn(postConn);
+          ensureFullPlayerLvRelation(rec);
+          admin_engine.cleanupUnnamedAccounts(rec);
+          const writes = rec.drainWrites();
+          for (let i = 0; i < writes.length; i += 30) {
+            await turso.executeBatch(writes.slice(i, i + 30));
+          }
+        } catch (lvErr) {
+          console.warn("[InuYasha Web JS] Post-pull sync warning:", lvErr?.message || lvErr);
+        } finally {
+          postConn.close();
+        }
       } catch (err) {
         console.warn("[InuYasha Web JS] Startup Turso pull failed, using local SQLite:", err?.message || err);
       }
     }
+  }
+
+  const chatClients = new Map();
+  let chatHistory = { world: [], guild: {}, private: {} };
+  {
+    const c = db.getConnection();
+    try {
+      chatHistory = pruneChatHistory(mp.loadChatHistory(c));
+    } catch {
+      chatHistory = { world: [], guild: {}, private: {} };
+    } finally {
+      c.close();
+    }
+  }
+
+  function wsSend(socket, obj) {
+    try {
+      const str = typeof obj === "string" ? obj : JSON.stringify(obj);
+      socket.write(wsEncodeTextFrame(str));
+    } catch {
+      chatClients.delete(socket);
+      try { socket.destroy(); } catch {}
+    }
+  }
+
+  function broadcastLiveUpdate(conn, reason = "update") {
+    admin_engine.bumpLiveSyncVersion();
+    const payload = admin_engine.getLiveSyncPayload(conn, reason);
+    const frame = JSON.stringify({ Code: 0, CommandType: 99, Data: payload });
+    let sent = 0;
+    for (const [sock] of chatClients.entries()) {
+      wsSend(sock, frame);
+      sent++;
+    }
+    return sent;
   }
 
   function makeRequestDb(baseConn) {
@@ -381,6 +562,249 @@ async function main() {
       const parsedUrl = new URL(req.url || "/", "http://127.0.0.1");
       const urlPath = parsedUrl.pathname;
       const pathLower = urlPath.toLowerCase();
+
+      // ---- ADMIN API (/api/admin/*) — Full parity with worker.js ----
+      if (pathLower.startsWith("/api/admin/")) {
+        const expectedSecret = String(process.env.ADMIN_SECRET || process.env.ADMIN_KEY || "").trim();
+        if (!expectedSecret) {
+          return sendJson(res, { ok: false, error: "ADMIN_SECRET / ADMIN_KEY chưa được cấu hình trên Render" }, 503);
+        }
+        const providedKey = String(req.headers["x-admin-key"] || "").trim();
+        let match = providedKey.length === expectedSecret.length;
+        for (let i = 0; i < Math.max(providedKey.length, expectedSecret.length); i++) {
+          if ((providedKey.charCodeAt(i) || 0) !== (expectedSecret.charCodeAt(i) || 0)) match = false;
+        }
+        if (!match) {
+          return sendJson(res, { ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
+        }
+        const sub = pathLower.slice("/api/admin/".length);
+        let body = {};
+        if (req.method === "POST") {
+          const bodyStr = await readBody(req);
+          if (bodyStr) {
+            try { body = JSON.parse(bodyStr); } catch {
+              return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
+            }
+          }
+        }
+        const reqDb = makeRequestDb(db.getConnection());
+        try {
+          const conn = reqDb.conn;
+          const flushWrites = reqDb.flushWrites;
+          if (sub === "dashboard" && req.method === "GET") {
+            const dash = admin_engine.getAdminDashboard(conn, {
+              chatOnline: chatClients.size,
+              dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
+              version: APP_VERSION,
+            });
+            dash.chatHistory = (chatHistory.world || []).slice(-60);
+            return sendJson(res, { ok: true, data: dash });
+          }
+          if (sub === "system" && req.method === "POST") {
+            const saved = admin_engine.saveSystemConfig(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "system.save", category: "system", summary: `Cập nhật cấu hình hệ thống (Bảo trì: ${saved.maintenanceMode ? "BẬT" : "TẮT"})`, detail: saved });
+            await flushWrites();
+            return sendJson(res, { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") });
+          }
+          if (sub === "events" && req.method === "POST") {
+            const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
+            const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
+            admin_engine.appendAuditLog(conn, { action: "events.save", category: "events", summary: `Lưu cấu hình sự kiện (${saved.length} sự kiện)`, detail: { count: saved.length } });
+            await flushWrites();
+            return sendJson(res, { ok: true, events: saved, activeTimedActivityOpenInfo: active, pushedOnline: broadcastLiveUpdate(conn, "events") });
+          }
+          if (sub === "modules" && req.method === "POST") {
+            const saved = admin_engine.saveAdminModules(conn, body.modules ?? []);
+            admin_engine.appendAuditLog(conn, { action: "modules.save", category: "modules", summary: `Cập nhật cấu hình tính năng (${saved.length} mục)`, detail: { count: saved.length } });
+            await flushWrites();
+            return sendJson(res, { ok: true, modules: saved, pushedOnline: broadcastLiveUpdate(conn, "modules") });
+          }
+          if (sub === "notices" && req.method === "POST") {
+            const saved = admin_engine.saveAdminNotices(conn, body.notices ?? body.list ?? []);
+            admin_engine.appendAuditLog(conn, { action: "notices.save", category: "system", summary: `Lưu bảng tin thông báo (${saved.length} thông báo)`, detail: { count: saved.length } });
+            await flushWrites();
+            return sendJson(res, { ok: true, notices: saved, pushedOnline: broadcastLiveUpdate(conn, "notices") });
+          }
+          if (sub === "reward/send" && req.method === "POST") {
+            const result = admin_engine.sendRewardMail(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "reward.send", category: "rewards", summary: `Phát quà "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, campaigns: admin_engine.getGlobalRewardCampaigns(conn), pushedOnline: broadcastLiveUpdate(conn, "reward") });
+          }
+          if (sub === "reward/delete" && req.method === "POST") {
+            const campaigns = admin_engine.deleteGlobalRewardCampaign(conn, body.id);
+            admin_engine.appendAuditLog(conn, { action: "reward.delete", category: "rewards", summary: `Xóa chiến dịch phát quà ID: ${String(body.id || "")}`, detail: { id: body.id } });
+            await flushWrites();
+            return sendJson(res, { ok: true, campaigns });
+          }
+          if (sub === "email/send" && req.method === "POST") {
+            const result = admin_engine.sendSystemEmail(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "email.send", category: "rewards", summary: `Gửi thư hệ thống "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "email") });
+          }
+          if (sub === "giftcodes" && req.method === "GET") {
+            return sendJson(res, { ok: true, giftcodes: admin_engine.getGiftCodes(conn) });
+          }
+          if (sub === "giftcodes" && req.method === "POST") {
+            const saved = admin_engine.saveGiftCodes(conn, body.giftcodes ?? body.list ?? []);
+            admin_engine.appendAuditLog(conn, { action: "giftcodes.save", category: "giftcodes", summary: `Lưu danh sách Giftcode (${saved.length} mã)`, detail: { count: saved.length } });
+            await flushWrites();
+            return sendJson(res, { ok: true, giftcodes: saved });
+          }
+          if (sub === "players" && req.method === "GET") {
+            return sendJson(res, { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") });
+          }
+          if (sub === "player/update" && req.method === "POST") {
+            return sendJson(res, { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
+          }
+          if (sub === "player/ban" && req.method === "POST") {
+            const result = admin_engine.setPlayerBan(conn, body);
+            admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
+          }
+          if (sub === "player/delete" && req.method === "POST") {
+            const result = admin_engine.deletePlayerAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "player.delete", category: "players", summary: `Xóa nhân vật ${result.player_id}`, detail: result });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
+          }
+          if (sub === "catalog" && req.method === "GET") {
+            const kind = parsedUrl.searchParams.get("kind") || "all";
+            const q = parsedUrl.searchParams.get("q") || "";
+            const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
+            const items = admin_engine.searchCatalog(kind, q, lim);
+            return sendJson(res, { ok: true, total: items.length, items });
+          }
+          if (sub === "chat/history" && req.method === "GET") {
+            return sendJson(res, { ok: true, online: chatClients.size, world: (chatHistory.world || []).slice(-60) });
+          }
+          if (sub === "chat/clear" && req.method === "POST") {
+            chatHistory.world = [];
+            chatHistory = pruneChatHistory(chatHistory);
+            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+            admin_engine.appendAuditLog(conn, { action: "chat.clear", category: "chat", summary: "Xóa lịch sử Chat Thế Giới", detail: { channel: "world" } });
+            await flushWrites();
+            return sendJson(res, { ok: true, world: [] });
+          }
+          if (sub === "broadcast" && req.method === "POST") {
+            const text = String(body.message || "").trim().slice(0, 400);
+            if (!text) return sendJson(res, { ok: false, error: "Nội dung loa không được trống" }, 400);
+            const senderName = String(body.senderName || "[Hệ Thống]").trim().slice(0, 40);
+            const msgData = normalizeChatMsgData({
+              ChannelType: 1, Message: text, FromId: "00000000-0000-0000-0000-000000000000",
+              FromName: senderName, Lv: 100, Vip: 15, ServerId: mp.safeInt(body.serverId, 1),
+              ServerName: "Hệ Thống", Time: Math.floor(Date.now() / 1000),
+            });
+            chatHistory.world.push(msgData);
+            chatHistory = pruneChatHistory(chatHistory);
+            mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+            const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+            let sent = 0;
+            for (const [sock] of chatClients.entries()) { wsSend(sock, envelope); sent++; }
+            admin_engine.appendAuditLog(conn, { action: "chat.broadcast", category: "chat", summary: `Phát loa hệ thống: "${text.slice(0, 80)}"`, detail: { senderName, message: text, sentOnline: sent } });
+            await flushWrites();
+            return sendJson(res, { ok: true, sentOnline: sent, msg: msgData });
+          }
+          if (sub === "servers" && req.method === "GET") {
+            return sendJson(res, { ok: true, servers: admin_engine.getAdminServers(conn) });
+          }
+          if (sub === "servers" && req.method === "POST") {
+            const list = Array.isArray(body) ? body : (body.servers ?? body.list ?? []);
+            const saved = admin_engine.saveAdminServers(conn, list);
+            admin_engine.appendAuditLog(conn, { action: "servers.save", category: "servers", summary: `Cập nhật danh sách máy chủ (${saved.length} máy chủ)`, detail: { count: saved.length } });
+            await flushWrites();
+            return sendJson(res, { ok: true, servers: saved, pushedOnline: broadcastLiveUpdate(conn, "servers") });
+          }
+          if (sub === "audit" && req.method === "GET") {
+            const logs = admin_engine.getAuditLogs(conn, {
+              category: parsedUrl.searchParams.get("category") || "",
+              q: parsedUrl.searchParams.get("q") || "",
+              limit: Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)),
+            });
+            return sendJson(res, { ok: true, logs });
+          }
+          if (sub === "audit/clear" && req.method === "POST") {
+            const result = admin_engine.clearAuditLogs(conn);
+            await flushWrites();
+            return sendJson(res, { ok: true, result, logs: [] });
+          }
+          if (sub === "chat/moderation" && req.method === "GET") {
+            return sendJson(res, { ok: true, moderation: admin_engine.getChatModeration(conn) });
+          }
+          if (sub === "chat/moderation" && req.method === "POST") {
+            const moderation = admin_engine.saveChatModeration(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "chat.moderation.save", category: "chat", summary: `Cập nhật lọc chat (${moderation.bannedWords.length} từ cấm)` });
+            await flushWrites();
+            return sendJson(res, { ok: true, moderation });
+          }
+          if (sub === "chat/mute" && req.method === "POST") {
+            const result = admin_engine.mutePlayerChat(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "chat.mute", category: "chat", summary: `Cấm chat ${result.entry.playerName}` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") });
+          }
+          if (sub === "chat/unmute" && req.method === "POST") {
+            const result = admin_engine.unmutePlayerChat(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "chat.unmute", category: "chat", summary: `Gỡ cấm chat ${result.playerId}` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, moderation: result.moderation, players: admin_engine.listRealPlayers(conn, "") });
+          }
+          if (sub === "guilds" && req.method === "GET") {
+            return sendJson(res, { ok: true, guilds: admin_engine.listGuildsAdmin(conn, parsedUrl.searchParams.get("q") || "") });
+          }
+          if (sub === "guild/rename" && req.method === "POST") {
+            const result = admin_engine.renameGuildAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "guild.rename", category: "guilds", summary: `Đổi tên Công Hội -> ${result.name}` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") });
+          }
+          if (sub === "guild/disband" && req.method === "POST") {
+            const result = admin_engine.disbandGuildAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "guild.disband", category: "guilds", summary: `Giải tán Công Hội ${result.name}` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, guilds: admin_engine.listGuildsAdmin(conn, "") });
+          }
+          if (sub === "rankings" && req.method === "GET") {
+            const kind = parsedUrl.searchParams.get("kind") || "fap";
+            const enumId = Number(parsedUrl.searchParams.get("enumId")) || 81;
+            const serverId = Number(parsedUrl.searchParams.get("serverId")) || 0;
+            const limit = Math.min(200, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 50));
+            return sendJson(res, { ok: true, kind, enumId, serverId, rankings: admin_engine.getTopRankingsAdmin(conn, { kind, enumId, serverId, limit }) });
+          }
+          if (sub === "rankings/reward" && req.method === "POST") {
+            const result = admin_engine.distributeRankRewardsAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "rankings.reward", category: "rewards", summary: `Phát thưởng Top -> ${result.deliveredCount} người chơi` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "reward") });
+          }
+          if (sub === "backup/export" && req.method === "GET") {
+            return sendJson(res, { ok: true, backup: admin_engine.exportAdminBackup(conn) });
+          }
+          if (sub === "backup/import" && req.method === "POST") {
+            const payload = body?.backup && typeof body.backup === "object" ? body.backup : body;
+            const result = admin_engine.importAdminBackup(conn, payload);
+            admin_engine.appendAuditLog(conn, { action: "backup.import", category: "backup", summary: `Khôi phục Backup JSON` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "sync") });
+          }
+          if (sub === "charges" && req.method === "GET") {
+            return sendJson(res, { ok: true, ...admin_engine.getChargeOrdersAdmin(conn, { q: parsedUrl.searchParams.get("q") || "", status: parsedUrl.searchParams.get("status") || "", limit: Math.min(300, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)) }) });
+          }
+          if (sub === "charges/reconcile" && req.method === "POST") {
+            const result = admin_engine.reconcileChargeOrderAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, { action: "charges.reconcile", category: "charges", summary: `Đối soát đơn nạp ${result.orderId}` });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) });
+          }
+          return sendJson(res, { ok: false, error: `Unknown admin route: ${sub}` }, 404);
+        } catch (adminErr) {
+          return sendJson(res, { ok: false, error: String(adminErr?.message || adminErr) }, 400);
+        } finally {
+          reqDb.cleanup();
+        }
+      }
 
       if (req.method === "POST") {
         const bodyStr = await readBody(req);
@@ -492,6 +916,168 @@ async function main() {
       console.error("[server.js] Error handling request:", err);
       sendJson(res, { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) }, 500);
     }
+  });
+
+  // Native WebSocket upgrade handler for /api/chat, /chat, /api/goddomain, /api/socket, /api/ws, /ws
+  server.on("upgrade", (req, socket) => {
+    const parsedUrl = new URL(req.url || "/", "http://127.0.0.1");
+    const pathLower = parsedUrl.pathname.toLowerCase();
+    const isWs =
+      pathLower === "/api/chat" ||
+      pathLower === "/chat" ||
+      pathLower === "/api/goddomain" ||
+      pathLower === "/api/socket" ||
+      pathLower === "/api/ws" ||
+      pathLower === "/ws";
+    const key = req.headers["sec-websocket-key"];
+    if (!isWs || !key) {
+      socket.destroy();
+      return;
+    }
+    const accept = crypto
+      .createHash("sha1")
+      .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+      .digest("base64");
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\n" +
+      "Upgrade: websocket\r\n" +
+      "Connection: Upgrade\r\n" +
+      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    );
+
+    const meta = {
+      playerId: "",
+      name: "Chiến Binh",
+      unionId: "",
+      serverId: 1,
+      lv: 1,
+      vip: 0,
+      extraMsg: "",
+      isGodDomain: pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws"),
+    };
+    chatClients.set(socket, meta);
+    let rxBuf = Buffer.alloc(0);
+
+    socket.on("data", async (chunk) => {
+      rxBuf = Buffer.concat([rxBuf, chunk]);
+      const { frames, remaining } = wsDecodeFrames(rxBuf);
+      rxBuf = remaining;
+      for (const frame of frames) {
+        if (frame.opcode === 0x08) {
+          chatClients.delete(socket);
+          try { socket.end(); } catch {}
+          return;
+        }
+        if (frame.opcode === 0x09) {
+          try { socket.write(wsEncodePongFrame(frame.payload)); } catch {}
+          continue;
+        }
+        if (frame.opcode !== 0x01) continue;
+        const raw = frame.payload.toString("utf8").trim();
+        if (!raw) continue;
+        let packet;
+        try { packet = JSON.parse(raw); } catch { continue; }
+        if (!packet || typeof packet !== "object") continue;
+
+        if (packet.ModuleName && packet.MethodName) {
+          const modName = String(packet.ModuleName);
+          const methName = String(packet.MethodName);
+          const modLower = modName.toLowerCase();
+          const methLower = methName.toLowerCase();
+          const params = Array.isArray(packet.Parameters) ? packet.Parameters : (Array.isArray(packet.Data) ? packet.Data : []);
+          const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
+          if (modLower === "player" && methLower === "login") {
+            meta.isGodDomain = true;
+            const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
+            if (loginPid) meta.playerId = loginPid;
+            wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
+            continue;
+          }
+          if (modLower === "player" && methLower === "beat") {
+            const ts = Math.floor(Date.now() / 1000);
+            wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { TimeTick: ts }, Value: { TimeTick: ts } });
+            continue;
+          }
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const rpcOut = handleRpcRequest(reqDb.conn, {
+              ModuleName: modName, MethodName: methName, Data: params,
+              PlayerId: String(packet.PlayerId || meta.playerId || ""),
+              Session: String(packet.Session || packet.SessionId || ""),
+            });
+            await reqDb.flushWrites();
+            const rpcData = rpcOut?.data || { Status: 0, Value: {} };
+            wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
+          } catch (e) {
+            wsSend(socket, { Code: -1, Status: -1, Msg: String(e?.message || "Socket RPC Error"), Id: msgId, ModuleName: modName, MethodName: methName });
+          } finally {
+            reqDb.cleanup();
+          }
+          continue;
+        }
+
+        const cmd = mp.safeInt(packet.CommandType ?? packet.cmd, 0);
+        const data = packet.Data || packet.data || {};
+        if (cmd === 1) {
+          meta.playerId = String(data.PlayerId || data.Id || meta.playerId || "");
+          meta.name = String(data.Name || data.PlayerName || meta.name || "Chiến Binh");
+          meta.unionId = String(data.UnionId || "");
+          meta.serverId = mp.safeInt(data.ServerId, 1);
+          meta.lv = mp.safeInt(data.Lv, 1);
+          meta.vip = mp.safeInt(data.Vip, 0);
+          meta.extraMsg = String(data.ExtraMsg || "");
+          const histMsgs = [...(chatHistory.world || [])];
+          if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
+          if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
+          wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
+        } else if (cmd === 3) {
+          const msgData = normalizeChatMsgData({
+            ...data,
+            FromId: data.FromId || meta.playerId,
+            FromName: data.FromName || meta.name,
+            UnionId: data.UnionId || meta.unionId,
+            Lv: data.Lv ?? meta.lv,
+            Vip: data.Vip ?? meta.vip,
+            ExtraMsg: data.ExtraMsg || meta.extraMsg,
+          });
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const check = admin_engine.checkChatAllowed(reqDb.conn, msgData.FromId, msgData.Message);
+            if (!check.allowed) {
+              wsSend(socket, { Code: -1, CommandType: 3, Message: check.reason || "Tin nhắn bị chặn!" });
+              continue;
+            }
+            if (check.filtered) msgData.Message = check.filteredMessage;
+            const ch = mp.safeInt(msgData.ChannelType, 1);
+            if (ch === 1) chatHistory.world.push(msgData);
+            else if (ch === 2 && msgData.UnionId) {
+              chatHistory.guild[msgData.UnionId] = chatHistory.guild[msgData.UnionId] || [];
+              chatHistory.guild[msgData.UnionId].push(msgData);
+            } else if (ch === 3) {
+              for (const pid of [msgData.FromId, msgData.ToPlayerId].filter(Boolean)) {
+                chatHistory.private[pid] = chatHistory.private[pid] || [];
+                chatHistory.private[pid].push(msgData);
+              }
+            }
+            chatHistory = pruneChatHistory(chatHistory);
+            mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+            await reqDb.flushWrites();
+          } finally {
+            reqDb.cleanup();
+          }
+          const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+          for (const [sock, targetMeta] of chatClients.entries()) {
+            const ch = mp.safeInt(msgData.ChannelType, 1);
+            if (ch === 1) wsSend(sock, envelope);
+            else if (ch === 2 && targetMeta.unionId && targetMeta.unionId === msgData.UnionId) wsSend(sock, envelope);
+            else if (ch === 3 && (targetMeta.playerId === msgData.FromId || targetMeta.playerId === msgData.ToPlayerId)) wsSend(sock, envelope);
+          }
+        }
+      }
+    });
+
+    socket.on("close", () => chatClients.delete(socket));
+    socket.on("error", () => chatClients.delete(socket));
   });
 
   server.listen(opts.port, bindHost, () => {
