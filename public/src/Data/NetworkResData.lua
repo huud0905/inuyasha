@@ -1070,14 +1070,24 @@ function NetworkResData:addDropToResData(dropResData)
         end
 
         if oneData.Gem then  -- 宝石掉落
+            local hasGem = false
             for index, item in pairs(oneData.Gem) do
-                self:insertGemItem(item)
+                self:insertGemItem(item, true)
+                hasGem = true
+            end
+            if hasGem then
+                CalcPrefData:checkPreferableGem(self.mGemList)
             end
         end
 
         if oneData.Pet then -- 宠物掉落
+            local hasPet = false
             for index, item in pairs(oneData.Pet) do
-                self:insertPet(item)
+                self:insertPet(item, true)
+                hasPet = true
+            end
+            if hasPet then
+                self:refreshPetAssistCache()
             end
         end
 
@@ -1089,8 +1099,13 @@ function NetworkResData:addDropToResData(dropResData)
 
         -- 阵决掉落
         if oneData.Zhenjue then
+            local hasZhenjue = false
             for index, item in pairs(oneData.Zhenjue) do
-                self:modifyZhenJueInfo(item)
+                self:modifyZhenJueInfo(item, true)
+                hasZhenjue = true
+            end
+            if hasZhenjue and CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
+                CalcPrefData:setZhenJueSlotNotReady()
             end
         end
 
@@ -1124,27 +1139,52 @@ function NetworkResData:addDropToResData(dropResData)
 
     -- 处理选择掉落
     if dropResData.ChiceResource then
+        local cHasHero, cHasPet, cHasGem, cHasZhenjue = false, false, false, false
+        local cEquipBatch, cTreasureBatch = {}, {}
         for index, item in pairs(dropResData.ChiceResource) do
             if item.IsDrop == 1 and item.DetailInfo then    -- 0:不掉落资源1:掉落资源
                 local subType = item.ResourceTypeSub
                 if subType == ResourcetypeSub.eHero then    -- "学员"
-                    self:insertHero(item.DetailInfo)
+                    self:insertHero(item.DetailInfo, true)
+                    cHasHero = true
                 elseif ResourceSubIsEquip(subType) then -- "装备"
-                    self:insertEquipItem(item.DetailInfo)
+                    self:insertEquipItem(item.DetailInfo, true)
+                    table.insert(cEquipBatch, item.DetailInfo)
                 elseif ResourceSubIsTreasure(subType) then   -- "兵书" 和 “战马”
-                    self:insertTreasureItem(item.DetailInfo)
+                    self:insertTreasureItem(item.DetailInfo, true)
+                    table.insert(cTreasureBatch, item.DetailInfo)
                 elseif subType == ResourcetypeSub.eStarSign then  -- 星宿
                     self:insertStarSign(item.DetailInfo)
                 elseif subType == ResourcetypeSub.ePet then  -- 宠物
-                    self:insertPet(item.DetailInfo)
+                    self:insertPet(item.DetailInfo, true)
+                    cHasPet = true
+                elseif subType == ResourcetypeSub.eGem then -- 宝石
+                    self:insertGemItem(item.DetailInfo, true)
+                    cHasGem = true
                 elseif subType == ResourcetypeSub.eWarfareSpirit then 
                     self:insertWarfarespirits(item.DetailInfo)
                 elseif subType == ResourcetypeSub.eNewZhenJue then -- 阵决
-                    self:modifyZhenJueInfo(item.DetailInfo)
+                    self:modifyZhenJueInfo(item.DetailInfo, true)
+                    cHasZhenjue = true
                 elseif subType == ResourcetypeSub.eChip then -- 技能的掉落
                     self:modifyChipInfo(item.DetailInfo)
                 end
             end
+        end
+        if cHasHero then self:refreshHeroAssistCache() end
+        if #cEquipBatch > 0 then
+            self:refreshEquipAssistCache()
+            CalcPrefData:checkPreferableEquip(cEquipBatch)
+            CalcPrefData:checkSlotEquipStepUse(cEquipBatch)
+        end
+        if #cTreasureBatch > 0 then
+            self:refreshTreasureAssistCache()
+            CalcPrefData:checkPreferableTreasure(cTreasureBatch)
+        end
+        if cHasPet then self:refreshPetAssistCache() end
+        if cHasGem then CalcPrefData:checkPreferableGem(self.mGemList) end
+        if cHasZhenjue and CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
+            CalcPrefData:setZhenJueSlotNotReady()
         end
     end
 
@@ -1808,16 +1848,7 @@ end
  ]]
 function NetworkResData:insertHero(heroItem, skipRefresh)
     self.mHeroList = self.mHeroList or {}
-    local isModidy = false
-    local existing = self.mHeroAssistCache and self.mHeroAssistCache.IdList and heroItem and heroItem.Id and self.mHeroAssistCache.IdList[heroItem.Id]
-    if existing then
-        isModidy = modifyTableItem(self.mHeroList, heroItem, true)
-    else
-        table.insert(self.mHeroList, heroItem)
-        if self.mHeroAssistCache and self.mHeroAssistCache.IdList and heroItem and heroItem.Id then
-            self.mHeroAssistCache.IdList[heroItem.Id] = heroItem
-        end
-    end
+    local isModidy = modifyTableItem(self.mHeroList, heroItem, true)
     if not skipRefresh then
         self:refreshHeroAssistCache()
     end
@@ -1904,16 +1935,7 @@ end
 --]]
 function NetworkResData:insertEquipItem(equipItem, skipRefresh)
     self.mEquipList = self.mEquipList or {}
-    local isModify = false
-    local existing = self.mEquipAssistCache and self.mEquipAssistCache.IdList and equipItem and equipItem.Id and self.mEquipAssistCache.IdList[equipItem.Id]
-    if existing then
-        isModify = modifyTableItem(self.mEquipList, equipItem, true)
-    else
-        table.insert(self.mEquipList, equipItem)
-        if self.mEquipAssistCache and self.mEquipAssistCache.IdList and equipItem and equipItem.Id then
-            self.mEquipAssistCache.IdList[equipItem.Id] = equipItem
-        end
-    end
+    local isModify = modifyTableItem(self.mEquipList, equipItem, true)
     if not skipRefresh then
         self:refreshEquipAssistCache()
     end
@@ -2145,16 +2167,7 @@ end
 --]]
 function NetworkResData:insertTreasureItem(treasureItem, skipRefresh)
     self.mTreasureList = self.mTreasureList or {}
-    local isModify = false
-    local existing = self.mTreasureAssistCache and self.mTreasureAssistCache.IdList and treasureItem and treasureItem.Id and self.mTreasureAssistCache.IdList[treasureItem.Id]
-    if existing then
-        isModify = modifyTableItem(self.mTreasureList, treasureItem, true)
-    else
-        table.insert(self.mTreasureList, treasureItem)
-        if self.mTreasureAssistCache and self.mTreasureAssistCache.IdList and treasureItem and treasureItem.Id then
-            self.mTreasureAssistCache.IdList[treasureItem.Id] = treasureItem
-        end
-    end
+    local isModify = modifyTableItem(self.mTreasureList, treasureItem, true)
     if not skipRefresh then
         self:refreshTreasureAssistCache()
     end
@@ -5788,7 +5801,7 @@ end
         GemType:宝石类型
     }
 --]]
-function NetworkResData:insertGemItem(gemItem)
+function NetworkResData:insertGemItem(gemItem, skipRefresh)
     require("Config.GemModel")
     self.mGemList = self.mGemList or {}
     local tempItem = gemItem
@@ -5801,7 +5814,9 @@ function NetworkResData:insertGemItem(gemItem)
 
     local isModify = modifyTableItem(self.mGemList, tempItem, true)
 
-    CalcPrefData:checkPreferableGem(self.mGemList)
+    if not skipRefresh then
+        CalcPrefData:checkPreferableGem(self.mGemList)
+    end
 end
 
 --- 修改宝石列表中的一条记录
@@ -6076,10 +6091,12 @@ end
 --[[
     --参考单条宠物信息数据
  ]]
-function NetworkResData:insertPet(petItem)
+function NetworkResData:insertPet(petItem, skipRefresh)
     self.mPetList = self.mPetList or {}
     local isModidy = modifyTableItem(self.mPetList, petItem, true)
-    self:refreshPetAssistCache()
+    if not skipRefresh then
+        self:refreshPetAssistCache()
+    end
 end
 
 --- 战灵
@@ -6381,10 +6398,10 @@ function NetworkResData:getZhenJueList( isClone, unbattle )
 end
 
 -- 修改阵决碎片的信息
-function NetworkResData:modifyZhenJueInfo( modifyItem )
+function NetworkResData:modifyZhenJueInfo( modifyItem, skipRefresh )
     self.mZhenJueList = self.mZhenJueList or {}
     modifyTableItem(self.mZhenJueList, modifyItem, true)
-    if CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
+    if not skipRefresh and CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
         CalcPrefData:setZhenJueSlotNotReady()
     end
 end
@@ -6527,7 +6544,8 @@ function NetworkResData:modifyChipInfo( modifyItem )
 end
 
 function NetworkResData:insertChip( chipInfos )
-    for i, v in ipairs(chipInfos) do
+    self.mChipInfo = self.mChipInfo or {}
+    for i, v in ipairs(chipInfos or {}) do
         table.insert(self.mChipInfo, clone(v))
     end
 end
@@ -6537,13 +6555,30 @@ function NetworkResData:deleteChip( chipInfos )
 end
 
 function NetworkResData:deleteChipByIdList( idList )
+    if not self.mChipInfo or not idList then return end
+    local delSet = {}
+    local hasDel = false
     for _, v in ipairs(idList) do
-        for i = #self.mChipInfo, 1, -1 do
-            if self.mChipInfo[i].ChipId == v then
-                table.remove(self.mChipInfo, i)
+        if v ~= nil then
+            delSet[v] = true
+            hasDel = true
+        end
+    end
+    if not hasDel then return end
+    local writeIdx = 0
+    for readIdx = 1, #self.mChipInfo do
+        local cur = self.mChipInfo[readIdx]
+        if cur and not delSet[cur.ChipId] then
+            writeIdx = writeIdx + 1
+            if writeIdx ~= readIdx then
+                self.mChipInfo[writeIdx] = cur
             end
         end
     end
+    for i = writeIdx + 1, #self.mChipInfo do
+        self.mChipInfo[i] = nil
+    end
+    _tableIdIndexCache[self.mChipInfo] = nil
 end
 
 -- 获取已经在线的时长
@@ -6586,7 +6621,8 @@ function NetworkResData:getDemonFashionList( unBattle )
 end
 
 function NetworkResData:insertDemonFashion( list )
-    for i, v in ipairs(list) do
+    self.mDemonFashionList = self.mDemonFashionList or {}
+    for i, v in ipairs(list or {}) do
         table.insert(self.mDemonFashionList, v)
     end
 end
@@ -6596,14 +6632,27 @@ function NetworkResData:deleteDemonFashion( deleteList )
     if (not self.mDemonFashionList or not deleteList) then
         return
     end
-    
-    for index, item in pairs(deleteList) do
-        for srcIndex, srcItem in pairs(self.mDemonFashionList) do
-            if (item == srcItem.FashionId) then
-                table.remove(self.mDemonFashionList, srcIndex)
-                break
+    local delSet = {}
+    local hasDel = false
+    for _, item in pairs(deleteList) do
+        if item ~= nil then
+            delSet[item] = true
+            hasDel = true
+        end
+    end
+    if not hasDel then return end
+    local writeIdx = 0
+    for readIdx = 1, #self.mDemonFashionList do
+        local srcItem = self.mDemonFashionList[readIdx]
+        if srcItem and not delSet[srcItem.FashionId] then
+            writeIdx = writeIdx + 1
+            if writeIdx ~= readIdx then
+                self.mDemonFashionList[writeIdx] = srcItem
             end
         end
+    end
+    for i = writeIdx + 1, #self.mDemonFashionList do
+        self.mDemonFashionList[i] = nil
     end
 end
 
@@ -6723,9 +6772,11 @@ end
 
 -- 神纹添加
 function NetworkResData:insertGodindiaSmallList( list )
-    for i, v in ipairs(list) do
-        table.insert(self.mGodindiaSmallList, v)
-        table.insert(self.mNewGodindiaSmallList, v.Id)
+    self.mGodindiaSmallList = self.mGodindiaSmallList or {}
+    self.mNewGodindiaSmallList = self.mNewGodindiaSmallList or {}
+    for i, v in ipairs(list or {}) do
+        modifyTableItem(self.mGodindiaSmallList, v, true)
+        if v.Id then table.insert(self.mNewGodindiaSmallList, v.Id) end
     end
     self:refreshGodindiaSmallAssistCache()
     CalcPrefData:setGodIndiaSmallSlotNotReady()
@@ -6798,9 +6849,11 @@ end
 
 -- 铭刻添加
 function NetworkResData:insertGodindiaBigList(list)
-    for i, v in ipairs(list) do
-        table.insert(self.mGodindiaBigList, v)
-        table.insert(self.mNewGodindiaBigList, v.Id)
+    self.mGodindiaBigList = self.mGodindiaBigList or {}
+    self.mNewGodindiaBigList = self.mNewGodindiaBigList or {}
+    for i, v in ipairs(list or {}) do
+        modifyTableItem(self.mGodindiaBigList, v, true)
+        if v.Id then table.insert(self.mNewGodindiaBigList, v.Id) end
     end
     NetworkResData:refreshGodindiaBigAssistCache()
     CalcPrefData:setGodIndiaBigSlotNotReady()
