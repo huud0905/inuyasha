@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v173";
+const CODE_CACHE = "inu-code-v174";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -102,10 +102,10 @@ async function networkFirstCode(request) {
       cache.put(request, networkRes.clone()).catch(() => {});
     }
     return networkRes;
-  } catch (err) {
-    const cached = await cache.match(request);
+  } catch {
+    const cached = (await cache.match(request)) || (await caches.match(request));
     if (cached) return cached;
-    throw err;
+    return Response.error();
   }
 }
 
