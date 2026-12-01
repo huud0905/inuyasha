@@ -3571,6 +3571,9 @@ function NetworkResData:updateSlotInfo(slotInfos)
     self:initFormationInfo()
     for _, slotItem in pairs(slotInfos or {}) do
         if slotItem.SlotId then
+            if not IdIsValid(slotItem.HeroId) and slotItem.Hero and IdIsValid(slotItem.Hero.Id) then
+                slotItem.HeroId = slotItem.Hero.Id
+            end
             self.mFormationInfo.SlotInfos[slotItem.SlotId] = slotItem
 
             if slotItem.SlotId == 1 then -- 修改主角的模型Id

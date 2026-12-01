@@ -1645,28 +1645,31 @@ end
 -- 装备一键强化的数据请求
 function MyFormationLayer:oneKeyEquipLvUpRequest()
     local slotInfo = self.mFormationInfo.SlotInfos[self.mSelectedIndex]
-    if not IdIsValid(slotInfo.HeroId) then
+    if not slotInfo or not IdIsValid(slotInfo.HeroId) then
         return
     end
 
+    require("Config.EquipModel")
+    require("Config.EquipLvUpuseRelation")
+
     -- 构造参数列表
     local playerInfo = NetworkResData:getPlayerInfo()
+    local maxEquipLv = (playerInfo and playerInfo.Lv or 1) * 2
     local paramsAttay, isAllTop, enoughGold = {}, true, false
     for _, typeName in pairs({"Weapon", "Helmet", "Clothes", "Necklace"}) do
         local tempEquip = slotInfo[typeName]
         if tempEquip and IdIsValid(tempEquip.Id) then
             table.insert(paramsAttay, tempEquip.Id)
-            if tempEquip.Lv < playerInfo.Lv * 2 then
+            if (tempEquip.Lv or 0) < maxEquipLv then
                 isAllTop = false
 
-                -- 判断金币是否够升一级
-                local colorLV = EquipModel.items[tempEquip.EquipModelId].colorLV
-                local lvUpUseItem = EquipLvUpuseRelation.items[colorLV]
-                if lvUpUseItem then
-                    local cost = lvUpUseItem[tempEquip.Lv].lvUpUseNum or 0
-                    if NetworkResData:getPlayerAttr(ResourcetypeSub.eGold) >= cost then
-                        enoughGold = true
-                    end
+                -- 判断金币是否够升一级 (nil-safe when Lv > 240 in unlimited level mode)
+                local equipModel = EquipModel.items[tempEquip.EquipModelId]
+                local lvUpUseItem = equipModel and EquipLvUpuseRelation.items[equipModel.colorLV]
+                local costRow = lvUpUseItem and lvUpUseItem[tempEquip.Lv]
+                local cost = (costRow and costRow.lvUpUseNum) or 0
+                if NetworkResData:getPlayerAttr(ResourcetypeSub.eGold) >= cost then
+                    enoughGold = true
                 end
             end
         end
@@ -1682,6 +1685,7 @@ function MyFormationLayer:oneKeyEquipLvUpRequest()
         return
     end
 
+    local requestedSlot = self.mSelectedIndex
     local oldAtrrs = self:getShowChangeAttr()
     LoadingWait:begin(self)
     HttpRequest("Equip", "OneKeyEquipLvUp", {paramsAttay},
@@ -1692,8 +1696,11 @@ function MyFormationLayer:oneKeyEquipLvUpRequest()
                 playEffect("sound_zb_qianghua.mp3")
 
                 -- 刷新装备等级
-                for _, item in pairs(retVal.Value.EquipsInfo) do
-                    NetworkResData:modifyEquipItem(item)
+                local equipsInfo = type(retVal.Value) == "table" and retVal.Value.EquipsInfo
+                if type(equipsInfo) == "table" then
+                    for _, item in pairs(equipsInfo) do
+                        NetworkResData:modifyEquipItem(item)
+                    end
                 end
 
                 -- 刷新页面
@@ -1702,8 +1709,10 @@ function MyFormationLayer:oneKeyEquipLvUpRequest()
                 self:refreshPlayerAttrs()
 
                 -- 播放属性变化特效
-                local tempList = self:getAttrChangeHintList(oldAtrrs, self:getShowChangeAttr())
-                self:showAttrChangeEffect(tempList)
+                if self.mSelectedIndex == requestedSlot then
+                    local tempList = self:getAttrChangeHintList(oldAtrrs, self:getShowChangeAttr())
+                    self:showAttrChangeEffect(tempList)
+                end
             end
         end)
 end
