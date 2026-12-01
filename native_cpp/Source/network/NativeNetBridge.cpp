@@ -20,6 +20,7 @@ extern "C" {
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -88,29 +89,10 @@ void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp
     }
 }
 
-void parseResponseHeaders(const std::vector<char>* rawHeaders,
-                          std::unordered_map<std::string, std::string>& outHeaders) {
-    if (!rawHeaders || rawHeaders->empty()) return;
-    std::string text(rawHeaders->data(), rawHeaders->size());
-    size_t pos = 0;
-    while (pos < text.size()) {
-        size_t eol = text.find('\n', pos);
-        if (eol == std::string::npos) eol = text.size();
-        std::string line = text.substr(pos, eol - pos);
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        size_t colon = line.find(':');
-        if (colon != std::string::npos && colon > 0) {
-            std::string key = line.substr(0, colon);
-            std::string val = line.substr(colon + 1);
-            size_t first = val.find_first_not_of(" \t");
-            if (first != std::string::npos) {
-                val = val.substr(first);
-            } else {
-                val.clear();
-            }
-            outHeaders[key] = val;
-        }
-        pos = (eol < text.size()) ? (eol + 1) : text.size();
+void copyResponseHeaders(const ax::network::HttpResponse::ResponseHeaderMap& rawHeaders,
+                         std::unordered_map<std::string, std::string>& outHeaders) {
+    for (const auto& [key, val] : rawHeaders) {
+        outHeaders[key] = val;
     }
 }
 
@@ -161,7 +143,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         eventQueue.push_back(std::move(evt));
     }
 
-    void onClose(ax::network::WebSocket* /*ws*/) override {
+    void onClose(ax::network::WebSocket* /*ws*/, uint16_t /*code*/, std::string_view /*reason*/) override {
         if (closedByClient.load()) return;
         std::lock_guard<std::mutex> lock(queueMutex);
         WsEvent evt;
@@ -355,13 +337,14 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
         } else {
             data.succeeded = response->isSucceed();
             data.statusCode = static_cast<int>(response->getResponseCode());
-            if (const char* errBuf = response->getErrorBuffer(); errBuf && *errBuf) {
-                data.errorMessage = errBuf;
+            if (!data.succeeded) {
+                data.errorMessage = "HTTP error (status=" + std::to_string(data.statusCode) +
+                                    ", internal=" + std::to_string(response->getInternalCode()) + ")";
             }
             if (auto* buffer = response->getResponseData(); buffer && !buffer->empty()) {
                 data.body.assign(buffer->data(), buffer->size());
             }
-            parseResponseHeaders(response->getResponseHeader(), data.headers);
+            copyResponseHeaders(response->getResponseHeaders(), data.headers);
         }
 
         m_impl->enqueueCallback([callback, data = std::move(data)]() {
@@ -430,7 +413,7 @@ int NativeNetBridge::wsConnect(const std::string& host, int port, const std::str
     auto entry = std::make_unique<SocketEntry>(id, wsUrl);
     entry->ws = new ax::network::WebSocket();
 
-    if (!entry->ws->init(*entry, wsUrl)) {
+    if (!entry->ws->open(entry.get(), wsUrl)) {
         delete entry->ws;
         entry->ws = nullptr;
         return 0;
@@ -465,7 +448,7 @@ bool NativeNetBridge::wsReconnect(int socketId) {
     entry->closedByClient.store(false);
     entry->isReconnecting.store(true);
     entry->ws = new ax::network::WebSocket();
-    if (entry->ws->init(*entry, entry->url)) {
+    if (entry->ws->open(entry.get(), entry->url)) {
         return true;
     }
     delete entry->ws;
