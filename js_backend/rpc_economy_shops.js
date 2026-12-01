@@ -879,9 +879,14 @@ function getGoodsLuaRow(modelId) {
 
 function handleGoodsUse(conn, player_id, data, ctx) {
     if (data.length < 3) return err("Thiếu tham số sử dụng vật phẩm");
-    const entityId = String(data[0] ?? "");
-    const modelId = integer(data[1], 0);
+    let entityId = String(data[0] ?? "");
+    let modelId = integer(data[1], 0);
     const count = integer(data[2], 0);
+    // Support swapped {goodsModelId, entityId, count} order (e.g. BattleDropLayer.lua:689)
+    if (modelId <= 0 && integer(data[0], 0) > 0) {
+        modelId = integer(data[0], 0);
+        entityId = String(data[1] ?? "");
+    }
     if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
 
     let row = entityId

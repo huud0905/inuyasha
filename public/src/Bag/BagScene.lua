@@ -780,11 +780,17 @@ function BagScene:createTabView(viewSize)
 
     -- 切换标签后切换背包容量显示
     local function tabChangedHandler(toIdx, fromIdx)
+        if self.mStaleTabs and self.mStaleTabs[toIdx] then
+            self.mStaleTabs[toIdx] = nil
+            self:loadData(toIdx)
+        elseif not self.mGoodsData[toIdx] then
+            self:loadData(toIdx)
+        end
         local bagModelID = self:getBagModelID(toIdx)
         if bagModelID then
             self.mBtnExpandBag:setVisible(true)
             self.mBagCapacityLabel:setVisible(true)
-            self:setBagCapacity(#self.mGoodsData[toIdx], self.mBagData[bagModelID].Size)
+            self:setBagCapacity(#(self.mGoodsData[toIdx] or {}), self.mBagData[bagModelID].Size)
         else
             self.mBtnExpandBag:setVisible(false)
             self.mBagCapacityLabel:setVisible(false)
@@ -1405,7 +1411,7 @@ end
 -- 刷新TabCtrl按钮上的小红点
 function BagScene:refreshBubble()
     local canFuseCnt = -1
-    for _, v in ipairs(self.mGoodsData[BagSceneTab.eHeroDebris]) do
+    for _, v in ipairs(self.mGoodsData[BagSceneTab.eHeroDebris] or {}) do
         if self:isDebrisCanFuse(v) then
             canFuseCnt = 0
             break
@@ -1417,7 +1423,10 @@ end
 -- 刷新界面
 function BagScene:refreshView()
     -- 刷新背包容量
-    self:setBagCapacity(#self.mGoodsData[self.mCurTab], self.mBagData[self:getBagModelID(self.mCurTab)].Size)
+    local curBagId = self:getBagModelID(self.mCurTab)
+    if curBagId and self.mBagData and self.mBagData[curBagId] then
+        self:setBagCapacity(#(self.mGoodsData[self.mCurTab] or {}), self.mBagData[curBagId].Size)
+    end
     -- 刷新TabCtrl按钮上的new标识
     self:refreshNewTagOnTabCtrl()
     -- 刷新TabCtrl上小红点
@@ -1961,16 +1970,16 @@ function BagScene:_onChoiceBoxClicked(data)
             bgSprite:addChild(pageView)
 
             local outModel = outGoods[1]
-            local resType = math.floor(outModel.resourceTypeSub / 100)
+            local resType = outModel and outModel.resourceTypeSub and math.floor(outModel.resourceTypeSub / 100) or 0
             -- 如果打开的是碎片或者转生材料,则增加数量显示
-            if outModel and goods.Num > 1 and
-                GoodsModel.typeID == Resourcetype.eBoxFixed
-                or GoodsModel.typeID == Resourcetype.eBoxOdds
-                or GoodsModel.typeID == Resourcetype.eBoxAttrCoin 
-                or GoodsModel.typeID == ResourcetypeSub.eBoxChoice
-                or GoodsModel.typeID == ResourcetypeSub.eFashionChoice 
+            if outModel and goods.Num > 1 and (
+                goodModel.typeID == Resourcetype.eBoxFixed
+                or goodModel.typeID == Resourcetype.eBoxOdds
+                or goodModel.typeID == Resourcetype.eBoxAttrCoin 
+                or goodModel.typeID == ResourcetypeSub.eBoxChoice
+                or goodModel.typeID == ResourcetypeSub.eFashionChoice 
                 or resType == Resourcetype.eDebris 
-                or resType == Resourcetype.eRebornGoods then
+                or resType == Resourcetype.eRebornGoods) then
 
                 -- 获取该礼包数量
                 local maxCnt = goods.Num
@@ -2701,13 +2710,15 @@ end
 function BagScene:responseUseGood(result, id, title)
     LoadingWait:ends()
     if result and result.Status == 0 then
-        -- Chỉ reload tab đang xem ngay lập tức; các tab khác xóa cache để lazy-load khi chuyển tab (tránh clone/sort hàng nghìn trang bị/tướng gây khựng)
+        -- Chỉ reload tab đang xem ngay lập tức; giữ bảng cũ cho các tab khác (tránh nil ở refreshBubble) và đánh dấu stale để lazy-load khi chuyển tab
         if self.mGoodsData and self.mCurTab then
+            self.mStaleTabs = self.mStaleTabs or {}
             for k in pairs(self.mGoodsData) do
                 if k ~= self.mCurTab then
-                    self.mGoodsData[k] = nil
+                    self.mStaleTabs[k] = true
                 end
             end
+            self.mStaleTabs[self.mCurTab] = nil
             self:loadData(self.mCurTab)
         else
             self:loadData()
