@@ -31,6 +31,11 @@ function ShowResourceLayer:showEffect(list)
     if list == nil or type(list) ~= "table" then
         return
     end
+    if #list > 20 then
+        local trimmed = {}
+        for i = 1, 20 do trimmed[i] = list[i] end
+        list = trimmed
+    end
 
     local fadeInTime = 0.5 --显现时间
     local fadeOutTime = 0.5 --消失时间

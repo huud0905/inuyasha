@@ -286,7 +286,8 @@ function MessageBoxLayer:showGetGameResoureList(baseGetResource, contentText, ex
         tempListView:setBounceEnabled(true)
         self.mBgSprite:addChild(tempListView)
 
-        for index, item in pairs(goodCardInforlist) do
+        local maxDisplayCards = math.min(#goodCardInforlist, 40)
+        for index = 1, maxDisplayCards do
             local cellSize = cc.size(120, 180)
             local cell = ccui.Layout:create()
             cell:setContentSize(cellSize)

@@ -164,22 +164,24 @@ function BagScene:loadGemData()
     -- 排序宝石
     require("Config.GemModel")
     localTableSort(gemData, function(a, b)
-        local model1 =  GemModel.items[a.ModelId]
-        local model2 =  GemModel.items[b.ModelId]
+        local model1 = GemModel.items[a.ModelId]
+        local model2 = GemModel.items[b.ModelId]
 
-        if not model1 or not model1 then
-            return false
+        if not model1 or not model2 then
+            return model1 ~= nil
         end
 
-        if model1.wraithType ~= model2.wraithType then
-            return model1.wraithType < model2.wraithType
+        local t1 = model1.gemType or model1.wraithType or 0
+        local t2 = model2.gemType or model2.wraithType or 0
+        if t1 ~= t2 then
+            return t1 < t2
         end
 
-        if model1.quality ~= model2.quality then
-            return model1.quality > model2.quality
+        if (model1.quality or 0) ~= (model2.quality or 0) then
+            return (model1.quality or 0) > (model2.quality or 0)
         end
 
-        return a.Lv > b.Lv
+        return (a.Lv or model1.LV or 0) > (b.Lv or model2.LV or 0)
     end)
 
     return gemData
@@ -701,9 +703,7 @@ end
 -- 创建背包标签页
 function BagScene:createTabView(viewSize)
     local function tabCellHandler(parent, idx)
-        if not self.mGoodsData[idx] then
-            self:loadData(idx)
-        end
+        self:loadData(idx)
 
         self.mCurTab = idx
         local pageSize = cc.size(viewSize.width, viewSize.height - 30)
@@ -1989,13 +1989,13 @@ function BagScene:_onChoiceBoxClicked(data)
                 end
 
                 local tmpSprite = ui.newScale9Sprite("sc_3.png")
-                tmpSprite:setPreferredSize(cc.size(100, pageCnt > 1 and 30 or 45))
+                tmpSprite:setPreferredSize(cc.size(160, pageCnt > 1 and 30 or 45))
                 tmpSprite:setPosition(bgSize.width / 2, pageCnt > 1 and height - 10 or height)
                 bgSprite:addChild(tmpSprite)
 
                 numberLabel = ui.newLabel{
-                    text        = tostring(useCount),
-                    size        = 28,
+                    text        = string.format("%.0f", math.floor(useCount)),
+                    size        = 24,
                     font        = _FONT_PANGWA,
                     needOutLine = true,
                     color       = ColorList.ccLabelText,
@@ -2012,37 +2012,37 @@ function BagScene:_onChoiceBoxClicked(data)
                         useCount = maxCnt
                     end
 
-                    numberLabel:setString(tostring(useCount))
+                    numberLabel:setString(string.format("%.0f", math.floor(useCount)))
                 end
 
                 -- 按钮
                 local btnInfo = {
                     [1] = {
-                        text = "+ 1",
-                        position = cc.p(bgSize.width / 2 + 100, height),
-                        action = function()
-                            addNumber(1)
-                        end,
-                    },
-                    [2] = {
-                        text = "- 1",
-                        position = cc.p(bgSize.width / 2 - 100, height),
-                        action = function()
-                            addNumber(-1)
-                        end,
-                    },
-                    [3] = {
                         text = "+ 10",
-                        position = cc.p(bgSize.width / 2 + 190, height),
+                        position = cc.p(bgSize.width / 2 + 125, height),
                         action = function()
                             addNumber(10)
                         end,
                     },
-                    [4] = {
+                    [2] = {
                         text = "- 10",
-                        position = cc.p(bgSize.width / 2 - 190, height),
+                        position = cc.p(bgSize.width / 2 - 125, height),
                         action = function()
                             addNumber(-10)
+                        end,
+                    },
+                    [3] = {
+                        text = TR("最大"),
+                        position = cc.p(bgSize.width / 2 + 215, height),
+                        action = function()
+                            addNumber(maxCnt - useCount)
+                        end,
+                    },
+                    [4] = {
+                        text = TR("最小"),
+                        position = cc.p(bgSize.width / 2 - 215, height),
+                        action = function()
+                            addNumber(1 - useCount)
                         end,
                     },
                 }
@@ -2845,8 +2845,10 @@ function BagScene:responseSellGood(result, id)
         end
         self:loadData(BagSceneTab.eProps)          -- 加载数据
         self:loadData(BagSceneTab.eHeroDebris)     -- 加载数据
+        self:loadData(BagSceneTab.eGem)
         self:loadData(BagSceneTab.eWarfareSpirit)
         self:loadData(BagSceneTab.eWarfareArms)
+        self:loadData(BagSceneTab.eZhenJue)
         self:loadData(BagSceneTab.eZhenJueDebris)
         self:refreshView()  -- 刷新界面
 

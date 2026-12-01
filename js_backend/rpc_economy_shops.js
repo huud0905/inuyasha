@@ -29,10 +29,17 @@ function get(record, key, fallback) {
     return Object.hasOwn(record, key) ? record[key] : fallback;
 }
 
+const MAX_SAFE_COUNT = 9000000000000000; // 9e15 (handles 10^15 chests without IEEE-754 overflow)
+
 function parseIntegerString(value) {
     const trimmed = value.trim();
-    if (!/^[+-]?\d(?:_?\d)*$/.test(trimmed)) return NaN;
-    return Number(trimmed.replaceAll("_", ""));
+    if (!trimmed) return NaN;
+    if (/^[+-]?\d(?:_?\d)*$/.test(trimmed)) {
+        return Number(trimmed.replaceAll("_", ""));
+    }
+    // Also accept Lua scientific notation (e.g. "1e+15", "1000000000000000.0")
+    const num = Number(trimmed);
+    return Number.isFinite(num) ? Math.trunc(num) : NaN;
 }
 
 function integer(value, fallback = 0) {
@@ -41,7 +48,17 @@ function integer(value, fallback = 0) {
     if (typeof value === "string") result = parseIntegerString(value);
     if (typeof value === "boolean") result = Number(value);
     if (!Number.isFinite(result)) return fallback;
+    if (result > MAX_SAFE_COUNT) return MAX_SAFE_COUNT;
+    if (result < -MAX_SAFE_COUNT) return -MAX_SAFE_COUNT;
     return result;
+}
+
+function safeMulCount(a, b) {
+    const na = Math.max(0, integer(a, 0));
+    const nb = Math.max(0, integer(b, 0));
+    if (na === 0 || nb === 0) return 0;
+    if (na > Math.floor(MAX_SAFE_COUNT / nb)) return MAX_SAFE_COUNT;
+    return na * nb;
 }
 
 export function _get_player_level(conn, player_id) {
@@ -882,9 +899,10 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     if (modelId >= 15070000 && modelId < 15080000) {
         const maxNum = Math.max(1, integer(luaRow?.maxNum, 10));
         const outputModelId = integer(luaRow?.outputModelID, 24010000 + (modelId % 10000));
-        const petsCreated = Math.floor(count / maxNum);
-        if (petsCreated < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
-        const usedCount = petsCreated * maxNum;
+        const petsPossible = Math.floor(count / maxNum);
+        if (petsPossible < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
+        const petsCreated = Math.min(petsPossible, 40);
+        const usedCount = safeMulCount(petsCreated, maxNum);
         const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
         const reward = {
             Pet: [{
@@ -909,7 +927,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             const parts = chunk.trim().split(",").map((x) => integer(x.trim(), 0));
             if (parts.length < 3 || parts[2] <= 0) continue;
             const [reqType, reqModelId, reqPerUse] = parts;
-            const reqTotal = reqPerUse * count;
+            const reqTotal = safeMulCount(reqPerUse, count);
             if (reqModelId > 0) {
                 const keyRow = conn.execute(
                     "SELECT num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",

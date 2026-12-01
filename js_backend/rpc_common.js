@@ -509,14 +509,26 @@ function goodsInteger(value) {
   return Math.trunc(value);
 }
 
-const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^14+ without IEEE-754 overflow)
+const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^15 without IEEE-754 overflow)
+const MAX_ENTITIES_PER_KIND = 40; // Total non-stackable entity rows per kind per RPC (prevents 2000-row DB/UI freezes)
 
 export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   const avatar = {};
   // Batch feature-state cache so granting 20+ items only parses & writes each JSON state ONCE
   const stateCache = new Map();
   const dirtyStates = new Set();
+  const kindEntityBudget = new Map();
   let fashionModelSet = null;
+
+  const allocEntityCount = (kindKey, requestedNum, entriesLen, perEntryCap = MAX_ENTITIES_PER_KIND) => {
+    const used = kindEntityBudget.get(kindKey) || 0;
+    const remaining = Math.max(0, MAX_ENTITIES_PER_KIND - used);
+    if (remaining <= 0) return 0;
+    const fairShare = entriesLen > 1 ? Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / entriesLen)) : perEntryCap;
+    const granted = Math.min(requestedNum, perEntryCap, fairShare, remaining);
+    kindEntityBudget.set(kindKey, used + granted);
+    return granted;
+  };
 
   const getCachedState = (key, factory) => {
     if (!stateCache.has(key)) {
@@ -671,7 +683,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Equip": {
             const modelId = entry.EquipModelId ?? entry.ModelId ?? null;
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Equip", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
@@ -700,7 +712,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Treasure": {
             const modelId = entry.TreasureModelId ?? entry.ModelId ?? null;
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Treasure", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
@@ -725,7 +737,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Hero": {
             const modelId = entry.HeroModelId ?? entry.ModelId ?? null;
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Hero", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const hero = ctx.make_hero_row(conn.cursor(), player_id, modelId, 1, 0);
               (avatar.HeroInfo ??= []).push(hero);
@@ -741,7 +753,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               MigratedToPet2: true,
             }));
             if (!Array.isArray(petState.Pets)) petState.Pets = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Pet", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const petObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -764,7 +776,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.GemModelId ?? 20001001) || 20001001;
             const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
             if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Gem", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const gemObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -782,7 +794,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.WarfarespiritModelId ?? entry.ModelId ?? 25020001) || 25020001;
             const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
             if (!Array.isArray(wsState.Items)) wsState.Items = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const wsObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -803,7 +815,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const zjState = getCachedState("v600_zhenjue", () => ({ Items: [] }));
             if (!Array.isArray(zjState.Items)) zjState.Items = [];
             const maxPerEntry = rewardEntries.length > 5 ? 6 : 25;
-            const safeNum = Math.min(num, maxPerEntry);
+            const safeNum = allocEntityCount("Zhenjue", num, rewardEntries.length, maxPerEntry);
             for (let index = 0; index < safeNum; index += 1) {
               const zjObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -848,7 +860,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ChipModelId ?? entry.ModelId ?? 28010001) || 28010001;
             const chipState = getCachedState("v600_chips", () => ({ Chips: [] }));
             if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("Chip", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const chipObj = {
                 ChipId: (safeNum === 1 && (entry.ChipId || entry.Id)) ? (entry.ChipId || entry.Id) : uuid4(),
@@ -869,7 +881,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.DemonFashionModelId ?? 29010001) || 29010001;
             const dfState = getCachedState("v600_demon_fashions", () => ({ Items: [] }));
             if (!Array.isArray(dfState.Items)) dfState.Items = [];
-            const safeNum = Math.min(num, 10);
+            const safeNum = allocEntityCount("DemonFashion", num, rewardEntries.length, 10);
             for (let index = 0; index < safeNum; index += 1) {
               const dfObj = {
                 FashionId: (safeNum === 1 && (entry.FashionId || entry.Id)) ? (entry.FashionId || entry.Id) : uuid4(),
@@ -886,7 +898,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? 30000004) || 30000004;
             const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Big)) giState.Big = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("GodindiaBig", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const bigObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -908,7 +920,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? 30011001) || 30011001;
             const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Small)) giState.Small = [];
-            const safeNum = Math.min(num, 50);
+            const safeNum = allocEntityCount("GodindiaSmall", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const smallObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -937,6 +949,31 @@ export function hydrate_reward_groups(groups, avatar) {
   if (!Array.isArray(groups) || groups.length === 0 || !avatar || typeof avatar !== "object") {
     return Array.isArray(groups) ? groups : [];
   }
+  const summarizeDisplayEntities = (rawList, maxCards = 24) => {
+    if (!Array.isArray(rawList) || rawList.length <= 12) return rawList;
+    const byModel = new Map();
+    for (const obj of rawList) {
+      if (!obj || typeof obj !== "object") continue;
+      const mid =
+        obj.HeroModelId ??
+        obj.EquipModelId ??
+        obj.TreasureModelId ??
+        obj.ChipModelId ??
+        obj.WarfarespiritModelId ??
+        obj.ModelId ??
+        0;
+      const key = String(mid);
+      const prev = byModel.get(key);
+      if (prev) {
+        prev.Num = (prev.Num || 1) + 1;
+        prev.Count = prev.Num;
+      } else {
+        byModel.set(key, { ...obj, Num: 1, Count: 1 });
+      }
+    }
+    return [...byModel.values()].slice(0, maxCards);
+  };
+
   const first = { ...(groups[0] || {}) };
   for (const [ek, ak] of [
     ["Hero", "HeroInfo"],
@@ -947,7 +984,7 @@ export function hydrate_reward_groups(groups, avatar) {
     ["DemonFashion", "DemonFashion"],
   ]) {
     if (ek in first && Array.isArray(avatar[ak]) && avatar[ak].length > 0) {
-      first[ek] = avatar[ak];
+      first[ek] = summarizeDisplayEntities(avatar[ak]);
     }
   }
   for (const [ek, ak] of [
@@ -961,8 +998,11 @@ export function hydrate_reward_groups(groups, avatar) {
   ]) {
     if (ek in first && Array.isArray(avatar[ak]) && avatar[ak].length > 0) {
       const reqList = Array.isArray(first[ek]) ? first[ek] : [first[ek]];
-      const totalReq = reqList.reduce((s, r) => s + Math.min(50, Math.max(1, Number(r?.Num ?? r?.Count ?? 1) || 1)), 0);
-      first[ek] = avatar[ak].slice(-Math.min(avatar[ak].length, totalReq));
+      const totalReq = Math.min(
+        MAX_ENTITIES_PER_KIND,
+        reqList.reduce((s, r) => s + Math.min(MAX_ENTITIES_PER_KIND, Math.max(1, Number(r?.Num ?? r?.Count ?? 1) || 1)), 0),
+      );
+      first[ek] = summarizeDisplayEntities(avatar[ak].slice(-Math.min(avatar[ak].length, totalReq)));
     }
   }
   return [first, ...groups.slice(1)];

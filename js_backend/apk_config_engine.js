@@ -89,12 +89,19 @@ export function _arg(data, idx, defaultVal = null) {
   return defaultVal;
 }
 
-const MAX_SAFE_REWARD = 9000000000000000; // 9e15 (safely handles 10^14+ without float precision loss)
+const MAX_SAFE_REWARD = 9000000000000000; // 9e15 (safely handles 10^15 without IEEE-754 precision loss)
 
 function safeRewardInt(v) {
   const n = Number(v);
   if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.min(MAX_SAFE_REWARD, Math.trunc(n));
+}
+
+function safeAddReward(a, b) {
+  const na = safeRewardInt(a);
+  const nb = safeRewardInt(b);
+  const sum = na + nb;
+  return sum >= MAX_SAFE_REWARD ? MAX_SAFE_REWARD : sum;
 }
 
 function safeMulReward(a, b) {
@@ -114,10 +121,10 @@ function _normalSample() {
 }
 
 /**
- * Exact O(K) multinomial sampler for arbitrarily large totalCount (up to 10^15).
+ * Exact O(K) multinomial sampler for arbitrarily large totalCount (up to 9e15).
  * For small N (<= 200), uses O(N log K) prefix-sum binary search.
  * For large N (> 200), uses sequential conditional Binomial normal-approximation
- * in O(K) so sum(counts) === totalCount ALWAYS in <0.05ms even at N = 10^14.
+ * in O(K) so sum(counts) === totalCount ALWAYS in <0.05ms even at N = 10^15.
  */
 function sampleMultinomialCounts(weights, totalCount) {
   const K = weights.length;
@@ -130,13 +137,15 @@ function sampleMultinomialCounts(weights, totalCount) {
   }
 
   let totalW = 0;
+  let lastPositiveIdx = -1;
   const prefix = new Array(K);
   for (let i = 0; i < K; i++) {
     const w = Math.max(0, Number(weights[i]) || 0);
+    if (w > 0) lastPositiveIdx = i;
     totalW += w;
     prefix[i] = totalW;
   }
-  if (totalW <= 0) {
+  if (totalW <= 0 || lastPositiveIdx < 0) {
     counts[0] = N;
     return counts;
   }
@@ -159,7 +168,7 @@ function sampleMultinomialCounts(weights, totalCount) {
   // O(K) analytical multinomial via conditional Binomial(remN, p_i / remW)
   let remN = N;
   let remW = totalW;
-  for (let i = 0; i < K - 1 && remN > 0 && remW > 0; i++) {
+  for (let i = 0; i < lastPositiveIdx && remN > 0 && remW > 0; i++) {
     const w = Math.max(0, Number(weights[i]) || 0);
     if (w <= 0) continue;
     const p = Math.min(1, w / remW);
@@ -176,7 +185,7 @@ function sampleMultinomialCounts(weights, totalCount) {
     remN -= draw;
   }
   if (remN > 0) {
-    counts[K - 1] += remN;
+    counts[lastPositiveIdx] += remN;
   }
   return counts;
 }
@@ -340,9 +349,10 @@ export function merge_reward_dict(dst, src) {
         const resource_type = entry.ResourceTypeSub;
         if (by_type.has(resource_type)) {
           const target = by_type.get(resource_type);
-          target.Num = (target.Num || 0) + (entry.Num || 0);
+          target.Num = safeAddReward(target.Num || 0, entry.Num || 0);
         } else {
           const cloned = deepClone(entry);
+          cloned.Num = safeRewardInt(cloned.Num || 0);
           dst[kind].push(cloned);
           by_type.set(resource_type, cloned);
         }
@@ -358,22 +368,65 @@ export function merge_reward_dict(dst, src) {
         const key = `${entry.ResourceTypeSub}_${entry.GoodsModelId}`;
         if (by_key.has(key)) {
           const target = by_key.get(key);
-          target.Num = (target.Num || 0) + (entry.Num || 0);
+          target.Num = safeAddReward(target.Num || 0, entry.Num || 0);
           if ("Count" in target || "Count" in entry) {
-            target.Count =
-              (target.Count || 0) +
-              (entry.Count !== undefined ? entry.Count : entry.Num || 0);
+            target.Count = safeAddReward(
+              target.Count || 0,
+              entry.Count !== undefined ? entry.Count : entry.Num || 0
+            );
           }
         } else {
           const cloned = deepClone(entry);
+          cloned.Num = safeRewardInt(cloned.Num ?? cloned.Count ?? 0);
+          if ("Count" in cloned) cloned.Count = cloned.Num;
           dst[kind].push(cloned);
           by_key.set(key, cloned);
         }
       }
     } else {
       if (!dst[kind]) dst[kind] = [];
+      const by_model = new Map();
+      const getModelKey = (e) => {
+        if (!e || typeof e !== "object") return "";
+        const m =
+          e.ModelId ??
+          e.GoodsModelId ??
+          e.HeroModelId ??
+          e.EquipModelId ??
+          e.TreasureModelId ??
+          e.TreasureDebrisModelId ??
+          e.RebornGoodsModelId ??
+          e.ZhenjueModelId ??
+          e.PetModelId ??
+          e.FashionModelId ??
+          e.ChipModelId ??
+          e.DemonFashionModelId ??
+          e.GemModelId ??
+          e.WarfarespiritModelId ??
+          0;
+        return `${e.ResourceTypeSub ?? 0}_${m}`;
+      };
+      for (const existing of dst[kind]) {
+        const mk = getModelKey(existing);
+        if (mk) by_model.set(mk, existing);
+      }
       for (const item of entries) {
-        dst[kind].push(deepClone(item));
+        const mk = getModelKey(item);
+        if (mk && by_model.has(mk)) {
+          const target = by_model.get(mk);
+          const addN = safeRewardInt(item.Num ?? item.Count ?? 1);
+          const curN = safeRewardInt(target.Num ?? target.Count ?? 1);
+          const nextN = safeAddReward(curN, addN);
+          target.Num = nextN;
+          if ("Count" in target || "Count" in item) target.Count = nextN;
+        } else {
+          const cloned = deepClone(item);
+          const curN = safeRewardInt(cloned.Num ?? cloned.Count ?? 1);
+          cloned.Num = curN;
+          if ("Count" in cloned) cloned.Count = curN;
+          dst[kind].push(cloned);
+          if (mk) by_model.set(mk, cloned);
+        }
       }
     }
   }
@@ -1904,9 +1957,43 @@ export function build_mystery_shop_stock(tier, level, revision = 0) {
   return result;
 }
 
+let _goodsOutputIndexCache = null;
+
+function _getGoodsOutputRowsByOdds(odds_code, fallbackModelId = 0) {
+  const output_rows = _load_items("GoodsOutputRelation.json");
+  if (!output_rows) return [];
+  if (!Array.isArray(output_rows) && typeof output_rows === "object") {
+    const rows =
+      output_rows[String(odds_code)] ||
+      (fallbackModelId ? output_rows[String(fallbackModelId)] : null) ||
+      [];
+    return Array.isArray(rows) ? rows : [rows];
+  }
+  if (Array.isArray(output_rows)) {
+    if (!_goodsOutputIndexCache) {
+      _goodsOutputIndexCache = new Map();
+      for (const row of output_rows) {
+        const code = parseInt(row.goodsOutputOddsCode || row.oddsCode || 0, 10);
+        if (!code) continue;
+        let bucket = _goodsOutputIndexCache.get(code);
+        if (!bucket) {
+          bucket = [];
+          _goodsOutputIndexCache.set(code, bucket);
+        }
+        bucket.push(row);
+      }
+    }
+    return (
+      _goodsOutputIndexCache.get(odds_code) ||
+      (fallbackModelId ? _goodsOutputIndexCache.get(fallbackModelId) : null) ||
+      []
+    );
+  }
+  return [];
+}
+
 export function resolve_goods_use_rewards(model_id, count) {
   const goods_models = _load_items("GoodsModel.json");
-  const output_rows = _load_items("GoodsOutputRelation.json");
   const strModelId = String(model_id);
   const goods = goods_models[strModelId] || goods_models[model_id] || {};
   const output_type = parseInt(goods.outputTypeID || 0, 10);
@@ -1928,16 +2015,7 @@ export function resolve_goods_use_rewards(model_id, count) {
 
   const odds_code = parseInt(goods.goodsOutputOddsCode || 0, 10);
   if (odds_code > 0) {
-    let matching = [];
-    if (output_rows && typeof output_rows === "object" && !Array.isArray(output_rows)) {
-      matching = output_rows[String(odds_code)] || [];
-      if (!Array.isArray(matching)) matching = [matching];
-    } else if (Array.isArray(output_rows)) {
-      matching = output_rows.filter(
-        (row) =>
-          parseInt(row.goodsOutputOddsCode || row.oddsCode || 0, 10) === odds_code
-      );
-    }
+    const matching = _getGoodsOutputRowsByOdds(odds_code);
 
     let rewards = {};
     const totalCount = safeRewardInt(count);
@@ -2020,21 +2098,12 @@ export function resolve_goods_use_rewards(model_id, count) {
 
 export function resolve_choice_box_reward(box_model_id, selected_model_id, count = 1) {
   const goods_models = _load_items("GoodsModel.json");
-  const output_rows = _load_items("GoodsOutputRelation.json");
   const box = goods_models[String(box_model_id)] || goods_models[box_model_id] || {};
   const odds_code = parseInt(box.goodsOutputOddsCode || box_model_id || 0, 10);
   const selId = parseInt(selected_model_id || 0, 10);
   const cnt = Math.max(1, safeRewardInt(count || 1));
 
-  let matching = [];
-  if (output_rows && typeof output_rows === "object" && !Array.isArray(output_rows)) {
-    matching = output_rows[String(odds_code)] || output_rows[String(box_model_id)] || [];
-    if (!Array.isArray(matching)) matching = [matching];
-  } else if (Array.isArray(output_rows)) {
-    matching = output_rows.filter(
-      (row) => parseInt(row.goodsOutputOddsCode || row.oddsCode || 0, 10) === odds_code
-    );
-  }
+  const matching = _getGoodsOutputRowsByOdds(odds_code, parseInt(box_model_id || 0, 10));
 
   let chosen = null;
   if (selId > 0 && matching.length > 0) {

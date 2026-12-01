@@ -1095,6 +1095,10 @@ export function getPlayerFullInit(conn, playerId) {
       }
       continue;
     }
+    const gidNum = Math.trunc(Number(g.goods_model_id ?? 0));
+    if ((gidNum >= 20000000 && gidNum < 20010000) || (gidNum >= 25020000 && gidNum < 25030000)) {
+      continue;
+    }
     const item = { Id: g.id, GoodsModelId: g.goods_model_id, Num: g.num };
     if (g.category === "hero_debris") {
       goodsHeroDebris.push(item);
@@ -1163,6 +1167,33 @@ export function getPlayerFullInit(conn, playerId) {
       gemInfo = gemRaw.GemInfo;
     }
   }
+  try {
+    const misplacedGems = conn
+      .execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000 AND num > 0",
+        [playerId]
+      )
+      .fetchall();
+    if (Array.isArray(misplacedGems) && misplacedGems.length > 0) {
+      for (const mg of misplacedGems) {
+        const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
+        const cnt = Math.min(50, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
+        for (let i = 0; i < cnt; i++) {
+          gemInfo.push({ Id: uuid4(), ModelId: mid });
+        }
+      }
+      conn.execute(
+        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000",
+        [playerId]
+      );
+      conn.execute(
+        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+        [playerId, "gems", JSON.stringify({ GemInfo: gemInfo })]
+      );
+    }
+  } catch {
+    // ignore migration fallback
+  }
 
   let warfarespiritInfo = [];
   const wsRow = conn
@@ -1176,6 +1207,33 @@ export function getPlayerFullInit(conn, playerId) {
     if (wsRaw && typeof wsRaw === "object" && Array.isArray(wsRaw.Items)) {
       warfarespiritInfo = wsRaw.Items;
     }
+  }
+  try {
+    const misplacedWs = conn
+      .execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000 AND num > 0",
+        [playerId]
+      )
+      .fetchall();
+    if (Array.isArray(misplacedWs) && misplacedWs.length > 0) {
+      for (const mw of misplacedWs) {
+        const mid = Math.trunc(Number(mw.goods_model_id ?? mw[1] ?? 0));
+        const cnt = Math.min(50, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
+        for (let i = 0; i < cnt; i++) {
+          warfarespiritInfo.push({ Id: uuid4(), WarfarespiritModelId: mid, ModelId: mid, Lv: 1, EXP: 0 });
+        }
+      }
+      conn.execute(
+        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000",
+        [playerId]
+      );
+      conn.execute(
+        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+        [playerId, "warfarespirit", JSON.stringify({ Items: warfarespiritInfo })]
+      );
+    }
+  } catch {
+    // ignore migration fallback
   }
 
   const bagSizes = [
@@ -1605,8 +1663,13 @@ export function getChapterDict(conn, playerId, chapterId) {
   };
 }
 
+const MAX_SAFE_STACK_NUM = 9000000000000000; // 9e15 (supports 10^15 giftcode/chest stacks safely)
+
 export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta) {
   const cur = conn.cursor();
+  const safeDelta = Number.isFinite(Number(delta))
+    ? Math.max(-MAX_SAFE_STACK_NUM, Math.min(MAX_SAFE_STACK_NUM, Math.trunc(Number(delta))))
+    : 0;
   const row = cur
     .execute(
       "SELECT id, num FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
@@ -1615,8 +1678,9 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
     .fetchone();
 
   if (row) {
-    let newNum = Math.max(0, Math.trunc(Number(row.num)) + delta);
-    if (temp_unlimited_config.is_unlimited() && category === "props" && delta < 0) {
+    const curNum = Math.max(0, Math.min(MAX_SAFE_STACK_NUM, Math.trunc(Number(row.num) || 0)));
+    let newNum = Math.max(0, Math.min(MAX_SAFE_STACK_NUM, curNum + safeDelta));
+    if (temp_unlimited_config.is_unlimited() && category === "props" && safeDelta < 0) {
       newNum = Math.max(temp_unlimited_config.UNLIMITED_ITEM_FLOOR, newNum);
     }
     if (newNum === 0) {
@@ -1632,13 +1696,13 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
     );
     return [{ Id: row.id, GoodsModelId: goodsModelId, Num: newNum }];
   }
-  if (delta <= 0) return [];
+  if (safeDelta <= 0) return [];
   const gid = uuid4();
   cur.execute(
     "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, ?, ?, ?)",
-    [playerId, gid, category, goodsModelId, delta]
+    [playerId, gid, category, goodsModelId, safeDelta]
   );
-  return [{ Id: gid, GoodsModelId: goodsModelId, Num: delta }];
+  return [{ Id: gid, GoodsModelId: goodsModelId, Num: safeDelta }];
 }
 
 export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
@@ -1724,7 +1788,10 @@ export function checkLevelUp(conn, playerId, addedExp) {
   if (!p) return {};
 
   const oldLv = Number(p.lv || 1);
-  const newExp = Number(p.exp || 0) + Number(addedExp || 0);
+  const newExp = Math.min(
+    MAX_SAFE_STACK_NUM,
+    Math.max(0, Math.trunc(Number(p.exp || 0)) + Math.trunc(Number(addedExp || 0)))
+  );
   let computedLv = oldLv;
   if (newExp >= INF_BASE_EXP) {
     computedLv = calcInfiniteLevelFromExp(newExp);

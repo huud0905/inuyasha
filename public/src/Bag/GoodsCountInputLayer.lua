@@ -135,27 +135,33 @@ function GoodsCountInputLayer:createUI(params)
     }
     bgSprite:addChild(btnCancel)
 
+local function formatExactCount(n)
+    local v = tonumber(n) or 0
+    if v < 0 then v = 0 end
+    return string.format("%.0f", math.floor(v))
+end
+
     -- 数量输入框
     local height = 200
     self.mNumEditBox = ui.newEditBox({
         image = "sc_3.png",
-        size = cc.size(100, 45),
+        size = cc.size(160, 45),
         fontName = _FONT_PANGWA,
-        fontSize = 28,
+        fontSize = 24,
         fontColor = ColorList.ccLabelText,
         listener = function (event)
         end
     })
     self.mNumEditBox:setPosition(bgSize.width / 2, height)
     self.mNumEditBox:setInputMode(cc.EDITBOX_INPUT_MODE_NUMERIC)
-    self.mNumEditBox:setText(tostring(self.mNumber))
+    self.mNumEditBox:setText(formatExactCount(self.mNumber))
     bgSprite:addChild(self.mNumEditBox)
 
     -- 按钮
     local btnInfo = {
         [1] = {
             text = "+ 10",
-            position = cc.p(bgSize.width / 2 + 100, height),
+            position = cc.p(bgSize.width / 2 + 125, height),
             action = function()
                 self:editBoxTextToNumber()   
                 if self.mNumber then
@@ -167,7 +173,7 @@ function GoodsCountInputLayer:createUI(params)
         },
         [2] = {
             text = "- 10",
-            position = cc.p(bgSize.width / 2 - 100, height),
+            position = cc.p(bgSize.width / 2 - 125, height),
             action = function()
                 self:editBoxTextToNumber()
                 if self.mNumber then
@@ -179,27 +185,27 @@ function GoodsCountInputLayer:createUI(params)
         },
         [3] = {
             text = TR("最大"),
-            position = cc.p(bgSize.width / 2 + 190, height),
+            position = cc.p(bgSize.width / 2 + 215, height),
             action = function()
                 self:editBoxTextToNumber()   
                 if self.mNumber then 
                     self:addNumber(self.mMaxNumber - self.mNumber)
                 else
                     self.mNumber = self.mMaxNumber 
-                    self.mNumEditBox:setText(tostring(self.mNumber))
+                    self.mNumEditBox:setText(formatExactCount(self.mNumber))
                 end
             end,
         },
         [4] = {
             text = TR("最小"),
-            position = cc.p(bgSize.width / 2 - 190, height),
+            position = cc.p(bgSize.width / 2 - 215, height),
             action = function()
                 self:editBoxTextToNumber()   
                 if self.mNumber then 
                     self:addNumber(self.mMinNumber - self.mNumber)
                 else
                     self.mNumber = self.mMinNumber 
-                    self.mNumEditBox:setText(tostring(self.mNumber))
+                    self.mNumEditBox:setText(formatExactCount(self.mNumber))
                 end
             end,
         },
@@ -420,9 +426,9 @@ function GoodsCountInputLayer:addNumber(addon)
         self.mNumber = self.mMaxNumber
     end
 
-    self.mNumEditBox:setText(tostring(self.mNumber))
+    self.mNumEditBox:setText(string.format("%.0f", math.floor(self.mNumber)))
     if self.mPriceItem then
-        self.mPriceItem:setValue(self.mNumber * self.mPrice)
+        self.mPriceItem:setValue(string.format("%.0f", math.floor(self.mNumber * self.mPrice)))
     end
 end
 

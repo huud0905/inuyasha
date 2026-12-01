@@ -117,7 +117,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const entityId = String(data[0] ?? "");
       const boxModelId = _int(data[1], 0);
       const selectedModelId = _int(data[2], 0);
-      const count = Math.max(1, _int(data[3], 1));
+      const rawCnt = Number(data[3]);
+      const count = Math.max(1, Math.min(9000000000000000, Number.isFinite(rawCnt) ? Math.trunc(rawCnt) : _int(data[3], 1)));
       if (boxModelId <= 0) return err("Thiếu mã rương vật phẩm");
 
       let row = entityId

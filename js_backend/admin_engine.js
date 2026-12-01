@@ -860,11 +860,12 @@ export function resolveResourceName(rts, mid = 0) {
 }
 
 export function normalizeResourceList(items) {
+  const MAX_SAFE_NUM = 9000000000000000; // 9e15 (supports 10^15 items/chests safely)
   const out = [];
   for (const r of Array.isArray(items) ? items : []) {
     const rts = mp.safeInt(r.ResourceTypeSub ?? r.type, 0);
     const mid = mp.safeInt(r.ModelId ?? r.modelId, 0);
-    const cnt = Math.max(1, mp.safeInt(r.Count ?? r.Num ?? r.count, 1));
+    const cnt = Math.min(MAX_SAFE_NUM, Math.max(1, mp.safeInt(r.Count ?? r.Num ?? r.count, 1)));
     if (rts > 0 && cnt > 0) {
       const name = String(r.Name || r.name || r.label || "").trim() || resolveResourceName(rts, mid);
       out.push({ ResourceTypeSub: rts, ModelId: mid, Count: cnt, Num: cnt, Name: name });
@@ -1563,7 +1564,7 @@ function toRewardGroups(list) {
   for (const r of list || []) {
     const rts = mp.safeInt(r.ResourceTypeSub, 1111);
     const mid = mp.safeInt(r.ModelId ?? r.GoodsModelId, 0);
-    const num = Math.max(1, mp.safeInt(r.Num ?? r.Count, 1));
+    const num = Math.min(9000000000000000, Math.max(1, mp.safeInt(r.Num ?? r.Count, 1)));
     if (rts < 1200 || rts === 2403 || rts === 2404 || rts === 2602 || rts === 2702) {
       playerAttrs.push({ ResourceTypeSub: rts, Num: num });
     } else if (rts === 1201) {
