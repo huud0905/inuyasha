@@ -48,7 +48,7 @@ function UnchartedTerritoryMainScene:ctor(params)
     self.mFormationItems = {}    -- 阵型节点
     self.mPageInfo       = params.pageInfo           -- 页信息
     self.mFormation      = params.pageInfo.Formation -- 布阵信息
-    self.mStatus         = params.pageInfo.Status    -- 玩家状态 0：初始状态 1：匹配状态 2：正在据守中
+    self.mStatus         = (params.pageInfo and (params.pageInfo.Status or (params.pageInfo.Info and params.pageInfo.Info.Status))) or 0    -- 玩家状态 0：初始状态 1：匹配状态 2：正在据守中
     self.AttributeItems  = {}    -- 拷贝人员节点 （拷贝弹窗里）
     self.mQuanList       = {}    -- 地上的圈
     self.mHeroInfoList   = {}    -- 人物信息列表

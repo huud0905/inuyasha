@@ -1057,12 +1057,14 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const modelId = toInt(arg(data, 0, 18010101), 18010101);
     const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     let created = null;
+    const createdList = [];
     for (let i = 0; i < count; i++) {
-      created = { Id: uuid4(), ModelId: modelId, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
+      created = { Id: uuid4(), ModelId: modelId, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(created);
+      createdList.push(created);
     }
     save_feature_state(conn, playerId, "v600_zhenjue", st);
-    return ok({ ZhenjueInfo: created, Items: st.Items }, { ZhenjueInfo: st.Items });
+    return ok({ ZhenjueInfo: created, Items: createdList }, { ZhenjueInfo: createdList });
   }
 
   if (module === "zhenjue" && method === "stepup") {
@@ -1070,7 +1072,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const consumeIds = new Set(parseIdList(arg(data, 2, [])));
     let target = st.Items.find((z) => String(z.Id) === entityId);
     if (!target) {
-      target = { Id: entityId || uuid4(), ModelId: 18010101, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
+      target = { Id: entityId || uuid4(), ModelId: 18010101, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(target);
     }
     const nextStep = toInt(target.Step, 0) + 1;
@@ -1088,11 +1090,13 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu đột phá Yêu Hồn");
 
     target.Step = nextStep;
+    target.UpAttrRecord = toInt(target.UpAttrRecord, 0);
     const delSet = new Set(validConsumes);
     st.Items = st.Items.filter((z) => String(z.Id) === String(target.Id) || !delSet.has(String(z.Id)));
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    const av = mergeAvatarDiff({ ZhenjueInfo: st.Items, SlotInfo: slots }, spendAv);
+    // Only send delta [target] in Avatar.ZhenjueInfo (sending all st.Items causes O(N^2) Lua freeze)
+    const av = mergeAvatarDiff({ ZhenjueInfo: [target], SlotInfo: slots }, spendAv);
     return ok(target, av);
   }
 
@@ -1111,6 +1115,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
         spendAv = spent || {};
       }
       target.Step = 0;
+      target.UpAttrRecord = 0;
       target.UpAttrData = {};
       target.TempUpAttrData = {};
       save_feature_state(conn, playerId, "v600_zhenjue", st);
@@ -1118,7 +1123,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const reward = buildBasicReward(15000, 15060001, 5, RESOURCETYPE_SUB.eNewZhenJueDebris);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    av.ZhenjueInfo = st.Items;
+    if (target) av.ZhenjueInfo = [target];
     return ok({ ZhenjueInfo: target || null, BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -1130,7 +1135,6 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const cnt = Math.max(1, before - st.Items.length);
     const reward = buildBasicReward(cnt * 10000, 15060001, cnt * 3, RESOURCETYPE_SUB.eNewZhenJueDebris);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    av.ZhenjueInfo = st.Items;
     return ok({ BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -2586,7 +2590,12 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     if (method === "getinfo") {
       upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ Info: st.Info, Formation: st.Formation, Attribute: st.Attribute });
+      return ok({
+        Status: toInt(st.Info?.Status, 0),
+        Info: st.Info,
+        Formation: st.Formation,
+        Attribute: st.Attribute,
+      });
     }
     if (method === "formation") {
       const list = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;

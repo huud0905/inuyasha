@@ -739,9 +739,9 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 ModelId: modelId,
               };
               gemsState.GemInfo.push(gemObj);
+              (avatar.GemInfo ??= []).push(gemObj);
             }
             save_feature_state(conn, player_id, "gems", gemsState);
-            avatar.GemInfo = gemsState.GemInfo;
             break;
           }
 
@@ -760,9 +760,9 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 EXP: goodsInteger(entry.EXP ?? 0),
               };
               wsState.Items.push(wsObj);
+              (avatar.WarfarespiritInfo ??= []).push(wsObj);
             }
             save_feature_state(conn, player_id, "warfarespirit", wsState);
-            avatar.WarfarespiritInfo = wsState.Items;
             break;
           }
 
