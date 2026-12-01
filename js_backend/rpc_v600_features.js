@@ -1039,6 +1039,13 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
 function loadZhenjueState(conn, playerId) {
   const st = load_feature_state(conn, playerId, "v600_zhenjue", () => ({ Items: [], SlotZhenjue: {} }));
   if (!Array.isArray(st.Items)) st.Items = [];
+  st.Items = st.Items.map((z) => ({
+    ...z,
+    Step: toInt(z?.Step, 0),
+    UpAttrRecord: toInt(z?.UpAttrRecord, 0),
+    UpAttrData: z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {},
+    UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
+  }));
   if (!st.SlotZhenjue || typeof st.SlotZhenjue !== "object") st.SlotZhenjue = {};
   return st;
 }
