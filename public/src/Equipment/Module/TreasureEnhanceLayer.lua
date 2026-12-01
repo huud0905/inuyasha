@@ -382,11 +382,15 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
         text = TR("一键添加"),
         clickAction = function()
             if treasureObj.maxLV == 0 then return end
+            if treasureObj.Lv >= treasureObj.maxLV then
+                ui.showFlashView(TR("已达到最高等级"))
+                return
+            end
             local explist = {}
             local totalExp = 0
             for i, treasureItem in ipairs(self:getOnekeyList()) do
                 if i > 5 then break end
-                totalExp = totalExp + (treasureItem.baseExp + treasureItem.EXP)
+                totalExp = totalExp + (treasureItem.baseExp or 0) + (treasureItem.EXP or 0)
                 table.insert(explist, treasureItem)
             end
 
@@ -395,6 +399,8 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
                 self.mEnhanceData.totalExp = totalExp
                 self.mEnhanceData.goldCostVal = totalExp * 1
                 self:reloadData(true)
+            else
+                ui.showFlashView(TR("没有可添加的强化材料"))
             end
         end
     })
@@ -414,7 +420,7 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
                 ui.showFlashView(TR("宝物不能强化"))
             elseif treasureObj.Lv >= treasureObj.maxLV  then
                 ui.showFlashView(TR("已达到最高等级"))
-            elseif goldCost > self.mPlayerInfo.Gold then
+            elseif (self.mEnhanceData.goldCostVal or 0) > (self.mPlayerInfo.Gold or 0) then
 --                ui.showFlashView(TR("金币不足"))
                 showGoldNotEnough()
             else
@@ -518,8 +524,8 @@ function TreasureEnhanceLayer:getOnekeyList()
 
     local filterhandler = Equipment.filter({
         typelist= {treasureObj.typeID},
-        -- 排除自己和材料
-        excludelist= {treasureObj.Id, 14020501, 14020502, 14010501, 14010502},
+        -- Chỉ loại trừ chính bảo vật đang cường hóa; cho phép tự động thêm cả Sách/Thú Lục (14010501/02, 14020501/02) & Lam (colorLV < 4)
+        excludelist= {treasureObj.Id},
         basis= true,
     })
 
@@ -544,14 +550,14 @@ function TreasureEnhanceLayer:getOnekeyList()
 
             if isExp1 or isExp2 then
                 if isExp1 and isExp2 then
-                    return _a.quality > _b.quality
+                    return (_a.quality or 0) > (_b.quality or 0)
                 elseif isExp1 then
                     return true
                 else
                     return false
                 end
             else
-                return _a.quality < _b.quality
+                return (_a.quality or 0) > (_b.quality or 0)
             end
         end)
     end
@@ -594,9 +600,10 @@ function TreasureEnhanceLayer:setPreviewState(toExp)
     local tempEXP = toExp
     local expR =  self.data.expR
 
-    if tempEXP > ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, self.data.maxLV).EXPTotal then
+    if tempEXP >= ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, self.data.maxLV).EXPTotal then
         toLv = self.data.maxLV
     else
+        toLv = fromLv
         for i = self.data.Lv + 1, self.data.maxLV do
             if ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, i).EXPTotal > tempEXP then
                 toLv = i - 1
@@ -605,12 +612,14 @@ function TreasureEnhanceLayer:setPreviewState(toExp)
         end
     end
 
-    if toLv == self.data.maxLV then
+    if toLv >= self.data.maxLV then
         --进度条显示
         self.mExpProgress:setValue(100, 100, nil)
     else
-        local curExpValue = tempEXP - ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv).EXPTotal
-        local nextExpValue = ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv + 1).EXPTotal
+        local curLvExp = ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv).EXPTotal
+        local nextLvExp = ConfigFunc:getTreasureLvItem(self.data.TreasureModelId, toLv + 1).EXPTotal
+        local curExpValue = math.max(0, tempEXP - curLvExp)
+        local nextExpValue = math.max(1, nextLvExp - curLvExp)
         --进度条显示
         self.mExpProgress:setValue(curExpValue, nextExpValue, nil)
     end

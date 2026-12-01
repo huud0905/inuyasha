@@ -399,17 +399,11 @@ end
 function Equipment.getQualityLevel(quality)
     require("Config.QualityModel")
     local qualityList = QualityModel.items
-
-    local star, color = 0, 0
-    for i, v in ipairs(qualityList) do
-        if i == quality then
-            star = v.starLV
-            color = v.colorLV
-            break
-        end
+    local v = qualityList and quality and qualityList[quality]
+    if v then
+        return v.starLV or 0, v.colorLV or 0
     end
-
-    return star, color
+    return 0, 0
 end
 
 
