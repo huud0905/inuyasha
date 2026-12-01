@@ -1,0 +1,42 @@
+/public/res/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+
+/public/res/res_index.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/public/app_manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/public/src/lua_boot_bundle.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/public/src/lua_manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/public/src/chunks/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/public/libs/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+
+/src/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, must-revalidate
+
+/sw.js
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/adnim.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, no-store, must-revalidate
