@@ -70,10 +70,7 @@ export function loadLocalTursoConfig(webRoot) {
 }
 
 export async function pullTursoToSqlite(db, turso, opts = {}) {
-  const { backupPath = null } = opts;
-  const resList = await turso.executeBatch(
-    TURSO_TABLES.map((t) => ({ sql: `SELECT * FROM "${t}"`, params: [] }))
-  );
+  const { backupPath = null, pageSize = 500 } = opts;
 
   if (backupPath && fs.existsSync(backupPath)) {
     fs.copyFileSync(backupPath, `${backupPath}.bak`);
@@ -84,20 +81,38 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   try {
     createSchemaTables(conn);
     conn.exec("BEGIN");
-    for (let i = 0; i < TURSO_TABLES.length; i++) {
-      const table = TURSO_TABLES[i];
-      const tableData = resList[i] || { cols: [], rows: [] };
+    for (const table of TURSO_TABLES) {
       conn.execute(`DELETE FROM "${table}"`);
-      if (tableData.cols?.length && tableData.rows?.length) {
-        const colList = tableData.cols.map((c) => `"${c}"`).join(", ");
-        const placeholders = tableData.cols.map(() => "?").join(", ");
-        const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-        conn.executemany(
-          insertSql,
-          tableData.rows.map((r) => tableData.cols.map((c) => r[c]))
-        );
+      let offset = 0;
+      let totalInserted = 0;
+      let cols = null;
+      let insertSql = null;
+
+      while (true) {
+        const resList = await turso.executeBatch([
+          { sql: `SELECT * FROM "${table}" ORDER BY rowid LIMIT ? OFFSET ?`, params: [pageSize, offset] },
+        ]);
+        const tableData = resList[0] || { cols: [], rows: [] };
+        const rows = tableData.rows || [];
+        if (rows.length === 0) break;
+
+        if (!cols && tableData.cols?.length) {
+          cols = tableData.cols;
+          const colList = cols.map((c) => `"${c}"`).join(", ");
+          const placeholders = cols.map(() => "?").join(", ");
+          insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+        }
+        if (insertSql && cols) {
+          conn.executemany(
+            insertSql,
+            rows.map((r) => cols.map((c) => r[c]))
+          );
+        }
+        totalInserted += rows.length;
+        offset += rows.length;
+        if (rows.length < pageSize) break;
       }
-      counts[table] = tableData.rows?.length || 0;
+      counts[table] = totalInserted;
     }
     conn.exec("COMMIT");
   } catch (err) {
