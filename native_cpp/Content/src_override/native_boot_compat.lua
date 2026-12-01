@@ -17,7 +17,7 @@
 
 local M = {}
 
-local DEFAULT_BACKEND_ORIGIN = "https://inuyasha-web.huud09052009.workers.dev"
+local DEFAULT_BACKEND_ORIGIN = "https://inuyasha-server.onrender.com"
 local DEFAULT_FONT_FILE = "UTMCAFETA.ttf"
 local DEFAULT_LOGIN_KEY = "1d7f0abf-7822-4c68-a18a-48522680cfdf"
 
@@ -1392,9 +1392,10 @@ function M.rewriteBackendUrl(rawUrl)
 
     local origin = getBackendOrigin()
 
-    -- Rewrite legacy moqikaka / localhost / private LAN origins to Cloudflare Workers
+    -- Rewrite legacy moqikaka / localhost / private LAN / workers.dev non-CDN origins to Render backend
     local lower = string.lower(url)
     local isLegacyHost = lower:find("moqikaka%.com")
+        or (lower:find("workers%.dev") and not lower:find("/public/res/", 1, true))
         or lower:find("^https?://192%.168%.")
         or lower:find("^https?://10%.")
         or lower:find("^https?://127%.0%.0%.1")

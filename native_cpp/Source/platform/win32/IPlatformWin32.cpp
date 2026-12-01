@@ -46,7 +46,7 @@
 namespace inuyasha {
 namespace {
 
-constexpr const char* kDefaultBackendBase = "https://inuyasha-web.huud09052009.workers.dev";
+constexpr const char* kDefaultBackendBase = "https://inuyasha-server.onrender.com";
 constexpr const wchar_t* kAppRegSubKey = L"Software\\InuYashaNative";
 constexpr const wchar_t* kAppFolderName = L"InuYashaNative";
 

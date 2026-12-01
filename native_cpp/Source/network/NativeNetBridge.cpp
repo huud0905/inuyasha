@@ -165,7 +165,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
 
 struct NativeNetBridge::Impl {
     mutable std::mutex configMutex;
-    std::string backendBaseUrl = "https://inuyasha-web.huud09052009.workers.dev";
+    std::string backendBaseUrl = "https://inuyasha-server.onrender.com";
     std::atomic<int> nextSocketId{1};
     std::atomic<bool> shuttingDown{false};
 

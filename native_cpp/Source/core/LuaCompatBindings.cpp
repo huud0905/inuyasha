@@ -1431,10 +1431,10 @@ void IPlatform::initDefaultConfig() {
     m_config["ClientVersion"] = "1.0.0";
     m_config["ProjectName"] = "Inuyasha";
     m_config["LoginKey"] = "1d7f0abf-7822-4c68-a18a-48522680cfdf";
-    m_config["BackendBaseUrl"] = "https://inuyasha-web.huud09052009.workers.dev";
-    m_config["ManageCenter"] = "https://inuyasha-web.huud09052009.workers.dev/API/ServerList_Client.ashx";
-    m_config["ReleaseDomain"] = "https://inuyasha-web.huud09052009.workers.dev/";
-    m_config["DebugDomain"] = "https://inuyasha-web.huud09052009.workers.dev/";
+    m_config["BackendBaseUrl"] = "https://inuyasha-server.onrender.com";
+    m_config["ManageCenter"] = "https://inuyasha-server.onrender.com/api/serverlist";
+    m_config["ReleaseDomain"] = "https://inuyasha-server.onrender.com/";
+    m_config["DebugDomain"] = "https://inuyasha-server.onrender.com/";
     m_config["CanLogout"] = "true";
     m_config["UserCenter"] = "false";
     m_config["GameForum"] = "false";
@@ -1487,7 +1487,7 @@ std::string IPlatform::getOtaOverlayPath() const {
 std::string IPlatform::getBackendBaseUrl() const {
     const std::string configured = getConfigItem("BackendBaseUrl");
     if (!configured.empty()) return configured;
-    return "https://inuyasha-web.huud09052009.workers.dev";
+    return "https://inuyasha-server.onrender.com";
 }
 
 bool IPlatform::isLowMemory() const {

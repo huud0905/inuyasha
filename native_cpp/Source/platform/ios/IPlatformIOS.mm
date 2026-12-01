@@ -15,7 +15,7 @@
 namespace inuyasha {
 namespace {
 
-NSString *const kBackend = @"https://inuyasha-web.huud09052009.workers.dev";
+NSString *const kBackend = @"https://inuyasha-server.onrender.com";
 NSString *const kDeviceKey = @"InuYashaNative.DeviceUUID";
 
 NSString *toNSString(const std::string& value)
