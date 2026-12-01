@@ -2130,8 +2130,9 @@ function CardNode:setOnTouch()
 --            local tempPosX, tempPosY = sender:getPosition()
 --            local endPos = sender:convertToWorldSpace(cc.p(tempPosX, tempPosY))
             local endPos = sender:getTouchEndPosition()
-            local distance = math.sqrt(math.pow(endPos.x - beginPos.x, 2) + math.pow(endPos.y - beginPos.y, 2))
-            if self.onClickCallback and distance < (20 * Adapter.MinScale) then
+            local bp = beginPos or endPos
+            local distance = math.sqrt(math.pow(endPos.x - bp.x, 2) + math.pow(endPos.y - bp.y, 2))
+            if self.onClickCallback and distance < (45 * (Adapter.MinScale or 1)) then
                 if self.mIsTouchEnabled ~= false then
                     if self.onLongClickCallBack then
                         self:stopTimer()

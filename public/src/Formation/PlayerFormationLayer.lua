@@ -3283,7 +3283,7 @@ function PlayerFormationLayer:createSlotGem(parent)
                     end
                     self.mSelGemIndex = index
                     selGemSprite:setPosition(tempList[self.mSelGemIndex].pos)
-                    createGemAttr(tempSlot.Gem[index])
+                    createGemAttr(tempSlot.Gem and tempSlot.Gem[index])
 
                     if isEmpty and self.mIsMyself then
                         self:choiceGem()

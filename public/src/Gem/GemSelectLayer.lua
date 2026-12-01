@@ -61,7 +61,7 @@ function GemSelectLayer:ctor(slotID,gemLimit,callBack)
     elseif not a.heroModelID and b.heroModelID then
     return false
 end
-return a.Lv > b.Lv
+    return (a.Lv or 0) > (b.Lv or 0)
 end )
 
 --每页显示6个宝石
@@ -160,6 +160,9 @@ function GemSelectLayer:createGemItem( gemInfo )
 
     --找到宝石的详细属性
     local info = GemModel.items[gemInfo.ModelId]
+    if not info then
+        return item
+    end
 
 
     local function createAttrItem( attr,addNum )
@@ -258,7 +261,7 @@ confirmBt:setPosition(320,0)
 
 --如果该钻石有上阵信息
 local heroID,slotID = gemInfo.heroModelID,gemInfo.slotID
-if heroID then
+if heroID and HeroModel.items[heroID] then
     --找到英雄的名字
     local heroName = HeroModel.items[heroID].name
     --创建装备于
@@ -281,8 +284,8 @@ end
 function GemSelectLayer:findGemSlotInfo( gemID )
     -- body
     local fomationInfo = NetworkResData:getFormationInfo(false)
-    for k,v in pairs(fomationInfo.SlotInfos) do
-        for x,y in pairs(v.Gem) do
+    for k,v in pairs((fomationInfo and fomationInfo.SlotInfos) or {}) do
+        for x,y in pairs(v.Gem or {}) do
             if y.Id then
                 if y.Id == gemID then
                     return v.HeroModelId,v.SlotId

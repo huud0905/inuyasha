@@ -1820,6 +1820,13 @@ function syncScrollPosition(result) {
 function installScrollInput(canvas, director, getVm) {
   const resolveVm = () => (typeof getVm === 'function' ? getVm() : getVm);
   canvas.style.touchAction = 'none';
+  // Prevent iOS Safari / Web Clip native touch gesture recognizers from firing
+  // spurious pointercancel on quick taps or near-edge buttons (e.g. Gem equip).
+  const preventCanvasTouch = (event) => {
+    if (event.target === canvas && event.cancelable) event.preventDefault();
+  };
+  canvas.addEventListener('touchstart', preventCanvasTouch, { passive: false });
+  canvas.addEventListener('touchmove', preventCanvasTouch, { passive: false });
   const stage = () => director._app?.stage;
   const root = () => stage()?.children.find(child => child._sceneNode)?._cocosNodeId;
   const pointAt = (x, y) => {
@@ -1902,7 +1909,7 @@ function installScrollInput(canvas, director, getVm) {
       scrollPresses.set(event.pointerId, {
         pointerId: event.pointerId,
         root: root(), path: path.map(display => display._cocosNodeId),
-        x: event.clientX, y: event.clientY, last: point,
+        x: event.clientX, y: event.clientY, startPoint: point, last: point,
         recipients: new Set(), owner: null, suppressed: false,
       });
     }
@@ -1944,16 +1951,19 @@ function installScrollInput(canvas, director, getVm) {
       cancelScrollPress(vm, press, point);
       return;
     }
-    const dragThreshold = event.pointerType === 'touch' ? 14 : 6;
+    const isTouch = event.pointerType === 'touch';
+    const topScrollDisplay = press.path.length ? displayById.get(press.path[0]) : null;
+    const isPageViewTop = topScrollDisplay?._sceneNode?.scrollKind === 'pageview';
+    const dragThreshold = isTouch ? (isPageViewTop ? 28 : 22) : 6;
     if (!press.suppressed && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= dragThreshold) {
       const path = press.path.map(id => displayById.get(id))
         .filter(display => isDisplayEffectivelyVisible(display, currentStage));
-      const owner = scrollOwner(path, press.last, point);
+      const owner = scrollOwner(path, press.startPoint || press.last, point);
       if (owner) {
         press.owner = owner._cocosNodeId;
         press.suppressed = true;
         cancelRecipients(press, point);
-        if (capture && event.pointerType !== 'touch' && canvas.setPointerCapture) {
+        if (capture && !isTouch && canvas.setPointerCapture) {
           try { canvas.setPointerCapture(event.pointerId); } catch {}
         }
       }
