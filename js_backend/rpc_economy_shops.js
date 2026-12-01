@@ -861,6 +861,12 @@ function handleShop(conn, player_id, key, data, ctx) {
 
 let _goodsLuaMap = null;
 function getGoodsLuaRow(modelId) {
+    // Fast O(1) lookup from pre-bundled GoodsModel.json (zero Lua parse spike on cold start)
+    const jsonMap = apk_config_engine._load_items("GoodsModel.json");
+    if (jsonMap && typeof jsonMap === "object") {
+        const hit = jsonMap[String(modelId)] || jsonMap[modelId];
+        if (hit) return hit;
+    }
     if (!_goodsLuaMap) {
         try {
             _goodsLuaMap = parseLuaItemsTable(loadCfg("GoodsModel.lua"));

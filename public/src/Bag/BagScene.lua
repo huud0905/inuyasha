@@ -2700,7 +2700,17 @@ end
 function BagScene:responseUseGood(result, id, title)
     LoadingWait:ends()
     if result and result.Status == 0 then
-        self:loadData()                 -- 加载数据(因为可能使用道具开出其他装备/人物等,所以重新加载所有数据)
+        -- Chỉ reload tab đang xem ngay lập tức; các tab khác xóa cache để lazy-load khi chuyển tab (tránh clone/sort hàng nghìn trang bị/tướng gây khựng)
+        if self.mGoodsData and self.mCurTab then
+            for k in pairs(self.mGoodsData) do
+                if k ~= self.mCurTab then
+                    self.mGoodsData[k] = nil
+                end
+            end
+            self:loadData(self.mCurTab)
+        else
+            self:loadData()
+        end
         self:refreshView()              -- 刷新界面
         self:setSelectedCursel(nil, id, nil, true)
 
