@@ -404,12 +404,17 @@ function PetHelper.getPetAttrs(params)
             -- 单个天赋
             local talentModel = PetTalTreeModel.items[talentInfo.TalentID]
             if talentModel then
-                local attrs = AnalysisStrResList(talentModel.perAttrStr or "")
+                local attrs = AnalysisStrAttrList(talentModel.perAttrStr or "")
                 local num = talentInfo.TalentNum or 0
-
-                tempList[Fightattr.eAP]  = attrs.AP  and tempList[Fightattr.eAP]  + attrs.AP*num  or tempList[Fightattr.eAP]
-                tempList[Fightattr.eDEF] = attrs.DEF and tempList[Fightattr.eDEF] + attrs.DEF*num or tempList[Fightattr.eDEF]
-                tempList[Fightattr.eHP]  = attrs.HP  and tempList[Fightattr.eHP]  + attrs.HP*num  or tempList[Fightattr.eHP]
+                for _, item in ipairs(attrs) do
+                    if item.fightattr == Fightattr.eAP then
+                        tempList[Fightattr.eAP] = tempList[Fightattr.eAP] + (item.value or 0) * num
+                    elseif item.fightattr == Fightattr.eDEF then
+                        tempList[Fightattr.eDEF] = tempList[Fightattr.eDEF] + (item.value or 0) * num
+                    elseif item.fightattr == Fightattr.eHP then
+                        tempList[Fightattr.eHP] = tempList[Fightattr.eHP] + (item.value or 0) * num
+                    end
+                end
             end
         end
     end

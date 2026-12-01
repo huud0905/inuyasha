@@ -563,6 +563,14 @@ function handlePet2(conn, playerId, method, data, ctx) {
     pet.TotalNum = Math.max(toInt(pet.TotalNum, 0), pet.TalentInfoList.reduce((s, t) => s + toInt(t.TalentNum, 0), 0));
     pet.CanUseTalNum = Math.max(0, toInt(pet.CanUseTalNum, 1) - 1);
     pet.Layer = Math.max(toInt(pet.Layer, 0), toInt(talRow?.layer, 0), pet.TalentInfoList.length);
+    if (talRow?.ifActive) {
+      const extraBuffs = getLuaItems("PetExtraBuffRelation.lua");
+      const petBuffs = extraBuffs[String(pet.ModelId)] || {};
+      const buffRow = petBuffs[String(talId)] || null;
+      if (buffRow?.buffIDs) {
+        pet.BuffId = String(buffRow.buffIDs);
+      }
+    }
     save_feature_state(conn, playerId, "pet", petState);
     const av = mergeAvatarDiff({ PetInfo: [...petState.Pets] }, spendAv);
     if (typeof ctx?.recalc_player_slots === "function") {
@@ -617,17 +625,32 @@ function handlePet2(conn, playerId, method, data, ctx) {
   }
 
   if (method === "petcombat") {
-    const slotId = Math.max(1, Math.min(6, toInt(arg(data, 0, 1), 1)));
+    const rawSlotId = toInt(arg(data, 0, 1), 1);
     const petId = toStr(arg(data, 1, ""));
-    if (!isValidEntityId(petId)) {
-      delete petState.SlotPets[String(slotId)];
+    const validPet = isValidEntityId(petId)
+      ? petState.Pets.find((p) => String(p.Id) === petId) || null
+      : null;
+    if (isValidEntityId(petId) && !validPet) {
+      return err("Không tìm thấy Sủng Vật");
+    }
+    if (rawSlotId === 0) {
+      petState.CombatPetId = validPet ? String(validPet.Id) : "";
     } else {
-      for (const [k, v] of Object.entries(petState.SlotPets)) {
-        if (String(v) === petId) delete petState.SlotPets[k];
+      const slotId = Math.max(1, Math.min(6, rawSlotId));
+      if (!validPet) {
+        delete petState.SlotPets[String(slotId)];
+      } else {
+        for (const [k, v] of Object.entries(petState.SlotPets)) {
+          if (String(v) === String(validPet.Id)) delete petState.SlotPets[k];
+        }
+        petState.SlotPets[String(slotId)] = String(validPet.Id);
       }
-      petState.SlotPets[String(slotId)] = petId;
     }
     save_feature_state(conn, playerId, "pet", petState);
+    if (typeof ctx?.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
+    }
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
     return ok({ SlotInfo: slots }, { SlotInfo: slots });
   }
@@ -683,7 +706,11 @@ function handlePet2(conn, playerId, method, data, ctx) {
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     av.PetInfo = [...petState.Pets];
-    if (typeof ctx?.build_slot_info === "function") {
+    if (typeof ctx?.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    } else if (typeof ctx?.build_slot_info === "function") {
       av.SlotInfo = ctx.build_slot_info(conn, playerId);
     }
     return ok({ BaseGetGameResourceList: rewards }, av);
@@ -752,7 +779,11 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     mergeAvatarDiff(av, spendAv);
     av.PetInfo = [...petState.Pets];
-    if (typeof ctx?.build_slot_info === "function") {
+    if (typeof ctx?.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    } else if (typeof ctx?.build_slot_info === "function") {
       av.SlotInfo = ctx.build_slot_info(conn, playerId);
     }
     return ok({ PetInfo: pet || null, BaseGetGameResourceList: rewards }, av);
@@ -1367,6 +1398,183 @@ function handleDemon(conn, playerId, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     av.DemonFashion = dfState.Items;
     return ok({ BaseGetGameResourceList: rewards }, av);
+  }
+
+  return null;
+}
+
+// ============================================================================
+// 3B. WARFARE (KẾT GIỚI) & WARFARESPIRIT SLOT
+// ============================================================================
+
+function loadWarfareState(conn, playerId) {
+  const st = load_feature_state(conn, playerId, "v600_warfare", () => ({ Heroes: {}, SlotSpirits: {} }));
+  if (!st.Heroes || typeof st.Heroes !== "object") st.Heroes = {};
+  if (!st.SlotSpirits || typeof st.SlotSpirits !== "object") st.SlotSpirits = {};
+  return st;
+}
+
+function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
+  const demonState = load_feature_state(conn, playerId, "v600_demon", () => ({ Heroes: {} }));
+  const dMeta = (demonState?.Heroes && demonState.Heroes[String(heroRow.id)]) || {};
+  const rebornState = load_feature_state(conn, playerId, "reborn", () => ({ heroes: {} }));
+  const rbMeta = (rebornState?.heroes && rebornState.heroes[String(heroRow.id)]) || null;
+  const hmid = toInt(heroRow.hero_model_id, 0);
+  const hmCfg = HERO_MODELS[hmid] || HERO_MODELS[String(hmid)] || {};
+  const baseRebornId = (toInt(hmCfg?.rebornClassID, 0) || 13) * 1000;
+  const rawRebornId = toInt(rbMeta?.RebornId, 0);
+  const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
+  const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
+  const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
+    const f = rawSteps.find((s) => toInt(s?.Num, 0) === i + 1);
+    return { Num: i + 1, Status: toInt(f?.Status, 0) ? 1 : 0 };
+  });
+  let skills = [{ id: hmid * 10 + 1, level: 1 }];
+  if (heroRow.skills_json) {
+    try {
+      const parsed = JSON.parse(heroRow.skills_json);
+      if (Array.isArray(parsed) && parsed.length > 0) skills = parsed;
+    } catch {}
+  }
+  return {
+    Id: String(heroRow.id),
+    HeroModelId: hmid,
+    Lv: toInt(heroRow.lv, 1),
+    Step: toInt(heroRow.step, 0),
+    LiantiLv: toInt(heroRow.lianti_lv, 0),
+    WarfareColorLv: Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(wfMeta?.WarfareColorLv, 0)),
+    WarfareLv: toInt(wfMeta?.WarfareLv, 0),
+    RebornId: rebornId,
+    RebornStepInfo: rebornStepInfo,
+    DemonLv: toInt(dMeta.DemonLv, 0),
+    DemonBuffId: toInt(dMeta.DemonBuffId, 0),
+    DemonBuff: toStr(dMeta.DemonBuff, ""),
+    DemonFashion: toStr(dMeta.DemonFashion, EMPTY_ENTITY_ID) || EMPTY_ENTITY_ID,
+    DemonFashionModelId: toInt(dMeta.DemonFashionModelId, 0),
+    HP: toInt(heroRow.hp, 1000),
+    AP: toInt(heroRow.ap, 200),
+    DEF: toInt(heroRow.def, 100),
+    skills,
+  };
+}
+
+function handleWarfare(conn, playerId, module, method, data, ctx) {
+  const wfState = loadWarfareState(conn, playerId);
+
+  if (module === "warfare" && ["openwarfare", "lvup", "colorlvup"].includes(method)) {
+    const heroId = toStr(arg(data, 0, ""));
+    if (!heroId) return err("Thiếu ID tướng Kết Giới");
+    const heroRow = conn
+      .execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId])
+      .fetchone();
+    if (!heroRow) return err("Không tìm thấy tướng để nâng Kết Giới");
+
+    const hmid = toInt(heroRow.hero_model_id, 0);
+    const hModel = HERO_MODELS[hmid] || HERO_MODELS[String(hmid)] || {};
+    const warfareId = toInt(hModel.warfareID, 0);
+    const wfModels = getLuaItems("WarfareModel.lua");
+    const wfModel = wfModels[String(warfareId)] || null;
+    const wfLvAll = getLuaItems("WarfareLvRelation.lua");
+    const wfLvRel = wfLvAll[String(warfareId)] || {};
+
+    const curMeta = wfState.Heroes[heroId] || {
+      WarfareColorLv: toInt(heroRow.warfare_color_lv, 0),
+      WarfareLv: 0,
+    };
+    const curColorLv = Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(curMeta.WarfareColorLv, 0));
+    const curLv = Math.max(0, toInt(curMeta.WarfareLv, 0));
+
+    let nextColorLv = curColorLv;
+    let nextLv = curLv;
+    let costStr = "";
+
+    if (method === "openwarfare") {
+      const initColor = Math.max(1, toInt(wfModel?.colorLV, 1));
+      if (curColorLv >= initColor) {
+        const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, curMeta);
+        return ok({ Hero: heroDict });
+      }
+      costStr = toStr(wfLvRel[String(initColor)]?.["0"]?.LVUpUse, "1112,0,400000");
+      nextColorLv = initColor;
+      nextLv = 0;
+    } else if (method === "lvup") {
+      if (curColorLv <= 0) return err("Cần kích hoạt Kết Giới trước khi nâng cấp!");
+      const colorTbl = wfLvRel[String(curColorLv)] || {};
+      const nextRow = colorTbl[String(curLv + 1)];
+      if (!nextRow) {
+        return err("Kết Giới đã đạt cấp tối đa ở bậc này, hãy Tiến Bậc!");
+      }
+      costStr = toStr(nextRow.LVUpUse, "1112,0,400000");
+      nextLv = curLv + 1;
+    } else if (method === "colorlvup") {
+      if (curColorLv <= 0) return err("Cần kích hoạt Kết Giới trước khi tiến bậc!");
+      const targetColor = curColorLv + 1;
+      const targetRow = wfLvRel[String(targetColor)]?.["0"];
+      if (!targetRow) {
+        return err("Kết Giới đã đạt phẩm cấp tối đa!");
+      }
+      costStr = toStr(targetRow.LVUpUse, "1112,0,700000");
+      nextColorLv = targetColor;
+      nextLv = 0;
+    }
+
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Kết Giới");
+
+    const nextMeta = { WarfareColorLv: nextColorLv, WarfareLv: nextLv };
+    wfState.Heroes[heroId] = nextMeta;
+    save_feature_state(conn, playerId, "v600_warfare", wfState);
+    if (nextColorLv !== toInt(heroRow.warfare_color_lv, 0)) {
+      conn.execute(
+        "UPDATE player_heroes SET warfare_color_lv = ? WHERE id = ? AND player_id = ?",
+        [nextColorLv, heroId, playerId],
+      );
+      heroRow.warfare_color_lv = nextColorLv;
+    }
+
+    const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, nextMeta);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok({ Hero: heroDict }, av);
+  }
+
+  if (module === "warfarespiritslot" && ["spiritslotcombat", "spiritslotuncombat"].includes(method)) {
+    const heroId = toStr(arg(data, 0, ""));
+    const slotIdx = Math.max(1, Math.min(6, toInt(arg(data, 1, 1), 1))) - 1;
+    const spiritId = toStr(arg(data, 2, EMPTY_ENTITY_ID));
+    if (!heroId) return err("Thiếu ID tướng");
+
+    const arr = Array.isArray(wfState.SlotSpirits[heroId]) ? [...wfState.SlotSpirits[heroId]] : [];
+    while (arr.length < 6) arr.push(EMPTY_ENTITY_ID);
+
+    if (method === "spiritslotcombat" && isValidEntityId(spiritId)) {
+      for (const [, otherArr] of Object.entries(wfState.SlotSpirits || {})) {
+        if (!Array.isArray(otherArr)) continue;
+        for (let i = 0; i < otherArr.length; i++) {
+          if (String(otherArr[i]) === spiritId) otherArr[i] = EMPTY_ENTITY_ID;
+        }
+      }
+      for (let i = 0; i < arr.length; i++) {
+        if (String(arr[i]) === spiritId) arr[i] = EMPTY_ENTITY_ID;
+      }
+      arr[slotIdx] = spiritId;
+    } else {
+      arr[slotIdx] = EMPTY_ENTITY_ID;
+      if (isValidEntityId(spiritId)) {
+        for (let i = 0; i < arr.length; i++) {
+          if (String(arr[i]) === spiritId) arr[i] = EMPTY_ENTITY_ID;
+        }
+      }
+    }
+
+    wfState.SlotSpirits[heroId] = arr.slice(0, 6);
+    save_feature_state(conn, playerId, "v600_warfare", wfState);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
   }
 
   return null;
@@ -3437,7 +3645,7 @@ export function handle_v600_features_rpc(conn, player_id, key, data, ctx = null)
   const method = lowerKey.slice(dot + 1);
 
   // 1. Pet 2.0 + PetShop + TeamHunt
-  if (module === "pet" && PET2_METHODS.has(method)) {
+  if ((module === "pet" && PET2_METHODS.has(method)) || (module === "slot" && method === "petcombat")) {
     return handlePet2(conn, player_id, method, data, ctx);
   }
   if (module === "petshop") {
@@ -3455,6 +3663,11 @@ export function handle_v600_features_rpc(conn, player_id, key, data, ctx = null)
   // 3. Demon & DemonFashion
   if (module === "demon") {
     return handleDemon(conn, player_id, method, data, ctx);
+  }
+
+  // 3B. Warfare (Kết Giới) & WarfarespiritSlot
+  if (module === "warfare" || module === "warfarespiritslot") {
+    return handleWarfare(conn, player_id, module, method, data, ctx);
   }
 
   // 4. GodWeapon

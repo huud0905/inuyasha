@@ -565,7 +565,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     return ok({ SlotInfo: slots }, { ...avatar, SlotInfo: slots });
   }
 
-  if (module === "slot" && ["petcombat", "newwraithcombat"].includes(method)) {
+  if (module === "slot" && method === "newwraithcombat") {
     const state = _state(conn, player_id, "slot", emptyState);
     const slots = _list(state.Slots);
     const value = arg(data, 0, {});
@@ -576,8 +576,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       slot = { Id: slot_id };
       slots.push(slot);
     }
-    const attachment = method === "petcombat" ? "PetInfo" : "WraithInfo";
-    slot[attachment] = get(item, attachment, get(item, "ModelId", value));
+    slot.WraithInfo = get(item, "WraithInfo", get(item, "ModelId", value));
     state.Slots = slots;
     _save(conn, player_id, "slot", state);
     return ok({ SlotInfo: slot, FormationInfo: slots }, avatar);

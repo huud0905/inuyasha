@@ -1,7 +1,40 @@
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import { _load_items, merge_reward_dict, parse_resource_str } from "./apk_config_engine.js";
+import { loadCfg, parseLuaItemsTable } from "./runtime_env.js";
 import { grant_reward_list } from "./rpc_common.js";
 import * as admin_engine from "./admin_engine.js";
+
+let _PET_MODELS_CACHE = null;
+let _PET_TAL_MODELS_CACHE = null;
+
+function _get_pet_models() {
+    if (_PET_MODELS_CACHE) return _PET_MODELS_CACHE;
+    let map = {};
+    try {
+        map = _rows("PetModel.json");
+    } catch {
+        map = {};
+    }
+    if (!map || Object.keys(map).length === 0) {
+        try {
+            map = parseLuaItemsTable(loadCfg("PetModel.lua")) || {};
+        } catch {
+            map = {};
+        }
+    }
+    _PET_MODELS_CACHE = map;
+    return _PET_MODELS_CACHE;
+}
+
+function _get_pet_tal_models() {
+    if (_PET_TAL_MODELS_CACHE) return _PET_TAL_MODELS_CACHE;
+    try {
+        _PET_TAL_MODELS_CACHE = parseLuaItemsTable(loadCfg("PetTalTreeModel.lua")) || {};
+    } catch {
+        _PET_TAL_MODELS_CACHE = {};
+    }
+    return _PET_TAL_MODELS_CACHE;
+}
 
 function _isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -171,7 +204,9 @@ function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
     return pairs;
 }
 
-function _add_attr_pair_values(value, totals) {
+function _add_attr_pair_values(value, totals, mult = 1) {
+    const scale = Number.isFinite(Number(mult)) ? Number(mult) : 1;
+    if (scale === 0) return;
     const enum_to_stat = {
         201: "hp", 202: "ap", 203: "df", 204: "fsp", 205: "rp",
         301: "hit", 302: "dod", 303: "cri", 304: "ten",
@@ -179,12 +214,13 @@ function _add_attr_pair_values(value, totals) {
         401: "apr", 402: "hpr", 403: "defr",
         408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
         431: "ap_add", 432: "hp_add", 433: "df_add",
+        801: "pvpdamaddr", 802: "pvpdamcutr",
         901: "ap_hero_r", 902: "hp_hero_r", 903: "df_hero_r",
     };
     for (const [enumId, amount] of _parse_attr_pairs(value)) {
         const stat = enum_to_stat[enumId];
         if (stat) {
-            totals[stat] = (totals[stat] ?? 0.0) + amount;
+            totals[stat] = (totals[stat] ?? 0.0) + amount * scale;
         }
     }
 }
@@ -689,7 +725,7 @@ export function recalc_player_slots_apk(
     const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
 
     const feat_rows = conn.execute(
-        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory')",
+        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet')",
         [player_id]
     ).fetchall();
     const feat_map = {};
@@ -702,6 +738,17 @@ export function recalc_player_slots_apk(
             feat_map[featureName] = {};
         }
     }
+
+    const pet_models = _get_pet_models();
+    const pet_tal_models = _get_pet_tal_models();
+    const pet_state = _isPlainObject(feat_map.pet) ? feat_map.pet : {};
+    const pet_by_id = {};
+    for (const p of Array.isArray(pet_state.Pets) ? pet_state.Pets : []) {
+        if (_isPlainObject(p) && p.Id !== undefined && p.Id !== null) {
+            pet_by_id[String(p.Id)] = p;
+        }
+    }
+    const slot_pets = _isPlainObject(pet_state.SlotPets) ? pet_state.SlotPets : {};
 
     const hero_rows = conn.execute(
         "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
@@ -823,6 +870,7 @@ export function recalc_player_slots_apk(
         blo: 0.0, bog: 0.0, crid: 0.0, tend: 0.0,
         hpr: 0.0, apr: 0.0, defr: 0.0,
         damadd: 0.0, damcut: 0.0, damaddr: 0.0, damcutr: 0.0,
+        pvpdamaddr: 0.0, pvpdamcutr: 0.0,
         hp_add: 0.0, ap_add: 0.0, df_add: 0.0,
         hp_hero_r: 0.0, ap_hero_r: 0.0, df_hero_r: 0.0,
     });
@@ -909,6 +957,8 @@ export function recalc_player_slots_apk(
         let damcut = Math.trunc(attrs.damcut);
         let damaddr = Math.trunc(attrs.damaddr);
         let damcutr = Math.trunc(attrs.damcutr);
+        let pvpdamaddr = Math.trunc(attrs.pvpdamaddr);
+        let pvpdamcutr = Math.trunc(attrs.pvpdamcutr);
 
         let hpr_bp = attrs.hpr;
         let apr_bp = attrs.apr;
@@ -1065,6 +1115,61 @@ export function recalc_player_slots_apk(
             defr_bp += treasure_attrs.defr;
         }
 
+        const slot_pet_id = String(_orFallback(slot_pets[String(slot.slot_id)], ""));
+        const equipped_pet = slot_pet_id ? pet_by_id[slot_pet_id] : null;
+        if (_isPlainObject(equipped_pet)) {
+            const pmid = _int(_fieldD(equipped_pet, ["ModelId", "PetModelId"], 0));
+            const pm = _getModel(pet_models, pmid);
+            if (_isPlainObject(pm) && Object.keys(pm).length > 0) {
+                const plv = Math.max(1, _int(equipped_pet.Lv, 1));
+                const pup_r = _float(_fieldD(pm, ["upR"], 0.1), 0.1);
+                const p_scale = 1.0 + pup_r * (plv - 1);
+                base_hp += Math.trunc(_float(_fieldD(pm, ["HPBase"], 0)) * p_scale);
+                base_ap += Math.trunc(_float(_fieldD(pm, ["APBase"], 0)) * p_scale);
+                base_df += Math.trunc(_float(_fieldD(pm, ["DEFBase"], 0)) * p_scale);
+            }
+            const pet_attrs = _new_attr_bag();
+            const pet_tal_list = Array.isArray(equipped_pet.TalentInfoList) ? equipped_pet.TalentInfoList : [];
+            for (const ptal of pet_tal_list) {
+                if (!_isPlainObject(ptal)) continue;
+                const tid = _int(_fieldD(ptal, ["TalentID", "TalentId", "Id"], 0));
+                const tnum = Math.max(0, _int(_fieldD(ptal, ["TalentNum", "Num"], 0)));
+                if (tid <= 0 || tnum <= 0) continue;
+                const ptrow = _getModel(pet_tal_models, tid);
+                if (_isPlainObject(ptrow)) {
+                    _add_attr_pair_values(_fieldD(ptrow, ["perAttrStr"], ""), pet_attrs, tnum);
+                }
+            }
+            base_hp += Math.trunc(pet_attrs.hp);
+            base_ap += Math.trunc(pet_attrs.ap);
+            base_df += Math.trunc(pet_attrs.df);
+            fsp += Math.trunc(pet_attrs.fsp);
+            rp += Math.trunc(pet_attrs.rp);
+            hit += Math.trunc(pet_attrs.hit);
+            dod += Math.trunc(pet_attrs.dod);
+            cri += Math.trunc(pet_attrs.cri);
+            ten += Math.trunc(pet_attrs.ten);
+            blo += Math.trunc(pet_attrs.blo);
+            bog += Math.trunc(pet_attrs.bog);
+            crid += Math.trunc(pet_attrs.crid);
+            tend += Math.trunc(pet_attrs.tend);
+            damadd += Math.trunc(pet_attrs.damadd);
+            damcut += Math.trunc(pet_attrs.damcut);
+            damaddr += Math.trunc(pet_attrs.damaddr);
+            damcutr += Math.trunc(pet_attrs.damcutr);
+            pvpdamaddr += Math.trunc(pet_attrs.pvpdamaddr);
+            pvpdamcutr += Math.trunc(pet_attrs.pvpdamcutr);
+            hpr_bp += pet_attrs.hpr;
+            apr_bp += pet_attrs.apr;
+            defr_bp += pet_attrs.defr;
+            hp_hero_r += pet_attrs.hp_hero_r;
+            ap_hero_r += pet_attrs.ap_hero_r;
+            df_hero_r += pet_attrs.df_hero_r;
+            add_hp += Math.trunc(pet_attrs.hp_add);
+            add_ap += Math.trunc(pet_attrs.ap_add);
+            add_df += Math.trunc(pet_attrs.df_add);
+        }
+
         const bonds = apk_full_parity_engine.compute_hero_bond_multipliers(
             hmid,
             active_hero_models,
@@ -1110,6 +1215,7 @@ export function recalc_player_slots_apk(
             HIT: hit, DOD: dod, CRI: cri, TEN: ten,
             BLO: blo, BOG: bog, CRId: crid, CRID: crid, TEND: tend,
             DAMADD: damadd, DAMCUT: damcut, DAMADDR: damaddr, DAMCUTR: damcutr,
+            PVPDAMADDR: pvpdamaddr, PVPDAMCUTR: pvpdamcutr,
         };
         conn.execute(
             "UPDATE player_slots SET fsp = ?, hp = ?, ap = ?, def = ?, fap = ? "

@@ -429,6 +429,14 @@ export function loadCfg(filename) {
   let parsed = null;
   if (Object.prototype.hasOwnProperty.call(CONFIG_BUNDLE, filename)) {
     parsed = CONFIG_BUNDLE[filename];
+  } else if (String(filename).endsWith(".lua")) {
+    const luaTxt =
+      readLocalText(["public", "src", "Config", filename]) ??
+      readLocalText(["src", "data", "Config", filename]) ??
+      readLocalText(["data", filename]);
+    if (luaTxt !== null) {
+      parsed = luaTxt;
+    }
   } else {
     const txt =
       readLocalText(["src", "data", "Config", filename]) ??
