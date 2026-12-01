@@ -26,7 +26,7 @@ static AppDelegate s_sharedApplication;
     auto *engine = ax::Application::getInstance();
     engine->initGLContextAttrs();
 
-    auto *renderView = ax::RenderViewImpl::createWithFullscreen("InuYasha");
+    auto *renderView = ax::RenderViewImpl::createWithFullScreen("InuYasha");
     if (!renderView) {
         NSLog(@"InuYasha could not create its Axmol render view.");
         return NO;
