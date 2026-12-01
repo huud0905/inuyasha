@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="InuYasha">
   <meta name="format-detection" content="telephone=no">
   <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="manifest" href="manifest.json?v=20261130r124">
+  <link rel="manifest" href="manifest.json?v=20261201r128">
   <link rel="apple-touch-icon" sizes="180x180" href="public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="public/res/ui/icon.png">
   <script>
@@ -540,7 +540,7 @@
 
   <script src="public/libs/fengari-web.js"></script>
   <script src="public/libs/pixi.min.js"></script>
-  <script src="public/libs/spine21.js?v=20261130r124"></script>
+  <script src="public/libs/spine21.js?v=20261201r128"></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
@@ -1001,7 +1001,7 @@
             return;
           }
 
-          var buildVer = "?v=20261130r124";
+          var buildVer = "?v=20261201r128";
           var urls = [
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
@@ -1107,7 +1107,7 @@
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-web.huud09052009.workers.dev").replace(/\/+$/, "");
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else {
-      await import("./src/main.js?v=20261201r127");
+      await import("./src/main.js?v=20261201r128");
     }
   </script>
 </body>
