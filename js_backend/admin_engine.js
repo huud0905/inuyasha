@@ -843,6 +843,7 @@ function getModelNameIndex() {
     ["GodindiaBigModel.lua", null],
     ["GodindiaSmallModel.lua", null],
     ["GoddomainChipModel.lua", null],
+    ["WarfarespiritModel.lua", null],
   ];
   for (const [luaFile, jsonFile] of sources) {
     const list = loadCatalogRows(luaFile, jsonFile);
@@ -1579,6 +1580,7 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
     godindia_big: { lua: "GodindiaBigModel.lua", file: null, rts: 3000, badge: "Đại Thần Ấn", icon: "🔱", priority: 3 },
     godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 3 },
     chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan", icon: "💎", priority: 3 },
+    warfarespirit: { lua: "WarfarespiritModel.lua", file: null, rts: 2502, badge: "Linh Châu (Kết Giới)", icon: "🔮", priority: 3 },
     reborn_goods: { lua: "RebornGoodsModel.lua", file: null, rts: 2701, badge: "VL Chuyển Sinh", icon: "🎎", priority: 3 },
     // 6. Mảnh ghép (5 loại)
     hero_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 4, filter: isHeroDebrisRow },
