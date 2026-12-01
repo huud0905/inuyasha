@@ -562,7 +562,19 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
   const { reg, list: guilds } = _shared_guild_list(conn, sid, state.AppliedIds || []);
   const joinedGid = reg.memberToGuild[String(player_id)] || state.JoinedGuildId || null;
 
+  const pidStr = String(player_id);
+  const appliedSet = new Set((state.AppliedIds || []).map(String));
+  for (const g of Object.values(reg.guilds || {})) {
+    if (Array.isArray(g?.ApplyList) && g.ApplyList.some((a) => String(a?.PlayerId || a?.Id) === pidStr)) {
+      appliedSet.add(String(g.Id || g.GuildId || ""));
+    }
+  }
+  const appliedGuildList = guilds.filter((g) => appliedSet.has(String(g.Id || g.GuildId || "")));
+
   if (key === "guild.getapplyguildinfo" || key === "guild.getapplyguildinfofornotfull") {
+    if (joinedGid && reg.guilds[String(joinedGid)]) {
+      return err("Bạn đã gia nhập Công Hội", { GuildId: String(joinedGid), IsHaveGuild: 1 }, -3404);
+    }
     let filtered = guilds;
     if (key === "guild.getapplyguildinfofornotfull") {
       filtered = guilds.filter(g =>
@@ -572,10 +584,10 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
     }
     return ok({
       GuildListInfo: filtered,
-      ApplyGuildListInfo: [],
+      ApplyGuildListInfo: appliedGuildList,
       TotalPage: 1,
       GuildInfo: filtered,
-      IsHaveGuild: joinedGid ? 1 : 0,
+      IsHaveGuild: 0,
     });
   }
 
@@ -589,7 +601,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
     }
     return ok({
       GuildListInfo: matched,
-      ApplyGuildListInfo: [],
+      ApplyGuildListInfo: appliedGuildList,
       TotalPage: 1,
       GuildInfo: matched,
       IsHaveGuild: joinedGid ? 1 : 0,
@@ -601,61 +613,125 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
   }
 
   if (key === "guild.guildapply") {
+    if (joinedGid && reg.guilds[String(joinedGid)]) {
+      const existing = reg.guilds[String(joinedGid)];
+      return ok(
+        { GuildInfo: existing, GuildId: String(existing.Id), IsApply: 1 },
+        { GuildId: String(existing.Id), GuildName: String(existing.Name || ""), IsEnterGuild: 1 },
+      );
+    }
     let guild_id = _arg(data, 0);
     if ((guild_id === undefined || guild_id === null || guild_id === "") && guilds.length > 0) {
       guild_id = guilds[0].Id;
     }
     const gidStr = String(guild_id || "");
     const targetGuild = reg.guilds[gidStr] || Object.values(reg.guilds)[0];
-    const applied = state.AppliedIds || (state.AppliedIds = []);
-    if (gidStr && !applied.some(x => String(x) === gidStr)) {
-      applied.push(gidStr);
+    if (!targetGuild) return err("Công Hội không tồn tại");
+
+    const pCard = mp.toSocialPlayerCard(conn, player_id) || {
+      PlayerId: pidStr,
+      Name: `Player_${pidStr}`,
+      Lv: 1,
+      FAP: 1000,
+      HeadImageId: 12010004,
+    };
+    const fapLimit = _safe_int(targetGuild.FapLimit ?? targetGuild.FAPLimit, 0);
+    if (fapLimit > 0 && _safe_int(pCard.FAP, 0) < fapLimit) {
+      return err(`Lực chiến chưa đủ (cần ${fapLimit})`);
     }
-    if (targetGuild) {
-      const pCard = mp.toSocialPlayerCard(conn, player_id) || {
-        PlayerId: String(player_id),
-        Name: `Player_${player_id}`,
-        Lv: 1,
-        FAP: 1000,
-        HeadImageId: 12010004,
-      };
-      if (!Array.isArray(targetGuild.Members)) targetGuild.Members = [];
-      if (!Array.isArray(targetGuild.ApplyList)) targetGuild.ApplyList = [];
-      if (_safe_int(targetGuild.IsAutoApply ?? targetGuild.AutoApply, 1) === 1) {
-        if (!targetGuild.Members.some((m) => String(m.PlayerId) === String(player_id))) {
-          targetGuild.Members.push({
-            PlayerId: String(player_id),
-            Name: pCard.Name,
-            Lv: pCard.Lv,
-            FAP: pCard.FAP,
-            HeadImageId: pCard.HeadImageId,
-            Post: 4,
-            Contribution: 0,
-            JoinTime: nowTs(),
-          });
-        }
-        targetGuild.MemberCount = Math.max(1, targetGuild.Members.length);
-        reg.memberToGuild[String(player_id)] = String(targetGuild.Id);
-        state.JoinedGuildId = String(targetGuild.Id);
-      } else if (!targetGuild.ApplyList.some((a) => String(a.PlayerId) === String(player_id))) {
-        targetGuild.ApplyList.unshift({
-          Id: String(player_id),
-          PlayerId: String(player_id),
+    if (!Array.isArray(targetGuild.Members)) targetGuild.Members = [];
+    if (!Array.isArray(targetGuild.ApplyList)) targetGuild.ApplyList = [];
+    const maxMembers = Math.max(20, _safe_int(targetGuild.MaxMemberCount, 19 + Math.max(1, _safe_int(targetGuild.Lv, 1))));
+    if (targetGuild.Members.length >= maxMembers) {
+      return err("Công Hội đã đủ thành viên");
+    }
+
+    const applied = state.AppliedIds || (state.AppliedIds = []);
+    if (_safe_int(targetGuild.IsAutoApply ?? targetGuild.AutoApply, 1) === 1) {
+      if (!targetGuild.Members.some((m) => String(m.PlayerId || m.Id) === pidStr)) {
+        targetGuild.Members.push({
+          Id: pidStr,
+          PlayerId: pidStr,
           Name: pCard.Name,
           Lv: pCard.Lv,
           FAP: pCard.FAP,
           HeadImageId: pCard.HeadImageId,
-          ApplyTime: nowTs(),
+          Post: 4,
+          PostId: 34001004,
+          Contribution: 0,
+          FundTotal: 0,
+          JoinTime: nowTs(),
         });
       }
+      targetGuild.MemberCount = Math.max(1, targetGuild.Members.length);
+      for (const g of Object.values(reg.guilds || {})) {
+        if (Array.isArray(g?.ApplyList)) {
+          g.ApplyList = g.ApplyList.filter((a) => String(a?.PlayerId || a?.Id) !== pidStr);
+        }
+      }
+      reg.memberToGuild[pidStr] = String(targetGuild.Id);
+      state.JoinedGuildId = String(targetGuild.Id);
+      state.AppliedIds = [];
       mp.saveGuildRegistry(conn, sid, reg);
+      save_feature_state(conn, player_id, "guild", state);
+      try {
+        const gSt = load_feature_state(conn, player_id, "guild_state", () => ({}));
+        gSt.joined = true;
+        gSt.guild = targetGuild;
+        save_feature_state(conn, player_id, "guild_state", gSt);
+      } catch {
+        // ignore
+      }
+      return ok(
+        {
+          GuildInfo: targetGuild,
+          GuildId: String(targetGuild.Id),
+          IsApply: 1,
+          AppliedIds: [],
+        },
+        {
+          GuildId: String(targetGuild.Id),
+          GuildName: String(targetGuild.Name || ""),
+          IsEnterGuild: 1,
+        },
+      );
     }
+
+    if (gidStr && !applied.some(x => String(x) === gidStr)) {
+      applied.push(gidStr);
+    }
+    if (!targetGuild.ApplyList.some((a) => String(a.PlayerId || a.Id) === pidStr)) {
+      targetGuild.ApplyList.unshift({
+        Id: pidStr,
+        PlayerId: pidStr,
+        Name: pCard.Name,
+        Lv: pCard.Lv,
+        FAP: pCard.FAP,
+        HeadImageId: pCard.HeadImageId,
+        ApplyTime: nowTs(),
+      });
+    }
+    mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild", state);
-    return ok({ GuildId: targetGuild ? targetGuild.Id : guild_id, IsApply: 1, AppliedIds: JSON.parse(JSON.stringify(applied)) });
+    const updatedAppliedSet = new Set(applied.map(String));
+    updatedAppliedSet.add(String(targetGuild.Id));
+    const nextAppliedGuildList = guilds.filter((g) => updatedAppliedSet.has(String(g.Id || g.GuildId || "")));
+    return ok({
+      GuildId: String(targetGuild.Id),
+      IsApply: 1,
+      AppliedIds: JSON.parse(JSON.stringify(applied)),
+      ApplyGuildListInfo: nextAppliedGuildList,
+    });
   }
 
   if (key === "guild.getguildinfo") {
+    const today = Math.floor(nowTs() / 86400);
     const primary = (joinedGid && reg.guilds[String(joinedGid)]) || guilds[0] || {};
+    if (_safe_int(primary.BuildDay, -1) !== today) {
+      primary.BuildDay = today;
+      primary.BuildNum = 0;
+      primary.GuildBuildCount = 0;
+    }
     const baseLv = Math.max(1, _safe_int(primary.Lv, 1));
     const bMap = (primary.Buildings && typeof primary.Buildings === "object") ? primary.Buildings : {};
     const guildBuildInfo = [34004000, 34005000, 34006000, 34007000, 34008000].map((bid) => ({
@@ -674,6 +750,11 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
     const myMem = members.find((m) => String(m.PlayerId) === String(player_id));
     const myPostId = myMem ? myMem.PostId : (String(primary.LeaderId) === String(player_id) ? 34001001 : 34001004);
     const gState = load_feature_state(conn, player_id, "guild_state", () => ({ Contribution: 0, ShareId: "" }));
+    const canBuildToday = _safe_int(gState?.build_day, -1) === today ? 0 : 1;
+    const claimedBuildRewards =
+      _safe_int(gState?.build_reward_day, -1) === today && Array.isArray(gState?.build_rewards)
+        ? gState.build_rewards
+        : [];
     const fundVal = _safe_int(primary.GuildFund ?? primary.Fund ?? primary.GuildFundTotal, 1000);
     const normalizedPrimary = {
       ...primary,
@@ -687,6 +768,8 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
       MemberCount: Math.max(1, members.length || _safe_int(primary.MemberCount, 1)),
       MaxMemberCount: Math.max(20, 19 + guildBuildInfo[0].Lv),
       RandNum: Math.max(1, _safe_int(primary.RandNum ?? primary.Rank, 1)),
+      BuildNum: Math.max(0, _safe_int(primary.BuildNum, 0)),
+      GuildBuildCount: Math.max(0, _safe_int(primary.GuildBuildCount, 0)),
     };
     return ok({
       GuildInfo: normalizedPrimary,
@@ -697,7 +780,8 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
         PostId: myPostId,
         FundTotal: _safe_int(myMem?.FundTotal ?? gState?.Contribution, 0),
         IfCanShare: gState?.ShareId ? 0 : 1,
-        IfCanBuildTime: 0,
+        IfCanBuildTime: canBuildToday,
+        BuildReward: claimedBuildRewards,
       },
       GlobalGuildRedInfo: {
         ApplyList: Array.isArray(primary.ApplyList) && primary.ApplyList.length > 0 ? 1 : 0,

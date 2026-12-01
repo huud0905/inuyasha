@@ -3683,7 +3683,12 @@ local function activate_scene(self, scene)
       unregister_node_tree(old_scene, 0)
     end
   end
-  register_node_tree(scene, 0)
+  if type(scene) == "table" then
+    local sid = rawget(scene, "_nodeId")
+    if not sid or __node_registry[sid] ~= scene then
+      register_node_tree(scene, 0)
+    end
+  end
 
   running_scene = scene
   self._runningScene = scene
@@ -3917,7 +3922,10 @@ function NodeMethods:addChild(child, zOrder, tag, offset)
     self._children = self._children or {}
     table.insert(self._children, child)
   end
-  register_node_tree(child, 0)
+  local cid = rawget(child, "_nodeId")
+  if not cid or __node_registry[cid] ~= child then
+    register_node_tree(child, 0)
+  end
   if rawget(self, "_isEntered") then enter_tree(child, 0) end
   return self
 end

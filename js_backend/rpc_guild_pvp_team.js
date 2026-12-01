@@ -1584,6 +1584,7 @@ const _HANDLED_KEYS = new Set([
     "gddhshop.wrestleraceshopbuy",
     "guild.alterautoapply",
     "guild.alterfaplimit",
+    "guild.buildreward",
     "guild.createguild",
     "guild.dismissguild",
     "guild.exitguild",

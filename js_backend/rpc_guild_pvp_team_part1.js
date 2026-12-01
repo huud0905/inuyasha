@@ -582,6 +582,22 @@ export function _ensure_guild_structure(guild) {
   if (!Array.isArray(guild.ApplyList)) guild.ApplyList = [];
   if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
   if (!Array.isArray(guild.Shares)) guild.Shares = [];
+  const today = Math.floor(_now() / 86400);
+  if (integer(guild.BuildDay, -1) !== today) {
+    guild.BuildDay = today;
+    guild.BuildNum = 0;
+    guild.GuildBuildCount = 0;
+  } else {
+    guild.BuildNum = Math.max(0, integer(guild.BuildNum, 0));
+    guild.GuildBuildCount = Math.max(0, integer(guild.GuildBuildCount, 0));
+  }
+  for (const log of guild.BuildLog) {
+    if (log && typeof log === "object") {
+      const bt = integer(log.BuildType, 34004001);
+      if (bt >= 1 && bt <= 3) log.BuildType = 34004000 + bt;
+      else if (bt < 34004001 || bt > 34004003) log.BuildType = 34004001;
+    }
+  }
   if (!guild.Angel || typeof guild.Angel !== "object") {
     guild.Angel = { Lv: Math.max(1, integer(guild.Buildings[34007000], 1)), Step: 0, StepExp: 0, Exp: 0 };
   }
@@ -826,10 +842,13 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       ApplyList: [],
       BuildLog: [{
         PlayerName: player.Name,
-        BuildType: 1,
-        FundAdd: 100,
+        BuildType: 34004001,
+        FundAdd: 200,
         CreateTime: _now(),
       }],
+      BuildDay: Math.floor(_now() / 86400),
+      BuildNum: 0,
+      GuildBuildCount: 0,
       Shares: [],
       Boss: {
         BossModelId: 12015019,
@@ -848,11 +867,31 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     state.guild = newGuild;
     state.joined = true;
     save_feature_state(conn, player_id, "guild_state", state);
+    try {
+      const socialSt = load_feature_state(conn, player_id, "guild", () => ({
+        JoinedGuildId: null,
+        AppliedIds: [],
+        ClaimedRewards: [],
+      }));
+      socialSt.JoinedGuildId = newId;
+      socialSt.AppliedIds = [];
+      save_feature_state(conn, player_id, "guild", socialSt);
+    } catch {
+      // ignore
+    }
     return ok(
       {
         GuildInfo: newGuild,
         GuildBuildInfo: _build_guild_build_info(newGuild),
-        PlayerGuildInfo: { GuildId: newId, Post: 1, PostId: 34001001, FundTotal: 0, IfCanShare: 1 },
+        PlayerGuildInfo: {
+          GuildId: newId,
+          Post: 1,
+          PostId: 34001001,
+          FundTotal: 0,
+          IfCanShare: 1,
+          IfCanBuildTime: 1,
+          BuildReward: [],
+        },
       },
       { GuildId: newId, GuildName: name, IsEnterGuild: 1 },
     );
@@ -862,11 +901,22 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     const guild_id = _str_arg(args, 0, guild?.Id || "");
     const targetG = reg.guilds[guild_id];
     if (targetG && Array.isArray(targetG.ApplyList)) {
-      targetG.ApplyList = targetG.ApplyList.filter((a) => String(a.PlayerId) !== pidStr);
+      targetG.ApplyList = targetG.ApplyList.filter((a) => String(a.PlayerId || a.Id) !== pidStr);
       mp.saveGuildRegistry(conn, sid, reg);
     }
-    state.applied_ids = (state.applied_ids || []).filter((id) => id !== guild_id);
+    state.applied_ids = (state.applied_ids || []).filter((id) => String(id) !== String(guild_id));
     save_feature_state(conn, player_id, "guild_state", state);
+    try {
+      const socialSt = load_feature_state(conn, player_id, "guild", () => ({
+        JoinedGuildId: null,
+        AppliedIds: [],
+        ClaimedRewards: [],
+      }));
+      socialSt.AppliedIds = (socialSt.AppliedIds || []).filter((id) => String(id) !== String(guild_id));
+      save_feature_state(conn, player_id, "guild", socialSt);
+    } catch {
+      // ignore
+    }
     return ok({ GuildId: guild_id, AppliedIds: state.applied_ids });
   }
 
@@ -1388,49 +1438,120 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "guildbuild") {
-    const build_type = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
-    const costSpec = build_type === 1
-      ? { field: "gold", amount: 30000, fundGain: 100, contribGain: 100 }
-      : build_type === 2
-        ? { field: "diamond", amount: 50, fundGain: 500, contribGain: 500 }
-        : { field: "diamond", amount: 200, fundGain: 2000, contribGain: 2000 };
+    const today = Math.floor(_now() / 86400);
+    if (integer(state.build_day, -1) === today) {
+      return err("Hôm nay bạn đã xây dựng Công Hội rồi");
+    }
+    const rawType = _int_arg(args, 0, 34004001);
+    const buildId = rawType >= 34004001 && rawType <= 34004003
+      ? rawType
+      : (rawType === 2 ? 34004002 : rawType === 3 ? 34004003 : 34004001);
+    const costSpec = buildId === 34004001
+      ? { id: 34004001, field: "diamond", amount: 20, fundGain: 200, contribGain: 200, buildNumGain: 1, extraGoods: null }
+      : buildId === 34004002
+        ? { id: 34004002, field: "diamond", amount: 50, fundGain: 600, contribGain: 400, buildNumGain: 3, extraGoods: { rts: 1605, mid: 16050016, num: 1 } }
+        : { id: 34004003, field: "diamond", amount: 200, fundGain: 1000, contribGain: 2000, buildNumGain: 5, extraGoods: { rts: 1605, mid: 16050016, num: 3 } };
     const [okSpend, spendAv] = spend_currency(conn, player_id, costSpec.field, costSpec.amount);
     if (!okSpend) {
-      return err(costSpec.field === "gold" ? "Không đủ Vàng để xây dựng Công Hội" : "Không đủ Kim Cương để xây dựng Công Hội");
+      return err("Không đủ Kim Cương để xây dựng Công Hội");
     }
     guild.GuildFund = integer(guild.GuildFund ?? guild.Fund, 0) + costSpec.fundGain;
     guild.Fund = guild.GuildFund;
     guild.GuildFundTotal = integer(guild.GuildFundTotal, 0) + costSpec.fundGain;
     guild.GuildFundWeek = integer(guild.GuildFundWeek, 0) + costSpec.fundGain;
+    guild.BuildDay = today;
+    guild.BuildNum = integer(guild.BuildNum, 0) + costSpec.buildNumGain;
+    guild.GuildBuildCount = integer(guild.GuildBuildCount, 0) + 1;
     state.build_count = integer(get(state, "build_count", 0)) + 1;
+    state.build_day = today;
     if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
     guild.BuildLog.unshift({
       PlayerName: player.Name,
-      BuildType: build_type,
+      BuildType: costSpec.id,
       FundAdd: costSpec.fundGain,
       CreateTime: _now(),
     });
     guild.BuildLog = guild.BuildLog.slice(0, 30);
-    guild.RandNum = integer(get(guild, "RandNum", 0)) + 1;
+    guild.RandNum = Math.max(1, integer(get(guild, "RandNum", 1)));
     const [, nextContrib] = _adjust_player_contribution(conn, player_id, costSpec.contribGain, guild);
     state.Contribution = nextContrib;
     mp.saveGuildRegistry(conn, sid, reg);
     save_feature_state(conn, player_id, "guild_state", state);
 
-    const build_reward = [{ ResourceTypeSub: 1116, Num: 50 * build_type }];
-    const grantAv = _safe_grant(conn, player_id, [{ PlayerAttr: build_reward }], ctx);
+    const rewardGroup = {
+      PlayerAttr: [{ ResourceTypeSub: 1116, ModelId: 0, Num: costSpec.contribGain }],
+    };
+    if (costSpec.extraGoods) {
+      rewardGroup.Goods = [{
+        ResourceTypeSub: costSpec.extraGoods.rts,
+        GoodsModelId: costSpec.extraGoods.mid,
+        ModelId: costSpec.extraGoods.mid,
+        Num: costSpec.extraGoods.num,
+      }];
+    }
+    const rewardGroups = [rewardGroup];
+    const grantAv = costSpec.extraGoods
+      ? _safe_grant(conn, player_id, [{ Goods: rewardGroup.Goods }], ctx)
+      : {};
     return ok({
       GuildInfo: guild,
       RandNum: guild.RandNum,
-      BaseGetGameResourceList: build_reward,
+      BuildNum: guild.BuildNum,
+      GuildBuildCount: guild.GuildBuildCount,
+      BaseGetGameResourceList: rewardGroups,
       BuildLog: guild.BuildLog,
-      BuildCount: state.build_count,
+      BuildCount: guild.GuildBuildCount,
     }, {
       ...spendAv,
       ...grantAv,
       Contribution: nextContrib,
-      __GuildAvatar: { Fund: guild.GuildFund, FundTotal: guild.GuildFundTotal, GuildBuildCount: state.build_count },
+      __GuildAvatar: { Fund: guild.GuildFund, FundTotal: guild.GuildFundTotal, GuildBuildCount: guild.GuildBuildCount },
     });
+  }
+
+  if (method === "buildreward") {
+    const today = Math.floor(_now() / 86400);
+    const score = _int_arg(args, 0, 15);
+    const rewardSpecMap = {
+      15: { kind: "PlayerAttr", entry: { ResourceTypeSub: 1112, ModelId: 0, Num: 50000 } },
+      30: { kind: "PlayerAttr", entry: { ResourceTypeSub: 1111, ModelId: 0, Num: 50 } },
+      60: { kind: "Goods", entry: { ResourceTypeSub: 1605, GoodsModelId: 16050001, ModelId: 16050001, Num: 100 } },
+      75: { kind: "Contribution", entry: { ResourceTypeSub: 1116, ModelId: 0, Num: 200 } },
+    };
+    const spec = rewardSpecMap[score];
+    if (!spec) return err("Mốc thưởng xây dựng không hợp lệ");
+    if (integer(guild.BuildNum, 0) < score) {
+      return err(`Chưa đạt đủ ${score} điểm xây dựng Công Hội`);
+    }
+    if (integer(state.build_reward_day, -1) !== today || !Array.isArray(state.build_rewards)) {
+      state.build_reward_day = today;
+      state.build_rewards = [];
+    }
+    if (state.build_rewards.includes(score)) {
+      return err("Hôm nay bạn đã nhận rương này rồi");
+    }
+    state.build_rewards.push(score);
+    let avatar = {};
+    let rewardGroups;
+    if (spec.kind === "Contribution") {
+      const [, nextContrib] = _adjust_player_contribution(conn, player_id, spec.entry.Num, guild);
+      state.Contribution = nextContrib;
+      avatar.Contribution = nextContrib;
+      rewardGroups = [{ PlayerAttr: [spec.entry] }];
+      mp.saveGuildRegistry(conn, sid, reg);
+    } else if (spec.kind === "Goods") {
+      rewardGroups = [{ Goods: [spec.entry] }];
+      avatar = _safe_grant(conn, player_id, rewardGroups, ctx);
+    } else {
+      rewardGroups = [{ PlayerAttr: [spec.entry] }];
+      avatar = _safe_grant(conn, player_id, rewardGroups, ctx);
+    }
+    save_feature_state(conn, player_id, "guild_state", state);
+    return ok({
+      Score: score,
+      BuildReward: state.build_rewards,
+      BaseGetGameResourceList: rewardGroups,
+    }, avatar);
   }
 
   if (method === "guildcontribute") {
@@ -1484,7 +1605,29 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         });
       }
       guild.MemberCount = Math.max(1, guild.Members.length);
-      reg.memberToGuild[String(applicant.PlayerId)] = String(guild.Id);
+      const appPid = String(applicant.PlayerId);
+      for (const g of Object.values(reg.guilds || {})) {
+        if (Array.isArray(g?.ApplyList)) {
+          g.ApplyList = g.ApplyList.filter((a) => String(a?.PlayerId || a?.Id) !== appPid);
+        }
+      }
+      reg.memberToGuild[appPid] = String(guild.Id);
+      try {
+        const appSocial = load_feature_state(conn, appPid, "guild", () => ({
+          JoinedGuildId: null,
+          AppliedIds: [],
+          ClaimedRewards: [],
+        }));
+        appSocial.JoinedGuildId = String(guild.Id);
+        appSocial.AppliedIds = [];
+        save_feature_state(conn, appPid, "guild", appSocial);
+        const appState = load_feature_state(conn, appPid, "guild_state", _default_guild_state);
+        appState.joined = true;
+        appState.guild = guild;
+        save_feature_state(conn, appPid, "guild_state", appState);
+      } catch {
+        // ignore
+      }
     }
     mp.saveGuildRegistry(conn, sid, reg);
     return ok({ ApplyList: guild.ApplyList, GuildInfo: guild });
