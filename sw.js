@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v168";
+const CODE_CACHE = "inu-code-v169";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -137,7 +137,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.origin === self.location.origin) {
+  if (url.origin === self.location.origin || url.origin === "https://inuyasha.pages.dev") {
     if (
       url.pathname === "/" ||
       url.pathname === "/index.html" ||
@@ -150,7 +150,7 @@ self.addEventListener("fetch", (event) => {
     if (
       url.pathname.startsWith("/src/") ||
       url.pathname.startsWith("/public/src/") ||
-      url.pathname.toLowerCase() === "/public/libs/spine21.js"
+      url.pathname.startsWith("/public/libs/")
     ) {
       // Cache-first inside versioned CODE_CACHE: downloads once per release instead of re-fetching ~49MB on every reload
       event.respondWith(cacheFirstCode(req));

@@ -1302,6 +1302,10 @@ export class LuaVMHost extends LuaBridge {
       state.totalChunks = manifest.chunks.length;
       const queryIdx = typeof chunksManifestUrl === 'string' ? chunksManifestUrl.indexOf('?') : -1;
       const chunkQuery = queryIdx >= 0 ? chunksManifestUrl.slice(queryIdx) : '';
+      let manifestOrigin = '';
+      if (typeof chunksManifestUrl === 'string' && /^https?:\/\//i.test(chunksManifestUrl)) {
+        try { manifestOrigin = new URL(chunksManifestUrl).origin; } catch {}
+      }
       let cursor = 0;
       let failed = false;
       const worker = async () => {
@@ -1311,7 +1315,10 @@ export class LuaVMHost extends LuaBridge {
             if (!chunk || typeof chunk.url !== 'string' || !chunk.url) {
               throw new Error('Invalid Lua chunk URL');
             }
-            const fetchUrl = (chunkQuery && !chunk.url.includes('?')) ? `${chunk.url}${chunkQuery}` : chunk.url;
+            const baseUrl = (manifestOrigin && !/^https?:\/\//i.test(chunk.url))
+              ? `${manifestOrigin}/${chunk.url.replace(/^\/+/, '')}`
+              : chunk.url;
+            const fetchUrl = (chunkQuery && !baseUrl.includes('?')) ? `${baseUrl}${chunkQuery}` : baseUrl;
             const chunkResponse = await this.fetchImpl(fetchUrl);
             if (!chunkResponse.ok) throw new Error(`${chunk.url}: HTTP ${chunkResponse.status}`);
             const data = await chunkResponse.json();
