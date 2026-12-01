@@ -12,11 +12,11 @@
   <title>InuYasha — Khuyển Dạ Xoa</title>
   <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
-  <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
-  <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
+  <link rel="dns-prefetch" href="https://inuyasha-assets.pages.dev">
+  <link rel="preconnect" href="https://inuyasha-assets.pages.dev" crossorigin>
   <link rel="manifest" href="manifest.json?v=20261201r130">
-  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
-  <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-assets.pages.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-assets.pages.dev/public/res/ui/icon.png">
   <script>
     window.__INU_BACKEND__ = true;
     (function () {
@@ -37,14 +37,14 @@
       }
       var h = location.hostname;
       var apiServer = "https://inuyasha-server.onrender.com";
-      var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
+      var assetCdn = "https://inuyasha-assets.pages.dev";
       var base = isNative
         ? (window.__INU_API_BASE__ || apiServer)
         : ((h === "127.0.0.1" || h === "localhost" || h === "inuyasha-server.onrender.com") ? "" : apiServer);
       window.__INU_API_BASE__ = base;
       var resBase = isNative
         ? ""
-        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? "" : assetCdn);
+        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".pages.dev")) ? "" : assetCdn);
       var assetPrefix = isNative ? "." : (resBase || ".");
 
       var iconLink = document.createElement("link");
@@ -1115,7 +1115,7 @@
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else {
-      await import("./src/main.js?v=20261201r136");
+      await import("./src/main.js?v=20261201r137");
     }
   </script>
 </body>

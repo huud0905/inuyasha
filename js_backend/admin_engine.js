@@ -1544,6 +1544,8 @@ function toRewardGroups(list) {
   const heroes = [];
   const treasures = [];
   const pets = [];
+  const gems = [];
+  const warfareSpirits = [];
   const zhenjues = [];
   const fashions = [];
   const chips = [];
@@ -1566,8 +1568,12 @@ function toRewardGroups(list) {
       zhenjues.push({ ModelId: mid, ZhenjueModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 1901) {
       fashions.push({ ModelId: mid, FashionModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 2000 || (mid >= 20000000 && mid < 20010000)) {
+      gems.push({ ModelId: mid, GemModelId: mid, ResourceTypeSub: 2000, Num: num });
     } else if (rts === 2401) {
       pets.push({ ModelId: mid, PetModelId: mid, ResourceTypeSub: rts, Num: num });
+    } else if (rts === 2502 || (mid >= 25020000 && mid < 25030000)) {
+      warfareSpirits.push({ ModelId: mid, WarfarespiritModelId: mid, ResourceTypeSub: 2502, Num: num });
     } else if (rts === 2801) {
       chips.push({ ModelId: mid, ChipModelId: mid, ResourceTypeSub: rts, Num: num });
     } else if (rts === 2901) {
@@ -1587,6 +1593,8 @@ function toRewardGroups(list) {
   if (heroes.length) group.Hero = heroes;
   if (treasures.length) group.Treasure = treasures;
   if (pets.length) group.Pet = pets;
+  if (gems.length) group.Gem = gems;
+  if (warfareSpirits.length) group.WarfareSpirit = warfareSpirits;
   if (zhenjues.length) group.Zhenjue = zhenjues;
   if (fashions.length) group.Fashion = fashions;
   if (chips.length) group.Chip = chips;

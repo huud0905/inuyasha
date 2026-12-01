@@ -787,7 +787,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
             const zjState = getCachedState("v600_zhenjue", () => ({ Items: [] }));
             if (!Array.isArray(zjState.Items)) zjState.Items = [];
-            const safeNum = Math.min(num, 50);
+            const maxPerEntry = rewardEntries.length > 5 ? 6 : 25;
+            const safeNum = Math.min(num, maxPerEntry);
             for (let index = 0; index < safeNum; index += 1) {
               const zjObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
