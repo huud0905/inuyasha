@@ -773,6 +773,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
                 ModelId: modelId,
                 Step: goodsInteger(entry.Step ?? 0),
+                UpAttrRecord: goodsInteger(entry.UpAttrRecord ?? 0),
                 UpAttrData: entry.UpAttrData || {},
                 UpAttrDataTemp: entry.UpAttrDataTemp || {},
               };

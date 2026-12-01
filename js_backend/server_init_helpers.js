@@ -1230,7 +1230,15 @@ export function getPlayerFullInit(conn, playerId) {
     GemInfo: gemInfo,
     PetInfo: Array.isArray(petStateV2.Pets) ? petStateV2.Pets : [],
     PetFormationInfo: petStateV2.PetFormationInfo || { FormationStr: "" },
-    ZhenjueInfo: Array.isArray(zhenjueState.Items) ? zhenjueState.Items : [],
+    ZhenjueInfo: Array.isArray(zhenjueState.Items)
+      ? zhenjueState.Items.map((z) => ({
+          ...z,
+          Step: Math.trunc(Number(z?.Step ?? 0)),
+          UpAttrRecord: Math.trunc(Number(z?.UpAttrRecord ?? 0)),
+          UpAttrData: z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {},
+          UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
+        }))
+      : [],
     ChipInfo: Array.isArray(chipState.Chips) ? chipState.Chips : [],
     DemonFashion: Array.isArray(demonFashionState.Items) ? demonFashionState.Items : [],
     DemonFashionDebris: demonFashionDebris,
