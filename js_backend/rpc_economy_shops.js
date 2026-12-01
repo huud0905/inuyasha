@@ -1049,26 +1049,54 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
         const goodsList = state.MysteryShopGoodsList ?? [];
         const item = goodsList.find((row) => integer(get(row, "Id", -1)) === id);
         if (item === undefined) return err("Không tìm thấy vật phẩm");
+        if (integer(get(item, "IsSell", 0)) >= 1) return err("Vật phẩm đã bán hết");
 
-        const sellType = integer(get(item, "BuyResourceTypeSub", get(item, "SellTypeId", 1111)));
-        const currency = { 1111: "diamond", 1116: "hero_coin", 1112: "gold" }[sellType] ?? "diamond";
+        const buyType = integer(get(item, "BuyResourceTypeSub", get(item, "SellTypeId", 1111)));
+        const currency = { 1111: "diamond", 1116: "hero_coin", 1112: "gold", 1115: "pvp_coin" }[buyType] ?? "diamond";
         const price = integer(get(item, "BuyNum", get(item, "CurrPrice", 0)));
         const [success, spentAvatar] = spend_currency(conn, player_id, currency, price);
         if (!success) return err("Tiền tệ không đủ", spentAvatar);
 
         item.BuyCount = integer(get(item, "BuyCount", 0)) + 1;
         item.IsSell = item.BuyCount >= (tier === "svip" ? 5 : 1) ? 1 : 0;
-        const modelId = _round32g_int(get(item, "GoodsModelId", get(item, "ModelId", 0)));
-        const count = _round32g_int(get(item, "Num", get(item, "Count", 1)), 1);
-        const reward = {
-            Goods: [{
-                ResourceTypeSub: _round32g_int(item.ResourceTypeSub, 1605),
-                GoodsModelId: modelId, ModelId: modelId, Num: count, Count: count,
-            }],
-        };
-        const avatar = grant_reward_list(conn, player_id, [reward], ctx);
+
+        const sellRts = _round32g_int(
+            get(item, "SellResourceTypeSub", get(item, "ResourceTypeSub", 1605)),
+            1605,
+        );
+        const modelId = _round32g_int(
+            get(item, "SellGoodsModelId", get(item, "GoodsModelId", get(item, "ModelId", 0))),
+            0,
+        );
+        const count = Math.max(1, _round32g_int(
+            get(item, "SellNum", get(item, "Num", get(item, "Count", 1))),
+            1,
+        ));
+        let reward = apk_config_engine.parse_resource_str(`${sellRts},${modelId},${count}`);
+        if (!reward || Object.keys(reward).length === 0) {
+            reward = {
+                Goods: [{
+                    ResourceTypeSub: sellRts,
+                    GoodsModelId: modelId,
+                    ModelId: modelId,
+                    Num: count,
+                    Count: count,
+                }],
+            };
+        }
+        const grantAvatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+        const avatar = { ...(spentAvatar ?? {}), ...grantAvatar };
+        if (sellRts === 1501 && grantAvatar.GoodsInfo?.[String(modelId)]) {
+            avatar.GoodsHeroDebrisInfo = {
+                ...(avatar.GoodsHeroDebrisInfo ?? {}),
+                [String(modelId)]: grantAvatar.GoodsInfo[String(modelId)],
+            };
+        }
         save_feature_state(conn, player_id, feature, state);
-        return ok({ MysteryShopGoodsList: goodsList, BaseGetGameResourceList: [reward] }, avatar);
+        return ok(
+            { MysteryShopGoodsList: goodsList, BaseGetGameResourceList: hydrate_reward_groups([reward], grantAvatar) },
+            avatar,
+        );
     }
     return null;
 }
