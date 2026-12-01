@@ -36,6 +36,7 @@ end
 
 function PetTeamHuntData:setBaseInfo( baseInfo )
 	self.mBaseInfo = baseInfo or {}
+	self.mBaseInfo.HuntInfo = self.mBaseInfo.HuntInfo or {}
 
 	local targetInfo = self.mBaseInfo.HuntInfo.TargetInfo or {}
 	for i,v in ipairs(targetInfo) do
@@ -47,7 +48,7 @@ function PetTeamHuntData:setTeamInfo( teamInfo )
 	self.mTeamInfo = teamInfo or {}
 
 	table.sort(self.mTeamInfo, function ( l, r )
-		return l.FightOrder < r.FightOrder
+		return (l.FightOrder or 0) < (r.FightOrder or 0)
 	end)
 end
 

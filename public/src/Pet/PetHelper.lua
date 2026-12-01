@@ -224,6 +224,9 @@ end
 	}
 --]]
 function PetHelper.ifPetCanStep(petInfo)
+	if not petInfo or not petInfo.ModelId then
+		return false, {}
+	end
 	-- 天赋激活信息表
 	local talInfoList = {}
 	for i, v in ipairs(petInfo.TalentInfoList or {}) do
@@ -232,6 +235,10 @@ function PetHelper.ifPetCanStep(petInfo)
 
 	-- 战宠模型
 	local petModel    = PetModel.items[petInfo.ModelId]
+	if not petModel then
+		return false, {}
+	end
+	local curLayer    = petInfo.Layer or 0
 	-- 获取天赋节点配置表
 	local talNodeList = PetHelper.getPetTalTreeNode(petModel.valueLv)
 
@@ -240,11 +247,11 @@ function PetHelper.ifPetCanStep(petInfo)
 		for j, node in ipairs(layerNodes) do
 			-- 该节点是否需要显示小红点
 			local needRedDot = false
-			if i <= petInfo.Layer then
+			if i <= curLayer then
 				if talInfoList[node.ID] and talInfoList[node.ID].TalentNum < node.totalNum then
 					needRedDot = true
 				end
-			elseif i <= petInfo.Layer + 1 then
+			elseif i <= curLayer + 1 then
 				needRedDot = true
 			else
 				needRedDot = false
@@ -252,10 +259,10 @@ function PetHelper.ifPetCanStep(petInfo)
 
 			-- 该节点所需材料是否足够
 			local isEnough1, isEnough2 = true, true
-			local resList = string.split(node.perExp, "|")
+			local resList = string.split(node.perExp or "", "|")
 			local index = talInfoList[node.ID] and (talInfoList[node.ID].TalentNum + 1) or 1
 			local needNum = resList[index] and tonumber(resList[index]) or 0
-			local haveNum = nil
+			local haveNum = 0
 			-- 蓝色消耗战宠自身，蓝色以上消耗自身碎片
 			if petModel.valueLv <= 3 then
 				local list = PetHelper.getPetByModelId(petModel.ID, {
@@ -265,8 +272,9 @@ function PetHelper.ifPetCanStep(petInfo)
 	            })
 	            haveNum = #list
 			else
-				local debrismodelId = AnalysisStrResList(petModel.rebornOutput)[1].modelId
-                haveNum = Ctrl.getItemCount{type=ResourcetypeSub.ePetDebris, modelId=debrismodelId}
+				local rebornList = AnalysisStrResList(petModel.rebornOutput or "")
+				local debrismodelId = rebornList[1] and rebornList[1].modelId or 0
+                haveNum = debrismodelId > 0 and Ctrl.getItemCount{type=ResourcetypeSub.ePetDebris, modelId=debrismodelId} or 0
 			end
 
 			if haveNum < needNum then
@@ -274,7 +282,7 @@ function PetHelper.ifPetCanStep(petInfo)
 	        end
 
 	        -- 消耗的其他道具、资源等
-	        local resList = AnalysisStrResList(node.perUseStr)
+	        local resList = AnalysisStrResList(node.perUseStr or "")
 	        for i, v in ipairs(resList) do
 	        	haveNum = Ctrl.getItemCount{type=v.resourcetypeSub, modelId=v.modelId}
 
@@ -285,7 +293,7 @@ function PetHelper.ifPetCanStep(petInfo)
 	        end
 
 			-- 是否有剩余天赋点数
-			local pointLeft = petInfo.CanUseTalNum
+			local pointLeft = petInfo.CanUseTalNum or 0
 
             -- dump(isEnough1, string.format("isEnough1 %d, %d", i, j))
             -- dump(isEnough2, string.format("isEnough2 %d, %d", i, j))
@@ -313,7 +321,8 @@ end
 
 -- 上阵宠物有天赋小红点
 function PetHelper.slotPetCanStep(petInfo)
-    for k, v in ipairs(Player.slotInfo) do
+    local slotInfos = NetworkResData:getFormationInfo(true).SlotInfos or {}
+    for k, v in ipairs(slotInfos) do
         if v.Pet and next(v.Pet)~=nil and PetHelper.ifPetCanStep(v.Pet) then
             return true
         end
@@ -351,7 +360,14 @@ function PetHelper.getPetAttrs(params)
     local calcTalent   = params.calcTalent~=false
     local isNextLvAttr = params.isNextLvAttr
     local petInfo      = params.petInfo or NetworkResData:getPet(uuid)
-    local petConfig    = PetModel.items[petInfo.ModelId]
+    local petConfig    = petInfo and PetModel.items[petInfo.ModelId]
+    if not petInfo or not petConfig then
+        return {
+            [Fightattr.eAP]  = 0,
+            [Fightattr.eDEF] = 0,
+            [Fightattr.eHP]  = 0,
+        }
+    end
 
     local ret = {}
     -- 升级属性
@@ -387,12 +403,14 @@ function PetHelper.getPetAttrs(params)
         for i, talentInfo in ipairs(petInfo.TalentInfoList) do
             -- 单个天赋
             local talentModel = PetTalTreeModel.items[talentInfo.TalentID]
-            local attrs = AnalysisStrResList(talentModel.perAttrStr)
-            local num = talentInfo.TalentNum
+            if talentModel then
+                local attrs = AnalysisStrResList(talentModel.perAttrStr or "")
+                local num = talentInfo.TalentNum or 0
 
-            tempList[Fightattr.eAP]  = attrs.AP  and tempList[Fightattr.eAP]  + attrs.AP*num  or tempList[Fightattr.eAP]
-            tempList[Fightattr.eDEF] = attrs.DEF and tempList[Fightattr.eDEF] + attrs.DEF*num or tempList[Fightattr.eDEF]
-            tempList[Fightattr.eHP]  = attrs.HP  and tempList[Fightattr.eHP]  + attrs.HP*num  or tempList[Fightattr.eHP]
+                tempList[Fightattr.eAP]  = attrs.AP  and tempList[Fightattr.eAP]  + attrs.AP*num  or tempList[Fightattr.eAP]
+                tempList[Fightattr.eDEF] = attrs.DEF and tempList[Fightattr.eDEF] + attrs.DEF*num or tempList[Fightattr.eDEF]
+                tempList[Fightattr.eHP]  = attrs.HP  and tempList[Fightattr.eHP]  + attrs.HP*num  or tempList[Fightattr.eHP]
+            end
         end
     end
 
@@ -436,10 +454,13 @@ end
 function PetHelper.getPetSkillDes(petInfo, calcTalent)
     local petInfo = petInfo -- 实例信息
     local petConfig = petInfo and PetModel.items[petInfo.ModelId]
+    if not petConfig then
+        return ""
+    end
     calcTalent = calcTalent ~= false
 
     -- 计算系数(与设计文档一致)
-    local n = petConfig.atkFactor
+    local n = petConfig.atkFactor or 0
     local m = 0
     local e = 0
 
@@ -448,8 +469,10 @@ function PetHelper.getPetSkillDes(petInfo, calcTalent)
         for i, talentInfo in ipairs(petInfo.TalentInfoList) do
             -- 单个天赋
             local talentModel = PetTalTreeModel.items[talentInfo.TalentID]
-            m = m + talentModel.perExtraAtkFactorR * talentInfo.TalentNum
-            e = e + talentModel.perExtraAtkDamage * talentInfo.TalentNum
+            if talentModel then
+                m = m + (talentModel.perExtraAtkFactorR or 0) * (talentInfo.TalentNum or 0)
+                e = e + (talentModel.perExtraAtkDamage or 0) * (talentInfo.TalentNum or 0)
+            end
         end
     end
 
@@ -469,7 +492,7 @@ function PetHelper.getPetSkillDes(petInfo, calcTalent)
     local des = string.format(origin, value)
 
     -- 额外BUFF
-    if calcTalent and petInfo.BuffId and petInfo.BuffId ~= "" then
+    if calcTalent and petInfo.BuffId and petInfo.BuffId ~= "" and petInfo.BuffId ~= 0 then
         local buffModel = PetExtraBuffRelation.items[petInfo.ModelId]
         if buffModel then
             for i, info in pairs(buffModel) do
@@ -518,9 +541,13 @@ function PetHelper.getPetskillOrd(uuid)
     local petInTeam, petSlotId = PetHelper.isPetInTeam(uuid)
     local skillOrd = 0
 
-    if not petInTeam then print("战宠没有上阵") return skillOrd end
+    if not petInTeam then return skillOrd end
 
-    local petFormationStr   = NetworkResData:getPetFormationInfo(true).FormationStr
+    local petFormationInfo  = NetworkResData:getPetFormationInfo(true) or {}
+    local petFormationStr   = petFormationInfo.FormationStr
+    if not petFormationStr or petFormationStr == "" then
+        petFormationStr = "1,2,3,4,5,6"
+    end
     local petFormationTable = string.split(petFormationStr, ",")
 
     for ord, slotId in ipairs(petFormationTable) do
@@ -541,8 +568,9 @@ end
 --     }
 function PetHelper.getSlotPetIdList()
     local list = {}
+    local slotInfos = NetworkResData:getFormationInfo(true).SlotInfos or {}
 
-    for k, info in ipairs(Player.slotInfo) do
+    for k, info in ipairs(slotInfos) do
         if info.Pet and next(info.Pet) then
             table.insert(list, {Id=info.Pet.Id, slotIndex=k})
         end
@@ -667,9 +695,11 @@ end
 -- 是否有封妖碎片可以合成 判断小红点
 function PetHelper.ifCanComposePetDebris()
     local canCompose = false
+    local goodsData = NetworkResData:getGoodsList() or {}
     
-    for i, data in pairs(Player.petDebrisInfo) do
-        if data and data.Num >= Figure.getItemBase(data.GoodsModelId).maxNum then
+    for i, data in pairs(goodsData["PetDebris"] or {}) do
+        local cfg = data and GoodsModel.items[data.GoodsModelId]
+        if data and cfg and (data.Num or 0) >= (cfg.maxNum or 999999) then
             canCompose = true
             break 
         end

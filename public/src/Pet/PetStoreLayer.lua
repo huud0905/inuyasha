@@ -292,7 +292,7 @@ function PetStoreLayer:getRefreshType( )
     end
 
     -- 钻石刷新
-    if self.mStoreInfo.SurplusRefreshNum > 0 then
+    if (self.mStoreInfo.SurplusRefreshNum or 0) > 0 then
         if NetworkResData:getPlayerInfo().Diamond < diamondCost then
             return RefershType.Diamond, false, function ( ... )
                 ShowBuyDiamondHint()

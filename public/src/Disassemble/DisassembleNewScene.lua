@@ -616,11 +616,12 @@ function DisassembleNewScene:getPetInitData(type)
         self.mAutoLianPetList2 = {}
         for i ,v in pairs(self.mPetList) do
             local petModelItem = PetModel.items[v.ModelId]
-            if QualityModel.items[petModelItem.quality].colorLV <= 2 then
+            local qCfg = petModelItem and QualityModel.items[petModelItem.quality]
+            if qCfg and qCfg.colorLV <= 2 then
                 table.insert(self.mAutoLianPetList1, v)
             end
 
-            if QualityModel.items[petModelItem.quality].colorLV <= 4 then
+            if qCfg and qCfg.colorLV <= 4 then
                 table.insert(self.mAutoLianPetList2, v)
             end
         end
@@ -632,8 +633,9 @@ function DisassembleNewScene:getPetInitData(type)
         -- 所有非上阵 且 蓝色以上
         for i,v in pairs(unbattlePetList) do
             local petModelItem = PetModel.items[v.ModelId]
+            local qCfg = petModelItem and QualityModel.items[petModelItem.quality]
 
-            if QualityModel.items[petModelItem.quality].colorLV >= 4 then
+            if qCfg and qCfg.colorLV >= 4 then
                 table.insert(self.mRebirthPetList, v)
             end
         end
@@ -1250,13 +1252,13 @@ function DisassembleNewScene:MoveCard(index)
             xiaohao = TreasureRebirthRelation.items[TreasureModel.items[self.mCellList[index[1]].TreasureModelId].quality][self.mCellList[index[1]].Step].useDiamond
         elseif self.mSelectType == typeTable.ePet then
             local cellInfor    = self.mCellList[index[1]]
-            local petModel     = PetModel.items[cellInfor.ModelId]
+            local petModel     = cellInfor and PetModel.items[cellInfor.ModelId]
             --计算已点天赋对应消耗
-            local treeNum      = cellInfor.TotalNum - cellInfor.CanUseTalNum
-            local quiltyConfig = PetRebirthRelation.items[petModel.quality]
+            local treeNum      = (cellInfor and cellInfor.TotalNum or 0) - (cellInfor and cellInfor.CanUseTalNum or 0)
+            local quiltyConfig = petModel and PetRebirthRelation.items[petModel.quality]
             local keysTab      = {}
 
-            for k,v in pairs(quiltyConfig) do
+            for k,v in pairs(quiltyConfig or {}) do
                 table.insert(keysTab, k)
             end
 
@@ -1272,7 +1274,7 @@ function DisassembleNewScene:MoveCard(index)
                 useTreeNum = v
             end
 
-            diamond = useTreeNum == 0 and 0 or PetRebirthRelation.items[petModel.quality][useTreeNum].useDiamond
+            diamond = (useTreeNum == 0 or not quiltyConfig or not quiltyConfig[useTreeNum]) and 0 or quiltyConfig[useTreeNum].useDiamond
             temp    = i
             xiaohao = diamond
         elseif self.mSelectType == typeTable.eGodIndiaBig then

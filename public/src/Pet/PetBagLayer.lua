@@ -216,7 +216,7 @@ end
 
 -- 加载宠物信息
 function PetBagLayer:loadPetData()
-    local petList = NetworkResData:getPetList()
+    local petList = NetworkResData:getPetList(true) or {}
 
     localTableSort(petList, function(a, b)
         local model1 = PetModel.items[a.ModelId]
@@ -226,14 +226,15 @@ function PetBagLayer:loadPetData()
         local isInteam1 = PetHelper.isPetInTeam(a.Id)
         local isInteam2 = PetHelper.isPetInTeam(b.Id)
         if isInteam1 ~= isInteam2 then
-            print(isInteam1)
             return isInteam1
         end
 
-        if model1.quality ~= model2.quality then
-            return model1.quality > model2.quality
+        local q1 = model1 and model1.quality or 0
+        local q2 = model2 and model2.quality or 0
+        if q1 ~= q2 then
+            return q1 > q2
         else
-            return a.ModelId > b.ModelId
+            return (a.ModelId or 0) > (b.ModelId or 0)
         end
     end)
 
@@ -242,8 +243,8 @@ end
 
 -- 加载宠物碎片数据
 function PetBagLayer:loadPetDebrisData()
-    local goodsData = NetworkResData:getGoodsList()
-    local petDebrisData = clone(goodsData["PetDebris"])
+    local goodsData = NetworkResData:getGoodsList() or {}
+    local petDebrisData = clone(goodsData["PetDebris"] or {})
     localTableSort(petDebrisData, function(a, b)
         -- 是否新获得
         local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
@@ -257,19 +258,20 @@ function PetBagLayer:loadPetDebrisData()
         local isCanFuse1 = self:isDebrisCanFuse(a)
         local isCanFuse2 = self:isDebrisCanFuse(b)
         if isCanFuse1 ~= isCanFuse2 then
-            print(isCanFuse1)
             return isCanFuse1
         end
 
         local model1 = GoodsModel.items[a.GoodsModelId]
         local model2 = GoodsModel.items[b.GoodsModelId]
+        local q1 = model1 and model1.quality or 0
+        local q2 = model2 and model2.quality or 0
 
-        if model1.quality ~= model2.quality then
-            return model1.quality > model2.quality
-        elseif a.Num ~= b.Num then
-            return a.Num > b.Num
+        if q1 ~= q2 then
+            return q1 > q2
+        elseif (a.Num or 0) ~= (b.Num or 0) then
+            return (a.Num or 0) > (b.Num or 0)
         else
-            return a.GoodsModelId > b.GoodsModelId
+            return (a.GoodsModelId or 0) > (b.GoodsModelId or 0)
         end
     end)
 
@@ -411,18 +413,18 @@ function PetBagLayer:setSelectedCursel(tabTag, entityId, index, needRefresh)
         -- 选中上次的位置
         self.mSetCurselRunning = false
         self.mLastSelectedInfo = self.mLastSelectedInfo or {
-            tab = PetHomeTab.eProps,
+            tab = self.mCurTab or PetHomeTab.ePet,
             page = 1,
             index = 1,
         }
-        return self:setSelectedCursel(self.mLastSelectedInfo.tab, self.mLastSelectedInfo.page, self.mLastSelectedInfo.index)
+        return self:setSelectedCursel(self.mLastSelectedInfo.tab or self.mCurTab or PetHomeTab.ePet, self.mLastSelectedInfo.page or 1, self.mLastSelectedInfo.index or 1)
     elseif index then
         -- index不为空，选中指定页指定位置
         pageIdx = entityId
         goodIndexInPage = index
     else
         --  查找entityId对应物品位置
-        for i, v in ipairs(self.mGoodsData[tabTag]) do
+        for i, v in ipairs(self.mGoodsData[tabTag] or {}) do
             if v.Id == entityId then
                 pageIdx = math.ceil(i / (cntOfRow * cntOfCol))
                 goodIndexInPage = i % (cntOfRow * cntOfCol)
@@ -676,7 +678,7 @@ function PetBagLayer:onBtnFuseClicked()
             if result and result.Status == 0 then
                 self:loadData()      -- 加载数据(因为可能使用道具开出其他装备/人物等,所以重新加载所有数据)
                 self:refreshView()   -- 刷新界面
-                self:setSelectedCursel(nil, id, nil, true)
+                self:setSelectedCursel(self.mCurTab, 1, 1, false)
 
                 result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{} }
                 -- 删除体力和耐力

@@ -179,9 +179,10 @@ local function createPlayerCard( playerInfo )
 	tempLabel:setPosition(cc.p(15, 18))
 	tempCard:addChild(tempLabel)
 
-	local quality = GetResourceQuality(ResourcetypeSub.eHero, playerInfo.HeroModelId)
+	local heroMid = playerInfo.HeroModelId or playerInfo.HeadImageId or 12010001
+	local quality = GetResourceQuality(ResourcetypeSub.eHero, heroMid) or 10
 	tempLabel = ui.newLabel({
-		text 		= playerInfo.Name,
+		text 		= playerInfo.Name or "",
 		font 		= _FONT_PANGWA,
 		color 		= GetColorByQuality(quality, 1, true),
 		size 		= 20,
@@ -319,7 +320,7 @@ function PetTeamHuntFightScene:jumpToFight( ... )
 				tempSkeleton:setRotation3D(cc.vec3(0, 180, 0))
 			end
 
-			local effectStr = getEffectByColorLv(tempInfo.HeroModelId)
+			local effectStr = getEffectByColorLv(tempInfo.HeroModelId or tempInfo.HeadImageId or 12010001)
 			if effectStr ~= "" then
 				local tempEffect = ui.newEffect({
 					effectName  = effectStr,

@@ -35,15 +35,14 @@ end
 
 myConfig.createInfoFunc = function (self, data)
     local info    = data or {}
-    local config  = PetModel.items[info.ModelId]
-    local petAttr = info and PetHelper.getPetAttrs({petInfo=info}) or
-                        PetHelper.getPetBaseAttrs(info.ModelId)            
-
+    local config  = info.ModelId and PetModel.items[info.ModelId]
     local itemTable = {}
 
-    if not data then
+    if not data or not config then
         return itemTable
     end
+    local petAttr = info and PetHelper.getPetAttrs({petInfo=info}) or
+                        PetHelper.getPetBaseAttrs(info.ModelId)
 
     -- 创建Title显示部分。
     local function createRightPageTitle(title, pos, parent)
@@ -188,7 +187,7 @@ myConfig.createInfoFunc = function (self, data)
     -- 第几回合释放
     local skillOrdLabel
     if info then 
-        local petSkillOrd = 3--PetHelper.getPetskillOrd(info.Id)
+        local petSkillOrd = PetHelper.getPetskillOrd(info.Id)
         if petSkillOrd ~= 0 then
             skillOrdLabel = ui.newLabel({
                 text        = string.format(TR("[第%d回合后释放]"), petSkillOrd),

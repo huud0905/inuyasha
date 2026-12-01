@@ -166,6 +166,7 @@ end
 function PetTrainLayer:reBuildLvUpView(parent)
     -- 重建
     parent:removeAllChildren()
+    self.mTalNodeList = {}
     -- 数字变换缓存
     self.mEffectInfor = nil
     self.mTempInforList = {}
@@ -260,7 +261,9 @@ function PetTrainLayer:reBuildLvUpView(parent)
         text        = TR("升级"),
         position    = cc.p(470, 50),
         clickAction = function()
-            if petInfo.Lv >= Player.LV then
+            local curPetInfo = NetworkResData:getPet(self.mPetId)
+            local playerLv = NetworkResData:getPlayerInfo().Lv or 1
+            if curPetInfo and (curPetInfo.Lv or 1) >= playerLv then
                 ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
             else
                 self:LvUpBtnClicked()
@@ -423,6 +426,7 @@ function PetTrainLayer:reBuildTalentView(parent)
     self.mTalentParent = parent
     -- 重建
     parent:removeAllChildren()
+    self.mTalNodeList = {}
 
     -- 战宠升级面板
     local lvUpBackSprite = cc.Sprite:create("xcw_08.png"):setAnchorPoint(cc.p(0.5, 0)):setPosition(cc.p(760, 13)):setScale(0.95)
@@ -529,7 +533,7 @@ function PetTrainLayer:reBuildTalentView(parent)
     lvUpBackSprite:addChild(scrollView)
 
     -- 滑动到当前激活的最大层
-    if treeSize.height > viewSize.height and self.mCurrLayer > 0 then
+    if treeSize.height > viewSize.height and (self.mCurrLayer or 0) > 0 and self.mTalNodeList and #self.mTalNodeList >= 4 then
         -- 滑动到最上方的偏移量
         local maxOffsetY = viewSize.height - treeSize.height
 
@@ -1563,7 +1567,7 @@ function PetTrainLayer:requestActiveTal(params)
             local itemQuality = Ctrl.getItemQuality(item)
             local resColor    = GetColorByQuality(itemQuality, 2, false)
 
-            if v.resourceTypeSub == ResourcetypeSub.eGold then
+            if v.resourcetypeSub == ResourcetypeSub.eGold then
                 ui.showFlashView({text=TR("金币不足")})
             else
                 local messageLayer 

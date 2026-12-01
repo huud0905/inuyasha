@@ -94,9 +94,21 @@ function PetDetailViewLayer:showPetDetail()
     local petId      = self.mParamsPetId or EMPTY_ENTITY_ID                                -- 战宠实例id
     local petInfo    = (petId~=EMPTY_ENTITY_ID and not(self.mParamsPetInfo)) and 
                         NetworkResData:getPet(petId) or self.mParamsPetInfo                -- 战宠实例信息
-    local petModelId = petInfo and petInfo.ModelId or self.mParamsModelId                  -- 战宠模型id
-    local petConfig  = PetModel.items[petModelId]                                          -- 战宠配置
-    local petAttr    = petId~=EMPTY_ENTITY_ID and PetHelper.getPetAttrs({petInfo=petInfo}) or
+    if not petInfo and petId ~= EMPTY_ENTITY_ID then
+        local slotInfos = NetworkResData:getFormationInfo(true).SlotInfos or {}
+        for _, s in pairs(slotInfos) do
+            if s.Pet and type(s.Pet) == "table" and s.Pet.Id == petId then
+                petInfo = s.Pet
+                break
+            end
+        end
+    end
+    local petModelId = (petInfo and petInfo.ModelId) or self.mParamsModelId                -- 战宠模型id
+    local petConfig  = petModelId and PetModel.items[petModelId]                           -- 战宠配置
+    if not petConfig then
+        return
+    end
+    local petAttr    = (petInfo and PetHelper.getPetAttrs({petInfo=petInfo})) or
                         PetHelper.getPetBaseAttrs(petModelId)                              -- 战宠属性
     -- 宠物大图框
     local cardNode  = require("Common.CardNode").new({isBigCard=true, isTouchEnabled=false})
@@ -238,7 +250,7 @@ function PetDetailViewLayer:reloadBottomBtn(petId, petConfig)
                         })
                     self:addChild(layer)
                 else
-                    ui.showFlashView({parent = layer, text = TR("蓝色以上品质战宠才有天赋系统")})  
+                    ui.showFlashView({parent = self, text = TR("蓝色以上品质战宠才有天赋系统")})  
                 end
             end,
         })
@@ -285,7 +297,7 @@ function PetDetailViewLayer:reloadBottomBtn(petId, petConfig)
         self.mBgSprite:addChild(tempBtn, 0, item.btnTag)
 
         if item.btnTag == OperateBtnTag.eTalentBtn then
-            if PetHelper.ifPetCanStep(petInfo) then
+            if petInfo and PetHelper.ifPetCanStep(petInfo) then
                 local tempSize   = tempBtn:getContentSize()
                 local tempSprite = ui.createBubble({needFlash=true})
                 tempSprite:setPosition(tempSize.width * 0.9, tempSize.height * 0.8)
@@ -473,7 +485,7 @@ function PetDetailViewLayer:createPetTalent(params)
     local function createTalentNode()
     	local node = cc.Node:create()
 
-    	if not petInfo or next(petInfo.TalentInfoList) == nil then
+    	if not petInfo or not petInfo.TalentInfoList or next(petInfo.TalentInfoList) == nil then
     		local introLabel = ui.newLabel({
 		        text        = TR("暂未激活任何天赋"),
 		        color       = ColorList.ccBlue,

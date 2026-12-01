@@ -749,7 +749,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.PetModelId ?? 24010101) || 24010101;
             const petState = getCachedState("pet", () => ({
               Pets: [],
-              PetFormationInfo: { FormationStr: "" },
+              PetFormationInfo: { FormationStr: "1,2,3,4,5,6" },
               MigratedToPet2: true,
             }));
             if (!Array.isArray(petState.Pets)) petState.Pets = [];

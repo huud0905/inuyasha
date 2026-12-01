@@ -1299,18 +1299,28 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         state.Base.HuntInfo = { PetId: 24010601, Difficulty: 1, TargetInfo: _teamhunt_default_targets(serverName) };
     }
 
-    const makeMember = (p, order = 1, isLeader = 1) => ({
-        PlayerId: String(p.PlayerId || p.Id),
-        Name: String(p.Name || "Chiến Binh"),
-        Lv: Number(p.Lv || 50),
-        FAP: Number(p.FAP || 50000),
-        HeadImageId: Number(p.HeadImageId || 12010001),
-        FashionModelId: Number(p.FashionModelId || 0),
-        PetModelId: 24010601,
-        FightOrder: order,
-        IsLeader: isLeader,
-        Status: 1,
-    });
+    const makeRewardStr = (petMid) => {
+        const debrisMid = 15070000 + (Number(petMid || 24010601) % 10000);
+        return `1507,${debrisMid},3||2404,0,150||2403,0,250||1605,16050096,450`;
+    };
+    state.Base.RewardStr = makeRewardStr(state.Base.HuntInfo?.PetId || 24010601);
+
+    const makeMember = (p, order = 1, isLeader = 1) => {
+        const heroMid = Number(p.HeroModelId || p.HeadImageId || 12010001);
+        return {
+            PlayerId: String(p.PlayerId || p.Id),
+            Name: String(p.Name || "Chiến Binh"),
+            Lv: Number(p.Lv || 50),
+            FAP: Number(p.FAP || 50000),
+            HeroModelId: heroMid,
+            HeadImageId: heroMid,
+            FashionModelId: Number(p.FashionModelId || 0),
+            PetModelId: 24010601,
+            FightOrder: order,
+            IsLeader: isLeader,
+            Status: 1,
+        };
+    };
 
     const findMyRoom = () => shared.rooms.find(
         (r) => Array.isArray(r.Members) && r.Members.some((m) => String(m.PlayerId) === pidStr),
@@ -1435,6 +1445,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         const curIdx = Math.max(0, _TEAMHUNT_PET_IDS.indexOf(Number(state.Base.HuntInfo.PetId || 24010601)));
         state.Base.HuntInfo.PetId = _TEAMHUNT_PET_IDS[(curIdx + 1) % _TEAMHUNT_PET_IDS.length];
         state.Base.HuntInfo.Difficulty = (Number(state.Base.HuntInfo.Difficulty || 1) % 3) + 1;
+        state.Base.RewardStr = makeRewardStr(state.Base.HuntInfo.PetId);
         save_feature_state(conn, player_id, "v600_teamhunt", state);
         return ok(state.Base);
     }

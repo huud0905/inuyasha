@@ -194,7 +194,7 @@ function PetSelectLayer:createSlideCellView(cell, page)
         if petTable then
             local colorLV = QualityModel.items[petTable.quality].colorLV
             local nameLable  = ui.newLabel({
-                text        = string.format("%s+%d", petTable.name, currentPet.Layer),
+                text        = string.format("%s+%d", petTable.name, currentPet.Layer or 0),
                 font        = isNeedDefault(currentPet.ModelId) == false and _FONT_PANGWA or _FONT_DEFAULT,
                 size        = 24,
                 needOutLine = true,
@@ -246,9 +246,9 @@ function PetSelectLayer:createSlideCellView(cell, page)
 
         local lv = ui.createLabelWithBg({
             bgFilename  = "dz_4.png",   -- 背景图片的文件名
-            labelStr    = string.format("%d", currentPet.Lv),       -- 需要显示的字符串
+            labelStr    = string.format("%d", currentPet.Lv or 1),       -- 需要显示的字符串
             fontSize    = 24,              -- 字体大小(可选参数), 默认为24
-            fontName    = __FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
+            fontName    = _FONT_DEFAULT,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
             labelWidth  = 100,           --  显示label的宽度(可选参数)，默认为背景图的宽度
             color       = cc.c3b(0xf5,0xc5,0x35),  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
             alignType   = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
@@ -282,15 +282,17 @@ function PetSelectLayer:createSlideCellView(cell, page)
             cell:addChild(button)
 
             local tempHeroModel = HeroModel.items[combatPetInfo.HeroModelId]
-            local tempLabel = ui.newLabel({
-                text        = string.format(TR("%s#FFFFFF装备"), tempHeroModel.name),
-                color       = GetColorByQuality(tempHeroModel.quality, 1, true),
-                font        = _FONT_PANGWA,
-                size        = 22,
-                needOutLine = true,
-            })
-            tempLabel:setPosition(cc.p(400 + 540 * ((i-1) % pageRow), 500 - 135  * (math.ceil(i / pageRow) - 1)))
-            cell:addChild(tempLabel)
+            if tempHeroModel then
+                local tempLabel = ui.newLabel({
+                    text        = string.format(TR("%s#FFFFFF装备"), tempHeroModel.name),
+                    color       = GetColorByQuality(tempHeroModel.quality, 1, true),
+                    font        = _FONT_PANGWA,
+                    size        = 22,
+                    needOutLine = true,
+                })
+                tempLabel:setPosition(cc.p(400 + 540 * ((i-1) % pageRow), 500 - 135  * (math.ceil(i / pageRow) - 1)))
+                cell:addChild(tempLabel)
+            end
         else
             --选择按钮
             local button = ui.newButton({

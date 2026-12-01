@@ -229,10 +229,20 @@ function PetSkillOrderLayer:initData()
     end
 
     -- 战宠布阵顺序
-    self.mFormation = string.split(formation.FormationStr, ",")
-    for formationIndex=1, SlotCount do
-        local slotId = tonumber(self.mFormation[formationIndex])
-        self.mFormation[formationIndex] = slotId
+    local rawParts = string.split((formation and formation.FormationStr) or "", ",")
+    local seen = {}
+    self.mFormation = {}
+    for _, part in ipairs(rawParts) do
+        local slotId = tonumber(part)
+        if slotId and slotId >= 1 and slotId <= SlotCount and not seen[slotId] then
+            seen[slotId] = true
+            table.insert(self.mFormation, slotId)
+        end
+    end
+    for slotId = 1, SlotCount do
+        if not seen[slotId] then
+            table.insert(self.mFormation, slotId)
+        end
     end
 end
 
@@ -388,10 +398,11 @@ function PetSkillOrderLayer:requestPetFormationChange(callback)
             local formationStr
 
             for i=1, SlotCount do
+                local sId = tostring(formation[i] or i)
                 if not formationStr then
-                    formationStr = formation[i]
+                    formationStr = sId
                 else
-                    formationStr = formationStr .. "," .. formation[i]
+                    formationStr = formationStr .. "," .. sId
                 end
             end
 

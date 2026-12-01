@@ -103,7 +103,7 @@ export function migratePlayerPetsV2(conn, playerId) {
     .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pet'", [playerId])
     .fetchone();
   if (!row || !row[0]) {
-    return { Pets: [], PetFormationInfo: { FormationStr: "" }, MigratedToPet2: true };
+    return { Pets: [], PetFormationInfo: { FormationStr: "1,2,3,4,5,6" }, MigratedToPet2: true };
   }
   const state = safeParseJson(row[0], {}) || {};
   const rawPets = Array.isArray(state.Pets) ? state.Pets : [];
@@ -144,12 +144,31 @@ export function migratePlayerPetsV2(conn, playerId) {
     };
   });
 
+  const normalizeFormationStr = (rawStr) => {
+    const seen = new Set();
+    const out = [];
+    for (const part of String(rawStr || "").split(",")) {
+      const n = Math.trunc(Number(part));
+      if (n >= 1 && n <= 6 && !seen.has(n)) {
+        seen.add(n);
+        out.push(n);
+      }
+    }
+    for (let i = 1; i <= 6; i++) {
+      if (!seen.has(i)) out.push(i);
+    }
+    return out.join(",");
+  };
+
   if (!state.PetFormationInfo || typeof state.PetFormationInfo !== "object") {
-    state.PetFormationInfo = { FormationStr: "" };
+    state.PetFormationInfo = { FormationStr: "1,2,3,4,5,6" };
     changed = true;
-  } else if (typeof state.PetFormationInfo.FormationStr !== "string") {
-    state.PetFormationInfo.FormationStr = String(state.PetFormationInfo.FormationStr || "");
-    changed = true;
+  } else {
+    const normalizedForm = normalizeFormationStr(state.PetFormationInfo.FormationStr);
+    if (state.PetFormationInfo.FormationStr !== normalizedForm) {
+      state.PetFormationInfo.FormationStr = normalizedForm;
+      changed = true;
+    }
   }
 
   if (changed) {
