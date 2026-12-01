@@ -143,11 +143,91 @@ jobs:
             Copy-Item -Path (Join-Path $crtDir "*.dll") -Destination $stageDir -Force
           }
 
+          # Collect all runtime x64 DLLs produced in build_win32 or shipped in Axmol thirdparty/prebuilt
+          $dumpbin = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $dumpbin) { throw "dumpbin.exe not found to verify Windows DLL dependencies" }
+
+          # Pre-index all candidate x64 DLLs from build_win32 and AX_ROOT (prefer Release & x64)
+          $searchRoots = @("native_cpp/build_win32", $env:AX_ROOT) | Where-Object { $_ -and (Test-Path $_) }
+          $dllCandidates = @{}
+          foreach ($root in $searchRoots) {
+            Get-ChildItem -Path $root -Recurse -Filter "*.dll" -File -ErrorAction SilentlyContinue | ForEach-Object {
+              $full = $_.FullName
+              # Skip non-x64 / wrong-arch prebuilt DLLs
+              if ($full -match "(?i)[\\/](x86|win32|arm|arm64|android|ios|macos|linux)[\\/]" -and $full -notmatch "(?i)[\\/](x64|win64|amd64)[\\/]") {
+                return
+              }
+              $key = $_.Name.ToLowerInvariant()
+              $score = 0
+              if ($full -match "(?i)build_win32") { $score += 100 }
+              if ($full -match "(?i)[\\/]Release[\\/]") { $score += 50 }
+              if ($full -match "(?i)[\\/](x64|amd64)[\\/]") { $score += 30 }
+              if ($full -match "(?i)[\\/]Debug[\\/]") { $score -= 40 }
+              if (-not $dllCandidates.ContainsKey($key) -or $score -gt $dllCandidates[$key].Score) {
+                $dllCandidates[$key] = [PSCustomObject]@{ Path = $full; Score = $score }
+              }
+            }
+          }
+
+          # Recursively resolve ALL non-Windows DLL dependencies using dumpbin /DEPENDENTS
+          $systemDllExact = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          @(
+            "kernel32.dll","user32.dll","gdi32.dll","winspool.drv","comdlg32.dll","advapi32.dll",
+            "shell32.dll","ole32.dll","oleaut32.dll","uuid.dll","odbc32.dll","odbccp32.dll",
+            "ws2_32.dll","wsock32.dll","winhttp.dll","winmm.dll","crypt32.dll","bcrypt.dll",
+            "ncrypt.dll","secur32.dll","shlwapi.dll","version.dll","imm32.dll","iphlpapi.dll",
+            "opengl32.dll","glu32.dll","dxgi.dll","d3d11.dll","d3d12.dll","d3dcompiler_47.dll",
+            "dwmapi.dll","uxtheme.dll","setupapi.dll","cfgmgr32.dll","hid.dll","xinput1_4.dll",
+            "xinput9_1_0.dll","avrt.dll","mfplat.dll","mfreadwrite.dll","mfuuid.dll","propsys.dll",
+            "ntdll.dll","msvcrt.dll","ucrtbase.dll","rpcrt4.dll","dbghelp.dll","psapi.dll",
+            "powrprof.dll","netapi32.dll","userenv.dll","wldap32.dll","normaliz.dll","dnsapi.dll",
+            "comctl32.dll","msimg32.dll","usp10.dll","dwrite.dll","d2d1.dll","windowscodecs.dll"
+          ) | ForEach-Object { [void]$systemDllExact.Add($_) }
+
+          $visited = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          $queue = [System.Collections.Generic.Queue[string]]::new()
+          $queue.Enqueue((Join-Path $stageDir "InuYashaNative.exe"))
+          $missingDlls = [System.Collections.Generic.List[string]]::new()
+
+          while ($queue.Count -gt 0) {
+            $bin = $queue.Dequeue()
+            if (-not $visited.Add($bin)) { continue }
+            $out = & $dumpbin.FullName /NOLOGO /DEPENDENTS $bin
+            foreach ($line in $out) {
+              if ($line -match "^\s+([A-Za-z0-9._+-]+\.dll)\s*$") {
+                $dep = $Matches[1]
+                $depLower = $dep.ToLowerInvariant()
+                if ($systemDllExact.Contains($dep) -or $depLower.StartsWith("api-ms-win-") -or $depLower.StartsWith("ext-ms-win-")) {
+                  continue
+                }
+                $stagedPath = Join-Path $stageDir $dep
+                if (-not (Test-Path $stagedPath)) {
+                  if ($dllCandidates.ContainsKey($depLower)) {
+                    $srcDll = $dllCandidates[$depLower].Path
+                    Write-Host "  + Bundling required DLL: $dep <- $srcDll"
+                    Copy-Item -Path $srcDll -Destination $stagedPath -Force
+                  } elseif (Test-Path (Join-Path "C:\Windows\System32" $dep)) {
+                    # Only treat real OS DLLs in System32 as system (never skip missing 3rd-party DLLs)
+                    continue
+                  } else {
+                    if (-not $missingDlls.Contains($dep)) { $missingDlls.Add($dep) }
+                    continue
+                  }
+                }
+                $queue.Enqueue($stagedPath)
+              }
+            }
+          }
+
+          if ($missingDlls.Count -gt 0) {
+            throw "FATAL: Missing required Windows runtime DLLs: $($missingDlls -join ', ')"
+          }
+
           # Verify staged files
           foreach ($chk in @("InuYashaNative.exe", "Content\src_override\main.lua", "Content\src_override\cocos\init.lua", "Content\src\Data\ServerInfo.lua", "Content\src\game.lua")) {
             if (-not (Test-Path (Join-Path $stageDir $chk))) { throw "Windows stage missing $chk" }
           }
-          Write-Host "Staged DLLs:"
+          Write-Host "All Windows DLL dependencies verified OK! Staged DLLs:"
           Get-ChildItem -Path $stageDir -Filter "*.dll" | Format-Table Name, Length
 
           # 1. Portable ZIP (extract and run InuYashaNative.exe)

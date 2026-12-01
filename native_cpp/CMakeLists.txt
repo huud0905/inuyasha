@@ -256,6 +256,10 @@ if(COMMAND ax_setup_app_config)
     ax_setup_app_config(${APP_NAME})
 endif()
 
+if(WIN32 AND COMMAND ax_copy_target_dll)
+    ax_copy_target_dll(${APP_NAME})
+endif()
+
 if(EXISTS "${content_folder}")
     if(WIN32)
         add_custom_command(TARGET ${APP_NAME} POST_BUILD
