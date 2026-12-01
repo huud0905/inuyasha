@@ -35,7 +35,13 @@ import {
 import { _round32g_fight_info } from "./rpc_economy_shops.js";
 import { EMPTY_ENTITY_ID, V600_PET_MODEL_IDS, migratePlayerPetsV2 } from "./server_init_helpers.js";
 
-import { buildBattlePetsArray } from "./bot_players_engine.js";
+import {
+  buildBattlePetsArray,
+  get_treasure_debris_list,
+  get_treasure_debris_avatar_map,
+  grant_treasure_debris,
+  resolve_treasure_debris_shards,
+} from "./bot_players_engine.js";
 export { buildBattlePetsArray };
 
 let _v600PetSet = null;
@@ -1703,10 +1709,88 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
   }
 
   if (key === "treasuredebris.treasuredebriscomposeonekey") {
-    const trModelId = toInt(arg(data, 0, 14010501), 14010501);
-    const reward = { Treasure: [{ TreasureModelId: trModelId, ModelId: trModelId, Num: 1 }] };
+    const requestedId = toInt(arg(data, 0, 0), 0);
+    const ownedRows = get_treasure_debris_list(conn, playerId);
+    const owned = new Map();
+    for (const row of ownedRows) {
+      const did = toInt(row.TreasureDebrisModelId ?? row.GoodsModelId, 0);
+      const qty = toInt(row.Num, 0);
+      if (did > 0 && qty > 0) owned.set(did, (owned.get(did) || 0) + qty);
+    }
+
+    const candidateTreasureIds = [];
+    if (requestedId > 0) {
+      candidateTreasureIds.push(requestedId);
+    } else {
+      const debrisCfg = loadCfg("TreasureDebrisModel.json");
+      const rawItems = debrisCfg && typeof debrisCfg === "object"
+        ? (debrisCfg.items && typeof debrisCfg.items === "object" ? debrisCfg.items : debrisCfg)
+        : {};
+      const byDebrisId = new Map();
+      const rows = Array.isArray(rawItems) ? rawItems : Object.values(rawItems);
+      for (const r of rows) {
+        if (!r || typeof r !== "object") continue;
+        const did = toInt(r.ID ?? r.Id ?? r.id, 0);
+        const tid = toInt(r.treasureModelID, 0);
+        if (did > 0 && tid > 0) byDebrisId.set(did, tid);
+      }
+      const seenTids = new Set();
+      for (const did of owned.keys()) {
+        const tid = byDebrisId.get(did) || 0;
+        if (tid > 0 && !seenTids.has(tid)) {
+          seenTids.add(tid);
+          candidateTreasureIds.push(tid);
+        }
+      }
+    }
+
+    const composedEntries = [];
+    const touchedShards = new Set();
+    let totalBudget = 50;
+
+    for (const tid of candidateTreasureIds) {
+      if (totalBudget <= 0) break;
+      const shards = resolve_treasure_debris_shards(tid)
+        .map((s) => toInt(s?.ID ?? s?.Id ?? s?.id ?? s, 0))
+        .filter((id) => id > 0);
+      if (shards.length === 0) continue;
+
+      let maxSets = Infinity;
+      for (const sid of shards) {
+        maxSets = Math.min(maxSets, owned.get(sid) || 0);
+      }
+      if (!Number.isFinite(maxSets) || maxSets <= 0) continue;
+
+      const composeCount = Math.min(maxSets, totalBudget);
+      totalBudget -= composeCount;
+      for (const sid of shards) {
+        grant_treasure_debris(conn, playerId, sid, -composeCount);
+        owned.set(sid, Math.max(0, (owned.get(sid) || 0) - composeCount));
+        touchedShards.add(sid);
+      }
+      composedEntries.push({
+        ResourceTypeSub: Math.floor(tid / 10000),
+        TreasureModelId: tid,
+        ModelId: tid,
+        Num: composeCount,
+      });
+    }
+
+    if (composedEntries.length === 0) {
+      return err("Không đủ mảnh Bảo Vật để hợp thành");
+    }
+
+    const reward = { Treasure: composedEntries };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({ BaseGetGameResourceList: [reward] }, av);
+    av.TreasureDebrisInfo = get_treasure_debris_avatar_map(conn, playerId, Array.from(touchedShards));
+    return ok(
+      {
+        IsTreasureDebrisNotEnough: 1,
+        BaseGetGameResourceList: [{ Treasure: av.TreasureInfo || composedEntries }],
+        TreasureInfo: av.TreasureInfo || [],
+      },
+      av,
+    );
   }
 
   return null;

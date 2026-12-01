@@ -38,7 +38,7 @@ function TreasureDebrisLayer:ctor(pargrams, guideCallback)
         normalImage = "dz_43.png",
         position    = cc.p(220, 400),
         clickAction = function ( ... )
-            self:requestOneKeyCompose()
+            self:requestOneKeyCompose(self.mCurTreasureModelId)
         end
     })
     self:addChild(oneKeyComposeBtn, 5)
@@ -72,6 +72,7 @@ function TreasureDebrisLayer:createFragmentNode(self, target, treasureDebris)
     local treasureDebrisModel = TreasureDebrisModel.items[treasureDebris[1].TreasureDebrisModelId]
     --碎片对应的宝物表
     local treasureModel = TreasureModel.items[treasureDebrisModel.treasureModelID]
+    self.mCurTreasureModelId = treasureModel and treasureModel.ID or treasureDebrisModel.treasureModelID
     local newTreasureDebris = {}
 
     local count = #treasureModel.debrisModelIds  --环形残片个数
@@ -641,9 +642,10 @@ function TreasureDebrisLayer:requestCompose( treasureModelId )
 end
 
 function TreasureDebrisLayer:requestOneKeyCompose( treasureModelId )
+    local targetModelId = treasureModelId or self.mCurTreasureModelId
     if self.canCompose then
         LoadingWait:begin()
-        HttpRequest("TreasureDebris", "TreasureDebrisComposeOneKey", {treasureModelId}, function ( response )
+        HttpRequest("TreasureDebris", "TreasureDebrisComposeOneKey", {targetModelId}, function ( response )
             LoadingWait:ends()
             if response.Status == 0 then
                 self:getParent():getParent():getParent():getParent():refreshUi()
