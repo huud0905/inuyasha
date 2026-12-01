@@ -26,15 +26,17 @@ import java.util.UUID;
 public class AppActivity extends AxmolActivity {
 
     static {
-        // Preload C++ shared STL explicitly for Android emulators (MuMu, LDPlayer, BlueStacks)
-        try {
-            System.loadLibrary("c++_shared");
-        } catch (Throwable ignored) {
+        // Preload shared native libraries explicitly for Android emulators (MuMu, LDPlayer, BlueStacks)
+        for (String lib : new String[]{"c++_shared", "plainlua", "openal"}) {
+            try {
+                System.loadLibrary(lib);
+            } catch (Throwable ignored) {
+            }
         }
     }
 
-    private static final String TAG = "InuYashaNative";
-    private static final String PREFS_NAME = "InuYashaNativePrefs";
+    private static final String TAG = "InuYasha";
+    private static final String PREFS_NAME = "InuYashaPrefs";
     private static final String KEY_DEVICE_UUID = "device_uuid";
 
     private static volatile WeakReference<AppActivity> sInstance = new WeakReference<>(null);
@@ -109,7 +111,7 @@ public class AppActivity extends AxmolActivity {
     public static String getWritableRootPath() {
         Context context = getContextSafe();
         if (context == null) return "";
-        File dir = new File(context.getFilesDir(), "InuYashaNative");
+        File dir = new File(context.getFilesDir(), "InuYasha");
         if (!dir.exists()) {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();

@@ -28,7 +28,7 @@ public:
     std::string getWritableRootPath() const override {
         std::string path = ax::JniHelper::callStaticStringMethod(kActivityClass, "getWritableRootPath");
         if (path.empty()) {
-            path = ax::FileUtils::getInstance()->getWritablePath() + "InuYashaNative/";
+            path = ax::FileUtils::getInstance()->getWritablePath() + "InuYasha/";
         }
         if (!path.empty() && path.back() != '/') {
             path.push_back('/');

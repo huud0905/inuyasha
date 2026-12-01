@@ -79,9 +79,24 @@ android {
         }
     }
 
+    androidResources {
+        noCompress += ['mp3', 'ogg', 'wav', 'mp4', 'ttf', 'ttc']
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Ensure CMake compiles axslc shaders into build/runtime/axslc BEFORE Gradle merges APK assets
+project.afterEvaluate {
+    tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Assets') }.configureEach { mergeTask ->
+        def variantName = mergeTask.name.substring('merge'.length(), mergeTask.name.length() - 'Assets'.length())
+        def nativeTask = tasks.findByName("externalNativeBuild${variantName}")
+        if (nativeTask != null) {
+            mergeTask.dependsOn(nativeTask)
+        }
     }
 }
 

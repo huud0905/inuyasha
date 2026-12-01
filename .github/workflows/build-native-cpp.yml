@@ -441,13 +441,14 @@ jobs:
             "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
 
-          # Verify critical native .so & Lua assets are actually packaged inside the APK
+          # Verify critical native .so, axmol_android_app_init symbol, axslc shaders, & Lua assets are in APK
           # (Write listing to a file instead of `echo | grep -q` to avoid SIGPIPE under `set -o pipefail`)
           APK_LIST_FILE="${RUNNER_TEMP}/apk_contents.txt"
           unzip -l "$OUT_APK" > "$APK_LIST_FILE"
           for entry in \
             "lib/arm64-v8a/libInuYasha.so" \
             "lib/arm64-v8a/libc++_shared.so" \
+            "assets/axslc/" \
             "assets/src_override/main.lua" \
             "assets/src_override/cocos/init.lua" \
             "assets/src/Data/ServerInfo.lua" \
@@ -456,7 +457,16 @@ jobs:
             "assets/res/UTMCAFETA.ttf"; do
             grep -Fq "$entry" "$APK_LIST_FILE" || { echo "APK MISSING CRITICAL ENTRY: $entry" >&2; exit 1; }
           done
-          echo "Android APK integrity verified OK!"
+
+          # Verify libInuYasha.so defines axmol_android_app_init (weak symbol in Axmol; if missing, instant SIGSEGV!)
+          TMP_SO="${RUNNER_TEMP}/libInuYasha.so"
+          unzip -p "$OUT_APK" "lib/arm64-v8a/libInuYasha.so" > "$TMP_SO"
+          LLVM_NM="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          "$LLVM_NM" -D "$TMP_SO" | grep -E " T .*axmol_android_app_init" || {
+            echo "FATAL: libInuYasha.so does NOT define axmol_android_app_init!" >&2
+            exit 1
+          }
+          echo "Android APK integrity (axmol_android_app_init + axslc shaders + Lua) verified OK!"
           ls -lh "$OUT_APK"
 
       - name: Upload Android APK artifact
