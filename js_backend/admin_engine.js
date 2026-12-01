@@ -5,7 +5,7 @@
  * to Turso with ZERO schema migrations and ZERO Cloudflare DO SQLite writes.
  */
 
-import { getEnvVar, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
+import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import { grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
 
@@ -946,8 +946,9 @@ export function sendRewardMail(conn, payload) {
     // Keep up to 50 recent global campaigns
     saveGlobalRewardCampaigns(conn, campaigns.slice(0, 50));
 
-    // Also deliver immediately to existing real players matching serverId
-    const players = conn
+    // Deliver lazily via mergeGlobalRewardsForPlayer() + computeRedDotInfo() on next RPC/login
+    // so global campaigns require only 1 atomic Turso write (never partially fails across N players).
+    const cntRow = conn
       .execute(
         serverId > 0
           ? "SELECT player_id FROM players WHERE server_id = ?"
@@ -956,18 +957,9 @@ export function sendRewardMail(conn, payload) {
       )
       .fetchall();
     let count = 0;
-    for (const p of players) {
+    for (const p of cntRow) {
       const pid = String(p.player_id || "");
-      if (mp.isBotPlayerId(pid)) continue;
-      const curRows = mp.loadSharedState(conn, pid, "reward_center", () => []);
-      const arr = Array.isArray(curRows) ? curRows : [];
-      arr.unshift(entry);
-      mp.saveSharedState(conn, pid, "reward_center", arr);
-      const del = mp.loadSharedState(conn, pid, "admin_delivered_rewards", () => ({ ids: [] }));
-      const set = new Set(Array.isArray(del.ids) ? del.ids : []);
-      set.add(giftId);
-      mp.saveSharedState(conn, pid, "admin_delivered_rewards", { ids: Array.from(set) });
-      count++;
+      if (!mp.isBotPlayerId(pid)) count++;
     }
     return { giftId, deliveredCount: count, global: true, target: normalizedTarget };
   }
@@ -1135,6 +1127,219 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   };
 }
 
+export async function resetPlayerPasswordAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  const newPassword = String(payload.new_password ?? payload.newPassword ?? "").trim();
+  const revokeSessions = payload.revoke_sessions !== false && payload.revokeSessions !== false;
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không thể đặt lại mật khẩu cho Bot hệ thống!");
+  if (!newPassword || newPassword.length < 4) {
+    throw new Error("Mật khẩu mới phải có ít nhất 4 ký tự!");
+  }
+  if (newPassword.length > 64) {
+    throw new Error("Mật khẩu mới tối đa 64 ký tự!");
+  }
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const accountId = String(pRow.account_id || "").trim();
+  if (!accountId) throw new Error("Nhân vật này không liên kết tài khoản hợp lệ!");
+  const accRow = conn
+    .execute("SELECT account_id, account_key FROM accounts WHERE account_id = ?", [accountId])
+    .fetchone();
+  if (!accRow) throw new Error("Không tìm thấy tài khoản gốc trong hệ thống!");
+
+  const [newSalt, newHash] = await hashPwFastAsync(newPassword);
+  conn.execute(
+    "UPDATE accounts SET pw_salt = ?, pw_hash = ?, handoff_token = '' WHERE account_id = ?",
+    [newSalt, newHash, accountId]
+  );
+
+  let revokedSessions = 0;
+  if (revokeSessions) {
+    const sessCntRow = conn
+      .execute("SELECT COUNT(*) AS cnt FROM sessions WHERE account_id = ?", [accountId])
+      .fetchone();
+    revokedSessions = mp.safeInt(sessCntRow?.cnt ?? sessCntRow?.[0], 0);
+    conn.execute("DELETE FROM sessions WHERE account_id = ?", [accountId]);
+  }
+
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: String(pRow.player_name || pid),
+    account_id: accountId,
+    account_key: String(accRow.account_key || accRow[1] || ""),
+    revoked_sessions: revokedSessions,
+  };
+}
+
+export function getPlayerSummaryAdmin(conn, playerId) {
+  const pid = String(playerId || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không hỗ trợ xem tóm tắt Bot hệ thống!");
+
+  const pRow = conn
+    .execute(
+      `SELECT p.*, a.account_key, a.phone, a.created_at AS acc_created_at, a.last_login_at AS acc_last_login_at
+       FROM players p
+       LEFT JOIN accounts a ON a.account_id = p.account_id
+       WHERE p.player_id = ?`,
+      [pid]
+    )
+    .fetchone();
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+
+  const accountId = String(pRow.account_id || "");
+  const serverId = mp.safeInt(pRow.server_id, 1);
+  const banMap = getBannedPlayers(conn);
+  const ban = banMap[pid] || null;
+  const chatMod = getChatModeration(conn);
+  const mute = (chatMod.muted || {})[pid] || null;
+
+  const maxChRow = conn
+    .execute("SELECT MAX(chapter_id) AS max_ch FROM player_chapters WHERE player_id = ?", [pid])
+    .fetchone();
+  const heroCntRow = conn
+    .execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ?", [pid])
+    .fetchone();
+  const equipCntRow = conn
+    .execute("SELECT COUNT(*) AS cnt FROM player_equips WHERE player_id = ?", [pid])
+    .fetchone();
+  const treasureCntRow = conn
+    .execute("SELECT COUNT(*) AS cnt FROM player_treasures WHERE player_id = ?", [pid])
+    .fetchone();
+  const goodsCntRow = conn
+    .execute("SELECT COUNT(*) AS cnt FROM player_goods WHERE player_id = ? AND num > 0", [pid])
+    .fetchone();
+  const sessCntRow = accountId
+    ? conn.execute("SELECT COUNT(*) AS cnt FROM sessions WHERE account_id = ?", [accountId]).fetchone()
+    : null;
+
+  const siblings = accountId
+    ? conn
+        .execute(
+          "SELECT player_id, player_name, server_id, lv, vip, fap FROM players WHERE account_id = ? ORDER BY server_id ASC",
+          [accountId]
+        )
+        .fetchall()
+        .filter((s) => String(s.player_name || "").trim() !== "")
+        .map((s) => ({
+          player_id: String(s.player_id || ""),
+          player_name: String(s.player_name || ""),
+          server_id: mp.safeInt(s.server_id, 1),
+          lv: mp.safeInt(s.lv, 1),
+          vip: mp.safeInt(s.vip, 0),
+          fap: mp.safeInt(s.fap, 0),
+        }))
+    : [];
+
+  const featMap = {};
+  for (const r of conn
+    .execute(
+      "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('gems','pet','zhenjue','warfarespirit','player_charge_events')",
+      [pid]
+    )
+    .fetchall()) {
+    try {
+      featMap[String(r.feature || r[0])] = JSON.parse(String(r.data_json || r[1] || "{}"));
+    } catch {
+      featMap[String(r.feature || r[0])] = {};
+    }
+  }
+
+  let guildName = "";
+  try {
+    const reg = mp.loadGuildRegistry(conn, serverId);
+    const guildsMap = reg?.guilds && typeof reg.guilds === "object" ? reg.guilds : {};
+    for (const g of Object.values(guildsMap)) {
+      if (!g || typeof g !== "object") continue;
+      if (
+        String(g.LeaderId || "") === pid ||
+        (Array.isArray(g.Members) && g.Members.some((m) => String(m?.PlayerId || "") === pid))
+      ) {
+        guildName = String(g.Name || "").trim();
+        break;
+      }
+    }
+  } catch {
+    guildName = "";
+  }
+
+  const slotRows = conn
+    .execute(
+      `SELECT s.slot_id, h.hero_model_id, h.lv, h.step
+       FROM player_slots s
+       JOIN player_heroes h ON h.id = s.hero_id
+       WHERE s.player_id = ? AND s.hero_id != ''
+       ORDER BY s.slot_id ASC
+       LIMIT 6`,
+      [pid]
+    )
+    .fetchall();
+  const heroCatalogName = (modelId) => {
+    const cfg = HERO_MODELS?.[modelId] || HERO_MODELS?.[String(modelId)];
+    return String(cfg?.name || cfg?.Name || `Tướng #${modelId}`);
+  };
+  const formationHeroes = slotRows.map((sr) => {
+    const mid = mp.safeInt(sr.hero_model_id, 0);
+    return {
+      slot_id: mp.safeInt(sr.slot_id, 0),
+      model_id: mid,
+      name: heroCatalogName(mid),
+      lv: mp.safeInt(sr.lv, 1),
+      step: mp.safeInt(sr.step, 0),
+    };
+  });
+
+  const gemArr = Array.isArray(featMap.gems?.GemInfo) ? featMap.gems.GemInfo : [];
+  const petArr = Array.isArray(featMap.pet?.Pets) ? featMap.pet.Pets : [];
+  const zhenjueArr = Array.isArray(featMap.zhenjue?.Items) ? featMap.zhenjue.Items : [];
+  const wsArr = Array.isArray(featMap.warfarespirit?.Items) ? featMap.warfarespirit.Items : [];
+
+  return {
+    player_id: pid,
+    player_name: String(pRow.player_name || ""),
+    server_id: serverId,
+    account_id: accountId,
+    account_key: String(pRow.account_key || ""),
+    phone: String(pRow.phone || ""),
+    created_at: mp.safeInt(pRow.acc_created_at, 0),
+    last_login_at: Math.max(mp.safeInt(pRow.last_login_time, 0), mp.safeInt(pRow.acc_last_login_at, 0)),
+    active_sessions: mp.safeInt(sessCntRow?.cnt ?? sessCntRow?.[0], 0),
+    sibling_characters: siblings,
+    guild_name: guildName,
+    lv: mp.safeInt(pRow.lv, 1),
+    vip: mp.safeInt(pRow.vip, 0),
+    vip_exp: mp.safeInt(featMap.player_charge_events?.VipEXP, 0),
+    fap: mp.safeInt(pRow.fap, 0),
+    max_chapter: Math.max(1, mp.safeInt(maxChRow?.max_ch ?? maxChRow?.[0], 11) - 10),
+    star_count: mp.safeInt(pRow.star_count, 0),
+    diamond: mp.safeInt(pRow.diamond, 0),
+    gold: mp.safeInt(pRow.gold, 0),
+    hero_exp: mp.safeInt(pRow.hero_exp, 0),
+    hero_coin: mp.safeInt(pRow.hero_coin, 0),
+    pvp_coin: mp.safeInt(pRow.pvp_coin, 0),
+    vit: mp.safeInt(pRow.vit, 0),
+    sta: mp.safeInt(pRow.sta, 0),
+    counts: {
+      heroes: mp.safeInt(heroCntRow?.cnt ?? heroCntRow?.[0], 0),
+      equips: mp.safeInt(equipCntRow?.cnt ?? equipCntRow?.[0], 0),
+      treasures: mp.safeInt(treasureCntRow?.cnt ?? treasureCntRow?.[0], 0),
+      goods: mp.safeInt(goodsCntRow?.cnt ?? goodsCntRow?.[0], 0),
+      gems: gemArr.length,
+      pets: petArr.length,
+      zhenjues: zhenjueArr.length,
+      warfarespirit: wsArr.length,
+    },
+    formation_heroes: formationHeroes,
+    banned: Boolean(ban),
+    ban_reason: ban?.reason || "",
+    chat_muted: Boolean(mute),
+    chat_mute_until: mute ? mp.safeInt(mute.untilTs, 0) : null,
+    chat_mute_reason: mute?.reason || "",
+  };
+}
+
 export function cleanupUnnamedAccounts(conn) {
   const rows = conn
     .execute(
@@ -1197,11 +1402,14 @@ export function listRealPlayers(conn, search = "") {
   const mutedMap = chatMod.muted || {};
   const rows = conn
     .execute(
-      `SELECT p.player_id, p.player_name, p.server_id, p.lv, p.vip, p.fap, p.diamond, p.gold,
-              p.hero_exp, p.hero_coin, p.pvp_coin, p.vit, p.sta, p.star_count,
+      `SELECT p.player_id, p.account_id, p.player_name, p.server_id, p.lv, p.vip, p.fap, p.diamond, p.gold,
+              p.hero_exp, p.hero_coin, p.pvp_coin, p.vit, p.sta, p.star_count, p.last_login_time,
+              a.account_key, a.created_at AS acc_created_at, a.last_login_at AS acc_last_login_at,
               COALESCE((SELECT MAX(chapter_id) FROM player_chapters c WHERE c.player_id = p.player_id), 11) AS max_ch,
-              COALESCE((SELECT COUNT(*) FROM player_heroes h WHERE h.player_id = p.player_id), 0) AS hero_cnt
+              COALESCE((SELECT COUNT(*) FROM player_heroes h WHERE h.player_id = p.player_id), 0) AS hero_cnt,
+              COALESCE((SELECT COUNT(*) FROM player_equips e WHERE e.player_id = p.player_id), 0) AS equip_cnt
        FROM players p
+       LEFT JOIN accounts a ON a.account_id = p.account_id
        ORDER BY p.fap DESC, p.lv DESC`
     )
     .fetchall();
@@ -1212,11 +1420,21 @@ export function listRealPlayers(conn, search = "") {
     if (mp.isBotPlayerId(pid)) continue;
     const name = String(r.player_name || "").trim();
     if (!name) continue;
-    if (q && !name.toLowerCase().includes(q) && !pid.toLowerCase().includes(q)) continue;
+    const accKey = String(r.account_key || "").trim();
+    if (
+      q &&
+      !name.toLowerCase().includes(q) &&
+      !pid.toLowerCase().includes(q) &&
+      !accKey.toLowerCase().includes(q)
+    ) {
+      continue;
+    }
     const ban = banMap[pid] || null;
     const mute = mutedMap[pid] || null;
     out.push({
       player_id: pid,
+      account_id: String(r.account_id || ""),
+      account_key: accKey,
       player_name: name,
       server_id: mp.safeInt(r.server_id, 1),
       lv: mp.safeInt(r.lv, 1),
@@ -1232,6 +1450,9 @@ export function listRealPlayers(conn, search = "") {
       star_count: mp.safeInt(r.star_count, 0),
       max_chapter: Math.max(1, mp.safeInt(r.max_ch, 11) - 10),
       hero_count: mp.safeInt(r.hero_cnt, 0),
+      equip_count: mp.safeInt(r.equip_cnt, 0),
+      created_at: mp.safeInt(r.acc_created_at, 0),
+      last_login_at: Math.max(mp.safeInt(r.last_login_time, 0), mp.safeInt(r.acc_last_login_at, 0)),
       banned: Boolean(ban),
       ban_reason: ban?.reason || "",
       chat_muted: Boolean(mute),

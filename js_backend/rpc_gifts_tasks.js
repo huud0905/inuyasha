@@ -138,17 +138,30 @@ function _group_resources(resources) {
     } else if (resource_type >= 1401 && resource_type <= 1402) {
       category = "Treasure";
       entry.TreasureModelId = entry.TreasureModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 1503 || resource_type === 1504 || (Number(entry.ModelId) >= 15030000 && Number(entry.ModelId) < 15050000)) {
+      category = "TreasureDebris";
+      entry.TreasureDebrisModelId = entry.TreasureDebrisModelId ?? entry.ModelId ?? 0;
+      entry.GoodsModelId = entry.GoodsModelId ?? entry.ModelId ?? 0;
     } else if (resource_type === 1801) {
       category = "Zhenjue";
       entry.ZhenjueModelId = entry.ZhenjueModelId ?? entry.ModelId ?? 0;
     } else if (resource_type === 1901) {
       category = "Fashion";
       entry.FashionModelId = entry.FashionModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 2000 || (Number(entry.ModelId) >= 20000000 && Number(entry.ModelId) < 20010000)) {
+      category = "Gem";
+      entry.GemModelId = entry.GemModelId ?? entry.ModelId ?? 0;
     } else if (resource_type === 2401) {
       category = "Pet";
       entry.PetModelId = entry.PetModelId ?? entry.ModelId ?? 0;
-    } else if (resource_type === 2403 || resource_type === 2404) {
+    } else if (resource_type === 2403 || resource_type === 2404 || resource_type === 2602 || resource_type === 2702) {
       category = "PlayerAttr";
+    } else if (resource_type === 2502 || (Number(entry.ModelId) >= 25020000 && Number(entry.ModelId) < 25030000)) {
+      category = "WarfarespiritInfo";
+      entry.WarfarespiritModelId = entry.WarfarespiritModelId ?? entry.ModelId ?? 0;
+    } else if (resource_type === 2701 || (Number(entry.ModelId) >= 27010000 && Number(entry.ModelId) < 27020000)) {
+      category = "RebornGoods";
+      entry.RebornGoodsModelId = entry.RebornGoodsModelId ?? entry.ModelId ?? 0;
     } else if (resource_type === 2801) {
       category = "Chip";
       entry.ChipModelId = entry.ChipModelId ?? entry.ModelId ?? 0;
@@ -920,13 +933,23 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
         },
       ]
     );
+    if (!Array.isArray(rows)) {
+      rows = [];
+    }
     const merged = admin_engine.mergeGlobalRewardsForPlayer(conn, player_id, rows);
     if (merged.changed) {
       rows = merged.rows;
       save_feature_state(conn, player_id, feature, rows);
     }
     if (method === "rewars") {
-      return ok(rows);
+      return ok(rows, { RedDotInfo: { "2400": rows.length > 0 ? 1 : 0 } });
+    }
+    const rawArg0 = args.length === 1 ? args[0] : null;
+    if (
+      (Array.isArray(rawArg0) && rawArg0.length === 0) ||
+      (rawArg0 && typeof rawArg0 === "object" && !Array.isArray(rawArg0) && Object.keys(rawArg0).length === 0)
+    ) {
+      return err("Hiện không có phần quà nào để nhận", null, -1);
     }
     const ids = _id_list(args);
     if (ids === null) {

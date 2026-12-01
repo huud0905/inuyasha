@@ -64,14 +64,25 @@ function RewardCenterLayer:ctor(onCloseCallback)
        position = cc.p(self.mBgSize.width * 0.5, 72),
        clickAction = function()
            print("点击一键领取按钮")
+           if not self.mRewardList or #self.mRewardList == 0 then
+               if NetworkResData and NetworkResData.setRedDotInfo then
+                   NetworkResData:setRedDotInfo({ ["2400"] = 0 })
+               end
+               ui.showFlashView("Hiện không có phần quà nào để nhận")
+               return
+           end
            if checkBagSpace() == true then
-               if self.mRewardList then
-                   local tempIdList = {}
-                   for index, item in pairs(self.mRewardList) do
+               local tempIdList = {}
+               for index, item in ipairs(self.mRewardList) do
+                   if item and item.Id then
                        table.insert(tempIdList, item.Id)
                    end
-                   self:drawGiftBagsRequest(tempIdList)
                end
+               if #tempIdList == 0 then
+                   ui.showFlashView("Hiện không có phần quà nào để nhận")
+                   return
+               end
+               self:drawGiftBagsRequest(tempIdList)
            end
        end,
    })
@@ -91,17 +102,14 @@ function RewardCenterLayer:ctor(onCloseCallback)
     self.mBgSprite:addChild(tempLabel)
 
     local function onNodeEvent(event)
-        if "enter" == event then
-            -- Todo
-        elseif "enterTransitionFinish" == event then
+        if "enter" == event or "enterTransitionFinish" == event then
             if self.firstEnter ~= true then
+                self.firstEnter = true
                 -- 创建显示等级礼包的列表
                 self:createListView()
                 -- 从服务器获取领奖中心的记录
                 self:getRewardRequest()
             end
-            self.firstEnter = true
-
         elseif "exit" == event then
             -- Todo
         end
@@ -124,7 +132,24 @@ end
 
 -- 重新刷新列表数据显示
 function RewardCenterLayer:refreshList()
+    if self.mEmptyLabel and not tolua.isnull(self.mEmptyLabel) then
+        self.mEmptyLabel:removeFromParent()
+        self.mEmptyLabel = nil
+    end
     self.mListView:removeAllItems()
+    if not self.mRewardList or #self.mRewardList == 0 then
+        if self.mLoadedOnce then
+            self.mEmptyLabel = ui.newLabel({
+                text = "Hiện chưa có phần quà nào để nhận",
+                size = 26,
+                color = ColorList.ccBlack,
+                x = self.mBgSize.width * 0.5,
+                y = self.mBgSize.height * 0.5,
+            })
+            self.mBgSprite:addChild(self.mEmptyLabel)
+        end
+        return
+    end
     for index = 1, #self.mRewardList do
 --    for index = 1, 10 do
         local lvItem = ccui.Layout:create()
@@ -247,7 +272,8 @@ function RewardCenterLayer:refreshListItem(index)
         lvItem:addChild(tempLabel)
 
         -- 当每条中奖励个数超过5个时需要每个条目左右滑动
-        if #tempItem.ResourceList > 5  then
+        local resList = type(tempItem.ResourceList) == "table" and tempItem.ResourceList or {}
+        if #resList > 5  then
             local subCellSize = cc.size(130, self.mCellSize.height * 0.85)
             local subListView = ccui.ListView:create()
             subListView:setDirection(ccui.ScrollViewDir.horizontal)
@@ -255,7 +281,7 @@ function RewardCenterLayer:refreshListItem(index)
             subListView:setContentSize(cc.size(self.mCellSize.width * 0.63, subCellSize.height))
             subListView:setPosition(cc.p(self.mCellSize.width * 0.106, (self.mCellSize.height - subCellSize.height) / 2))
             lvItem:addChild(subListView)
-            for index, item in pairs(tempItem.ResourceList) do
+            for index, item in ipairs(resList) do
                 local subLvItem = ccui.Layout:create()
                 subLvItem:setContentSize(subCellSize)
                 subListView:pushBackCustomItem(subLvItem)
@@ -273,8 +299,7 @@ function RewardCenterLayer:refreshListItem(index)
             end
         else
             local cardStartPosX = self.mCellSize.width * 0.15
-            for index, item in pairs(tempItem.ResourceList) do
-                print("pairs(tempItem.ResourceList)")
+            for index, item in ipairs(resList) do
                 -- 创建卡牌
                 local tempCard = require("Common.CardNode").new({isBigCard = false, isTouchEnabled = false,})
                 tempCard:setCardData({
@@ -340,7 +365,11 @@ function RewardCenterLayer:getRewardRequest()
     HttpRequest("Reward", "Rewars", {}, function(retVal)
             LoadingWait:ends()
             if retVal and retVal.Status == 0 then
-                self.mRewardList = retVal.Value or {}
+                self.mLoadedOnce = true
+                self.mRewardList = type(retVal.Value) == "table" and retVal.Value or {}
+                if #self.mRewardList == 0 and NetworkResData and NetworkResData.setRedDotInfo then
+                    NetworkResData:setRedDotInfo({ ["2400"] = 0 })
+                end
                 -- 刷新页面
                 self:refreshList()
             end
@@ -359,12 +388,15 @@ function RewardCenterLayer:drawGiftBagsRequest(IdList)
     HttpRequest("Reward", "DrawGiftBags", {IdList}, function(retVal) -- {Ids = IdList}
             LoadingWait:ends()
             if retVal and retVal.Status == 0 then
-                for _, rewardId in pairs(IdList) do
-                    for index, item in pairs(self.mRewardList) do
-                        if rewardId == item.Id then
-                            table.remove(self.mRewardList, index)
-                            self.mListView:removeItem(index - 1)
-                        end
+                local claimedSet = {}
+                for _, rewardId in ipairs(IdList or {}) do
+                    claimedSet[rewardId] = true
+                end
+                for index = #self.mRewardList, 1, -1 do
+                    local item = self.mRewardList[index]
+                    if item and claimedSet[item.Id] then
+                        table.remove(self.mRewardList, index)
+                        self.mListView:removeItem(index - 1)
                     end
                 end
 
