@@ -121,6 +121,9 @@ const REWARD_KINDS = new Set([
   "Treasure",
   "Hero",
   "Pet",
+  "Gem",
+  "WarfareSpirit",
+  "WarfarespiritInfo",
   "Zhenjue",
   "Fashion",
   "Chip",
@@ -908,6 +911,9 @@ export function hydrate_reward_groups(groups, avatar) {
   }
   for (const [ek, ak] of [
     ["Pet", "PetInfo"],
+    ["Gem", "GemInfo"],
+    ["WarfareSpirit", "WarfarespiritInfo"],
+    ["WarfarespiritInfo", "WarfarespiritInfo"],
     ["GodindiaBig", "GodindiaBig"],
     ["GodindiaSmall", "GodindiaSmall"],
     ["Fashion", "FashionInfo"],
