@@ -1909,7 +1909,7 @@ function installScrollInput(canvas, director, getVm) {
     activePointers.set(event.pointerId, {
       x: event.clientX, y: event.clientY, last: point, canceledByScroll: false,
     });
-    if (canvas.setPointerCapture) {
+    if (event.pointerType !== 'touch' && canvas.setPointerCapture) {
       try { canvas.setPointerCapture(event.pointerId); } catch {}
     }
     if (typeof vm.dispatchPointer === 'function') {
@@ -1944,7 +1944,8 @@ function installScrollInput(canvas, director, getVm) {
       cancelScrollPress(vm, press, point);
       return;
     }
-    if (!press.suppressed && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 6) {
+    const dragThreshold = event.pointerType === 'touch' ? 14 : 6;
+    if (!press.suppressed && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= dragThreshold) {
       const path = press.path.map(id => displayById.get(id))
         .filter(display => isDisplayEffectivelyVisible(display, currentStage));
       const owner = scrollOwner(path, press.last, point);
@@ -1952,7 +1953,7 @@ function installScrollInput(canvas, director, getVm) {
         press.owner = owner._cocosNodeId;
         press.suppressed = true;
         cancelRecipients(press, point);
-        if (capture && canvas.setPointerCapture) {
+        if (capture && event.pointerType !== 'touch' && canvas.setPointerCapture) {
           try { canvas.setPointerCapture(event.pointerId); } catch {}
         }
       }

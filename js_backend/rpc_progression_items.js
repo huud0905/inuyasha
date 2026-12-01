@@ -510,6 +510,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           }
         }
         current[position] = { Id: gem_id, ModelId: _int(gem_by_id.get(gem_id).ModelId) };
+      } else {
+        return err("Không tìm thấy Đá trong kho — hãy tải lại game hoặc mở túi Đá mới");
       }
     } else {
       for (let type = 1; type <= 6; type += 1) {
@@ -545,6 +547,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     }
 
     _save(conn, player_id, "slot_gems", slot_gems);
+    if (typeof ctx.recalc_player_slots === "function") {
+      const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+      return ok({ SlotInfo: slots }, { ...avatar, SlotInfo: slots, FAP: fap });
+    }
     const slots = ctx.build_slot_info(conn, player_id);
     return ok({ SlotInfo: slots }, { ...avatar, SlotInfo: slots });
   }
