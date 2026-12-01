@@ -508,19 +508,36 @@ function goodsInteger(value) {
   return Math.trunc(value);
 }
 
+const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^14+ without IEEE-754 overflow)
+
 export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   const avatar = {};
+  // Batch feature-state cache so granting 20+ items only parses & writes each JSON state ONCE
+  const stateCache = new Map();
+  const dirtyStates = new Set();
+  let fashionModelSet = null;
+
+  const getCachedState = (key, factory) => {
+    if (!stateCache.has(key)) {
+      stateCache.set(key, load_feature_state(conn, player_id, key, factory));
+    }
+    return stateCache.get(key);
+  };
+  const markDirty = (key) => dirtyStates.add(key);
 
   for (const group of reward_groups) {
+    if (!group || typeof group !== "object") continue;
     for (const [kind, entries] of Object.entries(group)) {
       if (!REWARD_KINDS.has(kind)) continue;
       const rewardEntries = entries !== null && typeof entries === "object" && !Array.isArray(entries)
         ? [entries]
         : entries;
+      if (!Array.isArray(rewardEntries)) continue;
 
       for (const entry of rewardEntries) {
-        const num = entry.Num ?? entry.Count ?? 1;
-        if (num <= 0) continue;
+        const rawNum = Number(entry.Num ?? entry.Count ?? 1);
+        if (!Number.isFinite(rawNum) || rawNum <= 0) continue;
+        const num = Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(rawNum));
 
         switch (kind) {
           case "PlayerAttr": {
@@ -534,10 +551,10 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             if (column === undefined) {
               const featAttrKey = FEATURE_ATTR_SUB_MAP.get(resourceType);
               if (featAttrKey) {
-                const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
-                const nextVal = Math.max(0, goodsInteger(wallet[featAttrKey]) + num);
+                const wallet = getCachedState("v600_wallet", () => ({}));
+                const nextVal = Math.min(MAX_SAFE_GRANT_NUM, Math.max(0, goodsInteger(wallet[featAttrKey]) + num));
                 wallet[featAttrKey] = nextVal;
-                save_feature_state(conn, player_id, "v600_wallet", wallet);
+                markDirty("v600_wallet");
                 avatar[featAttrKey] = nextVal;
               }
               break;
@@ -546,7 +563,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const rows = conn.execute(
               `
               UPDATE players
-              SET ${column} = ${column} + ?
+              SET ${column} = MIN(${MAX_SAFE_GRANT_NUM}, ${column} + ?)
               WHERE player_id = ?
               RETURNING ${column}
               `,
@@ -703,7 +720,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Pet": {
             const modelId = goodsInteger(entry.ModelId ?? entry.PetModelId ?? 24010101) || 24010101;
-            const petState = load_feature_state(conn, player_id, "pet", () => ({
+            const petState = getCachedState("pet", () => ({
               Pets: [],
               PetFormationInfo: { FormationStr: "" },
               MigratedToPet2: true,
@@ -712,7 +729,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
               const petObj = {
-                Id: entry.Id || uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
                 ModelId: modelId,
                 Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
                 Layer: goodsInteger(entry.Layer ?? 0),
@@ -722,15 +739,15 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 TalentInfoList: Array.isArray(entry.TalentInfoList) ? entry.TalentInfoList : [],
               };
               petState.Pets.push(petObj);
+              (avatar.PetInfo ??= []).push(petObj);
             }
-            save_feature_state(conn, player_id, "pet", petState);
-            avatar.PetInfo = petState.Pets;
+            markDirty("pet");
             break;
           }
 
           case "Gem": {
             const modelId = goodsInteger(entry.ModelId ?? entry.GemModelId ?? 20001001) || 20001001;
-            const gemsState = load_feature_state(conn, player_id, "gems", () => ({ GemInfo: [] }));
+            const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
             if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
@@ -741,14 +758,14 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               gemsState.GemInfo.push(gemObj);
               (avatar.GemInfo ??= []).push(gemObj);
             }
-            save_feature_state(conn, player_id, "gems", gemsState);
+            markDirty("gems");
             break;
           }
 
           case "WarfarespiritInfo":
           case "WarfareSpirit": {
             const modelId = goodsInteger(entry.WarfarespiritModelId ?? entry.ModelId ?? 25020001) || 25020001;
-            const wsState = load_feature_state(conn, player_id, "warfarespirit", () => ({ Items: [] }));
+            const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
             if (!Array.isArray(wsState.Items)) wsState.Items = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
@@ -762,13 +779,13 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               wsState.Items.push(wsObj);
               (avatar.WarfarespiritInfo ??= []).push(wsObj);
             }
-            save_feature_state(conn, player_id, "warfarespirit", wsState);
+            markDirty("warfarespirit");
             break;
           }
 
           case "Zhenjue": {
             const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
-            const zjState = load_feature_state(conn, player_id, "v600_zhenjue", () => ({ Items: [] }));
+            const zjState = getCachedState("v600_zhenjue", () => ({ Items: [] }));
             if (!Array.isArray(zjState.Items)) zjState.Items = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
@@ -783,38 +800,39 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               zjState.Items.push(zjObj);
               (avatar.ZhenjueInfo ??= []).push(zjObj);
             }
-            save_feature_state(conn, player_id, "v600_zhenjue", zjState);
+            markDirty("v600_zhenjue");
             break;
           }
 
           case "Fashion": {
             const modelId = goodsInteger(entry.ModelId ?? entry.FashionModelId ?? 19010001) || 19010001;
-            const fState = load_feature_state(conn, player_id, "fashion", () => ({ FashionInfo: [] }));
+            const fState = getCachedState("fashion", () => ({ FashionInfo: [] }));
             if (!Array.isArray(fState.FashionInfo)) fState.FashionInfo = [];
-            const safeNum = Math.min(num, 10);
-            for (let index = 0; index < safeNum; index += 1) {
-              const exists = fState.FashionInfo.some((f) => goodsInteger(f?.ModelId) === modelId);
-              if (!exists) {
-                fState.FashionInfo.push({
-                  Id: entry.Id || uuid4(),
-                  ModelId: modelId,
-                  Step: goodsInteger(entry.Step ?? 0),
-                });
-              }
+            if (!fashionModelSet) {
+              fashionModelSet = new Set(fState.FashionInfo.map((f) => goodsInteger(f?.ModelId)));
             }
-            save_feature_state(conn, player_id, "fashion", fState);
-            avatar.FashionInfo = fState.FashionInfo;
+            if (!fashionModelSet.has(modelId)) {
+              const fObj = {
+                Id: entry.Id || uuid4(),
+                ModelId: modelId,
+                Step: goodsInteger(entry.Step ?? 0),
+              };
+              fState.FashionInfo.push(fObj);
+              fashionModelSet.add(modelId);
+              (avatar.FashionInfo ??= []).push(fObj);
+              markDirty("fashion");
+            }
             break;
           }
 
           case "Chip": {
             const modelId = goodsInteger(entry.ChipModelId ?? entry.ModelId ?? 28010001) || 28010001;
-            const chipState = load_feature_state(conn, player_id, "v600_chips", () => ({ Chips: [] }));
+            const chipState = getCachedState("v600_chips", () => ({ Chips: [] }));
             if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
               const chipObj = {
-                ChipId: entry.ChipId || entry.Id || uuid4(),
+                ChipId: (safeNum === 1 && (entry.ChipId || entry.Id)) ? (entry.ChipId || entry.Id) : uuid4(),
                 ChipModelId: modelId,
                 ChipLv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
                 Lv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
@@ -824,35 +842,35 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               chipState.Chips.push(chipObj);
               (avatar.ChipInfo ??= []).push(chipObj);
             }
-            save_feature_state(conn, player_id, "v600_chips", chipState);
+            markDirty("v600_chips");
             break;
           }
 
           case "DemonFashion": {
             const modelId = goodsInteger(entry.ModelId ?? entry.DemonFashionModelId ?? 29010001) || 29010001;
-            const dfState = load_feature_state(conn, player_id, "v600_demon_fashions", () => ({ Items: [] }));
+            const dfState = getCachedState("v600_demon_fashions", () => ({ Items: [] }));
             if (!Array.isArray(dfState.Items)) dfState.Items = [];
             const safeNum = Math.min(num, 10);
             for (let index = 0; index < safeNum; index += 1) {
               const dfObj = {
-                FashionId: entry.FashionId || entry.Id || uuid4(),
+                FashionId: (safeNum === 1 && (entry.FashionId || entry.Id)) ? (entry.FashionId || entry.Id) : uuid4(),
                 ModelId: modelId,
               };
               dfState.Items.push(dfObj);
               (avatar.DemonFashion ??= []).push(dfObj);
             }
-            save_feature_state(conn, player_id, "v600_demon_fashions", dfState);
+            markDirty("v600_demon_fashions");
             break;
           }
 
           case "GodindiaBig": {
             const modelId = goodsInteger(entry.ModelId ?? 30000004) || 30000004;
-            const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
+            const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Big)) giState.Big = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
               const bigObj = {
-                Id: entry.Id || uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
                 ModelId: modelId,
                 Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
                 Exp: goodsInteger(entry.Exp ?? 0),
@@ -861,32 +879,36 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 ResetTalList: Array.isArray(entry.ResetTalList) ? entry.ResetTalList : [],
               };
               giState.Big.push(bigObj);
+              (avatar.GodindiaBig ??= []).push(bigObj);
             }
-            save_feature_state(conn, player_id, "v600_godindia", giState);
-            avatar.GodindiaBig = giState.Big;
+            markDirty("v600_godindia");
             break;
           }
 
           case "GodindiaSmall": {
             const modelId = goodsInteger(entry.ModelId ?? 30011001) || 30011001;
-            const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
+            const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Small)) giState.Small = [];
             const safeNum = Math.min(num, 50);
             for (let index = 0; index < safeNum; index += 1) {
               const smallObj = {
-                Id: entry.Id || uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
                 ModelId: modelId,
                 UpAttrR: goodsInteger(entry.UpAttrR ?? 10000),
               };
               giState.Small.push(smallObj);
+              (avatar.GodindiaSmall ??= []).push(smallObj);
             }
-            save_feature_state(conn, player_id, "v600_godindia", giState);
-            avatar.GodindiaSmall = giState.Small;
+            markDirty("v600_godindia");
             break;
           }
         }
       }
     }
+  }
+
+  for (const key of dirtyStates) {
+    save_feature_state(conn, player_id, key, stateCache.get(key));
   }
 
   return avatar;

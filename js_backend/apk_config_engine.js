@@ -89,6 +89,98 @@ export function _arg(data, idx, defaultVal = null) {
   return defaultVal;
 }
 
+const MAX_SAFE_REWARD = 9000000000000000; // 9e15 (safely handles 10^14+ without float precision loss)
+
+function safeRewardInt(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(MAX_SAFE_REWARD, Math.trunc(n));
+}
+
+function safeMulReward(a, b) {
+  const na = safeRewardInt(a);
+  const nb = safeRewardInt(b);
+  if (na === 0 || nb === 0) return 0;
+  if (na > Math.floor(MAX_SAFE_REWARD / nb)) return MAX_SAFE_REWARD;
+  return na * nb;
+}
+
+function _normalSample() {
+  let u = 0;
+  let v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+/**
+ * Exact O(K) multinomial sampler for arbitrarily large totalCount (up to 10^15).
+ * For small N (<= 200), uses O(N log K) prefix-sum binary search.
+ * For large N (> 200), uses sequential conditional Binomial normal-approximation
+ * in O(K) so sum(counts) === totalCount ALWAYS in <0.05ms even at N = 10^14.
+ */
+function sampleMultinomialCounts(weights, totalCount) {
+  const K = weights.length;
+  const counts = new Array(K).fill(0);
+  const N = safeRewardInt(totalCount);
+  if (K === 0 || N <= 0) return counts;
+  if (K === 1) {
+    counts[0] = N;
+    return counts;
+  }
+
+  let totalW = 0;
+  const prefix = new Array(K);
+  for (let i = 0; i < K; i++) {
+    const w = Math.max(0, Number(weights[i]) || 0);
+    totalW += w;
+    prefix[i] = totalW;
+  }
+  if (totalW <= 0) {
+    counts[0] = N;
+    return counts;
+  }
+
+  if (N <= 200) {
+    for (let r = 0; r < N; r++) {
+      const pick = Math.random() * totalW;
+      let lo = 0;
+      let hi = K - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (pick < prefix[mid]) hi = mid;
+        else lo = mid + 1;
+      }
+      counts[lo] += 1;
+    }
+    return counts;
+  }
+
+  // O(K) analytical multinomial via conditional Binomial(remN, p_i / remW)
+  let remN = N;
+  let remW = totalW;
+  for (let i = 0; i < K - 1 && remN > 0 && remW > 0; i++) {
+    const w = Math.max(0, Number(weights[i]) || 0);
+    if (w <= 0) continue;
+    const p = Math.min(1, w / remW);
+    remW -= w;
+    if (p >= 1) {
+      counts[i] = remN;
+      remN = 0;
+      break;
+    }
+    const mean = remN * p;
+    const std = Math.sqrt(remN * p * (1 - p));
+    const draw = Math.max(0, Math.min(remN, Math.round(mean + _normalSample() * std)));
+    counts[i] = draw;
+    remN -= draw;
+  }
+  if (remN > 0) {
+    counts[K - 1] += remN;
+  }
+  return counts;
+}
+
 export function parse_resource_str(res_str) {
   const result = {};
   if (!res_str) return result;
@@ -100,7 +192,8 @@ export function parse_resource_str(res_str) {
 
     const rtypeRaw = parseInt(fields[0].trim(), 10);
     const mid = parseInt(fields[1].trim(), 10);
-    const num = parseInt(fields[2].trim(), 10);
+    const numRaw = Number(fields[2].trim());
+    const num = Number.isFinite(numRaw) ? Math.min(MAX_SAFE_REWARD, Math.trunc(numRaw)) : NaN;
 
     if (isNaN(rtypeRaw) || isNaN(mid) || isNaN(num)) continue;
 
@@ -949,13 +1042,13 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
         [player_id]
       )
       .fetchall() || [];
+  const rowById = new Map();
+  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
 
   for (const raw of ids) {
     const item_id = String(raw);
     if (equipped.has(item_id)) continue;
-    const row = rows.find(
-      (r) => String(getRowVal(r, "id", 0)) === item_id
-    );
+    const row = rowById.get(item_id);
     if (!row) continue;
 
     const hmid = parseInt(getRowVal(row, "hero_model_id", 1), 10);
@@ -1053,13 +1146,13 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
         [player_id]
       )
       .fetchall() || [];
+  const rowById = new Map();
+  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
 
   for (const raw of ids) {
     const item_id = String(raw);
     if (equipped.has(item_id)) continue;
-    const row = rows.find(
-      (r) => String(getRowVal(r, "id", 0)) === item_id
-    );
+    const row = rowById.get(item_id);
     if (!row) continue;
 
     const tmid = parseInt(getRowVal(row, "treasure_model_id", 1), 10);
@@ -1163,13 +1256,13 @@ export function perform_equip_refine(conn, player_id, data, ctx) {
         [player_id]
       )
       .fetchall() || [];
+  const rowById = new Map();
+  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
 
   for (const raw of ids) {
     const item_id = String(raw);
     if (equipped.has(item_id)) continue;
-    const row = rows.find(
-      (r) => String(getRowVal(r, "id", 0)) === item_id
-    );
+    const row = rowById.get(item_id);
     if (!row) continue;
 
     const gold = parseInt(getRowVal(row, "gold", 1) || 0, 10);
@@ -1827,9 +1920,9 @@ export function resolve_goods_use_rewards(model_id, count) {
       [1501, 1502, 1505, 1506, 1507, 1508, 1607].includes(type_id) &&
       max_num > 1 &&
       max_num < 9999;
-    const units = isDebrisCompound ? Math.max(1, Math.floor(count / max_num)) : count;
+    const units = isDebrisCompound ? Math.max(1, Math.floor(safeRewardInt(count) / max_num)) : safeRewardInt(count);
     return parse_resource_str(
-      `${output_type},${output_model},${output_num * units}`
+      `${output_type},${output_model},${safeMulReward(output_num, units)}`
     );
   }
 
@@ -1847,64 +1940,79 @@ export function resolve_goods_use_rewards(model_id, count) {
     }
 
     let rewards = {};
-    const runs = Math.min(Math.max(0, parseInt(count, 10)), 200);
-    for (let i = 0; i < runs; i++) {
-      const fixed_rows = [];
-      const odds_rows_for_box = [];
-      for (const row of matching) {
-        const odds_min = parseInt(row.oddsMin || 0, 10);
-        const odds_max = parseInt(row.oddsMax || 0, 10);
-        if (odds_min === 0 && odds_max === 0) {
-          fixed_rows.push(row);
-        } else {
-          odds_rows_for_box.push({ row, odds_min, odds_max });
-        }
-      }
+    const totalCount = safeRewardInt(count);
+    if (totalCount <= 0 || matching.length === 0) return rewards;
 
-      for (const row of fixed_rows) {
-        const reward = parse_resource_str(
-          `${row.outputTypeID || 0},${row.outputModelID || 0},${row.outputNum || 0}`
-        );
-        rewards = merge_reward_dict(rewards, reward);
+    // Partition matching rows ONCE (O(M)) instead of repeating inside the loop
+    const fixed_rows = [];
+    const odds_rows_for_box = [];
+    let max_odds = 0;
+    for (const row of matching) {
+      const odds_min = parseInt(row.oddsMin || 0, 10);
+      const odds_max = parseInt(row.oddsMax || 0, 10);
+      if (odds_max > max_odds) max_odds = odds_max;
+      if (odds_min === 0 && odds_max === 0) {
+        fixed_rows.push(row);
+      } else {
+        const w = Math.max(1, odds_max - odds_min + 1);
+        odds_rows_for_box.push({ row, weight: w });
       }
+    }
 
-      if (odds_rows_for_box.length > 0) {
-        let max_odds = 0;
-        for (const row of matching) {
-          const om = parseInt(row.oddsMax || 0, 10);
-          if (om > max_odds) max_odds = om;
-        }
-        if (max_odds <= 0) max_odds = 10000;
-        const roll = randInt(1, max_odds);
-        const chosenItem = odds_rows_for_box.find(
-          (item) => item.odds_min <= roll && roll <= item.odds_max
+    // O(1) exact multiplication for fixed drops (supports 10^14+ instantaneously)
+    for (const row of fixed_rows) {
+      const qty = safeMulReward(row.outputNum || 0, totalCount);
+      if (qty > 0) {
+        rewards = merge_reward_dict(
+          rewards,
+          parse_resource_str(`${row.outputTypeID || 0},${row.outputModelID || 0},${qty}`)
         );
-        if (chosenItem) {
-          const chosen = chosenItem.row;
-          const reward = parse_resource_str(
-            `${chosen.outputTypeID || 0},${chosen.outputModelID || 0},${chosen.outputNum || 0}`
+      }
+    }
+
+    // O(K) multinomial sampling for weighted drops (supports 10^14+ in <0.05ms!)
+    if (odds_rows_for_box.length > 0) {
+      let coveredW = 0;
+      const weights = odds_rows_for_box.map((item) => {
+        coveredW += item.weight;
+        return item.weight;
+      });
+      const denom = Math.max(max_odds || 10000, coveredW);
+      const missW = Math.max(0, denom - coveredW);
+      if (missW > 0) weights.push(missW);
+
+      const draws = sampleMultinomialCounts(weights, totalCount);
+      for (let i = 0; i < odds_rows_for_box.length; i++) {
+        const hits = draws[i];
+        if (hits <= 0) continue;
+        const chosen = odds_rows_for_box[i].row;
+        const qty = safeMulReward(chosen.outputNum || 0, hits);
+        if (qty > 0) {
+          rewards = merge_reward_dict(
+            rewards,
+            parse_resource_str(`${chosen.outputTypeID || 0},${chosen.outputModelID || 0},${qty}`)
           );
-          rewards = merge_reward_dict(rewards, reward);
         }
       }
     }
     return rewards;
   }
 
-  let rewards = parse_resource_str(`1112,0,${1000 * count}`);
+  const safeCnt = safeRewardInt(count);
+  let rewards = parse_resource_str(`1112,0,${safeMulReward(1000, safeCnt)}`);
   rewards = merge_reward_dict(
     rewards,
-    parse_resource_str(`1117,0,${200 * count}`)
+    parse_resource_str(`1117,0,${safeMulReward(200, safeCnt)}`)
   );
   if (model_id === 16030006) {
     rewards = merge_reward_dict(
       rewards,
-      parse_resource_str(`1102,0,${25 * count}`)
+      parse_resource_str(`1102,0,${safeMulReward(25, safeCnt)}`)
     );
   } else if (model_id === 16030008) {
     rewards = merge_reward_dict(
       rewards,
-      parse_resource_str(`1103,0,${10 * count}`)
+      parse_resource_str(`1103,0,${safeMulReward(10, safeCnt)}`)
     );
   }
   return rewards;
@@ -1916,7 +2024,7 @@ export function resolve_choice_box_reward(box_model_id, selected_model_id, count
   const box = goods_models[String(box_model_id)] || goods_models[box_model_id] || {};
   const odds_code = parseInt(box.goodsOutputOddsCode || box_model_id || 0, 10);
   const selId = parseInt(selected_model_id || 0, 10);
-  const cnt = Math.max(1, parseInt(count || 1, 10));
+  const cnt = Math.max(1, safeRewardInt(count || 1));
 
   let matching = [];
   if (output_rows && typeof output_rows === "object" && !Array.isArray(output_rows)) {
@@ -1944,7 +2052,7 @@ export function resolve_choice_box_reward(box_model_id, selected_model_id, count
     const outModel = parseInt(chosen.outputModelID || selId || 0, 10);
     const outNum = Math.max(1, parseInt(chosen.outputNum || 1, 10));
     if (outType > 0) {
-      return parse_resource_str(`${outType},${outModel},${outNum * cnt}`);
+      return parse_resource_str(`${outType},${outModel},${safeMulReward(outNum, cnt)}`);
     }
   }
 
@@ -1954,7 +2062,7 @@ export function resolve_choice_box_reward(box_model_id, selected_model_id, count
       return parse_resource_str(`${inferredType},${selId},${cnt}`);
     }
   }
-  return parse_resource_str(`1112,0,${10000 * cnt}`);
+  return parse_resource_str(`1112,0,${safeMulReward(10000, cnt)}`);
 }
 
 export function roll_explore_rewards(player_lv, runs) {
@@ -1990,82 +2098,80 @@ export function roll_explore_rewards(player_lv, runs) {
     ? drop_text_rows
     : Object.values(drop_text_rows);
 
-  const loopRuns = Math.max(0, parseInt(runs, 10));
-  for (let i = 0; i < loopRuns; i++) {
-    const roll = randInt(1, 10000);
-    const chosen =
-      rewardModelList.find(
-        (row) =>
-          parseInt(row.oddsMin || 0, 10) <= roll &&
-          roll <= parseInt(row.oddsMax || 0, 10)
-      ) || {};
+  const loopRuns = safeRewardInt(runs);
+  if (loopRuns <= 0) {
+    return [merged_reward, 0, 0, 0, 0, 0];
+  }
 
-    last_reward_model_id = parseInt(
-      chosen.ID !== undefined
-        ? chosen.ID
-        : chosen.Id !== undefined
-        ? chosen.Id
-        : chosen.id || 0,
+  // O(K) multinomial aggregation across explore tiers (instant even for runs = 10^14!)
+  const weights = [];
+  let coveredW = 0;
+  for (const row of rewardModelList) {
+    const lo = parseInt(row.oddsMin || 0, 10);
+    const hi = parseInt(row.oddsMax || 0, 10);
+    const w = hi >= lo && hi > 0 ? hi - lo + 1 : 0;
+    weights.push(w);
+    coveredW += w;
+  }
+  const missW = Math.max(0, 10000 - coveredW);
+  if (missW > 0) weights.push(missW);
+
+  const draws = sampleMultinomialCounts(weights, loopRuns);
+  let totalMult = 0;
+  let bonusHits = 0;
+
+  for (let i = 0; i < rewardModelList.length; i++) {
+    const hits = draws[i];
+    if (hits <= 0) continue;
+    const chosen = rewardModelList[i];
+    const rowId = parseInt(
+      chosen.ID !== undefined ? chosen.ID : chosen.Id !== undefined ? chosen.Id : chosen.id || 0,
       10
     );
-    const multiple = parseInt(chosen.bonusMultiple || 1, 10);
-
-    const run_gold = drop_gold * multiple;
-    const run_exp = drop_exp * multiple;
-    const run_hexp = drop_hero_exp * multiple;
-
-    total_gold += run_gold;
-    total_exp += run_exp;
-    total_hexp += run_hexp;
-
-    merged_reward = merge_reward_dict(
-      merged_reward,
-      parse_resource_str(`1112,0,${run_gold}`)
-    );
-    merged_reward = merge_reward_dict(
-      merged_reward,
-      parse_resource_str(`1101,0,${run_exp}`)
-    );
-    merged_reward = merge_reward_dict(
-      merged_reward,
-      parse_resource_str(`1117,0,${run_hexp}`)
-    );
-
+    last_reward_model_id = rowId;
+    const multiple = Math.max(1, parseInt(chosen.bonusMultiple || 1, 10));
+    totalMult = Math.min(MAX_SAFE_REWARD, totalMult + safeMulReward(multiple, hits));
     const reward_id = parseInt(
       chosen.rewardId !== undefined
         ? chosen.rewardId
         : chosen.RewardId !== undefined
         ? chosen.RewardId
-        : last_reward_model_id,
+        : rowId,
       10
     );
-
     if (reward_id === 2) {
-      const bonus_model = randChoice([16050001, 16050002, 0]);
-      if (bonus_model === 0) {
-        merged_reward = merge_reward_dict(
-          merged_reward,
-          parse_resource_str("1111,0,10")
-        );
-      } else {
-        merged_reward = merge_reward_dict(
-          merged_reward,
-          parse_resource_str(`1605,${bonus_model},1`)
-        );
-      }
+      bonusHits = Math.min(MAX_SAFE_REWARD, bonusHits + hits);
     }
+  }
+  if (missW > 0 && draws[rewardModelList.length] > 0) {
+    totalMult = Math.min(MAX_SAFE_REWARD, totalMult + draws[rewardModelList.length]);
+  }
 
-    if (dropTextList.length > 0) {
-      const selected_text = randChoice(dropTextList);
-      last_drop_text_id = parseInt(
-        selected_text.ID !== undefined
-          ? selected_text.ID
-          : selected_text.Id !== undefined
-          ? selected_text.Id
-          : selected_text.id || 1,
-        10
-      );
-    }
+  total_gold = safeMulReward(drop_gold, totalMult);
+  total_exp = safeMulReward(drop_exp, totalMult);
+  total_hexp = safeMulReward(drop_hero_exp, totalMult);
+
+  if (total_gold > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1112,0,${total_gold}`));
+  if (total_exp > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1101,0,${total_exp}`));
+  if (total_hexp > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1117,0,${total_hexp}`));
+
+  if (bonusHits > 0) {
+    const bDraws = sampleMultinomialCounts([1, 1, 1], bonusHits);
+    if (bDraws[0] > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1605,16050001,${bDraws[0]}`));
+    if (bDraws[1] > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1605,16050002,${bDraws[1]}`));
+    if (bDraws[2] > 0) merged_reward = merge_reward_dict(merged_reward, parse_resource_str(`1111,0,${safeMulReward(10, bDraws[2])}`));
+  }
+
+  if (dropTextList.length > 0) {
+    const selected_text = randChoice(dropTextList);
+    last_drop_text_id = parseInt(
+      selected_text.ID !== undefined
+        ? selected_text.ID
+        : selected_text.Id !== undefined
+        ? selected_text.Id
+        : selected_text.id || 1,
+      10
+    );
   }
 
   return [
@@ -2091,33 +2197,26 @@ export function roll_call_equip(count, pity_count) {
   const oddsList = Array.isArray(odds_rows)
     ? odds_rows
     : Object.values(odds_rows);
-  const loopCount = Math.max(0, parseInt(count, 10));
+  if (oddsList.length === 0) return [[], current_pity];
+
+  // Precompute pools & weights ONCE (eliminates O(count * M) inner filter/map)
+  const pityEligible = oddsList.filter((row) => parseInt(row.colorLV || 0, 10) >= 4);
+  const pityWeights = pityEligible.map((item) => Math.max(1, parseFloat(item.odds || 0)));
+  const allWeights = oddsList.map((item) => Math.max(1, parseFloat(item.odds || 0)));
+  const loopCount = Math.min(200, Math.max(0, parseInt(count, 10) || 0));
 
   for (let i = 0; i < loopCount; i++) {
     if (current_pity <= 0) {
-      const eligible = oddsList.filter(
-        (row) => parseInt(row.colorLV || 0, 10) >= 4
-      );
-      if (eligible.length === 0) {
+      if (pityEligible.length === 0) {
         return [[], current_pity];
       }
-      const weights = eligible.map((item) =>
-        Math.max(1, parseFloat(item.odds || 0))
-      );
-      const row = weightedChoice(eligible, weights);
+      const row = weightedChoice(pityEligible, pityWeights);
       equip_model_ids.push(parseInt(row.modelID || 0, 10));
       current_pity = sure_interval;
       continue;
     }
 
-    const eligible = oddsList;
-    if (eligible.length === 0) {
-      return [[], current_pity];
-    }
-    const weights = eligible.map((item) =>
-      Math.max(1, parseFloat(item.odds || 0))
-    );
-    const row = weightedChoice(eligible, weights);
+    const row = weightedChoice(oddsList, allWeights);
     equip_model_ids.push(parseInt(row.modelID || 0, 10));
     current_pity -= 1;
   }

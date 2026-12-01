@@ -274,6 +274,14 @@ if event == "SUCCESS" then
                 { field = "ZhenjueInfo", mod = "Config.ZhenjueModel", key = "ModelId", fn = NetworkResData.modifyZhenJueInfo },
                 { field = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId", fn = NetworkResData.insertWarfarespirits },
             }
+            -- 批量同步期间暂缓 CalcPrefData:beginCheck，避免同步 N 件物品时触发 N 次重算
+            local origBeginCheck = CalcPrefData and CalcPrefData.beginCheck
+            local needBeginCheck = false
+            if type(origBeginCheck) == "function" then
+                CalcPrefData.beginCheck = function()
+                    needBeginCheck = true
+                end
+            end
             for _, entry in ipairs(avSpec) do
                 local raw = response.Avatar[entry.field]
                 if type(raw) == "table" and type(entry.fn) == "function" then
@@ -287,6 +295,12 @@ if event == "SUCCESS" then
                             end
                         end
                     end
+                end
+            end
+            if type(origBeginCheck) == "function" then
+                CalcPrefData.beginCheck = origBeginCheck
+                if needBeginCheck then
+                    pcall(origBeginCheck, CalcPrefData)
                 end
             end
         end

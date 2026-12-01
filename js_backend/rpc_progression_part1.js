@@ -515,28 +515,41 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
 
       const batches = [];
-      let leftovers = [];
+      const leftovers = [];
       const sortedTids = Object.keys(byType).map((x) => _int(x)).sort((a, b) => a - b);
       for (const tid of sortedTids) {
-        let tItems = byType[tid];
-        while (tItems.length >= 5) {
-          batches.push(tItems.slice(0, 5));
-          tItems = tItems.slice(5);
+        const tItems = byType[tid];
+        let idx = 0;
+        for (; idx + 4 < tItems.length; idx += 5) {
+          batches.push(tItems.slice(idx, idx + 5));
         }
-        leftovers.push(...tItems);
+        for (; idx < tItems.length; idx += 1) {
+          leftovers.push(tItems[idx]);
+        }
       }
       leftovers.sort((a, b) => {
         if (a[1] !== b[1]) return a[1] - b[1];
         if (a[0] !== b[0]) return a[0] - b[0];
         return a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0;
       });
-      while (leftovers.length >= 5) {
-        batches.push(leftovers.slice(0, 5));
-        leftovers = leftovers.slice(5);
+      for (let idx = 0; idx + 4 < leftovers.length; idx += 5) {
+        batches.push(leftovers.slice(idx, idx + 5));
       }
 
       const cost = goldCosts[colorLv] ?? 1000;
       const targetColor = colorLv + 1;
+      // Pre-compute best model per targetType ONCE per targetColor (O(M) instead of O(B * M log M))
+      const bestModelByType = new Map();
+      for (const [eid, em] of Object.entries(equipModels)) {
+        if (_int(em.colorLV, 0) !== targetColor) continue;
+        const tid = _int(em.typeID, 0);
+        const prio = _int(em.equipGroupID, 0) > 0 ? 0 : 1;
+        const eidInt = _int(eid, 0);
+        const prev = bestModelByType.get(tid);
+        if (!prev || prio < prev.prio || (prio === prev.prio && eidInt < prev.eidInt)) {
+          bestModelByType.set(tid, { eidInt, prio });
+        }
+      }
       for (const batch of batches) {
         if (gold < cost) {
           insufficientGold = true;
@@ -549,17 +562,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         if (targetType === 1304 && targetColor === 2 && (13040215 in equipModels || "13040215" in equipModels)) {
           outEmid = 13040215;
         } else {
-          const cands = Object.keys(equipModels).filter((eid) => {
-            const em = equipModels[eid];
-            return _int(em.colorLV, 0) === targetColor && _int(em.typeID, 0) === targetType;
-          });
-          cands.sort((a, b) => {
-            const prioA = _int(equipModels[a].equipGroupID, 0) > 0 ? 0 : 1;
-            const prioB = _int(equipModels[b].equipGroupID, 0) > 0 ? 0 : 1;
-            if (prioA !== prioB) return prioA - prioB;
-            return _int(a, 0) - _int(b, 0);
-          });
-          outEmid = cands.length > 0 ? _int(cands[0], 0) : (targetType === 1304 ? 13040215 : 13010215);
+          const best = bestModelByType.get(targetType);
+          outEmid = best ? best.eidInt : (targetType === 1304 ? 13040215 : 13010215);
         }
 
         for (const [, , matId] of batch) {
@@ -600,8 +604,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     if (typeof conn.commit === "function") {
       conn.commit();
     }
-    const equipsAfter = _equip_list(conn, playerId);
-    const avatarOut = { ...curAvatar, Gold: gold, EquipInfo: equipsAfter };
+    const avatarOut = { ...curAvatar, Gold: gold, EquipInfo: createdEquips };
     const redDotFn = context.compute_red_dot_info;
     if (typeof redDotFn === "function") {
       const redDots = redDotFn(conn, playerId);
@@ -615,7 +618,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       {
         ConsumeList: consumeList,
         BaseGetGameResourceList: [{ Equip: createdEquips }],
-        EquipInfo: equipsAfter,
+        EquipInfo: createdEquips,
       },
       avatarOut
     );
@@ -629,8 +632,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     }
     const granted = _grant(conn, playerId, context, "Equip", { EquipModelId: modelId, Num: 1 });
     Object.assign(curAvatar, granted);
-    curAvatar.EquipInfo = _equip_list(conn, playerId);
-    return ok({ EquipInfo: curAvatar.EquipInfo }, curAvatar);
+    return ok({ EquipInfo: curAvatar.EquipInfo || [] }, curAvatar);
   }
 
   // Fashion
@@ -829,13 +831,14 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const createdGems = [];
     const sortedMids = Object.keys(byModel).map((x) => _int(x)).sort((a, b) => a - b);
     for (const mid of sortedMids) {
-      let bucket = byModel[mid];
-      while (bucket.length >= 4) {
-        const batch = bucket.slice(0, 4);
-        bucket = bucket.slice(4);
-        for (const item of batch) {
-          consumeIds.push(String(item.Id));
-        }
+      const bucket = byModel[mid];
+      for (let idx = 0; idx + 3 < bucket.length; idx += 4) {
+        consumeIds.push(
+          String(bucket[idx].Id),
+          String(bucket[idx + 1].Id),
+          String(bucket[idx + 2].Id),
+          String(bucket[idx + 3].Id)
+        );
         createdGems.push({ Id: String(uuid4()), ModelId: mid + 1 });
       }
     }

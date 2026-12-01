@@ -465,6 +465,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const modelId = getV600PetSet().has(rawMid) ? rawMid : 24010601;
     const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     let lastPet = null;
+    const createdList = [];
     for (let i = 0; i < count; i++) {
       lastPet = {
         Id: uuid4(),
@@ -477,9 +478,10 @@ function handlePet2(conn, playerId, method, data, ctx) {
         TalentInfoList: [],
       };
       petState.Pets.push(lastPet);
+      createdList.push(lastPet);
     }
     save_feature_state(conn, playerId, "pet", petState);
-    return ok({ PetInfo: lastPet, Pets: petState.Pets }, { PetInfo: petState.Pets });
+    return ok({ PetInfo: lastPet, Pets: createdList }, { PetInfo: createdList });
   }
 
   if (method === "petlvup") {
@@ -515,7 +517,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ PetInfo: petState.Pets }, spendAv);
+    const av = mergeAvatarDiff({ PetInfo: [pet] }, spendAv);
     if (typeof ctx?.recalc_player_slots === "function") {
       const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
       av.SlotInfo = slots;
@@ -556,7 +558,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     pet.CanUseTalNum = Math.max(0, toInt(pet.CanUseTalNum, 1) - 1);
     pet.Layer = Math.max(toInt(pet.Layer, 0), toInt(talRow?.layer, 0), pet.TalentInfoList.length);
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ PetInfo: petState.Pets }, spendAv);
+    const av = mergeAvatarDiff({ PetInfo: [pet] }, spendAv);
     return ok({ PetInfo: pet, ConsumePetList: [] }, av);
   }
 
@@ -594,7 +596,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     save_feature_state(conn, playerId, "pet", petState);
-    av.PetInfo = petState.Pets;
+    av.PetInfo = [pet];
     return ok({ PetInfo: pet, BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -611,7 +613,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     }
     save_feature_state(conn, playerId, "pet", petState);
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
-    return ok({ SlotInfo: slots, PetInfo: petState.Pets }, { SlotInfo: slots, PetInfo: petState.Pets });
+    return ok({ SlotInfo: slots }, { SlotInfo: slots });
   }
 
   if (method === "petformationchange") {
@@ -652,8 +654,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       });
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
-    av.PetInfo = petState.Pets;
-    return ok({ BaseGetGameResourceList: rewards, PetInfo: petState.Pets }, av);
+    return ok({ BaseGetGameResourceList: rewards }, av);
   }
 
   if (method === "petrebirth") {
@@ -707,7 +708,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    av.PetInfo = petState.Pets;
+    if (pet) av.PetInfo = [pet];
     return ok({ PetInfo: pet || null, BaseGetGameResourceList: rewards }, av);
   }
 
@@ -1761,10 +1762,16 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       const steps = [];
       let cur = toInt(st.Info.LatticeNum, 1);
       const rewards = [];
+      const totalW = weightRows.length >= 6
+        ? weightRows.reduce((s, r) => s + Math.max(1, toInt(r?.weight, 1)), 0)
+        : 0;
+      const latticeMap = new Map();
+      for (const l of st.LatticeRelation || []) {
+        latticeMap.set(toInt(l?.LatticeNum ?? l?.Id, 0), l);
+      }
       for (let i = 0; i < count; i++) {
         let roll = ((now + i * 7 + cur) % 6) + 1;
-        if (weightRows.length >= 6) {
-          const totalW = weightRows.reduce((s, r) => s + Math.max(1, toInt(r?.weight, 1)), 0);
+        if (totalW > 0) {
           let pick = ((now + i * 31 + cur * 17) % totalW);
           for (const wr of weightRows) {
             pick -= Math.max(1, toInt(wr?.weight, 1));
@@ -1776,11 +1783,12 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
         }
         steps.push(roll);
         cur += roll;
-        while (cur > boardLen) {
-          cur -= boardLen;
-          st.Info.CircleNum = toInt(st.Info.CircleNum, 0) + 1;
+        if (cur > boardLen) {
+          const laps = Math.floor((cur - 1) / boardLen);
+          st.Info.CircleNum = toInt(st.Info.CircleNum, 0) + laps;
+          cur = ((cur - 1) % boardLen) + 1;
         }
-        const lat = (st.LatticeRelation || []).find((l) => toInt(l.LatticeNum ?? l.Id, 0) === ((cur - 1) % 24) + 1);
+        const lat = latticeMap.get(((cur - 1) % 24) + 1);
         rewards.push(
           rewardOrFallback(lat?.Reward, buildBasicReward(15000, 16050001, 3, 1605)),
         );
