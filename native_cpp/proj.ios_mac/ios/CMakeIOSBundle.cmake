@@ -86,7 +86,7 @@ function(inuyasha_configure_ios_target target)
     set_target_properties("${target}" PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_INFO_PLIST "${_ios_dir}/Info.plist"
-        OBJCXX_STANDARD 17
+        OBJCXX_STANDARD 20
         OBJCXX_STANDARD_REQUIRED TRUE
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.inuyasha.nativecpp"
         XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "13.0"
@@ -99,7 +99,7 @@ function(inuyasha_configure_ios_target target)
     foreach(_name IN ITEMS UIKit Foundation Metal QuartzCore AudioToolbox
                            AVFoundation Security SystemConfiguration CoreGraphics)
         find_library(INUYASHA_IOS_${_name}_FRAMEWORK NAMES "${_name}" REQUIRED)
-        target_link_libraries("${target}" PRIVATE "${INUYASHA_IOS_${_name}_FRAMEWORK}")
+        target_link_libraries("${target}" "${INUYASHA_IOS_${_name}_FRAMEWORK}")
     endforeach()
 
     file(GLOB_RECURSE _assets LIST_DIRECTORIES FALSE CONFIGURE_DEPENDS "${_content_dir}/*")

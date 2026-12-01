@@ -28,7 +28,7 @@ function(inuyasha_configure_win32_target TARGET_NAME)
         NOMINMAX
     )
 
-    target_link_libraries("${TARGET_NAME}" PRIVATE
+    target_link_libraries("${TARGET_NAME}"
         winhttp
         advapi32
         shell32

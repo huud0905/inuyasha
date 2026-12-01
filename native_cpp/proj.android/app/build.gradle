@@ -4,13 +4,13 @@ plugins {
 
 android {
     namespace "com.inuyasha.nativecpp"
-    compileSdk 34
+    compileSdk 35
     ndkVersion "26.3.11579264"
 
     defaultConfig {
         applicationId "com.inuyasha.nativecpp"
         minSdk 21
-        targetSdk 34
+        targetSdk 35
         versionCode 128
         versionName "1.2.8"
 

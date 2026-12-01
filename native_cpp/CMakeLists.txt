@@ -158,15 +158,16 @@ target_include_directories(${APP_NAME} PRIVATE
 
 # ----------------------------------------------------------------------------
 # Link Axmol Core, Lua Bindings, and OS System Libraries
+# (Use plain target_link_libraries signature to match Axmol's AXBuildHelpers.cmake)
 # ----------------------------------------------------------------------------
 if(TARGET axmol)
-    target_link_libraries(${APP_NAME} PRIVATE axmol)
+    target_link_libraries(${APP_NAME} axmol)
 endif()
 
 if(TARGET axlua)
-    target_link_libraries(${APP_NAME} PRIVATE axlua)
+    target_link_libraries(${APP_NAME} axlua)
 elseif(TARGET ax_lua)
-    target_link_libraries(${APP_NAME} PRIVATE ax_lua)
+    target_link_libraries(${APP_NAME} ax_lua)
 endif()
 
 if(WIN32)
@@ -180,7 +181,7 @@ if(WIN32)
             NOMINMAX
             WIN32_LEAN_AND_MEAN
         )
-        target_link_libraries(${APP_NAME} PRIVATE
+        target_link_libraries(${APP_NAME}
             winhttp
             crypt32
             shell32
@@ -192,7 +193,7 @@ if(WIN32)
         )
     endif()
 elseif(ANDROID)
-    target_link_libraries(${APP_NAME} PRIVATE
+    target_link_libraries(${APP_NAME}
         android
         log
     )
@@ -213,7 +214,7 @@ elseif(APPLE AND IOS)
         XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
         XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
     )
-    target_link_libraries(${APP_NAME} PRIVATE
+    target_link_libraries(${APP_NAME}
         "-framework Foundation"
         "-framework UIKit"
         "-framework Metal"

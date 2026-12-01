@@ -161,10 +161,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Gradle 8.7
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.9"
 
       - name: Prepare Android SDK, CMake 3.22.1, and NDK
         shell: bash
@@ -249,7 +249,7 @@ jobs:
 
           # Align & sign unsigned release APK with an ephemeral sideload keystore so devices accept install
           if [[ "$RAW_APK" == *"-unsigned.apk" ]]; then
-            BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+            BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
             KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
             keytool -genkey -v -keystore "$KEYSTORE" \
               -storepass android -alias inuyasha -keypass android \
