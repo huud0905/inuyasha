@@ -286,7 +286,8 @@ function HeroUpdateScene:isInsertOrReplaceWfSpirit( slotId )
     local comBatWfSpiritNum = self.mHero.WarfareColorLv - 1
     local slotInfos = NetworkResData:getFormationInfo().SlotInfos
 
-    local wfSpiritInfo = slotInfos[self.mCurSlotId].Warfarespirit
+    local slotInfo = slotInfos and slotInfos[self.mCurSlotId]
+    local wfSpiritInfo = (slotInfo and slotInfo.Warfarespirit) or {}
 
     local typeIDList = {}
     for k,v in pairs(wfSpiritInfo) do
@@ -1321,11 +1322,11 @@ function HeroUpdateScene:createWarfare( ... )
         end
 
         local comBatWfSpiritNum = wfInfo.ColorLv - 1
-        local wfSpiritInfo =  table.foreach(NetworkResData:getFormationInfo().SlotInfos,function ( k,v )
+        local wfSpiritInfo = table.foreach(NetworkResData:getFormationInfo().SlotInfos or {},function ( k,v )
             if self.mHero.Id == v.HeroId then
                 return v.Warfarespirit
             end
-        end)
+        end) or {}
 
         -- 获取可以镶嵌的战灵的list
         local function getSpiritSelectList( repalceID )
@@ -1398,7 +1399,7 @@ function HeroUpdateScene:createWarfare( ... )
         }
 
         for k,v in pairs(warFareStonePos) do
-            local tempData = wfSpiritInfo[k]
+            local tempData = wfSpiritInfo and wfSpiritInfo[k]
 
             local borderSprite = ui.newSprite("c_1.png")
             borderSprite:setPosition(v)
@@ -1406,7 +1407,7 @@ function HeroUpdateScene:createWarfare( ... )
 
             local bgSize = borderSprite:getContentSize()
 
-            if not wfSpiritInfo or k > comBatWfSpiritNum then
+            if not wfSpiritInfo or k > comBatWfSpiritNum or not tempData then
                 --没有上阵不能镶嵌,没有开钱当前镶嵌槽
                 local lockSprite = ui.newButton({
                     normalImage = "c_99.png",
