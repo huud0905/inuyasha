@@ -653,10 +653,10 @@ function ui.newButton(params)
         if event == ccui.TouchEventType.began then
             button.mBeginPos = sender:getTouchBeganPosition()
         elseif event == ccui.TouchEventType.ended then
-            local beginPos = button.mBeginPos
             local endPos = sender:getTouchEndPosition()
+            local beginPos = button.mBeginPos or endPos
             local distance = math.sqrt(math.pow(endPos.x - beginPos.x, 2) + math.pow(endPos.y - beginPos.y, 2))
-            if distance < (40 * Adapter.MinScale) then
+            if distance < (55 * (Adapter.MinScale or 1)) then
                 if not params.clickAudio then
                     playEffect("sound_dianji.mp3")
                 elseif params.clickAudio ~= "" then
