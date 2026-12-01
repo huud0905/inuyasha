@@ -1801,22 +1801,21 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const avatar = {};
 
         if (key === "hero.herolvup") {
-          const count = Math.max(1, data.length > 1 ? safeInt(data[1], 1) : 1);
-          const old_lv = Number(h_row.lv);
-          const new_lv = Math.min(player_lv, old_lv + count);
+          const count = Math.max(1, Math.min(1000, data.length > 1 ? safeInt(data[1], 1) : 1));
+          const old_lv = Math.max(1, Number(h_row.lv) || 1);
+          // Unlimited hero level (no 120 / 140 / player_lv cap)
+          const new_lv = Math.min(999999, old_lv + count);
           const val_lv = Number(hm.valueLv || 3);
-          const hlv_rows = apk_config_engine._load_items("HeroLvRelation.json") || {};
-          const old_exp_row = hlv_rows[String(val_lv * 1000 + old_lv)] || {};
-          const new_exp_row = hlv_rows[String(val_lv * 1000 + new_lv)] || {};
-
-          let cost_hexp = 0;
-          if (old_exp_row.EXPTotal !== undefined && new_exp_row.EXPTotal !== undefined) {
-            cost_hexp = Math.max(0, Number(new_exp_row.EXPTotal) - Number(old_exp_row.EXPTotal));
+          const old_exp = apk_config_engine.get_hero_exp_total(val_lv, old_lv);
+          const new_exp = apk_config_engine.get_hero_exp_total(val_lv, new_lv);
+          let cost_hexp = Math.max(0, new_exp - old_exp);
+          if (temp_unlimited_config.is_unlimited()) {
+            hero_exp = Math.max(hero_exp, temp_unlimited_config.UNLIMITED_CURRENCY);
+            gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
           } else {
-            cost_hexp = Math.max(0, (new_lv - old_lv) * 100);
+            cost_hexp = Math.min(hero_exp, cost_hexp);
+            hero_exp -= cost_hexp;
           }
-          cost_hexp = Math.min(hero_exp, cost_hexp);
-          hero_exp -= cost_hexp;
 
           const [new_hp, new_ap, new_def] = apk_story_fap_engine.compute_hero_base_stats(
             Number(h_row.hero_model_id), new_lv, Number(h_row.step), HERO_MODELS
@@ -1827,7 +1826,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
             [new_lv, new_hp, new_ap, new_def, hid]
           );
-          runExec(conn, "UPDATE players SET hero_exp = ? WHERE player_id = ?", [hero_exp, player_id]);
+          runExec(conn, "UPDATE players SET hero_exp = ?, gold = ? WHERE player_id = ?", [hero_exp, gold, player_id]);
           avatar.HeroEXP = hero_exp;
           avatar.Gold = gold;
         } else {

@@ -1121,11 +1121,8 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
         _row_value(model, ["valueLv", "ValueLv"], 10) || 10,
         10
       );
-      const lv_row = _cfg_rows("HeroLvRelation.json")[
-        String(value_lv * 1000 + lv)
-      ];
-      if (lv_row) {
-        const exp_total = parseInt(lv_row.EXPTotal || 0, 10);
+      const exp_total = get_hero_exp_total(value_lv, lv);
+      if (exp_total > 0) {
         const hero_config = _load_items("HeroConfig.json");
         let gold_r = 10000;
         if (Array.isArray(hero_config) && hero_config.length > 0) {
@@ -1394,6 +1391,27 @@ export function _parse_skills(model) {
   return Array.isArray(skills) ? deepClone(skills) : [];
 }
 
+export function get_hero_exp_total(value_lv, lv) {
+  const safeLv = Math.max(1, Math.trunc(Number(lv) || 1));
+  const valLv = Math.trunc(Number(value_lv) || 3);
+  const rows = _cfg_rows("HeroLvRelation.json") || {};
+  const exact = rows[String(valLv * 1000 + safeLv)];
+  if (exact && exact.EXPTotal !== undefined) {
+    return Math.max(0, Math.trunc(Number(exact.EXPTotal) || 0));
+  }
+  if (safeLv > 120) {
+    const base120 = rows[String(valLv * 1000 + 120)];
+    const base119 = rows[String(valLv * 1000 + 119)];
+    const exp120 = base120 ? Math.trunc(Number(base120.EXPTotal) || 0) : 6034415;
+    const baseDelta =
+      base120 && base119
+        ? Math.max(10000, exp120 - Math.trunc(Number(base119.EXPTotal) || 0))
+        : 200000;
+    return Math.min(9000000000000000, exp120 + (safeLv - 120) * baseDelta);
+  }
+  return 0;
+}
+
 export function _hero_refund(hmid, lv, step, model) {
   const reward = {};
   if (lv > 1) {
@@ -1401,11 +1419,8 @@ export function _hero_refund(hmid, lv, step, model) {
       _row_value(model, ["valueLv", "ValueLv"], 10) || 10,
       10
     );
-    const row = _cfg_rows("HeroLvRelation.json")[
-      String(value_lv * 1000 + lv)
-    ] || {};
-    if (Object.keys(row).length > 0) {
-      const exp_total = parseInt(row.EXPTotal || 0, 10);
+    const exp_total = get_hero_exp_total(value_lv, lv);
+    if (exp_total > 0) {
       const config = _load_items("HeroConfig.json");
       let gold_r = 10000;
       if (Array.isArray(config) && config.length > 0) {

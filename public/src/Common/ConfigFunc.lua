@@ -121,22 +121,32 @@ end
 
 --- 根据学员 heroModelID 和 LV 获取学员的经验总值 EXPTotal
 function ConfigFunc:getHeroEXPTotal(heroModelId, heroLv)
-    -- return HeroLvRelation.items[heroModelId][heroLv].EXPTotal
-
-    -- =========================以上是老表结构逻辑===============================
-
     local heroItem = HeroModel.items[heroModelId]
     if not heroItem then
         return 0
     end
-    heroLv = heroLv or 1
-    local heroLvItem = HeroLvRelation.items[heroItem.valueLv * 1000 + heroLv]
-    return heroLvItem and heroLvItem.EXPTotal or 0
+    heroLv = math.max(1, math.floor(tonumber(heroLv) or 1))
+    local valLv = heroItem.valueLv or 3
+    local heroLvItem = HeroLvRelation.items[valLv * 1000 + heroLv]
+    if heroLvItem then
+        return heroLvItem.EXPTotal or 0
+    end
+    -- Unlimited hero level extrapolation beyond Lv.120 (matches backend get_hero_exp_total)
+    if heroLv > 120 then
+        local base120 = HeroLvRelation.items[valLv * 1000 + 120]
+        local base119 = HeroLvRelation.items[valLv * 1000 + 119]
+        local exp120 = base120 and (base120.EXPTotal or 0) or 6034415
+        local baseDelta = (base120 and base119)
+            and math.max(10000, exp120 - (base119.EXPTotal or 0))
+            or 200000
+        return math.min(9000000000000000, exp120 + (heroLv - 120) * baseDelta)
+    end
+    return 0
 end
 
---- 根据学员 heroModelID 获取最大等级
+--- 根据学员 heroModelID 获取最大等级 (Unlimited hero level)
 function ConfigFunc:getHeroMaxLv(heroModelId)
-    return 120
+    return 999999
 end
 
 -- =============== HeroStepRelation.lua (获取学员进阶关系表属性的接口) ========================
@@ -1294,20 +1304,9 @@ function ConfigFunc:getGoodsPic(GoodsModelId)
 end
 
 -- ================ PlayerLvRelation.lua ( 玩家等级属性的接口 )============================
---- 判断玩家是否为最大等级
+--- 判断玩家是否为最大等级 (Unlimited player level)
 function ConfigFunc:playerIsMaxLv()
-    require("Config.PlayerLvRelation")
-    local lv = NetworkResData:getPlayerInfo().Lv
-    --男主角的模型为12010001
-    local levelTable = PlayerLvRelation.items
-    local maxLv = 1
-    for i, v in pairs(levelTable) do
-        if v.LV > maxLv then
-            maxLv = v.LV
-        end
-    end
-
-    return lv >= maxLv
+    return false
 end
 
 -- ================ Enums.lua ( 配置目录枚举文件相关的接口 )============================
