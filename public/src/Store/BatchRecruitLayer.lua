@@ -99,7 +99,7 @@ function BatchRecruitLayer:ctor(params)
             ret = tempData
         else
             if tempData.resourcetypeSub == ResourcetypeSub.eDiamond then
-                ret = string.format("{%s}%d", "xshd_117.png", count)
+                ret = string.format("{%s}%d", "db_50003.png", count)
             else
                 ret = string.format("{%s}%d", getDaibiImage(tempData.resourcetypeSub, tempData.modelId), tempData.count)
             end
@@ -116,7 +116,7 @@ function BatchRecruitLayer:ctor(params)
                 getDaibiImage(tempData.resourcetypeSub, tempData.modelId),
                 tempData.count,
                 count,
-                "xshd_117.png")
+                "db_50003.png")
     
             local tempLayer
             tempLayer = require("Common.MessageBoxLayer").new({

@@ -181,7 +181,7 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
         -- 计算价格
         local tempStr = ""
         if used.resourcetypeSub == ResourcetypeSub.eDiamond then
-            tempStr = string.format("{%s}%d", "xshd_117.png", buyCnt)
+            tempStr = string.format("{%s}%d", "db_50003.png", buyCnt)
         else
             tempStr = string.format("{%s}%d", getDaibiImage(used.resourcetypeSub, used.modelId), used.count)
         end
@@ -225,7 +225,7 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
                         getDaibiImage(used.resourcetypeSub, used.modelId),
                         used.count,
                         buyCnt,
-                        "xshd_117.png")
+                        "db_50003.png")
             
                     local tempLayer
                     tempLayer = require("Common.MessageBoxLayer").new({

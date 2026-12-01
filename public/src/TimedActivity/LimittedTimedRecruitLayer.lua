@@ -393,7 +393,7 @@ function LimittedTimedRecruitLayer:initUI()
     self.mBgSprite:addChild(scoreDescLabel)
 
     local costLabel = ui.newLabel({
-        text        = string.format("{xshd_117.png}#00FF00%d", 1),
+        text        = string.format("{db_50003.png}#00FF00%d", 1),
         font        = _FONT_PANGWA,
         needOutLine = true,
         size        = 24,
