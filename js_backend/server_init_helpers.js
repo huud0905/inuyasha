@@ -1466,14 +1466,15 @@ export function repairPlayerBattleProgress(conn, playerId) {
     const nodeRow = getStoryNodeRow(nodeId);
     if (info.flag !== 2 || !nodeRow) continue;
     const chId = info.chapter_id;
-    const nodeStar = Math.max(1, Math.trunc(Number(nodeRow.starCount ?? 1)));
+    const maxNodeStar = Math.max(1, Math.trunc(Number(nodeRow.starCount ?? 1)));
+    const clampedStar = Math.max(1, Math.min(maxNodeStar, info.star_count || 0));
 
-    if (info.star_count !== nodeStar) {
+    if (info.star_count !== clampedStar) {
       cur.execute(
         "UPDATE player_battle_nodes SET star_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ? AND flag = 2",
-        [nodeStar, playerId, chId, nodeId]
+        [clampedStar, playerId, chId, nodeId]
       );
-      info.star_count = nodeStar;
+      info.star_count = clampedStar;
     }
 
     if (nodeId === getChapterLastNodeId(chId)) {
@@ -1690,15 +1691,26 @@ export function expTotalForLevel(lv) {
 }
 
 export function calcInfiniteLevelFromExp(totalExp) {
-  const exp = Math.trunc(Number(totalExp) || 0);
+  const exp = Math.min(9000000000000000, Math.trunc(Number(totalExp) || 0));
   if (exp < INF_BASE_EXP) return INF_BASE_LV;
   const a = INF_STEP_DELTA / 2; // 235728
   const b = INF_PREV_STEP + a;  // 26725632
   const diff = exp - INF_BASE_EXP;
-  let k = Math.max(0, Math.floor((-b + Math.sqrt(b * b + 4 * a * diff)) / (2 * a)));
-  while (expTotalForLevel(INF_BASE_LV + k + 1) <= exp) k += 1;
-  while (k > 0 && expTotalForLevel(INF_BASE_LV + k) > exp) k -= 1;
-  return INF_BASE_LV + k;
+  // Exact O(1) closed-form estimate + O(log k) binary search safety guard (max ~20 steps even at 10^15 EXP)
+  const est = Math.max(0, Math.floor((-b + Math.sqrt(b * b + 4 * a * diff)) / (2 * a)));
+  let lo = Math.max(0, est - 4);
+  let hi = est + 4;
+  while (expTotalForLevel(INF_BASE_LV + hi) <= exp) {
+    lo = hi;
+    hi = hi * 2 + 1;
+    if (hi > 1000000000) break;
+  }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (expTotalForLevel(INF_BASE_LV + mid) <= exp) lo = mid;
+    else hi = mid - 1;
+  }
+  return INF_BASE_LV + lo;
 }
 
 export function checkLevelUp(conn, playerId, addedExp) {
