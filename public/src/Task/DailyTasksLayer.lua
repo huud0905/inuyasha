@@ -660,7 +660,13 @@ function DailyTasksLayer:onBtnBoxesClicked(btn)
 
     local expModel = DailytaskExpRelation.items[self.mRPlayerLv]
     if not expModel then
-        expModel = DailytaskExpRelation.items[table.max(DailytaskExpRelation.items)]
+        local maxLv = 0
+        for lvKey, _ in pairs(DailytaskExpRelation.items) do
+            if type(lvKey) == "number" and lvKey > maxLv then
+                maxLv = lvKey
+            end
+        end
+        expModel = DailytaskExpRelation.items[maxLv] or { baseEXP = 0 }
     end
     -- 可获得经验数量
     local expCount = (expModel.baseEXP or 0) * (info.playerEXPFactor or 0)

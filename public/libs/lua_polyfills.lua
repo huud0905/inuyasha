@@ -95,7 +95,7 @@ if not getfenv then
   end
 end
 
--- 5. table.maxn (Lua 5.1, removed in 5.2+)
+-- 5. table.maxn / table.max (Lua 5.1, removed in 5.2+)
 if not table.maxn then
   table.maxn = function(t)
     local max = 0
@@ -104,6 +104,9 @@ if not table.maxn then
     end
     return max
   end
+end
+if not table.max then
+  table.max = table.maxn
 end
 
 -- 5b. Lua 5.1-compatible table.remove (Lua 5.3 throws on out-of-bounds pos like 0)

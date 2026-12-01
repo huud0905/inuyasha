@@ -60,6 +60,9 @@ local function installLuaRuntimeShims()
             return m
         end
     end
+    if not table.max then
+        table.max = table.maxn
+    end
     if not table.getn then
         table.getn = function(t)
             return #t

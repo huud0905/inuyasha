@@ -17,7 +17,6 @@ import android.view.WindowManager;
 import android.widget.Toast;
 
 import dev.axmol.lib.AxmolActivity;
-import dev.axmol.lib.SharedLoader;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -27,8 +26,11 @@ import java.util.UUID;
 public class AppActivity extends AxmolActivity {
 
     static {
-        // Required by Axmol 2.x on Android emulators (MuMu, LDPlayer, BlueStacks) & devices
-        SharedLoader.load();
+        // Preload C++ shared STL explicitly for Android emulators (MuMu, LDPlayer, BlueStacks)
+        try {
+            System.loadLibrary("c++_shared");
+        } catch (Throwable ignored) {
+        }
     }
 
     private static final String TAG = "InuYashaNative";
