@@ -56,20 +56,24 @@ function runExec(conn, sql, params = []) {
   return conn.execute(sql, params);
 }
 
-export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thành công") {
+const _sessionAdminSyncVer = new Map();
+
+export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thành công", includeAdminMeta = false) {
   const av = avatar ? { ...avatar } : {};
   let guildAvatar = null;
   if (av.__GuildAvatar && typeof av.__GuildAvatar === "object") {
     guildAvatar = av.__GuildAvatar;
     delete av.__GuildAvatar;
   }
-  if (!av.TimedActivityOpenInfo) {
-    av.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
-  }
-  if (!av.ModulesInfo) {
-    const cachedMods = admin_engine.getCachedModulesInfo();
-    if (Array.isArray(cachedMods) && cachedMods.length > 0) {
-      av.ModulesInfo = cachedMods;
+  if (includeAdminMeta) {
+    if (!av.TimedActivityOpenInfo) {
+      av.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
+    }
+    if (!av.ModulesInfo) {
+      const cachedMods = admin_engine.getCachedModulesInfo();
+      if (Array.isArray(cachedMods) && cachedMods.length > 0) {
+        av.ModulesInfo = cachedMods;
+      }
     }
   }
   const resp = {
@@ -520,7 +524,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       } else {
         const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user_id_in);
         acc_id = looksLikeUuid ? user_id_in : uuid4();
-        const [salt, pwhash] = hashPw("guest");
+        const [salt, rawPwHash] = hashPw("guest", null, 10000);
+        const pwhash = `v2:${rawPwHash}`;
         const now = nowTs();
         runExec(
           conn,
@@ -2289,18 +2294,53 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     if (player_id && rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
       const existingRd = rpcResponseObj.Avatar.RedDotInfo;
-      if (!existingRd || existingRd["2400"] === undefined || existingRd["3000"] === undefined) {
+      const need2400 = !existingRd || existingRd["2400"] === undefined;
+      const need3000 = !existingRd || existingRd["3000"] === undefined;
+      if (need2400 || need3000) {
         try {
-          const rd = computeRedDotInfo(conn, player_id);
+          const rd = computeRedDotInfo(conn, player_id, {
+            includeEquip: false,
+            needReward: need2400,
+            needDaily: need3000,
+          });
           if (rd && (rd["2400"] || rd["3000"])) {
             rpcResponseObj.Avatar.RedDotInfo = {
               ...(existingRd || {}),
-              ...(rd["2400"] && existingRd?.["2400"] === undefined ? { "2400": 1 } : {}),
-              ...(rd["3000"] && existingRd?.["3000"] === undefined ? { "3000": 1 } : {}),
+              ...(rd["2400"] && need2400 ? { "2400": 1 } : {}),
+              ...(rd["3000"] && need3000 ? { "3000": 1 } : {}),
             };
           }
         } catch {
           // ignore red dot computation error
+        }
+      }
+    }
+
+    // Delta-sync TimedActivityOpenInfo & ModulesInfo: always attach on login/init/sync/activity RPCs
+    // or whenever Admin changes events/modules; omit ~5KB payload on unchanged hot gameplay RPCs.
+    if (rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
+      const syncVer = admin_engine.getAdminSyncVersion();
+      const syncKey = String(rpcResponseObj?.Value?.Session || session_id || player_id || "");
+      const forceAdminMeta =
+        key === "player.getinitdata" ||
+        key === "player.syncavatarinfo" ||
+        key.startsWith("player.login") ||
+        key.startsWith("timedactivity.") ||
+        key.startsWith("activity.");
+      const needsAdminMeta = forceAdminMeta || !syncKey || _sessionAdminSyncVer.get(syncKey) !== syncVer;
+      if (needsAdminMeta) {
+        if (!rpcResponseObj.Avatar.TimedActivityOpenInfo) {
+          rpcResponseObj.Avatar.TimedActivityOpenInfo = temp_unlimited_config.get_timed_activity_open_info();
+        }
+        if (!rpcResponseObj.Avatar.ModulesInfo) {
+          const cachedMods = admin_engine.getCachedModulesInfo();
+          if (Array.isArray(cachedMods) && cachedMods.length > 0) {
+            rpcResponseObj.Avatar.ModulesInfo = cachedMods;
+          }
+        }
+        if (syncKey) {
+          if (_sessionAdminSyncVer.size >= 5000) _sessionAdminSyncVer.clear();
+          _sessionAdminSyncVer.set(syncKey, syncVer);
         }
       }
     }

@@ -154,7 +154,7 @@ function corsHeaders() {
 
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
   const raw = Buffer.from(JSON.stringify(data), "utf8");
-  const useGzip = Boolean(res._acceptsGzip) && raw.length >= 1024;
+  const useGzip = Boolean(res._acceptsGzip) && raw.length >= 1536;
   if (!useGzip) {
     if (res.writableEnded) return;
     res.writeHead(statusCode, {
@@ -166,8 +166,9 @@ function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
     res.end(raw);
     return;
   }
-  // Async gzip on libuv threadpool (level 5 shrinks JSON ~25-35% vs level 1 without blocking main thread)
-  zlib.gzip(raw, { level: 5 }, (err, compressed) => {
+  // Async gzip level 1 on libuv threadpool: 4-5x less CPU than level 5 on Render 0.1 vCPU
+  // while still compressing JSON payloads ~75-85%, preventing Linux CFS throttling stalls.
+  zlib.gzip(raw, { level: 1 }, (err, compressed) => {
     if (res.writableEnded) return;
     const body = !err && compressed && compressed.length < raw.length ? compressed : raw;
     const isGz = body === compressed;
@@ -1172,7 +1173,13 @@ async function main() {
               queryToDict(parsedUrl.searchParams),
               bodyStr
             );
-            await reqDb.flushWrites();
+            // Login/default/exists only update handoff_token/last_login_at which Player.Login
+            // reads immediately from in-memory SQLite; never stall login behind the global Turso queue.
+            if (action === "login" || action === "default" || action === "exists") {
+              reqDb.flushWritesAsync();
+            } else {
+              await reqDb.flushWritesFast(1500);
+            }
             return sendJson(res, data, statusCode);
           } finally {
             reqDb.cleanup();
@@ -1237,7 +1244,11 @@ async function main() {
               queryToDict(parsedUrl.searchParams),
               ""
             );
-            await reqDb.flushWrites();
+            if (action === "login" || action === "default" || action === "exists") {
+              reqDb.flushWritesAsync();
+            } else {
+              await reqDb.flushWritesFast(1500);
+            }
             return sendJson(res, data, statusCode);
           } finally {
             reqDb.cleanup();

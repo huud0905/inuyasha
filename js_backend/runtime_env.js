@@ -313,7 +313,7 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
   const firstCandidate = isV2m ? (isMd5 ? pwdStr.toLowerCase() : md5Hex(pwdStr)) : pwdStr;
   const [, calc] = await hashPwAsync(firstCandidate, saltHex, iterations);
   if (calc === targetHex) {
-    if (_verifiedPwCache.size >= 64) {
+    if (_verifiedPwCache.size >= 1024) {
       const oldest = _verifiedPwCache.keys().next().value;
       if (oldest !== undefined) _verifiedPwCache.delete(oldest);
     }
@@ -326,7 +326,7 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
   const md5Input = md5Hex(pwdStr);
   const [, md5Calc] = await hashPwAsync(md5Input, saltHex, iterations);
   if (md5Calc === targetHex) {
-    if (_verifiedPwCache.size >= 64) {
+    if (_verifiedPwCache.size >= 1024) {
       const oldest = _verifiedPwCache.keys().next().value;
       if (oldest !== undefined) _verifiedPwCache.delete(oldest);
     }

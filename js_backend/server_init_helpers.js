@@ -478,6 +478,7 @@ export function ensureFullPlayerLvRelation(conn) {
 }
 
 export function initDbSchema(conn) {
+  mp.invalidateGlobalStateCache();
   createSchemaTables(conn);
   const cursor = conn.cursor();
   ensureFullPlayerLvRelation(conn);
@@ -663,42 +664,38 @@ export function emptyTreasureSlot() {
   return { Id: EMPTY_ENTITY_ID, TreasureModelId: 0, Lv: 0, Step: 0 };
 }
 
-export function buildSlotInfo(conn, playerId, slotIds = null) {
+export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) {
   const cur = conn.cursor();
-  const eqRows = cur
-    .execute("SELECT * FROM player_equips WHERE player_id = ?", [playerId])
-    .fetchall();
+  const eqRows = Array.isArray(preloaded?.eqRows)
+    ? preloaded.eqRows
+    : cur.execute("SELECT * FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
   const eqMap = Object.fromEntries(eqRows.map((r) => [r.id, { ...r }]));
 
-  const trRows = cur
-    .execute("SELECT * FROM player_treasures WHERE player_id = ?", [playerId])
-    .fetchall();
+  const trRows = Array.isArray(preloaded?.trRows)
+    ? preloaded.trRows
+    : cur.execute("SELECT * FROM player_treasures WHERE player_id = ?", [playerId]).fetchall();
   const trMap = Object.fromEntries(trRows.map((r) => [r.id, { ...r }]));
 
-  const spRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'",
-      [playerId]
-    )
-    .fetchone();
-  const slotPropsMap = spRow && spRow.data_json ? safeParseJson(spRow.data_json, {}) : {};
+  const featMap = preloaded?.featMap instanceof Map ? preloaded.featMap : null;
+  const readSlotFeature = (feat, fallback = {}) => {
+    if (featMap) {
+      const raw = featMap.get(feat);
+      return raw ? safeParseJson(raw, fallback) : fallback;
+    }
+    const row = cur
+      .execute(
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+        [playerId, feat]
+      )
+      .fetchone();
+    return row && row.data_json ? safeParseJson(row.data_json, fallback) : fallback;
+  };
 
-  const sgRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_gems'",
-      [playerId]
-    )
-    .fetchone();
-  const slotGemsMap = sgRow && sgRow.data_json ? safeParseJson(sgRow.data_json, {}) : {};
+  const slotPropsMap = readSlotFeature("slot_props", {});
+  const slotGemsMap = readSlotFeature("slot_gems", {});
 
   // Additive v600 slot attachments (GodindiaBig, GodindiaSmall on equips, Pet, Zhenjue)
-  const giRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_godindia'",
-      [playerId]
-    )
-    .fetchone();
-  const giState = giRow && giRow.data_json ? safeParseJson(giRow.data_json, {}) : {};
+  const giState = readSlotFeature("v600_godindia", {});
   const giBigById = Object.fromEntries(
     (Array.isArray(giState.Big) ? giState.Big : []).map((b) => [String(b.Id), b])
   );
@@ -708,45 +705,21 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
   const giBigSlots = giState.SlotBig && typeof giState.SlotBig === "object" ? giState.SlotBig : {};
   const giSmallEquips = giState.EquipSmall && typeof giState.EquipSmall === "object" ? giState.EquipSmall : {};
 
-  const petRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pet'",
-      [playerId]
-    )
-    .fetchone();
-  const petState = petRow && petRow.data_json ? safeParseJson(petRow.data_json, {}) : {};
+  const petState = readSlotFeature("pet", {});
   const petById = Object.fromEntries(
     (Array.isArray(petState.Pets) ? petState.Pets : []).map((pt) => [String(pt.Id), pt])
   );
   const slotPets = petState.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
 
-  const zjRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_zhenjue'",
-      [playerId]
-    )
-    .fetchone();
-  const zjState = zjRow && zjRow.data_json ? safeParseJson(zjRow.data_json, {}) : {};
+  const zjState = readSlotFeature("v600_zhenjue", {});
   const zjById = Object.fromEntries(
     (Array.isArray(zjState.Items) ? zjState.Items : []).map((z) => [String(z.Id), z])
   );
   const slotZhenjue = zjState.SlotZhenjue && typeof zjState.SlotZhenjue === "object" ? zjState.SlotZhenjue : {};
 
-  const wfRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_warfare'",
-      [playerId]
-    )
-    .fetchone();
-  const wfState = wfRow && wfRow.data_json ? safeParseJson(wfRow.data_json, {}) : {};
+  const wfState = readSlotFeature("v600_warfare", {});
   const wfSlotSpirits = wfState.SlotSpirits && typeof wfState.SlotSpirits === "object" ? wfState.SlotSpirits : {};
-  const wsRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'warfarespirit'",
-      [playerId]
-    )
-    .fetchone();
-  const wsState = wsRow && wsRow.data_json ? safeParseJson(wsRow.data_json, {}) : {};
+  const wsState = readSlotFeature("warfarespirit", {});
   const wsById = Object.fromEntries(
     (Array.isArray(wsState.Items) ? wsState.Items : []).map((sp) => {
       const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 0));
@@ -897,77 +870,113 @@ export function recalcPlayerSlots(conn, playerId) {
   );
 }
 
-export function computeRedDotInfo(conn, playerId) {
-  const cur = conn.cursor();
-  const equipped = new Set();
-  for (const s of cur
-    .execute(
-      "SELECT weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?",
-      [playerId]
-    )
-    .fetchall()) {
-    for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
-      if (s[c]) equipped.add(s[c]);
-    }
-  }
-
-  let q1Cnt = 0;
-  for (const e of cur
-    .execute("SELECT id, equip_model_id, step FROM player_equips WHERE player_id = ?", [playerId])
-    .fetchall()) {
-    if (equipped.has(e.id) || (e.step || 0) > 0) continue;
-    const em = EQUIP_MODELS[Math.trunc(Number(e.equip_model_id))] || {};
-    if (Math.trunc(Number(em.colorLV ?? 0)) === 1) {
-      q1Cnt += 1;
-    }
-  }
-
+export function computeRedDotInfo(conn, playerId, opts = null) {
+  const includeEquip = opts?.includeEquip !== false;
+  const needReward = opts?.needReward !== false;
+  const needDaily = opts?.needDaily !== false;
+  const featMap = opts?.featMap instanceof Map ? opts.featMap : null;
   const red = {};
-  if (q1Cnt >= 5) red["1400"] = 1;
 
-  const rewardRow = conn
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'reward_center'",
-      [playerId]
-    )
-    .fetchone();
-  if (!rewardRow) {
-    red["2400"] = 1;
-  } else {
-    const rawJson = rewardRow.data_json ?? rewardRow[0];
-    const rewardState = safeParseJson(rawJson, null);
-    if ((Array.isArray(rewardState) && rewardState.length > 0) || admin_engine.hasPendingGlobalRewards(conn, playerId)) {
-      red["2400"] = 1;
-    }
-  }
-
-  try {
-    const dailyRow = conn
+  if (includeEquip) {
+    const cur = conn.cursor();
+    const equipped = new Set();
+    for (const s of cur
       .execute(
-        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'daily_tasks'",
+        "SELECT weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?",
         [playerId]
       )
-      .fetchone();
-    if (dailyRow) {
-      const dailyState = safeParseJson(dailyRow.data_json ?? dailyRow[0], null);
-      if (dailyState && typeof dailyState === "object") {
-        const nowDay = Math.floor((nowTs() + 25200) / 86400);
-        if (Number(dailyState.Day) === nowDay) {
-          const hasClaimableTask = Array.isArray(dailyState.TasksInfo) &&
-            dailyState.TasksInfo.some((t) => Boolean(t?.CanDrawCredit));
-          const totalCred = Math.max(0, Number(dailyState.TotalCredit ?? 0));
-          const hasClaimableChest = Array.isArray(dailyState.RewardInfo) &&
-            dailyState.RewardInfo.some(
-              (c) => Number(c?.Status ?? 0) === 1 || (Number(c?.Status ?? 0) === 0 && totalCred >= Number(c?.NeedCredit ?? 999999))
-            );
-          if (hasClaimableTask || hasClaimableChest) {
-            red["3000"] = 1;
+      .fetchall()) {
+      for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+        if (s[c]) equipped.add(s[c]);
+      }
+    }
+
+    let q1Cnt = 0;
+    const eqList = Array.isArray(opts?.eqRows)
+      ? opts.eqRows
+      : cur.execute("SELECT id, equip_model_id, step FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
+    for (const e of eqList) {
+      if (equipped.has(e.id) || (e.step || 0) > 0) continue;
+      const em = EQUIP_MODELS[Math.trunc(Number(e.equip_model_id))] || {};
+      if (Math.trunc(Number(em.colorLV ?? 0)) === 1) {
+        q1Cnt += 1;
+        if (q1Cnt >= 5) break;
+      }
+    }
+    if (q1Cnt >= 5) red["1400"] = 1;
+  }
+
+  if (needReward) {
+    let hasRow = false;
+    let rawJson = "";
+    if (featMap) {
+      hasRow = featMap.has("reward_center");
+      rawJson = featMap.get("reward_center") || "";
+    } else {
+      const rewardRow = conn
+        .execute(
+          "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'reward_center'",
+          [playerId]
+        )
+        .fetchone();
+      if (rewardRow) {
+        hasRow = true;
+        rawJson = rewardRow.data_json ?? rewardRow[0] ?? "";
+      }
+    }
+    if (!hasRow) {
+      red["2400"] = 1;
+    } else {
+      // O(1) non-empty JSON array check avoids JSON.parse on 150KB+ reward_center on every RPC
+      const trimmed = String(rawJson || "").trim();
+      let hasLocalRewards = false;
+      if (trimmed.startsWith("[{")) {
+        hasLocalRewards = true;
+      } else if (trimmed && trimmed !== "[]") {
+        const rewardState = safeParseJson(trimmed, null);
+        hasLocalRewards = Array.isArray(rewardState) && rewardState.length > 0;
+      }
+      if (hasLocalRewards || admin_engine.hasPendingGlobalRewards(conn, playerId)) {
+        red["2400"] = 1;
+      }
+    }
+  }
+
+  if (needDaily) {
+    try {
+      let dailyRaw = null;
+      if (featMap) {
+        dailyRaw = featMap.has("daily_tasks") ? featMap.get("daily_tasks") : null;
+      } else {
+        const dailyRow = conn
+          .execute(
+            "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'daily_tasks'",
+            [playerId]
+          )
+          .fetchone();
+        if (dailyRow) dailyRaw = dailyRow.data_json ?? dailyRow[0] ?? null;
+      }
+      if (dailyRaw) {
+        const dailyState = safeParseJson(dailyRaw, null);
+        if (dailyState && typeof dailyState === "object") {
+          const nowDay = Math.floor((nowTs() + 25200) / 86400);
+          if (Number(dailyState.Day) === nowDay) {
+            const hasClaimableTask = Array.isArray(dailyState.TasksInfo) &&
+              dailyState.TasksInfo.some((t) => Boolean(t?.CanDrawCredit));
+            const totalCred = Math.max(0, Number(dailyState.TotalCredit ?? 0));
+            const hasClaimableChest = Array.isArray(dailyState.RewardInfo) &&
+              dailyState.RewardInfo.some(
+                (c) => Number(c?.Status ?? 0) === 1 || (Number(c?.Status ?? 0) === 0 && totalCred >= Number(c?.NeedCredit ?? 999999))
+              );
+            if (hasClaimableTask || hasClaimableChest) {
+              red["3000"] = 1;
+            }
           }
         }
       }
+    } catch {
+      // ignore daily_tasks red dot error
     }
-  } catch {
-    // ignore daily_tasks red dot error
   }
   return red;
 }
@@ -988,13 +997,16 @@ export function getPlayerFullInit(conn, playerId) {
     Math.trunc(Number(pDict.star_id || 0)),
     HERO_MODELS
   );
-  const slotPropsVerRow = cur
-    .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'", [playerId])
-    .fetchone();
-  const slotPropsCached =
-    slotPropsVerRow && (slotPropsVerRow.data_json ?? slotPropsVerRow[0])
-      ? safeParseJson(slotPropsVerRow.data_json ?? slotPropsVerRow[0], {})
-      : {};
+  // Single batch query for all player_feature_state rows (eliminates ~24 separate SELECTs)
+  const featMap = new Map();
+  for (const fr of cur
+    .execute("SELECT feature, data_json FROM player_feature_state WHERE player_id = ?", [playerId])
+    .fetchall()) {
+    featMap.set(String(fr.feature ?? fr[0]), fr.data_json ?? fr[1] ?? "");
+  }
+
+  const slotPropsRaw = featMap.get("slot_props");
+  const slotPropsCached = slotPropsRaw ? safeParseJson(slotPropsRaw, {}) : {};
   const needSlotRecalc =
     protoChanged ||
     Math.trunc(Number(slotPropsCached?._v ?? 0)) !== apk_story_fap_engine.SLOT_PROPS_SCHEMA_VERSION;
@@ -1002,6 +1014,10 @@ export function getPlayerFullInit(conn, playerId) {
     recalcPlayerSlots(conn, playerId);
     pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
     pDict = { ...pRow };
+    const refreshedSp = cur
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'", [playerId])
+      .fetchone();
+    if (refreshedSp) featMap.set("slot_props", refreshedSp.data_json ?? refreshedSp[0] ?? "");
   }
 
   const guideRows = cur
@@ -1019,14 +1035,15 @@ export function getPlayerFullInit(conn, playerId) {
   const playerGuildName = playerGuild ? String(playerGuild.Name || "") : "";
 
   const readFeatureJson = (feat, fallback) => {
-    const r = conn
-      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [playerId, feat])
-      .fetchone();
-    return r && r[0] ? safeParseJson(r[0], fallback) : fallback;
+    const raw = featMap.get(feat);
+    return raw ? safeParseJson(raw, fallback) : fallback;
   };
 
   // Safe Pet 1.0 -> Pet 2.0 auto-migration (idempotent, preserves legacy backup)
   const petStateV2 = migratePlayerPetsV2(conn, playerId);
+  if (petStateV2 && typeof petStateV2 === "object") {
+    featMap.set("pet", JSON.stringify(petStateV2));
+  }
   const v600Wallet = readFeatureJson("v600_wallet", {}) || {};
   const demonState = readFeatureJson("v600_demon", {}) || {};
   const demonHeroes = demonState.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes : {};
@@ -1146,32 +1163,32 @@ export function getPlayerFullInit(conn, playerId) {
     });
   }
 
-  const slots = buildSlotInfo(conn, playerId);
-
-  const equips = cur
+  const eqRows = cur
     .execute("SELECT * FROM player_equips WHERE player_id = ?", [playerId])
-    .fetchall()
-    .map((e) => ({
-      Id: e.id,
-      EquipModelId: e.equip_model_id,
-      Lv: e.lv,
-      Step: e.step,
-      Gold: e.gold,
-      APExtra: e.ap_extra,
-      HPExtra: e.hp_extra,
-      DEFExtra: e.def_extra,
-    }));
+    .fetchall();
+  const equips = eqRows.map((e) => ({
+    Id: e.id,
+    EquipModelId: e.equip_model_id,
+    Lv: e.lv,
+    Step: e.step,
+    Gold: e.gold,
+    APExtra: e.ap_extra,
+    HPExtra: e.hp_extra,
+    DEFExtra: e.def_extra,
+  }));
 
-  const treasures = cur
+  const trRows = cur
     .execute("SELECT * FROM player_treasures WHERE player_id = ?", [playerId])
-    .fetchall()
-    .map((t) => ({
-      Id: t.id,
-      TreasureModelId: t.treasure_model_id,
-      Lv: t.lv,
-      Step: t.step,
-      EXP: t.exp,
-    }));
+    .fetchall();
+  const treasures = trRows.map((t) => ({
+    Id: t.id,
+    TreasureModelId: t.treasure_model_id,
+    Lv: t.lv,
+    Step: t.step,
+    EXP: t.exp,
+  }));
+
+  const slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows });
 
   const canonicalDebrisCategory = (gidNum) => {
     if (gidNum >= 15010000 && gidNum < 15020000) return "hero_debris";
@@ -1234,6 +1251,9 @@ export function getPlayerFullInit(conn, playerId) {
   const goodsZhenjueDebris = [];
   const demonFashionDebris = [];
   const treasureDebris = [];
+  const rebornGoodsList = [];
+  const misplacedGems = [];
+  const misplacedWs = [];
   for (const g of finalGoodsRows) {
     if (g.category === "treasure_debris") {
       if (Math.trunc(Number(g.num ?? 0)) > 0) {
@@ -1246,10 +1266,16 @@ export function getPlayerFullInit(conn, playerId) {
       continue;
     }
     const gidNum = Math.trunc(Number(g.goods_model_id ?? 0));
-    if ((gidNum >= 20000000 && gidNum < 20010000) || (gidNum >= 25020000 && gidNum < 25030000)) {
+    const numVal = Math.trunc(Number(g.num ?? 0));
+    if (gidNum >= 20000000 && gidNum < 20010000) {
+      if (numVal > 0) misplacedGems.push(g);
       continue;
     }
-    const item = { Id: g.id, GoodsModelId: gidNum, Num: Math.trunc(Number(g.num ?? 0)) };
+    if (gidNum >= 25020000 && gidNum < 25030000) {
+      if (numVal > 0) misplacedWs.push(g);
+      continue;
+    }
+    const item = { Id: g.id, GoodsModelId: gidNum, Num: numVal };
     const effectiveCat = canonicalDebrisCategory(gidNum) || g.category;
     if (effectiveCat === "hero_debris") {
       goodsHeroDebris.push(item);
@@ -1261,82 +1287,61 @@ export function getPlayerFullInit(conn, playerId) {
       goodsZhenjueDebris.push(item);
     } else if (effectiveCat === "demon_fashion_debris") {
       demonFashionDebris.push(item);
-    } else if (effectiveCat !== "reborn_goods") {
+    } else if (effectiveCat === "reborn_goods") {
+      if (numVal > 0) {
+        rebornGoodsList.push({
+          Id: g.id,
+          ModelId: gidNum,
+          GoodsModelId: gidNum,
+          Num: numVal,
+        });
+      }
+    } else {
       goodsProps.push(item);
     }
   }
 
   let mateInfo = [];
-  const mateRow = cur
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'mate_slots'",
-      [playerId]
-    )
-    .fetchone();
-  if (mateRow && mateRow[0]) {
-    const rawMates = safeParseJson(mateRow[0], null);
-    if (rawMates && typeof rawMates === "object" && !Array.isArray(rawMates)) {
-      mateInfo = Object.values(rawMates)
-        .filter((v) => v && typeof v === "object" && v.SlotId !== undefined && v.SlotId !== null)
-        .map((v) => ({
-          SlotId: Math.trunc(Number(v.SlotId)),
-          HeroId: String(v.HeroId || EMPTY_ENTITY_ID),
-          HeroModelId: Math.trunc(Number(v.HeroModelId || 0)),
-        }))
-        .sort((a, b) => a.SlotId - b.SlotId);
-    }
+  const rawMates = readFeatureJson("mate_slots", null);
+  if (rawMates && typeof rawMates === "object" && !Array.isArray(rawMates)) {
+    mateInfo = Object.values(rawMates)
+      .filter((v) => v && typeof v === "object" && v.SlotId !== undefined && v.SlotId !== null)
+      .map((v) => ({
+        SlotId: Math.trunc(Number(v.SlotId)),
+        HeroId: String(v.HeroId || EMPTY_ENTITY_ID),
+        HeroModelId: Math.trunc(Number(v.HeroModelId || 0)),
+      }))
+      .sort((a, b) => a.SlotId - b.SlotId);
   }
 
   let slotFormation = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`Formation${i}`, i]));
-  const sfRow = conn
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
-      [playerId, "slot_formation"]
-    )
-    .fetchone();
-  if (sfRow && sfRow[0]) {
-    const sfRaw = safeParseJson(sfRow[0], null);
-    if (sfRaw && typeof sfRaw === "object" && !Array.isArray(sfRaw)) {
-      const vals = [1, 2, 3, 4, 5, 6].map((i) => Math.trunc(Number(sfRaw[`Formation${i}`] ?? 0)));
-      const uniq = new Set(vals);
-      if (uniq.size === 6 && [1, 2, 3, 4, 5, 6].every((n) => uniq.has(n))) {
-        slotFormation = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`Formation${i}`, vals[i - 1]]));
-      }
+  const sfRaw = readFeatureJson("slot_formation", null);
+  if (sfRaw && typeof sfRaw === "object" && !Array.isArray(sfRaw)) {
+    const vals = [1, 2, 3, 4, 5, 6].map((i) => Math.trunc(Number(sfRaw[`Formation${i}`] ?? 0)));
+    const uniq = new Set(vals);
+    if (uniq.size === 6 && [1, 2, 3, 4, 5, 6].every((n) => uniq.has(n))) {
+      slotFormation = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`Formation${i}`, vals[i - 1]]));
     }
   }
 
   let gemInfo = [];
-  const gemRow = conn
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
-      [playerId, "gems"]
-    )
-    .fetchone();
-  if (gemRow && gemRow[0]) {
-    const gemRaw = safeParseJson(gemRow[0], null);
-    if (gemRaw && typeof gemRaw === "object" && Array.isArray(gemRaw.GemInfo)) {
-      gemInfo = gemRaw.GemInfo.map((g) => {
-        const mid = Math.trunc(Number(g?.ModelId ?? g?.GemModelId ?? 0));
-        const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 1;
-        const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 1;
-        return {
-          Id: String(g?.Id || uuid4()),
-          ModelId: mid,
-          Lv: Math.trunc(Number(g?.Lv ?? gLv)),
-          Limit: Math.trunc(Number(g?.Limit ?? gType)),
-          GemType: Math.trunc(Number(g?.GemType ?? gType)),
-        };
-      });
-    }
+  const gemRaw = readFeatureJson("gems", null);
+  if (gemRaw && typeof gemRaw === "object" && Array.isArray(gemRaw.GemInfo)) {
+    gemInfo = gemRaw.GemInfo.map((g) => {
+      const mid = Math.trunc(Number(g?.ModelId ?? g?.GemModelId ?? 0));
+      const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 1;
+      const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 1;
+      return {
+        Id: String(g?.Id || uuid4()),
+        ModelId: mid,
+        Lv: Math.trunc(Number(g?.Lv ?? gLv)),
+        Limit: Math.trunc(Number(g?.Limit ?? gType)),
+        GemType: Math.trunc(Number(g?.GemType ?? gType)),
+      };
+    });
   }
   try {
-    const misplacedGems = conn
-      .execute(
-        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000 AND num > 0",
-        [playerId]
-      )
-      .fetchall();
-    if (Array.isArray(misplacedGems) && misplacedGems.length > 0) {
+    if (misplacedGems.length > 0) {
       for (const mg of misplacedGems) {
         const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
         const gType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
@@ -1360,37 +1365,23 @@ export function getPlayerFullInit(conn, playerId) {
   }
 
   let warfarespiritInfo = [];
-  const wsRow = conn
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
-      [playerId, "warfarespirit"]
-    )
-    .fetchone();
-  if (wsRow && wsRow[0]) {
-    const wsRaw = safeParseJson(wsRow[0], null);
-    if (wsRaw && typeof wsRaw === "object" && Array.isArray(wsRaw.Items)) {
-      warfarespiritInfo = wsRaw.Items.map((sp) => {
-        const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 25020001)) || 25020001;
-        const expVal = Math.max(0, Math.trunc(Number(sp?.Exp ?? sp?.EXP ?? 0)));
-        return {
-          Id: String(sp?.Id || uuid4()),
-          WarfarespiritModelId: mid,
-          ModelId: mid,
-          Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
-          Exp: expVal,
-          EXP: expVal,
-        };
-      });
-    }
+  const wsRaw = readFeatureJson("warfarespirit", null);
+  if (wsRaw && typeof wsRaw === "object" && Array.isArray(wsRaw.Items)) {
+    warfarespiritInfo = wsRaw.Items.map((sp) => {
+      const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 25020001)) || 25020001;
+      const expVal = Math.max(0, Math.trunc(Number(sp?.Exp ?? sp?.EXP ?? 0)));
+      return {
+        Id: String(sp?.Id || uuid4()),
+        WarfarespiritModelId: mid,
+        ModelId: mid,
+        Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
+        Exp: expVal,
+        EXP: expVal,
+      };
+    });
   }
   try {
-    const misplacedWs = conn
-      .execute(
-        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000 AND num > 0",
-        [playerId]
-      )
-      .fetchall();
-    if (Array.isArray(misplacedWs) && misplacedWs.length > 0) {
+    if (misplacedWs.length > 0) {
       for (const mw of misplacedWs) {
         const mid = Math.trunc(Number(mw.goods_model_id ?? mw[1] ?? 0));
         const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
@@ -1415,17 +1406,9 @@ export function getPlayerFullInit(conn, playerId) {
     [1, 40], [2, 200], [3, 200], [4, 500], [5, 500], [6, 200], [7, 100], [8, 100], [9, 200],
   ];
   let bagExpands = {};
-  const bagRow = conn
-    .execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
-      [playerId, "bag"]
-    )
-    .fetchone();
-  if (bagRow && bagRow[0]) {
-    const bagRaw = safeParseJson(bagRow[0], null);
-    if (bagRaw && typeof bagRaw === "object" && bagRaw.Expands && typeof bagRaw.Expands === "object") {
-      bagExpands = bagRaw.Expands;
-    }
+  const bagRaw = readFeatureJson("bag", null);
+  if (bagRaw && typeof bagRaw === "object" && bagRaw.Expands && typeof bagRaw.Expands === "object") {
+    bagExpands = bagRaw.Expands;
   }
 
   return {
@@ -1455,7 +1438,7 @@ export function getPlayerFullInit(conn, playerId) {
     }),
     ModulesInfo: admin_engine.getEffectiveModulesInfo(conn),
     TaskInfo: [],
-    RedDotInfo: computeRedDotInfo(conn, playerId),
+    RedDotInfo: computeRedDotInfo(conn, playerId, { includeEquip: true, featMap, eqRows }),
     GuideInfo: [],
     SkillList: [],
     StarSignInfo: [],
@@ -1481,18 +1464,7 @@ export function getPlayerFullInit(conn, playerId) {
     ZoneInfo: { ZoneOffset: 25200 },
     WarfarespiritInfo: warfarespiritInfo,
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
-    RebornGoodsList: cur
-      .execute(
-        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'reborn_goods' AND num > 0",
-        [playerId]
-      )
-      .fetchall()
-      .map((r) => ({
-        Id: r.id ?? r[0],
-        ModelId: Math.trunc(Number(r.goods_model_id ?? r[1] ?? 0)),
-        GoodsModelId: Math.trunc(Number(r.goods_model_id ?? r[1] ?? 0)),
-        Num: Math.trunc(Number(r.num ?? r[2] ?? 0)),
-      })),
+    RebornGoodsList: rebornGoodsList,
     RebornnComposeStatus: [],
     TimedActivityOpenInfo: admin_engine.getActiveTimedActivityOpenInfo(conn),
   };
@@ -2251,7 +2223,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         };
       }
       const accId = uuid4();
-      const [salt, pwhash] = await hashPwAsync(pwd);
+      const [salt, pwhash] = await hashPwFastAsync(pwd);
       const token = uuid4();
       const now = nowTs();
       cursor.execute(
@@ -2288,10 +2260,19 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       }
       const token = uuid4();
       const now = nowTs();
-      cursor.execute(
-        "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-        [token, now, row.account_id]
-      );
+      // Transparently upgrade legacy 100k-iter PBKDF2 hashes to fast v2m: (10k-iter) on login
+      if (!String(row.pw_hash || "").startsWith("v2m:")) {
+        const [newSalt, newHash] = await hashPwFastAsync(pwd);
+        cursor.execute(
+          "UPDATE accounts SET handoff_token = ?, last_login_at = ?, pw_salt = ?, pw_hash = ? WHERE account_id = ?",
+          [token, now, newSalt, newHash, row.account_id]
+        );
+      } else {
+        cursor.execute(
+          "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+          [token, now, row.account_id]
+        );
+      }
       conn.commit();
       return {
         statusCode: 200,
@@ -2334,7 +2315,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         );
       } else {
         const accId = uuid4();
-        const [salt, pwhash] = await hashPwAsync("guest");
+        const [salt, pwhash] = await hashPwFastAsync("guest");
         cursor.execute(
           `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
            VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,

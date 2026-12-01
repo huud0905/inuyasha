@@ -16,6 +16,32 @@ export const SERVERS = [
 export const GLOBAL_SCOPE = "__global__";
 export const CHAT_SCOPE = "__chat__";
 
+// Monotonic RAM version counters for GLOBAL_SCOPE writes so admin_engine can safely cache
+// read-heavy global config (events, modules, system config, servers, bans, global rewards/emails)
+// in O(1) without ever serving stale data after an Admin edit or DB re-init.
+let _globalResetEpoch = 1;
+let _globalVersion = 1;
+const _globalFeatureVersions = new Map();
+
+export function getGlobalResetEpoch() {
+  return _globalResetEpoch;
+}
+
+export function getGlobalVersion() {
+  return _globalVersion;
+}
+
+export function getGlobalFeatureVersion(feature) {
+  const key = String(feature || "");
+  return _globalFeatureVersions.get(key) || 0;
+}
+
+export function invalidateGlobalStateCache() {
+  _globalResetEpoch += 1;
+  _globalVersion += 1;
+  _globalFeatureVersions.clear();
+}
+
 export function serverScope(serverId) {
   const sid = safeInt(serverId, 1);
   return `__server_${sid > 0 ? sid : 1}__`;
@@ -68,6 +94,10 @@ export function saveSharedState(conn, scope, feature, state) {
     "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
     [scope, feature, JSON.stringify(state)]
   );
+  if (scope === GLOBAL_SCOPE) {
+    _globalVersion += 1;
+    _globalFeatureVersions.set(String(feature || ""), _globalVersion);
+  }
 }
 
 export function getPlayerRow(conn, playerId) {

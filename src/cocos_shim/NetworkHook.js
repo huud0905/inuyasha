@@ -550,6 +550,13 @@ export class NetworkHook {
       this.backendProbe = Promise.resolve(false);
       return false;
     }
+    // Production builds set window.__INU_BACKEND__ = true directly: skip blocking sequential
+    // /api/health probe (~100-350ms saved on boot before first login/serverlist request).
+    if (globalThis.__INU_BACKEND__ && backendParam !== '1') {
+      this.useBackend = true;
+      this.backendProbe = Promise.resolve(true);
+      return true;
+    }
     this.backendProbe = (async () => {
       try {
         const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/health", { cache: 'no-store' });
@@ -652,11 +659,11 @@ export class NetworkHook {
     if (!request.Session && this.activeSession) request.Session = this.activeSession;
     if (!request.PlayerId && this.activePlayerId) request.PlayerId = this.activePlayerId;
 
-    const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
+    const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
-    });
+    }, 1);
     if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
     const responseText = await res.text();
     return this.cacheAuthFromRpcResponse(responseText);

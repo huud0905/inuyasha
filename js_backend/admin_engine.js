@@ -277,8 +277,36 @@ function parseDateTimeToSec(str) {
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
 }
 
+const _adminReadCache = {
+  sysCfg: { key: "", value: null },
+  events: { key: "", value: null },
+  activeEvents: { key: "", value: null },
+  modules: { key: "", value: null },
+  effectiveModules: { key: "", value: null },
+  servers: { key: "", value: null },
+  banned: { key: "", value: null },
+  globalRewards: { key: "", value: null },
+  globalEmails: { key: "", value: null },
+};
+
+function _globalFeatureCacheKey(feature) {
+  return `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion(feature)}`;
+}
+
+export function getAdminSyncVersion() {
+  const epoch = mp.getGlobalResetEpoch();
+  const vEvt = mp.getGlobalFeatureVersion("admin_events");
+  const vMod = mp.getGlobalFeatureVersion("admin_modules");
+  const minBucket = Math.floor(nowTs() / 60);
+  return `${epoch}:${vEvt}:${vMod}:${minBucket}`;
+}
+
 export function getSystemConfig(conn) {
   if (!conn) return { ..._liveSysConfig };
+  const cKey = _globalFeatureCacheKey("admin_system_config");
+  if (_adminReadCache.sysCfg.key === cKey && _adminReadCache.sysCfg.value) {
+    return { ..._adminReadCache.sysCfg.value };
+  }
   const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_system_config", () => ({
     ...DEFAULT_SYSTEM_CONFIG,
   }));
@@ -292,7 +320,8 @@ export function getSystemConfig(conn) {
     maintenanceMsg: String(raw.maintenanceMsg || DEFAULT_SYSTEM_CONFIG.maintenanceMsg),
   };
   _liveSysConfig = cfg;
-  return cfg;
+  _adminReadCache.sysCfg = { key: cKey, value: cfg };
+  return { ...cfg };
 }
 
 export function getCachedSystemConfig() {
@@ -329,10 +358,16 @@ export function saveSystemConfig(conn, patch) {
 
 export function getAdminEvents(conn) {
   if (!conn) return defaultEventsList();
+  const cKey = _globalFeatureCacheKey("admin_events");
+  if (_adminReadCache.events.key === cKey && Array.isArray(_adminReadCache.events.value)) {
+    return _adminReadCache.events.value;
+  }
   const state = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", () => ({
     list: defaultEventsList(),
   }));
-  return Array.isArray(state.list) ? state.list : defaultEventsList();
+  const list = Array.isArray(state.list) ? state.list : defaultEventsList();
+  _adminReadCache.events = { key: cKey, value: list };
+  return list;
 }
 
 export function saveAdminEvents(conn, list) {
@@ -365,6 +400,11 @@ export function saveAdminEvents(conn, list) {
 
 export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
   const now = nowSec ?? nowTs();
+  const cacheable = conn && nowSec === null;
+  const cKey = cacheable ? `${_globalFeatureCacheKey("admin_events")}:${Math.floor(now / 15)}` : "";
+  if (cacheable && _adminReadCache.activeEvents.key === cKey && _adminReadCache.activeEvents.value) {
+    return _adminReadCache.activeEvents.value;
+  }
   const events = getAdminEvents(conn);
   const out = {};
   for (const ev of events) {
@@ -384,6 +424,9 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
     });
   }
   _liveTimedActivities = out;
+  if (cacheable) {
+    _adminReadCache.activeEvents = { key: cKey, value: out };
+  }
   return out;
 }
 
@@ -475,6 +518,10 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
 }
 
 export function getAdminModules(conn) {
+  const cKey = conn ? _globalFeatureCacheKey("admin_modules") : "";
+  if (conn && _adminReadCache.modules.key === cKey && Array.isArray(_adminReadCache.modules.value)) {
+    return _adminReadCache.modules.value;
+  }
   const saved = conn
     ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({
         overrides: {},
@@ -516,10 +563,19 @@ export function getAdminModules(conn) {
       result.push({ SubModuleId: id, OrderNum: order++, IfOpen: v ? 1 : 0, Name: `Module ${id}` });
     }
   }
+  if (conn) {
+    _adminReadCache.modules = { key: _globalFeatureCacheKey("admin_modules"), value: result };
+  }
   return result;
 }
 
 export function getEffectiveModulesInfo(conn) {
+  const cKey = conn
+    ? `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}`
+    : "";
+  if (conn && _adminReadCache.effectiveModules.key === cKey && Array.isArray(_adminReadCache.effectiveModules.value)) {
+    return _adminReadCache.effectiveModules.value;
+  }
   const active = getActiveTimedActivityOpenInfo(conn);
   const activeKeys = active && typeof active === "object"
     ? Object.keys(active).filter((k) => Array.isArray(active[k]) && active[k].length > 0)
@@ -559,6 +615,10 @@ export function getEffectiveModulesInfo(conn) {
   setModuleOpen(9300, hasRecruit9300);
 
   _liveModulesInfo = list;
+  if (conn) {
+    const postKey = `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}`;
+    _adminReadCache.effectiveModules = { key: postKey, value: list };
+  }
   return list;
 }
 
@@ -628,8 +688,14 @@ export function saveAdminNotices(conn, list) {
 
 export function getGlobalRewardCampaigns(conn) {
   if (!conn) return [];
+  const cKey = _globalFeatureCacheKey("admin_global_rewards");
+  if (_adminReadCache.globalRewards.key === cKey && Array.isArray(_adminReadCache.globalRewards.value)) {
+    return [..._adminReadCache.globalRewards.value];
+  }
   const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_global_rewards", () => ({ list: [] }));
-  return Array.isArray(st.list) ? st.list : [];
+  const list = Array.isArray(st.list) ? st.list : [];
+  _adminReadCache.globalRewards = { key: cKey, value: list };
+  return [...list];
 }
 
 export function saveGlobalRewardCampaigns(conn, list) {
@@ -639,8 +705,14 @@ export function saveGlobalRewardCampaigns(conn, list) {
 
 export function getGlobalEmailCampaigns(conn) {
   if (!conn) return [];
+  const cKey = _globalFeatureCacheKey("admin_global_emails");
+  if (_adminReadCache.globalEmails.key === cKey && Array.isArray(_adminReadCache.globalEmails.value)) {
+    return [..._adminReadCache.globalEmails.value];
+  }
   const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_global_emails", () => ({ list: [] }));
-  return Array.isArray(st.list) ? st.list : [];
+  const list = Array.isArray(st.list) ? st.list : [];
+  _adminReadCache.globalEmails = { key: cKey, value: list };
+  return [...list];
 }
 
 export function saveGlobalEmailCampaigns(conn, list) {
@@ -1096,8 +1168,14 @@ export function sendSystemEmail(conn, payload) {
 
 export function getBannedPlayers(conn) {
   if (!conn) return {};
+  const cKey = _globalFeatureCacheKey("admin_banned_players");
+  if (_adminReadCache.banned.key === cKey && _adminReadCache.banned.value) {
+    return _adminReadCache.banned.value;
+  }
   const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", () => ({}));
-  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const map = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  _adminReadCache.banned = { key: cKey, value: map };
+  return map;
 }
 
 export function getBanInfo(conn, playerId) {
@@ -2032,12 +2110,17 @@ function normalizeServerList(rawList, fallbackList = null) {
 
 export function getAdminServers(conn) {
   if (!conn) return cloneDefaultServers();
+  const cKey = _globalFeatureCacheKey("admin_servers");
+  if (_adminReadCache.servers.key === cKey && Array.isArray(_adminReadCache.servers.value)) {
+    return _adminReadCache.servers.value;
+  }
   const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_servers", () => ({
     list: cloneDefaultServers(),
   }));
   const list = Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : null;
-  if (!list || list.length === 0) return cloneDefaultServers();
-  return normalizeServerList(list, DEFAULT_SERVERS);
+  const normalized = !list || list.length === 0 ? cloneDefaultServers() : normalizeServerList(list, DEFAULT_SERVERS);
+  _adminReadCache.servers = { key: cKey, value: normalized };
+  return normalized;
 }
 
 export function saveAdminServers(conn, list) {

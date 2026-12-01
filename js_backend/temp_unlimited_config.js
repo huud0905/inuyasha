@@ -1,5 +1,6 @@
 import { getEnvVar, loadItems, uuid4 } from "./runtime_env.js";
 import * as admin_engine from "./admin_engine.js";
+import * as mp from "./multiplayer_store.js";
 
 export const UNLIMITED_MODE = getEnvVar("INU_UNLIMITED_MODE", "0") !== "0";
 export const RED_HERO_RECRUIT_ENABLED = getEnvVar("INU_RED_RECRUIT", "1") !== "0";
@@ -77,8 +78,30 @@ export function get_timed_activity_open_info(now_ts = null, conn = null) {
   return admin_engine.getCachedTimedActivityOpenInfo();
 }
 
+const _unlimitedEnsuredAt = new Map();
+const UNLIMITED_ENSURE_TTL_MS = 30000;
+
+export function clearUnlimitedEnsureCache(player_id = null) {
+  if (!player_id) {
+    _unlimitedEnsuredAt.clear();
+    return;
+  }
+  const suffix = `:${String(player_id)}`;
+  for (const k of _unlimitedEnsuredAt.keys()) {
+    if (k.endsWith(suffix)) _unlimitedEnsuredAt.delete(k);
+  }
+}
+
 export function ensure_player_unlimited(conn, player_id) {
   if (!is_unlimited() || !player_id) return;
+  const cacheKey = `${mp.getGlobalResetEpoch()}:${String(player_id)}`;
+  const nowMs = Date.now();
+  const prevMs = _unlimitedEnsuredAt.get(cacheKey) || 0;
+  if (nowMs - prevMs < UNLIMITED_ENSURE_TTL_MS) return;
+  if (_unlimitedEnsuredAt.size >= 5000) {
+    _unlimitedEnsuredAt.clear();
+  }
+  _unlimitedEnsuredAt.set(cacheKey, nowMs);
 
   const pRow = conn.execute(
     `SELECT is_new_player, gold, diamond, hero_exp, hero_coin, pvp_coin, credit, vit, vit_max, sta, sta_max
