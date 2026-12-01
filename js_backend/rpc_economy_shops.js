@@ -8,6 +8,8 @@ import {
     spend_currency,
     grant_reward_list,
     hydrate_reward_groups,
+    MAX_ENTITIES_PER_KIND,
+    maxNonStackableEntitiesInReward,
     ok,
     err,
     R25_CONFIG,
@@ -912,7 +914,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         const outputModelId = integer(luaRow?.outputModelID, 24010000 + (modelId % 10000));
         const petsPossible = Math.floor(count / maxNum);
         if (petsPossible < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
-        const petsCreated = Math.min(petsPossible, 40);
+        const petsCreated = Math.min(petsPossible, MAX_ENTITIES_PER_KIND);
         const usedCount = safeMulCount(petsCreated, maxNum);
         const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
         const reward = {
@@ -930,6 +932,30 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
     }
 
+    const typeId = integer(luaRow?.typeID, Math.floor(modelId / 10000));
+    const maxNum = integer(luaRow?.maxNum, 0);
+    const isDebrisCompound =
+        [1501, 1502, 1505, 1506, 1507, 1508, 1607].includes(typeId) &&
+        maxNum > 1 &&
+        maxNum < 9999;
+    let usedCount = count;
+    if (isDebrisCompound) {
+        const units = Math.floor(count / maxNum);
+        if (units < 1) return err(`Cần đủ ${maxNum} mảnh để hợp thành`);
+        usedCount = units * maxNum;
+    }
+
+    // Clamp non-stackable entity boxes/debris BEFORE deducting so excess boxes/shards are never silently lost
+    const singleUnitReward = apk_config_engine.resolve_goods_use_rewards(modelId, isDebrisCompound ? maxNum : 1);
+    const unitNonStackable = maxNonStackableEntitiesInReward(singleUnitReward);
+    if (unitNonStackable > 0) {
+        const maxUnitsPerRpc = Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / unitNonStackable));
+        const maxUsedCount = isDebrisCompound ? safeMulCount(maxUnitsPerRpc, maxNum) : maxUnitsPerRpc;
+        if (usedCount > maxUsedCount) {
+            usedCount = maxUsedCount;
+        }
+    }
+
     // Deduct companion required resource (e.g. chest keys in GoodsModel.useResource)
     const companionUpdates = {};
     const useResStr = String(luaRow?.useResource || "").trim();
@@ -938,7 +964,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             const parts = chunk.trim().split(",").map((x) => integer(x.trim(), 0));
             if (parts.length < 3 || parts[2] <= 0) continue;
             const [reqType, reqModelId, reqPerUse] = parts;
-            const reqTotal = safeMulCount(reqPerUse, count);
+            const reqTotal = safeMulCount(reqPerUse, usedCount);
             if (reqModelId > 0) {
                 const keyRow = conn.execute(
                     "SELECT num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
@@ -954,19 +980,6 @@ function handleGoodsUse(conn, player_id, data, ctx) {
                 }
             }
         }
-    }
-
-    const typeId = integer(luaRow?.typeID, Math.floor(modelId / 10000));
-    const maxNum = integer(luaRow?.maxNum, 0);
-    const isDebrisCompound =
-        [1501, 1502, 1505, 1506, 1507, 1508, 1607].includes(typeId) &&
-        maxNum > 1 &&
-        maxNum < 9999;
-    let usedCount = count;
-    if (isDebrisCompound) {
-        const units = Math.floor(count / maxNum);
-        if (units < 1) return err(`Cần đủ ${maxNum} mảnh để hợp thành`);
-        usedCount = units * maxNum;
     }
 
     const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
@@ -989,7 +1002,7 @@ function getPlayerHeroBagLimit(conn, player_id) {
     if (temp_unlimited_config.is_unlimited()) {
         return temp_unlimited_config.UNLIMITED_BAG_SIZE;
     }
-    const baseSize = 100; // BagModel[5] ("Tướng"): initSize = 100, perExpandSize = 5
+    const baseSize = 500; // Expanded Hero bag base size (was 100)
     const perExpand = 5;
     let expandNum = 0;
     try {
@@ -1009,7 +1022,7 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
         [player_id],
     ).fetchone();
     const currentHeroCount = Math.max(0, integer(heroCountRow ? (heroCountRow.cnt ?? heroCountRow[0]) : 0, 0));
-    let remainingSlots = heroBagLimit - currentHeroCount;
+    let remainingSlots = Math.min(heroBagLimit - currentHeroCount, MAX_ENTITIES_PER_KIND);
     if (remainingSlots <= 0) {
         return err("Túi Tướng đã đầy, hãy giải phóng chỗ trống trước!");
     }

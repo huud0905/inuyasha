@@ -1256,7 +1256,7 @@ export function getPlayerFullInit(conn, playerId) {
   }
 
   const bagSizes = [
-    [1, 40], [2, 200], [3, 200], [4, 100], [5, 100], [6, 100], [7, 20], [8, 30],
+    [1, 40], [2, 200], [3, 200], [4, 500], [5, 500], [6, 200], [7, 100], [8, 100], [9, 200],
   ];
   let bagExpands = {};
   const bagRow = conn

@@ -16,6 +16,8 @@ import {
   spend_currency,
   grant_reward_list,
   hydrate_reward_groups,
+  MAX_ENTITIES_PER_KIND,
+  maxNonStackableEntitiesInReward,
   ok,
   err,
   rank_fixtures,
@@ -139,8 +141,15 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
       const cat = String(row.category ?? row[2] ?? "props");
       const updateGoods = ctx?.upsert_player_goods;
-      const updatedBox = updateGoods ? updateGoods(conn, player_id, cat, boxModelId, -count) : [];
-      const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, count);
+      let actualCount = count;
+      const unitReward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, 1);
+      const unitNonStackable = maxNonStackableEntitiesInReward(unitReward);
+      if (unitNonStackable > 0) {
+        const maxPerRpc = Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / unitNonStackable));
+        if (actualCount > maxPerRpc) actualCount = maxPerRpc;
+      }
+      const updatedBox = updateGoods ? updateGoods(conn, player_id, cat, boxModelId, -actualCount) : [];
+      const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, actualCount);
       const granted = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
       granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), [boxModelId]: updatedBox ?? [] };
       return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted) }, granted);

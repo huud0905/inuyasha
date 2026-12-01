@@ -510,7 +510,37 @@ function goodsInteger(value) {
 }
 
 const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^15 without IEEE-754 overflow)
-const MAX_ENTITIES_PER_KIND = 40; // Total non-stackable entity rows per kind per RPC (prevents 2000-row DB/UI freezes)
+export const MAX_ENTITIES_PER_KIND = 500; // Total non-stackable entity rows per kind per RPC (supports opening 100-500 hero/equip boxes at once)
+
+const NON_STACKABLE_ENTITY_KINDS = new Set([
+  "Hero",
+  "Equip",
+  "Treasure",
+  "Pet",
+  "Gem",
+  "WarfareSpirit",
+  "WarfarespiritInfo",
+  "Zhenjue",
+  "Chip",
+  "GodindiaBig",
+  "GodindiaSmall",
+]);
+
+export function maxNonStackableEntitiesInReward(reward) {
+  if (!reward || typeof reward !== "object") return 0;
+  let maxKindCount = 0;
+  for (const [kind, entries] of Object.entries(reward)) {
+    if (!NON_STACKABLE_ENTITY_KINDS.has(kind)) continue;
+    const list = Array.isArray(entries) ? entries : (entries && typeof entries === "object" ? [entries] : []);
+    let kindTotal = 0;
+    for (const entry of list) {
+      const raw = Number(entry?.Num ?? entry?.Count ?? 1);
+      if (Number.isFinite(raw) && raw > 0) kindTotal += Math.trunc(raw);
+    }
+    if (kindTotal > maxKindCount) maxKindCount = kindTotal;
+  }
+  return maxKindCount;
+}
 
 export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   const avatar = {};
@@ -520,11 +550,12 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   const kindEntityBudget = new Map();
   let fashionModelSet = null;
 
-  const allocEntityCount = (kindKey, requestedNum, entriesLen, perEntryCap = MAX_ENTITIES_PER_KIND) => {
+  const allocEntityCount = (kindKey, requestedNum, entriesLen, perEntryCap = MAX_ENTITIES_PER_KIND, totalKindRequested = 0) => {
     const used = kindEntityBudget.get(kindKey) || 0;
     const remaining = Math.max(0, MAX_ENTITIES_PER_KIND - used);
     if (remaining <= 0) return 0;
-    const fairShare = entriesLen > 1 ? Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / entriesLen)) : perEntryCap;
+    const needFairShare = entriesLen > 1 && totalKindRequested > remaining;
+    const fairShare = needFairShare ? Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / entriesLen)) : perEntryCap;
     const granted = Math.min(requestedNum, perEntryCap, fairShare, remaining);
     kindEntityBudget.set(kindKey, used + granted);
     return granted;
@@ -546,6 +577,11 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
         ? [entries]
         : entries;
       if (!Array.isArray(rewardEntries)) continue;
+      let totalKindRequested = 0;
+      for (const e of rewardEntries) {
+        const rn = Number(e?.Num ?? e?.Count ?? 1);
+        if (Number.isFinite(rn) && rn > 0) totalKindRequested += Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(rn));
+      }
 
       for (const entry of rewardEntries) {
         const rawNum = Number(entry.Num ?? entry.Count ?? 1);
@@ -683,7 +719,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Equip": {
             const modelId = entry.EquipModelId ?? entry.ModelId ?? null;
-            const safeNum = allocEntityCount("Equip", num, rewardEntries.length);
+            const safeNum = allocEntityCount("Equip", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
@@ -712,7 +748,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Treasure": {
             const modelId = entry.TreasureModelId ?? entry.ModelId ?? null;
-            const safeNum = allocEntityCount("Treasure", num, rewardEntries.length);
+            const safeNum = allocEntityCount("Treasure", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
@@ -737,7 +773,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Hero": {
             const modelId = entry.HeroModelId ?? entry.ModelId ?? null;
-            const safeNum = allocEntityCount("Hero", num, rewardEntries.length);
+            const safeNum = allocEntityCount("Hero", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const hero = ctx.make_hero_row(conn.cursor(), player_id, modelId, 1, 0);
               (avatar.HeroInfo ??= []).push(hero);
@@ -753,7 +789,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               MigratedToPet2: true,
             }));
             if (!Array.isArray(petState.Pets)) petState.Pets = [];
-            const safeNum = allocEntityCount("Pet", num, rewardEntries.length);
+            const safeNum = allocEntityCount("Pet", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const petObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
@@ -776,7 +812,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.GemModelId ?? 20001001) || 20001001;
             const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
             if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
-            const safeNum = allocEntityCount("Gem", num, rewardEntries.length);
+            const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const gemObj = {
                 Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
