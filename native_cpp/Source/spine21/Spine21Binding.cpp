@@ -765,22 +765,36 @@ int registerSpine21Lua(lua_State* L) {
     }
 
     tolua_open(L);
-    tolua_usertype(L, kSpineClassName);
-    tolua_module(L, "sp", 0);
-    tolua_beginmodule(L, "sp");
-    tolua_cclass(L, "SkeletonAnimation", kSpineClassName, baseNodeType, nullptr);
-    tolua_beginmodule(L, "SkeletonAnimation");
-    for (const luaL_Reg* r = kSpineMethods; r->name != nullptr; ++r) {
-        tolua_function(L, r->name, r->func);
-    }
-    tolua_endmodule(L);
-    tolua_endmodule(L);
-
-    // Alias sp.SkeletonRenderer = sp.SkeletonAnimation
-    lua_getglobal(L, "sp");
+    lua_getglobal(L, "_G");
     if (lua_istable(L, -1)) {
-        lua_getfield(L, -1, "SkeletonAnimation");
+        tolua_usertype(L, kSpineClassName);
+        tolua_module(L, "sp", 0);
+        tolua_beginmodule(L, "sp");
+        tolua_cclass(L, "SkeletonAnimation", kSpineClassName, baseNodeType, nullptr);
+        tolua_beginmodule(L, "SkeletonAnimation");
+        for (const luaL_Reg* r = kSpineMethods; r->name != nullptr; ++r) {
+            tolua_function(L, r->name, r->func);
+        }
+        tolua_endmodule(L);
+        tolua_endmodule(L);
+    }
+    lua_pop(L, 1);
+
+    // Ensure _G.sp.SkeletonAnimation and _G.sp.SkeletonRenderer point directly to the registered metatable
+    lua_getglobal(L, "sp");
+    if (!lua_istable(L, -1)) {
+        lua_pop(L, 1);
+        lua_newtable(L);
+        lua_pushvalue(L, -1);
+        lua_setglobal(L, "sp");
+    }
+    luaL_getmetatable(L, kSpineClassName);
+    if (lua_istable(L, -1)) {
+        lua_pushvalue(L, -1);
+        lua_setfield(L, -3, "SkeletonAnimation");
         lua_setfield(L, -2, "SkeletonRenderer");
+    } else {
+        lua_pop(L, 1);
     }
     lua_pop(L, 1);
 #else

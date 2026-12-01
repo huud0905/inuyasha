@@ -1038,6 +1038,17 @@ local function installAxmolAliases()
     _G.ccexp = _G.ccexp or {}
     _G.ccb = _G.ccb or {}
     _G.sp = _G.sp or {}
+    do
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        if type(reg) == "table" and type(reg["sp.SkeletonAnimation"]) == "table" then
+            if _G.sp.SkeletonAnimation == nil or isEmptyPlaceholder(_G.sp.SkeletonAnimation) then
+                _G.sp.SkeletonAnimation = reg["sp.SkeletonAnimation"]
+            end
+            if _G.sp.SkeletonRenderer == nil or isEmptyPlaceholder(_G.sp.SkeletonRenderer) then
+                _G.sp.SkeletonRenderer = reg["sp.SkeletonAnimation"]
+            end
+        end
+    end
 
     if type(_G.ax) == "table" then
         mirrorNamespace(_G.ax, _G.cc)
