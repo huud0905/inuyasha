@@ -32,12 +32,16 @@
         }
       }
       var h = location.hostname;
-      var remoteServer = "https://inuyasha-web.huud09052009.workers.dev";
+      var apiServer = "https://inuyasha-server.onrender.com";
+      var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
       var base = isNative
-        ? (window.__INU_API_BASE__ || remoteServer)
-        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? "" : remoteServer);
+        ? (window.__INU_API_BASE__ || apiServer)
+        : ((h === "127.0.0.1" || h === "localhost" || h === "inuyasha-server.onrender.com") ? "" : apiServer);
       window.__INU_API_BASE__ = base;
-      var assetPrefix = isNative ? "." : (base || ".");
+      var resBase = isNative
+        ? ""
+        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? "" : assetCdn);
+      var assetPrefix = isNative ? "." : (resBase || ".");
 
       var iconLink = document.createElement("link");
       iconLink.rel = "icon";
@@ -52,15 +56,15 @@
         '/public/res/UTMCAFETA.ttf") format("truetype");font-weight:400;font-style:normal;}';
       document.head.appendChild(fontStyle);
 
-      if (!base || isNative) return;
+      if (!resBase || isNative) return;
 
       function rewriteResUrl(u) {
         if (typeof u !== "string") return u;
-        if (u.startsWith("public/res/")) return base + "/" + u;
-        if (u.startsWith("./public/res/")) return base + u.slice(1);
-        if (u.startsWith("/public/res/")) return base + u;
+        if (u.startsWith("public/res/")) return resBase + "/" + u;
+        if (u.startsWith("./public/res/")) return resBase + u.slice(1);
+        if (u.startsWith("/public/res/")) return resBase + u;
         var originPrefix = location.origin + "/public/res/";
-        if (u.startsWith(originPrefix)) return base + "/public/res/" + u.slice(originPrefix.length);
+        if (u.startsWith(originPrefix)) return resBase + "/public/res/" + u.slice(originPrefix.length);
         return u;
       }
 
