@@ -741,7 +741,7 @@ function _monstertowerinfo_fight(conn, player_id, data, ctx) {
         {
             IsSuccess: "True",
             Statu: 1,
-            TargetCsHp: 0,
+            TargetCsHp: [],
             IsTriggerTrader: 0,
             BossInfo: { Floor: floor },
             FightInfo: fight_info,
@@ -1271,7 +1271,7 @@ function _xxbz_fight(conn, player_id, data, ctx) {
         {
             IsSuccess: true,
             Statu: 1,
-            TargetCsHp: 0,
+            TargetCsHp: [],
             IsTriggerTrader: 0,
             BossInfo: { BoxId: box.Id },
             FightInfo: fight_info,

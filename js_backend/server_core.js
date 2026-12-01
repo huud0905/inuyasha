@@ -1253,7 +1253,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
       rpcResponseObj = formatRpcResponse(chapters);
     } else if (key === "battle.hiautofight") {
-      rpcResponseObj = _settle_battle_fight(conn, player_id, data, 0);
+      rpcResponseObj = _settle_battle_fight(conn, player_id, data, []);
     } else if (key === "battle.resetcount") {
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;

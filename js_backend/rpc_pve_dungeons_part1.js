@@ -264,7 +264,7 @@ export function _build_fight_info(
         AttackTeam: our_team,
         EnemyTeam: enemy_team,
         TargetTeam: enemy_team,
-        TargetCsHp: 0,
+        TargetCsHp: [],
     };
 }
 
@@ -695,7 +695,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     return ok({
         IsSuccess: true,
         Statu: 1,
-        TargetCsHp: 0,
+        TargetCsHp: [],
         IsTriggerTrader: 0,
         BossInfo: { NodeId: node_id, Star: star },
         FightInfo: fight_info,

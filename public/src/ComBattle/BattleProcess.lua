@@ -740,27 +740,31 @@ end
 --刷新当前人物血量和怒气
 --data可以由服务传，也可以自己计算
 function BattleProcess:refreshSkipHp(value , data)
-    if data then
+    if type(data) == "table" then
         for i , v in pairs(data) do
-            local node = BattleData:findNodeByPos(v.PosId)
-            if node then
-                --更新生命数据
-                require("ComBattle.BattleFigureNode").changeAction({
-                idx = v.PosId,
-                hp = v.HP - node.config.cHP,
-                rp = v.RP - node.config.cRage,
-                isView = false
-                })
-                node:setPosition3D(bd.BattlePos[node.config.idx])
-                if v.HP <= 0 then
-                    BattleData:fixNodeState(v.PosId , bd.BattleHeroState.eDead)
-                    node:setNodeVisible(false)
-                end
-                if (value and node.config.standType == bd.StandType.eTeammate)
-                    or ((not value) and node.config.standType == bd.StandType.eEnemy) then
-                    require("ComBattle.BattleFigureNode").win({
-                    posId = v.PosId,
+            if type(v) == "table" and v.PosId then
+                local node = BattleData:findNodeByPos(v.PosId)
+                if node then
+                    --更新生命数据
+                    local targetHp = tonumber(v.HP) or 0
+                    local targetRp = tonumber(v.RP) or 0
+                    require("ComBattle.BattleFigureNode").changeAction({
+                    idx = v.PosId,
+                    hp = targetHp - (node.config.cHP or 0),
+                    rp = targetRp - (node.config.cRage or 0),
+                    isView = false
                     })
+                    node:setPosition3D(bd.BattlePos[node.config.idx])
+                    if targetHp <= 0 then
+                        BattleData:fixNodeState(v.PosId , bd.BattleHeroState.eDead)
+                        node:setNodeVisible(false)
+                    end
+                    if (value and node.config.standType == bd.StandType.eTeammate)
+                        or ((not value) and node.config.standType == bd.StandType.eEnemy) then
+                        require("ComBattle.BattleFigureNode").win({
+                        posId = v.PosId,
+                        })
+                    end
                 end
             end
         end

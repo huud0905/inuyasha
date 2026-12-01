@@ -377,6 +377,38 @@ function adventureRewards(flatRewards) {
     return groups.length > 0 ? groups : [_round32g_reward()];
 }
 
+function _build_win_target_cs_hp(conn, player_id) {
+    const slotHpById = new Map();
+    try {
+        const rows = conn.execute(
+            "SELECT slot_id, hero_id, hp FROM player_slots WHERE player_id = ?",
+            [player_id],
+        ).fetchall();
+        for (const r of rows) {
+            const sid = _round32g_int(r.slot_id !== undefined ? r.slot_id : r[0], 0);
+            const hid = String(r.hero_id !== undefined ? r.hero_id : (r[1] ?? "")).trim();
+            const hp = _round32g_int(r.hp !== undefined ? r.hp : r[2], 0);
+            if (sid >= 1 && sid <= 6 && hid) {
+                slotHpById.set(sid, Math.max(1, hp || 10000));
+            }
+        }
+    } catch {
+        // fallback below
+    }
+    const list = [];
+    for (let pos = 1; pos <= 6; pos += 1) {
+        const hp = slotHpById.get(pos) ?? 0;
+        list.push({ PosId: pos, HP: hp, RP: hp > 0 ? 50 : 0 });
+    }
+    if (!list.some((e) => e.HP > 0)) {
+        list[0] = { PosId: 1, HP: 10000, RP: 50 };
+    }
+    for (let pos = 7; pos <= 12; pos += 1) {
+        list.push({ PosId: pos, HP: 0, RP: 0 });
+    }
+    return list;
+}
+
 export function _round32g_elite(conn, player_id, method, data, ctx) {
     const feature = "elite_battle";
     const state = _round32g_state(conn, player_id, feature, () => ({
@@ -446,7 +478,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
     }
     return _round32g_claim(
-        conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: 0, BossId: 0 },
+        conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 },
         adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId)),
     );
 }
@@ -721,16 +753,18 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const chapterMaxStars = _round32g_int(model?.starCount, chapterNodes.length * 6);
     const defaultNodeMax = Math.max(6, Math.round(chapterMaxStars / Math.max(1, chapterNodes.length)));
     const maxStar = Math.max(1, _round32g_int(models.get(nodeId)?.starCount, defaultNodeMax));
-    const requestedStar = _round32g_int(_round32g_arg(data, 2), maxStar);
+    const targetCsHp = _build_win_target_cs_hp(conn, player_id);
+    const aliveAllies = targetCsHp.filter((e) => e.PosId <= 6 && e.HP > 0).length;
+    const requestedStar = _round32g_int(_round32g_arg(data, 2), aliveAllies || maxStar);
     const previousStar = _round32g_int(node.StarCount);
-    const earned = Math.min(maxStar, Math.max(1, requestedStar > 0 ? requestedStar : maxStar));
+    const earned = Math.min(maxStar, Math.max(1, requestedStar > 0 ? requestedStar : (aliveAllies || maxStar)));
     node.StarCount = Math.max(previousStar, earned);
     chapter.StarCount = chapterNodes.reduce((sum, id) => sum + _round32g_int(nodes[id]?.StarCount, 0), 0);
     chapter.IfPass = chapterNodes.every((id) => nodes[id]?.Flag === 2);
 
     // NightmareDataCache treats any present BossId, including zero, as a boss.
     const value = {
-        IsSuccess: "True", TargetCsHp: 0, IsTriggerTrader: false,
+        IsSuccess: "True", TargetCsHp: targetCsHp, IsTriggerTrader: false,
         CurrentChapter: chapter, CurrentNode: node,
     };
     if (index + 1 < chapterNodes.length) {

@@ -147,10 +147,17 @@ function BattleSettleLayer:responseFightResult(response)
                 if self.mFightResult.skipCallback then
                     start = 0
                     -- 计算跳过状态下的己方剩余人数
-                    for k,v in pairs(response.Value.TargetCsHp or {}) do
-                        if (k <= 6) and (v.HP > 0) then
-                            start = start + 1
+                    if type(response.Value.TargetCsHp) == "table" then
+                        for k,v in pairs(response.Value.TargetCsHp) do
+                            local posKey = type(v) == "table" and tonumber(v.PosId) or tonumber(k)
+                            local hpVal = type(v) == "table" and tonumber(v.HP) or tonumber(v) or 0
+                            if posKey and posKey <= 6 and hpVal > 0 then
+                                start = start + 1
+                            end
                         end
+                    end
+                    if start <= 0 then
+                        start = math.max(1, tonumber(self.mFightResult.leftHero) or 6)
                     end
                 else
                     start = self.mFightResult.leftHero
