@@ -336,7 +336,9 @@ function FestivalActivityScene:setIndex(index)
 
     self._index = index
 
-    self:getInnerContainer():setTexture(cc.TextureCache:getInstance():addImage(activity.background))
+    local bgNode = self:getInnerContainer()
+    bgNode:setTexture(cc.TextureCache:getInstance():addImage(activity.background))
+    bgNode:setContentSize(bgSize)
 
     -- 设置标题
     self.mTitleLabel:setString(activity.name)
