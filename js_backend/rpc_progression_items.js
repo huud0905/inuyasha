@@ -111,6 +111,39 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (key === "goods.goodsuseforboxchoice") {
+    // BagScene.lua sends {data.Id, data.GoodsModelId, selectedModelId, cnt}
+    if (Array.isArray(data) && data.length >= 2 && (typeof data[1] === "number" || /^\d+$/.test(String(data[1] ?? "")))) {
+      const entityId = String(data[0] ?? "");
+      const boxModelId = _int(data[1], 0);
+      const selectedModelId = _int(data[2], 0);
+      const count = Math.max(1, _int(data[3], 1));
+      if (boxModelId <= 0) return err("Thiếu mã rương vật phẩm");
+
+      let row = entityId
+        ? conn.execute(
+            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
+            [player_id, entityId, boxModelId],
+          ).fetchone()
+        : null;
+      if (row == null || _int(row.num ?? row[1], 0) < count) {
+        row = conn.execute(
+          "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
+          [player_id, boxModelId],
+        ).fetchone();
+      }
+      if (row == null || _int(row.num ?? row[1], 0) < count) {
+        return err("Số lượng vật phẩm không đủ");
+      }
+
+      const cat = String(row.category ?? row[2] ?? "props");
+      const updateGoods = ctx?.upsert_player_goods;
+      const updatedBox = updateGoods ? updateGoods(conn, player_id, cat, boxModelId, -count) : [];
+      const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, count);
+      const granted = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+      granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), [boxModelId]: updatedBox ?? [] };
+      return ok({ BaseGetGameResourceList: [reward] }, granted);
+    }
+
     const item = _selected_item(data);
     const reward = _dict(get(item, "Reward", item.Goods));
     const granted = _reward_result(conn, player_id, ctx, reward);

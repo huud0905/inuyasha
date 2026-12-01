@@ -1,17 +1,17 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261201r128';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261201r128';
-import './cocos_shim/CocosCoreShim.js?v=20261201r128';
-import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r128';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261201r128';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261201r130';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261201r130';
+import './cocos_shim/CocosCoreShim.js?v=20261201r130';
+import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261201r130';
 import {
   getOrCreateSpineNode,
   preloadSpine,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261201r128';
+} from './cocos_shim/SpineRenderer.js?v=20261201r130';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -3393,7 +3393,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261201r128');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261201r129');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

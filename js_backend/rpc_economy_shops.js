@@ -787,26 +787,36 @@ function getGoodsLuaRow(modelId) {
 
 function handleGoodsUse(conn, player_id, data, ctx) {
     if (data.length < 3) return err("Thiếu tham số sử dụng vật phẩm");
-    const entityId = String(data[0]);
+    const entityId = String(data[0] ?? "");
     const modelId = integer(data[1], 0);
     const count = integer(data[2], 0);
     if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
 
-    const row = conn.execute(
-        "SELECT num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
-        [player_id, entityId, modelId],
-    ).fetchone();
-    if (row == null || integer(row.num ?? row[0]) < count) return err("Số lượng vật phẩm không đủ");
+    let row = entityId
+        ? conn.execute(
+            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
+            [player_id, entityId, modelId],
+        ).fetchone()
+        : null;
+    if (row == null || integer(row.num ?? row[1]) < count) {
+        row = conn.execute(
+            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
+            [player_id, modelId],
+        ).fetchone();
+    }
+    if (row == null || integer(row.num ?? row[1]) < count) return err("Số lượng vật phẩm không đủ");
 
     const updateGoods = ctx.upsert_player_goods;
+    const cat = String(row.category ?? row[2] ?? "props");
+    const luaRow = getGoodsLuaRow(modelId);
+
     if (modelId >= 15070000 && modelId < 15080000) {
-        const luaRow = getGoodsLuaRow(modelId);
         const maxNum = Math.max(1, integer(luaRow?.maxNum, 10));
         const outputModelId = integer(luaRow?.outputModelID, 24010000 + (modelId % 10000));
         const petsCreated = Math.floor(count / maxNum);
         if (petsCreated < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
         const usedCount = petsCreated * maxNum;
-        const updated = updateGoods ? updateGoods(conn, player_id, "pet_debris", modelId, -usedCount) : null;
+        const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
         const reward = {
             Pet: [{
                 ResourceTypeSub: 2401,
@@ -817,18 +827,62 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             }],
         };
         const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-        avatar.GoodsPetDebrisInfo = { [modelId]: updated ?? [] };
-        avatar.GoodsInfo = { [modelId]: updated ?? [] };
+        avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated ?? [] };
+        avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated ?? [] };
         return ok({ BaseGetGameResourceList: [reward] }, avatar);
     }
 
-    const cat = String(row.category ?? row[1] ?? "props");
-    const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -count) : null;
-    const reward = apk_config_engine.resolve_goods_use_rewards(modelId, count);
+    // Deduct companion required resource (e.g. chest keys in GoodsModel.useResource)
+    const companionUpdates = {};
+    const useResStr = String(luaRow?.useResource || "").trim();
+    if (useResStr && useResStr !== "0") {
+        for (const chunk of useResStr.split("||")) {
+            const parts = chunk.trim().split(",").map((x) => integer(x.trim(), 0));
+            if (parts.length < 3 || parts[2] <= 0) continue;
+            const [reqType, reqModelId, reqPerUse] = parts;
+            const reqTotal = reqPerUse * count;
+            if (reqModelId > 0) {
+                const keyRow = conn.execute(
+                    "SELECT num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
+                    [player_id, reqModelId],
+                ).fetchone();
+                const haveKey = keyRow ? integer(keyRow.num ?? keyRow[0], 0) : 0;
+                if (!temp_unlimited_config.is_unlimited() && haveKey < reqTotal) {
+                    return err("Không đủ vật phẩm phụ trợ để sử dụng");
+                }
+                if (keyRow && updateGoods) {
+                    const keyCat = String(keyRow.category ?? keyRow[1] ?? "props");
+                    companionUpdates[reqModelId] = updateGoods(conn, player_id, keyCat, reqModelId, -Math.min(haveKey, reqTotal)) ?? [];
+                }
+            }
+        }
+    }
+
+    const typeId = integer(luaRow?.typeID, Math.floor(modelId / 10000));
+    const maxNum = integer(luaRow?.maxNum, 0);
+    const isDebrisCompound =
+        [1501, 1502, 1505, 1506, 1507, 1508, 1607].includes(typeId) &&
+        maxNum > 1 &&
+        maxNum < 9999;
+    let usedCount = count;
+    if (isDebrisCompound) {
+        const units = Math.floor(count / maxNum);
+        if (units < 1) return err(`Cần đủ ${maxNum} mảnh để hợp thành`);
+        usedCount = units * maxNum;
+    }
+
+    const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
+    const reward = apk_config_engine.resolve_goods_use_rewards(modelId, usedCount);
     const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-    avatar.GoodsInfo = { [modelId]: updated ?? [] };
+    avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...companionUpdates, [modelId]: updated ?? [] };
     if (modelId >= 15010000 && modelId < 15020000) {
-        avatar.GoodsHeroDebrisInfo = { [modelId]: updated ?? [] };
+        avatar.GoodsHeroDebrisInfo = { ...(avatar.GoodsHeroDebrisInfo ?? {}), [modelId]: updated ?? [] };
+    } else if (modelId >= 15020000 && modelId < 15030000) {
+        avatar.GoodsEquipDebrisInfo = { ...(avatar.GoodsEquipDebrisInfo ?? {}), [modelId]: updated ?? [] };
+    } else if ((modelId >= 15050000 && modelId < 15070000)) {
+        avatar.GoodsZhenjueDebrisInfo = { ...(avatar.GoodsZhenjueDebrisInfo ?? {}), [modelId]: updated ?? [] };
+    } else if (modelId >= 15080000 && modelId < 15090000) {
+        avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated ?? [] };
     }
     return ok({ BaseGetGameResourceList: [reward] }, avatar);
 }

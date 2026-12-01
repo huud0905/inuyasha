@@ -595,6 +595,7 @@ export const CURRENCY_CATALOG = [
   { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23, iconUrl: "/public/res/ui/db_1112.png", desc: "Cường hóa trang bị, nâng cấp tướng & kỹ năng" },
   { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 22, iconUrl: "/public/res/ui/db_1102.png", desc: "Vượt ải Chiến Dịch & quét mảnh trang bị" },
   { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 21, iconUrl: "/public/res/ui/db_1103.png", desc: "Đấu trường, Đoạt Bảo & hoạt động hằng ngày" },
+  { id: 0, rts: 1101, name: "EXP Nhân Vật", kind: "currency", badge: "Tiền tệ", quality: 21, iconUrl: "/public/res/ui/db_1101.png", desc: "Tăng cấp nhân vật chính & mở khóa nhanh các tính năng" },
   { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 20, iconUrl: "/public/res/ui/db_1115.png", desc: "Đổi tướng, bảo vật & tài nguyên Shop Đấu Trường" },
   { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 19, iconUrl: "/public/res/ui/db_1116.png", desc: "Đổi mảnh tướng hiếm tại Thần Bí Thương Điếm" },
   { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 18, iconUrl: "/public/res/ui/db_1117.png", desc: "Tăng cấp tướng & đột phá lực chiến nhanh" },
@@ -658,7 +659,19 @@ function resolveCatalogIconUrl(kindKey, row, id) {
     const f = normalizePicFile(row.icon || row.pic);
     return f ? `/public/res/ui/${f}` : "/public/res/ui/zjs_11101.png";
   }
-  if (kindKey === "goods" || kindKey === "hero_debris" || kindKey === "pet_debris" || kindKey === "demon_debris") {
+  const GOODS_STYLE_KINDS = new Set([
+    "goods",
+    "gift_box",
+    "goods_prop",
+    "goods_gem",
+    "goods_pet_skill",
+    "goods_barrier",
+    "hero_debris",
+    "pet_debris",
+    "demon_debris",
+    "zhenjue_debris",
+  ]);
+  if (GOODS_STYLE_KINDS.has(kindKey)) {
     const raw = String(row.pic || row.smallPic || row.icon || "").trim().replace(/^.*\//, "").replace(/\.png$/i, "");
     if (!raw || raw === "0") {
       return kindKey === "pet_debris" ? "/public/res/ui/mpet_10601.png" : "/public/res/ui/dj_50001.png";
@@ -677,6 +690,8 @@ function resolveCatalogIconUrl(kindKey, row, id) {
 const DEFAULT_KIND_DESCS = {
   hero: "Chiến binh xuất trận trong đội hình chính",
   hero_debris: "Ghép đủ số mảnh để triệu hồi hoặc đột phá Tướng",
+  treasure_debris: "Mảnh ghép Bảo Vật dùng hợp thành Sách / Thú Cưỡi tại Đoạt Bảo",
+  zhenjue_debris: "Mảnh ghép Yêu Hồn dùng hợp thành Yêu Hồn hoàn chỉnh",
   pet: "Sủng Vật 2.0 hỗ trợ chiến đấu & kích hoạt Thiên Phú",
   pet_debris: "Mảnh ghép Sủng Vật dùng triệu hồi & tăng sao Pet",
   zhenjue: "Yêu Hồn khảm đội hình tăng kỹ năng & thuộc tính",
@@ -687,9 +702,20 @@ const DEFAULT_KIND_DESCS = {
   godindia_small: "Tiểu Thần Ấn khảm nạm bổ trợ chỉ số chiến đấu",
   chip: "Yêu Đan Thần Vực lắp phi hành khí tăng chỉ số & hiệu ứng",
   reborn_goods: "Nguyên liệu quý dùng cho tính năng Chuyển Sinh",
+  gift_box: "Rương quà / Gói tự chọn mở trong Túi đồ để nhận phần thưởng",
+  goods_prop: "Đạo cụ, đá cường hóa, bùa triệu hồi & nguyên liệu nâng cấp",
+  goods_gem: "Ngọc quý dùng nâng cấp & kích hoạt thuộc tính",
+  goods_pet_skill: "Sách kỹ năng / Thú Quyết học cho Sủng Vật 2.0",
+  goods_barrier: "Kết Giới / Chiến Văn tăng chỉ số chiến đấu",
   goods: "Vật phẩm tiêu hao / tài nguyên nâng cấp trong túi đồ",
   equip: "Trang bị chiến đấu tăng Công, Thủ, HP cho Tướng",
+  equip_weapon: "Trang bị Vũ Khí tăng Công kích cho Tướng",
+  equip_helmet: "Trang bị Mũ / Nón tăng Phòng thủ & Sinh lực cho Tướng",
+  equip_armor: "Trang bị Áo Giáp tăng Phòng thủ cho Tướng",
+  equip_accessory: "Trang bị Dây Chuyền / Bùa tăng Sinh lực & thuộc tính cho Tướng",
   treasure: "Bảo Vật tăng chỉ số thuộc tính & kích duyên Tướng",
+  treasure_book: "Bảo Vật Sách (Yêu Tiên) tăng chỉ số & kích duyên Tướng",
+  treasure_mount: "Bảo Vật Thú Cưỡi (Ngự Giá) tăng chỉ số & kích duyên Tướng",
 };
 
 function resolveCatalogDesc(kindKey, row) {
@@ -751,6 +777,7 @@ function getModelNameIndex() {
     ["RebornGoodsModel.lua", null],
     ["EquipModel.lua", "EquipModel.json"],
     ["TreasureModel.lua", "TreasureModel.json"],
+    [null, "TreasureDebrisModel.json"],
     ["PetModel.lua", null],
     ["ZhenjueModel.lua", null],
     ["FashionModel.lua", null],
@@ -1138,13 +1165,17 @@ export function listRealPlayers(conn, search = "") {
 // Catalog Search (Heroes, Goods, Equips, Treasures from CONFIG_BUNDLE)
 // ---------------------------------------------------------------------------
 
-export function searchCatalog(kind = "all", query = "", limit = 250) {
+export function searchCatalog(kind = "all", query = "", limit = 500) {
   const rawQ = String(query || "").trim();
   const qNorm = normText(rawQ);
   const k = String(kind || "all").toLowerCase();
   const isHeroDebrisRow = (row, id) => {
     const t = mp.safeInt(row.typeID, 0);
     return t === 1501 || (id >= 15010000 && id < 15020000);
+  };
+  const isZhenjueDebrisRow = (row, id) => {
+    const t = mp.safeInt(row.typeID, 0);
+    return t === 1505 || t === 1506 || (id >= 15050000 && id < 15070000);
   };
   const isPetDebrisRow = (row, id) => {
     const t = mp.safeInt(row.typeID, 0);
@@ -1154,39 +1185,80 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
     const t = mp.safeInt(row.typeID, 0);
     return t === 1508 || (id >= 15080000 && id < 15090000);
   };
+  const GIFT_BOX_TYPES = new Set([1601, 1602, 1603, 1606, 1607, 1608]);
+  const isGiftBoxRow = (row) => GIFT_BOX_TYPES.has(mp.safeInt(row.typeID, 0));
+  const isGemRow = (row) => mp.safeInt(row.typeID, 0) === 1604;
+  const isPropRow = (row) => mp.safeInt(row.typeID, 0) === 1605;
+  const isPetSkillRow = (row) => mp.safeInt(row.typeID, 0) === 1614;
+  const isBarrierRow = (row) => mp.safeInt(row.typeID, 0) === 1615;
+  const isAnyDebrisRow = (row, id) =>
+    isHeroDebrisRow(row, id) || isZhenjueDebrisRow(row, id) || isPetDebrisRow(row, id) || isDemonDebrisRow(row, id);
+
   const map = {
-    hero: { lua: "HeroModel.lua", file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1 },
-    hero_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 2, filter: isHeroDebrisRow },
+    // 1. Trang bị (chia 4 loại)
+    equip_weapon: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1301, badge: "Vũ Khí", icon: "⚔️", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1301 },
+    equip_helmet: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1302, badge: "Mũ / Nón", icon: "🪖", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1302 },
+    equip_armor: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1303, badge: "Áo Giáp", icon: "🛡️", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1303 },
+    equip_accessory: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1304, badge: "Dây Chuyền", icon: "📿", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1304 },
+    // 2. Bảo vật (chia 2 loại)
+    treasure_book: { lua: "TreasureModel.lua", file: "TreasureModel.json", rts: 1401, badge: "Sách Bảo Vật", icon: "📜", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1401 },
+    treasure_mount: { lua: "TreasureModel.lua", file: "TreasureModel.json", rts: 1402, badge: "Thú Cưỡi", icon: "🐎", priority: 2, filter: (row) => mp.safeInt(row.typeID, 0) === 1402 },
+    // 3. Tướng, Sủng vật, Yêu Hồn
+    hero: { lua: "HeroModel.lua", file: "HeroModel.json", rts: 1201, badge: "Tướng", icon: "🦸", priority: 1, filter: (row) => mp.safeInt(row.specialType, 0) === 0 },
     pet: { lua: "PetModel.lua", file: null, rts: 2401, badge: "Sủng Vật", icon: "🐾", priority: 2 },
-    pet_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1507, badge: "Mảnh Sủng Vật", icon: "🐾", priority: 3, filter: isPetDebrisRow },
-    zhenjue: { lua: "ZhenjueModel.lua", file: null, rts: 1801, badge: "Yêu Hồn", icon: "🔮", priority: 3 },
+    zhenjue: { lua: "ZhenjueModel.lua", file: null, rts: 1801, badge: "Yêu Hồn", icon: "🔮", priority: 2 },
+    // 4. Thời trang & Yêu hóa
     fashion: { lua: "FashionModel.lua", file: null, rts: 1901, badge: "Thời Trang", icon: "👘", priority: 3 },
     demon_fashion: { lua: "DemonFashionModel.lua", file: null, rts: 2901, badge: "Yêu Hóa", icon: "👹", priority: 3 },
+    // 5. Thần Ấn, Thần Vực, Chuyển Sinh
+    godindia_big: { lua: "GodindiaBigModel.lua", file: null, rts: 3000, badge: "Đại Thần Ấn", icon: "🔱", priority: 3 },
+    godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 3 },
+    chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan", icon: "💎", priority: 3 },
+    reborn_goods: { lua: "RebornGoodsModel.lua", file: null, rts: 2701, badge: "VL Chuyển Sinh", icon: "🎎", priority: 3 },
+    // 6. Mảnh ghép (5 loại)
+    hero_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1501, badge: "Mảnh Tướng", icon: "🧩", priority: 4, filter: isHeroDebrisRow },
+    treasure_debris: { lua: null, file: "TreasureDebrisModel.json", rts: 1503, badge: "Mảnh Bảo Vật", icon: "🧩", priority: 4 },
+    zhenjue_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1505, badge: "Mảnh Yêu Hồn", icon: "🔮", priority: 4, filter: isZhenjueDebrisRow },
+    pet_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1507, badge: "Mảnh Sủng Vật", icon: "🐾", priority: 4, filter: isPetDebrisRow },
     demon_debris: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1508, badge: "Mảnh Yêu Hóa", icon: "👹", priority: 4, filter: isDemonDebrisRow },
-    godindia_big: { lua: "GodindiaBigModel.lua", file: null, rts: 3000, badge: "Đại Thần Ấn", icon: "🔱", priority: 4 },
-    godindia_small: { lua: "GodindiaSmallModel.lua", file: null, rts: 3001, badge: "Tiểu Thần Ấn", icon: "💠", priority: 4 },
-    chip: { lua: "GoddomainChipModel.lua", file: null, rts: 2801, badge: "Yêu Đan Thần Vực", icon: "💎", priority: 4 },
-    reborn_goods: { lua: "RebornGoodsModel.lua", file: null, rts: 2701, badge: "VL Chuyển Sinh", icon: "🎎", priority: 4 },
-    goods: {
+    // 7. Rương & Vật phẩm (chia 5 nhóm rõ ràng)
+    gift_box: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1602, badge: "Rương / Gói Quà", icon: "🎁", priority: 4, filter: isGiftBoxRow },
+    goods_prop: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1605, badge: "Đạo Cụ", icon: "🎒", priority: 4, filter: isPropRow },
+    goods_gem: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1604, badge: "Ngọc", icon: "💠", priority: 5, filter: isGemRow },
+    goods_barrier: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1615, badge: "Kết Giới", icon: "🔰", priority: 5, filter: isBarrierRow },
+    goods_pet_skill: { lua: "GoodsModel.lua", file: "GoodsModel.json", rts: 1614, badge: "Sách KN Pet", icon: "📘", priority: 6, filter: isPetSkillRow },
+    goods_other: {
       lua: "GoodsModel.lua",
       file: "GoodsModel.json",
       rts: 1605,
-      badge: "Vật phẩm",
+      badge: "Vật Phẩm",
       icon: "🎒",
-      priority: 5,
-      filter: (row, id) => !isHeroDebrisRow(row, id) && !isPetDebrisRow(row, id) && !isDemonDebrisRow(row, id),
+      priority: 6,
+      filter: (row, id) =>
+        !isAnyDebrisRow(row, id) &&
+        !isGiftBoxRow(row) &&
+        !isPropRow(row) &&
+        !isGemRow(row) &&
+        !isBarrierRow(row) &&
+        !isPetSkillRow(row),
     },
-    equip: { lua: "EquipModel.lua", file: "EquipModel.json", rts: 1301, badge: "Trang bị", icon: "⚔️", priority: 6 },
-    treasure: { lua: "TreasureModel.lua", file: "TreasureModel.json", rts: 1401, badge: "Bảo vật", icon: "📜", priority: 7 },
   };
+
+  const groups = {
+    equip: ["equip_weapon", "equip_helmet", "equip_armor", "equip_accessory"],
+    treasure: ["treasure_book", "treasure_mount"],
+    fashion_all: ["fashion", "demon_fashion"],
+    godindia: ["godindia_big", "godindia_small"],
+    god_system: ["godindia_big", "godindia_small", "chip", "reborn_goods"],
+    debris: ["hero_debris", "treasure_debris", "zhenjue_debris", "pet_debris", "demon_debris"],
+    goods: ["gift_box", "goods_prop", "goods_gem", "goods_barrier", "goods_pet_skill", "goods_other"],
+  };
+
   let targets;
   if (k === "all") {
     targets = Object.entries(map);
-  } else if (k === "godindia") {
-    targets = [
-      ["godindia_big", map.godindia_big],
-      ["godindia_small", map.godindia_small],
-    ];
+  } else if (groups[k]) {
+    targets = groups[k].map((sub) => [sub, map[sub]]);
   } else {
     targets = map[k] ? [[k, map[k]]] : [];
   }
@@ -1224,7 +1296,8 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
       if (spec.filter && !spec.filter(row, id)) continue;
       const name = String(row.name || row.Name || `#${id}`).trim();
       const n = normText(name);
-      if (qNorm && !n.includes(qNorm) && !String(id).includes(rawQ)) continue;
+      const bNorm = normText(spec.badge || "");
+      if (qNorm && !n.includes(qNorm) && !bNorm.includes(qNorm) && !String(id).includes(rawQ)) continue;
       const rowTypeId = mp.safeInt(row.typeID, 0);
       const rts =
         spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
@@ -1251,7 +1324,7 @@ export function searchCatalog(kind = "all", query = "", limit = 250) {
   return scored.slice(0, limit).map((s) => s.item);
 }
 
-export function getAdminCatalog(kind = "all", query = "", limit = 250) {
+export function getAdminCatalog(kind = "all", query = "", limit = 500) {
   return searchCatalog(kind, query, limit);
 }
 
@@ -1291,7 +1364,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       mutedCount: Object.keys(chatModeration.muted || {}).length,
       auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
-      version: runtimeInfo.version || "r128",
+      version: runtimeInfo.version || "r130",
       serverTime: nowTs(),
     },
     currencies: CURRENCY_CATALOG,

@@ -2733,6 +2733,7 @@ do
 
   -- CreateRandom passes unsigned results through AryConversion with %08x.
   -- Format two integer halves when a word exceeds Fengari's signed range.
+  -- Also match Lua 5.1 behavior by truncating floats passed to integer specifiers (%d/%i/%u/%o/%x/%X/%c).
   local original_format = string.format
   string.format = function(fmt, ...)
     if fmt == "%08x" and select("#", ...) == 1 then
@@ -2744,7 +2745,31 @@ do
         return original_format("%04x%04x", high, low)
       end
     end
-    return original_format(fmt, ...)
+    local ok, res = pcall(original_format, fmt, ...)
+    if ok then
+      return res
+    end
+    if type(fmt) == "string" and tostring(res):find("no integer representation", 1, true) then
+      local n = select("#", ...)
+      local args = { ... }
+      local stripped = fmt:gsub("%%%%", "")
+      local idx = 0
+      for spec in stripped:gmatch("%%[-+#0 ]*%d*%.?%d*([a-zA-Z])") do
+        idx = idx + 1
+        if idx <= n and (spec == "d" or spec == "i" or spec == "u" or spec == "o" or spec == "x" or spec == "X" or spec == "c") then
+          local v = args[idx]
+          if type(v) == "number" then
+            if v ~= v or v == math.huge or v == -math.huge then
+              args[idx] = 0
+            else
+              args[idx] = v >= 0 and math.floor(v) or math.ceil(v)
+            end
+          end
+        end
+      end
+      return original_format(fmt, table.unpack(args, 1, n))
+    end
+    error(res, 2)
   end
 end
 table.getn = table.getn or function(t) return type(t) == "table" and #t or 0 end
@@ -6076,11 +6101,37 @@ do
   rawset(cc, "SpriteBatchNode", SpriteBatchNodeClass)
 end
 
+if not rawget(cc, "Control") then
+  local ControlClass = {
+    __cname = "cc.Control",
+    setEnabled = function(self, v) rawset(self, "_enabled", v ~= false) end,
+    isEnabled = function(self) return rawget(self, "_enabled") ~= false end,
+    setSelected = function(self, v) rawset(self, "_selected", v == true) end,
+    isSelected = function(self) return rawget(self, "_selected") == true end,
+    setHighlighted = function(self, v) rawset(self, "_highlighted", v == true) end,
+    isHighlighted = function(self) return rawget(self, "_highlighted") == true end,
+  }
+  ControlClass.__index = ControlClass
+  setmetatable(ControlClass, { __index = ccui and ccui.Widget or cc.Node })
+  ControlClass.create = function(cls)
+    local inst = setmetatable({
+      _className = "cc.Control",
+      _baseClass = "cc.Node",
+      _enabled = true,
+      _selected = false,
+      _highlighted = false,
+      _touchEnabled = true,
+    }, ControlClass)
+    return inst
+  end
+  rawset(cc, "Control", ControlClass)
+end
+
 local class_list = {
   cc and cc.Node, cc and cc.Scene, cc and cc.Layer, cc and cc.LayerColor, cc and cc.LayerGradient,
   cc and cc.Sprite, cc and cc.SpriteBatchNode, cc and cc.Scale9Sprite, cc and cc.Label, cc and cc.LabelTTF, cc and cc.LabelBMFont,
   cc and cc.Menu, cc and cc.MenuItem, cc and cc.MenuItemImage, cc and cc.MenuItemLabel, cc and cc.MenuItemSprite,
-  cc and cc.DrawNode, cc and cc.ClippingNode, cc and cc.ParallaxNode, cc and cc.ProgressTimer,
+  cc and cc.Control, cc and cc.DrawNode, cc and cc.ClippingNode, cc and cc.ParallaxNode, cc and cc.ProgressTimer,
   cc and cc.ParticleSystem, cc and cc.ParticleSystemQuad,
   cc and cc.ParticleFire, cc and cc.ParticleFireworks, cc and cc.ParticleSun,
   cc and cc.ParticleGalaxy, cc and cc.ParticleFlower, cc and cc.ParticleMeteor,

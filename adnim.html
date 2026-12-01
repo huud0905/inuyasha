@@ -1074,6 +1074,232 @@
       overflow: hidden;
     }
 
+    /* Unified Categorized Visual Item Picker */
+    .vp-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .vp-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
+    }
+    .vp-tab:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+    .vp-tab.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.35);
+    }
+    .vp-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--bg-sub-2, rgba(255, 255, 255, 0.03));
+      border: 1px solid var(--border-subtle);
+    }
+    .vp-subtab {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .vp-subtab:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+    .vp-subtab.active {
+      border-color: var(--green);
+      background: rgba(20, 184, 166, 0.14);
+      color: var(--green-text);
+    }
+    .vp-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .vp-toolbar input[type="text"] {
+      flex: 1;
+      min-width: 170px;
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+    .vp-toolbar select {
+      width: auto;
+      min-width: 135px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+    .vp-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .vp-grid-wrap {
+      max-height: 340px;
+      overflow-y: auto;
+      padding: 2px;
+      margin-bottom: 10px;
+    }
+    .vp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+    }
+    .vp-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-sub-2, rgba(255, 255, 255, 0.03));
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      text-align: left;
+      color: var(--text);
+      min-width: 0;
+    }
+    .vp-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    .vp-card.selected {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.14);
+      box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.45);
+    }
+    .vp-card .item-frame {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .vp-card-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .vp-card-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vp-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+    .vp-card-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .vp-card-desc {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .vp-quick-add {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(46, 196, 182, 0.45);
+      background: rgba(20, 184, 166, 0.14);
+      color: var(--green-text);
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, transform 0.1s;
+    }
+    .vp-quick-add:hover {
+      background: var(--green);
+      color: #fff;
+      transform: scale(1.06);
+    }
+    .vp-selected-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px 4px 5px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 250px;
+    }
+    .vp-selected-pill img {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      object-fit: contain;
+    }
+    .vp-selected-pill span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vp-more-wrap {
+      text-align: center;
+      padding: 10px 0 2px;
+    }
+    .vp-empty {
+      padding: 18px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
     /* Method 3: Game-Style Visual Gift Mail Preview Slots */
     .gift-slot-grid {
       display: flex;
@@ -1254,7 +1480,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">r128</span>
+        <span class="badge warn adv-only" id="hdr-ver">r130</span>
       </div>
       <div class="row-flex">
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
@@ -1408,59 +1634,8 @@
               </div>
 
               <div class="card-sub">
-                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN NHANH TIỀN TỆ / TÀI NGUYÊN (ICON THẬT)</div>
-                <div class="curr-grid" id="rw-curr-grid"></div>
-                <div class="curr-qty-bar">
-                  <select id="rw-curr-type" style="display:none;">
-                    <option value="1111">Kim Cương</option>
-                    <option value="1112">Vàng</option>
-                    <option value="1102">Thể Lực (VIT)</option>
-                    <option value="1103">Hoạt Lực (STA)</option>
-                    <option value="1115">Danh Vọng (PVP)</option>
-                    <option value="1116">Mảnh Hồn</option>
-                    <option value="1117">Đá Hồn (EXP Tướng)</option>
-                    <option value="2404">Xu Sủng Vật (PetCoin)</option>
-                    <option value="2403">EXP Sủng Vật (PetEXP)</option>
-                    <option value="1127">Vinh Dự Thần Vực</option>
-                    <option value="1128">Linh Tinh Chuyển Sinh</option>
-                  </select>
-                  <span style="font-size:12px;color:var(--muted);">Số lượng:</span>
-                  <input type="number" id="rw-curr-amt" value="1000" min="1" style="width:115px;">
-                  <button type="button" class="qty-preset-btn rw-qty-preset" data-val="100">100</button>
-                  <button type="button" class="qty-preset-btn rw-qty-preset" data-val="1000">1K</button>
-                  <button type="button" class="qty-preset-btn rw-qty-preset" data-val="10000">10K</button>
-                  <button type="button" class="qty-preset-btn rw-qty-preset" data-val="100000">100K</button>
-                  <button class="btn btn-sm btn-green" id="btn-add-curr">+ Thêm vào giỏ</button>
-                </div>
-              </div>
-
-              <div class="card-sub">
-                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / SỦNG VẬT / YÊU HỒN / THỜI TRANG / YÊU HÓA / THẦN ẤN / VẬT PHẨM</div>
-                <div class="row-flex">
-                  <select id="cat-kind" style="width:155px;">
-                    <option value="all">Tất cả</option>
-                    <option value="hero">Tướng</option>
-                    <option value="hero_debris">Mảnh Tướng</option>
-                    <option value="pet">Sủng Vật (Pet 2.0)</option>
-                    <option value="pet_debris">Mảnh Sủng Vật</option>
-                    <option value="zhenjue">Yêu Hồn</option>
-                    <option value="fashion">Thời Trang</option>
-                    <option value="demon_fashion">Yêu Hóa (Demon)</option>
-                    <option value="demon_debris">Mảnh Yêu Hóa</option>
-                    <option value="godindia">Thần Ấn</option>
-                    <option value="chip">Yêu Đan Thần Vực</option>
-                    <option value="reborn_goods">VL Chuyển Sinh</option>
-                    <option value="goods">Vật Phẩm</option>
-                    <option value="equip">Trang Bị</option>
-                    <option value="treasure">Bảo Vật</option>
-                    <option value="currency">Tiền Tệ</option>
-                  </select>
-                  <input type="text" id="cat-search" placeholder="Nhập tên (VD: Amaterasu, InuYasha, Yêu Hồn, Thần Ấn)..." style="flex:1;">
-                  <button class="btn btn-sm" id="btn-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
-                  <input type="number" id="cat-qty" value="1" min="1" style="width:72px;" title="Số lượng">
-                  <button class="btn btn-sm btn-green" id="btn-cat-search">Tìm</button>
-                </div>
-                <div class="catalog-results" id="cat-results" style="display:none;max-height:300px;"></div>
+                <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN NHANH QUÀ & VẬT PHẨM TOÀN GAME — CHIA THEO LOẠI (ICON THẬT)</div>
+                <div id="rw-visual-picker"></div>
               </div>
 
               <div class="field">
@@ -1717,69 +1892,20 @@
             </div>
 
             <div class="card-sub" style="margin-top:8px;">
-              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN NHANH TIỀN TỆ / TÀI NGUYÊN (ICON THẬT)</div>
-              <div class="curr-grid" id="gc-curr-grid"></div>
-              <div class="curr-qty-bar" style="margin-bottom:12px;">
-                <select id="gc-curr-type" style="display:none;">
-                  <option value="1111">Kim Cương</option>
-                  <option value="1112">Vàng</option>
-                  <option value="1102">Thể Lực (VIT)</option>
-                  <option value="1103">Hoạt Lực (STA)</option>
-                  <option value="1115">Danh Vọng (PVP)</option>
-                  <option value="1116">Mảnh Hồn</option>
-                  <option value="1117">Đá Hồn (EXP Tướng)</option>
-                  <option value="2404">Xu Sủng Vật (PetCoin)</option>
-                  <option value="2403">EXP Sủng Vật (PetEXP)</option>
-                  <option value="1127">Vinh Dự Thần Vực</option>
-                  <option value="1128">Linh Tinh Chuyển Sinh</option>
-                </select>
-                <span style="font-size:12px;color:var(--muted);">Số lượng:</span>
-                <input type="number" id="gc-curr-amt" value="1000" min="1" style="width:115px;">
-                <button type="button" class="qty-preset-btn gc-qty-preset" data-val="100">100</button>
-                <button type="button" class="qty-preset-btn gc-qty-preset" data-val="1000">1K</button>
-                <button type="button" class="qty-preset-btn gc-qty-preset" data-val="10000">10K</button>
-                <button type="button" class="qty-preset-btn gc-qty-preset" data-val="100000">100K</button>
-                <button class="btn btn-sm btn-green" id="btn-gc-add-curr">+ Thêm Tiền Tệ</button>
-              </div>
-
               <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> GÓI QUÀ PHỔ BIẾN 1 CLICK</div>
               <div class="row-flex" style="margin-bottom:12px;">
                 <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1111" data-mid="0" data-num="500" data-name="Kim Cương" data-icon="/public/res/ui/db_1111.png" data-quality="24"><img class="quick-ico-img" src="/public/res/ui/db_1111.png" alt=""> + 500 Kim Cương</button>
                 <button class="btn btn-sm btn-gold gc-quick-btn" data-rts="1112" data-mid="0" data-num="500000" data-name="Vàng" data-icon="/public/res/ui/db_1112.png" data-quality="23"><img class="quick-ico-img" src="/public/res/ui/db_1112.png" alt=""> + 500K Vàng</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1102" data-mid="0" data-num="100" data-name="Thể Lực (VIT)" data-icon="/public/res/ui/db_1102.png" data-quality="22"><img class="quick-ico-img" src="/public/res/ui/db_1102.png" alt=""> + 100 Thể Lực</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050001" data-num="10" data-name="Đá Đột Phá" data-icon="/public/res/ui/dj_50001.png" data-quality="13"><img class="quick-ico-img" src="/public/res/ui/dj_50001.png" alt=""> + 10 Đá Đột Phá</button>
-                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Chiêu Mộ" data-icon="/public/res/ui/dj_50002.png" data-quality="18"><img class="quick-ico-img" src="/public/res/ui/dj_50002.png" alt=""> + 10 Thẻ Chiêu Mộ</button>
+                <button class="btn btn-sm gc-quick-btn" data-rts="1605" data-mid="16050002" data-num="10" data-name="Thẻ Đổi Tên" data-icon="/public/res/ui/dj_50002.png" data-quality="18"><img class="quick-ico-img" src="/public/res/ui/dj_50002.png" alt=""> + 10 Thẻ Đổi Tên</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="2401" data-mid="24010601" data-num="1" data-name="Amaterasu (Hồng Sủng Vật)" data-icon="/public/res/ui/mpet_10601.png" data-quality="20"><img class="quick-ico-img" src="/public/res/ui/mpet_10601.png" alt=""> + Amaterasu</button>
                 <button class="btn btn-sm gc-quick-btn" data-rts="2404" data-mid="0" data-num="5000" data-name="Xu Sủng Vật (PetCoin)" data-icon="/public/res/ui/db_2404.png" data-quality="17"><img class="quick-ico-img" src="/public/res/ui/db_2404.png" alt=""> + 5K Xu Sủng Vật</button>
                 <button class="btn btn-sm adv-only" id="btn-gc-add-custom">+ Nhập mã số thủ công</button>
               </div>
 
-              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> TÌM & CHỌN TƯỚNG / SỦNG VẬT / YÊU HỒN / THỜI TRANG / YÊU HÓA / THẦN ẤN / VẬT PHẨM</div>
-              <div class="row-flex" style="margin-bottom:8px;">
-                <select id="gc-cat-kind" style="width:155px;">
-                  <option value="all">Tất cả</option>
-                  <option value="hero">Tướng</option>
-                  <option value="hero_debris">Mảnh Tướng</option>
-                  <option value="pet">Sủng Vật (Pet 2.0)</option>
-                  <option value="pet_debris">Mảnh Sủng Vật</option>
-                  <option value="zhenjue">Yêu Hồn</option>
-                  <option value="fashion">Thời Trang</option>
-                  <option value="demon_fashion">Yêu Hóa (Demon)</option>
-                  <option value="demon_debris">Mảnh Yêu Hóa</option>
-                  <option value="godindia">Thần Ấn</option>
-                  <option value="chip">Yêu Đan Thần Vực</option>
-                    <option value="reborn_goods">VL Chuyển Sinh</option>
-                  <option value="goods">Vật Phẩm</option>
-                  <option value="equip">Trang Bị</option>
-                  <option value="treasure">Bảo Vật</option>
-                  <option value="currency">Tiền Tệ</option>
-                </select>
-                <input type="text" id="gc-cat-search" placeholder="Nhập tên (VD: Amaterasu, InuYasha, Yêu Hồn, Thần Ấn)..." style="flex:1;">
-                <button class="btn btn-sm" id="btn-gc-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
-                <input type="number" id="gc-cat-qty" value="1" min="1" style="width:86px;" title="Số lượng">
-                <button class="btn btn-sm btn-green" id="btn-gc-cat-search">Tìm</button>
-              </div>
-              <div class="catalog-results" id="gc-cat-results" style="display:none;max-height:300px;margin-bottom:12px;"></div>
+              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN NHANH QUÀ & VẬT PHẨM TOÀN GAME — CHIA THEO LOẠI (ICON THẬT)</div>
+              <div id="gc-visual-picker" style="margin-bottom:12px;"></div>
 
               <div class="sec-heading" style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gift"/></svg> PHẦN QUÀ ĐÃ CHỌN CHO CODE NÀY:</div>
               <div id="gc-rewards-list"></div>
@@ -1950,33 +2076,14 @@
                 <div id="rank-tiers-list"></div>
 
                 <div class="card-sub" style="margin-top:10px;">
-                  <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm Vật Phẩm / Tướng Để Thêm Vào Mốc</div>
-                  <div class="row-flex" style="margin-bottom:6px;">
-                    <select id="rank-cat-tier" style="width:130px;" title="Chọn mốc nhận vật phẩm"></select>
-                    <select id="rank-cat-kind" style="width:140px;">
-                      <option value="all">Tất cả</option>
-                      <option value="hero">Tướng</option>
-                      <option value="hero_debris">Mảnh Tướng</option>
-                      <option value="pet">Sủng Vật (Pet 2.0)</option>
-                      <option value="pet_debris">Mảnh Sủng Vật</option>
-                      <option value="zhenjue">Yêu Hồn</option>
-                      <option value="fashion">Thời Trang</option>
-                      <option value="demon_fashion">Yêu Hóa (Demon)</option>
-                      <option value="demon_debris">Mảnh Yêu Hóa</option>
-                      <option value="godindia">Thần Ấn</option>
-                      <option value="chip">Yêu Đan Thần Vực</option>
-                    <option value="reborn_goods">VL Chuyển Sinh</option>
-                      <option value="goods">Vật Phẩm</option>
-                      <option value="equip">Trang Bị</option>
-                      <option value="treasure">Bảo Vật</option>
-                      <option value="currency">Tiền Tệ</option>
-                    </select>
-                    <input type="text" id="rank-cat-search" placeholder="Nhập tên vật phẩm/tướng..." style="flex:1;min-width:140px;">
-                    <button class="btn btn-sm" id="btn-rank-cat-browse" title="Hiện danh sách tất cả quà để xem và chọn">▾ Xem tất cả</button>
-                    <input type="number" id="rank-cat-qty" value="1" min="1" style="width:68px;" title="Số lượng">
-                    <button class="btn btn-sm btn-green" id="btn-rank-cat-search">Tìm</button>
+                  <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                    <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN QUÀ / TRANG BỊ / TƯỚNG THÊM VÀO MỐC HẠNG</div>
+                    <div class="row-flex" style="gap:6px;">
+                      <span style="font-size:12px;color:var(--muted);">Thêm vào:</span>
+                      <select id="rank-cat-tier" style="width:150px;" title="Chọn mốc nhận vật phẩm"></select>
+                    </div>
                   </div>
-                  <div class="catalog-results" id="rank-cat-results" style="display:none;max-height:300px;"></div>
+                  <div id="rank-visual-picker"></div>
                 </div>
 
                 <button class="btn btn-primary btn-block" id="btn-rank-distribute" style="margin-top:10px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> 🚀 Chốt & Phát Thưởng Top</button>
@@ -2255,9 +2362,10 @@
         if (n === 1117) return ico("sparkles", "ico-sm");
         if (n === 1123 || n === 2404) return ico("coins", "ico-sm");
         if (n === 1124 || n === 2403) return ico("sparkles", "ico-sm");
+        if (n === 1101) return ico("sparkles", "ico-sm");
         if (n === 1127 || n === 1128) return ico("gem", "ico-sm");
         if (n === 1201) return ico("user", "ico-sm");
-        if (n === 1501 || n === 1507 || n === 1508) return ico("grid", "ico-sm");
+        if (n >= 1501 && n <= 1508) return ico("grid", "ico-sm");
         if (n === 1801 || n === 2801) return ico("orb", "ico-sm");
         if (n === 1901 || n === 2901) return ico("sparkles", "ico-sm");
         if (n === 2401) return ico("flame", "ico-sm");
@@ -2275,26 +2383,571 @@
         return mid > 0 ? `Vật phẩm #${mid}` : `Tài nguyên #${rts}`;
       }
 
-      // ---- VISUAL GIFT PICKER (METHODS 1-2-3) HELPERS ----
+      // ---- VISUAL GIFT PICKER (UNIFIED CATEGORIZED PICKER) HELPERS ----
       const DEFAULT_VISUAL_CURRENCIES = [
-        { rts: 1111, name: "Kim Cương", quality: 24, iconUrl: "/public/res/ui/db_1111.png", desc: "Mua shop, quay tướng, reset lượt & sự kiện" },
-        { rts: 1112, name: "Vàng", quality: 23, iconUrl: "/public/res/ui/db_1112.png", desc: "Cường hóa trang bị, nâng cấp tướng & kỹ năng" },
-        { rts: 1102, name: "Thể Lực (VIT)", quality: 22, iconUrl: "/public/res/ui/db_1102.png", desc: "Vượt ải Chiến Dịch & quét mảnh trang bị" },
-        { rts: 1103, name: "Hoạt Lực (STA)", quality: 21, iconUrl: "/public/res/ui/db_1103.png", desc: "Đấu trường, Đoạt Bảo & hoạt động hằng ngày" },
-        { rts: 1115, name: "Danh Vọng (PVP)", quality: 20, iconUrl: "/public/res/ui/db_1115.png", desc: "Đổi tướng, bảo vật & tài nguyên Shop Đấu Trường" },
-        { rts: 1116, name: "Mảnh Hồn", quality: 19, iconUrl: "/public/res/ui/db_1116.png", desc: "Đổi mảnh tướng hiếm tại Thần Bí Thương Điếm" },
-        { rts: 1117, name: "Đá Hồn (EXP Tướng)", quality: 18, iconUrl: "/public/res/ui/db_1117.png", desc: "Tăng cấp tướng & đột phá lực chiến nhanh" },
-        { rts: 2404, name: "Xu Sủng Vật (PetCoin)", quality: 17, iconUrl: "/public/res/ui/db_2404.png", desc: "Mua mảnh Pet & Nội Đan (16050096) ở Shop Sủng Vật" },
-        { rts: 2403, name: "EXP Sủng Vật (PetEXP)", quality: 16, iconUrl: "/public/res/ui/db_2403.png", desc: "Nâng cấp Sủng Vật 2.0 & mở nhánh Thiên Phú" },
-        { rts: 1127, name: "Vinh Dự Thần Vực", quality: 15, iconUrl: "/public/res/ui/db_1127.png", desc: "Đổi Yêu Đan & vật phẩm quý tại Shop Thần Vực" },
-        { rts: 1128, name: "Linh Tinh Chuyển Sinh", quality: 14, iconUrl: "/public/res/ui/db_1128.png", desc: "Đổi nguyên liệu Chuyển Sinh ở Shop Chuyển Sinh" },
+        { id: 0, rts: 1111, name: "Kim Cương", kind: "currency", badge: "Tiền tệ", quality: 24, iconUrl: "/public/res/ui/db_1111.png", desc: "Mua shop, quay tướng, reset lượt & sự kiện" },
+        { id: 0, rts: 1112, name: "Vàng", kind: "currency", badge: "Tiền tệ", quality: 23, iconUrl: "/public/res/ui/db_1112.png", desc: "Cường hóa trang bị, nâng cấp tướng & kỹ năng" },
+        { id: 0, rts: 1102, name: "Thể Lực (VIT)", kind: "currency", badge: "Tiền tệ", quality: 22, iconUrl: "/public/res/ui/db_1102.png", desc: "Vượt ải Chiến Dịch & quét mảnh trang bị" },
+        { id: 0, rts: 1103, name: "Hoạt Lực (STA)", kind: "currency", badge: "Tiền tệ", quality: 21, iconUrl: "/public/res/ui/db_1103.png", desc: "Đấu trường, Đoạt Bảo & hoạt động hằng ngày" },
+        { id: 0, rts: 1101, name: "EXP Nhân Vật", kind: "currency", badge: "Tiền tệ", quality: 21, iconUrl: "/public/res/ui/db_1101.png", desc: "Tăng cấp nhân vật chính & mở khóa nhanh các tính năng" },
+        { id: 0, rts: 1115, name: "Danh Vọng (PVP)", kind: "currency", badge: "Tiền tệ", quality: 20, iconUrl: "/public/res/ui/db_1115.png", desc: "Đổi tướng, bảo vật & tài nguyên Shop Đấu Trường" },
+        { id: 0, rts: 1116, name: "Mảnh Hồn", kind: "currency", badge: "Tiền tệ", quality: 19, iconUrl: "/public/res/ui/db_1116.png", desc: "Đổi mảnh tướng hiếm tại Thần Bí Thương Điếm" },
+        { id: 0, rts: 1117, name: "Đá Hồn (EXP Tướng)", kind: "currency", badge: "Tiền tệ", quality: 18, iconUrl: "/public/res/ui/db_1117.png", desc: "Tăng cấp tướng & đột phá lực chiến nhanh" },
+        { id: 0, rts: 2404, name: "Xu Sủng Vật (PetCoin)", kind: "currency", badge: "Tiền tệ v600", quality: 17, iconUrl: "/public/res/ui/db_2404.png", desc: "Mua mảnh Pet & Nội Đan (16050096) ở Shop Sủng Vật" },
+        { id: 0, rts: 2403, name: "EXP Sủng Vật (PetEXP)", kind: "currency", badge: "Tiền tệ v600", quality: 16, iconUrl: "/public/res/ui/db_2403.png", desc: "Nâng cấp Sủng Vật 2.0 & mở nhánh Thiên Phú" },
+        { id: 0, rts: 1127, name: "Vinh Dự Thần Vực", kind: "currency", badge: "Tiền tệ v600", quality: 15, iconUrl: "/public/res/ui/db_1127.png", desc: "Đổi Yêu Đan & vật phẩm quý tại Shop Thần Vực" },
+        { id: 0, rts: 1128, name: "Linh Tinh Chuyển Sinh", kind: "currency", badge: "Tiền tệ v600", quality: 14, iconUrl: "/public/res/ui/db_1128.png", desc: "Đổi nguyên liệu Chuyển Sinh ở Shop Chuyển Sinh" },
       ];
+      CURR_LABELS[1101] = "EXP Nhân Vật";
       const KNOWN_ITEM_VISUALS = {
         16050001: { iconUrl: "/public/res/ui/dj_50001.png", quality: 13 },
         16050002: { iconUrl: "/public/res/ui/dj_50002.png", quality: 18 },
         16050096: { iconUrl: "/public/res/ui/dj_50096.png", quality: 18 },
         24010601: { iconUrl: "/public/res/ui/mpet_10601.png", quality: 20 },
       };
+
+      const PICKER_CATEGORIES = [
+        {
+          id: "currency",
+          label: "Tiền Tệ",
+          icon: "💎",
+          defaultQty: 1000,
+          presets: [
+            { label: "100", val: 100 },
+            { label: "1K", val: 1000 },
+            { label: "10K", val: 10000 },
+            { label: "100K", val: 100000 },
+          ],
+          subs: [],
+        },
+        {
+          id: "equip",
+          label: "Trang Bị",
+          icon: "⚔️",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+          ],
+          subs: [
+            { id: "equip", label: "Tất cả Trang Bị" },
+            { id: "equip_weapon", label: "Vũ Khí" },
+            { id: "equip_helmet", label: "Mũ / Nón" },
+            { id: "equip_armor", label: "Áo Giáp" },
+            { id: "equip_accessory", label: "Dây Chuyền" },
+          ],
+        },
+        {
+          id: "treasure",
+          label: "Bảo Vật",
+          icon: "📜",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+          ],
+          subs: [
+            { id: "treasure", label: "Tất cả Bảo Vật" },
+            { id: "treasure_book", label: "Sách (Yêu Tiên)" },
+            { id: "treasure_mount", label: "Thú Cưỡi" },
+          ],
+        },
+        {
+          id: "hero",
+          label: "Tướng",
+          icon: "🦸",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+          ],
+          subs: [],
+        },
+        {
+          id: "pet",
+          label: "Sủng Vật",
+          icon: "🐾",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+          ],
+          subs: [],
+        },
+        {
+          id: "zhenjue",
+          label: "Yêu Hồn",
+          icon: "🔮",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+          ],
+          subs: [],
+        },
+        {
+          id: "fashion_all",
+          label: "Thời Trang & Yêu Hóa",
+          icon: "👘",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "2", val: 2 },
+            { label: "5", val: 5 },
+          ],
+          subs: [
+            { id: "fashion_all", label: "Tất cả" },
+            { id: "fashion", label: "Thời Trang Main" },
+            { id: "demon_fashion", label: "Yêu Hóa (Demon)" },
+          ],
+        },
+        {
+          id: "god_system",
+          label: "Thần Ấn & Thần Vực",
+          icon: "🔱",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "5", val: 5 },
+            { label: "10", val: 10 },
+            { label: "50", val: 50 },
+          ],
+          subs: [
+            { id: "god_system", label: "Tất cả" },
+            { id: "godindia_big", label: "Đại Thần Ấn" },
+            { id: "godindia_small", label: "Tiểu Thần Ấn" },
+            { id: "chip", label: "Yêu Đan Thần Vực" },
+            { id: "reborn_goods", label: "VL Chuyển Sinh" },
+          ],
+        },
+        {
+          id: "debris",
+          label: "Mảnh Ghép",
+          icon: "🧩",
+          defaultQty: 50,
+          presets: [
+            { label: "10", val: 10 },
+            { label: "30", val: 30 },
+            { label: "50", val: 50 },
+            { label: "100", val: 100 },
+          ],
+          subs: [
+            { id: "hero_debris", label: "Mảnh Tướng" },
+            { id: "treasure_debris", label: "Mảnh Bảo Vật" },
+            { id: "zhenjue_debris", label: "Mảnh Yêu Hồn" },
+            { id: "pet_debris", label: "Mảnh Sủng Vật" },
+            { id: "demon_debris", label: "Mảnh Yêu Hóa" },
+          ],
+        },
+        {
+          id: "goods",
+          label: "Rương & Vật Phẩm",
+          icon: "🎁",
+          defaultQty: 10,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "10", val: 10 },
+            { label: "50", val: 50 },
+            { label: "100", val: 100 },
+          ],
+          subs: [
+            { id: "gift_box", label: "Rương / Gói Quà" },
+            { id: "goods_prop", label: "Đạo Cụ & Đá" },
+            { id: "goods_gem", label: "Ngọc" },
+            { id: "goods_barrier", label: "Kết Giới" },
+            { id: "goods_pet_skill", label: "Sách KN Pet" },
+          ],
+        },
+        {
+          id: "all",
+          label: "Tìm Tất Cả",
+          icon: "🔎",
+          defaultQty: 1,
+          presets: [
+            { label: "1", val: 1 },
+            { label: "10", val: 10 },
+            { label: "100", val: 100 },
+            { label: "1K", val: 1000 },
+          ],
+          subs: [],
+        },
+      ];
+
+      function normVi(s) {
+        return String(s || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "d")
+          .toLowerCase()
+          .trim();
+      }
+
+      const _catalogKindCache = new Map();
+      async function loadCatalogItemsByKind(kind, q = "") {
+        const k = String(kind || "currency").toLowerCase();
+        const query = String(q || "").trim();
+        if (k === "currency" && !query) {
+          return getVisualCurrencies().map((c) => ({
+            id: 0,
+            rts: Number(c.rts),
+            name: c.name,
+            quality: Number(c.quality) || 18,
+            kind: "currency",
+            badge: c.badge || "Tiền tệ",
+            iconUrl: c.iconUrl,
+            desc: c.desc || "",
+          }));
+        }
+        if (k !== "all" && !query && _catalogKindCache.has(k)) {
+          return _catalogKindCache.get(k);
+        }
+        const res = await api(`catalog?kind=${encodeURIComponent(k)}&q=${encodeURIComponent(query)}&limit=600`);
+        const items = Array.isArray(res?.items) ? res.items : [];
+        if (k !== "all" && !query) {
+          _catalogKindCache.set(k, items);
+        }
+        return items;
+      }
+
+      function createVisualGiftPicker(containerEl, opts = {}) {
+        if (!containerEl) return null;
+        const onAdd = typeof opts.onAdd === "function" ? opts.onAdd : () => {};
+        const addBtnLabel = opts.addBtnLabel || "+ Thêm vào giỏ";
+        let activeCatId = opts.defaultCategory || "currency";
+        let activeSubId = "";
+        let searchQuery = "";
+        let qualityFilter = "all";
+        let currentItems = [];
+        let selectedItem = null;
+        let visibleLimit = 80;
+        let searchTimer = null;
+        let reqSeq = 0;
+
+        containerEl.innerHTML = `
+          <div class="vp-tabs"></div>
+          <div class="vp-subtabs" style="display:none;"></div>
+          <div class="vp-toolbar">
+            <input type="text" class="vp-search" placeholder="Tìm nhanh theo tên hoặc ID...">
+            <select class="vp-quality" title="Lọc theo phẩm chất">
+              <option value="all">Tất cả phẩm chất</option>
+              <option value="high">Đỏ / Kim (≥19)</option>
+              <option value="orange">Cam (16–18)</option>
+              <option value="purple">Tím (13–15)</option>
+              <option value="blue">Lam (9–12)</option>
+              <option value="low">Lục / Trắng (≤8)</option>
+            </select>
+            <span class="vp-count">0 mục</span>
+          </div>
+          <div class="vp-grid-wrap">
+            <div class="vp-grid"></div>
+            <div class="vp-more-wrap" style="display:none;">
+              <button type="button" class="btn btn-sm vp-more-btn">Xem thêm</button>
+            </div>
+          </div>
+          <div class="curr-qty-bar vp-qty-bar">
+            <div class="vp-selected-pill" style="display:none;">
+              <img class="vp-sel-img" src="" alt="">
+              <span class="vp-sel-name"></span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">Số lượng:</span>
+            <input type="number" class="vp-qty-input" value="1000" min="1" style="width:105px;">
+            <span class="vp-presets row-flex" style="gap:5px;"></span>
+            <button type="button" class="btn btn-sm btn-green vp-add-btn">${esc(addBtnLabel)}</button>
+          </div>
+        `;
+
+        const tabsEl = containerEl.querySelector(".vp-tabs");
+        const subtabsEl = containerEl.querySelector(".vp-subtabs");
+        const searchEl = containerEl.querySelector(".vp-search");
+        const qualityEl = containerEl.querySelector(".vp-quality");
+        const countEl = containerEl.querySelector(".vp-count");
+        const gridEl = containerEl.querySelector(".vp-grid");
+        const moreWrapEl = containerEl.querySelector(".vp-more-wrap");
+        const moreBtnEl = containerEl.querySelector(".vp-more-btn");
+        const selPillEl = containerEl.querySelector(".vp-selected-pill");
+        const selImgEl = containerEl.querySelector(".vp-sel-img");
+        const selNameEl = containerEl.querySelector(".vp-sel-name");
+        const qtyInputEl = containerEl.querySelector(".vp-qty-input");
+        const presetsEl = containerEl.querySelector(".vp-presets");
+        const addBtnEl = containerEl.querySelector(".vp-add-btn");
+
+        function getActiveCat() {
+          return PICKER_CATEGORIES.find((c) => c.id === activeCatId) || PICKER_CATEGORIES[0];
+        }
+
+        function getEffectiveKind() {
+          const cat = getActiveCat();
+          if (cat.subs && cat.subs.length > 0) {
+            return activeSubId || cat.subs[0].id;
+          }
+          return cat.id;
+        }
+
+        function renderTabs() {
+          tabsEl.innerHTML = PICKER_CATEGORIES.map(
+            (c) => `<button type="button" class="vp-tab${c.id === activeCatId ? " active" : ""}" data-cat="${c.id}"><span>${c.icon}</span><span>${esc(c.label)}</span></button>`
+          ).join("");
+          tabsEl.querySelectorAll(".vp-tab").forEach((b) => {
+            b.addEventListener("click", () => {
+              activeCatId = b.dataset.cat;
+              const cat = getActiveCat();
+              activeSubId = cat.subs && cat.subs.length > 0 ? cat.subs[0].id : "";
+              searchQuery = "";
+              searchEl.value = "";
+              qualityFilter = "all";
+              qualityEl.value = "all";
+              visibleLimit = 80;
+              qtyInputEl.value = String(cat.defaultQty || 1);
+              renderTabs();
+              renderSubtabs();
+              renderPresets();
+              fetchAndRender();
+            });
+          });
+        }
+
+        function renderSubtabs() {
+          const cat = getActiveCat();
+          if (!cat.subs || cat.subs.length === 0) {
+            subtabsEl.style.display = "none";
+            subtabsEl.innerHTML = "";
+            return;
+          }
+          const curSub = getEffectiveKind();
+          subtabsEl.style.display = "flex";
+          subtabsEl.innerHTML = cat.subs
+            .map(
+              (s) => `<button type="button" class="vp-subtab${s.id === curSub ? " active" : ""}" data-sub="${s.id}">${esc(s.label)}</button>`
+            )
+            .join("");
+          subtabsEl.querySelectorAll(".vp-subtab").forEach((b) => {
+            b.addEventListener("click", () => {
+              activeSubId = b.dataset.sub;
+              visibleLimit = 80;
+              renderSubtabs();
+              fetchAndRender();
+            });
+          });
+        }
+
+        function renderPresets() {
+          const cat = getActiveCat();
+          presetsEl.innerHTML = (cat.presets || [])
+            .map((p) => `<button type="button" class="qty-preset-btn" data-val="${p.val}">${esc(p.label)}</button>`)
+            .join("");
+          presetsEl.querySelectorAll(".qty-preset-btn").forEach((b) => {
+            b.addEventListener("click", () => {
+              qtyInputEl.value = String(Number(b.dataset.val) || 1);
+            });
+          });
+        }
+
+        function updateSelectedPill() {
+          if (!selectedItem) {
+            selPillEl.style.display = "none";
+            return;
+          }
+          selPillEl.style.display = "inline-flex";
+          selImgEl.src = resolveAssetUrl(selectedItem.iconUrl || "/public/res/ui/dj_50001.png");
+          selNameEl.textContent = selectedItem.name;
+          selPillEl.title = `${selectedItem.name} (#${selectedItem.id || selectedItem.rts})`;
+        }
+
+        function matchesQuality(it) {
+          const q = Number(it.quality) || 0;
+          if (qualityFilter === "high") return q >= 19;
+          if (qualityFilter === "orange") return q >= 16 && q <= 18;
+          if (qualityFilter === "purple") return q >= 13 && q <= 15;
+          if (qualityFilter === "blue") return q >= 9 && q <= 12;
+          if (qualityFilter === "low") return q <= 8;
+          return true;
+        }
+
+        function getFilteredItems() {
+          const qNorm = normVi(searchQuery);
+          const rawQ = searchQuery.trim();
+          return currentItems.filter((it) => {
+            if (!matchesQuality(it)) return false;
+            if (!qNorm) return true;
+            return (
+              normVi(it.name).includes(qNorm) ||
+              normVi(it.badge).includes(qNorm) ||
+              normVi(it.desc).includes(qNorm) ||
+              String(it.id || "").includes(rawQ) ||
+              String(it.rts || "").includes(rawQ)
+            );
+          });
+        }
+
+        function emitAdd(item) {
+          if (!item) return toast("Hãy chọn 1 vật phẩm trước!", "err");
+          const qty = Math.max(1, Number(qtyInputEl.value) || 1);
+          onAdd({
+            ResourceTypeSub: Number(item.rts) || 1605,
+            ModelId: Number(item.id) || 0,
+            Count: qty,
+            Num: qty,
+            Name: item.name,
+            label: item.name,
+            iconUrl: item.iconUrl || "",
+            quality: Number(item.quality) || 14,
+            desc: item.desc || "",
+          });
+        }
+
+        function renderGrid() {
+          const filtered = getFilteredItems();
+          const total = filtered.length;
+          countEl.textContent =
+            total === currentItems.length
+              ? `${fmtNum(total)} mục`
+              : `${fmtNum(total)} / ${fmtNum(currentItems.length)} mục`;
+          if (total === 0) {
+            gridEl.innerHTML = `<div class="vp-empty" style="grid-column:1/-1;">Không tìm thấy vật phẩm phù hợp.</div>`;
+            moreWrapEl.style.display = "none";
+            return;
+          }
+          if (!selectedItem || !filtered.some((x) => x.id === selectedItem.id && x.rts === selectedItem.rts)) {
+            selectedItem = filtered[0];
+          }
+          updateSelectedPill();
+          const slice = filtered.slice(0, visibleLimit);
+          const fallbackUrl = resolveAssetUrl("/public/res/ui/dj_50001.png");
+          const showBadge = activeCatId !== "currency";
+          gridEl.innerHTML = slice
+            .map((it, idx) => {
+              const isSel = selectedItem && selectedItem.id === it.id && selectedItem.rts === it.rts;
+              const qCls = qualityBorderClass(it.quality);
+              const imgSrc = resolveAssetUrl(it.iconUrl || "/public/res/ui/dj_50001.png");
+              const desc = String(it.desc || "").trim();
+              return `<div class="vp-card${isSel ? " selected" : ""}" data-idx="${idx}" title="${esc(it.name)}${desc ? " — " + esc(desc) : ""}">
+                <span class="item-frame ${qCls}"><img src="${esc(imgSrc)}" alt="${esc(it.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(fallbackUrl)}'"></span>
+                <span class="vp-card-info">
+                  <div class="vp-card-name">${esc(it.name)}</div>
+                  ${showBadge ? `<div class="vp-card-meta"><span class="vp-card-tag">${esc(it.badge || "")}</span><span class="adv-only" style="font-size:10px;color:var(--muted);">#${it.id || it.rts}</span></div>` : ""}
+                  ${desc ? `<div class="vp-card-desc">${esc(desc)}</div>` : ""}
+                </span>
+                <button type="button" class="vp-quick-add" data-idx="${idx}" title="Thêm nhanh vào giỏ">+</button>
+              </div>`;
+            })
+            .join("");
+
+          gridEl.querySelectorAll(".vp-card").forEach((card) => {
+            card.addEventListener("click", (e) => {
+              if (e.target.closest(".vp-quick-add")) return;
+              const it = slice[Number(card.dataset.idx)];
+              if (!it) return;
+              selectedItem = it;
+              gridEl.querySelectorAll(".vp-card").forEach((c) => c.classList.remove("selected"));
+              card.classList.add("selected");
+              updateSelectedPill();
+            });
+            card.addEventListener("dblclick", (e) => {
+              if (e.target.closest(".vp-quick-add")) return;
+              const it = slice[Number(card.dataset.idx)];
+              if (it) emitAdd(it);
+            });
+          });
+          gridEl.querySelectorAll(".vp-quick-add").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const it = slice[Number(btn.dataset.idx)];
+              if (!it) return;
+              selectedItem = it;
+              updateSelectedPill();
+              emitAdd(it);
+            });
+          });
+
+          if (total > visibleLimit) {
+            moreWrapEl.style.display = "block";
+            moreBtnEl.textContent = `Xem thêm (+80 • còn ${fmtNum(total - visibleLimit)} mục)`;
+          } else {
+            moreWrapEl.style.display = "none";
+          }
+        }
+
+        async function fetchAndRender() {
+          const effKind = getEffectiveKind();
+          const mySeq = ++reqSeq;
+          searchEl.placeholder =
+            effKind === "all"
+              ? "Nhập tên hoặc ID để tìm trên toàn bộ ~2.000 vật phẩm..."
+              : `Tìm nhanh trong ${getActiveCat().label}...`;
+          if (effKind !== "currency" && !ADMIN_KEY) {
+            currentItems = [];
+            gridEl.innerHTML = `<div class="vp-empty" style="grid-column:1/-1;">Đăng nhập quản trị để tải danh mục vật phẩm.</div>`;
+            moreWrapEl.style.display = "none";
+            countEl.textContent = "0 mục";
+            return;
+          }
+          if (effKind !== "currency" && (!_catalogKindCache.has(effKind) || effKind === "all")) {
+            gridEl.innerHTML = `<div class="vp-empty" style="grid-column:1/-1;">Đang tải danh sách...</div>`;
+            moreWrapEl.style.display = "none";
+          }
+          try {
+            const items = await loadCatalogItemsByKind(effKind, effKind === "all" ? searchQuery : "");
+            if (mySeq !== reqSeq) return;
+            currentItems = items;
+            renderGrid();
+          } catch (e) {
+            if (mySeq !== reqSeq) return;
+            gridEl.innerHTML = `<div class="vp-empty" style="grid-column:1/-1;color:var(--danger);">Lỗi tải danh mục: ${esc(e.message)}</div>`;
+          }
+        }
+
+        searchEl.addEventListener("input", () => {
+          searchQuery = searchEl.value;
+          visibleLimit = 80;
+          if (getEffectiveKind() === "all") {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(fetchAndRender, 240);
+          } else {
+            renderGrid();
+          }
+        });
+        searchEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            clearTimeout(searchTimer);
+            if (getEffectiveKind() === "all") fetchAndRender();
+            else renderGrid();
+          }
+        });
+        qualityEl.addEventListener("change", () => {
+          qualityFilter = qualityEl.value;
+          visibleLimit = 80;
+          renderGrid();
+        });
+        moreBtnEl.addEventListener("click", () => {
+          visibleLimit += 80;
+          renderGrid();
+        });
+        addBtnEl.addEventListener("click", () => emitAdd(selectedItem));
+
+        renderTabs();
+        renderSubtabs();
+        renderPresets();
+        qtyInputEl.value = String(getActiveCat().defaultQty || 1000);
+        fetchAndRender();
+
+        return {
+          refresh() {
+            fetchAndRender();
+          },
+        };
+      }
 
       function getVisualCurrencies() {
         return Array.isArray(DASH?.currencies) && DASH.currencies.length >= 11
@@ -2594,7 +3247,7 @@
         if (!DASH) return;
         const st = DASH.stats || {};
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
-        $("hdr-ver").textContent = st.version || "r128";
+        $("hdr-ver").textContent = st.version || "r130";
         const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
         $("hdr-online").textContent = onlineLabel;
         if ($("drawer-online")) $("drawer-online").textContent = onlineLabel;
@@ -2645,6 +3298,7 @@
         renderRankServerSelect();
         initRwCurrencyPicker();
         initGcCurrencyPicker();
+        if (typeof initRankVisualPicker === "function") initRankVisualPicker();
         renderRwCart();
         renderGcDraftRewards();
         renderRankTiers();
@@ -2981,106 +3635,30 @@
       }
       renderRwCart();
 
+      let _rwVisualPicker = null;
       function initRwCurrencyPicker() {
-        const sel = $("rw-curr-type");
-        renderCurrencyGrid($("rw-curr-grid"), Number(sel?.value) || 1111, (c) => {
-          if (sel) sel.value = String(c.rts);
-        });
-      }
-      initRwCurrencyPicker();
-      document.querySelectorAll(".rw-qty-preset").forEach((b) => {
-        b.addEventListener("click", () => {
-          $("rw-curr-amt").value = String(Number(b.dataset.val) || 1000);
-        });
-      });
-
-      $("btn-add-curr").addEventListener("click", () => {
-        const sel = $("rw-curr-type");
-        const rts = Number(sel.value) || 1111;
-        const cnt = Math.max(1, Number($("rw-curr-amt").value) || 1);
-        const curr = getVisualCurrencies().find((c) => Number(c.rts) === rts);
-        const label = curr ? curr.name : (sel.options[sel.selectedIndex]?.textContent.trim() || `Tài nguyên #${rts}`);
-        const existing = rwCart.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === 0);
-        if (existing) {
-          existing.Count = (Number(existing.Count) || 0) + cnt;
-        } else {
-          rwCart.push({
-            ResourceTypeSub: rts,
-            ModelId: 0,
-            Count: cnt,
-            Name: label,
-            label,
-            iconUrl: curr?.iconUrl || "",
-            quality: curr?.quality || 20,
-            desc: curr?.desc || "",
-          });
-        }
-        renderRwCart();
-      });
-
-      async function doCatalogSearch() {
-        const kind = $("cat-kind").value;
-        const q = $("cat-search").value.trim();
-        try {
-          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
-          const box = $("cat-results");
-          box.style.display = "block";
-          if (!res.items || res.items.length === 0) {
-            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả.</div>`;
-            return;
-          }
-          box.innerHTML = renderCatalogCardsHtml(res.items, "cat-pick", "+ Thêm");
-          box.querySelectorAll(".cat-pick").forEach((b) => {
-            b.addEventListener("click", () => {
-              const qty = Math.max(1, Number($("cat-qty").value) || 1);
-              const rts = Number(b.dataset.rts);
-              const mid = Number(b.dataset.id);
-              const name = b.dataset.name;
-              const existing = rwCart.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
+        if (!_rwVisualPicker) {
+          _rwVisualPicker = createVisualGiftPicker($("rw-visual-picker"), {
+            defaultCategory: "currency",
+            addBtnLabel: "+ Thêm vào giỏ",
+            onAdd(item) {
+              const existing = rwCart.find(
+                (x) => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId
+              );
               if (existing) {
-                existing.Count = (Number(existing.Count) || 0) + qty;
+                existing.Count = (Number(existing.Count) || 0) + item.Count;
               } else {
-                rwCart.push({
-                  ResourceTypeSub: rts,
-                  ModelId: mid,
-                  Count: qty,
-                  Name: name,
-                  label: name,
-                  iconUrl: b.dataset.icon || "",
-                  quality: Number(b.dataset.quality) || 14,
-                  desc: b.dataset.desc || "",
-                });
+                rwCart.push(item);
               }
               renderRwCart();
-            });
+              toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào giỏ quà!`);
+            },
           });
-        } catch (e) {
-          toast("Lỗi tìm catalog: " + e.message, "err");
+        } else {
+          _rwVisualPicker.refresh();
         }
       }
-      $("btn-cat-search").addEventListener("click", doCatalogSearch);
-      $("btn-cat-browse")?.addEventListener("click", () => {
-        const box = $("cat-results");
-        if (box.style.display === "block" && !$("cat-search").value.trim()) {
-          box.style.display = "none";
-          $("btn-cat-browse").textContent = "▾ Xem tất cả";
-        } else {
-          doCatalogSearch();
-          $("btn-cat-browse").textContent = "▴ Thu gọn";
-        }
-      });
-      $("cat-kind").addEventListener("change", () => {
-        doCatalogSearch();
-        if ($("btn-cat-browse")) $("btn-cat-browse").textContent = "▴ Thu gọn";
-      });
-      let _catTimer = null;
-      $("cat-search").addEventListener("input", () => {
-        clearTimeout(_catTimer);
-        _catTimer = setTimeout(doCatalogSearch, 220);
-      });
-      $("cat-search").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { clearTimeout(_catTimer); doCatalogSearch(); }
-      });
+      initRwCurrencyPicker();
 
       $("btn-send-reward").addEventListener("click", async () => {
         if (rwCart.length === 0) return toast("Hãy thêm ít nhất 1 phần thưởng!", "err");
@@ -3678,42 +4256,31 @@
       }
       renderGcDraftRewards();
 
+      let _gcVisualPicker = null;
       function initGcCurrencyPicker() {
-        const sel = $("gc-curr-type");
-        renderCurrencyGrid($("gc-curr-grid"), Number(sel?.value) || 1111, (c) => {
-          if (sel) sel.value = String(c.rts);
-        });
+        if (!_gcVisualPicker) {
+          _gcVisualPicker = createVisualGiftPicker($("gc-visual-picker"), {
+            defaultCategory: "currency",
+            addBtnLabel: "+ Thêm vào Code",
+            onAdd(item) {
+              const existing = gcDraftRewards.find(
+                (x) => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId
+              );
+              if (existing) {
+                existing.Num = (Number(existing.Num ?? existing.Count) || 0) + item.Count;
+                existing.Count = existing.Num;
+              } else {
+                gcDraftRewards.push(item);
+              }
+              renderGcDraftRewards();
+              toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào Giftcode!`);
+            },
+          });
+        } else {
+          _gcVisualPicker.refresh();
+        }
       }
       initGcCurrencyPicker();
-      document.querySelectorAll(".gc-qty-preset").forEach((b) => {
-        b.addEventListener("click", () => {
-          if ($("gc-curr-amt")) $("gc-curr-amt").value = String(Number(b.dataset.val) || 1000);
-        });
-      });
-      $("btn-gc-add-curr")?.addEventListener("click", () => {
-        const sel = $("gc-curr-type");
-        const rts = Number(sel?.value) || 1111;
-        const cnt = Math.max(1, Number($("gc-curr-amt")?.value) || 1);
-        const curr = getVisualCurrencies().find((c) => Number(c.rts) === rts);
-        const name = curr ? curr.name : `Tài nguyên #${rts}`;
-        const existing = gcDraftRewards.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === 0);
-        if (existing) {
-          existing.Num = (Number(existing.Num ?? existing.Count) || 0) + cnt;
-          existing.Count = existing.Num;
-        } else {
-          gcDraftRewards.push({
-            ResourceTypeSub: rts,
-            ModelId: 0,
-            Num: cnt,
-            Count: cnt,
-            Name: name,
-            iconUrl: curr?.iconUrl || "",
-            quality: curr?.quality || 20,
-            desc: curr?.desc || "",
-          });
-        }
-        renderGcDraftRewards();
-      });
 
       $("btn-gc-random")?.addEventListener("click", () => {
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -3748,73 +4315,6 @@
       $("btn-gc-add-custom")?.addEventListener("click", () => {
         gcDraftRewards.push({ ResourceTypeSub: 1605, ModelId: 16050001, Num: 1, Count: 1, Name: "Đá Đột Phá", iconUrl: "/public/res/ui/dj_50001.png", quality: 13 });
         renderGcDraftRewards();
-      });
-
-      async function doGcCatalogSearch() {
-        const kind = $("gc-cat-kind")?.value || "all";
-        const q = ($("gc-cat-search")?.value || "").trim();
-        const box = $("gc-cat-results");
-        if (!box) return;
-        try {
-          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
-          box.style.display = "block";
-          if (!res.items || res.items.length === 0) {
-            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả khớp "${esc(q)}".</div>`;
-            return;
-          }
-          box.innerHTML = renderCatalogCardsHtml(res.items, "gc-cat-pick", "+ Thêm");
-          box.querySelectorAll(".gc-cat-pick").forEach((b) => {
-            b.addEventListener("click", () => {
-              const qty = Math.max(1, Number($("gc-cat-qty").value) || 1);
-              const rts = Number(b.dataset.rts);
-              const mid = Number(b.dataset.id);
-              const name = b.dataset.name;
-              const existing = gcDraftRewards.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
-              if (existing) {
-                existing.Num = (Number(existing.Num ?? existing.Count) || 0) + qty;
-                existing.Count = existing.Num;
-              } else {
-                gcDraftRewards.push({
-                  ResourceTypeSub: rts,
-                  ModelId: mid,
-                  Num: qty,
-                  Count: qty,
-                  Name: name,
-                  iconUrl: b.dataset.icon || "",
-                  quality: Number(b.dataset.quality) || 14,
-                  desc: b.dataset.desc || "",
-                });
-              }
-              renderGcDraftRewards();
-              toast(`Đã thêm ${name} ×${fmtNum(qty)} vào Giftcode!`);
-            });
-          });
-        } catch (e) {
-          toast("Lỗi tìm kiếm: " + e.message, "err");
-        }
-      }
-      $("btn-gc-cat-search")?.addEventListener("click", doGcCatalogSearch);
-      $("btn-gc-cat-browse")?.addEventListener("click", () => {
-        const box = $("gc-cat-results");
-        if (box.style.display === "block" && !$("gc-cat-search").value.trim()) {
-          box.style.display = "none";
-          $("btn-gc-cat-browse").textContent = "▾ Xem tất cả";
-        } else {
-          doGcCatalogSearch();
-          $("btn-gc-cat-browse").textContent = "▴ Thu gọn";
-        }
-      });
-      $("gc-cat-kind")?.addEventListener("change", () => {
-        doGcCatalogSearch();
-        if ($("btn-gc-cat-browse")) $("btn-gc-cat-browse").textContent = "▴ Thu gọn";
-      });
-      let _gcCatTimer = null;
-      $("gc-cat-search")?.addEventListener("input", () => {
-        clearTimeout(_gcCatTimer);
-        _gcCatTimer = setTimeout(doGcCatalogSearch, 220);
-      });
-      $("gc-cat-search")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { clearTimeout(_gcCatTimer); doGcCatalogSearch(); }
       });
 
       function renderGiftcodes() {
@@ -4514,67 +5014,32 @@
         renderRankTiers();
       });
 
-      async function doRankCatalogSearch() {
-        const kind = $("rank-cat-kind")?.value || "all";
-        const q = ($("rank-cat-search")?.value || "").trim();
-        const box = $("rank-cat-results");
-        if (!box) return;
-        try {
-          const res = await api(`catalog?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}`);
-          box.style.display = "block";
-          if (!res.items || res.items.length === 0) {
-            box.innerHTML = `<div class="catalog-item" style="color:var(--muted);">Không tìm thấy kết quả.</div>`;
-            return;
-          }
-          box.innerHTML = renderCatalogCardsHtml(res.items, "rank-cat-pick", "+ Thêm");
-          box.querySelectorAll(".rank-cat-pick").forEach((b) => {
-            b.addEventListener("click", () => {
+      let _rankVisualPicker = null;
+      function initRankVisualPicker() {
+        if (!_rankVisualPicker) {
+          _rankVisualPicker = createVisualGiftPicker($("rank-visual-picker"), {
+            defaultCategory: "equip",
+            addBtnLabel: "+ Thêm vào Mốc",
+            onAdd(item) {
               const ti = Number($("rank-cat-tier")?.value) || 0;
-              if (!rankTiers[ti]) return;
-              const qty = Math.max(1, Number($("rank-cat-qty").value) || 1);
-              const rts = Number(b.dataset.rts);
-              const mid = Number(b.dataset.id);
-              const name = b.dataset.name;
-              const existing = rankTiers[ti].resources.find((x) => Number(x.ResourceTypeSub) === rts && Number(x.ModelId) === mid);
+              if (!rankTiers[ti]) return toast("Chưa chọn mốc hạng!", "err");
+              const existing = rankTiers[ti].resources.find(
+                (x) => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId
+              );
               if (existing) {
-                existing.Count = (Number(existing.Count ?? existing.Num) || 0) + qty;
+                existing.Count = (Number(existing.Count ?? existing.Num) || 0) + item.Count;
               } else {
-                rankTiers[ti].resources.push({
-                  ResourceTypeSub: rts,
-                  ModelId: mid,
-                  Count: qty,
-                  Name: name,
-                  iconUrl: b.dataset.icon || "",
-                  quality: Number(b.dataset.quality) || 14,
-                  desc: b.dataset.desc || "",
-                });
+                rankTiers[ti].resources.push(item);
               }
               renderRankTiers();
-              toast(`Đã thêm ${name} ×${fmtNum(qty)} vào Mốc #${ti + 1}!`);
-            });
+              toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào Mốc #${ti + 1}!`);
+            },
           });
-        } catch (e) {
-          toast("Lỗi tìm vật phẩm: " + e.message, "err");
+        } else {
+          _rankVisualPicker.refresh();
         }
       }
-      $("btn-rank-cat-search")?.addEventListener("click", doRankCatalogSearch);
-      $("btn-rank-cat-browse")?.addEventListener("click", () => {
-        const box = $("rank-cat-results");
-        if (box.style.display === "block" && !$("rank-cat-search").value.trim()) {
-          box.style.display = "none";
-          $("btn-rank-cat-browse").textContent = "▾ Xem tất cả";
-        } else {
-          doRankCatalogSearch();
-          $("btn-rank-cat-browse").textContent = "▴ Thu gọn";
-        }
-      });
-      $("rank-cat-kind")?.addEventListener("change", () => {
-        doRankCatalogSearch();
-        if ($("btn-rank-cat-browse")) $("btn-rank-cat-browse").textContent = "▴ Thu gọn";
-      });
-      $("rank-cat-search")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") doRankCatalogSearch();
-      });
+      initRankVisualPicker();
 
       $("btn-rank-distribute")?.addEventListener("click", async () => {
         const kind = $("rank-kind").value;

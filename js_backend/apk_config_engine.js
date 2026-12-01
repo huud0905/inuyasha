@@ -1734,10 +1734,17 @@ export function resolve_goods_use_rewards(model_id, count) {
   const output_type = parseInt(goods.outputTypeID || 0, 10);
   const output_model = parseInt(goods.outputModelID || 0, 10);
   const output_num = parseInt(goods.outputNum || 0, 10);
+  const type_id = parseInt(goods.typeID || Math.floor(Number(model_id) / 10000), 10);
+  const max_num = parseInt(goods.maxNum || 0, 10);
 
   if (output_type > 0 && output_num > 0) {
+    const isDebrisCompound =
+      [1501, 1502, 1505, 1506, 1507, 1508, 1607].includes(type_id) &&
+      max_num > 1 &&
+      max_num < 9999;
+    const units = isDebrisCompound ? Math.max(1, Math.floor(count / max_num)) : count;
     return parse_resource_str(
-      `${output_type},${output_model},${output_num * count}`
+      `${output_type},${output_model},${output_num * units}`
     );
   }
 
@@ -1816,6 +1823,53 @@ export function resolve_goods_use_rewards(model_id, count) {
     );
   }
   return rewards;
+}
+
+export function resolve_choice_box_reward(box_model_id, selected_model_id, count = 1) {
+  const goods_models = _load_items("GoodsModel.json");
+  const output_rows = _load_items("GoodsOutputRelation.json");
+  const box = goods_models[String(box_model_id)] || goods_models[box_model_id] || {};
+  const odds_code = parseInt(box.goodsOutputOddsCode || box_model_id || 0, 10);
+  const selId = parseInt(selected_model_id || 0, 10);
+  const cnt = Math.max(1, parseInt(count || 1, 10));
+
+  let matching = [];
+  if (output_rows && typeof output_rows === "object" && !Array.isArray(output_rows)) {
+    matching = output_rows[String(odds_code)] || output_rows[String(box_model_id)] || [];
+    if (!Array.isArray(matching)) matching = [matching];
+  } else if (Array.isArray(output_rows)) {
+    matching = output_rows.filter(
+      (row) => parseInt(row.goodsOutputOddsCode || row.oddsCode || 0, 10) === odds_code
+    );
+  }
+
+  let chosen = null;
+  if (selId > 0 && matching.length > 0) {
+    chosen =
+      matching.find((r) => parseInt(r.outputModelID || 0, 10) === selId) ||
+      matching.find((r) => parseInt(r.ID || 0, 10) === selId) ||
+      null;
+  }
+  if (!chosen && matching.length > 0) {
+    chosen = matching[0];
+  }
+
+  if (chosen) {
+    const outType = parseInt(chosen.outputTypeID || 0, 10);
+    const outModel = parseInt(chosen.outputModelID || selId || 0, 10);
+    const outNum = Math.max(1, parseInt(chosen.outputNum || 1, 10));
+    if (outType > 0) {
+      return parse_resource_str(`${outType},${outModel},${outNum * cnt}`);
+    }
+  }
+
+  if (selId > 0) {
+    const inferredType = Math.floor(selId / 10000);
+    if (inferredType >= 1100) {
+      return parse_resource_str(`${inferredType},${selId},${cnt}`);
+    }
+  }
+  return parse_resource_str(`1112,0,${10000 * cnt}`);
 }
 
 export function roll_explore_rewards(player_lv, runs) {

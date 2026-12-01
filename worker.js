@@ -216,7 +216,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r128";
+const APP_VERSION = "r130";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -1195,8 +1195,9 @@ export class InuYashaGameDO {
           if (sub === "catalog" && request.method === "GET") {
             const kind = url.searchParams.get("kind") || "all";
             const q = url.searchParams.get("q") || "";
-            const lim = Math.min(300, Math.max(20, Number(url.searchParams.get("limit")) || 250));
-            return jsonResponse({ ok: true, items: admin_engine.searchCatalog(kind, q, lim) });
+            const lim = Math.min(600, Math.max(20, Number(url.searchParams.get("limit")) || 500));
+            const items = admin_engine.searchCatalog(kind, q, lim);
+            return jsonResponse({ ok: true, total: items.length, items });
           }
           if (sub === "chat/history" && request.method === "GET") {
             return jsonResponse({
