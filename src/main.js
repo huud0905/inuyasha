@@ -3389,7 +3389,7 @@ async function start() {
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261201r133');
+  const bundlePromise = vm.loadLuaBundle('public/src/lua_boot_bundle.json?v=20261201r140');
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -3426,7 +3426,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261201r133');
+    vm.startRemainingLuaChunks('public/src/chunks/chunks_manifest.json?v=20261201r140');
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
