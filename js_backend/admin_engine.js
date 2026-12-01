@@ -155,7 +155,6 @@ export const EVENT_PRESETS = [
 ];
 
 export const EVENT_CONFLICT_GROUPS = [
-  { key: "recruit_9300", label: "Chiêu Mộ Thần Tướng", subs: [9300] },
   { key: "money_tree", label: "Cây Tiền", subs: [4432, 6305, 6405] },
   { key: "single_recharge", label: "Nạp Đơn", subs: [4401, 6302, 6402] },
   { key: "total_recharge", label: "Tích Nạp", subs: [4402, 6301, 6401] },
@@ -178,6 +177,13 @@ for (const grp of EVENT_CONFLICT_GROUPS) {
 
 export function getEventConflictInfo(ev) {
   const sub = mp.safeInt(ev?.moduleSub, 0);
+  if (sub === 9300) {
+    const enumId = mp.safeInt(ev?.activityEnumId ?? ev?.activityId, 81) || 81;
+    return {
+      key: `recruit_9300:${enumId}`,
+      label: String(ev?.name || `Chiêu Mộ Thần Tướng #${enumId}`).trim(),
+    };
+  }
   const grp = EVENT_CONFLICT_MAP.get(sub);
   if (grp) return { key: grp.key, label: grp.label };
   return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };

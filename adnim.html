@@ -3509,7 +3509,7 @@
           id: "km_tuong",
           icon: "swords",
           title: "Icon KM Tướng (Chiêu Mộ Thần Tướng)",
-          desc: "Hiển thị ở nút KM Tướng ngoài sảnh chính. Chọn đợt Chiêu Mộ Thần Tướng A, B, D, I, S hoặc N.",
+          desc: "Hiển thị ở nút KM Tướng ngoài sảnh chính. Cho phép bật đồng thời nhiều đợt Chiêu Mộ Thần Tướng A, B, D, I, S, N.",
           match: (sub) => Number(sub) === 9300,
         },
         {
@@ -3539,7 +3539,6 @@
       ];
 
       const EVENT_CONFLICT_GROUPS = [
-        { key: "recruit_9300", label: "Chiêu Mộ Thần Tướng", subs: [9300] },
         { key: "money_tree", label: "Cây Tiền", subs: [4432, 6305, 6405] },
         { key: "single_recharge", label: "Nạp Đơn", subs: [4401, 6302, 6402] },
         { key: "total_recharge", label: "Tích Nạp", subs: [4402, 6301, 6401] },
@@ -3557,6 +3556,13 @@
 
       function getEventConflictInfo(ev) {
         const sub = Number(ev?.moduleSub) || 0;
+        if (sub === 9300) {
+          const enumId = Number(ev?.activityEnumId || ev?.activityId) || 81;
+          return {
+            key: `recruit_9300:${enumId}`,
+            label: String(ev?.name || `Chiêu Mộ Thần Tướng #${enumId}`).trim(),
+          };
+        }
         const grp = EVENT_CONFLICT_MAP.get(sub);
         if (grp) return { key: grp.key, label: grp.label };
         return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };
@@ -3741,7 +3747,12 @@
               toast(`Sự kiện "${preset.name || exactDup.name}" đã có trong danh sách! Chỉ được bật 1 sự kiện cùng loại.`, "err");
               return;
             }
-            const hit = findEnabledEventConflict(DASH.events, { moduleSub: pSub, name: preset.name });
+            const hit = findEnabledEventConflict(DASH.events, {
+              moduleSub: pSub,
+              activityId: pAid,
+              activityEnumId: pEid,
+              name: preset.name,
+            });
             const now = new Date();
             const end = new Date(now.getTime() + 7 * 86400 * 1000);
             DASH.events.push({
