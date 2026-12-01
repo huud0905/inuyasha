@@ -3,7 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const REMOTE_API_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",

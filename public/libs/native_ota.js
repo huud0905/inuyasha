@@ -12,7 +12,7 @@
     return;
   }
 
-  const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-web.huud09052009.workers.dev").replace(/\/+$/, "");
+  const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
   const DB_NAME = "inu_ota_v1";
   const STORE_FILES = "files";
   const STORE_META = "meta";
