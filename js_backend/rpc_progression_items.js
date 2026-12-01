@@ -16,6 +16,8 @@ import {
   spend_currency,
   grant_reward_list,
   hydrate_reward_groups,
+  hydrateGemObject,
+  hydrateWarfarespiritObject,
   MAX_ENTITIES_PER_KIND,
   maxNonStackableEntitiesInReward,
   ok,
@@ -519,7 +521,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
             }
           }
         }
-        current[position] = { Id: gem_id, ModelId: _int(gem_by_id.get(gem_id).ModelId) };
+        current[position] = hydrateGemObject(_int(gem_by_id.get(gem_id).ModelId), gem_id);
       } else {
         return err("Không tìm thấy Đá trong kho — hãy tải lại game hoặc mở túi Đá mới");
       }
@@ -549,7 +551,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           const level = ((model % 100) + 100) % 100;
           if (level > best_level) {
             best_level = level;
-            best = { Id: id, ModelId: model };
+            best = hydrateGemObject(model, id);
           }
         }
         if (best !== null) current[type - 1] = best;
@@ -795,42 +797,156 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritsell"].includes(method)) {
     const state = _state(conn, player_id, "warfarespirit", emptyState);
-    let spirits = _list(state.Items);
+    let spirits = _list(state.Items).map((entry) =>
+      hydrateWarfarespiritObject(entry?.ModelId ?? entry?.WarfarespiritModelId, entry, entry?.Id || uuid4()),
+    );
     const value = arg(data, 0, {});
     const item = _dict(value);
     const raw_id = typeof value === "string" && value.length > 0 ? value : get(item, "Id", uuid4());
     const spirit_id = asString(raw_id);
-    let spirit = spirits.find((entry) => asString(get(_dict(entry), "Id", null)) === spirit_id);
+    let spirit = spirits.find((entry) => asString(entry.Id) === spirit_id);
+
+    const wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {};
+    const wsLvRelRaw = apk_config_engine._load_items("WarfarespiritLvRelation.json") || [];
+    const getColorLvTable = (colorLv) => {
+      if (Array.isArray(wsLvRelRaw)) {
+        return wsLvRelRaw.find((tbl) => _int(tbl?.["0"]?.colorLV ?? tbl?.[0]?.colorLV, 0) === colorLv)
+          || wsLvRelRaw[Math.max(0, colorLv - 1)]
+          || null;
+      }
+      return wsLvRelRaw[String(colorLv)] || wsLvRelRaw[colorLv] || null;
+    };
 
     if (method === "addspirittest") {
-      spirit = {
-        Id: spirit_id,
-        WarfarespiritModelId: _int(get(item, "WarfarespiritModelId", get(item, "ModelId", 1)), 1),
-        Lv: 1,
-        EXP: 0,
-      };
-      spirits.push(spirit);
+      const mid = _int(typeof value === "number" ? value : get(item, "WarfarespiritModelId", get(item, "ModelId", 25020101)), 25020101);
+      const cnt = Math.max(1, Math.min(50, _int(arg(data, 1, 1), 1)));
+      const created = [];
+      for (let i = 0; i < cnt; i += 1) {
+        const obj = hydrateWarfarespiritObject(mid);
+        spirits.push(obj);
+        created.push(obj);
+      }
+      spirit = created[created.length - 1];
+      avatar.WarfarespiritInfo = created;
     } else if (method === "spiritlvup") {
       if (spirit == null) {
-        spirit = { Id: spirit_id, Lv: 1, EXP: 0 };
-        spirits.push(spirit);
+        return err("Không tìm thấy Linh Châu cần nâng cấp");
       }
-      spirit.Lv = _int(get(spirit, "Lv", 1)) + 1;
-      spirit.EXP = _int(spirit.EXP);
+      const wfState = _state(conn, player_id, "v600_warfare", emptyState);
+      const equippedIds = new Set();
+      if (wfState && isDict(wfState.SlotSpirits)) {
+        for (const arr of Object.values(wfState.SlotSpirits)) {
+          if (!Array.isArray(arr)) continue;
+          for (const sid of arr) {
+            if (sid && String(sid) !== EMPTY_ID) equippedIds.add(String(sid));
+          }
+        }
+      }
+
+      const rawFodder = arg(data, 1, []);
+      const fodderList = Array.isArray(rawFodder) ? rawFodder.map((x) => asString(x)).filter(Boolean) : [];
+      const consumeSet = new Set();
+      let gainedExp = 0;
+      for (const fid of fodderList) {
+        if (fid === spirit_id || equippedIds.has(fid) || consumeSet.has(fid)) continue;
+        const fodderObj = spirits.find((e) => asString(e.Id) === fid);
+        if (!fodderObj) continue;
+        consumeSet.add(fid);
+        const fMid = _int(fodderObj.ModelId ?? fodderObj.WarfarespiritModelId, 0);
+        const fCfg = wsModels[String(fMid)] || wsModels[fMid] || {};
+        const baseExp = Math.max(1, _int(fCfg.EXP, 200));
+        const curFodderExp = Math.max(0, _int(fodderObj.Exp ?? fodderObj.EXP, 0));
+        gainedExp += Math.max(curFodderExp, baseExp);
+      }
+
+      if (consumeSet.size > 0) {
+        spirits = spirits.filter((e) => !consumeSet.has(asString(e.Id)));
+      }
+
+      const sMid = _int(spirit.ModelId ?? spirit.WarfarespiritModelId, 25020101);
+      const sCfg = wsModels[String(sMid)] || wsModels[sMid] || {};
+      const colorLv = Math.max(1, _int(sCfg.colorLV, 1));
+      const lvTbl = getColorLvTable(colorLv);
+
+      let curExp = Math.max(0, _int(spirit.Exp ?? spirit.EXP, 0));
+      let curLv = Math.max(0, _int(spirit.Lv, 0));
+      if (lvTbl) {
+        const lvRows = Object.values(lvTbl)
+          .filter((r) => isDict(r))
+          .sort((a, b) => _int(a.LV, 0) - _int(b.LV, 0));
+        const maxRow = lvRows[lvRows.length - 1];
+        const curLvRow = lvTbl[String(curLv)] || lvTbl[curLv];
+        if (curLvRow && curExp < _int(curLvRow.EXPTotal, 0)) {
+          curExp = _int(curLvRow.EXPTotal, 0);
+        }
+        let nextExp = curExp + gainedExp;
+        if (maxRow && _int(maxRow.EXPTotal, 0) > 0) {
+          nextExp = Math.min(nextExp, _int(maxRow.EXPTotal, 0));
+        }
+        let nextLv = curLv;
+        for (const r of lvRows) {
+          if (nextExp >= _int(r.EXPTotal, 0)) {
+            nextLv = Math.max(nextLv, _int(r.LV, 0));
+          }
+        }
+        spirit.Lv = nextLv;
+        spirit.Exp = nextExp;
+        spirit.EXP = nextExp;
+      } else {
+        spirit.Lv = curLv + (gainedExp > 0 ? 1 : 0);
+        spirit.Exp = curExp + gainedExp;
+        spirit.EXP = spirit.Exp;
+      }
+      spirit.ModelId = sMid;
+      spirit.WarfarespiritModelId = sMid;
+
+      state.Items = spirits;
+      _save(conn, player_id, "warfarespirit", state);
+      if (equippedIds.has(spirit_id) && typeof ctx.recalc_player_slots === "function") {
+        const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+        avatar.SlotInfo = slots;
+        avatar.FAP = fap;
+      }
+      return ok(
+        {
+          Id: spirit.Id,
+          ModelId: sMid,
+          WarfarespiritModelId: sMid,
+          Lv: spirit.Lv,
+          Exp: spirit.Exp,
+          EXP: spirit.EXP,
+          WarfarespiritInfo: spirits,
+        },
+        avatar,
+      );
     } else {
-      spirits = spirits.filter((entry) => asString(get(_dict(entry), "Id", null)) !== spirit_id);
+      const delIds = Array.isArray(value)
+        ? new Set(value.map((x) => asString(x)).filter(Boolean))
+        : new Set([spirit_id]);
+      let sellGold = 0;
+      for (const entry of spirits) {
+        if (!delIds.has(asString(entry.Id))) continue;
+        const mCfg = wsModels[String(entry.ModelId)] || wsModels[entry.ModelId] || {};
+        const priceParts = String(mCfg.price || "1112,0,1000").split(",");
+        sellGold += Math.max(0, _int(priceParts[2], 1000));
+      }
+      spirits = spirits.filter((entry) => !delIds.has(asString(entry.Id)));
       spirit = null;
+      if (sellGold > 0) {
+        const goldAv = grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: sellGold }] }], ctx);
+        Object.assign(avatar, goldAv || {});
+      }
     }
 
     state.Items = spirits;
     _save(conn, player_id, "warfarespirit", state);
     const result = { Id: spirit_id, WarfarespiritInfo: spirits };
     if (isDict(spirit)) {
-      result.Lv = get(spirit, "Lv", 1);
-      result.EXP = get(spirit, "EXP", 0);
-      if (Object.hasOwn(spirit, "WarfarespiritModelId")) {
-        result.WarfarespiritModelId = spirit.WarfarespiritModelId;
-      }
+      result.ModelId = spirit.ModelId;
+      result.WarfarespiritModelId = spirit.WarfarespiritModelId;
+      result.Lv = spirit.Lv;
+      result.Exp = spirit.Exp;
+      result.EXP = spirit.EXP;
     }
     if (method === "spiritsell") {
       result.BattleInfo = {};

@@ -1349,7 +1349,8 @@ function HeroUpdateScene:createWarfare( ... )
             for k,v in pairs(wfSpiritInfo) do
                 if not repalceID or (repalceID and repalceID ~= v.Id) then
                     if IdIsValid(v.Id) then
-                        local spCfg = wfSpiritModel[v.ModelId or v.WarfarespiritModelId]
+                        local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
+                        local spCfg = mid and wfSpiritModel[mid]
                         if spCfg then
                             table.insert(typeIDList, spCfg.typeID)
                         end
@@ -1359,7 +1360,8 @@ function HeroUpdateScene:createWarfare( ... )
 
             local ret = {}
             for k,v in pairs(NetworkResData:getWarfarespiritInfo()) do
-                local spCfg = wfSpiritModel[v.ModelId or v.WarfarespiritModelId]
+                local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
+                local spCfg = mid and wfSpiritModel[mid]
                 local cannotInsert = not spCfg or table.foreach(typeIDList,function ( i,o )
                     if o == spCfg.typeID then
                         return true
@@ -1375,8 +1377,10 @@ function HeroUpdateScene:createWarfare( ... )
                 local leftSlot = NetworkResData:getWarfarespiritSlot(left.Id)
                 local rigthSlot = NetworkResData:getWarfarespiritSlot(right.Id)
 
-                local leftConfig = wfSpiritModel[left.ModelId or left.WarfarespiritModelId] or {colorLV = 0}
-                local rightConfig = wfSpiritModel[right.ModelId or right.WarfarespiritModelId] or {colorLV = 0}
+                local leftMid = tonumber(left.ModelId or left.WarfarespiritModelId)
+                local rightMid = tonumber(right.ModelId or right.WarfarespiritModelId)
+                local leftConfig = (leftMid and wfSpiritModel[leftMid]) or {colorLV = 0}
+                local rightConfig = (rightMid and wfSpiritModel[rightMid]) or {colorLV = 0}
                 if leftSlot or rigthSlot then
                     if leftSlot and rigthSlot then
                         return leftSlot < rigthSlot
@@ -1498,6 +1502,7 @@ function HeroUpdateScene:createWarfare( ... )
                                 spiritList = getSpiritSelectList(),
                                 callback = function ( Id )
                                     requestWfSpiritComBatOrUnBat("SpiritSlotCombat",{self.mHero.Id,k,Id},function ( ... )
+                                        self:setUnBatWfSpiritList()
                                         leftLayer.createFunc()
                                     end)
                                 end

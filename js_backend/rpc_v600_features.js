@@ -1550,6 +1550,12 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     while (arr.length < 6) arr.push(EMPTY_ENTITY_ID);
 
     if (method === "spiritslotcombat" && isValidEntityId(spiritId)) {
+      const wsState = load_feature_state(conn, playerId, "warfarespirit", () => ({ Items: [] }));
+      const wsItems = Array.isArray(wsState.Items) ? wsState.Items : [];
+      const owned = wsItems.some((it) => it && String(it.Id) === spiritId);
+      if (!owned) {
+        return err("Không tìm thấy Linh Châu trong kho — hãy tải lại game");
+      }
       for (const [, otherArr] of Object.entries(wfState.SlotSpirits || {})) {
         if (!Array.isArray(otherArr)) continue;
         for (let i = 0; i < otherArr.length; i++) {

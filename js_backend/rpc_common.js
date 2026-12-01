@@ -512,6 +512,33 @@ function goodsInteger(value) {
 const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^15 without IEEE-754 overflow)
 export const MAX_ENTITIES_PER_KIND = 500; // Total non-stackable entity rows per kind per RPC (supports opening 100-500 hero/equip boxes at once)
 
+export function hydrateGemObject(modelId, id = null) {
+  const mid = goodsInteger(modelId) || 20001001;
+  const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
+  const lv = ((mid % 100) + 100) % 100 || 1;
+  return {
+    Id: id ? String(id) : uuid4(),
+    ModelId: mid,
+    Lv: lv,
+    Limit: gemType,
+    GemType: gemType,
+  };
+}
+
+export function hydrateWarfarespiritObject(modelId, entry = null, id = null) {
+  const mid = goodsInteger(modelId ?? entry?.WarfarespiritModelId ?? entry?.ModelId) || 25020001;
+  const lv = Math.max(0, goodsInteger(entry?.Lv ?? 0));
+  const expVal = Math.max(0, goodsInteger(entry?.Exp ?? entry?.EXP ?? 0));
+  return {
+    Id: id ? String(id) : uuid4(),
+    WarfarespiritModelId: mid,
+    ModelId: mid,
+    Lv: lv,
+    Exp: expVal,
+    EXP: expVal,
+  };
+}
+
 const NON_STACKABLE_ENTITY_KINDS = new Set([
   "Hero",
   "Equip",
@@ -667,14 +694,24 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
               const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
               for (let index = 0; index < safeNum; index += 1) {
-                const gemObj = {
-                  Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
-                  ModelId: modelIdInt,
-                };
+                const gemObj = hydrateGemObject(modelIdInt);
                 gemsState.GemInfo.push(gemObj);
                 (avatar.GemInfo ??= []).push(gemObj);
               }
               markDirty("gems");
+            } else if (
+              resourceType === 2502 ||
+              (modelIdInt >= 25020000 && modelIdInt < 25030000)
+            ) {
+              const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
+              if (!Array.isArray(wsState.Items)) wsState.Items = [];
+              const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
+              for (let index = 0; index < safeNum; index += 1) {
+                const wsObj = hydrateWarfarespiritObject(modelIdInt, entry);
+                wsState.Items.push(wsObj);
+                (avatar.WarfarespiritInfo ??= []).push(wsObj);
+              }
+              markDirty("warfarespirit");
             } else if (
               resourceType === 1503 ||
               resourceType === 1504 ||
@@ -840,10 +877,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
             const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
-              const gemObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
-                ModelId: modelId,
-              };
+              const gemObj = hydrateGemObject(modelId);
               gemsState.GemInfo.push(gemObj);
               (avatar.GemInfo ??= []).push(gemObj);
             }
@@ -856,15 +890,9 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.WarfarespiritModelId ?? entry.ModelId ?? 25020001) || 25020001;
             const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
             if (!Array.isArray(wsState.Items)) wsState.Items = [];
-            const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length);
+            const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
-              const wsObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
-                WarfarespiritModelId: modelId,
-                ModelId: modelId,
-                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
-                EXP: goodsInteger(entry.EXP ?? 0),
-              };
+              const wsObj = hydrateWarfarespiritObject(modelId, entry);
               wsState.Items.push(wsObj);
               (avatar.WarfarespiritInfo ??= []).push(wsObj);
             }

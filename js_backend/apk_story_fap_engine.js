@@ -11,7 +11,7 @@ let _REBORN_SLOT_RELATION_CACHE = null;
 let _REBORN_PRTYPE_RELATION_CACHE = null;
 let _REBORN_LV_ACTIVE_MODELS_CACHE = null;
 
-export const SLOT_PROPS_SCHEMA_VERSION = 2;
+export const SLOT_PROPS_SCHEMA_VERSION = 3;
 
 function _get_reborn_lv_models() {
     if (_REBORN_LV_MODELS_CACHE) return _REBORN_LV_MODELS_CACHE;
@@ -782,7 +782,7 @@ export function recalc_player_slots_apk(
     const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
 
     const feat_rows = conn.execute(
-        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet', 'reborn')",
+        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet', 'reborn', 'slot_gems', 'v600_warfare', 'warfarespirit')",
         [player_id]
     ).fetchall();
     const feat_map = {};
@@ -813,6 +813,19 @@ export function recalc_player_slots_apk(
     const reborn_lv_active_models = _get_reborn_lv_active_models();
     const reborn_state = _isPlainObject(feat_map.reborn) ? feat_map.reborn : {};
     const reborn_heroes = _isPlainObject(reborn_state.heroes) ? reborn_state.heroes : {};
+
+    const gem_models = _rows("GemModel.json");
+    const slot_gems_map = _isPlainObject(feat_map.slot_gems) ? feat_map.slot_gems : {};
+    const ws_models = _rows("WarfarespiritModel.json");
+    const wf_state = _isPlainObject(feat_map.v600_warfare) ? feat_map.v600_warfare : {};
+    const wf_slot_spirits = _isPlainObject(wf_state.SlotSpirits) ? wf_state.SlotSpirits : {};
+    const ws_state = _isPlainObject(feat_map.warfarespirit) ? feat_map.warfarespirit : {};
+    const ws_by_id = {};
+    for (const sp of Array.isArray(ws_state.Items) ? ws_state.Items : []) {
+        if (_isPlainObject(sp) && sp.Id !== undefined && sp.Id !== null) {
+            ws_by_id[String(sp.Id)] = sp;
+        }
+    }
 
     const hero_rows = conn.execute(
         "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
@@ -1087,6 +1100,36 @@ export function recalc_player_slots_apk(
                 }
                 if (relRow && relRow.attrStr) {
                     _add_attr_pair_values(relRow.attrStr, attrs);
+                }
+            }
+        }
+
+        // Equipped Gems (Bảo Thạch) on this slot
+        const equipped_slot_gems = slot_gems_map[String(slot.slot_id)];
+        if (Array.isArray(equipped_slot_gems)) {
+            for (const g of equipped_slot_gems) {
+                if (!_isPlainObject(g) || !g.Id || String(g.Id) === "00000000-0000-0000-0000-000000000000") continue;
+                const gmid = _int(_fieldD(g, ["ModelId", "GemModelId"], 0));
+                const gcfg = gmid > 0 ? _getModel(gem_models, gmid) : null;
+                if (_isPlainObject(gcfg) && gcfg.attrStr) {
+                    _add_attr_pair_values(gcfg.attrStr, attrs);
+                }
+            }
+        }
+
+        // Equipped Warfarespirit (Ngọc Kết Giới / Linh Châu) on this hero
+        const equipped_ws_ids = wf_slot_spirits[String(hero.id)];
+        if (Array.isArray(equipped_ws_ids)) {
+            for (const spId of equipped_ws_ids) {
+                if (!spId || String(spId) === "00000000-0000-0000-0000-000000000000") continue;
+                const sp = ws_by_id[String(spId)];
+                if (!_isPlainObject(sp)) continue;
+                const spMid = _int(_fieldD(sp, ["ModelId", "WarfarespiritModelId"], 0));
+                const spCfg = spMid > 0 ? _getModel(ws_models, spMid) : null;
+                if (_isPlainObject(spCfg)) {
+                    if (spCfg.initialAttr) _add_attr_pair_values(spCfg.initialAttr, attrs, 1);
+                    const spLv = Math.max(0, _int(sp.Lv, 0));
+                    if (spLv > 0 && spCfg.addAttr) _add_attr_pair_values(spCfg.addAttr, attrs, spLv);
                 }
             }
         }

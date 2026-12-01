@@ -750,6 +750,7 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
   const wsById = Object.fromEntries(
     (Array.isArray(wsState.Items) ? wsState.Items : []).map((sp) => {
       const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 0));
+      const expVal = Math.max(0, Math.trunc(Number(sp?.Exp ?? sp?.EXP ?? 0)));
       return [
         String(sp.Id),
         {
@@ -757,8 +758,9 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
           Id: String(sp.Id),
           ModelId: mid,
           WarfarespiritModelId: mid,
-          Lv: Math.max(1, Math.trunc(Number(sp?.Lv ?? 1))),
-          EXP: Math.trunc(Number(sp?.EXP ?? 0)),
+          Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
+          Exp: expVal,
+          EXP: expVal,
         },
       ];
     })
@@ -807,7 +809,21 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
     const rawGems = slotGemsMap[String(s.slot_id)];
     const gemSlots =
       Array.isArray(rawGems) && rawGems.length === 6
-        ? rawGems
+        ? rawGems.map((g) => {
+            if (!g || !g.Id || String(g.Id) === EMPTY_ENTITY_ID) {
+              return { Id: EMPTY_ENTITY_ID, ModelId: 0 };
+            }
+            const mid = Math.trunc(Number(g.ModelId ?? g.GemModelId ?? 0));
+            const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 0;
+            const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 0;
+            return {
+              Id: String(g.Id),
+              ModelId: mid,
+              Lv: Math.trunc(Number(g.Lv ?? gLv)),
+              Limit: Math.trunc(Number(g.Limit ?? gType)),
+              GemType: Math.trunc(Number(g.GemType ?? gType)),
+            };
+          })
         : Array.from({ length: 6 }, () => ({ Id: EMPTY_ENTITY_ID, ModelId: 0 }));
 
     const bigId = giBigSlots[String(s.slot_id)] || "";
@@ -1299,7 +1315,18 @@ export function getPlayerFullInit(conn, playerId) {
   if (gemRow && gemRow[0]) {
     const gemRaw = safeParseJson(gemRow[0], null);
     if (gemRaw && typeof gemRaw === "object" && Array.isArray(gemRaw.GemInfo)) {
-      gemInfo = gemRaw.GemInfo;
+      gemInfo = gemRaw.GemInfo.map((g) => {
+        const mid = Math.trunc(Number(g?.ModelId ?? g?.GemModelId ?? 0));
+        const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 1;
+        const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 1;
+        return {
+          Id: String(g?.Id || uuid4()),
+          ModelId: mid,
+          Lv: Math.trunc(Number(g?.Lv ?? gLv)),
+          Limit: Math.trunc(Number(g?.Limit ?? gType)),
+          GemType: Math.trunc(Number(g?.GemType ?? gType)),
+        };
+      });
     }
   }
   try {
@@ -1312,9 +1339,11 @@ export function getPlayerFullInit(conn, playerId) {
     if (Array.isArray(misplacedGems) && misplacedGems.length > 0) {
       for (const mg of misplacedGems) {
         const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
+        const gType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
+        const gLv = ((mid % 100) + 100) % 100 || 1;
         const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
         for (let i = 0; i < cnt; i++) {
-          gemInfo.push({ Id: uuid4(), ModelId: mid });
+          gemInfo.push({ Id: uuid4(), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType });
         }
       }
       conn.execute(
@@ -1340,7 +1369,18 @@ export function getPlayerFullInit(conn, playerId) {
   if (wsRow && wsRow[0]) {
     const wsRaw = safeParseJson(wsRow[0], null);
     if (wsRaw && typeof wsRaw === "object" && Array.isArray(wsRaw.Items)) {
-      warfarespiritInfo = wsRaw.Items;
+      warfarespiritInfo = wsRaw.Items.map((sp) => {
+        const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 25020001)) || 25020001;
+        const expVal = Math.max(0, Math.trunc(Number(sp?.Exp ?? sp?.EXP ?? 0)));
+        return {
+          Id: String(sp?.Id || uuid4()),
+          WarfarespiritModelId: mid,
+          ModelId: mid,
+          Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
+          Exp: expVal,
+          EXP: expVal,
+        };
+      });
     }
   }
   try {
@@ -1353,9 +1393,9 @@ export function getPlayerFullInit(conn, playerId) {
     if (Array.isArray(misplacedWs) && misplacedWs.length > 0) {
       for (const mw of misplacedWs) {
         const mid = Math.trunc(Number(mw.goods_model_id ?? mw[1] ?? 0));
-        const cnt = Math.min(50, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
+        const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
         for (let i = 0; i < cnt; i++) {
-          warfarespiritInfo.push({ Id: uuid4(), WarfarespiritModelId: mid, ModelId: mid, Lv: 1, EXP: 0 });
+          warfarespiritInfo.push({ Id: uuid4(), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0 });
         }
       }
       conn.execute(

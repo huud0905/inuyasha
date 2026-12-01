@@ -140,10 +140,14 @@ local emptyHintSprite
 local function reloadData( ... )
 tempListView:removeAllItems()
 for k,v in pairs(self.mSpiritList) do
-    local config = WarfarespiritModel.items[v.ModelId]
-    local item = cellForListView(v,config)
-    if not tolua.isnull(item) then
-        tempListView:pushBackCustomItem(item)
+    local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
+    local config = mid and WarfarespiritModel.items[mid]
+    if config then
+        v.ModelId = mid
+        local item = cellForListView(v,config)
+        if not tolua.isnull(item) then
+            tempListView:pushBackCustomItem(item)
+        end
     end
 end
 

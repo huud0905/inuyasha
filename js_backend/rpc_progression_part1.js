@@ -745,16 +745,21 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     if (isEquippedUpgrade) {
       const consumeIds = new Set(gemIds.slice(0, gemIds.length - 1));
       gemList = gemList.filter((g) => !consumeIds.has(String((g ?? {}).Id)));
+      const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
+      const nextLv = ((nextMid % 100) + 100) % 100 || 1;
       let upgraded = null;
       for (const g of gemList) {
         if (String((g ?? {}).Id) === targetId) {
           g.ModelId = nextMid;
+          g.Lv = nextLv;
+          g.Limit = nextType;
+          g.GemType = nextType;
           upgraded = { ...g };
           break;
         }
       }
       if (upgraded === null) {
-        upgraded = { Id: targetId, ModelId: nextMid };
+        upgraded = { Id: targetId, ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
         gemList.push(upgraded);
       }
       for (const arr of Object.values(slotGems)) {
@@ -762,6 +767,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           for (const g of arr) {
             if (g && typeof g === "object" && String(g.Id) === targetId) {
               g.ModelId = nextMid;
+              g.Lv = nextLv;
+              g.Limit = nextType;
+              g.GemType = nextType;
             }
           }
         }
@@ -792,7 +800,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     } else {
       const consumeIds = new Set(gemIds);
       gemList = gemList.filter((g) => !consumeIds.has(String((g ?? {}).Id)));
-      const newGem = { Id: String(uuid4()), ModelId: nextMid };
+      const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
+      const nextLv = ((nextMid % 100) + 100) % 100 || 1;
+      const newGem = { Id: String(uuid4()), ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
       gemList.push(newGem);
       gemsState.GemInfo = gemList;
       _save(conn, playerId, "gems", gemsState);
@@ -848,7 +858,10 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           String(bucket[idx + 2].Id),
           String(bucket[idx + 3].Id)
         );
-        createdGems.push({ Id: String(uuid4()), ModelId: mid + 1 });
+        const nextM = mid + 1;
+        const nextT = ((Math.floor(nextM / 1000) % 10) + 10) % 10 || 1;
+        const nextL = ((nextM % 100) + 100) % 100 || 1;
+        createdGems.push({ Id: String(uuid4()), ModelId: nextM, Lv: nextL, Limit: nextT, GemType: nextT });
       }
     }
 

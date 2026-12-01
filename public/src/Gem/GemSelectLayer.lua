@@ -94,13 +94,31 @@ self.mBgSprite:addChild(view)
 --没有可用的宝石显示提示
 if #list6 == 0 then
     local function noneTip( parent )
+    local slotTypeNames = {
+        [1] = "Đá Bạo Kích",
+        [2] = "Đá Né",
+        [3] = "Đá Đỡ",
+        [4] = "Đá Công",
+        [5] = "Đá Thủ",
+        [6] = "Đá HP",
+    }
+    local otherGems = NetworkResData:getGemList({unbattle = true}) or {}
+    local otherCount = #otherGems
+    local tipText = TR("没有可装备的灵石")
+    local tipSize = 40
+    if otherCount > 0 and slotTypeNames[gemLimit] then
+        tipText = string.format("Ô này cần %s\n(Kho có %d đá loại khác,\nhãy chọn ô khác hoặc Trang Bị Nhanh)", slotTypeNames[gemLimit], otherCount)
+        tipSize = 24
+    end
     local sprite = cc.Sprite:create("c_136.png")
     local label = ui.newLabel({
-    text = TR("没有可装备的灵石"),
-    size = 40,
+    text = tipText,
+    size = tipSize,
     outlineSize = 3,
     needOutLine = true,
     font = _FONT_PANGWA,
+    dimensions = cc.size(520, 0),
+    align = ui.TEXT_ALIGN_CENTER,
     })
     label:setPosition(sprite:getContentSize().width * 0.65,sprite:getContentSize().height * 0.4)
     sprite:addChild(label)

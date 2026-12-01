@@ -1345,16 +1345,33 @@ end
 
 -- 刷新最优上阵
 function CalcPrefData:refreshPreferableGem( slotId,slotInfo )
-    local gemModels = GemModel.items
+    pcall(require, "Config.GemModel")
+    local gemModels = (GemModel and GemModel.items) or {}
+    local function resolveGemLv(g)
+        if type(g) ~= "table" then return nil end
+        if g.Lv ~= nil then return tonumber(g.Lv) end
+        local mid = tonumber(g.ModelId or g.GemModelId)
+        if mid and mid > 0 then
+            local m = gemModels[mid]
+            if m and m.LV then return tonumber(m.LV) end
+            return mid % 100
+        end
+        return nil
+    end
     -- true 为可以替换当前的灵石
     local function isReplaceCur( cur,next )
-        if type(next) ~= "table" or not next.Lv then
+        local nextLv = resolveGemLv(next)
+        if not nextLv then
             return false
         end
-        if type(cur) ~= "table" or table.nums(cur) <= 0 or not IdIsValid(cur.Id) or not cur.Lv then
+        if type(cur) ~= "table" or table.nums(cur) <= 0 or not IdIsValid(cur.Id) then
             return true
         end
-        return cur.Lv < next.Lv
+        local curLv = resolveGemLv(cur)
+        if not curLv then
+            return true
+        end
+        return curLv < nextLv
     end
 
     local unBattlePref = {}

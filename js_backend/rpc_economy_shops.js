@@ -1414,9 +1414,57 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
     if (key === "explore.drawdailyreward") return drawExploreDailyReward(conn, player_id, data, ctx);
 
     if (key === "warfarespirit.decomposewarfarcerest") {
+        const idList = Array.isArray(data?.[0]) ? data[0] : [];
+        const cntList = Array.isArray(data?.[1]) ? data[1] : [];
+        const updateGoods = ctx?.upsert_player_goods;
+        const goodsUpdates = {};
+        const spiritRewards = [];
+        const wsModels = apk_config_engine._load_items("WarfarespiritModel.json") || {};
+        const wsByColor = new Map();
+        for (const m of Object.values(wsModels)) {
+            const c = integer(m?.colorLV, 1);
+            const id = integer(m?.ID, 0);
+            if (id >= 25020101 && integer(m?.typeID, 0) <= 15) {
+                if (!wsByColor.has(c)) wsByColor.set(c, []);
+                wsByColor.get(c).push(id);
+            }
+        }
+        let totalDecomposed = 0;
+        for (let i = 0; i < idList.length; i += 1) {
+            const gid = String(idList[i] ?? "").trim();
+            const reqCnt = Math.max(1, integer(cntList[i], 1));
+            if (!gid) continue;
+            const row = conn.execute(
+                "SELECT id, goods_model_id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND num > 0",
+                [player_id, gid],
+            ).fetchone();
+            if (!row) continue;
+            const gModelId = integer(row.goods_model_id ?? row[1], 0);
+            const have = Math.max(0, integer(row.num ?? row[2], 0));
+            const take = Math.min(have, reqCnt, MAX_ENTITIES_PER_KIND - totalDecomposed);
+            if (take <= 0 || gModelId <= 0) continue;
+            totalDecomposed += take;
+            goodsUpdates[gModelId] = deductPlayerGoodsAcrossCategories(conn, player_id, gModelId, take, gid, updateGoods);
+            const gCfg = getGoodsLuaRow(gModelId) || {};
+            const colorLv = Math.max(1, Math.min(7, integer(gCfg.colorLV ?? gCfg.quality, 1) <= 7 ? integer(gCfg.colorLV ?? gCfg.quality, 1) : Math.min(7, Math.ceil((gModelId - 16150000) / 15))));
+            const pool = wsByColor.get(colorLv) || wsByColor.get(1) || [25020101];
+            const counts = new Map();
+            for (let k = 0; k < take; k += 1) {
+                const picked = pool[Math.floor(Math.random() * pool.length)];
+                counts.set(picked, (counts.get(picked) || 0) + 1);
+            }
+            for (const [mid, num] of counts.entries()) {
+                spiritRewards.push({ ResourceTypeSub: 2502, WarfarespiritModelId: mid, ModelId: mid, Num: num, Count: num });
+            }
+        }
+        if (spiritRewards.length > 0) {
+            const reward = { WarfarespiritInfo: spiritRewards };
+            const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+            avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...goodsUpdates };
+            return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
+        }
         const refund = {
             PlayerAttr: [{ ResourceTypeSub: 1112, Num: 10000 }],
-            Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050001, ModelId: 16050001, Num: 5, Count: 5 }],
         };
         const avatar = grant_reward_list(conn, player_id, [refund], ctx);
         return ok({ BaseGetGameResourceList: [refund] }, avatar);

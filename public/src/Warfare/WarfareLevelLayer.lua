@@ -270,32 +270,34 @@ function WarfareLevelLayer:refreshInfoUI()
 	if self.mTotalWarfares and #self.mTotalWarfares >= 0 then
 		for i,v in ipairs(self.mTotalWarfares) do
 			if v.Id == self.mWarfareId then
+				local vModelId = tonumber(v.ModelId or v.WarfarespiritModelId)
+				if not vModelId or not WarfarespiritModel.items[vModelId] then return end
 				--创建卡片
 				local card = createCardNode({
 					resourceTypeSub = ResourcetypeSub.eWarfareSpirit, 
-					modelId = v.ModelId, 
+					modelId = vModelId, 
 					cardShowAttrs = {CardShowAttr.eBorder,CardShowAttr.eLevel}, 
 					isTouch = true,
 				})
-				card:setCardLevel(v.Lv)
+				card:setCardLevel(tonumber(v.Lv) or 0)
 				card:setPosition(cc.p(800,390))
 				self.mContainer:addChild(card)
 				if self.mNameLabel then
-					self.mNameLabel:setString(string.format(TR("%s"),WarfarespiritModel.items[v.ModelId].name))
+					self.mNameLabel:setString(string.format(TR("%s"),WarfarespiritModel.items[vModelId].name))
 				end
-				if not WarfarespiritModel.items[v.ModelId] then return end
-				local colorLv = WarfarespiritModel.items[v.ModelId].colorLV
+				local vExp = tonumber(v.Exp or v.EXP) or 0
+				local colorLv = WarfarespiritModel.items[vModelId].colorLV
 				local lvItems = WarfarespiritLvRelation.items[colorLv]
-				local lv = v.Lv
+				local lv = tonumber(v.Lv) or 0
 				if lvItems then
 					if lv + 1 <= #lvItems then
 						if self.mUpdateBeforeLv then
-							self.mUpdateBeforeLv:setString(string.format(TR("%d"),lvItems[lv].LV))
+							self.mUpdateBeforeLv:setString(string.format(TR("%d"),lvItems[lv] and lvItems[lv].LV or lv))
 						end
 						if self.mUpdateLaterLv then
-							if self:getCurrentExp() > 0 and v.Exp + self:getCurrentExp() >= lvItems[lv + 1].EXPTotal then
-								--dump(self:getCurrentLv(v.Exp,v.ModelId,self:getCurrentExp()))
-								self.mUpdateLaterLv:setString(string.format(TR("%d"),self:getCurrentLv(v.Exp,v.ModelId,self:getCurrentExp())))
+							if self:getCurrentExp() > 0 and vExp + self:getCurrentExp() >= lvItems[lv + 1].EXPTotal then
+								--dump(self:getCurrentLv(vExp,vModelId,self:getCurrentExp()))
+								self.mUpdateLaterLv:setString(string.format(TR("%d"),self:getCurrentLv(vExp,vModelId,self:getCurrentExp())))
 							else
 								self.mUpdateLaterLv:setString(string.format(TR("%d"),lvItems[lv + 1].LV))
 							end
@@ -303,9 +305,9 @@ function WarfareLevelLayer:refreshInfoUI()
 						if self.mProgerssBar then
 							self.mProgerssBar:setMaxValue(lvItems[lv + 1].EXPTotal)
 							if self:getCurrentExp() > 0 then
-								self.mProgerssBar:setCurrValue(v.Exp + self:getCurrentExp(),false)
+								self.mProgerssBar:setCurrValue(vExp + self:getCurrentExp(),false)
 							else
-								self.mProgerssBar:setCurrValue(v.Exp,false)
+								self.mProgerssBar:setCurrValue(vExp,false)
 							end
 						end
 						local callfunc = function ()
@@ -314,19 +316,19 @@ function WarfareLevelLayer:refreshInfoUI()
 						if self.mUpdateBtn then
 							self.mUpdateBtn:setClickAction(callfunc)
 						end	
-					elseif lv == #lvItems then
+					elseif lv >= #lvItems then
 						if self.mUpdateBeforeLv then
-							self.mUpdateBeforeLv:setString(string.format(TR("%d"),lvItems[lv].LV))
+							self.mUpdateBeforeLv:setString(string.format(TR("%d"),lvItems[#lvItems].LV))
 						end
 						if self.mUpdateLaterLv then
 							self.mUpdateLaterLv:setString(TR("已满级"))
 						end
 						if self.mProgerssBar then
-							self.mProgerssBar:setMaxValue(lvItems[lv].EXPTotal)
+							self.mProgerssBar:setMaxValue(lvItems[#lvItems].EXPTotal)
 							if self:getCurrentExp() > 0 then
-								self.mProgerssBar:setCurrValue(v.Exp + self:getCurrentExp(),false)
+								self.mProgerssBar:setCurrValue(vExp + self:getCurrentExp(),false)
 							else
-								self.mProgerssBar:setCurrValue(lvItems[lv].EXPTotal,false)
+								self.mProgerssBar:setCurrValue(lvItems[#lvItems].EXPTotal,false)
 							end
 							
 						end
@@ -338,22 +340,22 @@ function WarfareLevelLayer:refreshInfoUI()
 						end
 					end
 				end
-				if WarfarespiritModel.items[v.ModelId] then
-					if AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].initialAttr)[1] then
+				if WarfarespiritModel.items[vModelId] then
+					if AnalysisStrAttrList(WarfarespiritModel.items[vModelId].initialAttr)[1] then
 						if self.mUpdateBeforeAttr then
-							self.mUpdateBeforeAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].addAttr)[1].value * (lv)))
+							self.mUpdateBeforeAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[vModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[vModelId].addAttr)[1].value * (lv)))
 						end
-						if lv == #lvItems then
+						if lv >= #lvItems then
 							if self.mUpdateLaterAttr then
 								self.mUpdateLaterAttr:setString(TR(""))
 							end
 						else
 							if self.mUpdateLaterAttr then
-								if self:getCurrentExp() > 0 and v.Exp + self:getCurrentExp() >= lvItems[lv + 1].EXPTotal then
-									local changeLV = self:getCurrentLv(v.Exp,v.ModelId,self:getCurrentExp())
-									self.mUpdateLaterAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].addAttr)[1].value * (changeLV)))
+								if self:getCurrentExp() > 0 and vExp + self:getCurrentExp() >= lvItems[lv + 1].EXPTotal then
+									local changeLV = self:getCurrentLv(vExp,vModelId,self:getCurrentExp())
+									self.mUpdateLaterAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[vModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[vModelId].addAttr)[1].value * (changeLV)))
 								else
-									self.mUpdateLaterAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[v.ModelId].addAttr)[1].value * (lv + 1)))
+									self.mUpdateLaterAttr:setString(string.format(TR("+%d"),AnalysisStrAttrList(WarfarespiritModel.items[vModelId].initialAttr)[1].value+ AnalysisStrAttrList(WarfarespiritModel.items[vModelId].addAttr)[1].value * (lv + 1)))
 								end
 							end
 						end
@@ -405,10 +407,13 @@ function WarfareLevelLayer:getCurrentExp()
 			for i,v in ipairs(self.mData.mGoodsList) do
 				if self.mSelectStateList and self.mSelectStateList[i] then
 					if self.mSelectStateList[i] == 1 then
-						if v.Exp > WarfarespiritModel.items[v.ModelId].EXP then
-							currentExp = currentExp + v.Exp
+						local fMid = tonumber(v.ModelId or v.WarfarespiritModelId)
+						local fExp = tonumber(v.Exp or v.EXP) or 0
+						local baseExp = (fMid and WarfarespiritModel.items[fMid] and WarfarespiritModel.items[fMid].EXP) or 0
+						if fExp > baseExp then
+							currentExp = currentExp + fExp
 						else
-							currentExp = currentExp + WarfarespiritModel.items[v.ModelId].EXP
+							currentExp = currentExp + baseExp
 						end
 					end
 				end
@@ -475,10 +480,15 @@ function WarfareLevelLayer:addLvUpEffect()
 	if self.mTotalWarfares then
 		for i,v in ipairs(self.mTotalWarfares) do
 			if v.Id == self.mWarfareId then
-				local colorLv = WarfarespiritModel.items[v.ModelId].colorLV
+				local vMid = tonumber(v.ModelId or v.WarfarespiritModelId)
+				local vCfg = vMid and WarfarespiritModel.items[vMid]
+				if not vCfg then break end
+				local colorLv = vCfg.colorLV
 				local lvItems = WarfarespiritLvRelation.items[colorLv]
-				if v.Lv + 1 <= #lvItems then
-					if v.Exp + self:getCurrentExp() >= lvItems[v.Lv + 1].EXPTotal then
+				local vLv = tonumber(v.Lv) or 0
+				local vExp = tonumber(v.Exp or v.EXP) or 0
+				if lvItems and vLv + 1 <= #lvItems then
+					if vExp + self:getCurrentExp() >= lvItems[vLv + 1].EXPTotal then
 						playEffect("sound_zb_jinjie.mp3")
 				        ui.newEffect({
 				            parent = self.mBgSprite,
@@ -489,7 +499,7 @@ function WarfareLevelLayer:addLvUpEffect()
 				            endRelease = true,
 				        })
 					end
-				elseif v.lv == #lvItems then
+				elseif lvItems and vLv >= #lvItems then
 					return
 				end
 				break
@@ -564,8 +574,25 @@ function WarfareLevelLayer:WarfarelvUp(id,list)
     HttpRequest("Warfarespirit", "SpiritLvUp", {id,list}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-        	retVal.Value.Id = id
-        	NetworkResData:modifyWarfarespirits(retVal.Value)
+        	local val = retVal.Value or {}
+        	val.Id = id
+        	local mid = tonumber(val.ModelId or val.WarfarespiritModelId)
+        	if not mid and self.mTotalWarfares then
+        		for _, oldItem in ipairs(self.mTotalWarfares) do
+        			if oldItem.Id == id then
+        				mid = tonumber(oldItem.ModelId or oldItem.WarfarespiritModelId)
+        				break
+        			end
+        		end
+        	end
+        	if mid then
+        		val.ModelId = mid
+        		val.WarfarespiritModelId = mid
+        	end
+        	local expVal = tonumber(val.Exp or val.EXP) or 0
+        	val.Exp = expVal
+        	val.EXP = expVal
+        	NetworkResData:modifyWarfarespirits(val)
         	local deletList = {}
             for i ,v in pairs(list) do
                 local temp ={}

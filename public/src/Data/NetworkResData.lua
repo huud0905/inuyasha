@@ -848,6 +848,15 @@ end
         end
     end
 
+    -- 更新战灵（灵珠/Ngọc Kết Giới）列表（增量 O(1) 合并，确保邮件/礼包/分解发放的战灵全部即时入库）
+    if avatar.WarfarespiritInfo then
+        for _, wsItem in pairs(avatar.WarfarespiritInfo) do
+            if type(wsItem) == "table" and IdIsValid(wsItem.Id) then
+                self:insertWarfarespirits(wsItem)
+            end
+        end
+    end
+
     -- 更新阵决碎片
     if avatar.GoodsZhenjueDebrisInfo then
         self:updateZhenJueDebrisInfo(avatar.GoodsZhenjueDebrisInfo)
@@ -5816,16 +5825,22 @@ end
 --]]
 local function _hydrateGemFields(item)
     if type(item) ~= "table" then return end
-    require("Config.GemModel")
+    pcall(require, "Config.GemModel")
     local mid = tonumber(item.ModelId or item.GemModelId)
     if mid then
         item.ModelId = mid
     end
-    local tempModel = mid and GemModel.items[mid]
+    local tempModel = mid and GemModel and GemModel.items and GemModel.items[mid]
     if tempModel then
         item.Lv = tempModel.LV
         item.Limit = tempModel.limit
         item.GemType = tempModel.gemType
+    elseif mid and mid >= 20000000 and mid < 20010000 then
+        local gType = math.floor(mid / 1000) % 10
+        local gLv = mid % 100
+        item.Lv = tonumber(item.Lv) or (gLv > 0 and gLv or 1)
+        item.Limit = tonumber(item.Limit) or (gType > 0 and gType or 1)
+        item.GemType = tonumber(item.GemType) or (gType > 0 and gType or 1)
     end
 end
 
@@ -6168,8 +6183,27 @@ end
      ModelId:模型ID
      Id:实体Id
 -- ]]
+local function _hydrateWarfarespiritFields(item)
+    if type(item) ~= "table" then return end
+    local mid = tonumber(item.ModelId or item.WarfarespiritModelId)
+    if mid and mid > 0 then
+        item.ModelId = mid
+        item.WarfarespiritModelId = mid
+    end
+    item.Lv = tonumber(item.Lv) or 0
+    local expVal = tonumber(item.Exp or item.EXP) or 0
+    item.Exp = expVal
+    item.EXP = expVal
+end
+
 function NetworkResData:updataWarfarespiritInfo(WarfarespiritInfo)
-    self.mWarfarespirit = WarfarespiritInfo or {}
+    self.mWarfarespirit = {}
+    for _, item in ipairs(WarfarespiritInfo or {}) do
+        if type(item) == "table" then
+            _hydrateWarfarespiritFields(item)
+            table.insert(self.mWarfarespirit, item)
+        end
+    end
 end
 
 -- 判断战灵的卡槽
@@ -6210,6 +6244,8 @@ end
 -- ]]
 function NetworkResData:insertWarfarespirits(WarfarespiritItem)
     self.mWarfarespirit = self.mWarfarespirit or {}
+    if type(WarfarespiritItem) ~= "table" then return false end
+    _hydrateWarfarespiritFields(WarfarespiritItem)
     local isModidy = modifyTableItem(self.mWarfarespirit, WarfarespiritItem, true)
     return isModidy
 end
@@ -6217,6 +6253,8 @@ end
 --修改战灵
 function NetworkResData:modifyWarfarespirits(WarfarespiritItem)
     self.mWarfarespirit = self.mWarfarespirit or {}
+    if type(WarfarespiritItem) ~= "table" then return false end
+    _hydrateWarfarespiritFields(WarfarespiritItem)
     local ret = modifyTableItem(self.mWarfarespirit,WarfarespiritItem)
     return ret
 end
