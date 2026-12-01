@@ -458,6 +458,81 @@
       padding: 14px;
       margin-bottom: 12px;
     }
+    .qvip-combo {
+      position: relative;
+      min-width: 240px;
+      flex: 1 1 260px;
+    }
+    .qvip-combo input[type="text"] {
+      width: 100%;
+      padding-right: 32px;
+    }
+    .qvip-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    .qvip-clear:hover {
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.06);
+    }
+    .qvip-suggest {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: var(--card, #fff);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 60;
+      padding: 4px;
+    }
+    .qvip-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.12s;
+    }
+    .qvip-opt:hover,
+    .qvip-opt.active {
+      background: rgba(217, 119, 6, 0.11);
+    }
+    .qvip-opt-name {
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .qvip-opt-meta {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .qvip-empty {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
     .card-header {
       display: flex;
       align-items: center;
@@ -1832,7 +1907,12 @@
             <div class="card-sub" style="margin-bottom:14px;">
               <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">👑 NÂNG VIP NHANH 1 CLICK</div>
               <div class="row-flex" style="gap:8px;flex-wrap:wrap;align-items:center;">
-                <select id="quick-vip-player" style="min-width:210px;flex:1;"></select>
+                <div class="qvip-combo" id="quick-vip-combo">
+                  <input type="text" id="quick-vip-player-input" placeholder="Nhập tên nhân vật để tìm nhanh..." autocomplete="off">
+                  <input type="hidden" id="quick-vip-player" value="">
+                  <button type="button" class="qvip-clear" id="quick-vip-clear" title="Xóa chọn" style="display:none;">×</button>
+                  <div class="qvip-suggest" id="quick-vip-suggest" style="display:none;"></div>
+                </div>
                 <select id="quick-vip-level" style="width:185px;"></select>
                 <div class="row-flex" style="gap:5px;">
                   <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="6">VIP 6</button>
@@ -4833,9 +4913,163 @@
       }
 
       let vipTarget = { playerId: "", playerName: "", currentVip: 0, selectedVip: 15 };
+      let qvipPlayersCache = [];
+      let qvipFiltered = [];
+      let qvipActiveIdx = -1;
+
+      function normVipSearch(s) {
+        return String(s || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/gi, "d")
+          .toLowerCase()
+          .trim();
+      }
+
+      function formatQuickVipDisplay(p) {
+        if (!p) return "";
+        return `${p.player_name || p.player_id} (S${p.server_id} • ${formatVipLabel(p.vip)})`;
+      }
+
+      function selectQuickVipPlayer(p) {
+        const hid = $("quick-vip-player");
+        const inp = $("quick-vip-player-input");
+        const clr = $("quick-vip-clear");
+        const box = $("quick-vip-suggest");
+        if (hid) hid.value = p ? p.player_id : "";
+        if (inp) inp.value = p ? formatQuickVipDisplay(p) : "";
+        if (clr) clr.style.display = p ? "" : "none";
+        if (box) box.style.display = "none";
+        qvipActiveIdx = -1;
+      }
+
+      function renderQuickVipSuggestions(queryText, openList = true) {
+        const box = $("quick-vip-suggest");
+        if (!box) return;
+        const q = normVipSearch(queryText);
+        const list = qvipPlayersCache || [];
+        let matches;
+        if (!q) {
+          matches = list.slice(0, 25);
+        } else {
+          matches = list
+            .filter((p) => {
+              const nameN = normVipSearch(p.player_name);
+              const idN = normVipSearch(p.player_id);
+              const svN = `s${p.server_id}`;
+              return nameN.includes(q) || idN.includes(q) || `${nameN} ${svN}`.includes(q);
+            })
+            .sort((a, b) => {
+              const aStarts = normVipSearch(a.player_name).startsWith(q) ? 0 : 1;
+              const bStarts = normVipSearch(b.player_name).startsWith(q) ? 0 : 1;
+              return aStarts - bStarts;
+            })
+            .slice(0, 25);
+        }
+        qvipFiltered = matches;
+        qvipActiveIdx = matches.length > 0 ? 0 : -1;
+        if (!openList) {
+          box.style.display = "none";
+          return;
+        }
+        if (matches.length === 0) {
+          box.innerHTML = `<div class="qvip-empty">Không tìm thấy nhân vật khớp "${esc(queryText)}"</div>`;
+        } else {
+          box.innerHTML = matches
+            .map(
+              (p, i) => `<div class="qvip-opt${i === qvipActiveIdx ? " active" : ""}" data-idx="${i}">
+                <span class="qvip-opt-name">${esc(p.player_name || p.player_id)}</span>
+                <span class="qvip-opt-meta">S${p.server_id} • Lv.${p.lv || 1} • ${esc(formatVipLabel(p.vip))}</span>
+              </div>`
+            )
+            .join("");
+          box.querySelectorAll(".qvip-opt").forEach((el) => {
+            el.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              const picked = qvipFiltered[Number(el.dataset.idx)];
+              if (picked) selectQuickVipPlayer(picked);
+            });
+          });
+        }
+        box.style.display = "";
+      }
+
+      function initQuickVipCombobox() {
+        const inp = $("quick-vip-player-input");
+        const hid = $("quick-vip-player");
+        const clr = $("quick-vip-clear");
+        const box = $("quick-vip-suggest");
+        if (!inp || inp.dataset.bound) return;
+        inp.dataset.bound = "1";
+
+        inp.addEventListener("focus", () => {
+          const curPid = hid?.value || "";
+          const curObj = curPid ? qvipPlayersCache.find((p) => p.player_id === curPid) : null;
+          if (curObj && inp.value === formatQuickVipDisplay(curObj)) {
+            inp.select();
+            renderQuickVipSuggestions("", true);
+          } else {
+            renderQuickVipSuggestions(inp.value, true);
+          }
+        });
+
+        inp.addEventListener("input", () => {
+          if (hid) hid.value = "";
+          if (clr) clr.style.display = inp.value ? "" : "none";
+          renderQuickVipSuggestions(inp.value, true);
+        });
+
+        inp.addEventListener("keydown", (e) => {
+          if (!box || box.style.display === "none") {
+            if (e.key === "ArrowDown") {
+              renderQuickVipSuggestions(inp.value, true);
+              e.preventDefault();
+            }
+            return;
+          }
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (qvipFiltered.length > 0) {
+              qvipActiveIdx = (qvipActiveIdx + 1) % qvipFiltered.length;
+              box.querySelectorAll(".qvip-opt").forEach((el, i) => el.classList.toggle("active", i === qvipActiveIdx));
+              box.querySelector(".qvip-opt.active")?.scrollIntoView({ block: "nearest" });
+            }
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (qvipFiltered.length > 0) {
+              qvipActiveIdx = (qvipActiveIdx - 1 + qvipFiltered.length) % qvipFiltered.length;
+              box.querySelectorAll(".qvip-opt").forEach((el, i) => el.classList.toggle("active", i === qvipActiveIdx));
+              box.querySelector(".qvip-opt.active")?.scrollIntoView({ block: "nearest" });
+            }
+          } else if (e.key === "Enter") {
+            if (qvipActiveIdx >= 0 && qvipFiltered[qvipActiveIdx]) {
+              e.preventDefault();
+              selectQuickVipPlayer(qvipFiltered[qvipActiveIdx]);
+            }
+          } else if (e.key === "Escape") {
+            box.style.display = "none";
+          }
+        });
+
+        clr?.addEventListener("click", () => {
+          selectQuickVipPlayer(null);
+          inp.focus();
+          renderQuickVipSuggestions("", true);
+        });
+
+        document.addEventListener("click", (e) => {
+          const combo = $("quick-vip-combo");
+          if (combo && !combo.contains(e.target) && box) {
+            box.style.display = "none";
+          }
+        });
+      }
 
       function syncQuickVipSelectors(players) {
-        const pSel = $("quick-vip-player");
+        initQuickVipCombobox();
+        const hid = $("quick-vip-player");
+        const inp = $("quick-vip-player-input");
+        const clr = $("quick-vip-clear");
         const lSel = $("quick-vip-level");
         if (lSel && lSel.options.length === 0) {
           lSel.innerHTML = VIP_LEVEL_OPTIONS.map(
@@ -4843,19 +5077,15 @@
           ).join("");
           lSel.value = "15";
         }
-        if (pSel) {
-          const prev = pSel.value;
-          const list = Array.isArray(players) ? players : [];
-          pSel.innerHTML =
-            list.length > 0
-              ? list
-                  .map(
-                    (p) =>
-                      `<option value="${esc(p.player_id)}">${esc(p.player_name || p.player_id)} (S${p.server_id} • ${formatVipLabel(p.vip)})</option>`
-                  )
-                  .join("")
-              : `<option value="">(Chưa có người chơi)</option>`;
-          if (prev && list.some((p) => p.player_id === prev)) pSel.value = prev;
+        qvipPlayersCache = Array.isArray(players) ? players : [];
+        if (hid && hid.value) {
+          const matched = qvipPlayersCache.find((p) => p.player_id === hid.value);
+          if (matched) {
+            if (inp) inp.value = formatQuickVipDisplay(matched);
+            if (clr) clr.style.display = "";
+          } else {
+            selectQuickVipPlayer(null);
+          }
         }
       }
 
@@ -4933,9 +5163,27 @@
         });
       });
       $("btn-quick-vip-apply")?.addEventListener("click", () => {
-        const pid = $("quick-vip-player")?.value || "";
+        let pid = $("quick-vip-player")?.value || "";
         const targetVip = Number($("quick-vip-level")?.value) || 0;
-        const pObj = (DASH?.players || []).find((p) => p.player_id === pid);
+        const allPlayers = DASH?.players || qvipPlayersCache || [];
+        let pObj = pid ? allPlayers.find((p) => p.player_id === pid) : null;
+        if (!pObj) {
+          const typed = normVipSearch($("quick-vip-player-input")?.value || "");
+          if (typed) {
+            pObj =
+              allPlayers.find((p) => normVipSearch(p.player_name) === typed || normVipSearch(p.player_id) === typed) ||
+              (qvipFiltered.length === 1 ? qvipFiltered[0] : null);
+            if (pObj) {
+              selectQuickVipPlayer(pObj);
+              pid = pObj.player_id;
+            }
+          }
+        }
+        if (!pid) {
+          toast("Vui lòng nhập và chọn 1 nhân vật từ danh sách gợi ý!", "err");
+          $("quick-vip-player-input")?.focus();
+          return;
+        }
         const pname = pObj?.player_name || pid;
         doApplyPlayerVip(pid, pname, targetVip, false);
       });
