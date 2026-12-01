@@ -86,8 +86,13 @@ export function installHostExtensions(vm) {
     scrollCall('__host_slider_release', [nodeId]);
   vm.pageviewStep = (nodeId, delta) =>
     scrollCall('__host_pageview_step', [nodeId, delta]);
-  vm.setEditBoxText = (nodeId, text) => {
-    try { pushGlobalCall('__host_set_editbox_text', [Number(nodeId) || 0, String(text ?? '')], 0); }
+  vm.setEditBoxText = (nodeId, text, phase) => {
+    try {
+      const args = phase
+        ? [Number(nodeId) || 0, String(text ?? ''), String(phase)]
+        : [Number(nodeId) || 0, String(text ?? '')];
+      pushGlobalCall('__host_set_editbox_text', args, 0);
+    }
     catch (error) { console.warn('[LuaHostExtensions] edit box update failed:', error); }
   };
   const slowGetSceneGraph = () => {
@@ -592,6 +597,8 @@ export function installHostExtensions(vm) {
     if (item.isEditBox) {
       optionalString(item, 'placeholder', '_placeholder');
       optionalNumber(item, 'inputFlag', '_inputFlag');
+      optionalNumber(item, 'inputMode', '_inputMode');
+      optionalNumber(item, 'maxLength', '_maxLength');
     }
     if (item.isEditBox) {
       graphRawGet(node, '_fontColor');
@@ -4606,6 +4613,8 @@ local editbox_extra = {
   setPlaceholderFontColor = function(self, color) self._placeholderFontColor = color; return self end,
   setMaxLength = function(self, len) self._maxLength = len; return self end,
   setReturnType = function(self, t) self._returnType = t; return self end,
+  setTextHorizontalAlignment = function(self, align) self._hAlign = align; return self end,
+  getTextHorizontalAlignment = function(self) return self._hAlign or 0 end,
   registerScriptEditBoxHandler = function(self, fn) self._editBoxFn = fn; return self end,
   unregisterScriptEditBoxHandler = function(self) self._editBoxFn = nil end,
   getInactiveLabel = function(self) return nil end,
@@ -10152,12 +10161,20 @@ function __host_dispatch_pointer(pointerId, phaseNum, x, y)
   end
 end
 
-function __host_set_editbox_text(nodeId, text)
+function __host_set_editbox_text(nodeId, text, phase)
   local node = __node_registry[tonumber(nodeId)]
   if node and node._isEditBox then
     node._text = tostring(text or "")
     if node._editBoxFn then
-      for _, eventName in ipairs({"began", "changed", "ended", "return"}) do
+      local events
+      if phase == "input" then
+        events = {"changed"}
+      elseif phase == "commit" then
+        events = {"ended", "return"}
+      else
+        events = {"began", "changed", "ended", "return"}
+      end
+      for _, eventName in ipairs(events) do
         local ok, err = pcall(node._editBoxFn, eventName, node)
         if not ok then
           __host_log("[EditBox Event Error]", eventName, tostring(err))
@@ -10423,6 +10440,9 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
     isEditBox = rawget(node, "_isEditBox") == true,
     placeholder = rawget(node, "_placeholder") and tostring(rawget(node, "_placeholder")) or nil,
     inputFlag = rawget(node, "_inputFlag") and tonumber(rawget(node, "_inputFlag")) or nil,
+    inputMode = rawget(node, "_inputMode") and tonumber(rawget(node, "_inputMode")) or nil,
+    maxLength = rawget(node, "_maxLength") and tonumber(rawget(node, "_maxLength")) or nil,
+    hAlign = rawget(node, "_hAlign") and tonumber(rawget(node, "_hAlign")) or nil,
     children = children
   }
 

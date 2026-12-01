@@ -299,16 +299,6 @@ function InstanceExchangeLayer:createListItem(data)
             priceLabel:setPosition(w * 0.5,h * 0.36)
             layer.mBgSprite:addChild(priceLabel)
 
-            --显示玩家当前需要购买的次数
-            local buyCountLable = ui.createLabelWithBg({
-                bgFilename = "sc_3.png",
-                labelStr = "1",
-                alignType = cc.TEXT_ALIGNMENT_CENTER,
-                needShadow = true,
-            })
-            buyCountLable:setPosition(w * 0.5,h * 0.54)
-            layer.mBgSprite:addChild(buyCountLable)
-
             local count = 1
             --计算总价格
             local function getPrice()
@@ -317,6 +307,25 @@ function InstanceExchangeLayer:createListItem(data)
                 totalPrice = count * buyAttackNumBaseUseNum
                 return  totalPrice
             end
+
+            --显示玩家当前需要购买的次数（支持直接输入数字）
+            local buyCountLable = ui.newCountEditBox({
+                image     = "sc_3.png",
+                x         = w * 0.5,
+                y         = h * 0.54,
+                fontName  = _FONT_DEFAULT,
+                fontSize  = 26,
+                fontColor = ColorList.ccWhite,
+                value     = count,
+                minValue  = 1,
+                maxValue  = math.max(1, tonumber(maxBuyCount) or 1),
+                onChange  = function(val)
+                    count = val
+                    self.mPrice = getPrice()
+                    priceLabel:setString(string.format(TR("总价:{%s}{6c0101}%d"),propsImg,self.mPrice))
+                end,
+            })
+            layer.mBgSprite:addChild(buyCountLable)
 
             local function onClick(n)
                 if count + n > maxBuyCount then

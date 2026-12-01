@@ -421,35 +421,10 @@ function PetChallengeScene:createBuyBattleTimes()
     priceLabel:setPosition(w * 0.5,h * 0.36)
     layer.mBgSprite:addChild(priceLabel)
 
-    --显示玩家当前需要购买的次数
-    local buyCountLable = ui.createLabelWithBg({
-        bgFilename = "sc_3.png",
-        labelStr = "1",
-        alignType = cc.TEXT_ALIGNMENT_CENTER,
-        needShadow = true,
-    })
-    buyCountLable:setPosition(w * 0.5,h * 0.54)
-    layer.mBgSprite:addChild(buyCountLable)
-
     local limitTimes = VipModel.items[NetworkResData:getPlayerInfo().Vip].buyPetOutNum
     local canBuyCount = limitTimes - self.mData.mBuyedStepNum
 
     local count = 1
-    local function onClick(n)
-        if canBuyCount <= 0 then
-            ui.showFlashView({parent = self,text = TR("购买次数已用完,会员等级越高购买次数越多")})
-        else
-            count = count + n
-            count = count < 1 and 1 or count
-            if canBuyCount <= count then
-                ui.showFlashView({parent = self,text = string.format(TR("你当前的会员只能购买%d次"),canBuyCount)})
-            end
-
-            count = count <= canBuyCount and count or canBuyCount
-        end
-        buyCountLable:setString(count)
-    end
-
     --计算总价格
     local totalPrice = 0
     local function getPrice()
@@ -472,6 +447,39 @@ function PetChallengeScene:createBuyBattleTimes()
             end
         end
         priceLabel:setString(TR("总价:") .. "{" .. imageStr .. "}" .. totalPrice)
+    end
+
+    --显示玩家当前需要购买的次数（支持直接输入数字）
+    local buyCountLable = ui.newCountEditBox({
+        image     = "sc_3.png",
+        x         = w * 0.5,
+        y         = h * 0.54,
+        fontName  = _FONT_DEFAULT,
+        fontSize  = 26,
+        fontColor = ColorList.ccWhite,
+        value     = count,
+        minValue  = 1,
+        maxValue  = math.max(1, canBuyCount),
+        onChange  = function(val)
+            count = val
+            getPrice()
+        end,
+    })
+    layer.mBgSprite:addChild(buyCountLable)
+
+    local function onClick(n)
+        if canBuyCount <= 0 then
+            ui.showFlashView({parent = self,text = TR("购买次数已用完,会员等级越高购买次数越多")})
+        else
+            count = count + n
+            count = count < 1 and 1 or count
+            if canBuyCount <= count then
+                ui.showFlashView({parent = self,text = string.format(TR("你当前的会员只能购买%d次"),canBuyCount)})
+            end
+
+            count = count <= canBuyCount and count or canBuyCount
+        end
+        buyCountLable:setString(count)
     end
 
     --创建4个按钮

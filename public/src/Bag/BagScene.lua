@@ -1988,20 +1988,21 @@ function BagScene:_onChoiceBoxClicked(data)
                     height = 165
                 end
 
-                local tmpSprite = ui.newScale9Sprite("sc_3.png")
-                tmpSprite:setPreferredSize(cc.size(160, pageCnt > 1 and 30 or 45))
-                tmpSprite:setPosition(bgSize.width / 2, pageCnt > 1 and height - 10 or height)
-                bgSprite:addChild(tmpSprite)
-
-                numberLabel = ui.newLabel{
-                    text        = string.format("%.0f", math.floor(useCount)),
-                    size        = 24,
-                    font        = _FONT_PANGWA,
-                    needOutLine = true,
-                    color       = ColorList.ccLabelText,
-                    x           = bgSize.width / 2,
-                    y           = pageCnt > 1 and height - 10 or height,
-                }
+                local numberLabel = ui.newCountEditBox({
+                    image     = "sc_3.png",
+                    size      = cc.size(160, pageCnt > 1 and 34 or 45),
+                    x         = bgSize.width / 2,
+                    y         = pageCnt > 1 and height - 10 or height,
+                    fontName  = _FONT_PANGWA,
+                    fontSize  = 24,
+                    fontColor = ColorList.ccLabelText,
+                    value     = useCount,
+                    minValue  = 1,
+                    maxValue  = maxCnt,
+                    onChange  = function(val)
+                        useCount = val
+                    end,
+                })
                 bgSprite:addChild(numberLabel)
 
                 local function addNumber(addon)

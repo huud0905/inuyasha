@@ -94,22 +94,30 @@ function LianTiGoodsPurchaseLayer:setUI()
     })
     self.mParentLayer:addChild(lblDesc)
 
-    local bkgGoodNum = cc.Sprite:create("sc_3.png")
-    bkgGoodNum:setPosition(cc.p(self.width * 0.5, self.height * 0.432))
-    self.mParentLayer:addChild(bkgGoodNum)
+    local function getMaxPurchase()
+        local first = self.mBuyPropsInfo and self.mBuyPropsInfo[1]
+        if first and first.MaxNum and first.MaxNum >= 0 then
+            return math.max(1, first.MaxNum - (first.Num or 0))
+        end
+        return 99999
+    end
 
-    self.mLableViewGoodsNum = ui.newLabel({
-    text = string.format("%d", self.mPurchaseCount),
-    x = 50.5,
-    y = 27,
-    font = _FONT_DEFAULT,
-    size = 30,
-    color = ColorList.ccWhite,
-    needShadow = true,
-    align = ui.TEXT_ALIGN_CENTER,
-    valign = ui.TEXT_ALIGN_CENTER,
+    self.mLableViewGoodsNum = ui.newCountEditBox({
+        image = "sc_3.png",
+        x = self.width * 0.5,
+        y = self.height * 0.432,
+        fontName = _FONT_DEFAULT,
+        fontSize = 28,
+        fontColor = ColorList.ccWhite,
+        value = self.mPurchaseCount,
+        minValue = 1,
+        maxValue = getMaxPurchase,
+        onChange = function(val)
+            self.mPurchaseCount = val
+            self:updatePurchasePrice()
+        end,
     })
-    bkgGoodNum:addChild(self.mLableViewGoodsNum)
+    self.mParentLayer:addChild(self.mLableViewGoodsNum)
 
     --- 创建增减购买数量的Button
     for i = 1, table.maxn(ButtonTypeList) do
@@ -260,33 +268,41 @@ end
 end
 
 self.mLableViewGoodsNum:setString(string.format("%d", self.mPurchaseCount))
+self:updatePurchasePrice()
+end
+
+function LianTiGoodsPurchaseLayer:updatePurchasePrice()
 local value = 0
-for i,v in ipairs(self.mBuyPropsInfo) do
+for i,v in ipairs(self.mBuyPropsInfo or {}) do
     if v.DynamicPrice then
         local function getPriceIndex()
-        for i = 1, table.maxn(v.DynamicPrice) do
-            if v.DynamicPrice[i].NewPrice == v.CurrPrice then
-                return i
+        for j = 1, table.maxn(v.DynamicPrice) do
+            if v.DynamicPrice[j].NewPrice == v.CurrPrice then
+                return j
             end
         end
         return 1
     end
     local max = table.maxn(v.DynamicPrice)
     local index = getPriceIndex()
-    for k = 1, self.mPurchaseCount do
-        local curIndex = (k - 1) + index
-        local item = v.DynamicPrice[curIndex] or v.DynamicPrice[max]
+    local dynRemain = math.max(0, max - index + 1)
+    local dynSteps = math.min(self.mPurchaseCount, dynRemain)
+    for k = 1, dynSteps do
+        local item = v.DynamicPrice[(k - 1) + index]
         if item then
             value = value + item.NewPrice
         end
     end
+    if self.mPurchaseCount > dynSteps and v.DynamicPrice[max] then
+        value = value + (self.mPurchaseCount - dynSteps) * v.DynamicPrice[max].NewPrice
+    end
 else
 value = self.mPurchaseCount * v.CurrPrice
 end
-self.mLableTotalValue:setString(string.format("%d", value))
+if self.mLableTotalValue then
+    self.mLableTotalValue:setString(string.format("%.0f", math.floor(value)))
 end
-
-
+end
 end
 
 function LianTiGoodsPurchaseLayer:isResourceEnough(sellTypeId, currPrice, count)

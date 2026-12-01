@@ -407,23 +407,7 @@ priceLabel:setPosition(w * 0.5,h * 0.36)
 layer.mBgSprite:addChild(priceLabel)
 
 --显示玩家当前需要购买的次数
-local buyCountLable = ui.createLabelWithBg({
-bgFilename = "sc_3.png",
-labelStr = "1",
-alignType = cc.TEXT_ALIGNMENT_CENTER,
-needShadow = true,
-})
-buyCountLable:setPosition(w * 0.5,h * 0.54)
-layer.mBgSprite:addChild(buyCountLable)
-
 local count = 1
-local function onClick(n)
-count = count + n
-count = count < 1 and 1 or count
-count = count > 99 and 99 or count
-buyCountLable:setString(count)
-end
-
 --计算总价格
 local totalPrice = 0
 local function getPrice()
@@ -445,6 +429,31 @@ end
 end
 end
 priceLabel:setString(TR("总价:") .. "{" .. imageStr .. "}" .. "{6c0101}" .. totalPrice)
+end
+
+--显示玩家当前需要购买的次数（支持直接输入数字）
+local buyCountLable = ui.newCountEditBox({
+    image     = "sc_3.png",
+    x         = w * 0.5,
+    y         = h * 0.54,
+    fontName  = _FONT_DEFAULT,
+    fontSize  = 26,
+    fontColor = ColorList.ccWhite,
+    value     = count,
+    minValue  = 1,
+    maxValue  = 99,
+    onChange  = function(val)
+        count = val
+        getPrice()
+    end,
+})
+layer.mBgSprite:addChild(buyCountLable)
+
+local function onClick(n)
+count = count + n
+count = count < 1 and 1 or count
+count = count > 99 and 99 or count
+buyCountLable:setString(count)
 end
 
 --创建4个按钮

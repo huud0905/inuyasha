@@ -126,20 +126,24 @@ function DemonFashionCountInputLayer:createUI(params)
 
     -- 数量
     local height = 200
-    local tmpSprite = ui.newScale9Sprite("sc_3.png")
-    tmpSprite:setPreferredSize(cc.size(100, 45))
-    tmpSprite:setPosition(bgSize.width / 2, height)
-    bgSprite:addChild(tmpSprite)
-
-    self.mNumberLabel = ui.newLabel{
-        text    = tostring(self.mNumber),
-        size    = 28,
-        font    = _FONT_PANGWA,
-        needOutLine = true,
-        color   = ColorList.ccLabelText,
-        x       = bgSize.width / 2,
-        y       = height,
-    }
+    self.mNumberLabel = ui.newCountEditBox({
+        image     = "sc_3.png",
+        size      = cc.size(100, 45),
+        x         = bgSize.width / 2,
+        y         = height,
+        fontName  = _FONT_PANGWA,
+        fontSize  = 28,
+        fontColor = ColorList.ccLabelText,
+        value     = self.mNumber,
+        minValue  = self.mMinNumber,
+        maxValue  = self.mMaxNumber,
+        onChange  = function(val)
+            self.mNumber = val
+            if self.mPriceItem then
+                self.mPriceItem:setValue(self.mNumber * self.mPrice)
+            end
+        end,
+    })
     bgSprite:addChild(self.mNumberLabel)
 
     -- 按钮

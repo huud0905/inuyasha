@@ -1460,16 +1460,55 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
       input.style.fontFamily = "'UTMCAFETA', Arial, sans-serif";
 
       input.addEventListener('input', (e) => {
+        if (input._isNumericMode) {
+          const digits = String(e.target.value || '').replace(/[^0-9]/g, '');
+          if (digits !== e.target.value) e.target.value = digits;
+          if (vmHost && typeof vmHost.setEditBoxText === 'function') {
+            vmHost.setEditBoxText(nodeId, digits, 'input');
+          }
+          return;
+        }
         if (vmHost && typeof vmHost.setEditBoxText === 'function') {
           vmHost.setEditBoxText(nodeId, e.target.value);
+        }
+      });
+      input.addEventListener('focus', () => {
+        if (input._isNumericMode) {
+          try { input.select(); } catch (_) {}
+        }
+      });
+      input.addEventListener('keydown', (e) => {
+        if (input._isNumericMode && e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        }
+      });
+      input.addEventListener('blur', () => {
+        if (input._isNumericMode && vmHost && typeof vmHost.setEditBoxText === 'function') {
+          const digits = String(input.value || '').replace(/[^0-9]/g, '');
+          vmHost.setEditBoxText(nodeId, digits, 'commit');
         }
       });
       overlay.appendChild(input);
       activeEditBoxInputs.set(nodeId, input);
     }
 
+    const isNumericMode = node.inputMode === 2 || node.inputMode === 3 || node.inputMode === 5;
+    input._isNumericMode = isNumericMode;
     input.style.display = 'block';
     input.type = node.inputFlag === 0 ? 'password' : 'text';
+    input.inputMode = isNumericMode ? 'numeric' : 'text';
+    if (isNumericMode) {
+      input.setAttribute('pattern', '[0-9]*');
+      input.autocomplete = 'off';
+    } else {
+      input.removeAttribute('pattern');
+    }
+    if (node.maxLength > 0) {
+      input.maxLength = node.maxLength;
+    } else {
+      input.removeAttribute('maxlength');
+    }
     input.placeholder = node.placeholder || '';
 
     const fontColor = node.fontColor;
@@ -1481,6 +1520,10 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
     const isDark = !hasFontColor
       || 0.2126 * fontColor.r + 0.7152 * fontColor.g + 0.0722 * fontColor.b < 128;
     input.classList.toggle('editbox-dark', isDark);
+    const isCentered = node.hAlign === 1 || isNumericMode;
+    input.style.textAlign = isCentered ? 'center' : (node.hAlign === 2 ? 'right' : 'left');
+    input.style.fontWeight = isCentered ? '700' : '';
+    input.style.textShadow = !isDark && isCentered ? '0 1px 2px rgba(0, 0, 0, 0.85)' : '';
 
     const w = Number(node.w || node.width || 350);
     const h = Number(node.h || node.height || 55);
@@ -1501,14 +1544,14 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
     const boxH = bounds?.height ?? h;
     const overlayScale = overlay.clientHeight > 0 ? overlay.clientHeight / HEIGHT : 1;
     const renderedBoxH = boxH * overlayScale;
-    const padX = Math.max(3, Math.round(8 * overlayScale));
+    const padX = isCentered ? Math.max(2, Math.round(3 * overlayScale)) : Math.max(3, Math.round(8 * overlayScale));
 
     input.style.left = `${(leftPx / WIDTH) * 100}%`;
     input.style.top = `${(topPx / HEIGHT) * 100}%`;
     input.style.width = `${(boxW / WIDTH) * 100}%`;
     input.style.height = `${(boxH / HEIGHT) * 100}%`;
     input.style.padding = `0 ${padX}px`;
-    input.style.fontSize = `${Math.max(8, Math.round(renderedBoxH * 0.45))}px`;
+    input.style.fontSize = `${Math.max(8, Math.round(renderedBoxH * (isCentered ? 0.52 : 0.45)))}px`;
 
     if (document.activeElement !== input) {
       input.value = node.text || '';

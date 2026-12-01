@@ -734,26 +734,26 @@ function Ctrl.showCountBox(params)
     end
 
     local numSize = cc.size(100, 60)
-    local bkgGoodNum = ui.newScale9Sprite("c_158.png")
-    local originalSize = bkgGoodNum:getContentSize()
-    bkgGoodNum:setCapInsets(cc.rect(4, 4, originalSize.width-8, originalSize.height-8))
-    bkgGoodNum:setContentSize(numSize)
-    bkgGoodNum:setPosition(cc.p(240, 150))
-    container:addChild(bkgGoodNum)
-
-    local goodsNumLabel = ui.newLabel({
-        text = 0,
-        x = numSize.width/2,
-        y = numSize.height/2,
-        font = _FONT_DEFAULT,
-        size = 30,
-        color = ColorList.ccWhite,
-        needShadow = true,
-        align = ui.TEXT_ALIGN_CENTER,
-        valign = ui.TEXT_ALIGN_CENTER,
+    local minValue = params.minValue or 0
+    local maxValue = params.maxValue or 999
+    local goodsNumLabel
+    goodsNumLabel = ui.newCountEditBox({
+        image     = "c_158.png",
+        size      = numSize,
+        x         = 240,
+        y         = 150,
+        fontName  = _FONT_DEFAULT,
+        fontSize  = 30,
+        fontColor = ColorList.ccWhite,
+        value     = minValue,
+        minValue  = minValue,
+        maxValue  = maxValue,
+        onChange  = function(val)
+            goodsNumLabel.value = val
+        end,
     })
-    goodsNumLabel.value = 0
-    bkgGoodNum:addChild(goodsNumLabel)
+    goodsNumLabel.value = minValue
+    container:addChild(goodsNumLabel)
 
     local ButtonTypeList = {
         {type = 1, text = "+1", pos = cc.p(336, 150)},

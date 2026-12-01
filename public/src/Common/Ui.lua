@@ -1742,6 +1742,147 @@ function ui.newEditBox(params)
     return editbox
 end
 
+local function formatExactCountValue(val)
+    local n = tonumber(val) or 0
+    if n ~= n then n = 0 end
+    if n < 0 then n = 0 end
+    return string.format("%.0f", math.floor(n))
+end
+
+--[[
+-- Direct-input numeric EditBox for all quantity selectors (-10/-1/[N]/+1/+10).
+-- Exposes :setValue(v), :getValue(), and :setString(v) so callers can swap out
+-- static count labels with minimal changes while supporting direct typing.
+--]]
+function ui.newCountEditBox(params)
+    params = params or {}
+    local image = params.image or "sc_3.png"
+    local size = params.size
+    if not size then
+        local imgSize = ui.getImageSize and ui.getImageSize(image) or nil
+        if imgSize and imgSize.width and imgSize.width > 0 and imgSize.height and imgSize.height > 0 then
+            size = cc.size(imgSize.width, imgSize.height)
+        else
+            size = cc.size(110, 45)
+        end
+    end
+
+    local function resolveBound(bound, fallback)
+        if type(bound) == "function" then
+            local ok, v = pcall(bound)
+            if ok and v ~= nil then return tonumber(v) end
+            return fallback
+        end
+        if bound ~= nil then return tonumber(bound) end
+        return fallback
+    end
+
+    local curValue = math.floor(tonumber(params.value) or resolveBound(params.minValue, 1) or 1)
+    local isInternalSync = false
+    local editbox
+
+    local function applyInputText(rawText, isFinal)
+        if isInternalSync or not editbox then return end
+        local digits = string.gsub(tostring(rawText or ""), "%D", "")
+        local minVal = resolveBound(params.minValue, 1) or 0
+        local maxVal = resolveBound(params.maxValue, nil)
+        if maxVal ~= nil and maxVal < minVal then
+            maxVal = minVal
+        end
+
+        if digits == "" then
+            if isFinal then
+                local clamped = curValue
+                if clamped < minVal then clamped = minVal end
+                if maxVal ~= nil and clamped > maxVal then clamped = maxVal end
+                if params.onChange then
+                    local ret = params.onChange(clamped, true)
+                    if type(ret) == "number" then
+                        clamped = math.floor(ret)
+                    end
+                end
+                curValue = clamped
+                isInternalSync = true
+                editbox:setText(formatExactCountValue(curValue))
+                isInternalSync = false
+            end
+            return
+        end
+
+        local parsed = tonumber(digits)
+        local num = (parsed and parsed == parsed) and math.floor(parsed) or minVal
+        if num < minVal then num = minVal end
+        if maxVal ~= nil and num > maxVal then num = maxVal end
+
+        local actual = num
+        if params.onChange then
+            local ret = params.onChange(num, isFinal)
+            if ret == false then
+                actual = curValue
+            elseif type(ret) == "number" then
+                actual = math.floor(ret)
+            end
+        end
+        curValue = actual
+
+        if isFinal or actual ~= parsed then
+            isInternalSync = true
+            editbox:setText(formatExactCountValue(curValue))
+            isInternalSync = false
+        end
+    end
+
+    editbox = ui.newEditBox({
+        image = image,
+        size = size,
+        x = params.x,
+        y = params.y,
+        fontName = params.fontName or _FONT_PANGWA,
+        fontSize = params.fontSize or 26,
+        fontColor = params.fontColor or ColorList.ccWhite,
+        listener = function(event, sender)
+            if event == "changed" then
+                applyInputText(sender:getText(), false)
+            elseif event == "ended" or event == "return" then
+                applyInputText(sender:getText(), true)
+            end
+        end,
+    })
+
+    if editbox.setInputMode then
+        editbox:setInputMode(cc.EDITBOX_INPUT_MODE_NUMERIC or 2)
+    end
+    if editbox.setReturnType and cc.KEYBOARD_RETURNTYPE_DONE then
+        editbox:setReturnType(cc.KEYBOARD_RETURNTYPE_DONE)
+    end
+    if editbox.setMaxLength then
+        editbox:setMaxLength(params.maxLength or 15)
+    end
+    if editbox.setTextHorizontalAlignment then
+        editbox:setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER or 1)
+    end
+    editbox:setText(formatExactCountValue(curValue))
+
+    function editbox:setValue(v)
+        local num = math.floor(tonumber(v) or 0)
+        curValue = num
+        isInternalSync = true
+        self:setText(formatExactCountValue(curValue))
+        isInternalSync = false
+        return self
+    end
+
+    function editbox:getValue()
+        return curValue
+    end
+
+    function editbox:setString(v)
+        return self:setValue(v)
+    end
+
+    return editbox
+end
+
 
 
 --[[

@@ -742,36 +742,10 @@ function CrossServerBattleScene:createBuyBattleTimes( ... )
     priceLabel:setPosition(w * 0.5,h * 0.36)
     layer.mBgSprite:addChild(priceLabel)
 
-    --显示玩家当前需要购买的次数
-    local buyCountLable = ui.createLabelWithBg({
-        bgFilename  = "sc_3.png",
-        labelStr    = "1",
-        alignType   = cc.TEXT_ALIGNMENT_CENTER,
-        fontSize    = 26,
-        needOutLine = true,
-    })
-    buyCountLable:setPosition(w * 0.5,h * 0.54)
-    layer.mBgSprite:addChild(buyCountLable)
-
     local limitTimes = VipModel.items[NetworkResData:getPlayerInfo().Vip].buyKuafuNum
     local canBuyCount = 100--limitTimes - selfData.mCrossServerInfo.PVPinterInfo.BuyCount
 
     local count = 1
-    local function onClick(n)
-        --if selfData.mCrossServerInfo.PVPinterInfo.BuyCount >= limitTimes then
-        --    ui.showFlashView({parent = self,text = TR("购买次数已用完,vip等级越高购买次数越多")})
-        --else
-            count = count + n
-            count = count < 1 and 1 or count
-            --if canBuyCount <= count then
-            --    ui.showFlashView({parent = self,text = string.format(TR("你当前的vip只能购买%d次"),canBuyCount)})
-            --end
-
-            count = count <= canBuyCount and count or canBuyCount
-        --end
-        buyCountLable:setString(count)
-    end
-
     --计算总价格
     local totalPrice = 0
     local function getPrice()
@@ -791,6 +765,39 @@ function CrossServerBattleScene:createBuyBattleTimes( ... )
             end
         end
         priceLabel:setString(TR("总价:") .. "{" .. imageStr .. "}" .. totalPrice)
+    end
+
+    --显示玩家当前需要购买的次数（支持直接输入数字）
+    local buyCountLable = ui.newCountEditBox({
+        image     = "sc_3.png",
+        x         = w * 0.5,
+        y         = h * 0.54,
+        fontName  = _FONT_DEFAULT,
+        fontSize  = 26,
+        fontColor = ColorList.ccWhite,
+        value     = count,
+        minValue  = 1,
+        maxValue  = math.max(1, canBuyCount),
+        onChange  = function(val)
+            count = val
+            getPrice()
+        end,
+    })
+    layer.mBgSprite:addChild(buyCountLable)
+
+    local function onClick(n)
+        --if selfData.mCrossServerInfo.PVPinterInfo.BuyCount >= limitTimes then
+        --    ui.showFlashView({parent = self,text = TR("购买次数已用完,vip等级越高购买次数越多")})
+        --else
+            count = count + n
+            count = count < 1 and 1 or count
+            --if canBuyCount <= count then
+            --    ui.showFlashView({parent = self,text = string.format(TR("你当前的vip只能购买%d次"),canBuyCount)})
+            --end
+
+            count = count <= canBuyCount and count or canBuyCount
+        --end
+        buyCountLable:setString(count)
     end
 
     --创建4个按钮

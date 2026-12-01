@@ -103,24 +103,27 @@ function RebirthGoodsConvertLayer:createUI()
         end, 
     })
     btnsSprite:addChild(minusOneBtn)
-    --当前数量背景
+    --当前数量输入框
     local curNumBgSpriteSize = cc.size(80, 48)
-    local curNumBgSprite = ui.newScale9Sprite("c_63.png")
-    curNumBgSprite:setContentSize(curNumBgSpriteSize)
-    curNumBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
-    curNumBgSprite:setPosition(btnsSpriteSize.width / 2, btnsSpriteSize.height / 2)
-    btnsSprite:addChild(curNumBgSprite)
-    --当前数量标签
-    self.mCurNumLabel = ui.newLabel({
-        text = string.format("%d", self.mCurNum),
-        color = ColorList.ccWhite,
-        size = 24,
-        needoutline = true,
-        outlineColor = ColorList.ccBlack,
-        valign = ui.TEXT_ALIGN_CENTER,
+    self.mCurNumLabel = ui.newCountEditBox({
+        image     = "c_63.png",
+        size      = curNumBgSpriteSize,
+        x         = btnsSpriteSize.width / 2,
+        y         = btnsSpriteSize.height / 2,
+        fontName  = _FONT_DEFAULT,
+        fontSize  = 24,
+        fontColor = ColorList.ccWhite,
+        value     = self.mCurNum,
+        minValue  = 1,
+        maxValue  = function() return math.max(1, tonumber(self.mGoodsNum) or 1) end,
+        onChange  = function(val)
+            self.mCurNum = val
+            if self.mCanGetLabel and self.mCanGetLabel.refresh then
+                self.mCanGetLabel.refresh()
+            end
+        end,
     })
-    self.mCurNumLabel:setPosition(curNumBgSpriteSize.width / 2 , curNumBgSpriteSize.height / 2)
-    curNumBgSprite:addChild(self.mCurNumLabel)
+    btnsSprite:addChild(self.mCurNumLabel)
     --+1按钮
     local addOneBtn = ui.newButton({
         normalImage = "c_8.png",

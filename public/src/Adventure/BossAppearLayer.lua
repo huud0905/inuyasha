@@ -459,16 +459,6 @@ function BossAppearLayer:requestGetFightInfo(fullFight)
             priceLabel:setPosition(w * 0.5,h * 0.36)
             layer.mBgSprite:addChild(priceLabel)
 
-            --显示玩家当前需要购买的次数
-            local buyCountLable = ui.createLabelWithBg({
-                bgFilename = "sc_3.png",
-                labelStr = "1",
-                alignType = cc.TEXT_ALIGNMENT_CENTER,
-                needShadow = true,
-            })
-            buyCountLable:setPosition(w * 0.5,h * 0.54)
-            layer.mBgSprite:addChild(buyCountLable)
-
             local count = 1
             --计算总价格
             local function getPrice()
@@ -480,6 +470,31 @@ function BossAppearLayer:requestGetFightInfo(fullFight)
                 end
                 return  totalPrice
             end
+
+            local function getMaxCanBuy()
+                require("Config.VipModel")
+                local maxBuyCount = VipModel.items[NetworkResData:getPlayerInfo().Vip].allowBuyLuckBossFightNum
+                return math.max(1, maxBuyCount - self.mBattleInfo.BuyCount)
+            end
+
+            --显示玩家当前需要购买的次数（支持直接输入数字）
+            local buyCountLable = ui.newCountEditBox({
+                image     = "sc_3.png",
+                x         = w * 0.5,
+                y         = h * 0.54,
+                fontName  = _FONT_DEFAULT,
+                fontSize  = 26,
+                fontColor = ColorList.ccWhite,
+                value     = count,
+                minValue  = 1,
+                maxValue  = getMaxCanBuy,
+                onChange  = function(val)
+                    count = val
+                    self.mPrice = getPrice()
+                    priceLabel:setString(TR("总价:{") .. imageStr .. "}" .. "{6c0101}" .. self.mPrice)
+                end,
+            })
+            layer.mBgSprite:addChild(buyCountLable)
 
             local function onClick(n)
                 require("Config.VipModel")

@@ -324,18 +324,6 @@ function CommonPopLayer:showBuyCountView( args )
         self.mBgSprite:addChild(tempLabel)
 	end
 
-	local buyCountLab = ui.createLabelWithBg({
-        bgFilename = "sc_3.png",
-        labelStr 	= "1",
-        alignType 	= cc.TEXT_ALIGNMENT_CENTER,
-        fontSize  	= 35,
-		fontName	= _FONT_PANGWA,
-		color       = ColorList.ccGold,
-		needOutLine = true,
-    })
-    buyCountLab:setPosition(self.mClipSize.width * 0.5,self.mClipSize.height * 0.6)
-    self.mBgSprite:addChild(buyCountLab)
-
     local priceLab = ui.newLabel({
     	text 		= "",
     	size 		= 28,
@@ -345,10 +333,14 @@ function CommonPopLayer:showBuyCountView( args )
     priceLab:setPosition(cc.p(self.mClipSize.width / 2,self.mClipSize.height * 0.35))
     self.mBgSprite:addChild(priceLab)
 
-    local function setPrice( count )
+    local count = 1
+    local priceList = {}
+    local maxLimit = math.max(1, tonumber(args.maxCount) or 99)
+
+    local function setPrice( targetCount )
     	if args.getPriceFunc then
         	local str = ""
-        	priceList = args.getPriceFunc(count)
+        	priceList = args.getPriceFunc(targetCount)
             if type(priceList) == "table" then
                 str = str..TR("总价")..ColorList.gold
         	    for i,v in ipairs(priceList) do
@@ -366,21 +358,48 @@ function CommonPopLayer:showBuyCountView( args )
         return false
     end
 
-    local count = 1
-    local priceList = {}
     setPrice(count)
 
-    local function onClick( diffVal )
-    	if count + diffVal > args.maxCount then
-    		ui.showFlashView({parent = self,text = string.format(TR("你当前只能购买%d次"),args.maxCount)})
-    		diffVal = args.maxCount - count
-    	end
-
-        if setPrice(cc.clampf(diffVal + count,1,99)) then
-            count = diffVal + count
-            count = cc.clampf(count,1,99)
-            buyCountLab:setString(tostring(count))
+    local buyCountLab
+    local function applyCount(newVal, showLimitTip)
+        local target = math.floor(tonumber(newVal) or 1)
+        if args.maxCount and target > args.maxCount then
+            if showLimitTip then
+                ui.showFlashView({parent = self,text = string.format(TR("你当前只能购买%d次"),args.maxCount)})
+            end
+            target = args.maxCount
         end
+        target = cc.clampf(target, 1, maxLimit)
+        if setPrice(target) then
+            count = target
+            if buyCountLab then
+                buyCountLab:setString(tostring(count))
+            end
+            return count
+        else
+            setPrice(count)
+            return count
+        end
+    end
+
+    buyCountLab = ui.newCountEditBox({
+        image     = "sc_3.png",
+        x         = self.mClipSize.width * 0.5,
+        y         = self.mClipSize.height * 0.6,
+        fontName  = _FONT_PANGWA,
+        fontSize  = 30,
+        fontColor = ColorList.ccGold,
+        value     = count,
+        minValue  = 1,
+        maxValue  = maxLimit,
+        onChange  = function(val, isFinal)
+            return applyCount(val, isFinal)
+        end,
+    })
+    self.mBgSprite:addChild(buyCountLab)
+
+    local function onClick( diffVal )
+        applyCount(count + diffVal, true)
     end
 
 	local addBtnInfo = {

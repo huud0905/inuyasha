@@ -143,18 +143,24 @@ end
 
     -- 数量输入框
     local height = 200
-    self.mNumEditBox = ui.newEditBox({
-        image = "sc_3.png",
-        size = cc.size(160, 45),
-        fontName = _FONT_PANGWA,
-        fontSize = 24,
+    self.mNumEditBox = ui.newCountEditBox({
+        image     = "sc_3.png",
+        size      = cc.size(160, 45),
+        x         = bgSize.width / 2,
+        y         = height,
+        fontName  = _FONT_PANGWA,
+        fontSize  = 24,
         fontColor = ColorList.ccLabelText,
-        listener = function (event)
-        end
+        value     = self.mNumber,
+        minValue  = self.mMinNumber,
+        maxValue  = self.mMaxNumber,
+        onChange  = function(val)
+            self.mNumber = val
+            if self.mPriceItem then
+                self.mPriceItem:setValue(formatExactCount(self.mNumber * self.mPrice))
+            end
+        end,
     })
-    self.mNumEditBox:setPosition(bgSize.width / 2, height)
-    self.mNumEditBox:setInputMode(cc.EDITBOX_INPUT_MODE_NUMERIC)
-    self.mNumEditBox:setText(formatExactCount(self.mNumber))
     bgSprite:addChild(self.mNumEditBox)
 
     -- 按钮
