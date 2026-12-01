@@ -4037,48 +4037,105 @@ function calcZhenJueXiLianAttr(zhenJueInfo, zhenJueModel, needMaxValue )
     return curAttrs
 end
 
+-- 缓存阵决基础属性与评分权重，避免高频重复解析字符串和建表
+local _zhenJueBaseAttrCache = {}
+local _zhenJueScoreWeightMap = nil
+
+local function _getZhenJueBaseAttrs(modelId, tempModel)
+    local cached = _zhenJueBaseAttrCache[modelId]
+    if cached then
+        return cached
+    end
+    local parsed = AnalysisStrAttrList(tempModel and tempModel.initAttrStr or "")
+    _zhenJueBaseAttrCache[modelId] = parsed
+    return parsed
+end
+
+local function _getZhenJueScoreWeightMap()
+    if _zhenJueScoreWeightMap then
+        return _zhenJueScoreWeightMap
+    end
+    local map = {}
+    for _, v in ipairs(ZhenjueScoreRelation.items or {}) do
+        map[v.typeNum] = v.score
+    end
+    _zhenJueScoreWeightMap = map
+    return map
+end
+
 --计算阵决总属性
 function calcZhenJueTotalAttr(zhenJueInfo, zhenJueModel)
-    local curAttrs = {}
-    local maxAttrs = {}
     local tempModel = zhenJueModel or ZhenjueModel.items[zhenJueInfo.ModelId]
+    if not tempModel then
+        return {}
+    end
 
-    --基础属性
-    local baseAttrs = AnalysisStrAttrList(tempModel.initAttrStr)
+    --基础属性（缓存已解析结果，避免每次 string.split + deep clone）
+    local baseAttrs = _getZhenJueBaseAttrs(zhenJueInfo.ModelId, tempModel)
+    local curAttrs = {}
+    for i = 1, #baseAttrs do
+        local b = baseAttrs[i]
+        curAttrs[i] = { fightattr = b.fightattr, value = b.value }
+    end
 
     -- 基础属性+洗练属性
-    local stepModel = ZhenjueStepRelation.items[zhenJueInfo.ModelId] and ZhenjueStepRelation.items[zhenJueInfo.ModelId][zhenJueInfo.Step]
-    local stepAttrAdd = stepModel and stepModel.stepAttrAdd or 0
-    curAttrs = clone(baseAttrs)
-    for fightattr, value in pairs(zhenJueInfo.UpAttrData) do
-        local isFound = false
-        for _, v in ipairs(curAttrs) do
-            if v.fightattr == tonumber(fightattr) then
-                v.value = v.value + value
-                v.value = v.value + v.value * stepAttrAdd / 10000
-                isFound = true
-                break
+    local upAttrData = zhenJueInfo.UpAttrData
+    if type(upAttrData) == "table" and next(upAttrData) ~= nil then
+        local stepTbl = ZhenjueStepRelation.items[zhenJueInfo.ModelId]
+        local stepModel = stepTbl and stepTbl[zhenJueInfo.Step or 0]
+        local stepMul = 1 + ((stepModel and stepModel.stepAttrAdd or 0) / 10000)
+        for fightattr, value in pairs(upAttrData) do
+            local numAttr = tonumber(fightattr)
+            local isFound = false
+            for i = 1, #curAttrs do
+                local v = curAttrs[i]
+                if v.fightattr == numAttr then
+                    v.value = (v.value + value) * stepMul
+                    isFound = true
+                    break
+                end
             end
-        end
-        if not isFound then
-            table.insert(curAttrs, {
-                fightattr = fightattr,
-                value = value + value * stepAttrAdd / 10000,
-            })
+            if not isFound then
+                curAttrs[#curAttrs + 1] = {
+                    fightattr = numAttr or fightattr,
+                    value = value * stepMul,
+                }
+            end
         end
     end
     return curAttrs
 end
 
 function calcZhenJueScore( totalAttrs )
-    local tempTable = {}
-    for i,v in ipairs(ZhenjueScoreRelation.items) do
-        tempTable[v.typeNum] = v.score
-    end
-
+    local tempTable = _getZhenJueScoreWeightMap()
     local score = 0
-    for i,v in ipairs(totalAttrs) do
-        score = score + tempTable[v.fightattr] * v.value
+    for i = 1, #totalAttrs do
+        local v = totalAttrs[i]
+        local w = tempTable[v.fightattr] or tempTable[tonumber(v.fightattr)] or 0
+        score = score + w * (v.value or 0)
+    end
+    return score
+end
+
+-- 快速直接计算单个阵决评分（零临时表分配快速路径）
+function calcZhenJueItemScore(zhenJueInfo, zhenJueModel)
+    if not zhenJueInfo or not zhenJueInfo.ModelId then
+        return 0
+    end
+    local tempModel = zhenJueModel or ZhenjueModel.items[zhenJueInfo.ModelId]
+    if not tempModel then
+        return 0
+    end
+    local upAttrData = zhenJueInfo.UpAttrData
+    if type(upAttrData) == "table" and next(upAttrData) ~= nil then
+        return calcZhenJueScore(calcZhenJueTotalAttr(zhenJueInfo, tempModel))
+    end
+    local baseAttrs = _getZhenJueBaseAttrs(zhenJueInfo.ModelId, tempModel)
+    local tempTable = _getZhenJueScoreWeightMap()
+    local score = 0
+    for i = 1, #baseAttrs do
+        local b = baseAttrs[i]
+        score = score + (tempTable[b.fightattr] or 0) * (b.value or 0)
     end
     return score
 end

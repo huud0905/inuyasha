@@ -41,36 +41,91 @@ function ZhenJueSelectedLayer:ctor(slotID, zhenJueSlotID, callBack)
     tempSprite:setPosition(cc.p(self.mBgSize.width * 0.52, self.mBgSize.height * 0.88))
     self.mBgSprite:addChild(tempSprite)
 
-    --获取玩家 当前 slot id 可以上阵的宝石
-    local zhenJueList = clone(NetworkResData:getZhenJueListByType(getZhenJueTypeBySlot(self.zhenJueSlotID)))
+    --获取玩家 当前 slot id 可以上阵的宝石（零 deep clone + O(N) 哈希匹配 + 合并同款未进阶白板重复项）
+    local rawList = NetworkResData:getZhenJueListByType(getZhenJueTypeBySlot(self.zhenJueSlotID))
     local equipedList = self:getEquipedZhenJueByHeroSlot()
 
-    -- 把modelId相同的移除
-    for i = #zhenJueList, 1, -1 do
-        local tempData = zhenJueList[i]
-        if equipedList[tempData.ModelId] then
-            table.remove(zhenJueList, i)
+    -- 一次构建已装备阵决的哈希映射 O(36)
+    local slotMap = {}
+    local fomationInfo = NetworkResData:getFormationInfo(false)
+    if fomationInfo and fomationInfo.SlotInfos then
+        for k, v in pairs(fomationInfo.SlotInfos) do
+            if v and v.Zhenjue then
+                for x, y in pairs(v.Zhenjue) do
+                    if y and y.Id and IdIsValid(y.Id) then
+                        slotMap[y.Id] = {
+                            heroModelID = v.HeroModelId,
+                            slotID = v.SlotId,
+                            isDisboard = (k == self.slotID and x == self.zhenJueSlotID),
+                        }
+                    end
+                end
+            end
         end
     end
 
-    --查找宝石的上阵信息
-    self:zhenJueSlotInfo(zhenJueList) 
+    local zhenJueList = {}
+    local baseRepByModel = {}
+    local zjModels = ZhenjueModel.items
+    for i = 1, #rawList do
+        local src = rawList[i]
+        if src and not equipedList[src.ModelId] then
+            local sInfo = slotMap[src.Id]
+            local isBaseUnused = (not sInfo)
+                and (src.Step or 0) == 0
+                and (src.UpAttrRecord or 0) == 0
+                and (type(src.UpAttrData) ~= "table" or next(src.UpAttrData) == nil)
+            if isBaseUnused and baseRepByModel[src.ModelId] then
+                baseRepByModel[src.ModelId]._stackCount = (baseRepByModel[src.ModelId]._stackCount or 1) + 1
+            else
+                local tempModel = zjModels[src.ModelId]
+                local entry = {
+                    Id = src.Id,
+                    ModelId = src.ModelId,
+                    Step = src.Step or 0,
+                    UpAttrRecord = src.UpAttrRecord or 0,
+                    UpAttrData = src.UpAttrData or {},
+                    TempUpAttrData = src.TempUpAttrData,
+                    heroModelID = sInfo and sInfo.heroModelID or nil,
+                    slotID = sInfo and sInfo.slotID or nil,
+                    isDisboard = sInfo and sInfo.isDisboard or false,
+                    _colorLV = tempModel and tempModel.colorLV or 0,
+                    _score = calcZhenJueItemScore and calcZhenJueItemScore(src, tempModel) or 0,
+                    _stackCount = 1,
+                }
+                zhenJueList[#zhenJueList + 1] = entry
+                if isBaseUnused then
+                    baseRepByModel[src.ModelId] = entry
+                end
+            end
+        end
+    end
 
-    --按等级排序
+    --按品级与评分排序（严格弱序，避免 Lua table.sort 退化）
     table.sort( zhenJueList, function( l, r )
-        if l.isDisboard or r.isDisboard then
-            return l.isDisboard
+        if l.isDisboard ~= r.isDisboard then
+            return l.isDisboard == true
         end
 
-    	if l.heroModelID and not r.heroModelID then
-            return true
-        elseif not l.heroModelID and r.heroModelID then
-            return false
+        local lEq = l.heroModelID ~= nil
+        local rEq = r.heroModelID ~= nil
+        if lEq ~= rEq then
+            return lEq
         end
 
-    	local lModel = ZhenjueModel.items[l.ModelId]
-    	local rModel = ZhenjueModel.items[r.ModelId]
-        return lModel.colorLV > rModel.colorLV
+        if l._colorLV ~= r._colorLV then
+            return l._colorLV > r._colorLV
+        end
+        if l.Step ~= r.Step then
+            return l.Step > r.Step
+        end
+        if l._score ~= r._score then
+            return l._score > r._score
+        end
+        if l.ModelId ~= r.ModelId then
+            return l.ModelId > r.ModelId
+        end
+        return tostring(l.Id) < tostring(r.Id)
     end )
 
     --每页显示6个宝石
@@ -161,8 +216,12 @@ function ZhenJueSelectedLayer:createZhenJueItem( zhenJueInfo )
     item:addChild(cardNode)
 
     local tempModel = ZhenjueModel.items[zhenJueInfo.ModelId]
+    local displayName = tempModel.name
+    if (zhenJueInfo._stackCount or 1) > 1 then
+        displayName = string.format("%s (x%d)", displayName, zhenJueInfo._stackCount)
+    end
     local nameLabel = ui.newLabel({
-    	text 		= tempModel.name,
+    	text 		= displayName,
     	color 		= GetColorByColorLv(tempModel.colorLV, 1),
     	font 		= _FONT_PANGWA,
     	size 		= 20,

@@ -5,7 +5,7 @@
 *.db-shm
 *.log
 __pycache__/
-data/
+/data/
 docs/
 js_backend/
 node_modules/
