@@ -49,6 +49,35 @@ local function installLuaRuntimeShims()
     if not _G.loadstring and _G.load then
         _G.loadstring = _G.load
     end
+    -- Lua 5.1 `module()` polyfill (removed in Lua 5.2+/5.4, still used by cocos/cocos2d/json.lua)
+    if type(_G.module) ~= "function" then
+        _G.module = function(modname, ...)
+            local M = package.loaded[modname]
+            if type(M) ~= "table" then
+                M = {}
+                local cur = _G
+                for part in tostring(modname):gmatch("[^%.]+") do
+                    if type(cur[part]) ~= "table" then cur[part] = {} end
+                    cur = cur[part]
+                end
+                M = cur
+                package.loaded[modname] = M
+            end
+            M._NAME = modname
+            M._M = M
+            M._PACKAGE = tostring(modname):match("^(.*%.)[^%.]+$") or ""
+            for i = 1, select("#", ...) do
+                local opt = select(i, ...)
+                if type(opt) == "function" then
+                    pcall(opt, M)
+                end
+            end
+            if type(_G.setfenv) == "function" then
+                pcall(_G.setfenv, 2, M)
+            end
+            return M
+        end
+    end
     if not table.maxn then
         table.maxn = function(t)
             local m = 0
@@ -1933,6 +1962,25 @@ function M.installPostInit()
 
     -- Re-sync aliases & json/cjson after `cocos.init` runs (cocos.init loads JSON4Lua into `json`)
     installAxmolAliases()
+    -- Axmol 2.x renamed Director:getOpenGLView() -> getRenderView(); Display.lua:41 calls getOpenGLView()
+    if type(_G.cc) == "table" and _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
+        local okDir, dir = pcall(function() return _G.cc.Director:getInstance() end)
+        if okDir and dir and dir.getOpenGLView == nil and type(dir.getRenderView) == "function" then
+            local mt = getmetatable(dir)
+            if type(mt) == "table" then
+                local idx = mt.__index
+                if type(idx) == "table" and idx.getOpenGLView == nil then
+                    idx.getOpenGLView = function(self)
+                        return self:getRenderView()
+                    end
+                elseif type(mt) == "table" and mt.getOpenGLView == nil then
+                    mt.getOpenGLView = function(self)
+                        return self:getRenderView()
+                    end
+                end
+            end
+        end
+    end
     installGlAndShaderCompat()
     installAudioCompat()
     installFontAndUiCompat()
