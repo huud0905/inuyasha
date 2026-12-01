@@ -286,7 +286,7 @@ function HeroUpdateScene:isInsertOrReplaceWfSpirit( slotId )
     end
 
     local wfSpiritModel = WarfarespiritModel.items
-    local comBatWfSpiritNum = self.mHero.WarfareColorLv - 1
+    local comBatWfSpiritNum = (self.mHero and self.mHero.WarfareColorLv or 0) - 1
     local slotInfos = NetworkResData:getFormationInfo().SlotInfos
 
     local slotInfo = slotInfos and slotInfos[self.mCurSlotId]
@@ -295,7 +295,10 @@ function HeroUpdateScene:isInsertOrReplaceWfSpirit( slotId )
     local typeIDList = {}
     for k,v in pairs(wfSpiritInfo) do
         if IdIsValid(v.Id) then
-            typeIDList[wfSpiritModel[v.ModelId].typeID] = 1
+            local spCfg = wfSpiritModel[v.ModelId or v.WarfarespiritModelId]
+            if spCfg then
+                typeIDList[spCfg.typeID] = 1
+            end
         end
     end
 
@@ -366,7 +369,7 @@ function HeroUpdateScene:setTabViewRedDot( ... )
             redDotData = 1
         end
 
-        if self.mHero.WarfareColorLv > 0 and self:isInsertOrReplaceWfSpirit() then
+        if (self.mHero and self.mHero.WarfareColorLv or 0) > 0 and self:isInsertOrReplaceWfSpirit() then
             redDotData = 1
         end
 
@@ -1259,6 +1262,9 @@ function HeroUpdateScene:HeroUpdateButoonClicked(selecState)
 end
 
 function HeroUpdateScene:createWarfare( ... )
+    if not self.mHero or not self.mHeroTable then
+        return
+    end
     -- 当前角色的影子信息,方便访问
     local wfInfo = {
         ModelId = self.mHeroTable.warfareID,
@@ -1267,8 +1273,12 @@ function HeroUpdateScene:createWarfare( ... )
         ColorLv = self.mHero.WarfareColorLv or 0,
     }
     -- 影子配置信息
-    local wfModel = WarfareModel.items[wfInfo.ModelId]
-    local wfLvRelation = WarfareLvRelation.items[wfInfo.ModelId]
+    local wfModel = wfInfo.ModelId and WarfareModel.items[wfInfo.ModelId]
+    local wfLvRelation = wfInfo.ModelId and WarfareLvRelation.items[wfInfo.ModelId]
+    if not wfModel or not wfLvRelation then
+        self.node:removeAllChildren()
+        return
+    end
 
     self.node:removeAllChildren()
 
@@ -1298,8 +1308,8 @@ function HeroUpdateScene:createWarfare( ... )
 
         local skeletonSprite = figure.createFigure({
             figureName = self.mHeroTable.largePic,
-            parent = self.node,
-            position = cc.p(285, 135),
+            parent = leftLayer,
+            position = cc.p(265, 120),
             scale = 0.8,
             static = true,   
             shadow = false
@@ -1339,15 +1349,19 @@ function HeroUpdateScene:createWarfare( ... )
             for k,v in pairs(wfSpiritInfo) do
                 if not repalceID or (repalceID and repalceID ~= v.Id) then
                     if IdIsValid(v.Id) then
-                        table.insert(typeIDList,wfSpiritModel[v.ModelId].typeID)
+                        local spCfg = wfSpiritModel[v.ModelId or v.WarfarespiritModelId]
+                        if spCfg then
+                            table.insert(typeIDList, spCfg.typeID)
+                        end
                     end
                 end
             end
 
             local ret = {}
             for k,v in pairs(NetworkResData:getWarfarespiritInfo()) do
-                local cannotInsert = table.foreach(typeIDList,function ( i,o )
-                    if o == wfSpiritModel[v.ModelId].typeID then
+                local spCfg = wfSpiritModel[v.ModelId or v.WarfarespiritModelId]
+                local cannotInsert = not spCfg or table.foreach(typeIDList,function ( i,o )
+                    if o == spCfg.typeID then
                         return true
                     end
                 end)
@@ -1361,18 +1375,18 @@ function HeroUpdateScene:createWarfare( ... )
                 local leftSlot = NetworkResData:getWarfarespiritSlot(left.Id)
                 local rigthSlot = NetworkResData:getWarfarespiritSlot(right.Id)
 
-                local leftConfig = wfSpiritModel[left.ModelId]
-                local rightConfig = wfSpiritModel[right.ModelId]
+                local leftConfig = wfSpiritModel[left.ModelId or left.WarfarespiritModelId] or {colorLV = 0}
+                local rightConfig = wfSpiritModel[right.ModelId or right.WarfarespiritModelId] or {colorLV = 0}
                 if leftSlot or rigthSlot then
                     if leftSlot and rigthSlot then
                         return leftSlot < rigthSlot
                     else
                         return leftSlot and true or false
                     end
-                elseif leftConfig.colorLV ~= rightConfig.colorLV then
-                    return leftConfig.colorLV > rightConfig.colorLV
+                elseif (leftConfig.colorLV or 0) ~= (rightConfig.colorLV or 0) then
+                    return (leftConfig.colorLV or 0) > (rightConfig.colorLV or 0)
                 else
-                    return left.Lv > right.Lv
+                    return (left.Lv or 0) > (right.Lv or 0)
                 end
             end)
 
@@ -1679,17 +1693,31 @@ function HeroUpdateScene:createWarfare( ... )
 
     -- 网络请求
     local function requestWarfaceOpreate( MethodName,func )
+        if not self.mHero or not self.mHero.Id then
+            return
+        end
         LoadingWait:begin(self)
         HttpRequest("Warfare", MethodName,{self.mHero.Id},function(retVal)
             LoadingWait:ends()
             if retVal and retVal.Status == 0 then
-                -- 更新下本地数据
-                NetworkResData:modifyHeroItem(retVal.Value.Hero)
-                self.mHero = retVal.Value.Hero
-                wfInfo.ColorLv = self.mHero.WarfareColorLv
-                wfInfo.Lv = self.mHero.WarfareLv
+                local newHero = retVal.Value and retVal.Value.Hero
+                if type(newHero) == "table" and newHero.Id then
+                    -- Giữ lại các trường phụ (Demon/Reborn) nếu server không gửi lại
+                    for k, v in pairs(self.mHero or {}) do
+                        if newHero[k] == nil then
+                            newHero[k] = v
+                        end
+                    end
+                    NetworkResData:modifyHeroItem(newHero)
+                    self.mHero = newHero
+                end
+                wfInfo.ColorLv = (self.mHero and self.mHero.WarfareColorLv) or wfInfo.ColorLv or 0
+                wfInfo.Lv = (self.mHero and self.mHero.WarfareLv) or wfInfo.Lv or 0
                 if func then
-                    func()
+                    local okRun, errRun = pcall(func)
+                    if not okRun then
+                        print("[HeroUpdateScene] Warfare refresh error:", errRun)
+                    end
                 end
             end
         end)
@@ -1865,13 +1893,26 @@ function HeroUpdateScene:createWarfare( ... )
         tempLabel:setPosition(cc.p(280,140))
         rightLayer:addChild(tempLabel)
 
-        createCostAndOpreateBtn(nextData.LVUpUse,TR("进阶"),function ( ... )
-            requestWarfaceOpreate("ColorLvUp",function ( ... )
-                leftLayer.createFunc()
-                rightLayer.createFunc()
-                createEffect()
-            end)
-        end,rightLayer)
+        local nextColorTbl = wfLvRelation[wfInfo.ColorLv + 1]
+        if nextColorTbl and nextColorTbl[0] and nextColorTbl[0].LVUpUse then
+            createCostAndOpreateBtn(nextColorTbl[0].LVUpUse,TR("进阶"),function ( ... )
+                requestWarfaceOpreate("ColorLvUp",function ( ... )
+                    leftLayer.createFunc()
+                    rightLayer.createFunc()
+                    createEffect()
+                end)
+            end,rightLayer)
+        else
+            local maxLabel = ui.newLabel({
+                text = TR("已达最高品级"),
+                color = ColorList.ccGreen,
+                size = 26,
+                font = _FONT_PANGWA,
+                needOutLine = true,
+            })
+            maxLabel:setPosition(cc.p(280, 60))
+            rightLayer:addChild(maxLabel)
+        end
     end
 
     local function createRightUI( ... )
@@ -1881,8 +1922,9 @@ function HeroUpdateScene:createWarfare( ... )
         if wfInfo.ColorLv <= 0 then
             createActive()
         else
+            local curColorTbl = wfLvRelation[wfInfo.ColorLv]
             -- 需要进阶
-            if table.maxn(wfLvRelation[wfInfo.ColorLv]) <= wfInfo.Lv then 
+            if not curColorTbl or table.maxn(curColorTbl) <= wfInfo.Lv then 
                 createUpStep()
             else
                 createUpLv()
