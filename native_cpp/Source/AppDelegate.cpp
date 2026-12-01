@@ -6,8 +6,16 @@
 #include "core/OtaUpdater.h"
 
 #include <algorithm>
+#include <fstream>
 #include <string>
 #include <vector>
+
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 #if __has_include("audio/AudioEngine.h")
 #include "audio/AudioEngine.h"
@@ -47,6 +55,50 @@ std::string normalizeTrailingSlash(std::string p) {
         p.push_back('/');
     }
     return p;
+}
+
+std::string getExecutableDirUtf8() {
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+    wchar_t buf[MAX_PATH * 4] = {};
+    DWORD len = GetModuleFileNameW(nullptr, buf, static_cast<DWORD>(std::size(buf)));
+    if (len > 0 && len < std::size(buf)) {
+        std::wstring wpath(buf, len);
+        size_t pos = wpath.find_last_of(L"\\/");
+        if (pos != std::wstring::npos) {
+            wpath = wpath.substr(0, pos + 1);
+            int utf8Len = WideCharToMultiByte(CP_UTF8, 0, wpath.data(), static_cast<int>(wpath.size()), nullptr, 0, nullptr, nullptr);
+            if (utf8Len > 0) {
+                std::string out(static_cast<size_t>(utf8Len), '\0');
+                WideCharToMultiByte(CP_UTF8, 0, wpath.data(), static_cast<int>(wpath.size()), out.data(), utf8Len, nullptr, nullptr);
+                return normalizeTrailingSlash(out);
+            }
+        }
+    }
+#endif
+    return {};
+}
+
+void appendBootLog(const std::string& line) {
+    AXLOGI("[InuYashaNative] {}", line);
+    auto* fu = FileUtils::getInstance();
+    if (!fu) return;
+    const std::string logPath = fu->getWritablePath() + "inuyasha_boot.log";
+    std::ofstream ofs(logPath, std::ios::out | std::ios::app);
+    if (ofs.is_open()) {
+        ofs << "[AppDelegate] " << line << "\n";
+    }
+}
+
+void showFatalBootAlert(const std::string& message) {
+    appendBootLog("FATAL: " + message);
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, message.data(), static_cast<int>(message.size()), nullptr, 0);
+    std::wstring wmsg(wlen > 0 ? static_cast<size_t>(wlen) : 0, L'\0');
+    if (wlen > 0) {
+        MultiByteToWideChar(CP_UTF8, 0, message.data(), static_cast<int>(message.size()), wmsg.data(), wlen);
+    }
+    MessageBoxW(nullptr, wmsg.c_str(), L"InuYasha Native - Startup Error", MB_OK | MB_ICONERROR);
+#endif
 }
 
 }  // namespace
@@ -101,9 +153,15 @@ void AppDelegate::configureSearchPaths() {
     std::string bundledRoot;
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_ANDROID)
     bundledRoot = "assets/";
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+    bundledRoot = getExecutableDirUtf8();
+    if (bundledRoot.empty()) {
+        bundledRoot = normalizeTrailingSlash(fileUtils->getDefaultResourceRootPath());
+    }
 #else
     bundledRoot = normalizeTrailingSlash(fileUtils->getDefaultResourceRootPath());
 #endif
+    appendBootLog("bundledRoot=" + bundledRoot + " overlayRoot=" + overlayRoot);
 
     // Ensure writable OTA overlay directories exist
     if (!overlayRoot.empty()) {
@@ -245,6 +303,25 @@ bool AppDelegate::applicationDidFinishLaunching() {
         stack->addSearchPath((overlayRoot + "src_override").c_str());
         stack->addSearchPath((overlayRoot + "src").c_str());
     }
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+    const std::string exeDir = getExecutableDirUtf8();
+    if (!exeDir.empty()) {
+        stack->addSearchPath((exeDir + "Content/src_override").c_str());
+        stack->addSearchPath((exeDir + "Content/src").c_str());
+        stack->addSearchPath((exeDir + "src_override").c_str());
+        stack->addSearchPath((exeDir + "src").c_str());
+    }
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_IOS)
+    const std::string resRoot = normalizeTrailingSlash(FileUtils::getInstance()->getDefaultResourceRootPath());
+    if (!resRoot.empty()) {
+        stack->addSearchPath((resRoot + "Content/src_override").c_str());
+        stack->addSearchPath((resRoot + "Content/src").c_str());
+        stack->addSearchPath((resRoot + "src_override").c_str());
+        stack->addSearchPath((resRoot + "src").c_str());
+    }
+#endif
+    stack->addSearchPath("Content/src_override");
+    stack->addSearchPath("Content/src");
     stack->addSearchPath("src_override");
     stack->addSearchPath("src");
 
@@ -269,11 +346,30 @@ bool AppDelegate::applicationDidFinishLaunching() {
         });
 
     // 6. Boot Lua entry point (resolves `src_override/main.lua` -> `src/main.lua`)
-    if (engine->executeScriptFile("main.lua") != 0) {
-        AXLOGE("[InuYashaNative] Failed to execute main.lua");
+    auto* fu = FileUtils::getInstance();
+    std::string entryScript = "src_override/main.lua";
+    if (!fu->isFileExist(entryScript)) {
+        entryScript = "main.lua";
+    }
+    const std::string resolvedEntry = fu->fullPathForFilename(entryScript);
+    appendBootLog("Executing Lua entry: " + entryScript + " -> " + resolvedEntry);
+
+    if (resolvedEntry.empty() && !fu->isFileExist(entryScript)) {
+        showFatalBootAlert(
+            "Khong tim thay thu muc Content/src_override/main.lua!\n"
+            "Vui long giai nen day du file ZIP hoac cai dat bang file InuYasha-Cpp-Windows-Setup.exe.\n"
+            "Log: " + fu->getWritablePath() + "inuyasha_boot.log");
         return false;
     }
 
+    if (engine->executeScriptFile(entryScript.c_str()) != 0) {
+        showFatalBootAlert(
+            "Khoi dong Lua that bai (" + entryScript + ").\n"
+            "Xem chi tiet tai: " + fu->getWritablePath() + "inuyasha_boot.log");
+        return false;
+    }
+
+    appendBootLog("applicationDidFinishLaunching OK");
     return true;
 }
 

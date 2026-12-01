@@ -90,6 +90,7 @@ function(inuyasha_configure_ios_target target)
         OBJCXX_STANDARD_REQUIRED TRUE
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.inuyasha.nativecpp"
         XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "13.0"
+        XCODE_ATTRIBUTE_ENABLE_BITCODE "NO"
         XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
         XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
         XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
@@ -102,23 +103,21 @@ function(inuyasha_configure_ios_target target)
         target_link_libraries("${target}" "${INUYASHA_IOS_${_name}_FRAMEWORK}")
     endforeach()
 
-    file(GLOB_RECURSE _assets LIST_DIRECTORIES FALSE CONFIGURE_DEPENDS "${_content_dir}/*")
-    if(NOT _assets)
-        message(FATAL_ERROR "Prepare ${_content_dir} before configuring the iOS bundle")
-    endif()
-    foreach(_asset IN LISTS _assets)
-        file(RELATIVE_PATH _relative "${_content_dir}" "${_asset}")
-        get_filename_component(_directory "${_relative}" DIRECTORY)
-        set(_location "Resources/Content")
-        if(_directory)
-            string(APPEND _location "/${_directory}")
-        endif()
-        set_source_files_properties("${_asset}" PROPERTIES
-            HEADER_FILE_ONLY TRUE
-            MACOSX_PACKAGE_LOCATION "${_location}"
+    # Copy Content/ cleanly ONCE into <App>.app/Content after build (iOS bundles are flat, not macOS Resources/)
+    add_custom_command(TARGET "${target}" POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${_content_dir}"
+            "$<TARGET_BUNDLE_DIR:${target}>/Content"
+        COMMENT "Bundling InuYasha Content/ into iOS .app bundle"
+    )
+    if(EXISTS "${_ios_dir}/icons")
+        add_custom_command(TARGET "${target}" POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                "${_ios_dir}/icons"
+                "$<TARGET_BUNDLE_DIR:${target}>"
+            COMMENT "Copying iOS PNG AppIcons into .app bundle root"
         )
-    endforeach()
-    target_sources("${target}" PRIVATE ${_assets})
+    endif()
 
     if(NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
         add_custom_target("${target}_ipa"

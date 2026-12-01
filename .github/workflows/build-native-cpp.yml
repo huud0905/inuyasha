@@ -60,10 +60,20 @@ jobs:
         shell: pwsh
         run: |
           node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
-          if (-not (Test-Path "native_cpp/Content/src_override/main.lua")) { throw "Missing src_override/main.lua" }
-          if (-not (Test-Path "native_cpp/Content/src_override/native_boot_compat.lua")) { throw "Missing native_boot_compat.lua" }
-          if (-not (Test-Path "native_cpp/Content/res/UTMCAFETA.ttf")) { throw "Missing UTMCAFETA.ttf" }
-          if (-not (Test-Path "native_cpp/Content/app_manifest.json")) { throw "Missing app_manifest.json" }
+          $required = @(
+            "native_cpp/Content/src_override/main.lua",
+            "native_cpp/Content/src_override/native_boot_compat.lua",
+            "native_cpp/Content/src_override/cocos/init.lua",
+            "native_cpp/Content/src/Data/ServerInfo.lua",
+            "native_cpp/Content/src/Data/NetworkResData.lua",
+            "native_cpp/Content/src/Data/CalcPrefData.lua",
+            "native_cpp/Content/src/game.lua",
+            "native_cpp/Content/res/UTMCAFETA.ttf",
+            "native_cpp/Content/app_manifest.json"
+          )
+          foreach ($f in $required) {
+            if (-not (Test-Path $f)) { throw "Missing required native asset: $f" }
+          }
 
       - name: Cache Axmol 2.x engine & prebuilt dependencies
         id: cache-axmol-win
@@ -100,7 +110,7 @@ jobs:
             -DAX_BUILD_TESTS=OFF
           cmake --build native_cpp/build_win32 --config Release --target InuYashaNative --parallel
 
-      - name: Package InuYasha-Cpp-Windows.zip and standalone .exe
+      - name: Package Windows Installer (Setup.exe) and Portable ZIP
         shell: pwsh
         run: |
           $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYashaNative.exe" |
@@ -125,9 +135,44 @@ jobs:
           New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
           Copy-Item -Path (Join-Path $binDir "*") -Destination $stageDir -Recurse -Force
 
-          $zipPath = Join-Path $distDir "InuYasha-Cpp-Windows.zip"
+          # Bundle Visual C++ 2022 x64 runtime DLLs so fresh Windows PCs launch without needing VC++ Redistributable
+          $vsRedistDirs = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue | Sort-Object FullName -Descending
+          if ($vsRedistDirs -and $vsRedistDirs.Count -gt 0) {
+            $crtDir = $vsRedistDirs[0].FullName
+            Write-Host "Bundling MSVC CRT DLLs from $crtDir"
+            Copy-Item -Path (Join-Path $crtDir "*.dll") -Destination $stageDir -Force
+          }
+
+          # Verify staged files
+          foreach ($chk in @("InuYashaNative.exe", "Content\src_override\main.lua", "Content\src_override\cocos\init.lua", "Content\src\Data\ServerInfo.lua", "Content\src\game.lua")) {
+            if (-not (Test-Path (Join-Path $stageDir $chk))) { throw "Windows stage missing $chk" }
+          }
+          Write-Host "Staged DLLs:"
+          Get-ChildItem -Path $stageDir -Filter "*.dll" | Format-Table Name, Length
+
+          # 1. Portable ZIP (extract and run InuYashaNative.exe)
+          $zipPath = Join-Path $distDir "InuYasha-Cpp-Windows-Portable.zip"
           Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal -Force
-          Copy-Item -Path $exe.FullName -Destination (Join-Path $distDir "InuYashaNative.exe") -Force
+
+          # 2. Real Windows Setup Wizard Installer (.exe) via Inno Setup 6
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = @(
+              "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+              "C:\Program Files\Inno Setup 6\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "Inno Setup ISCC.exe not found" }
+
+          & $iscc "/DStageDir=$stageDir" "/DOutDir=$distDir" "/DAppVersion=1.3.0" "native_cpp\proj.win32\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+          $setupExe = Join-Path $distDir "InuYasha-Cpp-Windows-Setup.exe"
+          if (-not (Test-Path $setupExe)) { throw "InuYasha-Cpp-Windows-Setup.exe was not generated" }
           Get-ChildItem -Path $distDir | Format-Table Name, Length
 
       - name: Upload Windows C++ artifacts
@@ -135,8 +180,8 @@ jobs:
         with:
           name: InuYasha-Cpp-Windows
           path: |
-            dist_native_cpp/windows/InuYasha-Cpp-Windows.zip
-            dist_native_cpp/windows/InuYashaNative.exe
+            dist_native_cpp/windows/InuYasha-Cpp-Windows-Setup.exe
+            dist_native_cpp/windows/InuYasha-Cpp-Windows-Portable.zip
           retention-days: 30
 
   # ============================================================================
@@ -192,10 +237,18 @@ jobs:
         run: |
           set -euo pipefail
           node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
-          test -f native_cpp/Content/src_override/main.lua
-          test -f native_cpp/Content/src_override/native_boot_compat.lua
-          test -f native_cpp/Content/res/UTMCAFETA.ttf
-          test -f native_cpp/Content/app_manifest.json
+          for f in \
+            native_cpp/Content/src_override/main.lua \
+            native_cpp/Content/src_override/native_boot_compat.lua \
+            native_cpp/Content/src_override/cocos/init.lua \
+            native_cpp/Content/src/Data/ServerInfo.lua \
+            native_cpp/Content/src/Data/NetworkResData.lua \
+            native_cpp/Content/src/Data/CalcPrefData.lua \
+            native_cpp/Content/src/game.lua \
+            native_cpp/Content/res/UTMCAFETA.ttf \
+            native_cpp/Content/app_manifest.json; do
+            test -f "$f" || { echo "Missing required native asset: $f" >&2; exit 1; }
+          done
 
       - name: Cache Axmol 2.x engine & prebuilt dependencies
         id: cache-axmol-android
@@ -247,28 +300,43 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist_native_cpp/android"
           OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Cpp-Android.apk"
 
-          # Align & sign unsigned release APK with an ephemeral sideload keystore so devices accept install
-          if [[ "$RAW_APK" == *"-unsigned.apk" ]]; then
-            BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-            KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
+          # Align & sign APK with v1+v2+v3 schemes and verify contents
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
+          if [ ! -f "$KEYSTORE" ]; then
             keytool -genkey -v -keystore "$KEYSTORE" \
               -storepass android -alias inuyasha -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=InuYashaNative,O=InuYasha,C=VN"
-            ALIGNED_APK="${RUNNER_TEMP}/inuyasha-aligned.apk"
-            "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
-            "$BUILD_TOOLS/apksigner" sign \
-              --ks "$KEYSTORE" \
-              --ks-key-alias inuyasha \
-              --ks-pass pass:android \
-              --key-pass pass:android \
-              --out "$OUT_APK" \
-              "$ALIGNED_APK"
-            "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
-          else
-            cp "$RAW_APK" "$OUT_APK"
           fi
+          ALIGNED_APK="${RUNNER_TEMP}/inuyasha-aligned.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" sign \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --ks "$KEYSTORE" \
+            --ks-key-alias inuyasha \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$OUT_APK" \
+            "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
 
+          # Verify critical native .so & Lua assets are actually packaged inside the APK
+          APK_LIST=$(unzip -l "$OUT_APK")
+          for entry in \
+            "lib/arm64-v8a/libInuYashaNative.so" \
+            "lib/arm64-v8a/libc++_shared.so" \
+            "assets/src_override/main.lua" \
+            "assets/src_override/cocos/init.lua" \
+            "assets/src/Data/ServerInfo.lua" \
+            "assets/src/Data/NetworkResData.lua" \
+            "assets/src/game.lua" \
+            "assets/res/UTMCAFETA.ttf"; do
+            echo "$APK_LIST" | grep -q "$entry" || { echo "APK MISSING CRITICAL ENTRY: $entry" >&2; exit 1; }
+          done
+          echo "Android APK integrity verified OK!"
           ls -lh "$OUT_APK"
 
       - name: Upload Android C++ APK artifact
@@ -299,10 +367,18 @@ jobs:
         run: |
           set -euo pipefail
           node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
-          test -f native_cpp/Content/src_override/main.lua
-          test -f native_cpp/Content/src_override/native_boot_compat.lua
-          test -f native_cpp/Content/res/UTMCAFETA.ttf
-          test -f native_cpp/Content/app_manifest.json
+          for f in \
+            native_cpp/Content/src_override/main.lua \
+            native_cpp/Content/src_override/native_boot_compat.lua \
+            native_cpp/Content/src_override/cocos/init.lua \
+            native_cpp/Content/src/Data/ServerInfo.lua \
+            native_cpp/Content/src/Data/NetworkResData.lua \
+            native_cpp/Content/src/Data/CalcPrefData.lua \
+            native_cpp/Content/src/game.lua \
+            native_cpp/Content/res/UTMCAFETA.ttf \
+            native_cpp/Content/app_manifest.json; do
+            test -f "$f" || { echo "Missing required native asset: $f" >&2; exit 1; }
+          done
 
       - name: Cache Axmol 2.x engine & prebuilt dependencies
         id: cache-axmol-ios
@@ -370,23 +446,61 @@ jobs:
           fi
           test -n "$APP_BUNDLE" && test -d "$APP_BUNDLE"
 
-          # Ensure Content/ assets are embedded inside the .app bundle
-          if [ ! -f "$APP_BUNDLE/src_override/main.lua" ] && [ ! -f "$APP_BUNDLE/Content/src_override/main.lua" ]; then
-            cp -R native_cpp/Content/* "$APP_BUNDLE/"
-          fi
-
           IPA_STAGE="${RUNNER_TEMP}/ipa_stage"
           rm -rf "$IPA_STAGE"
           mkdir -p "$IPA_STAGE/Payload" "$GITHUB_WORKSPACE/dist_native_cpp/ios"
-          cp -R "$APP_BUNDLE" "$IPA_STAGE/Payload/InuYashaNative.app"
+          DST_APP="$IPA_STAGE/Payload/InuYashaNative.app"
+          cp -R "$APP_BUNDLE" "$DST_APP"
 
-          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-Cpp-iOS-Unsigned.ipa"
-          (cd "$IPA_STAGE" && zip -qry "$OUT_IPA" Payload)
+          # Remove any stale macOS-style Resources/Content duplication and embed Content/ cleanly ONCE
+          rm -rf "$DST_APP/Resources/Content"
+          if [ ! -f "$DST_APP/Content/src_override/main.lua" ]; then
+            mkdir -p "$DST_APP/Content"
+            cp -R native_cpp/Content/* "$DST_APP/Content/"
+          fi
+          # Ensure opaque PNG AppIcons are present in .app root (required by AltStore/Sideloadly/ESign/TrollStore)
+          cp -f native_cpp/proj.ios_mac/ios/icons/*.png "$DST_APP/"
+          # Ensure Info.plist is exact, valid, and has NO unexpanded ${...} placeholders
+          cp -f native_cpp/proj.ios_mac/ios/Info.plist "$DST_APP/Info.plist"
+          plutil -lint "$DST_APP/Info.plist"
+          plutil -convert binary1 "$DST_APP/Info.plist"
+
+          # Verify real iphoneos arm64 Mach-O executable and permissions
+          chmod +x "$DST_APP/InuYashaNative"
+          lipo -info "$DST_APP/InuYashaNative" | grep -q "arm64"
+          otool -l "$DST_APP/InuYashaNative" | grep -E "platform|LC_BUILD_VERSION" | head -n 10
+
+          # Verify critical bundled Lua/asset files exist
+          for f in \
+            "$DST_APP/InuYashaNative" \
+            "$DST_APP/Info.plist" \
+            "$DST_APP/Icon-60@2x.png" \
+            "$DST_APP/Icon-60@3x.png" \
+            "$DST_APP/Content/src_override/main.lua" \
+            "$DST_APP/Content/src_override/cocos/init.lua" \
+            "$DST_APP/Content/src/Data/ServerInfo.lua" \
+            "$DST_APP/Content/src/Data/NetworkResData.lua" \
+            "$DST_APP/Content/src/game.lua" \
+            "$DST_APP/Content/res/UTMCAFETA.ttf"; do
+            test -f "$f" || { echo "iOS .app MISSING CRITICAL FILE: $f" >&2; exit 1; }
+          done
+
+          # Strip macOS extended attributes & apply clean ad-hoc signature so TrollStore installs directly
+          # and Sideloadly / AltStore / SideStore / ESign / Scarlet can re-sign cleanly
+          xattr -cr "$DST_APP" || true
+          find "$DST_APP" -name ".DS_Store" -o -name "._*" | xargs rm -f || true
+          codesign --force --deep --sign - \
+            --entitlements native_cpp/proj.ios_mac/ios/entitlements.plist \
+            "$DST_APP"
+          codesign --verify --verbose=2 "$DST_APP"
+
+          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-Cpp-iOS.ipa"
+          (cd "$IPA_STAGE" && zip -qry --symlinks "$OUT_IPA" Payload -x "*.DS_Store" "*__MACOSX*")
           ls -lh "$OUT_IPA"
 
       - name: Upload iOS C++ IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: InuYasha-Cpp-iOS
-          path: dist_native_cpp/ios/InuYasha-Cpp-iOS-Unsigned.ipa
+          path: dist_native_cpp/ios/InuYasha-Cpp-iOS.ipa
           retention-days: 30

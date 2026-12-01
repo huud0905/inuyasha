@@ -12,9 +12,32 @@
       6. <Content>/res/            <-- Original textures, Spine 2.1 .skel/.atlas, UTMCAFETA.ttf, audio
 --]]
 
+-- Helper: append diagnostic boot log to writablePath/inuyasha_boot.log
+local function writeBootLog(line)
+    local msg = "[InuBoot] " .. tostring(line)
+    if type(_G.release_print) == "function" then
+        pcall(_G.release_print, msg)
+    end
+    pcall(function()
+        if cc and cc.FileUtils and cc.FileUtils.getInstance then
+            local wp = cc.FileUtils:getInstance():getWritablePath()
+            if type(wp) == "string" and #wp > 0 then
+                local f = io.open(wp .. "inuyasha_boot.log", "a")
+                if f then
+                    f:write(msg .. "\n")
+                    f:close()
+                end
+            end
+        end
+    end)
+end
+
+writeBootLog("main.lua starting...")
+
 -- 1. Install Axmol 2.x -> Cocos2d-x 3.x pre-init bridge BEFORE loading `cocos.init`
 local nativeCompat = require("native_boot_compat")
 nativeCompat.installPreInit()
+writeBootLog("native_boot_compat.installPreInit OK")
 
 -- 2. Disable native OS popup alerts on optional missing files
 if cc and cc.FileUtils and cc.FileUtils.getInstance then
@@ -23,16 +46,25 @@ if cc and cc.FileUtils and cc.FileUtils.getInstance then
     end)
 end
 
--- 3. Load original Cocos2d-x Lua framework & game server info
+-- 3. Load Axmol-safe Cocos2d-x Lua framework & game server info
 CC_USE_DEPRECATED_API = true
-require("cocos.init")
+local okCocos, errCocos = pcall(require, "cocos.init")
+if not okCocos then
+    writeBootLog("WARNING: cocos.init error: " .. tostring(errCocos))
+else
+    writeBootLog("cocos.init OK")
+end
 
 -- 4. Install post-init overrides (XMLHttpRequest -> Workers, SocketManager WS,
 --    UTMCAFETA.ttf Vietnamese fonts, ccui.RichText Moqikaka methods, GLProgram greyscale,
 --    cjson UTF-8 codec, and CN SDK blocker bypass)
 nativeCompat.installPostInit()
+writeBootLog("native_boot_compat.installPostInit OK")
 
-require("Data.ServerInfo")
+local okServerInfo, errServerInfo = pcall(require, "Data.ServerInfo")
+if not okServerInfo then
+    writeBootLog("WARNING: Data.ServerInfo load error: " .. tostring(errServerInfo))
+end
 
 -- 5. Preserve original InuYasha `requireList` tracking & global helpers
 local requireList = { "main" }
@@ -144,5 +176,6 @@ end
 
 local status, msg = xpcall(main, __G__TRACKBACK__)
 if not status then
+    writeBootLog("FATAL main() error: " .. tostring(msg))
     error(msg)
 end

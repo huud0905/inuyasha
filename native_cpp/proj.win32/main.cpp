@@ -314,6 +314,21 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpC
     inuyasha::win32::InitProcessDpiAwareness();
     inuyasha::win32::MaybeAttachDebugConsole(lpCmdLine);
 
+    // Ensure working directory is always the executable's own folder so
+    // Content/ and companion DLLs resolve reliably even when launched from a shortcut.
+    {
+        wchar_t exePath[MAX_PATH * 4] = {};
+        DWORD len = GetModuleFileNameW(nullptr, exePath, static_cast<DWORD>(std::size(exePath)));
+        if (len > 0 && len < std::size(exePath)) {
+            std::wstring dir(exePath, len);
+            size_t slash = dir.find_last_of(L"\\/");
+            if (slash != std::wstring::npos) {
+                dir.resize(slash);
+                SetCurrentDirectoryW(dir.c_str());
+            }
+        }
+    }
+
     if (lpCmdLine && wcsstr(lpCmdLine, L"--fullscreen") != nullptr) {
         inuyasha::win32::g_startFullscreen = true;
     }
@@ -321,20 +336,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpC
         inuyasha::win32::g_lockAspectRatio = false;
     }
 
-    // Hook window creation on the UI thread to automatically attach F11 fullscreen,
-    // 16:9 landscape aspect enforcement, and application icon once Axmol creates the GLFW window.
-    inuyasha::win32::g_cbtHook = SetWindowsHookExW(
-        WH_CBT,
-        inuyasha::win32::CbtWindowWatchProc,
-        nullptr,
-        GetCurrentThreadId());
-
     AppDelegate app;
     const int exitCode = ax::Application::getInstance()->run();
-
-    if (inuyasha::win32::g_cbtHook) {
-        UnhookWindowsHookEx(inuyasha::win32::g_cbtHook);
-        inuyasha::win32::g_cbtHook = nullptr;
-    }
     return exitCode;
 }
