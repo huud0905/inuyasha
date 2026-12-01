@@ -1,0 +1,25 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "InuYashaNative"
+
+def axRoot = System.getenv('AX_ROOT')
+if (axRoot != null && new File(axRoot, 'core/platform/android/java').exists()) {
+    include ':libaxmol'
+    project(':libaxmol').projectDir = new File(axRoot, 'core/platform/android/java')
+}
+
+include ':app'

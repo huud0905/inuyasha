@@ -1,0 +1,390 @@
+name: Build Pure C++ Native Client (Windows EXE, Android APK, iOS IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Target OS platforms to build (all, windows, android, ios)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - windows
+          - android
+          - ios
+      axmol_ref:
+        description: "Axmol 2.x branch or release tag"
+        required: false
+        default: "release/2.x"
+        type: string
+      android_abi:
+        description: "Android ABIs (comma-separated, e.g. arm64-v8a,armeabi-v7a)"
+        required: false
+        default: "arm64-v8a,armeabi-v7a"
+        type: string
+      android_build_type:
+        description: "Android Gradle build variant (release or debug)"
+        required: false
+        default: "release"
+        type: choice
+        options:
+          - release
+          - debug
+  push:
+    tags:
+      - "cpp-v*"
+
+env:
+  AXMOL_REPO: "https://github.com/axmolengine/axmol.git"
+  AXMOL_REF: ${{ inputs.axmol_ref || 'release/2.x' }}
+
+jobs:
+  # ============================================================================
+  # 1. Windows Pure C++ Native Client (Win32 x64 .exe + DLLs + Content/ ZIP)
+  # ============================================================================
+  build-cpp-windows:
+    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hydrate native C++ assets (raw Lua + res + app_manifest.json)
+        shell: pwsh
+        run: |
+          node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
+          if (-not (Test-Path "native_cpp/Content/src_override/main.lua")) { throw "Missing src_override/main.lua" }
+          if (-not (Test-Path "native_cpp/Content/src_override/native_boot_compat.lua")) { throw "Missing native_boot_compat.lua" }
+          if (-not (Test-Path "native_cpp/Content/res/UTMCAFETA.ttf")) { throw "Missing UTMCAFETA.ttf" }
+          if (-not (Test-Path "native_cpp/Content/app_manifest.json")) { throw "Missing app_manifest.json" }
+
+      - name: Cache Axmol 2.x engine & prebuilt dependencies
+        id: cache-axmol-win
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/axmol
+          key: axmol-win-x64-${{ env.AXMOL_REF }}-v1
+          restore-keys: |
+            axmol-win-x64-${{ env.AXMOL_REF }}-
+
+      - name: Checkout & bootstrap Axmol 2.x (Windows)
+        shell: pwsh
+        run: |
+          $axRoot = Join-Path $env:RUNNER_TEMP "axmol"
+          if (-not (Test-Path (Join-Path $axRoot "core/CMakeLists.txt"))) {
+            git clone --depth 1 --branch "$env:AXMOL_REF" "$env:AXMOL_REPO" "$axRoot"
+          }
+          Push-Location "$axRoot"
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          ./setup.ps1
+          Pop-Location
+          "AX_ROOT=$axRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Configure & build InuYashaNative (Win32 Release x64)
+        shell: pwsh
+        run: |
+          cmake -S native_cpp -B native_cpp/build_win32 `
+            -G "Visual Studio 17 2022" -A x64 `
+            -DAX_ROOT="$env:AX_ROOT" `
+            -DAX_ENABLE_EXT_LUA=ON `
+            -DAX_ENABLE_EXT_SPINE=OFF `
+            -DAX_ENABLE_EXT_GUI=ON `
+            -DAX_ENABLE_EXT_COCOSTUDIO=ON `
+            -DAX_BUILD_TESTS=OFF
+          cmake --build native_cpp/build_win32 --config Release --target InuYashaNative --parallel
+
+      - name: Package InuYasha-Cpp-Windows.zip and standalone .exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYashaNative.exe" |
+            Where-Object { $_.FullName -match "Release" } |
+            Select-Object -First 1
+          if (-not $exe) {
+            $exe = Get-ChildItem -Path "native_cpp/build_win32" -Recurse -Filter "InuYashaNative.exe" | Select-Object -First 1
+          }
+          if (-not $exe) { throw "InuYashaNative.exe not found under native_cpp/build_win32" }
+
+          $binDir = $exe.Directory.FullName
+          $contentDst = Join-Path $binDir "Content"
+          if (-not (Test-Path (Join-Path $contentDst "src_override/main.lua"))) {
+            Copy-Item -Path "native_cpp/Content" -Destination $contentDst -Recurse -Force
+          }
+
+          $distDir = Join-Path $env:GITHUB_WORKSPACE "dist_native_cpp/windows"
+          New-Item -ItemType Directory -Path $distDir -Force | Out-Null
+
+          $stageDir = Join-Path $env:RUNNER_TEMP "InuYasha-Cpp-Windows"
+          if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
+          New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+          Copy-Item -Path (Join-Path $binDir "*") -Destination $stageDir -Recurse -Force
+
+          $zipPath = Join-Path $distDir "InuYasha-Cpp-Windows.zip"
+          Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          Copy-Item -Path $exe.FullName -Destination (Join-Path $distDir "InuYashaNative.exe") -Force
+          Get-ChildItem -Path $distDir | Format-Table Name, Length
+
+      - name: Upload Windows C++ artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: InuYasha-Cpp-Windows
+          path: |
+            dist_native_cpp/windows/InuYasha-Cpp-Windows.zip
+            dist_native_cpp/windows/InuYashaNative.exe
+          retention-days: 30
+
+  # ============================================================================
+  # 2. Android Pure C++ Native Client (NDK + Gradle -> InuYasha-Cpp-Android.apk)
+  # ============================================================================
+  build-cpp-android:
+    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'android' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Prepare Android SDK, CMake 3.22.1, and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmake;3.22.1" \
+            "ndk;26.3.11579264"
+          NDK_ROOT="$SDK_ROOT/ndk/26.3.11579264"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Hydrate native C++ assets (raw Lua + res + app_manifest.json)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
+          test -f native_cpp/Content/src_override/main.lua
+          test -f native_cpp/Content/src_override/native_boot_compat.lua
+          test -f native_cpp/Content/res/UTMCAFETA.ttf
+          test -f native_cpp/Content/app_manifest.json
+
+      - name: Cache Axmol 2.x engine & prebuilt dependencies
+        id: cache-axmol-android
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/axmol
+          key: axmol-android-${{ env.AXMOL_REF }}-v1
+          restore-keys: |
+            axmol-android-${{ env.AXMOL_REF }}-
+
+      - name: Checkout & bootstrap Axmol 2.x (Android)
+        shell: bash
+        run: |
+          set -euo pipefail
+          AX_DIR="${RUNNER_TEMP}/axmol"
+          if [ ! -f "${AX_DIR}/core/CMakeLists.txt" ]; then
+            git clone --depth 1 --branch "${AXMOL_REF}" "${AXMOL_REPO}" "${AX_DIR}"
+          fi
+          pushd "${AX_DIR}"
+          pwsh -NoProfile -File ./setup.ps1 -p android || pwsh -NoProfile -File ./setup.ps1
+          popd
+          echo "AX_ROOT=${AX_DIR}" >> "$GITHUB_ENV"
+
+      - name: Build Android C++ APK via Gradle + NDK CMake
+        working-directory: native_cpp/proj.android
+        shell: bash
+        run: |
+          set -euo pipefail
+          ABI_LIST="${{ inputs.android_abi || 'arm64-v8a,armeabi-v7a' }}"
+          VARIANT="${{ inputs.android_build_type || 'release' }}"
+          GRADLE_CMD="gradle"
+          if [ -x "./gradlew" ]; then
+            GRADLE_CMD="./gradlew"
+          fi
+
+          if [ "$VARIANT" = "debug" ]; then
+            "$GRADLE_CMD" assembleDebug \
+              -PPROP_APP_ABI="$ABI_LIST" \
+              --no-daemon --stacktrace
+            RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
+          else
+            "$GRADLE_CMD" assembleRelease \
+              -PPROP_APP_ABI="$ABI_LIST" \
+              --no-daemon --stacktrace
+            RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+
+          test -n "$RAW_APK" && test -f "$RAW_APK"
+          mkdir -p "$GITHUB_WORKSPACE/dist_native_cpp/android"
+          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Cpp-Android.apk"
+
+          # Align & sign unsigned release APK with an ephemeral sideload keystore so devices accept install
+          if [[ "$RAW_APK" == *"-unsigned.apk" ]]; then
+            BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+            KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
+            keytool -genkey -v -keystore "$KEYSTORE" \
+              -storepass android -alias inuyasha -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=InuYashaNative,O=InuYasha,C=VN"
+            ALIGNED_APK="${RUNNER_TEMP}/inuyasha-aligned.apk"
+            "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$KEYSTORE" \
+              --ks-key-alias inuyasha \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --out "$OUT_APK" \
+              "$ALIGNED_APK"
+            "$BUILD_TOOLS/apksigner" verify "$OUT_APK"
+          else
+            cp "$RAW_APK" "$OUT_APK"
+          fi
+
+          ls -lh "$OUT_APK"
+
+      - name: Upload Android C++ APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InuYasha-Cpp-Android
+          path: dist_native_cpp/android/InuYasha-Cpp-Android.apk
+          retention-days: 30
+
+  # ============================================================================
+  # 3. iOS Pure C++ Native Client (macOS 15 + Xcode -> InuYasha-Cpp-iOS-Unsigned.ipa)
+  # ============================================================================
+  build-cpp-ios:
+    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'ios' }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hydrate native C++ assets (raw Lua + res + app_manifest.json)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node native_cpp/scripts/prepare_cpp_assets.mjs --out native_cpp/Content --hydrate-remote
+          test -f native_cpp/Content/src_override/main.lua
+          test -f native_cpp/Content/src_override/native_boot_compat.lua
+          test -f native_cpp/Content/res/UTMCAFETA.ttf
+          test -f native_cpp/Content/app_manifest.json
+
+      - name: Cache Axmol 2.x engine & prebuilt dependencies
+        id: cache-axmol-ios
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/axmol
+          key: axmol-ios-arm64-${{ env.AXMOL_REF }}-v1
+          restore-keys: |
+            axmol-ios-arm64-${{ env.AXMOL_REF }}-
+
+      - name: Checkout & bootstrap Axmol 2.x (iOS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          AX_DIR="${RUNNER_TEMP}/axmol"
+          if [ ! -f "${AX_DIR}/core/CMakeLists.txt" ]; then
+            git clone --depth 1 --branch "${AXMOL_REF}" "${AXMOL_REPO}" "${AX_DIR}"
+          fi
+          pushd "${AX_DIR}"
+          if command -v pwsh >/dev/null 2>&1; then
+            pwsh -NoProfile -File ./setup.ps1 -p ios || pwsh -NoProfile -File ./setup.ps1
+          else
+            brew install --cask powershell
+            pwsh -NoProfile -File ./setup.ps1 -p ios || pwsh -NoProfile -File ./setup.ps1
+          fi
+          popd
+          echo "AX_ROOT=${AX_DIR}" >> "$GITHUB_ENV"
+
+      - name: Configure Xcode iOS project via CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S native_cpp -B native_cpp/build_ios \
+            -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DAX_ROOT="$AX_ROOT" \
+            -DAX_ENABLE_EXT_LUA=ON \
+            -DAX_ENABLE_EXT_SPINE=OFF \
+            -DAX_ENABLE_EXT_GUI=ON \
+            -DAX_ENABLE_EXT_COCOSTUDIO=ON \
+            -DAX_BUILD_TESTS=OFF
+
+      - name: Build unsigned iOS app & package InuYasha-Cpp-iOS-Unsigned.ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project native_cpp/build_ios/InuYashaNative.xcodeproj \
+            -scheme InuYashaNative \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+          APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYashaNative.app" | grep -E "Release-iphoneos|iphoneos" | head -n 1 || true)
+          if [ -z "$APP_BUNDLE" ]; then
+            APP_BUNDLE=$(find native_cpp/build_ios -type d -name "InuYashaNative.app" | head -n 1 || true)
+          fi
+          test -n "$APP_BUNDLE" && test -d "$APP_BUNDLE"
+
+          # Ensure Content/ assets are embedded inside the .app bundle
+          if [ ! -f "$APP_BUNDLE/src_override/main.lua" ] && [ ! -f "$APP_BUNDLE/Content/src_override/main.lua" ]; then
+            cp -R native_cpp/Content/* "$APP_BUNDLE/"
+          fi
+
+          IPA_STAGE="${RUNNER_TEMP}/ipa_stage"
+          rm -rf "$IPA_STAGE"
+          mkdir -p "$IPA_STAGE/Payload" "$GITHUB_WORKSPACE/dist_native_cpp/ios"
+          cp -R "$APP_BUNDLE" "$IPA_STAGE/Payload/InuYashaNative.app"
+
+          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-Cpp-iOS-Unsigned.ipa"
+          (cd "$IPA_STAGE" && zip -qry "$OUT_IPA" Payload)
+          ls -lh "$OUT_IPA"
+
+      - name: Upload iOS C++ IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InuYasha-Cpp-iOS
+          path: dist_native_cpp/ios/InuYasha-Cpp-iOS-Unsigned.ipa
+          retention-days: 30

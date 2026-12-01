@@ -27,3 +27,4 @@ native_apps/
 dist_native/
 scripts/
 .github/
+native_cpp/

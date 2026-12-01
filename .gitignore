@@ -24,3 +24,7 @@ native_apps/capacitor/android/app/build/
 native_apps/capacitor/android/.gradle/
 native_apps/capacitor/ios/App/Pods/
 native_apps/capacitor/ios/App/build/
+native_cpp/build*/
+native_cpp/Content/src/
+native_cpp/Content/res/
+native_cpp/Content/app_manifest.json
