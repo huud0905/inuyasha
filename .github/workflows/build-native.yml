@@ -56,13 +56,15 @@ jobs:
           node-version: 22
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept pre-installed Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Hydrate full bundled assets from live server
         run: node scripts/prepare_native_assets.mjs --out native_apps/capacitor/www --hydrate-remote
@@ -84,8 +86,8 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-          mkdir -p ../../../dist_native/android
-          cp app/build/outputs/apk/debug/app-debug.apk ../../../dist_native/android/InuYasha-Android.apk
+          mkdir -p "$GITHUB_WORKSPACE/dist_native/android"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dist_native/android/InuYasha-Android.apk"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -134,10 +136,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-          mkdir -p build/ipa/Payload
+          mkdir -p build/ipa/Payload "$GITHUB_WORKSPACE/dist_native/ios"
           cp -R build/Build/Products/Release-iphoneos/App.app build/ipa/Payload/
           cd build/ipa
-          zip -qry ../../../../../dist_native/ios/InuYasha-iOS-Unsigned.ipa Payload
+          zip -qry "$GITHUB_WORKSPACE/dist_native/ios/InuYasha-iOS-Unsigned.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/dist_native/ios/InuYasha-iOS-Unsigned.ipa"
         shell: bash
 
       - name: Upload iOS IPA artifact
