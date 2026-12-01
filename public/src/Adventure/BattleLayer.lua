@@ -10,6 +10,7 @@ require("Config.VitConfig")
 
 -- 按章节ID 为索引的战斗节点信息
 local BattleNodeModelInOrder
+local NightmareNodeModelInOrder
 
 local BattleDataCache
 local scheduler = cc.Director:getInstance():getScheduler()
@@ -1081,18 +1082,33 @@ function BattleLayer:createNodeSequence(parentNode)
 
 
     --初始化节点信息 索引为章节ID
-    if not BattleNodeModelInOrder then
-        BattleNodeModelInOrder = {}
-        for k,v in pairs(self.mNightmare and NightmareNodeModel.items or BattleNodeModel.items) do
-            if not BattleNodeModelInOrder[v.chapterModelID] then
-                BattleNodeModelInOrder[v.chapterModelID] = {}
+    local orderedMap
+    if self.mNightmare then
+        if not NightmareNodeModelInOrder then
+            NightmareNodeModelInOrder = {}
+            for k,v in pairs(NightmareNodeModel.items) do
+                if not NightmareNodeModelInOrder[v.chapterModelID] then
+                    NightmareNodeModelInOrder[v.chapterModelID] = {}
+                end
+                table.insert(NightmareNodeModelInOrder[v.chapterModelID],v)
             end
-            table.insert(BattleNodeModelInOrder[v.chapterModelID],v)
         end
+        orderedMap = NightmareNodeModelInOrder
+    else
+        if not BattleNodeModelInOrder then
+            BattleNodeModelInOrder = {}
+            for k,v in pairs(BattleNodeModel.items) do
+                if not BattleNodeModelInOrder[v.chapterModelID] then
+                    BattleNodeModelInOrder[v.chapterModelID] = {}
+                end
+                table.insert(BattleNodeModelInOrder[v.chapterModelID],v)
+            end
+        end
+        orderedMap = BattleNodeModelInOrder
     end
     --创建所有的战斗节点
     local curNodeInfo = self.mBattleNodeList[#self.mBattleNodeList]
-    local allNodeInfo = BattleNodeModelInOrder[self.mChapter.ChapterModelId]
+    local allNodeInfo = orderedMap[self.mChapter.ChapterModelId]
     if not allNodeInfo and not self.mNightmare and self.mChapter.ChapterModelId >= 81 then
     allNodeInfo = {}
     for ord = 11, 20 do
@@ -1101,7 +1117,7 @@ function BattleLayer:createNodeSequence(parentNode)
     table.insert(allNodeInfo, n)
     end
     end
-    BattleNodeModelInOrder[self.mChapter.ChapterModelId] = allNodeInfo
+    orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
     end
     for k,v in pairs(allNodeInfo or {}) do
         if curNodeInfo.NodeModelId < v.ID then
@@ -1553,7 +1569,8 @@ function BattleLayer:refreshListView()
         lvItem:setScale(1.0 * Adapter.MinScale)
         lvItem:setContentSize(Adapter.AutoSize(145, 130))
 
-        local curLastChapterId =self.mChapterList[table.maxn(self.mChapterList)].ChapterModelId
+        local curLastChapter = self.mChapterList[table.maxn(self.mChapterList)]
+        local curLastChapterId = curLastChapter.ChapterModelId
         local nextChapter = self.mNightmare and NightmareChapterModel.items[curLastChapterId + 1] or BattleChapterModel.items[curLastChapterId + 1]
         local curLv = NetworkResData:getPlayerInfo().Lv
 
@@ -1563,6 +1580,13 @@ function BattleLayer:refreshListView()
             clickAction = function()
                 if nextChapter and curLv < nextChapter.needLV then
                     ui.showFlashView({parent = self.mParentLayer, text = string.format(TR("需要到达%d级开放"), nextChapter.needLV)})
+                    return
+                end
+                if curLastChapter and curLastChapter.IfPass then
+                    -- Force refresh from server in case NextChapter was missed by client cache
+                    BattleDataCache:clear()
+                    BattleDataCache:init()
+                    self:requestGetBattleInfo()
                     return
                 end
                 ui.showFlashView({parent = self.mParentLayer, text = TR("通关上一章节后解锁")})

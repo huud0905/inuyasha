@@ -79,9 +79,21 @@ function BattleDataCache:updateChapterInfo(chapter)
 end
 -- 插入新的章节信息
 function BattleDataCache:insertChapter(chapter)
-    if self.mChapterList then  
-        table.insert(self.mChapterList, chapter)
-        self.mBattleInfo.MaxChapterId = chapter.ChapterModelId
+    if self.mChapterList and chapter then
+        local exists = false
+        for i, v in ipairs(self.mChapterList) do
+            if v.ChapterModelId == chapter.ChapterModelId then
+                self.mChapterList[i] = chapter
+                exists = true
+                break
+            end
+        end
+        if not exists then
+            table.insert(self.mChapterList, chapter)
+        end
+        if self.mBattleInfo then
+            self.mBattleInfo.MaxChapterId = math.max(self.mBattleInfo.MaxChapterId or 0, chapter.ChapterModelId)
+        end
     end
 end
 

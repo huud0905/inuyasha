@@ -367,12 +367,30 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     const info = state.BattleInfo;
     if (!state.NodeList?.length) {
         state.NodeList = apk_full_parity_engine.get_elite_node_list();
-    } else if (state.NodeList.length === 3) {
-        const known = new Set(state.NodeList.map((row) => row.NodeModelId));
-        state.NodeList.push(...apk_full_parity_engine.get_elite_node_list()
-            .filter((row) => !known.has(row.NodeModelId))
-            .map((row) => ({ ...row, Flag: 0, CanDraw: "False" })));
+    } else {
+        const allElite = apk_full_parity_engine.get_elite_node_list();
+        if (state.NodeList.length < allElite.length) {
+            const known = new Set(state.NodeList.map((row) => row.NodeModelId));
+            state.NodeList.push(...allElite
+                .filter((row) => !known.has(row.NodeModelId))
+                .map((row) => ({ ...row, Flag: 0, CanDraw: "False" })));
+        }
     }
+    // Self-repair: any cleared elite node (Flag === 2) must always unlock the next elite node
+    let eliteRepaired = false;
+    for (let i = 0; i < state.NodeList.length; i += 1) {
+        if (i === 0 && Number(state.NodeList[0].Flag || 0) === 0) {
+            state.NodeList[0].Flag = 1;
+            eliteRepaired = true;
+        }
+        if (Number(state.NodeList[i].Flag || 0) >= 2 && i + 1 < state.NodeList.length) {
+            if (Number(state.NodeList[i + 1].Flag || 0) < 1) {
+                state.NodeList[i + 1].Flag = 1;
+                eliteRepaired = true;
+            }
+        }
+    }
+    if (eliteRepaired) save_feature_state(conn, player_id, feature, state);
     if (temp_unlimited_config.is_unlimited()) {
         info.FightCount = Math.max(99, _round32g_int(info.FightCount, 99));
     }
@@ -404,7 +422,9 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     info.FightCount -= 1;
     if (node.Flag === 1) {
         Object.assign(node, { Flag: 2, CanDraw: "True" });
-        if (index + 1 < nodes.length) nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
+    }
+    if (node.Flag >= 2 && index + 1 < nodes.length) {
+        nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
     }
     return _round32g_claim(
         conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: 0, BossId: 0 },
@@ -541,6 +561,51 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     }));
     const info = state.BattleInfo;
     const chapters = state.ChapterList;
+    const models = _round32g_config("NightmareNodeModel");
+    const chapterModels = _round32g_config("NightmareChapterModel");
+    const nodes = state.Nodes;
+    // Self-repair Nightmare chapters/nodes: ensure cleared chapters always unlock chapterId + 1
+    chapters.sort((a, b) => Number(a.ChapterModelId || 0) - Number(b.ChapterModelId || 0));
+    let nmRepaired = false;
+    for (let ci = 0; ci < chapters.length; ci += 1) {
+        const ch = chapters[ci];
+        const cid = Number(ch.ChapterModelId || 0);
+        const chNodeIds = [...models.keys()]
+            .filter((id) => models.get(id).chapterModelID === cid).sort(ascending);
+        if (chNodeIds.length > 0 && !Object.hasOwn(nodes, chNodeIds[0])) {
+            nodes[chNodeIds[0]] = _round32g_nightmare_node(chNodeIds[0]);
+            nmRepaired = true;
+        }
+        const allPassed = chNodeIds.length > 0 && chNodeIds.every((id) => nodes[id]?.Flag === 2);
+        if (allPassed && !ch.IfPass) {
+            ch.IfPass = true;
+            nmRepaired = true;
+        }
+        if ((ch.IfPass || allPassed) && chapterModels.has(cid + 1)) {
+            const nextCid = cid + 1;
+            const nextIds = [...models.keys()].filter((id) => models.get(id).chapterModelID === nextCid);
+            if (nextIds.length > 0) {
+                const nextFirstId = Math.min(...nextIds);
+                if (!chapters.some((row) => Number(row.ChapterModelId) === nextCid)) {
+                    chapters.push(_round32g_nightmare_chapter(nextCid));
+                    nmRepaired = true;
+                }
+                if (!Object.hasOwn(nodes, nextFirstId)) {
+                    nodes[nextFirstId] = _round32g_nightmare_node(nextFirstId);
+                    nmRepaired = true;
+                }
+                if (Number(info.MaxChapterId || 0) < nextCid) {
+                    info.MaxChapterId = nextCid;
+                    info.MaxNodeId = Math.max(Number(info.MaxNodeId || 0), nextFirstId);
+                    nmRepaired = true;
+                }
+            }
+        }
+    }
+    if (nmRepaired) {
+        chapters.sort((a, b) => Number(a.ChapterModelId || 0) - Number(b.ChapterModelId || 0));
+        save_feature_state(conn, player_id, feature, state);
+    }
     switch (method) {
         case "getnightmareinfo":
             return ok({ NightmareInfo: info, BattleInfo: info, ChapterList: chapters });
@@ -568,10 +633,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const chapterId = _round32g_int(_round32g_arg(data, 0, 11));
     const chapter = chapters.find((row) => row.ChapterModelId === chapterId);
     if (chapter === undefined) return err("Unknown nightmare chapter");
-    const models = _round32g_config("NightmareNodeModel");
-    const chapterModels = _round32g_config("NightmareChapterModel");
     const model = chapterModels.get(chapterId);
-    const nodes = state.Nodes;
     const chapterNodes = [...models.keys()]
         .filter((id) => models.get(id).chapterModelID === chapterId).sort(ascending);
 
@@ -659,15 +721,21 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
             info.MaxNodeId = Math.max(info.MaxNodeId, nextId);
             value.NextNode = nodes[nextId];
         }
-    } else if (chapter.IfPass && chapterModels.has(chapterId + 1) && info.MaxChapterId < chapterId + 1) {
+    } else if (chapter.IfPass && chapterModels.has(chapterId + 1)) {
         const nextChapterId = chapterId + 1;
         const nextIds = [...models.keys()].filter((id) => models.get(id).chapterModelID === nextChapterId);
         if (nextIds.length > 0) {
             const nextId = Math.min(...nextIds);
-            const nextChapter = _round32g_nightmare_chapter(nextChapterId);
-            chapters.push(nextChapter);
-            nodes[nextId] = _round32g_nightmare_node(nextId);
-            Object.assign(info, { MaxChapterId: nextChapterId, MaxNodeId: nextId });
+            let nextChapter = chapters.find((row) => Number(row.ChapterModelId) === nextChapterId);
+            if (!nextChapter) {
+                nextChapter = _round32g_nightmare_chapter(nextChapterId);
+                chapters.push(nextChapter);
+            }
+            if (!Object.hasOwn(nodes, nextId)) {
+                nodes[nextId] = _round32g_nightmare_node(nextId);
+            }
+            info.MaxChapterId = Math.max(Number(info.MaxChapterId || 0), nextChapterId);
+            info.MaxNodeId = Math.max(Number(info.MaxNodeId || 0), nextId);
             value.NextChapter = nextChapter;
         }
     }

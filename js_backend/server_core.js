@@ -361,7 +361,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
       ResetFightTime: 0,
     };
   }
-  if (next_ch_obj !== null && is_first_clear) {
+  if (next_ch_obj !== null) {
     val.NextChapter = next_ch_obj;
   }
 
@@ -700,7 +700,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       const ch_rows = queryAll(
         conn,
-        "SELECT * FROM player_chapters WHERE player_id = ?",
+        "SELECT * FROM player_chapters WHERE player_id = ? ORDER BY chapter_id ASC",
         [player_id]
       );
 

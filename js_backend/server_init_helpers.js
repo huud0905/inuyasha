@@ -1512,14 +1512,52 @@ export function repairPlayerBattleProgress(conn, playerId) {
     }
   }
 
-  for (const [chId, chInfo] of chapterMap.entries()) {
+  for (const [chId, chInfo] of Array.from(chapterMap.entries())) {
     const nodeIds = getChapterNodeIds(chId);
     if (!Array.isArray(nodeIds) || nodeIds.length === 0) continue;
     let totalStars = 0;
+    let allCleared = true;
     for (const nid of nodeIds) {
       const n = nodeMap.get(nid);
       if (n && n.chapter_id === chId) {
         totalStars += n.star_count;
+        if (n.flag < 2) allCleared = false;
+      } else {
+        allCleared = false;
+      }
+    }
+    if (allCleared || chInfo.if_pass === 1) {
+      if (chInfo.if_pass !== 1) {
+        cur.execute(
+          "UPDATE player_chapters SET if_pass = 1 WHERE player_id = ? AND chapter_id = ?",
+          [playerId, chId]
+        );
+        chInfo.if_pass = 1;
+      }
+      const lastNid = getChapterLastNodeId(chId);
+      const nxt = getNextStoryNodeId(lastNid);
+      const nxtRow = nxt !== null ? getStoryNodeRow(nxt) : null;
+      if (nxt !== null && nxtRow) {
+        const nxtCh = Math.trunc(Number(nxtRow.chapterModelID));
+        const nxtInfo = nodeMap.get(nxt);
+        if (!nxtInfo || nxtInfo.flag < 1) {
+          cur.execute(
+            "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag) VALUES (?, 'battle', ?, ?, 1) ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)",
+            [playerId, nxtCh, nxt]
+          );
+          nodeMap.set(nxt, {
+            chapter_id: nxtCh,
+            flag: Math.max(1, nxtInfo ? nxtInfo.flag : 0),
+            star_count: nxtInfo ? nxtInfo.star_count : 0,
+          });
+        }
+        if (!chapterMap.has(nxtCh)) {
+          cur.execute(
+            "INSERT INTO player_chapters (player_id, chapter_id) VALUES (?, ?) ON CONFLICT(player_id, chapter_id) DO NOTHING",
+            [playerId, nxtCh]
+          );
+          chapterMap.set(nxtCh, { if_pass: 0, star_count: 0 });
+        }
       }
     }
     if (totalStars !== chInfo.star_count) {
