@@ -1235,7 +1235,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       mutedCount: Object.keys(chatModeration.muted || {}).length,
       auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
-      version: runtimeInfo.version || "r126",
+      version: runtimeInfo.version || "r127",
       serverTime: nowTs(),
     },
     currencies: CURRENCY_CATALOG,

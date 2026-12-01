@@ -14,3 +14,13 @@ test_spine_and_plist.html
 .env
 .env.*
 .dev.vars
+dist_native/
+native_apps/electron/node_modules/
+native_apps/electron/app_assets/
+native_apps/electron/dist/
+native_apps/capacitor/node_modules/
+native_apps/capacitor/www/
+native_apps/capacitor/android/app/build/
+native_apps/capacitor/android/.gradle/
+native_apps/capacitor/ios/App/Pods/
+native_apps/capacitor/ios/App/build/

@@ -1,0 +1,307 @@
+const { app, BrowserWindow, Menu, shell } = require("electron");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const REMOTE_API_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".lua": "text/plain; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".plist": "application/xml; charset=utf-8",
+  ".atlas": "text/plain; charset=utf-8",
+  ".skel": "application/octet-stream",
+  ".wasm": "application/wasm",
+};
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+}
+
+let mainWindow = null;
+let splashWindow = null;
+let localServer = null;
+
+function getBundledAssetsDir() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "game_assets");
+  }
+  const localPrepared = path.join(__dirname, "app_assets");
+  if (fs.existsSync(path.join(localPrepared, "index.html"))) return localPrepared;
+  return path.resolve(__dirname, "..", "..");
+}
+
+function getOtaOverlayDir() {
+  return path.join(app.getPath("userData"), "ota_overlay");
+}
+
+function getOtaManifestPath() {
+  return path.join(app.getPath("userData"), "ota_manifest.json");
+}
+
+function readJsonSafe(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function updateSplash(msg, pct) {
+  if (!splashWindow || splashWindow.isDestroyed()) return;
+  const safeMsg = JSON.stringify(String(msg || ""));
+  const safePct = Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : -1;
+  splashWindow.webContents
+    .executeJavaScript(`window.__setSplash && window.__setSplash(${safeMsg}, ${safePct});`)
+    .catch(() => {});
+}
+
+async function runDesktopOtaSync(bundledDir) {
+  const overlayDir = getOtaOverlayDir();
+  fs.mkdirSync(overlayDir, { recursive: true });
+
+  const bundledManifest = readJsonSafe(path.join(bundledDir, "public", "app_manifest.json")) || {
+    version: "r127",
+    files: {},
+  };
+  const savedOtaManifest = readJsonSafe(getOtaManifestPath()) || { version: bundledManifest.version, files: {} };
+  const localHashes = { ...(bundledManifest.files || {}), ...(savedOtaManifest.files || {}) };
+
+  updateSplash("Đang kiểm tra bản cập nhật mới từ máy chủ...", 5);
+
+  let remoteManifest = null;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 5000);
+  try {
+    const res = await fetch(`${REMOTE_API_BASE}/public/app_manifest.json?t=${Date.now()}`, {
+      cache: "no-store",
+      signal: ac.signal,
+    });
+    if (res.ok) {
+      remoteManifest = await res.json();
+    }
+  } catch {
+    // Offline or timeout — boot from bundled + existing overlay immediately
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!remoteManifest || !remoteManifest.files) {
+    updateSplash("Khởi động từ tài nguyên đã đóng gói...", 100);
+    return { updated: 0, version: savedOtaManifest.version || bundledManifest.version };
+  }
+
+  const remoteVersion = String(remoteManifest.version || bundledManifest.version);
+  const changed = [];
+  for (const [rel, hash] of Object.entries(remoteManifest.files)) {
+    if (localHashes[rel] !== hash) {
+      changed.push([rel, hash]);
+    }
+  }
+
+  if (changed.length === 0) {
+    updateSplash(`Phiên bản mới nhất (${remoteVersion}). Đang vào game...`, 100);
+    return { updated: 0, version: remoteVersion };
+  }
+
+  updateSplash(`Đang cập nhật ${remoteVersion} (0/${changed.length} tệp)...`, 10);
+  const nextOtaFiles = { ...(savedOtaManifest.files || {}) };
+  let done = 0;
+  let idx = 0;
+  const concurrency = 8;
+
+  async function worker() {
+    while (idx < changed.length) {
+      const [rel, hash] = changed[idx++];
+      const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
+      const url = `${REMOTE_API_BASE}/${encodedRel}?v=${encodeURIComponent(remoteVersion)}`;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const resp = await fetch(url, { cache: "no-store" });
+          if (resp.ok) {
+            const buf = Buffer.from(await resp.arrayBuffer());
+            const dst = path.join(overlayDir, rel);
+            fs.mkdirSync(path.dirname(dst), { recursive: true });
+            fs.writeFileSync(dst, buf);
+            nextOtaFiles[rel] = hash;
+            break;
+          }
+        } catch {
+          // retry
+        }
+        await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
+      }
+      done++;
+      const pct = 10 + Math.round((done / changed.length) * 88);
+      updateSplash(`Đang cập nhật ${remoteVersion} (${done}/${changed.length} tệp)...`, pct);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, changed.length) }, worker));
+  fs.writeFileSync(
+    getOtaManifestPath(),
+    JSON.stringify({ version: remoteVersion, updatedAt: new Date().toISOString(), files: nextOtaFiles }),
+    "utf8"
+  );
+  updateSplash(`Cập nhật ${remoteVersion} hoàn tất! Đang vào game...`, 100);
+  return { updated: changed.length, version: remoteVersion };
+}
+
+function startLocalAssetServer(bundledDir, overlayDir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      try {
+        const urlObj = new URL(req.url || "/", "http://127.0.0.1");
+        let pathname = decodeURIComponent(urlObj.pathname || "/");
+        if (pathname === "/") pathname = "/index.html";
+        const cleanRel = pathname.replace(/^\/+/, "").replace(/\.\.(\/|\\|$)/g, "");
+
+        const otaCandidate = path.join(overlayDir, cleanRel);
+        const bundledCandidate = path.join(bundledDir, cleanRel);
+        const targetFile = fs.existsSync(otaCandidate) && fs.statSync(otaCandidate).isFile()
+          ? otaCandidate
+          : (fs.existsSync(bundledCandidate) && fs.statSync(bundledCandidate).isFile() ? bundledCandidate : null);
+
+        if (!targetFile) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Not Found");
+          return;
+        }
+
+        const ext = path.extname(targetFile).toLowerCase();
+        const mime = MIME_TYPES[ext] || "application/octet-stream";
+
+        if (cleanRel.toLowerCase() === "index.html") {
+          let html = fs.readFileSync(targetFile, "utf8");
+          const inject = `<script>window.__INU_NATIVE_APP__=true;window.__INU_ELECTRON__=true;window.__INU_PLATFORM__="windows";window.__INU_API_BASE__=${JSON.stringify(REMOTE_API_BASE)};</script>`;
+          const headIdx = html.toLowerCase().indexOf("<head>");
+          html = headIdx >= 0 ? html.slice(0, headIdx + 6) + inject + html.slice(headIdx + 6) : inject + html;
+          res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-store" });
+          res.end(html);
+          return;
+        }
+
+        res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-cache" });
+        fs.createReadStream(targetFile).pipe(res);
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(String(err && err.message ? err.message : err));
+      }
+    });
+
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, port: addr.port });
+    });
+  });
+}
+
+function createSplashWindow() {
+  splashWindow = new BrowserWindow({
+    width: 480,
+    height: 250,
+    frame: false,
+    resizable: false,
+    center: true,
+    backgroundColor: "#0b0d14",
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+  splashWindow.loadFile(path.join(__dirname, "splash.html"));
+}
+
+function createMainWindow(port) {
+  Menu.setApplicationMenu(null);
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 740,
+    minWidth: 960,
+    minHeight: 540,
+    title: "InuYasha — Khuyển Dạ Xoa",
+    backgroundColor: "#000000",
+    icon: path.join(__dirname, "icon.png"),
+    show: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      backgroundThrottling: false,
+    },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type === "keyDown" && input.key === "F11") {
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+      event.preventDefault();
+    }
+  });
+
+  mainWindow.once("ready-to-show", () => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.close();
+      splashWindow = null;
+    }
+    mainWindow.show();
+  });
+
+  mainWindow.loadURL(`http://127.0.0.1:${port}/index.html`);
+}
+
+app.on("second-instance", () => {
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+
+app.whenReady().then(async () => {
+  createSplashWindow();
+  const bundledDir = getBundledAssetsDir();
+  const overlayDir = getOtaOverlayDir();
+
+  try {
+    await runDesktopOtaSync(bundledDir);
+  } catch (err) {
+    console.warn("[InuYasha Desktop] OTA sync warning:", err);
+  }
+
+  const { server, port } = await startLocalAssetServer(bundledDir, overlayDir);
+  localServer = server;
+  createMainWindow(port);
+});
+
+app.on("window-all-closed", () => {
+  if (localServer) {
+    try { localServer.close(); } catch {}
+  }
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});

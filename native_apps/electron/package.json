@@ -1,0 +1,56 @@
+{
+  "name": "inuyasha-desktop",
+  "version": "1.0.127",
+  "description": "InuYasha — Khuyển Dạ Xoa (Windows Desktop Client with Bundled Assets & OTA Auto-Update)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare:assets": "node ../../scripts/prepare_native_assets.mjs --out native_apps/electron/app_assets",
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable --x64",
+    "build:win:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.huud.inuyasha.desktop",
+    "productName": "InuYasha",
+    "copyright": "InuYasha Web Restore",
+    "directories": {
+      "output": "../../dist_native/windows"
+    },
+    "files": [
+      "main.js",
+      "splash.html",
+      "icon.ico",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "app_assets",
+        "to": "game_assets",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "InuYasha",
+      "artifactName": "InuYasha-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "InuYasha-Portable-${version}.exe"
+    }
+  }
+}

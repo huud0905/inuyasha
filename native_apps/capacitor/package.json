@@ -1,0 +1,21 @@
+{
+  "name": "inuyasha-mobile",
+  "version": "1.0.127",
+  "description": "InuYasha — Khuyển Dạ Xoa (Android APK & iOS IPA via Capacitor with Bundled Assets & OTA Auto-Update)",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node ../../scripts/prepare_native_assets.mjs --out native_apps/capacitor/www",
+    "prepare:www:ci": "node ../../scripts/prepare_native_assets.mjs --out native_apps/capacitor/www --hydrate-remote",
+    "cap:configure": "node scripts/configure_native_projects.mjs",
+    "cap:icons": "npx capacitor-assets generate --iconBackgroundColor '#0b0d14' --splashBackgroundColor '#0b0d14'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

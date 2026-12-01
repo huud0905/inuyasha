@@ -1254,7 +1254,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">r126</span>
+        <span class="badge warn adv-only" id="hdr-ver">r127</span>
       </div>
       <div class="row-flex">
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
@@ -2594,7 +2594,7 @@
         if (!DASH) return;
         const st = DASH.stats || {};
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
-        $("hdr-ver").textContent = st.version || "r126";
+        $("hdr-ver").textContent = st.version || "r127";
         const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
         $("hdr-online").textContent = onlineLabel;
         if ($("drawer-online")) $("drawer-online").textContent = onlineLabel;

@@ -23,3 +23,7 @@ test_spine_and_plist.html
 .env.*
 .dev.vars
 sync_turso.mjs
+native_apps/
+dist_native/
+scripts/
+.github/

@@ -16,12 +16,28 @@
   <script>
     window.__INU_BACKEND__ = true;
     (function () {
+      var isNative = Boolean(
+        window.__INU_NATIVE_APP__ ||
+        window.__INU_ELECTRON__ ||
+        (typeof window.Capacitor !== "undefined" && window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) ||
+        location.protocol === "capacitor:" ||
+        location.protocol === "app:"
+      );
+      if (isNative) {
+        window.__INU_NATIVE_APP__ = true;
+        if (!window.__INU_PLATFORM__) {
+          window.__INU_PLATFORM__ = window.__INU_ELECTRON__
+            ? "windows"
+            : ((window.Capacitor && typeof window.Capacitor.getPlatform === "function") ? window.Capacitor.getPlatform() : "mobile");
+        }
+      }
       var h = location.hostname;
-      var base = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev"))
-        ? ""
-        : "https://inuyasha-web.huud09052009.workers.dev";
+      var remoteServer = "https://inuyasha-web.huud09052009.workers.dev";
+      var base = isNative
+        ? (window.__INU_API_BASE__ || remoteServer)
+        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? "" : remoteServer);
       window.__INU_API_BASE__ = base;
-      var assetPrefix = base || ".";
+      var assetPrefix = isNative ? "." : (base || ".");
 
       var iconLink = document.createElement("link");
       iconLink.rel = "icon";
@@ -36,7 +52,7 @@
         '/public/res/UTMCAFETA.ttf") format("truetype");font-weight:400;font-style:normal;}';
       document.head.appendChild(fontStyle);
 
-      if (!base) return;
+      if (!base || isNative) return;
 
       function rewriteResUrl(u) {
         if (typeof u !== "string") return u;
@@ -1040,6 +1056,10 @@
       });
 
       window.addEventListener("load", function () {
+        if (window.__INU_NATIVE_APP__) {
+          sync.finished = true;
+          return;
+        }
         navigator.serviceWorker.register("./sw.js").then(function (reg) {
           if (reg && typeof reg.update === "function") {
             reg.update().catch(function () {});
@@ -1080,6 +1100,15 @@
       window.addEventListener("keydown", keepScreenAwake, { passive: true });
     })();
   </script>
-  <script type="module" src="src/main.js?v=20261130r124"></script>
+  <script src="public/libs/native_ota.js"></script>
+  <script type="module">
+    const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
+    if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
+      const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-web.huud09052009.workers.dev").replace(/\/+$/, "");
+      await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
+    } else {
+      await import("./src/main.js?v=20261201r127");
+    }
+  </script>
 </body>
 </html>

@@ -214,7 +214,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r126";
+const APP_VERSION = "r127";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -1710,7 +1710,7 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v55");
+        const id = env.GAME_DO.idFromName("inuyasha-ram-v56");
         const stub = env.GAME_DO.get(id);
         return stub.fetch(request);
       }
@@ -1756,6 +1756,7 @@ export default {
         headers.set(k, v);
       }
       if (
+        pathLower === "/public/app_manifest.json" ||
         pathLower === "/public/res/res_index.json" ||
         pathLower === "/public/src/lua_boot_bundle.json" ||
         pathLower === "/public/src/lua_manifest.json" ||
