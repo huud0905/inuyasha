@@ -825,6 +825,24 @@ end
         self:updateZhenJueDebrisInfo(avatar.GoodsZhenjueDebrisInfo)
     end
 
+    -- 更新宠物碎片 (nếu server chỉ trả GoodsPetDebrisInfo mà không kèm GoodsInfo)
+    if avatar.GoodsPetDebrisInfo and not avatar.GoodsInfo then
+        for modelId, itemList in pairs(avatar.GoodsPetDebrisInfo) do
+            local delItemList = self:deleteGoodsByModelId(modelId)
+            local function getOldItemNum(id)
+                for _, item in pairs(delItemList or {}) do
+                    if item.Id == id then
+                        return item.Num
+                    end
+                end
+                return 0
+            end
+            for _, item in pairs(itemList or {}) do
+                self:insertGoodsItem(item, getOldItemNum(item.Id))
+            end
+        end
+    end
+
     -- 更新技能顺序
     if avatar.PetFormationInfo then
         self:setPetFormationInfo(avatar.PetFormationInfo)
@@ -1000,18 +1018,36 @@ function NetworkResData:addDropToResData(dropResData)
     --
     local function dealOneDrop(oneData)
         if oneData.Hero then    -- 掉落了学员
+            local hasHero = false
             for index, item in pairs(oneData.Hero) do
-                self:insertHero(item)
+                self:insertHero(item, true)
+                hasHero = true
+            end
+            if hasHero then
+                self:refreshHeroAssistCache()
             end
         end
         if oneData.Equip then   -- 掉落了装备
+            local equipBatch = {}
             for index, item in pairs(oneData.Equip) do
-                self:insertEquipItem(item)
+                self:insertEquipItem(item, true)
+                table.insert(equipBatch, item)
+            end
+            if #equipBatch > 0 then
+                self:refreshEquipAssistCache()
+                CalcPrefData:checkPreferableEquip(equipBatch)
+                CalcPrefData:checkSlotEquipStepUse(equipBatch)
             end
         end
         if oneData.Treasure then   -- 掉落了宝物
+            local treasureBatch = {}
             for index, item in pairs(oneData.Treasure) do
-                self:insertTreasureItem(item)
+                self:insertTreasureItem(item, true)
+                table.insert(treasureBatch, item)
+            end
+            if #treasureBatch > 0 then
+                self:refreshTreasureAssistCache()
+                CalcPrefData:checkPreferableTreasure(treasureBatch)
             end
         end
         if oneData.StarSign then -- 掉落了星宿
@@ -1770,10 +1806,21 @@ end
         DEF:1
     }
  ]]
-function NetworkResData:insertHero(heroItem)
+function NetworkResData:insertHero(heroItem, skipRefresh)
     self.mHeroList = self.mHeroList or {}
-    local isModidy = modifyTableItem(self.mHeroList, heroItem, true)
-    self:refreshHeroAssistCache()
+    local isModidy = false
+    local existing = self.mHeroAssistCache and self.mHeroAssistCache.IdList and heroItem and heroItem.Id and self.mHeroAssistCache.IdList[heroItem.Id]
+    if existing then
+        isModidy = modifyTableItem(self.mHeroList, heroItem, true)
+    else
+        table.insert(self.mHeroList, heroItem)
+        if self.mHeroAssistCache and self.mHeroAssistCache.IdList and heroItem and heroItem.Id then
+            self.mHeroAssistCache.IdList[heroItem.Id] = heroItem
+        end
+    end
+    if not skipRefresh then
+        self:refreshHeroAssistCache()
+    end
 
     -- 同时把实例Id存入新得到的Id列表中
     local tempModel = HeroModel.items[heroItem.HeroModelId]
@@ -1855,10 +1902,21 @@ end
         DAMCUTExtra: 伤害减免洗练
     }
 --]]
-function NetworkResData:insertEquipItem(equipItem)
+function NetworkResData:insertEquipItem(equipItem, skipRefresh)
     self.mEquipList = self.mEquipList or {}
-    local isModify = modifyTableItem(self.mEquipList, equipItem, true)
-    self:refreshEquipAssistCache()
+    local isModify = false
+    local existing = self.mEquipAssistCache and self.mEquipAssistCache.IdList and equipItem and equipItem.Id and self.mEquipAssistCache.IdList[equipItem.Id]
+    if existing then
+        isModify = modifyTableItem(self.mEquipList, equipItem, true)
+    else
+        table.insert(self.mEquipList, equipItem)
+        if self.mEquipAssistCache and self.mEquipAssistCache.IdList and equipItem and equipItem.Id then
+            self.mEquipAssistCache.IdList[equipItem.Id] = equipItem
+        end
+    end
+    if not skipRefresh then
+        self:refreshEquipAssistCache()
+    end
 
     local tempModel = EquipModel.items[equipItem.EquipModelId]
     local colorLv = getColorLvByQuality(tempModel and tempModel.quality)
@@ -1867,10 +1925,12 @@ function NetworkResData:insertEquipItem(equipItem)
         table.insert(self.mNewEquipIdList, equipItem.Id)
     end
 
-    -- 检测最优装备列表为未准备好状态
-    CalcPrefData:checkPreferableEquip({equipItem})
-    -- 检测是否需要设置用于进阶的空闲装备信息为未准备好状态
-    CalcPrefData:checkSlotEquipStepUse({equipItem})
+    if not skipRefresh then
+        -- 检测最优装备列表为未准备好状态
+        CalcPrefData:checkPreferableEquip({equipItem})
+        -- 检测是否需要设置用于进阶的空闲装备信息为未准备好状态
+        CalcPrefData:checkSlotEquipStepUse({equipItem})
+    end
 end
 
 --- 修改装备列表中的一条记录
@@ -2083,10 +2143,21 @@ end
         EXP: 强化积累经验
     }
 --]]
-function NetworkResData:insertTreasureItem(treasureItem)
+function NetworkResData:insertTreasureItem(treasureItem, skipRefresh)
     self.mTreasureList = self.mTreasureList or {}
-    local isModify = modifyTableItem(self.mTreasureList, treasureItem, true)
-    self:refreshTreasureAssistCache()
+    local isModify = false
+    local existing = self.mTreasureAssistCache and self.mTreasureAssistCache.IdList and treasureItem and treasureItem.Id and self.mTreasureAssistCache.IdList[treasureItem.Id]
+    if existing then
+        isModify = modifyTableItem(self.mTreasureList, treasureItem, true)
+    else
+        table.insert(self.mTreasureList, treasureItem)
+        if self.mTreasureAssistCache and self.mTreasureAssistCache.IdList and treasureItem and treasureItem.Id then
+            self.mTreasureAssistCache.IdList[treasureItem.Id] = treasureItem
+        end
+    end
+    if not skipRefresh then
+        self:refreshTreasureAssistCache()
+    end
 
     local tempModel = TreasureModel.items[treasureItem.TreasureModelId]
     local colorLv = getColorLvByQuality(tempModel and tempModel.quality)
@@ -2095,8 +2166,10 @@ function NetworkResData:insertTreasureItem(treasureItem)
         table.insert(self.mNewTreasureIdList, treasureItem.Id)
     end
 
-    -- 检测最优宝物列表为未准备好状态
-    CalcPrefData:checkPreferableTreasure({treasureItem})
+    if not skipRefresh then
+        -- 检测最优宝物列表为未准备好状态
+        CalcPrefData:checkPreferableTreasure({treasureItem})
+    end
 end
 
 --- 修改宝物列表中的一条记录
@@ -3283,7 +3356,8 @@ function NetworkResData:refreshInFormationData()
                 end
             end
             --统计上阵宠物信息
-            slotPet[index] = {Id = slotInfo.Pet, slotId = index, HeroId = slotInfo.HeroId }
+            local petEntityId = type(slotInfo.Pet) == "table" and (slotInfo.Pet.Id or "") or (slotInfo.Pet or "")
+            slotPet[index] = {Id = petEntityId, slotId = index, HeroId = slotInfo.HeroId }
 
             --统计上阵战灵信息
             for index, warfarespirit in pairs(slotInfo.Warfarespirit or {}) do
