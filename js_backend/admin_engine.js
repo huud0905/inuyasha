@@ -154,6 +154,35 @@ export const EVENT_PRESETS = [
   { category: "Sự Kiện v600", moduleSub: 4430, activityId: 4430, activityEnumId: 45, name: "v600 - Đua Top Tích Điểm Nạp (TimedScoreRank)" },
 ];
 
+export const EVENT_CONFLICT_GROUPS = [
+  { key: "recruit_9300", label: "Chiêu Mộ Thần Tướng", subs: [9300] },
+  { key: "money_tree", label: "Cây Tiền", subs: [4432, 6305, 6405] },
+  { key: "single_recharge", label: "Nạp Đơn", subs: [4401, 6302, 6402] },
+  { key: "total_recharge", label: "Tích Nạp", subs: [4402, 6301, 6401] },
+  { key: "total_spend", label: "Tích Tiêu", subs: [4403, 6309, 6409] },
+  { key: "exchange", label: "Đổi Quà", subs: [4406, 6303, 6403] },
+  { key: "luck_draw", label: "Vòng Quay Bảo Khố", subs: [4412, 6304, 6404] },
+  { key: "smash_eggs", label: "Đập Trứng Vàng", subs: [4426, 6306, 6406] },
+  { key: "day_login", label: "Đăng Nhập Tích Lũy", subs: [4427, 6308, 6408] },
+  { key: "score_shop", label: "Shop Tích Điểm", subs: [4428, 6311, 6411] },
+  { key: "choice_recharge", label: "Nạp Chọn Quà", subs: [4429, 6314, 6414] },
+  { key: "score_rank", label: "Đua Top Tích Điểm", subs: [4430, 6313, 6413] },
+];
+
+const EVENT_CONFLICT_MAP = new Map();
+for (const grp of EVENT_CONFLICT_GROUPS) {
+  for (const sub of grp.subs) {
+    EVENT_CONFLICT_MAP.set(sub, grp);
+  }
+}
+
+export function getEventConflictInfo(ev) {
+  const sub = mp.safeInt(ev?.moduleSub, 0);
+  const grp = EVENT_CONFLICT_MAP.get(sub);
+  if (grp) return { key: grp.key, label: grp.label };
+  return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };
+}
+
 // In-memory fast cache synchronized per-process/DO when config is loaded or updated
 let _liveSysConfig = { ...DEFAULT_SYSTEM_CONFIG };
 let _liveTimedActivities = null;
@@ -312,6 +341,18 @@ export function saveAdminEvents(conn, list) {
     xssx: mp.safeInt(e.xssx, idx + 1),
     enabled: Boolean(e.enabled),
   }));
+  const seenEnabled = new Map();
+  for (const ev of clean) {
+    if (!ev.enabled) continue;
+    const info = getEventConflictInfo(ev);
+    if (seenEnabled.has(info.key)) {
+      const prev = seenEnabled.get(info.key);
+      throw new Error(
+        `Chỉ được bật tối đa 1 sự kiện "${info.label}" cùng lúc! Đang xung đột giữa "${prev.name}" và "${ev.name}". Vui lòng tắt bớt 1 sự kiện trước khi lưu.`
+      );
+    }
+    seenEnabled.set(info.key, ev);
+  }
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: clean });
   return clean;
 }

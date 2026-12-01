@@ -3458,12 +3458,67 @@
         },
       ];
 
+      const EVENT_CONFLICT_GROUPS = [
+        { key: "recruit_9300", label: "Chiêu Mộ Thần Tướng", subs: [9300] },
+        { key: "money_tree", label: "Cây Tiền", subs: [4432, 6305, 6405] },
+        { key: "single_recharge", label: "Nạp Đơn", subs: [4401, 6302, 6402] },
+        { key: "total_recharge", label: "Tích Nạp", subs: [4402, 6301, 6401] },
+        { key: "total_spend", label: "Tích Tiêu", subs: [4403, 6309, 6409] },
+        { key: "exchange", label: "Đổi Quà", subs: [4406, 6303, 6403] },
+        { key: "luck_draw", label: "Vòng Quay Bảo Khố", subs: [4412, 6304, 6404] },
+        { key: "smash_eggs", label: "Đập Trứng Vàng", subs: [4426, 6306, 6406] },
+        { key: "day_login", label: "Đăng Nhập Tích Lũy", subs: [4427, 6308, 6408] },
+        { key: "score_shop", label: "Shop Tích Điểm", subs: [4428, 6311, 6411] },
+        { key: "choice_recharge", label: "Nạp Chọn Quà", subs: [4429, 6314, 6414] },
+        { key: "score_rank", label: "Đua Top Tích Điểm", subs: [4430, 6313, 6413] },
+      ];
+      const EVENT_CONFLICT_MAP = new Map();
+      EVENT_CONFLICT_GROUPS.forEach((g) => g.subs.forEach((s) => EVENT_CONFLICT_MAP.set(Number(s), g)));
+
+      function getEventConflictInfo(ev) {
+        const sub = Number(ev?.moduleSub) || 0;
+        const grp = EVENT_CONFLICT_MAP.get(sub);
+        if (grp) return { key: grp.key, label: grp.label };
+        return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };
+      }
+
+      function findEnabledEventConflict(list, candidate, excludeIdx = -1) {
+        const targetInfo = getEventConflictInfo(candidate);
+        for (let i = 0; i < (list || []).length; i++) {
+          if (i === excludeIdx) continue;
+          const ev = list[i];
+          if (!ev || !ev.enabled) continue;
+          const info = getEventConflictInfo(ev);
+          if (info.key === targetInfo.key) {
+            return { conflict: ev, index: i, info: targetInfo };
+          }
+        }
+        return null;
+      }
+
+      function findAnyEnabledEventConflict(list) {
+        const seen = new Map();
+        for (const ev of list || []) {
+          if (!ev || !ev.enabled) continue;
+          const info = getEventConflictInfo(ev);
+          if (seen.has(info.key)) {
+            return { first: seen.get(info.key), second: ev, info };
+          }
+          seen.set(info.key, ev);
+        }
+        return null;
+      }
+
       function renderEvents() {
         const presets = DASH.eventPresets || [];
         const showAdv = document.body.classList.contains("adv-mode");
         const list = DASH.events || [];
         const container = $("event-icon-groups");
         if (!container) return;
+
+        const activeConflictKeys = new Set(
+          list.filter((e) => e && e.enabled).map((e) => getEventConflictInfo(e).key)
+        );
 
         container.innerHTML = EVENT_ICON_GROUPS.map((grp) => {
           const grpPresets = presets
@@ -3480,18 +3535,23 @@
             if (!subGroups.has(c)) subGroups.set(c, []);
             subGroups.get(c).push(item);
           });
+          const fmtOptLabel = (p) => {
+            const cKey = getEventConflictInfo(p).key;
+            const suffix = activeConflictKeys.has(cKey) ? " (Đang bật loại này)" : "";
+            return `${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}${suffix}`;
+          };
           const optionsHtml =
             subGroups.size > 1
               ? Array.from(subGroups.entries())
                   .map(
                     ([cat, items]) =>
                       `<optgroup label="${esc(cat)}">${items
-                        .map(({ p, pIdx }) => `<option value="${pIdx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
+                        .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
                         .join("")}</optgroup>`
                   )
                   .join("")
               : grpPresets
-                  .map(({ p, pIdx }) => `<option value="${pIdx}">${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}</option>`)
+                  .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
                   .join("");
 
           const rowsHtml = grpEvents
@@ -3559,32 +3619,76 @@
 
         $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
 
+        container.querySelectorAll(".ev-en").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const tr = chk.closest("tr.ev-row");
+            const rowIdx = Number(tr?.dataset.idx);
+            const current = collectEventsFromDom();
+            const ev = current[rowIdx];
+            if (!ev) return;
+            if (chk.checked) {
+              const hit = findEnabledEventConflict(current, ev, rowIdx);
+              if (hit) {
+                chk.checked = false;
+                ev.enabled = false;
+                toast(
+                  `Chỉ được bật tối đa 1 sự kiện "${hit.info.label}" cùng lúc! Đang bật: "${hit.conflict.name}". Hãy tắt sự kiện cũ trước.`,
+                  "err"
+                );
+                return;
+              }
+            }
+            DASH.events = current;
+            renderEvents();
+          });
+        });
+
         container.querySelectorAll(".grp-add-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             DASH.events = collectEventsFromDom();
             const sel = container.querySelector(`.grp-preset-sel[data-grp="${btn.dataset.grp}"]`);
             const preset = (DASH.eventPresets || [])[Number(sel?.value)] || {};
+            const pSub = Number(preset.moduleSub) || 4401;
+            const pAid = Number(preset.activityId) || pSub;
+            const pEid = Number(preset.activityEnumId) || 1;
+            const exactDup = DASH.events.find(
+              (e) =>
+                Number(e.moduleSub) === pSub &&
+                Number(e.activityId) === pAid &&
+                Number(e.activityEnumId) === pEid
+            );
+            if (exactDup) {
+              toast(`Sự kiện "${preset.name || exactDup.name}" đã có trong danh sách! Chỉ được bật 1 sự kiện cùng loại.`, "err");
+              return;
+            }
+            const hit = findEnabledEventConflict(DASH.events, { moduleSub: pSub, name: preset.name });
             const now = new Date();
             const end = new Date(now.getTime() + 7 * 86400 * 1000);
             DASH.events.push({
-              id: `evt-${preset.moduleSub}-${Date.now()}`,
-              moduleSub: preset.moduleSub || 4401,
-              activityId: preset.activityId || 4401,
-              activityEnumId: preset.activityEnumId || 1,
+              id: `evt-${pSub}-${Date.now()}`,
+              moduleSub: pSub,
+              activityId: pAid,
+              activityEnumId: pEid,
               name: preset.name || "Sự Kiện Mới",
               startDate: fmtDateLocal(now),
               endDate: fmtDateLocal(end),
               xssx: DASH.events.length + 1,
-              enabled: true,
+              enabled: !hit,
             });
             renderEvents();
+            if (hit) {
+              toast(
+                `Đã thêm "${preset.name}" ở trạng thái TẮT vì "${hit.conflict.name}" đang bật (chỉ được bật 1 sự kiện "${hit.info.label}" cùng lúc).`
+              );
+            }
           });
         });
 
         container.querySelectorAll(".ev-ext").forEach((b) => {
           b.addEventListener("click", () => {
             DASH.events = collectEventsFromDom();
-            const ev = DASH.events[Number(b.dataset.idx)];
+            const idx = Number(b.dataset.idx);
+            const ev = DASH.events[idx];
             if (!ev) return;
             const days = Number(b.dataset.days);
             if (days === 0) {
@@ -3593,6 +3697,16 @@
               const now = new Date();
               ev.startDate = fmtDateLocal(now);
               ev.endDate = fmtDateLocal(new Date(now.getTime() + days * 86400 * 1000));
+            }
+            const hit = findEnabledEventConflict(DASH.events, ev, idx);
+            if (hit) {
+              ev.enabled = false;
+              renderEvents();
+              toast(
+                `Đã gia hạn thời gian, nhưng không thể tự bật vì "${hit.conflict.name}" đang bật (chỉ được bật 1 "${hit.info.label}" cùng lúc).`,
+                "err"
+              );
+              return;
             }
             ev.enabled = true;
             renderEvents();
@@ -3616,9 +3730,10 @@
         const end = new Date(now.getTime() + 30 * 86400 * 1000);
         let added = 0;
         for (const sub of recommendedSubs) {
-          if (DASH.events.some((e) => Number(e.moduleSub) === sub)) continue;
           const p = presets.find((x) => Number(x.moduleSub) === sub);
           if (!p) continue;
+          const pKey = getEventConflictInfo(p).key;
+          if (DASH.events.some((e) => Number(e.moduleSub) === sub || (e.enabled && getEventConflictInfo(e).key === pKey))) continue;
           DASH.events.push({
             id: `evt-${p.moduleSub}-${Date.now()}-${added}`,
             moduleSub: p.moduleSub,
@@ -3664,6 +3779,7 @@
         DASH.events = collectEventsFromDom();
         const now = new Date();
         const end = new Date(now.getTime() + 7 * 86400 * 1000);
+        const hit = findEnabledEventConflict(DASH.events, { moduleSub: 4401, name: "Sự Kiện Tùy Chỉnh" });
         DASH.events.push({
           id: `evt-custom-${Date.now()}`,
           moduleSub: 4401,
@@ -3673,14 +3789,25 @@
           startDate: fmtDateLocal(now),
           endDate: fmtDateLocal(end),
           xssx: DASH.events.length + 1,
-          enabled: true,
+          enabled: !hit,
         });
         renderEvents();
+        if (hit) {
+          toast(`Đã thêm sự kiện tùy chỉnh ở trạng thái TẮT vì "${hit.conflict.name}" đang bật.`);
+        }
       });
 
       $("btn-save-events").addEventListener("click", async () => {
         try {
           const list = collectEventsFromDom();
+          const conflict = findAnyEnabledEventConflict(list);
+          if (conflict) {
+            toast(
+              `Chỉ được bật tối đa 1 sự kiện "${conflict.info.label}" cùng lúc! Đang xung đột giữa "${conflict.first.name}" và "${conflict.second.name}". Hãy tắt bớt 1 sự kiện trước khi lưu.`,
+              "err"
+            );
+            return;
+          }
           const res = await api("events", { method: "POST", body: { events: list } });
           DASH.events = res.events;
           DASH.activeTimedActivityOpenInfo = res.activeTimedActivityOpenInfo;
