@@ -184,37 +184,6 @@ void AppDelegate::configureSearchPaths() {
     auto* ota = inuyasha::OtaUpdater::getInstance();
     ota->configure(otaCfg);
     ota->applySearchPaths();
-
-    // Defensive baseline search paths in case OTA manifest hasn't run yet
-    std::vector<std::string> paths;
-    auto pushUnique = [&paths](const std::string& dir) {
-        if (dir.empty()) return;
-        if (std::find(paths.begin(), paths.end(), dir) == paths.end()) {
-            paths.push_back(dir);
-        }
-    };
-
-    if (!overlayRoot.empty()) {
-        pushUnique(overlayRoot + "src_override/");
-        pushUnique(overlayRoot + "src/");
-        pushUnique(overlayRoot + "res/");
-        pushUnique(overlayRoot);
-    }
-    pushUnique(bundledRoot + "src_override/");
-    pushUnique(bundledRoot + "src/");
-    pushUnique(bundledRoot + "res/");
-    pushUnique(bundledRoot + "Content/src_override/");
-    pushUnique(bundledRoot + "Content/src/");
-    pushUnique(bundledRoot + "Content/res/");
-    pushUnique(bundledRoot + "Resources/Content/src_override/");
-    pushUnique(bundledRoot + "Resources/Content/src/");
-    pushUnique(bundledRoot + "Resources/Content/res/");
-    pushUnique(bundledRoot);
-    pushUnique("src_override/");
-    pushUnique("src/");
-    pushUnique("res/");
-
-    fileUtils->setSearchPaths(paths);
 }
 
 void AppDelegate::toggleDesktopFullscreen() {
@@ -298,32 +267,64 @@ bool AppDelegate::applicationDidFinishLaunching() {
         return false;
     }
 
+    // LuaStack::addSearchPath prepends to package.path, so iterate from lowest to highest priority
+    // to guarantee src_override/ ALWAYS precedes src/ (e.g. src_override/cocos/init.lua before src/cocos/init.lua).
+    std::vector<std::string> luaSearchPaths;
+    auto pushLuaPath = [&luaSearchPaths](const std::string& dir) {
+        if (dir.empty()) return;
+        std::string clean = dir;
+        while (!clean.empty() && clean.back() == '/') {
+            clean.pop_back();
+        }
+        if (clean.empty()) return;
+        if (std::find(luaSearchPaths.begin(), luaSearchPaths.end(), clean) == luaSearchPaths.end()) {
+            luaSearchPaths.push_back(clean);
+        }
+    };
     const std::string overlayRoot = normalizeTrailingSlash(platform->getOtaOverlayPath());
     if (!overlayRoot.empty()) {
-        stack->addSearchPath((overlayRoot + "src_override").c_str());
-        stack->addSearchPath((overlayRoot + "src").c_str());
+        pushLuaPath(overlayRoot + "src_override");
     }
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
     const std::string exeDir = getExecutableDirUtf8();
     if (!exeDir.empty()) {
-        stack->addSearchPath((exeDir + "Content/src_override").c_str());
-        stack->addSearchPath((exeDir + "Content/src").c_str());
-        stack->addSearchPath((exeDir + "src_override").c_str());
-        stack->addSearchPath((exeDir + "src").c_str());
+        pushLuaPath(exeDir + "src_override");
+        pushLuaPath(exeDir + "Content/src_override");
     }
 #elif (AX_TARGET_PLATFORM == AX_PLATFORM_IOS)
     const std::string resRoot = normalizeTrailingSlash(FileUtils::getInstance()->getDefaultResourceRootPath());
     if (!resRoot.empty()) {
-        stack->addSearchPath((resRoot + "Content/src_override").c_str());
-        stack->addSearchPath((resRoot + "Content/src").c_str());
-        stack->addSearchPath((resRoot + "src_override").c_str());
-        stack->addSearchPath((resRoot + "src").c_str());
+        pushLuaPath(resRoot + "src_override");
+        pushLuaPath(resRoot + "Content/src_override");
     }
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_ANDROID)
+    pushLuaPath("assets/src_override");
 #endif
-    stack->addSearchPath("Content/src_override");
-    stack->addSearchPath("Content/src");
-    stack->addSearchPath("src_override");
-    stack->addSearchPath("src");
+    pushLuaPath("src_override");
+    pushLuaPath("Content/src_override");
+
+    if (!overlayRoot.empty()) {
+        pushLuaPath(overlayRoot + "src");
+    }
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32)
+    if (!exeDir.empty()) {
+        pushLuaPath(exeDir + "src");
+        pushLuaPath(exeDir + "Content/src");
+    }
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_IOS)
+    if (!resRoot.empty()) {
+        pushLuaPath(resRoot + "src");
+        pushLuaPath(resRoot + "Content/src");
+    }
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_ANDROID)
+    pushLuaPath("assets/src");
+#endif
+    pushLuaPath("src");
+    pushLuaPath("Content/src");
+
+    for (auto it = luaSearchPaths.rbegin(); it != luaSearchPaths.rend(); ++it) {
+        stack->addSearchPath(it->c_str());
+    }
 
     // 3. Wire all InuYasha native C++->Lua bindings BEFORE running main.lua:
     //    IPlatform, MQHandlerHelper, cjson, bit, crypto/MD5, cc.GLProgram greyscale,

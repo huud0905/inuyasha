@@ -190,6 +190,11 @@ bool isNativeAssetFiltered(const std::string& key, bool onlyNativeAssets) {
         return false;
     }
 
+    if (key.rfind("public/src_override/", 0) == 0 ||
+        key.rfind("native_cpp/Content/src_override/", 0) == 0) {
+        return false;
+    }
+
     if (key.rfind("public/res/", 0) == 0) {
         return false;
     }
@@ -201,6 +206,12 @@ std::string mapKeyToOverlayPath(const std::string& key, const std::string& overl
     std::string normOverlay = normalizeDir(overlayDir);
     if (key.rfind("public/src/", 0) == 0) {
         return normOverlay + "src/" + key.substr(11);
+    }
+    if (key.rfind("public/src_override/", 0) == 0) {
+        return normOverlay + "src_override/" + key.substr(20);
+    }
+    if (key.rfind("native_cpp/Content/src_override/", 0) == 0) {
+        return normOverlay + "src_override/" + key.substr(32);
     }
     if (key.rfind("public/res/", 0) == 0) {
         return normOverlay + "res/" + key.substr(11);
@@ -488,17 +499,42 @@ void OtaUpdater::applySearchPaths() {
         bundledDir = normalizeDir(fileUtils->getDefaultResourceRootPath());
     }
 
+    // Strict priority: ALL src_override dirs BEFORE ANY src dirs, then res dirs, then roots
     std::vector<std::string> rawPriority;
     if (!overlayDir.empty()) {
         rawPriority.push_back(overlayDir + "src_override/");
-        rawPriority.push_back(overlayDir + "src/");
-        rawPriority.push_back(overlayDir + "res/");
-        rawPriority.push_back(overlayDir);
     }
     if (!bundledDir.empty()) {
         rawPriority.push_back(bundledDir + "src_override/");
+        rawPriority.push_back(bundledDir + "Content/src_override/");
+        rawPriority.push_back(bundledDir + "Resources/Content/src_override/");
+    }
+    rawPriority.push_back("src_override/");
+
+    if (!overlayDir.empty()) {
+        rawPriority.push_back(overlayDir + "src/");
+    }
+    if (!bundledDir.empty()) {
         rawPriority.push_back(bundledDir + "src/");
+        rawPriority.push_back(bundledDir + "Content/src/");
+        rawPriority.push_back(bundledDir + "Resources/Content/src/");
+    }
+    rawPriority.push_back("src/");
+
+    if (!overlayDir.empty()) {
+        rawPriority.push_back(overlayDir + "res/");
+    }
+    if (!bundledDir.empty()) {
         rawPriority.push_back(bundledDir + "res/");
+        rawPriority.push_back(bundledDir + "Content/res/");
+        rawPriority.push_back(bundledDir + "Resources/Content/res/");
+    }
+    rawPriority.push_back("res/");
+
+    if (!overlayDir.empty()) {
+        rawPriority.push_back(overlayDir);
+    }
+    if (!bundledDir.empty()) {
         rawPriority.push_back(bundledDir);
     }
 

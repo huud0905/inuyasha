@@ -47,37 +47,128 @@ local function installLuaRuntimeShims()
         _G.unpack = table.unpack
     end
     if not _G.loadstring and _G.load then
-        _G.loadstring = _G.load
+        _G.loadstring = function(source, name)
+            return load(source, name or source, "bt")
+        end
     end
-    -- Lua 5.1 `module()` polyfill (removed in Lua 5.2+/5.4, still used by cocos/cocos2d/json.lua)
+
+    -- Lua 5.1 package/module/setfenv/getfenv compatibility for PlainLua 5.4 (Axmol 2.x)
+    if package then
+        if not package.loaders and package.searchers then
+            package.loaders = package.searchers
+        end
+        if not package.seeall then
+            package.seeall = function(mod)
+                if type(mod) ~= "table" then return end
+                local mt = getmetatable(mod) or {}
+                mt.__index = _G
+                setmetatable(mod, mt)
+            end
+        end
+    end
+
+    local dbg = _G.debug
+    if not _G.setfenv then
+        _G.setfenv = function(target, env)
+            local fn = target
+            if type(target) == "number" then
+                if not dbg or type(dbg.getinfo) ~= "function" then return nil end
+                local info = dbg.getinfo(target + 1, "f")
+                fn = info and info.func or nil
+            end
+            if type(fn) ~= "function" or not dbg or type(dbg.getupvalue) ~= "function" then
+                return fn
+            end
+            local i = 1
+            while true do
+                local name = dbg.getupvalue(fn, i)
+                if not name then break end
+                if name == "_ENV" then
+                    if type(dbg.upvaluejoin) == "function" then
+                        local function cell() return env end
+                        dbg.upvaluejoin(fn, i, cell, 1)
+                    elseif type(dbg.setupvalue) == "function" then
+                        dbg.setupvalue(fn, i, env)
+                    end
+                    return fn
+                end
+                i = i + 1
+            end
+            return fn
+        end
+    end
+
+    if not _G.getfenv then
+        _G.getfenv = function(target)
+            if target == 0 then return _G end
+            local fn = target == nil and 1 or target
+            if type(fn) == "number" then
+                if not dbg or type(dbg.getinfo) ~= "function" then return _G end
+                local info = dbg.getinfo(fn + 1, "f")
+                fn = info and info.func or nil
+            end
+            if type(fn) ~= "function" or not dbg or type(dbg.getupvalue) ~= "function" then
+                return _G
+            end
+            local i = 1
+            while true do
+                local name, val = dbg.getupvalue(fn, i)
+                if not name then break end
+                if name == "_ENV" then return val end
+                i = i + 1
+            end
+            return _G
+        end
+    end
+
+    -- Lua 5.1 `module()` polyfill (removed in Lua 5.2+/5.4, used by cocos/cocos2d/json.lua, Common/MD5.lua, CSCommon/jsonlua.lua)
     if type(_G.module) ~= "function" then
         _G.module = function(modname, ...)
-            local M = package.loaded[modname]
-            if type(M) ~= "table" then
-                M = {}
+            local mod = (package and package.loaded and package.loaded[modname]) or nil
+            if type(mod) ~= "table" then
                 local cur = _G
+                local parts = {}
                 for part in tostring(modname):gmatch("[^%.]+") do
-                    if type(cur[part]) ~= "table" then cur[part] = {} end
-                    cur = cur[part]
+                    parts[#parts + 1] = part
                 end
-                M = cur
-                package.loaded[modname] = M
+                for idx = 1, #parts - 1 do
+                    local k = parts[idx]
+                    if type(cur[k]) ~= "table" then cur[k] = {} end
+                    cur = cur[k]
+                end
+                if #parts > 0 then
+                    local lastKey = parts[#parts]
+                    if type(cur[lastKey]) ~= "table" then cur[lastKey] = {} end
+                    mod = cur[lastKey]
+                else
+                    mod = {}
+                end
+                if package and package.loaded then
+                    package.loaded[modname] = mod
+                end
             end
-            M._NAME = modname
-            M._M = M
-            M._PACKAGE = tostring(modname):match("^(.*%.)[^%.]+$") or ""
+            mod._NAME = modname
+            mod._M = mod
+            mod._PACKAGE = tostring(modname):match("^(.*%.)[^%.]+$") or ""
             for i = 1, select("#", ...) do
                 local opt = select(i, ...)
                 if type(opt) == "function" then
-                    pcall(opt, M)
+                    pcall(opt, mod)
                 end
             end
-            if type(_G.setfenv) == "function" then
-                pcall(_G.setfenv, 2, M)
+            local mt = getmetatable(mod)
+            if not mt then
+                setmetatable(mod, { __index = _G })
+            elseif mt.__index == nil then
+                mt.__index = _G
             end
-            return M
+            if type(_G.setfenv) == "function" then
+                pcall(_G.setfenv, 2, mod)
+            end
+            return mod
         end
     end
+
     if not table.maxn then
         table.maxn = function(t)
             local m = 0
@@ -95,6 +186,147 @@ local function installLuaRuntimeShims()
     if not table.getn then
         table.getn = function(t)
             return #t
+        end
+    end
+    if not table.foreach then
+        table.foreach = function(t, f)
+            if type(t) ~= "table" or type(f) ~= "function" then return nil end
+            for k, v in pairs(t) do
+                local res = f(k, v)
+                if res ~= nil then return res end
+            end
+            return nil
+        end
+    end
+    if not table.foreachi then
+        table.foreachi = function(t, f)
+            if type(t) ~= "table" or type(f) ~= "function" then return nil end
+            for i = 1, #t do
+                local res = f(i, t[i])
+                if res ~= nil then return res end
+            end
+            return nil
+        end
+    end
+    -- Lua 5.1-compatible table.remove (Lua 5.4 throws on pos=0 or pos>#t+1)
+    if not _G.__inuSafeTableRemove then
+        _G.__inuSafeTableRemove = true
+        local origRemove = table.remove
+        table.remove = function(list, pos)
+            if type(list) ~= "table" then return nil end
+            local n = #list
+            if pos == nil then
+                if n == 0 then return nil end
+                return origRemove(list)
+            end
+            pos = math.floor(tonumber(pos) or 0)
+            if pos < 1 or pos > n then
+                return nil
+            end
+            return origRemove(list, pos)
+        end
+    end
+
+    -- Lua 5.1 math.* functions removed in Lua 5.3/5.4
+    local function truncNum(n)
+        return n < 0 and math.ceil(n) or math.floor(n)
+    end
+    if not math.pow then math.pow = function(x, y) return x ^ y end end
+    if not math.atan2 then math.atan2 = math.atan end
+    if not math.log10 then math.log10 = function(x) return math.log(x, 10) end end
+    if not math.mod then math.mod = math.fmod or function(a, b) return a % b end end
+    if not math.ldexp then
+        math.ldexp = function(x, e) return x * (2.0 ^ truncNum(tonumber(e) or 0)) end
+    end
+    if not math.frexp then
+        math.frexp = function(x)
+            x = x + 0.0
+            local ax = math.abs(x)
+            if ax == 0 or ax ~= ax or ax == math.huge then return x, 0 end
+            local e = math.floor(math.log(ax, 2)) + 1
+            local m = ax / (2.0 ^ e)
+            if m >= 1 then m = m * 0.5; e = e + 1 end
+            if m < 0.5 then m = m * 2.0; e = e - 1 end
+            return (x < 0 and -m or m), e
+        end
+    end
+    if not math.sinh then math.sinh = function(x) return (math.exp(x) - math.exp(-x)) * 0.5 end end
+    if not math.cosh then math.cosh = function(x) return (math.exp(x) + math.exp(-x)) * 0.5 end end
+    if not math.tanh then
+        math.tanh = function(x)
+            local e2 = math.exp(-2 * math.abs(x))
+            local v = (1 - e2) / (1 + e2)
+            return x < 0 and -v or v
+        end
+    end
+
+    -- Lua 5.4 throws `number has no integer representation` on math.random(floatA, floatB)
+    -- (e.g. StartPageBgLayer.lua:17: math.random(-width*0.2, diffHeight*0.2))
+    if not _G.__inuSafeMathRandom then
+        _G.__inuSafeMathRandom = true
+        local origRandom = math.random
+        math.random = function(a, b)
+            if a == nil then
+                return origRandom()
+            end
+            local ia = math.floor(tonumber(a) or 0)
+            if b == nil then
+                if ia < 1 then return 1 end
+                return origRandom(ia)
+            end
+            local ib = math.floor(tonumber(b) or ia)
+            if ia > ib then ia, ib = ib, ia end
+            if ia == ib then return ia end
+            return origRandom(ia, ib)
+        end
+    end
+
+    -- Lua 5.4 throws `number has no integer representation` on string.format("%d", 12.5).
+    -- Fast path runs origFormat directly (zero allocation); only coerces on error.
+    if not _G.__inuSafeStringFormat then
+        _G.__inuSafeStringFormat = true
+        local origFormat = string.format
+        string.format = function(fmt, ...)
+            local ok, res = pcall(origFormat, fmt, ...)
+            if ok then
+                return res
+            end
+            if type(fmt) ~= "string" and type(fmt) ~= "number" then
+                error(res, 2)
+            end
+            local fmtStr = tostring(fmt)
+            local args = table.pack(...)
+            local pos, argIdx = 1, 0
+            local flen = #fmtStr
+            while pos <= flen do
+                local pct = string.find(fmtStr, "%", pos, true)
+                if not pct then break end
+                if string.sub(fmtStr, pct + 1, pct + 1) == "%" then
+                    pos = pct + 2
+                else
+                    local s, e, conv = string.find(fmtStr, "^%%[%-%+%s#0]*%d*%.?%d*([aAcdeEfgGiouqsxX])", pct)
+                    if s == pct and conv then
+                        argIdx = argIdx + 1
+                        if conv == "d" or conv == "i" or conv == "u" or conv == "x" or conv == "X" or conv == "o" or conv == "c" then
+                            local v = args[argIdx]
+                            local n = (type(v) == "number" or type(v) == "string") and tonumber(v) or nil
+                            if n and n == n and math.abs(n) < math.huge then
+                                args[argIdx] = (math.tointeger and math.tointeger(n)) or truncNum(n)
+                            end
+                        elseif conv == "s" and args[argIdx] == nil then
+                            args[argIdx] = ""
+                        end
+                        pos = e + 1
+                    else
+                        pos = pct + 1
+                    end
+                end
+            end
+            local ok2, res2 = pcall(origFormat, fmtStr, table.unpack(args, 1, args.n))
+            if ok2 then
+                return res2
+            end
+            error(res, 2)
         end
     end
 
@@ -342,7 +574,73 @@ local function pureMd5Hex(msg)
 end
 
 local function installCryptoAndJsonShims()
-    -- md5Core preload so `require("Common.MD5")` works even without native md5Core C lib
+    -- Ensure BOTH `bit` and `bit32` exist (Lua 5.4 removed bit32; CSCommon/LMMath/Bit.lua uses bit32)
+    if type(_G.bit) ~= "table" then
+        _G.bit = {}
+    end
+    local function _to32(x)
+        return math.floor(tonumber(x) or 0) % 4294967296
+    end
+    _G.bit.band    = _G.bit.band    or band
+    _G.bit.bor     = _G.bit.bor     or bor
+    _G.bit.bxor    = _G.bit.bxor    or bxor
+    _G.bit.bnot    = _G.bit.bnot    or bnot
+    _G.bit.rol     = _G.bit.rol     or lrotate
+    _G.bit.lrotate = _G.bit.lrotate or _G.bit.rol
+    _G.bit.ror     = _G.bit.ror     or function(x, n) return _G.bit.rol(x, (32 - (n % 32)) % 32) end
+    _G.bit.rrotate = _G.bit.rrotate or _G.bit.ror
+    _G.bit.lshift  = _G.bit.lshift  or function(x, n) return (_to32(x) * (2 ^ (n % 32))) % 4294967296 end
+    _G.bit.rshift  = _G.bit.rshift  or function(x, n) return math.floor(_to32(x) / (2 ^ (n % 32))) % 4294967296 end
+    _G.bit.arshift = _G.bit.arshift or function(x, n)
+        local v = _to32(x)
+        n = n % 32
+        if v >= 2147483648 then
+            local shifted = math.floor(v / (2 ^ n))
+            local mask = (4294967296 - (2 ^ (32 - n))) % 4294967296
+            return bor(shifted, mask)
+        end
+        return math.floor(v / (2 ^ n))
+    end
+    _G.bit.tobit   = _G.bit.tobit   or _to32
+    _G.bit.tohex   = _G.bit.tohex   or function(x, n) return string.format("%0" .. tostring(n or 8) .. "x", _to32(x)) end
+    _G.bit.bswap   = _G.bit.bswap   or function(x)
+        local v = _to32(x)
+        return bor(
+            _G.bit.lshift(band(v, 0xFF), 24),
+            _G.bit.lshift(band(v, 0xFF00), 8),
+            _G.bit.rshift(band(v, 0xFF0000), 8),
+            _G.bit.rshift(band(v, 0xFF000000), 24)
+        )
+    end
+    if type(_G.bit32) ~= "table" then
+        _G.bit32 = {
+            band    = _G.bit.band,
+            bor     = _G.bit.bor,
+            bxor    = _G.bit.bxor,
+            bnot    = _G.bit.bnot,
+            lshift  = _G.bit.lshift,
+            rshift  = _G.bit.rshift,
+            arshift = _G.bit.arshift,
+            lrotate = _G.bit.rol,
+            rrotate = _G.bit.ror,
+            btest   = function(a, b) return _G.bit.band(a, b) ~= 0 end,
+            extract = function(n, field, width)
+                width = width or 1
+                return math.floor(_to32(n) / (2 ^ field)) % (2 ^ width)
+            end,
+            replace = function(n, v, field, width)
+                width = width or 1
+                local mask = ((2 ^ width) - 1) * (2 ^ field)
+                return bor(band(_to32(n), bnot(mask)), band(_to32(v) * (2 ^ field), mask))
+            end,
+        }
+    end
+    if package and package.loaded then
+        package.loaded["bit"] = package.loaded["bit"] or _G.bit
+        package.loaded["bit32"] = package.loaded["bit32"] or _G.bit32
+    end
+
+    -- md5Core & Common.MD5 preload so `require("Common.MD5")` works cleanly on Lua 5.4
     if not package.loaded["md5Core"] and not package.preload["md5Core"] then
         package.preload["md5Core"] = function()
             if type(_G.md5Core) == "table" and type(_G.md5Core.sum) == "function" then
@@ -359,6 +657,19 @@ local function installCryptoAndJsonShims()
             sum = pureMd5Raw,
             sumhexa = pureMd5Hex,
         }
+    end
+    if type(_G.MD5) ~= "table" then
+        _G.MD5 = {
+            sum = _G.md5Core.sum or pureMd5Raw,
+            sumhexa = _G.md5Core.sumhexa or pureMd5Hex,
+        }
+    else
+        _G.MD5.sum = _G.MD5.sum or _G.md5Core.sum or pureMd5Raw
+        _G.MD5.sumhexa = _G.MD5.sumhexa or _G.md5Core.sumhexa or pureMd5Hex
+    end
+    if package and package.loaded then
+        package.loaded["Common.MD5"] = _G.MD5
+        package.loaded["MD5"] = _G.MD5
     end
 
     -- CommunicationDataEncodeClass:
@@ -673,6 +984,25 @@ local function installCryptoAndJsonShims()
 
     M._jsonEncode = _G.cjson.encode or jsonEncode
     M._jsonDecode = _G.cjson.decode or jsonDecode
+
+    -- Pre-register fast UTF-8 `json` and preload `cocos.cocos2d.json` / `CSCommon.jsonlua`
+    -- so Lua 5.1 `module("json")` never aborts `cocos.init` on PlainLua 5.4.
+    local function jsonNull() return jsonNull end
+    _G.json = _G.json or {}
+    _G.json.encode = M._jsonEncode
+    _G.json.decode = M._jsonDecode
+    _G.json.null = _G.json.null or jsonNull
+    _G._json = _G._json or {}
+    _G._json.encode = M._jsonEncode
+    _G._json.decode = M._jsonDecode
+    _G._json._encode = M._jsonEncode
+    _G._json._decode = M._jsonDecode
+    _G._json.null = _G._json.null or jsonNull
+    if package and package.loaded then
+        package.loaded["cocos.cocos2d.json"] = _G.json
+        package.loaded["json"] = _G.json
+        package.loaded["CSCommon.jsonlua"] = _G._json
+    end
 end
 
 -- ============================================================================
@@ -735,6 +1065,287 @@ local function installAxmolAliases()
         _G.CCDirector = _G.cc.Director
     end
 
+    -- Axmol 2.x renamed Director:getOpenGLView -> getRenderView (and marks getRenderView @lua NA in Director.h!),
+    -- setDisplayStats -> setStatsDisplay, GLView -> RenderView.
+    -- Build a real C++-backed RenderView proxy (via __native_rv_* bindings in LuaCompatBindings.cpp) as fallback
+    -- whenever Axmol's Lua bindings omit getOpenGLView / getRenderView, and patch cc.Director, ax.Director, AND
+    -- the live userdata metatable so `sharedDirector:getOpenGLView()` ALWAYS succeeds (fixes Display.lua:41 crash!).
+    local function createNativeRenderViewProxy()
+        local proxy = {}
+        function proxy:getFrameSize()
+            if type(_G.__native_rv_get_frame_size) == "function" then
+                return _G.__native_rv_get_frame_size()
+            end
+            if _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
+                local okD, d = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+                if okD and d and type(d.getWinSizeInPixels) == "function" then
+                    return d:getWinSizeInPixels()
+                elseif okD and d and type(d.getWinSize) == "function" then
+                    return d:getWinSize()
+                end
+            end
+            return { width = 1136, height = 640 }
+        end
+        function proxy:getDesignResolutionSize()
+            if type(_G.__native_rv_get_design_size) == "function" then
+                return _G.__native_rv_get_design_size()
+            end
+            return self:getFrameSize()
+        end
+        function proxy:setDesignResolutionSize(w, h, policy)
+            if type(_G.__native_rv_set_design_size) == "function" then
+                return _G.__native_rv_set_design_size(tonumber(w) or 1136, tonumber(h) or 640, tonumber(policy) or 1)
+            end
+            return true
+        end
+        function proxy:getVisibleSize()
+            if type(_G.__native_rv_get_visible_size) == "function" then
+                return _G.__native_rv_get_visible_size()
+            end
+            return self:getFrameSize()
+        end
+        function proxy:getVisibleOrigin()
+            if type(_G.__native_rv_get_visible_origin) == "function" then
+                return _G.__native_rv_get_visible_origin()
+            end
+            return { x = 0, y = 0 }
+        end
+        function proxy:getScaleX()
+            if type(_G.__native_rv_get_scale) == "function" then
+                local sx = _G.__native_rv_get_scale()
+                return sx or 1.0
+            end
+            return 1.0
+        end
+        function proxy:getScaleY()
+            if type(_G.__native_rv_get_scale) == "function" then
+                local _, sy = _G.__native_rv_get_scale()
+                return sy or 1.0
+            end
+            return 1.0
+        end
+        function proxy:isOpenGLReady() return true end
+        function proxy:setViewName() end
+        return proxy
+    end
+    local compatRenderViewProxy = createNativeRenderViewProxy()
+
+    local function patchDirectorTable(dirTbl, dirInst)
+        if type(dirTbl) ~= "table" then return end
+        local idxTbl = rawget(dirTbl, "__index")
+        local function setMethod(name, fn)
+            if type(fn) ~= "function" then return end
+            if type(idxTbl) == "table" and rawget(idxTbl, name) == nil then
+                rawset(idxTbl, name, fn)
+            end
+            if rawget(dirTbl, name) == nil then
+                rawset(dirTbl, name, fn)
+            end
+        end
+
+        local nativeGetRv = (dirInst and (dirInst.getOpenGLView or dirInst.getRenderView or dirInst.getGLView))
+            or dirTbl.getOpenGLView or dirTbl.getRenderView or dirTbl.getGLView
+        if type(nativeGetRv) ~= "function" then
+            nativeGetRv = function() return compatRenderViewProxy end
+        end
+        setMethod("getOpenGLView", nativeGetRv)
+        setMethod("getRenderView", nativeGetRv)
+
+        local nativeSetRv = (dirInst and (dirInst.setOpenGLView or dirInst.setRenderView or dirInst.setGLView))
+            or dirTbl.setOpenGLView or dirTbl.setRenderView or dirTbl.setGLView
+        if type(nativeSetRv) ~= "function" then
+            nativeSetRv = function() end
+        end
+        setMethod("setOpenGLView", nativeSetRv)
+
+        local nativeSetStats = (dirInst and (dirInst.setDisplayStats or dirInst.setStatsDisplay))
+            or dirTbl.setDisplayStats or dirTbl.setStatsDisplay
+        if type(nativeSetStats) ~= "function" then
+            nativeSetStats = function(_, flag)
+                if type(_G.__native_dir_set_stats) == "function" then
+                    _G.__native_dir_set_stats(flag == true)
+                end
+            end
+        end
+        setMethod("setDisplayStats", nativeSetStats)
+
+        local nativeIsStats = (dirInst and (dirInst.isDisplayStats or dirInst.isStatsDisplay))
+            or dirTbl.isDisplayStats or dirTbl.isStatsDisplay
+        if type(nativeIsStats) ~= "function" then
+            nativeIsStats = function() return false end
+        end
+        setMethod("isDisplayStats", nativeIsStats)
+
+        if type(dirTbl.getSceneStackCount) ~= "function" then
+            setMethod("getSceneStackCount", function(self)
+                if type(self.getRunningScene) == "function" and self:getRunningScene() ~= nil then
+                    return 1
+                end
+                return 0
+            end)
+        end
+        if type(dirTbl.destroyTextureCache) ~= "function" then
+            setMethod("destroyTextureCache", function(self)
+                if type(self.getTextureCache) == "function" then
+                    local tc = self:getTextureCache()
+                    if tc and type(tc.removeAllTextures) == "function" then
+                        pcall(tc.removeAllTextures, tc)
+                    end
+                end
+            end)
+        end
+    end
+
+    local dirInst = nil
+    local nativeDirClass = (type(_G.ax) == "table" and _G.ax.Director) or _G.cc.Director
+    if type(nativeDirClass) == "table" and type(nativeDirClass.getInstance) == "function" then
+        local okDir, inst = pcall(nativeDirClass.getInstance, nativeDirClass)
+        if okDir and inst ~= nil then
+            dirInst = inst
+        end
+    end
+    patchDirectorTable(_G.cc.Director, dirInst)
+    if type(_G.ax) == "table" then
+        patchDirectorTable(_G.ax.Director, dirInst)
+    end
+    if dirInst ~= nil then
+        local dbgLib = _G.debug
+        local mt = (dbgLib and type(dbgLib.getmetatable) == "function" and dbgLib.getmetatable(dirInst)) or getmetatable(dirInst)
+        patchDirectorTable(mt, dirInst)
+    end
+
+    if _G.cc.RenderView and not _G.cc.GLView then
+        _G.cc.GLView = _G.cc.RenderView
+    elseif type(_G.ax) == "table" and _G.ax.RenderView and not _G.cc.GLView then
+        _G.cc.GLView = _G.ax.RenderView
+    end
+    if not _G.CCEGLView then
+        _G.CCEGLView = {
+            sharedOpenGLView = function()
+                if _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
+                    local okD, d = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+                    if okD and d then
+                        if type(d.getOpenGLView) == "function" then return d:getOpenGLView() end
+                        if type(d.getRenderView) == "function" then return d:getRenderView() end
+                    end
+                end
+                return nil
+            end,
+        }
+    end
+    _G.cc.EGLView = _G.cc.EGLView or _G.CCEGLView
+
+    -- ResolutionPolicy & alignment / EditBox / AssetsManager constants
+    _G.cc.ResolutionPolicy = _G.cc.ResolutionPolicy or {
+        EXACT_FIT    = 0,
+        NO_BORDER    = 1,
+        SHOW_ALL     = 2,
+        FIXED_HEIGHT = 3,
+        FIXED_WIDTH  = 4,
+        UNKNOWN      = 5,
+    }
+    _G.cc.TEXT_ALIGNMENT_LEFT            = _G.cc.TEXT_ALIGNMENT_LEFT            or 0
+    _G.cc.TEXT_ALIGNMENT_CENTER          = _G.cc.TEXT_ALIGNMENT_CENTER          or 1
+    _G.cc.TEXT_ALIGNMENT_RIGHT           = _G.cc.TEXT_ALIGNMENT_RIGHT           or 2
+    _G.cc.VERTICAL_TEXT_ALIGNMENT_TOP    = _G.cc.VERTICAL_TEXT_ALIGNMENT_TOP    or 0
+    _G.cc.VERTICAL_TEXT_ALIGNMENT_CENTER = _G.cc.VERTICAL_TEXT_ALIGNMENT_CENTER or 1
+    _G.cc.VERTICAL_TEXT_ALIGNMENT_BOTTOM = _G.cc.VERTICAL_TEXT_ALIGNMENT_BOTTOM or 2
+    _G.cc.EDITBOX_INPUT_MODE_ANY          = _G.cc.EDITBOX_INPUT_MODE_ANY          or 0
+    _G.cc.EDITBOX_INPUT_MODE_EMAILADDR    = _G.cc.EDITBOX_INPUT_MODE_EMAILADDR    or 1
+    _G.cc.EDITBOX_INPUT_MODE_NUMERIC      = _G.cc.EDITBOX_INPUT_MODE_NUMERIC      or 2
+    _G.cc.EDITBOX_INPUT_MODE_PHONENUMBER  = _G.cc.EDITBOX_INPUT_MODE_PHONENUMBER  or 3
+    _G.cc.EDITBOX_INPUT_MODE_URL          = _G.cc.EDITBOX_INPUT_MODE_URL          or 4
+    _G.cc.EDITBOX_INPUT_MODE_DECIMAL      = _G.cc.EDITBOX_INPUT_MODE_DECIMAL      or 5
+    _G.cc.EDITBOX_INPUT_MODE_SINGLELINE   = _G.cc.EDITBOX_INPUT_MODE_SINGLELINE   or 6
+    _G.cc.EDITBOX_INPUT_FLAG_PASSWORD                = _G.cc.EDITBOX_INPUT_FLAG_PASSWORD                or 0
+    _G.cc.EDITBOX_INPUT_FLAG_SENSITIVE               = _G.cc.EDITBOX_INPUT_FLAG_SENSITIVE               or 1
+    _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_WORD       = _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_WORD       or 2
+    _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_SENTENCE   = _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_SENTENCE   or 3
+    _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_ALL_CHARACTERS = _G.cc.EDITBOX_INPUT_FLAG_INITIAL_CAPS_ALL_CHARACTERS or 4
+    _G.cc.KEYBOARD_RETURNTYPE_DEFAULT = _G.cc.KEYBOARD_RETURNTYPE_DEFAULT or 0
+    _G.cc.KEYBOARD_RETURNTYPE_DONE    = _G.cc.KEYBOARD_RETURNTYPE_DONE    or 1
+    _G.cc.KEYBOARD_RETURNTYPE_SEND    = _G.cc.KEYBOARD_RETURNTYPE_SEND    or 2
+    _G.cc.KEYBOARD_RETURNTYPE_SEARCH  = _G.cc.KEYBOARD_RETURNTYPE_SEARCH  or 3
+    _G.cc.KEYBOARD_RETURNTYPE_GO      = _G.cc.KEYBOARD_RETURNTYPE_GO      or 4
+    _G.cc.EventAssetsManagerEx = _G.cc.EventAssetsManagerEx or {
+        EventCode = setmetatable({
+            ERROR_NO_LOCAL_MANIFEST = 0,
+            ERROR_DOWNLOAD_MANIFEST = 1,
+            ERROR_PARSE_MANIFEST = 2,
+            NEW_VERSION_FOUND = 3,
+            ALREADY_UP_TO_DATE = 4,
+            UPDATE_PROGRESSION = 5,
+            ASSET_UPDATED = 6,
+            ERROR_UPDATING = 7,
+            UPDATE_FINISHED = 8,
+            UPDATE_FAILED = 9,
+            ERROR_DECOMPRESS = 10,
+        }, { __index = function(_, k) return k end }),
+    }
+    _G.cc.AssetsManagerExStatic = _G.cc.AssetsManagerExStatic or { MANIFEST_ID = 0 }
+
+    -- Custom Moqikaka C++ class `ScrollSprite` (used by StartPageBgLayer.lua:79 & HomeScene.lua:779)
+    if type(_G.ScrollSprite) ~= "table" then
+        local SS = {}
+        SS.__index = SS
+        function SS:create(speedX, speedY, filename)
+            local img = filename
+            if type(speedX) == "string" and filename == nil then
+                img = speedX
+            end
+            local node = nil
+            if type(img) == "string" and #img > 0 and _G.cc.Sprite and type(_G.cc.Sprite.create) == "function" then
+                local okS, sp = pcall(_G.cc.Sprite.create, _G.cc.Sprite, img)
+                if okS and sp then
+                    node = sp
+                end
+            end
+            if not node and _G.cc.Node and type(_G.cc.Node.create) == "function" then
+                local okN, n = pcall(_G.cc.Node.create, _G.cc.Node)
+                if okN and n then node = n end
+            end
+            return node or {}
+        end
+        SS.new = SS.create
+        _G.ScrollSprite = SS
+    end
+
+    -- Custom Moqikaka `TextUtils` fallback
+    if type(_G.TextUtils) ~= "table" then
+        _G.TextUtils = {
+            split = function(first, second, third)
+                local value, delim = first, second
+                if first == _G.TextUtils then value, delim = second, third end
+                value, delim = tostring(value or ""), tostring(delim or "")
+                local res = {}
+                if delim == "" then
+                    if utf8 and utf8.codes then
+                        for _, cp in utf8.codes(value) do
+                            res[#res + 1] = utf8.char(cp)
+                        end
+                    end
+                    return res
+                end
+                local start = 1
+                while true do
+                    local a, b = value:find(delim, start, true)
+                    if not a then
+                        res[#res + 1] = value:sub(start)
+                        break
+                    end
+                    res[#res + 1] = value:sub(start, a - 1)
+                    start = b + 1
+                end
+                return res
+            end,
+            utf8_len = function(first, second)
+                local value = (first == _G.TextUtils) and second or first
+                value = tostring(value or "")
+                return (utf8 and utf8.len and utf8.len(value)) or #value
+            end,
+        }
+    end
+
     -- Platform enum fallbacks (used by game.lua, HttpClient.lua, CommonFunc.lua)
     _G.cc.PLATFORM_OS_WINDOWS    = _G.cc.PLATFORM_OS_WINDOWS    or 0
     _G.cc.PLATFORM_OS_LINUX      = _G.cc.PLATFORM_OS_LINUX      or 1
@@ -778,30 +1389,52 @@ local function installAxmolAliases()
         end
     end
 
-    -- tolua.type normalization: Axmol returns "ax.*" / "axui.*", game checks "cc.*" / "ccui.*"
-    if type(_G.tolua) == "table" and type(_G.tolua.type) == "function" and not _G.tolua.__inuTypeWrapped then
-        local origToluaType = _G.tolua.type
-        _G.tolua.type = function(obj)
-            local t = origToluaType(obj)
-            if type(t) == "string" then
-                if string.sub(t, 1, 5) == "axui." then
-                    return "ccui." .. string.sub(t, 6)
-                elseif string.sub(t, 1, 3) == "ax." then
-                    return "cc." .. string.sub(t, 4)
-                elseif string.sub(t, 1, 6) == "axext." then
-                    return "cc." .. string.sub(t, 7)
+    -- tolua.type normalization + getpeer/setpeer fallback (CCNodeExtend.lua:6, CCLayerExtend.lua:6)
+    local fallbackPeers = setmetatable({}, { __mode = "k" })
+    if type(_G.tolua) == "table" then
+        if type(_G.tolua.type) == "function" and not _G.tolua.__inuTypeWrapped then
+            local origToluaType = _G.tolua.type
+            _G.tolua.type = function(obj)
+                local t = origToluaType(obj)
+                if type(t) == "string" then
+                    if string.sub(t, 1, 5) == "axui." then
+                        return "ccui." .. string.sub(t, 6)
+                    elseif string.sub(t, 1, 3) == "ax." then
+                        return "cc." .. string.sub(t, 4)
+                    elseif string.sub(t, 1, 6) == "axext." then
+                        return "cc." .. string.sub(t, 7)
+                    end
+                end
+                return t
+            end
+            _G.tolua.__inuTypeWrapped = true
+        end
+        if type(_G.tolua.getpeer) ~= "function" then
+            _G.tolua.getpeer = function(obj)
+                if obj == nil then return nil end
+                return fallbackPeers[obj]
+            end
+        end
+        if type(_G.tolua.setpeer) ~= "function" then
+            _G.tolua.setpeer = function(obj, peer)
+                if obj ~= nil then
+                    fallbackPeers[obj] = peer
                 end
             end
-            return t
         end
-        _G.tolua.__inuTypeWrapped = true
-    elseif type(_G.tolua) ~= "table" then
+        if type(_G.tolua.isnull) ~= "function" then
+            _G.tolua.isnull = function(obj) return obj == nil end
+        end
+        if type(_G.tolua.cast) ~= "function" then
+            _G.tolua.cast = function(obj) return obj end
+        end
+    else
         _G.tolua = {
             isnull = function(obj) return obj == nil end,
             type = function(obj) return type(obj) end,
-            getpeer = function(obj) return type(obj) == "table" and obj.__peer or nil end,
+            getpeer = function(obj) return obj ~= nil and fallbackPeers[obj] or nil end,
             setpeer = function(obj, peer)
-                if type(obj) == "table" then obj.__peer = peer end
+                if obj ~= nil then fallbackPeers[obj] = peer end
             end,
             cast = function(obj) return obj end,
         }
@@ -1056,6 +1689,14 @@ local function installGlAndShaderCompat()
     patchNodeClass(_G.ccui.Widget)
     patchNodeClass(_G.sp.SkeletonAnimation)
     patchNodeClass(_G.sp.SkeletonRenderer)
+    if type(_G.ax) == "table" then
+        patchNodeClass(_G.ax.Node)
+        patchNodeClass(_G.ax.Sprite)
+    end
+    if type(_G.axui) == "table" then
+        patchNodeClass(_G.axui.Scale9Sprite)
+        patchNodeClass(_G.axui.Widget)
+    end
 
     -- Ctrl.lua:1014-1020 uses button:getProtectedChildByTag(1/2/3):getSprite() for greyscale buttons
     if type(_G.ccui.Button) == "table" and type(_G.ccui.Button.getProtectedChildByTag) ~= "function" then
@@ -1939,6 +2580,33 @@ end
 -- 9. Public Entry Points
 -- ============================================================================
 
+local function installNativeCocosLoader()
+    if package and package.loaded and package.loaded["cocos.init"] == nil and package.preload then
+        package.preload["cocos.init"] = function(name)
+            local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+                and _G.cc.FileUtils:getInstance()
+            if fu and type(fu.isFileExist) == "function" and fu:isFileExist("src_override/cocos/init.lua") then
+                local src = fu:getStringFromFile("src_override/cocos/init.lua")
+                if type(src) == "string" and #src > 0 then
+                    local chunk, err = load(src, "@src_override/cocos/init.lua", "t", _G)
+                    if chunk then
+                        return chunk(name, "src_override/cocos/init.lua")
+                    end
+                    safeLog("src_override/cocos/init.lua compile error:", err)
+                end
+            end
+            -- Fallback to standard searchers if src_override/cocos/init.lua is absent
+            for i = 2, #(package.searchers or {}) do
+                local loader, data = package.searchers[i](name)
+                if type(loader) == "function" then
+                    return loader(name, data)
+                end
+            end
+            return true
+        end
+    end
+end
+
 function M.installPreInit()
     if _G.__INU_NATIVE_BOOT_COMPAT_PRE__ then
         return
@@ -1951,6 +2619,7 @@ function M.installPreInit()
     installGlAndShaderCompat()
     installAudioCompat()
     installPlatformAndSdkCompat()
+    installNativeCocosLoader()
     safeLog("Pre-init compatibility layer ready (backend=" .. getBackendOrigin() .. ")")
 end
 

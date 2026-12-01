@@ -58,7 +58,7 @@ function main() {
     if (fs.existsSync(abs)) candidates.push({ rel: single, abs });
   }
 
-  for (const dir of ["src", "public/libs", "public/src", "public/res"]) {
+  for (const dir of ["src", "public/libs", "public/src", "public/res", "native_cpp/Content/src_override"]) {
     walkDir(dir, candidates);
   }
 

@@ -21,6 +21,7 @@ class IPlatformAndroid final : public IPlatform {
 public:
     IPlatformAndroid() {
         initDefaultConfig();
+        setConfigValue("Model", "Android");
     }
 
     ~IPlatformAndroid() override = default;

@@ -1143,6 +1143,145 @@ int l_native_set_node_gray(lua_State* L) {
 }
 
 // ============================================================================
+// Axmol 2.x RenderView & Director C++->Lua bridge
+// (Axmol 2.x Director.h marks getRenderView/setRenderView @lua NA, so Lua
+//  cannot call sharedDirector:getOpenGLView() unless we bridge RenderView here.)
+// ============================================================================
+static void pushSizeTable(lua_State* L, float w, float h) {
+    lua_newtable(L);
+    lua_pushnumber(L, static_cast<lua_Number>(w));
+    lua_setfield(L, -2, "width");
+    lua_pushnumber(L, static_cast<lua_Number>(h));
+    lua_setfield(L, -2, "height");
+}
+
+static void pushPointTable(lua_State* L, float x, float y) {
+    lua_newtable(L);
+    lua_pushnumber(L, static_cast<lua_Number>(x));
+    lua_setfield(L, -2, "x");
+    lua_pushnumber(L, static_cast<lua_Number>(y));
+    lua_setfield(L, -2, "y");
+}
+
+int l_native_render_view_get_frame_size(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        if (auto* rv = dir->getRenderView()) {
+            const auto sz = rv->getFrameSize();
+            pushSizeTable(L, sz.width, sz.height);
+            return 1;
+        }
+        const auto ws = dir->getWinSize();
+        pushSizeTable(L, ws.width, ws.height);
+        return 1;
+    }
+#endif
+    pushSizeTable(L, 1136.0f, 640.0f);
+    return 1;
+}
+
+int l_native_render_view_get_design_size(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        if (auto* rv = dir->getRenderView()) {
+            const auto sz = rv->getDesignResolutionSize();
+            pushSizeTable(L, sz.width, sz.height);
+            return 1;
+        }
+        const auto ws = dir->getWinSize();
+        pushSizeTable(L, ws.width, ws.height);
+        return 1;
+    }
+#endif
+    pushSizeTable(L, 1136.0f, 640.0f);
+    return 1;
+}
+
+int l_native_render_view_set_design_size(lua_State* L) {
+    const float w = static_cast<float>(luaL_optnumber(L, 1, 1136.0));
+    const float h = static_cast<float>(luaL_optnumber(L, 2, 640.0));
+    const int policy = static_cast<int>(luaL_optinteger(L, 3, 1));
+#if INU_HAS_AXMOL
+    if (w > 0.0f && h > 0.0f) {
+        if (auto* dir = ax::Director::getInstance()) {
+            if (auto* rv = dir->getRenderView()) {
+                rv->setDesignResolutionSize(w, h, static_cast<ax::ResolutionPolicy>(policy));
+                lua_pushboolean(L, 1);
+                return 1;
+            }
+        }
+    }
+#else
+    (void)w;
+    (void)h;
+    (void)policy;
+#endif
+    lua_pushboolean(L, 0);
+    return 1;
+}
+
+int l_native_render_view_get_visible_size(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        if (auto* rv = dir->getRenderView()) {
+            const auto sz = rv->getVisibleSize();
+            pushSizeTable(L, sz.width, sz.height);
+            return 1;
+        }
+        const auto ws = dir->getVisibleSize();
+        pushSizeTable(L, ws.width, ws.height);
+        return 1;
+    }
+#endif
+    pushSizeTable(L, 1136.0f, 640.0f);
+    return 1;
+}
+
+int l_native_render_view_get_visible_origin(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        if (auto* rv = dir->getRenderView()) {
+            const auto pt = rv->getVisibleOrigin();
+            pushPointTable(L, pt.x, pt.y);
+            return 1;
+        }
+        const auto pt = dir->getVisibleOrigin();
+        pushPointTable(L, pt.x, pt.y);
+        return 1;
+    }
+#endif
+    pushPointTable(L, 0.0f, 0.0f);
+    return 1;
+}
+
+int l_native_render_view_get_scale(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        if (auto* rv = dir->getRenderView()) {
+            lua_pushnumber(L, static_cast<lua_Number>(rv->getScaleX()));
+            lua_pushnumber(L, static_cast<lua_Number>(rv->getScaleY()));
+            return 2;
+        }
+    }
+#endif
+    lua_pushnumber(L, 1.0);
+    lua_pushnumber(L, 1.0);
+    return 2;
+}
+
+int l_native_director_set_stats_display(lua_State* L) {
+    const bool enabled = lua_toboolean(L, 1) != 0;
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        dir->setStatsDisplay(enabled);
+    }
+#else
+    (void)enabled;
+#endif
+    return 0;
+}
+
+// ============================================================================
 // Lua bootstrap snippet installed after C functions are registered
 // Wires: cc.GLProgram / cc.GLProgramCache greyscale compat, Node:setGray,
 //        CommunicationDataEncodeClass, CZlibCompress, UnzipFile, LoadingWait,
@@ -1173,7 +1312,16 @@ do
       return __host_b64_encode(s)
     end
     function CommunicationDataEncodeClass:DecryptDataWithBase64(str)
-      return __host_b64_decode(tostring(str or ""))
+      local s = tostring(str or "")
+      local trimmed = string.match(s, "^%s*(.-)%s*$") or ""
+      if #trimmed >= 2 then
+        local first = string.sub(trimmed, 1, 1)
+        local last = string.sub(trimmed, -1)
+        if (first == "{" and last == "}") or (first == "[" and last == "]") then
+          return s
+        end
+      end
+      return __host_b64_decode(s)
     end
   end
 
@@ -1244,10 +1392,20 @@ do
   if type(cc.GLProgram) ~= "table" then
     local _programs = {}
     local _defaultProg = { _name = "default", _isGray = false }
+    local _progMt = {
+      __index = {
+        bindAttribLocation = function() end,
+        link = function() return true end,
+        updateUniforms = function() end,
+        use = function() end,
+        retain = function() end,
+        release = function() end,
+      }
+    }
     local function _makeProgram(vert, frag)
       local f = tostring(frag or "")
       local isGray = (string.find(f, "0.299", 1, true) ~= nil) or (string.find(f, "gray", 1, true) ~= nil)
-      return { _vert = vert, _frag = frag, _isGray = isGray }
+      return setmetatable({ _vert = vert, _frag = frag, _isGray = isGray }, _progMt)
     end
     cc.GLProgram = {
       create = function(a, b, c)
@@ -1753,6 +1911,20 @@ int registerLuaCompatBindings(lua_State* L) {
     lua_setglobal(L, "__host_log");
     lua_pushcfunction(L, l_native_set_node_gray);
     lua_setglobal(L, "__native_set_node_gray");
+    lua_pushcfunction(L, l_native_render_view_get_frame_size);
+    lua_setglobal(L, "__native_rv_get_frame_size");
+    lua_pushcfunction(L, l_native_render_view_get_design_size);
+    lua_setglobal(L, "__native_rv_get_design_size");
+    lua_pushcfunction(L, l_native_render_view_set_design_size);
+    lua_setglobal(L, "__native_rv_set_design_size");
+    lua_pushcfunction(L, l_native_render_view_get_visible_size);
+    lua_setglobal(L, "__native_rv_get_visible_size");
+    lua_pushcfunction(L, l_native_render_view_get_visible_origin);
+    lua_setglobal(L, "__native_rv_get_visible_origin");
+    lua_pushcfunction(L, l_native_render_view_get_scale);
+    lua_setglobal(L, "__native_rv_get_scale");
+    lua_pushcfunction(L, l_native_director_set_stats_display);
+    lua_setglobal(L, "__native_dir_set_stats");
 
     // 2. MD5 / md5Core / crypto
     lua_newtable(L);

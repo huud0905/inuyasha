@@ -108,6 +108,26 @@ end
 if not table.max then
   table.max = table.maxn
 end
+if not table.foreach then
+  table.foreach = function(t, f)
+    if type(t) ~= "table" or type(f) ~= "function" then return nil end
+    for k, v in pairs(t) do
+      local res = f(k, v)
+      if res ~= nil then return res end
+    end
+    return nil
+  end
+end
+if not table.foreachi then
+  table.foreachi = function(t, f)
+    if type(t) ~= "table" or type(f) ~= "function" then return nil end
+    for i = 1, #t do
+      local res = f(i, t[i])
+      if res ~= nil then return res end
+    end
+    return nil
+  end
+end
 
 -- 5b. Lua 5.1-compatible table.remove (Lua 5.3 throws on out-of-bounds pos like 0)
 if not _G.__r47_safe_table_remove then
@@ -128,8 +148,11 @@ if not _G.__r47_safe_table_remove then
   end
 end
 
--- 6. math.mod / math.fmod alias (Lua 5.1 math.mod = %)
+-- 6. math.mod / math.fmod / math.pow / math.atan2 / math.log10 aliases (Lua 5.1 -> 5.3/5.4)
 math.mod = math.mod or function(a,b) return a % b end
+math.pow = math.pow or function(x,y) return x ^ y end
+math.atan2 = math.atan2 or math.atan
+math.log10 = math.log10 or function(x) return math.log(x, 10) end
 
 -- 7. string.len alias (Lua 5.1 global, 5.3 -> string.len/#)
 string.len = string.len or function(s) return #s end
