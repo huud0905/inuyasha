@@ -632,7 +632,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Equip": {
             const modelId = entry.EquipModelId ?? entry.ModelId ?? null;
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
                 `
@@ -660,7 +661,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Treasure": {
             const modelId = entry.TreasureModelId ?? entry.ModelId ?? null;
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
               conn.execute(
                 `
@@ -684,7 +686,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Hero": {
             const modelId = entry.HeroModelId ?? entry.ModelId ?? null;
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const hero = ctx.make_hero_row(conn.cursor(), player_id, modelId, 1, 0);
               (avatar.HeroInfo ??= []).push(hero);
             }
@@ -699,7 +702,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               MigratedToPet2: true,
             }));
             if (!Array.isArray(petState.Pets)) petState.Pets = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const petObj = {
                 Id: entry.Id || uuid4(),
                 ModelId: modelId,
@@ -721,7 +725,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
             const zjState = load_feature_state(conn, player_id, "v600_zhenjue", () => ({ Items: [] }));
             if (!Array.isArray(zjState.Items)) zjState.Items = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const zjObj = {
                 Id: entry.Id || uuid4(),
                 ModelId: modelId,
@@ -740,7 +745,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.FashionModelId ?? 19010001) || 19010001;
             const fState = load_feature_state(conn, player_id, "fashion", () => ({ FashionInfo: [] }));
             if (!Array.isArray(fState.FashionInfo)) fState.FashionInfo = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 10);
+            for (let index = 0; index < safeNum; index += 1) {
               const exists = fState.FashionInfo.some((f) => goodsInteger(f?.ModelId) === modelId);
               if (!exists) {
                 fState.FashionInfo.push({
@@ -759,7 +765,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ChipModelId ?? entry.ModelId ?? 28010001) || 28010001;
             const chipState = load_feature_state(conn, player_id, "v600_chips", () => ({ Chips: [] }));
             if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const chipObj = {
                 ChipId: entry.ChipId || entry.Id || uuid4(),
                 ChipModelId: modelId,
@@ -779,7 +786,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? entry.DemonFashionModelId ?? 29010001) || 29010001;
             const dfState = load_feature_state(conn, player_id, "v600_demon_fashions", () => ({ Items: [] }));
             if (!Array.isArray(dfState.Items)) dfState.Items = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 10);
+            for (let index = 0; index < safeNum; index += 1) {
               const dfObj = {
                 FashionId: entry.FashionId || entry.Id || uuid4(),
                 ModelId: modelId,
@@ -795,7 +803,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? 30000004) || 30000004;
             const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Big)) giState.Big = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const bigObj = {
                 Id: entry.Id || uuid4(),
                 ModelId: modelId,
@@ -816,7 +825,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = goodsInteger(entry.ModelId ?? 30011001) || 30011001;
             const giState = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
             if (!Array.isArray(giState.Small)) giState.Small = [];
-            for (let index = 0; index < num; index += 1) {
+            const safeNum = Math.min(num, 50);
+            for (let index = 0; index < safeNum; index += 1) {
               const smallObj = {
                 Id: entry.Id || uuid4(),
                 ModelId: modelId,

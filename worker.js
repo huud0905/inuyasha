@@ -1714,9 +1714,17 @@ export default {
       // backed by Turso so newly registered accounts & handoff tokens are IMMEDIATELY visible to Player.Login
       // (prevents split-brain guest account creation on first login after register!).
       if (env && env.GAME_DO) {
-        const id = env.GAME_DO.idFromName("inuyasha-ram-v58");
-        const stub = env.GAME_DO.get(id);
-        return stub.fetch(request);
+        try {
+          const id = env.GAME_DO.idFromName("inuyasha-ram-v58");
+          const stub = env.GAME_DO.get(id);
+          return await stub.fetch(request);
+        } catch (err) {
+          console.error("[worker.js] GAME_DO fetch error:", err);
+          return jsonResponse(
+            { Status: -1, Msg: String(err?.message || err || "DO Error"), Message: String(err?.message || err || "DO Error") },
+            500
+          );
+        }
       }
       if (env?.TURSO_DATABASE_URL && env?.TURSO_AUTH_TOKEN) {
         return handleApiWithTursoStateless(request, env, ctx, pathLower, url);
