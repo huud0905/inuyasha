@@ -1205,7 +1205,7 @@ int l_native_render_view_set_design_size(lua_State* L) {
     if (w > 0.0f && h > 0.0f) {
         if (auto* dir = ax::Director::getInstance()) {
             if (auto* rv = dir->getRenderView()) {
-                rv->setDesignResolutionSize(w, h, static_cast<ax::ResolutionPolicy>(policy));
+                rv->setDesignResolutionSize(w, h, static_cast<::ResolutionPolicy>(policy));
                 lua_pushboolean(L, 1);
                 return 1;
             }
