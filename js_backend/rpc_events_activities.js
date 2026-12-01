@@ -1947,39 +1947,138 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return [st, val, { ...(spendAvatar || {}), ...(claimAv || {}) }, msg];
   }
 
-  // Money tree.
+  // Money tree (Cây Tiền — 4432 / 6305 / 6405 -> TimedMoneyTreeLayer.lua).
   if (key.startsWith("timedmoneytree.")) {
-    const feature = "timed_money_tree";
+    const enumId = _int(_arg(args, 0, 0), 0);
+    const feature = `timed_money_tree_${enumId || 32}`;
+    const RELATION_COSTS = [20, 30, 40, 50, 60];
+    const RELATION = RELATION_COSTS.map((c) => ({ Use: `1111,0,${c}` }));
+    const SHOW_REWARDS = [
+      { Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }] },
+      { Reward: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 288 }] },
+      { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }] },
+      { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 20 }] },
+      { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050023, Count: 10 }] },
+    ];
+    const MILESTONES = [
+      { Num: 5, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 300000 }] },
+      { Num: 15, Reward: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 15 }] },
+      { Num: 30, Reward: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 500 }] },
+      { Num: 50, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }] },
+    ];
+    const SHAKE_POOL = [
+      { type: 1112, modelId: 0, count: 100000, weight: 35 },
+      { type: 1112, modelId: 0, count: 250000, weight: 20 },
+      { type: 1112, modelId: 0, count: 500000, weight: 8 },
+      { type: 1111, modelId: 0, count: 50, weight: 12 },
+      { type: 1111, modelId: 0, count: 100, weight: 5 },
+      { type: 1605, modelId: 16050001, count: 5, weight: 10 },
+      { type: 1605, modelId: 16050002, count: 3, weight: 6 },
+      { type: 1605, modelId: 16050023, count: 3, weight: 4 },
+    ];
+
+    const calcShakeCost = (currentNum, times) => {
+      const maxIdx = RELATION_COSTS.length;
+      if (currentNum >= maxIdx) {
+        return times * RELATION_COSTS[maxIdx - 1];
+      }
+      let total = 0;
+      for (let i = 1; i <= times; i++) {
+        const idx = currentNum + i >= maxIdx ? maxIdx - 1 : currentNum + i - 1;
+        total += RELATION_COSTS[idx];
+      }
+      return total;
+    };
+
     let state = _state(conn, player_id, feature, {
-      Day: Math.floor(now / 86400), Shakes: 0, Pending: 0,
+      Day: Math.floor(now / 86400),
+      Num: 0,
+      BuyCount: 0,
+      DrawnNums: [],
     });
-    if (state.Day !== Math.floor(now / 86400)) {
-      state.Day = Math.floor(now / 86400);
-      state.Shakes = 0;
-      state.Pending = 0;
-    }
+    if (!Array.isArray(state.DrawnNums)) state.DrawnNums = [];
+    state.Num = _int(state.Num ?? state.Shakes ?? 0, 0);
+    state.BuyCount = _int(state.BuyCount ?? 0, 0);
+
+    const treeEnd = admin_engine.getActiveEventEndTime(
+      conn,
+      { activityId: enumId, moduleSubs: [4432, 6305, 6405] },
+      end_time
+    );
+
     if (key.endsWith(".getinfo")) {
-      const treeEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4413, 6305, 6405] }, end_time);
       return ok({
-        ShakeNum: state.Shakes, RewardNum: state.Pending,
+        Num: state.Num,
+        BuyCount: state.BuyCount,
+        DrawnNums: state.DrawnNums.join(","),
+        Relation: RELATION,
+        ShowRewards: SHOW_REWARDS,
+        Rewards: MILESTONES,
         EndTime: treeEnd,
       });
     }
+
     if (key.endsWith(".shaketree")) {
-      if (state.Shakes >= 5) {
+      const times = Math.max(1, Math.min(10, _int(_arg(args, 1, 1), 1)));
+      const totalCost = calcShakeCost(state.Num, times);
+      const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", totalCost);
+      if (!okSpend) {
+        return err("Kim Cương không đủ");
+      }
+      state.Num += times;
+
+      const weights = SHAKE_POOL.map((x) => x.weight);
+      const merged = new Map();
+      for (let i = 0; i < times; i++) {
+        const pick = _weightedChoice(SHAKE_POOL, weights);
+        const k = `${pick.type}:${pick.modelId}`;
+        const prev = merged.get(k);
+        if (prev) {
+          prev.count += pick.count;
+        } else {
+          merged.set(k, { type: pick.type, modelId: pick.modelId, count: pick.count });
+        }
+      }
+      const resources = [...merged.values()].map((r) => _reward_entry(r.type, r.count, r.modelId));
+      const groups = _groups(resources);
+      const rewardAv = groups.length > 0 ? grant_reward_list(conn, player_id, groups, ctx) : {};
+      const finalAv = { ...(spendAv || {}), ...(rewardAv || {}) };
+      if (spendAv?.PlayerInfo && rewardAv?.PlayerInfo) {
+        finalAv.PlayerInfo = { ...spendAv.PlayerInfo, ...rewardAv.PlayerInfo };
+      }
+      _save(conn, player_id, feature, state);
+      return ok(
+        {
+          Num: state.Num,
+          BuyCount: state.BuyCount,
+          DrawnNums: state.DrawnNums.join(","),
+          BaseGetGameResourceList: groups,
+        },
+        finalAv
+      );
+    }
+
+    if (key.endsWith(".drawreward")) {
+      const targetNum = _int(_arg(args, 1, 0), 0);
+      const milestone = MILESTONES.find((m) => m.Num === targetNum);
+      if (!milestone || state.Num < milestone.Num) {
         return err(_UNAVAILABLE);
       }
-      state.Shakes += 1;
-      state.Pending += 1;
-      _save(conn, player_id, feature, state);
-      return ok({ ShakeNum: state.Shakes, RewardNum: state.Pending });
+      if (state.DrawnNums.includes(milestone.Num)) {
+        return err(_UNAVAILABLE);
+      }
+      state.DrawnNums.push(milestone.Num);
+      const resources = milestone.Reward.map((r) =>
+        _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)
+      );
+      return _claim_res(feature, state, resources, {
+        Num: state.Num,
+        BuyCount: state.BuyCount,
+        DrawnNums: state.DrawnNums.join(","),
+      });
     }
-    if (state.Pending <= 0) {
-      return err(_UNAVAILABLE);
-    }
-    const amount = state.Pending * 1000;
-    state.Pending = 0;
-    return _claim_res(feature, state, [_reward_entry(1112, amount)]);
+
+    return err(_UNAVAILABLE);
   }
 
   // Timed recruit (KM Tướng) — supports multiple concurrent ActivityEnumId (81..86) from adnim.html.
