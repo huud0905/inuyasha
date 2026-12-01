@@ -1613,6 +1613,30 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
   };
 }
 
+const INF_BASE_LV = 120;
+const INF_BASE_EXP = 750104864;
+const INF_PREV_STEP = 26489904;
+const INF_STEP_DELTA = 471456;
+
+export function expTotalForLevel(lv) {
+  const n = Math.trunc(Number(lv) || 1);
+  if (n <= INF_BASE_LV) return null;
+  const k = n - INF_BASE_LV;
+  return INF_BASE_EXP + INF_PREV_STEP * k + (INF_STEP_DELTA / 2) * k * (k + 1);
+}
+
+export function calcInfiniteLevelFromExp(totalExp) {
+  const exp = Math.trunc(Number(totalExp) || 0);
+  if (exp < INF_BASE_EXP) return INF_BASE_LV;
+  const a = INF_STEP_DELTA / 2; // 235728
+  const b = INF_PREV_STEP + a;  // 26725632
+  const diff = exp - INF_BASE_EXP;
+  let k = Math.max(0, Math.floor((-b + Math.sqrt(b * b + 4 * a * diff)) / (2 * a)));
+  while (expTotalForLevel(INF_BASE_LV + k + 1) <= exp) k += 1;
+  while (k > 0 && expTotalForLevel(INF_BASE_LV + k) > exp) k -= 1;
+  return INF_BASE_LV + k;
+}
+
 export function checkLevelUp(conn, playerId, addedExp) {
   const cur = conn.cursor();
   const p = cur
@@ -1623,25 +1647,36 @@ export function checkLevelUp(conn, playerId, addedExp) {
     .fetchone();
   if (!p) return {};
 
-  const oldLv = p.lv;
-  const newExp = p.exp + addedExp;
-  const lvlRow = cur
-    .execute(
-      "SELECT lv, exp_total, reward_sta FROM player_lv_relation WHERE exp_total <= ? ORDER BY lv DESC LIMIT 1",
-      [newExp]
-    )
-    .fetchone();
-  const newLv = Math.max(oldLv, lvlRow ? Number(lvlRow.lv) : oldLv);
+  const oldLv = Number(p.lv || 1);
+  const newExp = Number(p.exp || 0) + Number(addedExp || 0);
+  let computedLv = oldLv;
+  if (newExp >= INF_BASE_EXP) {
+    computedLv = calcInfiniteLevelFromExp(newExp);
+  } else {
+    const lvlRow = cur
+      .execute(
+        "SELECT lv, exp_total, reward_sta FROM player_lv_relation WHERE exp_total <= ? ORDER BY lv DESC LIMIT 1",
+        [newExp]
+      )
+      .fetchone();
+    computedLv = lvlRow ? Number(lvlRow.lv) : oldLv;
+  }
+  const newLv = Math.max(oldLv, computedLv);
 
   let staReward = 0;
   if (newLv > oldLv) {
-    const stRow = cur
-      .execute(
-        "SELECT SUM(reward_sta) as tot_sta FROM player_lv_relation WHERE lv > ? AND lv <= ?",
-        [oldLv, newLv]
-      )
-      .fetchone();
-    staReward = stRow && stRow.tot_sta ? stRow.tot_sta : 0;
+    if (oldLv < INF_BASE_LV) {
+      const stRow = cur
+        .execute(
+          "SELECT SUM(reward_sta) as tot_sta FROM player_lv_relation WHERE lv > ? AND lv <= ?",
+          [oldLv, Math.min(newLv, INF_BASE_LV)]
+        )
+        .fetchone();
+      staReward += stRow && stRow.tot_sta ? Number(stRow.tot_sta) : 0;
+    }
+    if (newLv > INF_BASE_LV) {
+      staReward += Math.max(0, newLv - Math.max(oldLv, INF_BASE_LV)) * 15;
+    }
   }
 
   const newSta = newLv >= 12 ? p.sta + staReward : p.sta;

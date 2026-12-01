@@ -1698,3 +1698,28 @@ PlayerLvRelation = {
         }
     }
 }
+
+setmetatable(PlayerLvRelation.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key <= 120 or key % 1 ~= 0 then
+            return nil
+        end
+        local k = key - 120
+        local row = {
+            LV = key,
+            EXPTotal = 750104864.0 + 26489904.0 * k + 235728.0 * k * (k + 1),
+            heroSlotMax = 6,
+            friendMax = 50,
+            starSignSlotMax = 6,
+            starSignLVMax = 10,
+            treasureLVMax = key,
+            rewardDiamond = 0,
+            rewardSTA = 15,
+            rewardResource = "",
+            newWraithSlotMax = 6,
+            gemSlotMax = 6
+        }
+        rawset(tbl, key, row)
+        return row
+    end
+})
