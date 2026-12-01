@@ -14,6 +14,7 @@ function DemonLayer:ctor( heroInfo, updateFunc )
 	self.mUpdateFunc = updateFunc
 
 	self.mHero = heroInfo or {}
+	self.mHero.DemonLv = self.mHero.DemonLv or 0
 	self.mHeroModel = HeroModel.items[self.mHero.HeroModelId]
 	self.mPlayerInfo = NetworkResData:getPlayerInfo()
 
@@ -33,14 +34,16 @@ function DemonLayer:loadData( ... )
     self.mNextAttr = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, self.mHero.Step, self.mHero.DemonLv + 1)
 
     -- 解锁的buff
-    local tempBuffModel = DemonBuffModel.items[self.mHero.HeroModelId][self.mHero.DemonLv + 1]
+    local heroBuffMap = DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[self.mHero.HeroModelId]
+    local tempBuffModel = heroBuffMap and heroBuffMap[(self.mHero.DemonLv or 0) + 1]
     self.mUnLockBuff = tempBuffModel and (ColorList.oranger .. TR("解锁特效技能:") .. ColorList.white .. tempBuffModel.buffDes) or ""
 
     -- 升级消耗
     self.mCost = {}
     self.mCostEqualModel = {}   --  消耗同名卡
     
-    local tempDemonModel = DemonModel.items[self.mHeroModel.valueLv][self.mHero.DemonLv + 1]
+    local demonMap = DemonModel and DemonModel.items and (DemonModel.items[self.mHeroModel.valueLv] or DemonModel.items[15])
+    local tempDemonModel = demonMap and demonMap[(self.mHero.DemonLv or 0) + 1]
     if not tempDemonModel then
         -- 已达满级
         self.mNextAttr = {}
@@ -128,8 +131,9 @@ function DemonLayer:createUI( ... )
         normalImage = "c_76.png",
         text        = TR("开始妖化"),
         clickAction = function ( ... )
-            local tempModel = DemonModel.items[self.mHeroModel.valueLv][self.mHero.DemonLv + 1]
-            if tempModel and tempModel.needHeroStep > self.mHero.Step then
+            local demonMap = DemonModel and DemonModel.items and (DemonModel.items[self.mHeroModel.valueLv] or DemonModel.items[15])
+            local tempModel = demonMap and demonMap[(self.mHero.DemonLv or 0) + 1]
+            if tempModel and tempModel.needHeroStep > (self.mHero.Step or 0) then
                 ui.showFlashView({text = string.format(TR("突破+%d,才能继续妖化哦"), tempModel.needHeroStep)})
                 return
             end

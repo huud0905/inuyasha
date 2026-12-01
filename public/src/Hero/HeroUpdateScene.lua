@@ -126,9 +126,12 @@ function HeroUpdateScene:createUi()
                 return false
             end
         elseif idx == HeroEnhance.eDemon then
-            local tempNeedStep = DemonModel.items[self.mHeroTable.valueLv][self.mHero.DemonLv].needHeroStep
-            if self.mHero.Step < tempNeedStep then
-                ui.showFlashView({text = string.format(TR("突破+%d, 开启妖化"), tempNeedStep)})
+            local demonLv = self.mHero.DemonLv or 0
+            local demonMap = DemonModel and DemonModel.items and (DemonModel.items[self.mHeroTable.valueLv] or DemonModel.items[15])
+            local demonCfg = demonMap and (demonMap[demonLv] or demonMap[0])
+            local tempNeedStep = demonCfg and demonCfg.needHeroStep or 10
+            if (self.mHero.Step or 0) < tempNeedStep then
+                ui.showFlashView({parent = self, text = string.format(TR("突破+%d, 开启妖化"), tempNeedStep)})
                 return false
             end
         end
