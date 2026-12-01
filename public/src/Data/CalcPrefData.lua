@@ -29,7 +29,7 @@ CalcPrefData = {
 
     openSlotCount       = 0,     -- 开启上阵人物卡槽的数量，不包含小伙伴
     initDataFromFile    = false, -- 标记初始数据是否来自缓存文件
-    version             = 10000, -- 缓存文件的版本
+    version             = 10001, -- 缓存文件的版本
     loginTime           = 0,     --
     playerIsInit        = false, -- 玩家数据是否已经初始化
 }
@@ -1561,11 +1561,13 @@ function CalcPrefData:refreshPreferableZhenJue( slotId, slotInfo )
     local tempHeroModel = HeroModel.items[slotInfo.HeroModelId]
     local slotMax = tempHeroModel and tempHeroModel.zhenjueSlotMax or 0
 
-    -- 浅拷贝当前卡槽上的阵决引用（不修改单个阵决对象本身）
+    -- 浅拷贝当前卡槽上的阵决引用（始终按 1..slotMax 遍历，避免 slotInfo.Zhenjue 为空数组时跳过全部空槽位）
+    local rawZhenJue = slotInfo.Zhenjue or {}
     local slotZhenJue = {}
     local slotScores = {}
     local equippedModelCounts = {}
-    for i, v in ipairs(slotInfo.Zhenjue or {}) do
+    for i = 1, slotMax do
+        local v = rawZhenJue[i]
         slotZhenJue[i] = v
         if v and v.Id and IdIsValid(v.Id) then
             slotScores[i] = calcZhenJueItemScore and calcZhenJueItemScore(v) or calcZhenJueScore(calcZhenJueTotalAttr(v))
@@ -1614,10 +1616,7 @@ function CalcPrefData:refreshPreferableZhenJue( slotId, slotInfo )
     -- 一键上阵的列表
     local prefList = {}
     local usedModelIds = {}
-    for i = 1, #slotZhenJue do
-        if i > slotMax then
-            break
-        end
+    for i = 1, slotMax do
         local curType = getZhenJueTypeBySlot(i)
         local curItem = slotZhenJue[i]
         local curModelId = curItem and curItem.Id and IdIsValid(curItem.Id) and curItem.ModelId or nil
@@ -1664,19 +1663,16 @@ end
 function CalcPrefData:getOneKeyReplaceZhenJue( slotId )
     local slotItem = NetworkResData:getFormationInfo().SlotInfos[slotId]
     if not slotItem or not IdIsValid(slotItem.HeroId) then
-        return {}
+        return 0, {}
     end
 
-    -- 如果当前的卡槽的没有最优的数据，则需要重新加载
-    self.prefZhenJue[slotId] = self.prefZhenJue[slotId] or {zhenJueIsReady = false}
-    if not self.prefZhenJue[slotId].zhenJueIsReady then
-        self:refreshPreferableZhenJue(slotId, slotItem)
-    end
+    -- 点击一键上阵时直接基于最新队列与背包重算（O(N) 极快，避免命中旧缓存空列表）
+    self:refreshPreferableZhenJue(slotId, slotItem)
 
     -- 需要处理下,key 要为string
     local ret = {}
     local count = 0
-    for k,v in pairs(self.prefZhenJue[slotId].list) do
+    for k,v in pairs((self.prefZhenJue[slotId] and self.prefZhenJue[slotId].list) or {}) do
         ret[tostring(k)] = v
         count = count + 1
     end

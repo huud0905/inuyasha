@@ -1239,28 +1239,29 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const mapObj = parseJsonMaybe(arg(data, 1, "{}"), {});
     const arr = Array.isArray(st.SlotZhenjue[String(slotId)]) ? [...st.SlotZhenjue[String(slotId)]] : [];
     while (arr.length < 6) arr.push(EMPTY_ENTITY_ID);
-    for (const [subIdx, zjId] of Object.entries(mapObj || {})) {
-      const i = Math.max(0, Math.min(5, toInt(subIdx, 1) - 1));
+    const entries = Array.isArray(mapObj)
+      ? mapObj.map((zjId, idx) => [idx, zjId])
+      : Object.entries(mapObj || {}).map(([subIdx, zjId]) => [toInt(subIdx, 1) - 1, zjId]);
+    for (const [rawIdx, zjId] of entries) {
+      const i = Math.max(0, Math.min(5, toInt(rawIdx, 0)));
       const newId = isValidEntityId(zjId) ? String(zjId) : EMPTY_ENTITY_ID;
       // Clear from any other slot/position if swapping an already-equipped Yêu Hồn
       if (newId !== EMPTY_ENTITY_ID) {
-        for (const [otherKey, otherArr] of Object.entries(st.SlotZhenjue || {})) {
+        for (const [, otherArr] of Object.entries(st.SlotZhenjue || {})) {
           if (!Array.isArray(otherArr)) continue;
           for (let j = 0; j < otherArr.length; j++) {
             if (String(otherArr[j]) === newId) {
               otherArr[j] = EMPTY_ENTITY_ID;
             }
           }
-          if (otherKey === String(slotId)) {
-            for (let j = 0; j < arr.length; j++) {
-              if (String(arr[j]) === newId) arr[j] = EMPTY_ENTITY_ID;
-            }
-          }
+        }
+        for (let j = 0; j < arr.length; j++) {
+          if (String(arr[j]) === newId) arr[j] = EMPTY_ENTITY_ID;
         }
       }
       arr[i] = newId;
     }
-    st.SlotZhenjue[String(slotId)] = arr;
+    st.SlotZhenjue[String(slotId)] = arr.slice(0, 6);
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
     return ok({ SlotInfo: slots }, { SlotInfo: slots });

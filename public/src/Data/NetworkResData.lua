@@ -820,6 +820,20 @@ end
         self:modifyComposeStatusList(avatar.RebornnComposeStatus)
     end
 
+    -- 更新阵决（妖魂）列表（增量 O(1) 合并，避免获得/进阶妖魂后无法立即一键上阵）
+    if avatar.ZhenjueInfo then
+        local hasZhenjue = false
+        for _, zjItem in pairs(avatar.ZhenjueInfo) do
+            if type(zjItem) == "table" and IdIsValid(zjItem.Id) then
+                self:modifyZhenJueInfo(zjItem, true)
+                hasZhenjue = true
+            end
+        end
+        if hasZhenjue and CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
+            CalcPrefData:setZhenJueSlotNotReady()
+        end
+    end
+
     -- 更新阵决碎片
     if avatar.GoodsZhenjueDebrisInfo then
         self:updateZhenJueDebrisInfo(avatar.GoodsZhenjueDebrisInfo)

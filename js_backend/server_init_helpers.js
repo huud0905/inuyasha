@@ -774,10 +774,11 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
     const bigObj = bigId && giBigById[String(bigId)] ? giBigById[String(bigId)] : {};
     const petId = slotPets[String(s.slot_id)] || "";
     const petObj = petId && petById[String(petId)] ? petById[String(petId)] : {};
-    const rawZj = slotZhenjue[String(s.slot_id)];
-    const zjSlots = Array.isArray(rawZj)
-      ? rawZj.map((zid) => (zid && zjById[String(zid)] ? zjById[String(zid)] : { Id: EMPTY_ENTITY_ID, ModelId: 0 }))
-      : [];
+    const rawZj = Array.isArray(slotZhenjue[String(s.slot_id)]) ? slotZhenjue[String(s.slot_id)] : [];
+    const zjSlots = Array.from({ length: 6 }, (_, idx) => {
+      const zid = rawZj[idx];
+      return zid && zjById[String(zid)] ? zjById[String(zid)] : { Id: EMPTY_ENTITY_ID, ModelId: 0 };
+    });
 
     const slotObj = {
       SlotId: s.slot_id,
