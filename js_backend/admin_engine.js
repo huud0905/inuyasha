@@ -1054,6 +1054,39 @@ export function deletePlayerAdmin(conn, payload = {}) {
   return { ok: true, player_id: pid, deleted: true };
 }
 
+export function setPlayerVipAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không thể chỉnh VIP cho Bot hệ thống!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const maxVip = ADMIN_VIP_EXP_THRESHOLDS.length - 1;
+  const targetVip = Math.max(0, Math.min(maxVip, mp.safeInt(payload.vip, 0)));
+  const vipBefore = mp.safeInt(pRow.vip, 0);
+  const targetExp = ADMIN_VIP_EXP_THRESHOLDS[targetVip] ?? 0;
+
+  conn.execute("UPDATE players SET vip = ? WHERE player_id = ?", [targetVip, pid]);
+  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+    Orders: [],
+    PendingOrders: {},
+    OrderHistory: [],
+    FirstUsedProducts: [],
+    VipEXP: 0,
+    TotalChargePoint: 0,
+  }));
+  chargeState.VipEXP = targetExp;
+  mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: String(pRow.player_name || pid),
+    vipBefore,
+    vipAfter: targetVip,
+    vipExp: targetExp,
+  };
+}
+
 export function cleanupUnnamedAccounts(conn) {
   const rows = conn
     .execute(

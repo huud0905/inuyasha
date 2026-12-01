@@ -658,6 +658,17 @@ async function main() {
           if (sub === "player/update" && req.method === "POST") {
             return sendJson(res, { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
           }
+          if (sub === "player/vip" && req.method === "POST") {
+            const result = admin_engine.setPlayerVipAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, {
+              action: "player.vip",
+              category: "players",
+              summary: `Nâng VIP ${result.player_name}: VIP ${result.vipBefore} -> VIP ${result.vipAfter}`,
+              detail: result,
+            });
+            await flushWrites();
+            return sendJson(res, { ok: true, result, players: admin_engine.listRealPlayers(conn, "") });
+          }
           if (sub === "player/ban" && req.method === "POST") {
             const result = admin_engine.setPlayerBan(conn, body);
             admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });

@@ -1170,6 +1170,17 @@ export class InuYashaGameDO {
           if (sub === "player/update" && request.method === "POST") {
             return jsonResponse({ ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." }, 403);
           }
+          if (sub === "player/vip" && request.method === "POST") {
+            const res = admin_engine.setPlayerVipAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, {
+              action: "player.vip",
+              category: "players",
+              summary: `Nâng VIP ${res.player_name}: VIP ${res.vipBefore} -> VIP ${res.vipAfter}`,
+              detail: res,
+            });
+            await flushWrites();
+            return jsonResponse({ ok: true, result: res, players: admin_engine.listRealPlayers(conn, "") });
+          }
           if (sub === "player/ban" && request.method === "POST") {
             const res = admin_engine.setPlayerBan(conn, body);
             admin_engine.appendAuditLog(conn, {

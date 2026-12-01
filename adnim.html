@@ -1301,6 +1301,49 @@
       font-size: 13px;
     }
 
+    /* Quick VIP Upgrade Selector */
+    .vip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .vip-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-sub-2, rgba(255, 255, 255, 0.03));
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, transform 0.1s;
+    }
+    .vip-pill:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    .vip-pill.svip {
+      border-color: rgba(245, 196, 81, 0.45);
+      background: rgba(245, 196, 81, 0.08);
+    }
+    .vip-pill.selected {
+      border-color: var(--gold);
+      background: rgba(245, 196, 81, 0.22);
+      color: var(--gold);
+      box-shadow: 0 0 0 1.5px rgba(245, 196, 81, 0.55);
+    }
+    .vip-pill small {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
     /* Method 3: Game-Style Visual Gift Mail Preview Slots */
     .gift-slot-grid {
       display: flex;
@@ -1782,9 +1825,25 @@
                 <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
               </div>
             </div>
-            <div class="callout callout-danger" style="margin-bottom:12px;">
+            <div class="callout callout-gold" style="margin-bottom:12px;">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-shield"/></svg>
-              <div>Hỗ trợ kiểm duyệt: <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> hoặc <strong>Xóa nhân vật</strong> — không cho phép chỉnh sửa trực tiếp cấp độ, vàng hay kim cương (muốn tặng quà hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>).</div>
+              <div>Hỗ trợ <strong>Nâng VIP nhanh (VIP 0 → VIP 20 / SVIP 10)</strong>, <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> và <strong>Xóa nhân vật</strong>. Muốn tặng trang bị/vật phẩm hãy dùng mục <strong>Thư & Phát Quà</strong> hoặc <strong>Giftcode</strong>.</div>
+            </div>
+            <div class="card-sub" style="margin-bottom:14px;">
+              <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">👑 NÂNG VIP NHANH 1 CLICK</div>
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="quick-vip-player" style="min-width:210px;flex:1;"></select>
+                <select id="quick-vip-level" style="width:185px;"></select>
+                <div class="row-flex" style="gap:5px;">
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="6">VIP 6</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="10">VIP 10</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="12">VIP 12</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="15">VIP 15</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="18">SVIP 8</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="20">SVIP 10 MAX</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-gold" id="btn-quick-vip-apply">👑 Nâng VIP Ngay</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -2269,6 +2328,37 @@
       <div class="row-flex" style="justify-content:flex-end;margin-top:16px;">
         <button class="btn" id="btn-mute-cancel" type="button">Hủy</button>
         <button class="btn btn-primary" id="btn-mute-confirm" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mute"/></svg> Xác Nhận Cấm Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK VIP UPGRADE MODAL -->
+  <div class="modal-backdrop" id="vip-modal-backdrop">
+    <div class="modal" style="max-width:620px;">
+      <div class="card-header">
+        <h3>👑 Nâng Cấp VIP Nhanh Cho Người Chơi</h3>
+        <button class="btn btn-sm" id="btn-vip-close" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label>Người chơi mục tiêu</label>
+        <div class="row-flex" style="justify-content:space-between;padding:9px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+          <div>
+            <strong id="vip-target-name" style="color:var(--gold);">—</strong>
+            <div class="adv-only" id="vip-target-id" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <span class="badge warn" id="vip-current-badge">Hiện tại: VIP 0</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Chọn cấp VIP muốn nâng (bấm chọn rồi xác nhận, hoặc double-click để nâng ngay)</label>
+        <div class="vip-grid" id="vip-modal-grid"></div>
+      </div>
+      <div class="row-flex" style="justify-content:space-between;margin-top:16px;">
+        <span style="font-size:12px;color:var(--muted);">Tự động đồng bộ cả cấp VIP & VIP EXP trong game.</span>
+        <div class="row-flex" style="gap:8px;">
+          <button class="btn" id="btn-vip-cancel" type="button">Hủy</button>
+          <button class="btn btn-gold" id="btn-vip-confirm" type="button">👑 Xác Nhận Nâng VIP</button>
+        </div>
       </div>
     </div>
   </div>
@@ -4085,6 +4175,7 @@
               <td>${fmtNum(p.diamond)}</td>
               <td>${fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-gold btn-vip-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-vip="${p.vip}">👑 VIP</button>
                 ${
                   isMuted
                     ? `<button class="btn btn-sm btn-green btn-unmute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Gỡ cấm chat</button>`
@@ -4100,6 +4191,12 @@
             </tr>`;
           })
           .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
+
+        syncQuickVipSelectors(DASH?.players || players || []);
+
+        document.querySelectorAll(".btn-vip-player").forEach((b) => {
+          b.addEventListener("click", () => openVipModal(b.dataset.pid, b.dataset.name, Number(b.dataset.vip) || 0));
+        });
 
         document.querySelectorAll(".btn-mute-player").forEach((b) => {
           b.addEventListener("click", () => openMuteModal(b.dataset.pid, b.dataset.name));
@@ -4573,6 +4670,147 @@
         if (e.key === "Escape" && $("mute-modal-backdrop")?.classList.contains("open")) {
           closeMuteModal();
         }
+        if (e.key === "Escape" && $("vip-modal-backdrop")?.classList.contains("open")) {
+          closeVipModal();
+        }
+      });
+
+      // ---- QUICK VIP UPGRADE (VIP 0..20 / SVIP 10) ----
+      const VIP_LEVEL_OPTIONS = [
+        { lv: 0, label: "VIP 0", sub: "0 EXP" },
+        { lv: 1, label: "VIP 1", sub: "60 EXP" },
+        { lv: 2, label: "VIP 2", sub: "300 EXP" },
+        { lv: 3, label: "VIP 3", sub: "600 EXP" },
+        { lv: 4, label: "VIP 4", sub: "1K EXP" },
+        { lv: 5, label: "VIP 5", sub: "2K EXP" },
+        { lv: 6, label: "VIP 6", sub: "3.5K EXP" },
+        { lv: 7, label: "VIP 7", sub: "5K EXP" },
+        { lv: 8, label: "VIP 8", sub: "7K EXP" },
+        { lv: 9, label: "VIP 9", sub: "8K EXP" },
+        { lv: 10, label: "VIP 10", sub: "8.5K EXP" },
+        { lv: 11, label: "VIP 11", sub: "9K EXP" },
+        { lv: 12, label: "VIP 12", sub: "30K EXP" },
+        { lv: 13, label: "VIP 13", sub: "90K EXP" },
+        { lv: 14, label: "VIP 14", sub: "150K EXP" },
+        { lv: 15, label: "VIP 15", sub: "300K EXP" },
+        { lv: 16, label: "SVIP 6", sub: "VIP 16 • 600K", svip: true },
+        { lv: 17, label: "SVIP 7", sub: "VIP 17 • 900K", svip: true },
+        { lv: 18, label: "SVIP 8", sub: "VIP 18 • 1.2M", svip: true },
+        { lv: 19, label: "SVIP 9", sub: "VIP 19 • 1.5M", svip: true },
+        { lv: 20, label: "SVIP 10", sub: "VIP 20 MAX • 3M", svip: true },
+      ];
+
+      function formatVipLabel(lv) {
+        const n = Number(lv) || 0;
+        return n >= 16 ? `SVIP ${n - 10} (VIP ${n})` : `VIP ${n}`;
+      }
+
+      let vipTarget = { playerId: "", playerName: "", currentVip: 0, selectedVip: 15 };
+
+      function syncQuickVipSelectors(players) {
+        const pSel = $("quick-vip-player");
+        const lSel = $("quick-vip-level");
+        if (lSel && lSel.options.length === 0) {
+          lSel.innerHTML = VIP_LEVEL_OPTIONS.map(
+            (o) => `<option value="${o.lv}">${esc(o.label)} (${esc(o.sub)})</option>`
+          ).join("");
+          lSel.value = "15";
+        }
+        if (pSel) {
+          const prev = pSel.value;
+          const list = Array.isArray(players) ? players : [];
+          pSel.innerHTML =
+            list.length > 0
+              ? list
+                  .map(
+                    (p) =>
+                      `<option value="${esc(p.player_id)}">${esc(p.player_name || p.player_id)} (S${p.server_id} • ${formatVipLabel(p.vip)})</option>`
+                  )
+                  .join("")
+              : `<option value="">(Chưa có người chơi)</option>`;
+          if (prev && list.some((p) => p.player_id === prev)) pSel.value = prev;
+        }
+      }
+
+      function renderVipModalGrid() {
+        const grid = $("vip-modal-grid");
+        if (!grid) return;
+        grid.innerHTML = VIP_LEVEL_OPTIONS.map((o) => {
+          const isSel = o.lv === vipTarget.selectedVip;
+          const isCur = o.lv === vipTarget.currentVip;
+          return `<button type="button" class="vip-pill${o.svip ? " svip" : ""}${isSel ? " selected" : ""}" data-vip="${o.lv}">
+            <span>${esc(o.label)}${isCur ? " ★" : ""}</span>
+            <small>${esc(o.sub)}</small>
+          </button>`;
+        }).join("");
+        grid.querySelectorAll(".vip-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            vipTarget.selectedVip = Number(btn.dataset.vip) || 0;
+            renderVipModalGrid();
+          });
+          btn.addEventListener("dblclick", () => {
+            vipTarget.selectedVip = Number(btn.dataset.vip) || 0;
+            doApplyPlayerVip(vipTarget.playerId, vipTarget.playerName, vipTarget.selectedVip, true);
+          });
+        });
+      }
+
+      function openVipModal(playerId, playerName, currentVip) {
+        vipTarget = {
+          playerId,
+          playerName,
+          currentVip: Number(currentVip) || 0,
+          selectedVip: Math.min(20, Math.max(Number(currentVip) || 0, 15)),
+        };
+        $("vip-target-name").textContent = playerName;
+        $("vip-target-id").textContent = playerId;
+        $("vip-current-badge").textContent = `Hiện tại: ${formatVipLabel(vipTarget.currentVip)}`;
+        renderVipModalGrid();
+        $("vip-modal-backdrop").classList.add("open");
+      }
+
+      function closeVipModal() {
+        $("vip-modal-backdrop")?.classList.remove("open");
+      }
+
+      async function doApplyPlayerVip(playerId, playerName, targetVip, fromModal = false) {
+        if (!playerId) return toast("Vui lòng chọn người chơi!", "err");
+        try {
+          const res = await api("player/vip", {
+            method: "POST",
+            body: { player_id: playerId, vip: targetVip },
+          });
+          if (DASH && Array.isArray(res.players)) {
+            DASH.players = res.players;
+          }
+          if (fromModal) closeVipModal();
+          renderPlayers(DASH?.players || []);
+          toast(`Đã nâng ${playerName} từ ${formatVipLabel(res.result?.vipBefore)} → ${formatVipLabel(res.result?.vipAfter)}!`);
+        } catch (e) {
+          toast("Lỗi nâng VIP: " + e.message, "err");
+        }
+      }
+
+      $("btn-vip-close")?.addEventListener("click", closeVipModal);
+      $("btn-vip-cancel")?.addEventListener("click", closeVipModal);
+      $("vip-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("vip-modal-backdrop")) closeVipModal();
+      });
+      $("btn-vip-confirm")?.addEventListener("click", () => {
+        doApplyPlayerVip(vipTarget.playerId, vipTarget.playerName, vipTarget.selectedVip, true);
+      });
+      document.querySelectorAll(".quick-vip-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lSel = $("quick-vip-level");
+          if (lSel) lSel.value = String(Number(btn.dataset.vip) || 0);
+        });
+      });
+      $("btn-quick-vip-apply")?.addEventListener("click", () => {
+        const pid = $("quick-vip-player")?.value || "";
+        const targetVip = Number($("quick-vip-level")?.value) || 0;
+        const pObj = (DASH?.players || []).find((p) => p.player_id === pid);
+        const pname = pObj?.player_name || pid;
+        doApplyPlayerVip(pid, pname, targetVip, false);
       });
 
       $("btn-mute-confirm")?.addEventListener("click", async () => {
