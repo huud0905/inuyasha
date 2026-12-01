@@ -834,25 +834,42 @@ end
         end
     end
 
+    -- 更新宝石（灵石）列表（增量 O(1) 合并，避免开 túi Đá Lv15 后无法立即选择/一键上阵）
+    if avatar.GemInfo then
+        local hasGem = false
+        for _, gemItem in pairs(avatar.GemInfo) do
+            if type(gemItem) == "table" and IdIsValid(gemItem.Id) then
+                self:insertGemItem(gemItem, true)
+                hasGem = true
+            end
+        end
+        if hasGem and CalcPrefData and CalcPrefData.setPreferableGemNotReady then
+            CalcPrefData:setPreferableGemNotReady()
+        end
+    end
+
     -- 更新阵决碎片
     if avatar.GoodsZhenjueDebrisInfo then
         self:updateZhenJueDebrisInfo(avatar.GoodsZhenjueDebrisInfo)
     end
 
-    -- 更新宠物碎片 (nếu server chỉ trả GoodsPetDebrisInfo mà không kèm GoodsInfo)
-    if avatar.GoodsPetDebrisInfo and not avatar.GoodsInfo then
+    -- 更新宠物碎片（即使同包同时带 GoodsInfo，也同步 GoodsPetDebrisInfo 中未包含的条目）
+    if avatar.GoodsPetDebrisInfo then
         for modelId, itemList in pairs(avatar.GoodsPetDebrisInfo) do
-            local delItemList = self:deleteGoodsByModelId(modelId)
-            local function getOldItemNum(id)
-                for _, item in pairs(delItemList or {}) do
-                    if item.Id == id then
-                        return item.Num
+            local alreadyInGoods = avatar.GoodsInfo and (avatar.GoodsInfo[modelId] ~= nil or avatar.GoodsInfo[tostring(modelId)] ~= nil or avatar.GoodsInfo[tonumber(modelId)] ~= nil)
+            if not alreadyInGoods then
+                local delItemList = self:deleteGoodsByModelId(modelId)
+                local function getOldItemNum(id)
+                    for _, item in pairs(delItemList or {}) do
+                        if item.Id == id then
+                            return item.Num
+                        end
                     end
+                    return 0
                 end
-                return 0
-            end
-            for _, item in pairs(itemList or {}) do
-                self:insertGoodsItem(item, getOldItemNum(item.Id))
+                for _, item in pairs(itemList or {}) do
+                    self:insertGoodsItem(item, getOldItemNum(item.Id))
+                end
             end
         end
     end
@@ -2645,6 +2662,7 @@ function NetworkResData:getGoodsItemByModelId(modelId)
         print("NetworkResData:getGoodsItemByModelId self.mGoodsList is nil, so return empty")
         return {}
     end
+    modelId = tonumber(modelId) or modelId
     local tempModel = GoodsModel.items[modelId]
     if not tempModel then
         print("NetworkResData:getGoodsItemByModelId not found modelItem, so return empty", modelId)
@@ -2653,26 +2671,26 @@ function NetworkResData:getGoodsItemByModelId(modelId)
 
     local ret = {}
     if tempModel.typeID == ResourcetypeSub.eHeroDebris then -- 学员碎片
-        for index, item in pairs(self.mGoodsList.HeroDebris) do
-            if item.GoodsModelId == modelId then
+        for index, item in pairs(self.mGoodsList.HeroDebris or {}) do
+            if tonumber(item.GoodsModelId) == modelId then
                 table.insert(ret, clone(item))
             end
         end
     elseif tempModel.typeID == ResourcetypeSub.eEquipmentDebris then -- 装备碎片
-        for index, item in pairs(self.mGoodsList.EquipmentDebris) do
-            if item.GoodsModelId == modelId then
+        for index, item in pairs(self.mGoodsList.EquipmentDebris or {}) do
+            if tonumber(item.GoodsModelId) == modelId then
                 table.insert(ret, clone(item))
             end
         end 
     elseif tempModel.typeID == ResourcetypeSub.ePetDebris then -- 宠物碎片
-        for index, item in pairs(self.mGoodsList.PetDebris) do
-            if item.GoodsModelId == modelId then
+        for index, item in pairs(self.mGoodsList.PetDebris or {}) do
+            if tonumber(item.GoodsModelId) == modelId then
                 table.insert(ret, clone(item))
             end
         end
     else -- 道具
-        for index, item in pairs(self.mGoodsList.Props) do
-            if item.GoodsModelId == modelId then
+        for index, item in pairs(self.mGoodsList.Props or {}) do
+            if tonumber(item.GoodsModelId) == modelId then
                 table.insert(ret, clone(item))
             end
         end
@@ -2920,9 +2938,18 @@ function NetworkResData:deleteGoodsByModelId(modelId)
     --
     local ret = {}
     for index = #tempList, 1, -1 do
-        if tempList[index].GoodsModelId == modelId then
+        if tonumber(tempList[index].GoodsModelId) == modelId then
             table.insert(ret, clone(tempList[index]))
             table.remove(tempList, index)
+        end
+    end
+    -- Also purge any stray misplaced copy in Props if this is a debris item
+    if tempList ~= self.mGoodsList.Props and self.mGoodsList.Props then
+        for index = #self.mGoodsList.Props, 1, -1 do
+            if tonumber(self.mGoodsList.Props[index].GoodsModelId) == modelId then
+                table.insert(ret, clone(self.mGoodsList.Props[index]))
+                table.remove(self.mGoodsList.Props, index)
+            end
         end
     end
     return ret
@@ -3431,10 +3458,15 @@ function NetworkResData:updateFormationInfo(slotInfo, mateInfo, embattleInfo)
 
             for index, gem in pairs(item.Gem or {}) do
                 if IdIsValid(gem.Id) then
-                    local tempModel = GemModel.items[gem.ModelId]
-                    gem.Lv = tempModel.LV
-                    gem.Limit = tempModel.limit
-                    gem.GemType = tempModel.gemType
+                    require("Config.GemModel")
+                    local gemMid = tonumber(gem.ModelId or gem.GemModelId)
+                    if gemMid then gem.ModelId = gemMid end
+                    local tempModel = gemMid and GemModel.items[gemMid]
+                    if tempModel then
+                        gem.Lv = tempModel.LV
+                        gem.Limit = tempModel.limit
+                        gem.GemType = tempModel.gemType
+                    end
                 end
             end
         end
@@ -3582,10 +3614,15 @@ function NetworkResData:updateSlotInfo(slotInfos)
 
             for index, gem in pairs(slotItem.Gem or {}) do
                 if IdIsValid(gem.Id) then
-                    local tempModel = GemModel.items[gem.ModelId]
-                    gem.Lv = tempModel.LV
-                    gem.Limit = tempModel.limit
-                    gem.GemType = tempModel.gemType
+                    require("Config.GemModel")
+                    local gemMid = tonumber(gem.ModelId or gem.GemModelId)
+                    if gemMid then gem.ModelId = gemMid end
+                    local tempModel = gemMid and GemModel.items[gemMid]
+                    if tempModel then
+                        gem.Lv = tempModel.LV
+                        gem.Limit = tempModel.limit
+                        gem.GemType = tempModel.gemType
+                    end
                 end
             end
         end
@@ -5777,16 +5814,26 @@ end
         GemType:宝石类型
     }
 --]]
+local function _hydrateGemFields(item)
+    if type(item) ~= "table" then return end
+    require("Config.GemModel")
+    local mid = tonumber(item.ModelId or item.GemModelId)
+    if mid then
+        item.ModelId = mid
+    end
+    local tempModel = mid and GemModel.items[mid]
+    if tempModel then
+        item.Lv = tempModel.LV
+        item.Limit = tempModel.limit
+        item.GemType = tempModel.gemType
+    end
+end
+
 function NetworkResData:updateGemInfo(gemList)
     require("Config.GemModel")
     self.mGemList = {}
     for _, item in ipairs(gemList or {}) do
-        local tempModel = GemModel.items[item.ModelId]
-        if tempModel then
-        item.Lv = tempModel.LV
-        item.Limit = tempModel.limit
-        item.GemType = tempModel.gemType
-        end
+        _hydrateGemFields(item)
         table.insert(self.mGemList, item)
     end
 end
@@ -5798,7 +5845,8 @@ end
 ]]
 function NetworkResData:haveUnbattleGem(gemLimit)
     local battleGemList = self.mInFormationData and self.mInFormationData.slotGem or {}
-    for _, item in pairs(self.mGemList) do
+    for _, item in pairs(self.mGemList or {}) do
+        if not item.Limit then _hydrateGemFields(item) end
         if item.Limit == gemLimit and not battleGemList[item.Id] then
             return true
         end
@@ -5822,12 +5870,7 @@ function NetworkResData:insertGemItem(gemItem, skipRefresh)
     require("Config.GemModel")
     self.mGemList = self.mGemList or {}
     local tempItem = gemItem
-    local tempModel = GemModel.items[tempItem.ModelId]
-    if tempModel then
-        tempItem.Lv = tempModel.LV
-        tempItem.Limit = tempModel.limit
-        tempItem.GemType = tempModel.gemType
-    end
+    _hydrateGemFields(tempItem)
 
     local isModify = modifyTableItem(self.mGemList, tempItem, true)
 
@@ -5853,10 +5896,7 @@ end
 function NetworkResData:modifyGemItem(gemItem)
     self.mGemList = self.mGemList or {}
     local tempItem = gemItem
-    local tempModel = GemModel.items[tempItem.ModelId]
-    tempItem.Lv = tempModel.LV
-    tempItem.Limit = tempModel.limit
-    tempItem.GemType = tempModel.gemType
+    _hydrateGemFields(tempItem)
 
     local ret = modifyTableItem(self.mGemList, tempItem)
 
@@ -5903,6 +5943,11 @@ end
     }
  ]]
 function NetworkResData:getGemList(filter)
+    for _, item in pairs(self.mGemList or {}) do
+        if type(item) == "table" and (not item.Limit or not item.GemType or not item.Lv) then
+            _hydrateGemFields(item)
+        end
+    end
     if not filter then
         return self.mGemList
     end

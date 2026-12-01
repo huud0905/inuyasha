@@ -1729,6 +1729,9 @@ function MyFormationLayer:oneKeyGemCombatRequest( ... )
         return
     end
 
+    if CalcPrefData and CalcPrefData.setPreferableGemNotReady then
+        CalcPrefData:setPreferableGemNotReady(self.mSelectedIndex)
+    end
     if not CalcPrefData:havePreferableGem(self.mSelectedIndex) then
         ui.showFlashView({parent = self,text = TR("你当前的上阵灵石都是最优的了!")})
         return

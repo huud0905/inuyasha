@@ -244,7 +244,28 @@ end
 -- 加载宠物碎片数据
 function PetBagLayer:loadPetDebrisData()
     local goodsData = NetworkResData:getGoodsList() or {}
-    local petDebrisData = clone(goodsData["PetDebris"] or {})
+    local rawDebris = goodsData["PetDebris"] or {}
+    -- Consolidate duplicate stacks of the same GoodsModelId so total shard count displays accurately
+    local byModel = {}
+    local petDebrisData = {}
+    for _, entry in pairs(rawDebris) do
+        if type(entry) == "table" and entry.GoodsModelId then
+            local mid = tonumber(entry.GoodsModelId) or entry.GoodsModelId
+            local num = tonumber(entry.Num) or 0
+            if num > 0 then
+                local existing = byModel[mid]
+                if existing then
+                    existing.Num = (tonumber(existing.Num) or 0) + num
+                else
+                    local copy = clone(entry)
+                    copy.GoodsModelId = mid
+                    copy.Num = num
+                    byModel[mid] = copy
+                    table.insert(petDebrisData, copy)
+                end
+            end
+        end
+    end
     localTableSort(petDebrisData, function(a, b)
         -- 是否新获得
         local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
@@ -582,13 +603,19 @@ end
 
 -- 判断碎片是否可合成
 function PetBagLayer:isDebrisCanFuse(data)
-    local goodsModel = GoodsModel.items[data.GoodsModelId]
-
-    if goodsModel and goodsModel.maxNum <= data.Num then
-        return true
+    if not data or not data.GoodsModelId then
+        return false
     end
-
-    return false
+    local mid = tonumber(data.GoodsModelId) or data.GoodsModelId
+    local goodsModel = GoodsModel.items[mid]
+    if not goodsModel or not goodsModel.maxNum then
+        return false
+    end
+    local totalNum = math.max(
+        tonumber(data.Num) or 0,
+        tonumber(NetworkResData:getGoodsCountByModelId(mid)) or 0
+    )
+    return totalNum >= goodsModel.maxNum
 end
 
 -- 创建物品名称
@@ -663,16 +690,25 @@ end
 -- 点击合成
 function PetBagLayer:onBtnFuseClicked()
     local data   = self.mSelectedGoodData
-    local config = GoodsModel.items[data.GoodsModelId]
+    if not data or not data.GoodsModelId then
+        return
+    end
+    local mid    = tonumber(data.GoodsModelId) or data.GoodsModelId
+    local config = GoodsModel.items[mid]
+    if not config then
+        return
+    end
 
     if not self:isDebrisCanFuse(data) then 
         ui.showFlashView({text = string.format(TR("需要%d个%s"), config.maxNum, config.name)})  
         return 
     end
 
+    -- Fuse 1 pet (config.maxNum shards) per click so excess shards can be kept for Pet Talent upgrades
+    local fuseCount = math.max(1, tonumber(config.maxNum) or tonumber(data.Num) or 1)
     LoadingWait:begin(self)
     HttpRequest("Goods", "GoodsUse",
-        {data.Id, data.GoodsModelId, data.Num},
+        {data.Id, mid, fuseCount},
         function(result)
             LoadingWait:ends()
             if result and result.Status == 0 then

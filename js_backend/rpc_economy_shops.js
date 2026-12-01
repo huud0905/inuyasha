@@ -879,44 +879,97 @@ function getGoodsLuaRow(modelId) {
     return _goodsLuaMap[String(modelId)] || _goodsLuaMap[modelId] || null;
 }
 
+function deductPlayerGoodsAcrossCategories(conn, player_id, modelId, amount, preferredEntityId, updateGoods) {
+    const allRows = conn.execute(
+        "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0 ORDER BY num DESC",
+        [player_id, modelId],
+    ).fetchall();
+    if (preferredEntityId) {
+        allRows.sort((a, b) => {
+            const aMatch = String(a.id ?? a[0] ?? "") === preferredEntityId ? 0 : 1;
+            const bMatch = String(b.id ?? b[0] ?? "") === preferredEntityId ? 0 : 1;
+            if (aMatch !== bMatch) return aMatch - bMatch;
+            return integer(b.num ?? b[1], 0) - integer(a.num ?? a[1], 0);
+        });
+    }
+    let remaining = Math.max(0, amount);
+    for (const r of allRows) {
+        if (remaining <= 0) break;
+        const cat = String(r.category ?? r[2] ?? "props");
+        const have = Math.max(0, integer(r.num ?? r[1], 0));
+        const take = Math.min(have, remaining);
+        if (take <= 0) continue;
+        remaining -= take;
+        if (typeof updateGoods === "function") {
+            updateGoods(conn, player_id, cat, modelId, -take);
+        } else {
+            const nextNum = have - take;
+            if (nextNum <= 0) {
+                conn.execute(
+                    "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+                    [player_id, cat, modelId],
+                );
+            } else {
+                conn.execute(
+                    "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+                    [nextNum, player_id, cat, modelId],
+                );
+            }
+        }
+    }
+    const leftover = conn.execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0 ORDER BY num DESC",
+        [player_id, modelId],
+    ).fetchall();
+    return leftover.map((r) => ({
+        Id: String(r.id ?? r[0] ?? ""),
+        GoodsModelId: integer(r.goods_model_id ?? r[1], modelId),
+        Num: integer(r.num ?? r[2], 0),
+    }));
+}
+
 function handleGoodsUse(conn, player_id, data, ctx) {
     if (data.length < 3) return err("Thiếu tham số sử dụng vật phẩm");
     let entityId = String(data[0] ?? "");
     let modelId = integer(data[1], 0);
-    const count = integer(data[2], 0);
+    let count = integer(data[2], 0);
     // Support swapped {goodsModelId, entityId, count} order (e.g. BattleDropLayer.lua:689)
     if (modelId <= 0 && integer(data[0], 0) > 0) {
         modelId = integer(data[0], 0);
         entityId = String(data[1] ?? "");
+    } else if (modelId > 0 && count <= 0 && integer(data[0], 0) >= 10000000) {
+        // Support swapped {goodsModelId, count, entityId}
+        const maybeModel = integer(data[0], 0);
+        const maybeCount = integer(data[1], 0);
+        if (maybeModel > 0 && maybeCount > 0) {
+            modelId = maybeModel;
+            count = maybeCount;
+            entityId = String(data[2] ?? "");
+        }
     }
     if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
 
-    let row = entityId
-        ? conn.execute(
-            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
-            [player_id, entityId, modelId],
-        ).fetchone()
-        : null;
-    if (row == null || integer(row.num ?? row[1]) < count) {
-        row = conn.execute(
-            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
-            [player_id, modelId],
-        ).fetchone();
-    }
-    if (row == null || integer(row.num ?? row[1]) < count) return err("Số lượng vật phẩm không đủ");
+    const allRows = conn.execute(
+        "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0 ORDER BY num DESC",
+        [player_id, modelId],
+    ).fetchall();
+    const totalHave = allRows.reduce((sum, r) => sum + Math.max(0, integer(r.num ?? r[1], 0)), 0);
 
     const updateGoods = ctx.upsert_player_goods;
-    const cat = String(row.category ?? row[2] ?? "props");
     const luaRow = getGoodsLuaRow(modelId);
 
     if (modelId >= 15070000 && modelId < 15080000) {
-        const maxNum = Math.max(1, integer(luaRow?.maxNum, 10));
+        const defaultMax = modelId >= 15070600 ? 120 : (modelId >= 15070500 ? 30 : 10);
+        const maxNum = Math.max(1, integer(luaRow?.maxNum, defaultMax));
         const outputModelId = integer(luaRow?.outputModelID, 24010000 + (modelId % 10000));
-        const petsPossible = Math.floor(count / maxNum);
+        if (totalHave < maxNum) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
+        // If client passed stale data.Num > totalHave while player truly has >= maxNum, clamp safely
+        const effectiveCount = Math.min(count, totalHave);
+        const petsPossible = Math.floor(effectiveCount / maxNum);
         if (petsPossible < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
         const petsCreated = Math.min(petsPossible, MAX_ENTITIES_PER_KIND);
         const usedCount = safeMulCount(petsCreated, maxNum);
-        const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
+        const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
         const reward = {
             Pet: [{
                 ResourceTypeSub: 2401,
@@ -927,10 +980,12 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             }],
         };
         const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-        avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated ?? [] };
-        avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated ?? [] };
+        avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated };
+        avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated };
         return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
     }
+
+    if (totalHave < count) return err("Số lượng vật phẩm không đủ");
 
     const typeId = integer(luaRow?.typeID, Math.floor(modelId / 10000));
     const maxNum = integer(luaRow?.maxNum, 0);
@@ -967,33 +1022,39 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             const reqTotal = safeMulCount(reqPerUse, usedCount);
             if (reqModelId > 0) {
                 const keyRow = conn.execute(
-                    "SELECT num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
+                    "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
                     [player_id, reqModelId],
                 ).fetchone();
-                const haveKey = keyRow ? integer(keyRow.num ?? keyRow[0], 0) : 0;
+                const haveKey = keyRow ? integer(keyRow.total ?? keyRow[0], 0) : 0;
                 if (!temp_unlimited_config.is_unlimited() && haveKey < reqTotal) {
                     return err("Không đủ vật phẩm phụ trợ để sử dụng");
                 }
-                if (keyRow && updateGoods) {
-                    const keyCat = String(keyRow.category ?? keyRow[1] ?? "props");
-                    companionUpdates[reqModelId] = updateGoods(conn, player_id, keyCat, reqModelId, -Math.min(haveKey, reqTotal)) ?? [];
+                if (haveKey > 0) {
+                    companionUpdates[reqModelId] = deductPlayerGoodsAcrossCategories(
+                        conn,
+                        player_id,
+                        reqModelId,
+                        Math.min(haveKey, reqTotal),
+                        "",
+                        updateGoods,
+                    );
                 }
             }
         }
     }
 
-    const updated = updateGoods ? updateGoods(conn, player_id, cat, modelId, -usedCount) : null;
+    const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
     const reward = apk_config_engine.resolve_goods_use_rewards(modelId, usedCount);
     const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-    avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...companionUpdates, [modelId]: updated ?? [] };
+    avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...companionUpdates, [modelId]: updated };
     if (modelId >= 15010000 && modelId < 15020000) {
-        avatar.GoodsHeroDebrisInfo = { ...(avatar.GoodsHeroDebrisInfo ?? {}), [modelId]: updated ?? [] };
+        avatar.GoodsHeroDebrisInfo = { ...(avatar.GoodsHeroDebrisInfo ?? {}), [modelId]: updated };
     } else if (modelId >= 15020000 && modelId < 15030000) {
-        avatar.GoodsEquipDebrisInfo = { ...(avatar.GoodsEquipDebrisInfo ?? {}), [modelId]: updated ?? [] };
+        avatar.GoodsEquipDebrisInfo = { ...(avatar.GoodsEquipDebrisInfo ?? {}), [modelId]: updated };
     } else if ((modelId >= 15050000 && modelId < 15070000)) {
-        avatar.GoodsZhenjueDebrisInfo = { ...(avatar.GoodsZhenjueDebrisInfo ?? {}), [modelId]: updated ?? [] };
+        avatar.GoodsZhenjueDebrisInfo = { ...(avatar.GoodsZhenjueDebrisInfo ?? {}), [modelId]: updated };
     } else if (modelId >= 15080000 && modelId < 15090000) {
-        avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated ?? [] };
+        avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated };
     }
     return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
 }

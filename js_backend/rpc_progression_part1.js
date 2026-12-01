@@ -770,15 +770,24 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       _save(conn, playerId, "gems", gemsState);
       _save(conn, playerId, "slot_gems", slotGems);
 
+      const recalcSlots = (context ?? {}).recalc_player_slots;
       const buildSlotInfo = (context ?? {}).build_slot_info;
-      const slots = typeof buildSlotInfo === "function" ? buildSlotInfo(conn, playerId) : [];
+      let slots = [];
+      let fap = null;
+      if (typeof recalcSlots === "function") {
+        [slots, fap] = recalcSlots(conn, playerId);
+      } else if (typeof buildSlotInfo === "function") {
+        slots = buildSlotInfo(conn, playerId);
+      }
+      const upgradeAvatar = { ...curAvatar, SlotInfo: slots, GemInfo: [upgraded] };
+      if (fap !== null) upgradeAvatar.FAP = fap;
       return ok(
         {
           ConsumeList: Array.from(consumeIds),
           Gem: upgraded,
           GemInfo: gemList,
         },
-        { ...curAvatar, SlotInfo: slots }
+        upgradeAvatar
       );
     } else {
       const consumeIds = new Set(gemIds);

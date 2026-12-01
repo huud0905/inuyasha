@@ -660,6 +660,22 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelIdInt = goodsInteger(modelId);
 
             if (
+              resourceType === 2000 ||
+              (modelIdInt >= 20000000 && modelIdInt < 20010000)
+            ) {
+              const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
+              if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
+              const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
+              for (let index = 0; index < safeNum; index += 1) {
+                const gemObj = {
+                  Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                  ModelId: modelIdInt,
+                };
+                gemsState.GemInfo.push(gemObj);
+                (avatar.GemInfo ??= []).push(gemObj);
+              }
+              markDirty("gems");
+            } else if (
               resourceType === 1503 ||
               resourceType === 1504 ||
               (modelIdInt >= 15030000 && modelIdInt < 15050000)
@@ -706,13 +722,23 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 category = "pet_debris";
               }
               const updatedList = ctx.upsert_player_goods(conn, player_id, category, modelId, num);
+              const goodsKey = modelId === null ? "None" : String(modelId);
               const goodsInfo = (avatar.GoodsInfo ??= {});
-              Object.defineProperty(goodsInfo, modelId === null ? "None" : String(modelId), {
+              Object.defineProperty(goodsInfo, goodsKey, {
                 value: updatedList,
                 enumerable: true,
                 configurable: true,
                 writable: true,
               });
+              if (category === "pet_debris") {
+                const petDebrisMap = (avatar.GoodsPetDebrisInfo ??= {});
+                Object.defineProperty(petDebrisMap, goodsKey, {
+                  value: updatedList,
+                  enumerable: true,
+                  configurable: true,
+                  writable: true,
+                });
+              }
             }
             break;
           }

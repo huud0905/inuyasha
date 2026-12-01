@@ -1312,16 +1312,20 @@ function CalcPrefData:checkPreferableGem( gemList,isDelete )
                 return true
             end
 
+            require("Config.GemModel")
             for _, item in pairs(gemList) do
-                local tempModel = GemModel.items[item.ModelId]
-                local oldGem = preferableItem[item.GemType]
+                local mid = tonumber(item.ModelId or item.GemModelId)
+                local tempModel = mid and GemModel.items[mid]
+                local gType = item.GemType or (tempModel and tempModel.gemType)
+                local itemLv = item.Lv or (tempModel and tempModel.LV) or 0
+                local oldGem = gType and preferableItem[gType]
                 local ret = true
                 if oldGem then
-                    local oldModel = GemModel.items[oldGem.ModelId]
-                    if oldModel then
-                        if oldGem.Id == item.Id or item.Lv <= oldGem.Lv then
-                            ret = false
-                        end
+                    local oldMid = tonumber(oldGem.ModelId or oldGem.GemModelId)
+                    local oldModel = oldMid and GemModel.items[oldMid]
+                    local oldLv = oldGem.Lv or (oldModel and oldModel.LV) or 0
+                    if oldGem.Id == item.Id or itemLv <= oldLv then
+                        ret = false
                     end
                 end
                 if ret then

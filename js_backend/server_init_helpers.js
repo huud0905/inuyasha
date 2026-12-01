@@ -724,6 +724,38 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
   );
   const slotZhenjue = zjState.SlotZhenjue && typeof zjState.SlotZhenjue === "object" ? zjState.SlotZhenjue : {};
 
+  const wfRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_warfare'",
+      [playerId]
+    )
+    .fetchone();
+  const wfState = wfRow && wfRow.data_json ? safeParseJson(wfRow.data_json, {}) : {};
+  const wfSlotSpirits = wfState.SlotSpirits && typeof wfState.SlotSpirits === "object" ? wfState.SlotSpirits : {};
+  const wsRow = cur
+    .execute(
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'warfarespirit'",
+      [playerId]
+    )
+    .fetchone();
+  const wsState = wsRow && wsRow.data_json ? safeParseJson(wsRow.data_json, {}) : {};
+  const wsById = Object.fromEntries(
+    (Array.isArray(wsState.Items) ? wsState.Items : []).map((sp) => {
+      const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 0));
+      return [
+        String(sp.Id),
+        {
+          ...sp,
+          Id: String(sp.Id),
+          ModelId: mid,
+          WarfarespiritModelId: mid,
+          Lv: Math.max(1, Math.trunc(Number(sp?.Lv ?? 1))),
+          EXP: Math.trunc(Number(sp?.EXP ?? 0)),
+        },
+      ];
+    })
+  );
+
   const slotRows = cur
     .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
     .fetchall();
@@ -779,6 +811,13 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
       const zid = rawZj[idx];
       return zid && zjById[String(zid)] ? zjById[String(zid)] : { Id: EMPTY_ENTITY_ID, ModelId: 0 };
     });
+    const rawWs = s.hero_id && Array.isArray(wfSlotSpirits[String(s.hero_id)]) ? wfSlotSpirits[String(s.hero_id)] : [];
+    const wfSpiritSlots = Array.from({ length: 6 }, (_, idx) => {
+      const spid = rawWs[idx];
+      return spid && wsById[String(spid)]
+        ? wsById[String(spid)]
+        : { Id: EMPTY_ENTITY_ID, ModelId: 0, WarfarespiritModelId: 0, Lv: 0, EXP: 0 };
+    });
 
     const slotObj = {
       SlotId: s.slot_id,
@@ -795,6 +834,7 @@ export function buildSlotInfo(conn, playerId, slotIds = null) {
       GodindiaBig: bigObj,
       Pet: petObj,
       Zhenjue: zjSlots,
+      Warfarespirit: wfSpiritSlots,
     };
 
     if (s.hero_id) {
@@ -956,6 +996,8 @@ export function getPlayerFullInit(conn, playerId) {
   const v600Wallet = readFeatureJson("v600_wallet", {}) || {};
   const demonState = readFeatureJson("v600_demon", {}) || {};
   const demonHeroes = demonState.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes : {};
+  const warfareState = readFeatureJson("v600_warfare", {}) || {};
+  const warfareHeroes = warfareState.Heroes && typeof warfareState.Heroes === "object" ? warfareState.Heroes : {};
   const zhenjueState = readFeatureJson("v600_zhenjue", { Items: [] }) || { Items: [] };
   const chipState = readFeatureJson("v600_chips", { Chips: [] }) || { Chips: [] };
   const demonFashionState = readFeatureJson("v600_demon_fashions", { Items: [] }) || { Items: [] };
@@ -1037,6 +1079,7 @@ export function getPlayerFullInit(conn, playerId) {
       ? safeParseJson(h.skills_json, [{ id: h.hero_model_id * 10 + 1, level: 1 }])
       : [{ id: h.hero_model_id * 10 + 1, level: 1 }];
     const dMeta = demonHeroes[String(h.id)] || {};
+    const wfMeta = warfareHeroes[String(h.id)] || {};
     const hmCfg = HERO_MODELS[h.hero_model_id] || null;
     const baseRebornId = (Math.trunc(Number(hmCfg?.rebornClassID ?? 0)) || 13) * 1000;
     const rbMeta = rebornHeroes[String(h.id)] || null;
@@ -1053,7 +1096,8 @@ export function getPlayerFullInit(conn, playerId) {
       Lv: h.lv,
       Step: h.step,
       LiantiLv: h.lianti_lv,
-      WarfareColorLv: h.warfare_color_lv,
+      WarfareColorLv: Math.max(Math.trunc(Number(h.warfare_color_lv ?? 0)), Math.trunc(Number(wfMeta.WarfareColorLv ?? 0))),
+      WarfareLv: Math.trunc(Number(wfMeta.WarfareLv ?? 0)),
       RebornId: rebornId,
       RebornStepInfo: rebornStepInfo,
       DemonLv: Math.trunc(Number(dMeta.DemonLv ?? 0)),
@@ -1095,6 +1139,60 @@ export function getPlayerFullInit(conn, playerId) {
       EXP: t.exp,
     }));
 
+  const canonicalDebrisCategory = (gidNum) => {
+    if (gidNum >= 15010000 && gidNum < 15020000) return "hero_debris";
+    if (gidNum >= 15020000 && gidNum < 15030000) return "equip_debris";
+    if (gidNum >= 15050000 && gidNum < 15070000) return "zhenjue_debris";
+    if (gidNum >= 15070000 && gidNum < 15080000) return "pet_debris";
+    if (gidNum >= 15080000 && gidNum < 15090000) return "demon_fashion_debris";
+    if (gidNum >= 27010000 && gidNum < 27020000) return "reborn_goods";
+    return null;
+  };
+
+  // Self-heal any split/mis-categorized debris rows in player_goods (e.g. 15070605 in 'props' + 'pet_debris')
+  const rawGoodsRows = cur
+    .execute("SELECT * FROM player_goods WHERE player_id = ?", [playerId])
+    .fetchall();
+  const healedBuckets = new Map();
+  let needsGoodsReload = false;
+  for (const g of rawGoodsRows) {
+    if (g.category === "treasure_debris") continue;
+    const gidNum = Math.trunc(Number(g.goods_model_id ?? 0));
+    const canon = canonicalDebrisCategory(gidNum);
+    if (canon && g.category !== canon) {
+      const addNum = Math.max(0, Math.trunc(Number(g.num ?? 0)));
+      const key = `${canon}:${gidNum}`;
+      healedBuckets.set(key, {
+        canon,
+        gidNum,
+        totalAdded: (healedBuckets.get(key)?.totalAdded || 0) + addNum,
+        oldCats: [...(healedBuckets.get(key)?.oldCats || []), g.category],
+      });
+    }
+  }
+  if (healedBuckets.size > 0) {
+    try {
+      for (const { canon, gidNum, totalAdded, oldCats } of healedBuckets.values()) {
+        for (const oc of new Set(oldCats)) {
+          cur.execute(
+            "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+            [playerId, oc, gidNum]
+          );
+        }
+        if (totalAdded > 0) {
+          upsertPlayerGoods(conn, playerId, canon, gidNum, totalAdded);
+        }
+      }
+      needsGoodsReload = true;
+    } catch {
+      // fallback safely to raw rows below
+    }
+  }
+
+  const finalGoodsRows = needsGoodsReload
+    ? cur.execute("SELECT * FROM player_goods WHERE player_id = ?", [playerId]).fetchall()
+    : rawGoodsRows;
+
   const goodsProps = [];
   const goodsHeroDebris = [];
   const goodsEquipDebris = [];
@@ -1102,9 +1200,7 @@ export function getPlayerFullInit(conn, playerId) {
   const goodsZhenjueDebris = [];
   const demonFashionDebris = [];
   const treasureDebris = [];
-  for (const g of cur
-    .execute("SELECT * FROM player_goods WHERE player_id = ?", [playerId])
-    .fetchall()) {
+  for (const g of finalGoodsRows) {
     if (g.category === "treasure_debris") {
       if (Math.trunc(Number(g.num ?? 0)) > 0) {
         treasureDebris.push({
@@ -1119,18 +1215,19 @@ export function getPlayerFullInit(conn, playerId) {
     if ((gidNum >= 20000000 && gidNum < 20010000) || (gidNum >= 25020000 && gidNum < 25030000)) {
       continue;
     }
-    const item = { Id: g.id, GoodsModelId: g.goods_model_id, Num: g.num };
-    if (g.category === "hero_debris") {
+    const item = { Id: g.id, GoodsModelId: gidNum, Num: Math.trunc(Number(g.num ?? 0)) };
+    const effectiveCat = canonicalDebrisCategory(gidNum) || g.category;
+    if (effectiveCat === "hero_debris") {
       goodsHeroDebris.push(item);
-    } else if (g.category === "equip_debris") {
+    } else if (effectiveCat === "equip_debris") {
       goodsEquipDebris.push(item);
-    } else if (g.category === "pet_debris") {
+    } else if (effectiveCat === "pet_debris") {
       goodsPetDebris.push(item);
-    } else if (g.category === "zhenjue_debris") {
+    } else if (effectiveCat === "zhenjue_debris") {
       goodsZhenjueDebris.push(item);
-    } else if (g.category === "demon_fashion_debris") {
+    } else if (effectiveCat === "demon_fashion_debris") {
       demonFashionDebris.push(item);
-    } else {
+    } else if (effectiveCat !== "reborn_goods") {
       goodsProps.push(item);
     }
   }
@@ -1197,7 +1294,7 @@ export function getPlayerFullInit(conn, playerId) {
     if (Array.isArray(misplacedGems) && misplacedGems.length > 0) {
       for (const mg of misplacedGems) {
         const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
-        const cnt = Math.min(50, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
+        const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
         for (let i = 0; i < cnt; i++) {
           gemInfo.push({ Id: uuid4(), ModelId: mid });
         }
@@ -1690,6 +1787,16 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
   const safeDelta = Number.isFinite(Number(delta))
     ? Math.max(-MAX_SAFE_STACK_NUM, Math.min(MAX_SAFE_STACK_NUM, Math.trunc(Number(delta))))
     : 0;
+  const midInt = Math.trunc(Number(goodsModelId) || 0);
+  // Auto-normalize category on positive grants so debris can never split across 'props' and '*_debris'
+  if (safeDelta > 0 && category !== "treasure_debris") {
+    if (midInt >= 15070000 && midInt < 15080000) category = "pet_debris";
+    else if (midInt >= 15010000 && midInt < 15020000) category = "hero_debris";
+    else if (midInt >= 15020000 && midInt < 15030000) category = "equip_debris";
+    else if (midInt >= 15050000 && midInt < 15070000) category = "zhenjue_debris";
+    else if (midInt >= 15080000 && midInt < 15090000) category = "demon_fashion_debris";
+    else if (midInt >= 27010000 && midInt < 27020000) category = "reborn_goods";
+  }
   const row = cur
     .execute(
       "SELECT id, num FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
@@ -1751,6 +1858,7 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
     Step: step,
     LiantiLv: 0,
     WarfareColorLv: 0,
+    WarfareLv: 0,
     DemonLv: 0,
     DemonBuff: "",
     DemonFashion: EMPTY_ENTITY_ID,

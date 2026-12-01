@@ -34,6 +34,7 @@ callBack  界面被关闭时的回调函数
 ]]
 
 function GemSelectLayer:ctor(slotID,gemLimit,callBack)
+    require("Config.GemModel")
     self.callBack = callBack
 
     self.slotID = slotID
@@ -91,7 +92,7 @@ view:setPosition(90,60)
 self.mBgSprite:addChild(view)
 
 --没有可用的宝石显示提示
-if #gemList == 0 then
+if #list6 == 0 then
     local function noneTip( parent )
     local sprite = cc.Sprite:create("c_136.png")
     local label = ui.newLabel({
