@@ -2190,10 +2190,10 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             for (auto& batch : snap->batches) {
                 if (!batch.texture || batch.vertices.empty() || batch.indices.empty()) continue;
                 for (auto& vert : batch.vertices) {
-                    vert.color.r = m_ghostColor[0];
-                    vert.color.g = m_ghostColor[1];
-                    vert.color.b = m_ghostColor[2];
-                    vert.color.a = static_cast<uint8_t>(static_cast<float>(m_ghostColor[3]) * fade * nodeA);
+                    vert.colors.r = m_ghostColor[0];
+                    vert.colors.g = m_ghostColor[1];
+                    vert.colors.b = m_ghostColor[2];
+                    vert.colors.a = static_cast<uint8_t>(static_cast<float>(m_ghostColor[3]) * fade * nodeA);
                 }
                 batch.triangles.verts = batch.vertices.data();
                 batch.triangles.vertCount = static_cast<int>(batch.vertices.size());
@@ -2274,12 +2274,12 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             const float* uvs = useFullUV ? kFullUV : att.regionUVs.data();
             for (size_t i = 0; i < 4; ++i) {
                 VertexType v{};
-                v.position = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
-                v.texCoord = ax::Tex2F(uvs[i * 2], uvs[i * 2 + 1]);
-                v.color.r = cr;
-                v.color.g = cg;
-                v.color.b = cb;
-                v.color.a = ca;
+                v.vertices = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
+                v.texCoords = ax::Tex2F(uvs[i * 2], uvs[i * 2 + 1]);
+                v.colors.r = cr;
+                v.colors.g = cg;
+                v.colors.b = cb;
+                v.colors.a = ca;
                 batch->vertices.push_back(v);
             }
             static constexpr uint16_t kQuadIdx[6] = {0, 1, 2, 0, 2, 3};
@@ -2290,14 +2290,14 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             const auto& uvs = useFullUV ? att.regionMeshUVs : att.uvs;
             for (size_t i = 0; i < vertCount; ++i) {
                 VertexType v{};
-                v.position = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
+                v.vertices = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
                 float u = (i * 2 + 1 < uvs.size()) ? uvs[i * 2] : 0.0f;
                 float tv = (i * 2 + 1 < uvs.size()) ? uvs[i * 2 + 1] : 0.0f;
-                v.texCoord = ax::Tex2F(u, tv);
-                v.color.r = cr;
-                v.color.g = cg;
-                v.color.b = cb;
-                v.color.a = ca;
+                v.texCoords = ax::Tex2F(u, tv);
+                v.colors.r = cr;
+                v.colors.g = cg;
+                v.colors.b = cb;
+                v.colors.a = ca;
                 batch->vertices.push_back(v);
             }
             for (uint16_t idx : att.triangles) {

@@ -31,6 +31,9 @@ endif()
 # Axmol 2.x AXBuildSet.cmake & AXConfigDefine.cmake require `_AX_ROOT` (normalized CMake path)
 file(TO_CMAKE_PATH "${AX_ROOT}" _AX_ROOT)
 set(_AX_LUA_PROJ TRUE)
+if(ANDROID AND (NOT DEFINED _AX_ANDROID_PROJECT_DIR OR "${_AX_ANDROID_PROJECT_DIR}" STREQUAL ""))
+    set(_AX_ANDROID_PROJECT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/proj.android/app")
+endif()
 
 # Enable Axmol Lua bindings and disable built-in Spine 3.8/4.x so our dedicated
 # Spine 2.1.27 binary parser & runtime (Source/spine21/) owns `sp.SkeletonAnimation`.

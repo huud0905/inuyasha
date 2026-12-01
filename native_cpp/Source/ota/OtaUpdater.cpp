@@ -845,7 +845,7 @@ int registerOtaUpdaterLua(lua_State* L) {
 
     lua_newtable(L);
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_checkAndUpdate = [](lua_State* L) -> int {
         int progressRef = LUA_NOREF;
         int completeRef = LUA_NOREF;
         if (lua_isfunction(L, 1)) {
@@ -900,38 +900,44 @@ int registerOtaUpdaterLua(lua_State* L) {
 
         OtaUpdater::getInstance()->checkAndUpdateAsync(std::move(progCb), std::move(doneCb));
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_checkAndUpdate);
     lua_setfield(L, -2, "checkAndUpdate");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_getProgress = [](lua_State* L) -> int {
         pushOtaProgressTable(L, OtaUpdater::getInstance()->getProgress());
         return 1;
-    });
+    };
+    lua_pushcfunction(L, l_getProgress);
     lua_setfield(L, -2, "getProgress");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_getCurrentVersion = [](lua_State* L) -> int {
         const std::string ver = OtaUpdater::getInstance()->getCurrentVersion();
         lua_pushlstring(L, ver.data(), ver.size());
         return 1;
-    });
+    };
+    lua_pushcfunction(L, l_getCurrentVersion);
     lua_setfield(L, -2, "getCurrentVersion");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_isRunning = [](lua_State* L) -> int {
         lua_pushboolean(L, OtaUpdater::getInstance()->isRunning() ? 1 : 0);
         return 1;
-    });
+    };
+    lua_pushcfunction(L, l_isRunning);
     lua_setfield(L, -2, "isRunning");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_cancel = [](lua_State* L) -> int {
         OtaUpdater::getInstance()->cancel();
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_cancel);
     lua_setfield(L, -2, "cancel");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_applySearchPaths = [](lua_State* L) -> int {
         OtaUpdater::getInstance()->applySearchPaths();
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_applySearchPaths);
     lua_setfield(L, -2, "applySearchPaths");
 
     lua_setglobal(L, "OtaUpdater");

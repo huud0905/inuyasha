@@ -538,30 +538,33 @@ int registerNativeNetBridgeLua(lua_State* L) {
     // 1. Global table `NativeNet`
     lua_newtable(L);
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_setBaseUrl = [](lua_State* L) -> int {
         const char* url = luaL_checkstring(L, 1);
         NativeNetBridge::getInstance()->setBackendBaseUrl(url);
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_setBaseUrl);
     lua_setfield(L, -2, "setBaseUrl");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_getBaseUrl = [](lua_State* L) -> int {
         const std::string base = NativeNetBridge::getInstance()->getBackendBaseUrl();
         lua_pushlstring(L, base.data(), base.size());
         return 1;
-    });
+    };
+    lua_pushcfunction(L, l_getBaseUrl);
     lua_setfield(L, -2, "getBaseUrl");
 
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_rewriteUrl = [](lua_State* L) -> int {
         const char* raw = luaL_checkstring(L, 1);
         const std::string out = NativeNetBridge::getInstance()->rewriteUrl(raw);
         lua_pushlstring(L, out.data(), out.size());
         return 1;
-    });
+    };
+    lua_pushcfunction(L, l_rewriteUrl);
     lua_setfield(L, -2, "rewriteUrl");
 
     // NativeNet.httpRequest(optsTable, callbackFn)
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_httpRequest = [](lua_State* L) -> int {
         luaL_checktype(L, 1, LUA_TTABLE);
         HttpRequestOptions opts;
 
@@ -615,11 +618,12 @@ int registerNativeNetBridgeLua(lua_State* L) {
             invokeLuaHttpCallback(L, cbRef, resp);
         });
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_httpRequest);
     lua_setfield(L, -2, "httpRequest");
 
     // NativeNet.postRpc(jsonBody, callbackFn)
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_postRpc = [](lua_State* L) -> int {
         size_t len = 0;
         const char* body = luaL_optlstring(L, 1, "", &len);
         int cbRef = LUA_NOREF;
@@ -631,11 +635,12 @@ int registerNativeNetBridgeLua(lua_State* L) {
             std::string(body, len),
             [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_postRpc);
     lua_setfield(L, -2, "postRpc");
 
     // NativeNet.postSdk(endpointPath, jsonBody, callbackFn)
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_postSdk = [](lua_State* L) -> int {
         const char* endpoint = luaL_checkstring(L, 1);
         size_t len = 0;
         const char* body = luaL_optlstring(L, 2, "", &len);
@@ -649,11 +654,12 @@ int registerNativeNetBridgeLua(lua_State* L) {
             std::string(body, len),
             [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_postSdk);
     lua_setfield(L, -2, "postSdk");
 
     // NativeNet.fetchServerList(queryOrBody, callbackFn)
-    lua_pushcfunction(L, [](lua_State* L) -> int {
+    lua_CFunction l_fetchServerList = [](lua_State* L) -> int {
         size_t len = 0;
         const char* q = luaL_optlstring(L, 1, "", &len);
         int cbRef = LUA_NOREF;
@@ -665,7 +671,8 @@ int registerNativeNetBridgeLua(lua_State* L) {
             std::string(q, len),
             [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
         return 0;
-    });
+    };
+    lua_pushcfunction(L, l_fetchServerList);
     lua_setfield(L, -2, "fetchServerList");
 
     auto l_wsConnect = [](lua_State* L) -> int {
