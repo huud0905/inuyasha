@@ -423,6 +423,132 @@ function readLocalText(relParts) {
   return txt;
 }
 
+function _parseLuaValue(src, pos) {
+  const len = src.length;
+  const skipWs = () => {
+    while (pos < len) {
+      const ch = src[pos];
+      if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+        pos += 1;
+        continue;
+      }
+      if (ch === "-" && src[pos + 1] === "-") {
+        if (src[pos + 2] === "[" && src[pos + 3] === "[") {
+          const end = src.indexOf("]]", pos + 4);
+          pos = end >= 0 ? end + 2 : len;
+        } else {
+          while (pos < len && src[pos] !== "\n") pos += 1;
+        }
+        continue;
+      }
+      break;
+    }
+  };
+
+  skipWs();
+  if (pos >= len) return [null, pos];
+  const ch = src[pos];
+
+  if (ch === "{") {
+    pos += 1;
+    const obj = {};
+    const arr = [];
+    let isArray = true;
+    while (pos < len) {
+      skipWs();
+      if (pos >= len || src[pos] === "}") {
+        if (src[pos] === "}") pos += 1;
+        break;
+      }
+      let key = null;
+      if (src[pos] === "[") {
+        pos += 1;
+        let kVal;
+        [kVal, pos] = _parseLuaValue(src, pos);
+        skipWs();
+        if (src[pos] === "]") pos += 1;
+        skipWs();
+        if (src[pos] === "=") pos += 1;
+        key = String(kVal);
+        isArray = false;
+      } else {
+        const savePos = pos;
+        const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(src.slice(pos, pos + 80));
+        if (m) {
+          key = m[1];
+          pos = savePos + m[0].length;
+          isArray = false;
+        }
+      }
+      let val;
+      [val, pos] = _parseLuaValue(src, pos);
+      if (key !== null) {
+        obj[key] = val;
+      } else {
+        arr.push(val);
+        obj[String(arr.length)] = val;
+      }
+      skipWs();
+      if (src[pos] === "," || src[pos] === ";") pos += 1;
+    }
+    return [isArray && arr.length > 0 ? arr : obj, pos];
+  }
+
+  if (ch === "[" && src[pos + 1] === "[") {
+    const end = src.indexOf("]]", pos + 2);
+    if (end >= 0) return [src.slice(pos + 2, end), end + 2];
+    return [src.slice(pos + 2), len];
+  }
+
+  if (ch === '"' || ch === "'") {
+    const quote = ch;
+    pos += 1;
+    let out = "";
+    while (pos < len && src[pos] !== quote) {
+      if (src[pos] === "\\" && pos + 1 < len) {
+        const nxt = src[pos + 1];
+        if (nxt === "n") out += "\n";
+        else if (nxt === "r") out += "\r";
+        else if (nxt === "t") out += "\t";
+        else out += nxt;
+        pos += 2;
+      } else {
+        out += src[pos];
+        pos += 1;
+      }
+    }
+    if (src[pos] === quote) pos += 1;
+    return [out, pos];
+  }
+
+  if (src.startsWith("true", pos) && !/[A-Za-z0-9_]/.test(src[pos + 4] || "")) return [true, pos + 4];
+  if (src.startsWith("false", pos) && !/[A-Za-z0-9_]/.test(src[pos + 5] || "")) return [false, pos + 5];
+  if (src.startsWith("nil", pos) && !/[A-Za-z0-9_]/.test(src[pos + 3] || "")) return [null, pos + 3];
+
+  const nm = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(src.slice(pos, pos + 40));
+  if (nm) {
+    pos += nm[0].length;
+    return [nm[0].includes(".") || nm[0].includes("e") || nm[0].includes("E") ? parseFloat(nm[0]) : parseInt(nm[0], 10), pos];
+  }
+
+  const idm = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(pos, pos + 80));
+  if (idm) {
+    pos += idm[0].length;
+    return [idm[0], pos];
+  }
+
+  return [null, pos + 1];
+}
+
+export function parseLuaConfigTable(text) {
+  if (!text || typeof text !== "string") return null;
+  const m = /(?:^|\r?\n)\s*(?:local\s+)?[A-Za-z0-9_]+\s*=\s*\{/.exec(text);
+  const startBrace = m ? m.index + m[0].length - 1 : text.indexOf("{");
+  if (startBrace < 0) return null;
+  const [tbl] = _parseLuaValue(text, startBrace);
+  return tbl && typeof tbl === "object" ? tbl : null;
+}
+
 export function loadCfg(filename) {
   if (_CFG_CACHE.has(filename)) return _CFG_CACHE.get(filename);
 
@@ -443,6 +569,17 @@ export function loadCfg(filename) {
       readLocalText(["data", filename]);
     if (txt !== null) {
       parsed = JSON.parse(txt);
+    } else if (String(filename).endsWith(".json")) {
+      // Production fallback (Render does not deploy untracked src/data/*.json;
+      // public/src/Config/*.lua IS tracked in git and parsed recursively here)
+      const luaName = String(filename).slice(0, -5) + ".lua";
+      const luaTxt =
+        readLocalText(["public", "src", "Config", luaName]) ??
+        readLocalText(["src", "data", "Config", luaName]) ??
+        readLocalText(["data", luaName]);
+      if (luaTxt !== null) {
+        parsed = parseLuaConfigTable(luaTxt);
+      }
     }
   }
   if (parsed === null) {

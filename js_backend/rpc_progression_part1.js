@@ -646,27 +646,63 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const owned = _list(state.FashionInfo);
     const value = arg(dataList, 0, {});
     const item = _dict(value);
-    const modelId = _int(item.FashionModelId ?? (typeof value !== "object" ? value : 0), 0);
+    const rawStr = typeof value === "string" ? value.trim() : "";
+    const EMPTY_ENTITY_ID = "00000000-0000-0000-0000-000000000000";
+    const findOwnedObj = (idOrMid) => owned.find((entry) => {
+      if (entry && typeof entry === "object") {
+        if (rawStr && String(entry.Id || "") === rawStr) return true;
+        const emid = _int(entry.ModelId ?? entry.FashionModelId, 0);
+        return idOrMid > 0 && emid === idOrMid;
+      }
+      return idOrMid > 0 && _int(entry, 0) === idOrMid;
+    });
+    let modelId = _int(item.FashionModelId ?? item.ModelId ?? (typeof value !== "object" ? value : 0), 0);
+    let targetObj = findOwnedObj(modelId);
+    if (targetObj && typeof targetObj === "object" && modelId <= 0) {
+      modelId = _int(targetObj.ModelId ?? targetObj.FashionModelId, 0);
+    }
 
     if (key.endsWith("getfashionfortest")) {
-      if (modelId && !owned.includes(modelId)) {
-        owned.push(modelId);
+      if (modelId > 0 && !targetObj) {
+        targetObj = { Id: String(uuid4()), ModelId: modelId, FashionModelId: modelId, Step: 0 };
+        owned.push(targetObj);
       }
       state.FashionInfo = owned;
     } else if (key.endsWith("dressup")) {
-      state.DressModelId = modelId;
-      if (modelId && !owned.includes(modelId)) {
-        owned.push(modelId);
+      if (rawStr === EMPTY_ENTITY_ID) {
+        modelId = 0;
+        state.DressModelId = 0;
+      } else {
+        state.DressModelId = modelId;
+        if (modelId > 0 && !targetObj) {
+          targetObj = { Id: String(uuid4()), ModelId: modelId, FashionModelId: modelId, Step: 0 };
+          owned.push(targetObj);
+        }
       }
     } else if (key.endsWith("stepup")) {
       state.FashionStep = _int(state.FashionStep, 0) + 1;
+      if (targetObj && typeof targetObj === "object") {
+        targetObj.Step = _int(targetObj.Step, 0) + 1;
+      }
     } else {
-      const idx = owned.indexOf(modelId);
+      const idx = owned.findIndex((entry) => {
+        if (entry && typeof entry === "object") {
+          return (rawStr && String(entry.Id || "") === rawStr)
+            || (modelId > 0 && _int(entry.ModelId ?? entry.FashionModelId, 0) === modelId);
+        }
+        return modelId > 0 && _int(entry, 0) === modelId;
+      });
       if (idx !== -1) {
+        const removed = owned[idx];
+        const remMid = removed && typeof removed === "object"
+          ? _int(removed.ModelId ?? removed.FashionModelId, 0)
+          : _int(removed, 0);
         owned.splice(idx, 1);
+        if (_int(state.DressModelId, 0) === remMid) {
+          state.DressModelId = 0;
+        }
       }
       state.FashionInfo = owned;
-      state.DressModelId = 0;
     }
     state.FashionInfo = owned;
     _save(conn, playerId, "fashion", state);
@@ -677,11 +713,19 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
       curAvatar.FashionModelId = modelId;
     }
+    const recalcSlots = (context ?? {}).recalc_player_slots;
+    if (typeof recalcSlots === "function") {
+      const [slots, totalFap] = recalcSlots(conn, playerId);
+      curAvatar.SlotInfo = slots;
+      curAvatar.FAP = totalFap;
+    }
     curAvatar.FashionInfo = owned;
     curAvatar.DressModelId = _int(state.DressModelId, 0);
     return ok(
       {
-        FashionInfo: owned,
+        FashionInfo: key.endsWith("stepup") && targetObj && typeof targetObj === "object"
+          ? targetObj
+          : owned,
         DressModelId: curAvatar.DressModelId,
       },
       curAvatar

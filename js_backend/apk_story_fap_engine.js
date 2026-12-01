@@ -10,8 +10,188 @@ let _REBORN_LV_MODELS_CACHE = null;
 let _REBORN_SLOT_RELATION_CACHE = null;
 let _REBORN_PRTYPE_RELATION_CACHE = null;
 let _REBORN_LV_ACTIVE_MODELS_CACHE = null;
+let _EXTRA_CFG_CACHE = null;
 
-export const SLOT_PROPS_SCHEMA_VERSION = 3;
+export const SLOT_PROPS_SCHEMA_VERSION = 4;
+
+function _safe_load_items(filename, fallback = {}) {
+    try {
+        const raw = _load_items(filename);
+        return raw !== null && raw !== undefined ? raw : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function _get_extra_stat_cfgs() {
+    if (_EXTRA_CFG_CACHE) return _EXTRA_CFG_CACHE;
+    const toMap = (raw) => {
+        if (_isPlainObject(raw)) return raw;
+        if (Array.isArray(raw)) {
+            const m = {};
+            for (let i = 0; i < raw.length; i++) {
+                const r = raw[i];
+                if (_isPlainObject(r)) {
+                    const k = r.ID ?? r.Id ?? r.id ?? r.Lv ?? r.lv ?? r.liantiLv ?? r.stepNum ?? r.modelId ?? i;
+                    m[String(k)] = r;
+                }
+            }
+            return m;
+        }
+        return {};
+    };
+    const toList = (raw) => (Array.isArray(raw) ? raw : (_isPlainObject(raw) ? Object.values(raw) : []));
+    const maxNumKey = (obj) => {
+        let best = 0;
+        for (const k of Object.keys(obj || {})) {
+            const n = _int(k, -1);
+            if (n > best) best = n;
+        }
+        return best;
+    };
+
+    const lianti_lv_rel = toMap(_safe_load_items("LiantiLvRelation.json", {}));
+    const godweapon_lv_rel = toMap(_safe_load_items("GodweaponLvRelation.json", {}));
+    const upred_models = toMap(_safe_load_items("UpRedModel.json", {}));
+    const reborn_cheer_map = toMap(_safe_load_items("HeroRebornCheer.json", {}));
+
+    // Group EquipArtifactRelation by artifactModelID (1=weapon, 2=helmet, 3=clothes, 4=necklace)
+    const equip_artifact_by_part = { 1: [], 2: [], 3: [], 4: [] };
+    for (const r of toList(_safe_load_items("EquipArtifactRelation.json", {}))) {
+        if (!_isPlainObject(r)) continue;
+        const part = _int(r.artifactModelID, 0);
+        if (equip_artifact_by_part[part]) {
+            equip_artifact_by_part[part].push(r);
+        }
+    }
+    for (const arr of Object.values(equip_artifact_by_part)) {
+        arr.sort((a, b) => (_int(b.Lv, 0) - _int(a.Lv, 0)) || (_int(b.needEquipNum, 0) - _int(a.needEquipNum, 0)));
+    }
+
+    const lianti_dashi_list = toList(_safe_load_items("LiantiDashiRelation.json", {}))
+        .filter(_isPlainObject)
+        .sort((a, b) => _int(b.needLiantiLv, 0) - _int(a.needLiantiLv, 0));
+
+    // Normalize WarfareLvRelation into { [warfareId]: { [colorLV]: { [LV]: row } } }
+    // (local .json stores color tables as 0-based Array while .lua stores 1-based Object)
+    const raw_wf = _safe_load_items("WarfareLvRelation.json", {});
+    const warfare_lv_rel = {};
+    for (const [wfIdKey, colorContainer] of Object.entries(_isPlainObject(raw_wf) ? raw_wf : {})) {
+        const byColor = {};
+        const colorList = Array.isArray(colorContainer)
+            ? colorContainer
+            : (_isPlainObject(colorContainer) ? Object.values(colorContainer) : []);
+        for (const lvContainer of colorList) {
+            const lvRows = Array.isArray(lvContainer)
+                ? lvContainer
+                : (_isPlainObject(lvContainer) ? Object.values(lvContainer) : []);
+            for (const row of lvRows) {
+                if (!_isPlainObject(row)) continue;
+                const cLv = _int(row.colorLV, 0);
+                const lvNum = _int(row.LV, -1);
+                if (cLv > 0 && lvNum >= 0) {
+                    if (!byColor[String(cLv)]) byColor[String(cLv)] = {};
+                    byColor[String(cLv)][String(lvNum)] = row;
+                }
+            }
+        }
+        warfare_lv_rel[String(wfIdKey)] = byColor;
+    }
+
+    _EXTRA_CFG_CACHE = {
+        zhenjue_models: toMap(_safe_load_items("ZhenjueModel.json", {})),
+        zhenjue_step_rel: _safe_load_items("ZhenjueStepRelation.json", {}),
+        godindia_big_models: toMap(_safe_load_items("GodindiaBigModel.json", {})),
+        godindia_small_models: toMap(_safe_load_items("GodindiaSmallModel.json", {})),
+        warfare_lv_rel,
+        lianti_lv_rel,
+        lianti_lv_max: maxNumKey(lianti_lv_rel),
+        lianti_dashi_list,
+        demon_models: _safe_load_items("DemonModel.json", {}),
+        demon_fashion_models: toMap(_safe_load_items("DemonFashionModel.json", {})),
+        fashion_models: toMap(_safe_load_items("FashionModel.json", {})),
+        fashion_step_rel: _safe_load_items("FashionStepRelation.json", {}),
+        fashion_pr_list: toList(_safe_load_items("FashionPrRelation.json", {})).filter(_isPlainObject),
+        godweapon_lv_rel,
+        godweapon_lv_max: maxNumKey(godweapon_lv_rel),
+        equip_artifact_by_part,
+        upred_models,
+        upred_max_step: maxNumKey(upred_models),
+        reborn_cheer_map,
+        reborn_cheer_max: maxNumKey(reborn_cheer_map),
+    };
+    return _EXTRA_CFG_CACHE;
+}
+
+function _slot_matches_range(range, targetSlotId, targetRaceId, sourceSlotId) {
+    const r = _int(range, 1);
+    if (r === 2) return true;
+    if (r === 1) return sourceSlotId > 0 && targetSlotId === sourceSlotId;
+    if (r === 3) return targetRaceId === 1;
+    if (r === 4) return targetRaceId === 2;
+    if (r === 5) return targetRaceId === 3;
+    if (r === 6) return targetSlotId >= 1 && targetSlotId <= 3;
+    if (r === 7) return targetSlotId >= 4 && targetSlotId <= 6;
+    return false;
+}
+
+// Parses "range,enumId,val||range,enumId,val" (DemonFashionModel / FashionStepRelation)
+// OR "range||enumId|val,range||enumId|val" (FashionPrRelation.allAttr)
+function _push_ranged_attr_str(rawStr, outEntries, sourceSlotId = 0, isPrFormat = false) {
+    const s = String(rawStr ?? "").trim();
+    if (!s || s === "0") return;
+    if (isPrFormat) {
+        for (const chunk of s.split(",")) {
+            const p = chunk.trim();
+            if (!p) continue;
+            const sep = p.indexOf("||");
+            if (sep < 0) continue;
+            const range = _int(p.slice(0, sep).trim(), 2);
+            const rest = p.slice(sep + 2).trim();
+            const kv = rest.split("|");
+            if (kv.length >= 2) {
+                const enumId = _int(kv[0].trim(), 0);
+                const val = _float(kv[1].trim(), 0);
+                if (enumId > 0 && val !== 0) {
+                    outEntries.push({ range, enumId, amount: val, sourceSlotId });
+                }
+            }
+        }
+        return;
+    }
+    for (const chunk of s.split("||")) {
+        const p = chunk.trim();
+        if (!p) continue;
+        const parts = p.split(",");
+        if (parts.length >= 3) {
+            const range = _int(parts[0].trim(), 2);
+            const enumId = _int(parts[1].trim(), 0);
+            const val = _float(parts[2].trim(), 0);
+            if (enumId > 0 && val !== 0) {
+                outEntries.push({ range, enumId, amount: val, sourceSlotId });
+            }
+        }
+    }
+}
+
+function _push_talent_ranged_entries(talId, talModels, outEntries, sourceSlotId, talFapBySlot = null) {
+    const tid = _int(talId, 0);
+    if (tid <= 0) return;
+    const tmodel = talModels[String(tid)];
+    if (!_isPlainObject(tmodel)) return;
+    const range = _int(_fieldD(tmodel, ["attrEffectRange"], 1), 1);
+    const fapVal = _int(_fieldD(tmodel, ["FAP"], 0), 0);
+    if (talFapBySlot && fapVal > 0 && sourceSlotId > 0) {
+        talFapBySlot[sourceSlotId] = (talFapBySlot[sourceSlotId] || 0) + fapVal;
+    }
+    const attrStr = _fieldD(tmodel, ["attrStr"], "");
+    if (!attrStr) return;
+    for (const [enumId, amount] of _parse_attr_pairs(attrStr)) {
+        if (enumId > 0 && amount !== 0) {
+            outEntries.push({ range, enumId, amount, sourceSlotId });
+        }
+    }
+}
 
 function _get_reborn_lv_models() {
     if (_REBORN_LV_MODELS_CACHE) return _REBORN_LV_MODELS_CACHE;
@@ -232,6 +412,9 @@ function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
     }
     if (Array.isArray(value)) {
         if (value.length === 0) return [];
+        if (value.length === 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+            return [[_int(value[0]), _float(value[1])]];
+        }
         const result = [];
         for (const pair of value) {
             result.push(..._parse_attr_pairs(pair, sep_pair, sep_kv));
@@ -782,7 +965,10 @@ export function recalc_player_slots_apk(
     const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
 
     const feat_rows = conn.execute(
-        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('mate_slots', 'glory', 'pet', 'reborn', 'slot_gems', 'v600_warfare', 'warfarespirit')",
+        "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ("
+        + "'mate_slots', 'glory', 'pet', 'reborn', 'slot_gems', 'v600_warfare', 'warfarespirit', "
+        + "'v600_zhenjue', 'v600_godindia', 'v600_demon', 'v600_demon_fashions', 'v600_godweapon', "
+        + "'v600_upred', 'fashion', 'lianti')",
         [player_id]
     ).fetchall();
     const feat_map = {};
@@ -795,6 +981,8 @@ export function recalc_player_slots_apk(
             feat_map[featureName] = {};
         }
     }
+
+    const extra_cfgs = _get_extra_stat_cfgs();
 
     const pet_models = _get_pet_models();
     const pet_tal_models = _get_pet_tal_models();
@@ -820,6 +1008,7 @@ export function recalc_player_slots_apk(
     let ws_models = {};
     try { ws_models = _rows("WarfarespiritModel.json"); } catch {}
     const wf_state = _isPlainObject(feat_map.v600_warfare) ? feat_map.v600_warfare : {};
+    const wf_heroes = _isPlainObject(wf_state.Heroes) ? wf_state.Heroes : {};
     const wf_slot_spirits = _isPlainObject(wf_state.SlotSpirits) ? wf_state.SlotSpirits : {};
     const ws_state = _isPlainObject(feat_map.warfarespirit) ? feat_map.warfarespirit : {};
     const ws_by_id = {};
@@ -829,8 +1018,46 @@ export function recalc_player_slots_apk(
         }
     }
 
+    // Yêu Hồn (v600_zhenjue)
+    const zj_state = _isPlainObject(feat_map.v600_zhenjue) ? feat_map.v600_zhenjue : {};
+    const zj_slot_map = _isPlainObject(zj_state.SlotZhenjue) ? zj_state.SlotZhenjue : {};
+    const zj_by_id = {};
+    for (const zj of Array.isArray(zj_state.Items) ? zj_state.Items : []) {
+        if (_isPlainObject(zj) && zj.Id !== undefined && zj.Id !== null) {
+            zj_by_id[String(zj.Id)] = zj;
+        }
+    }
+
+    // Thần Ấn Đại & Tiểu (v600_godindia)
+    const gi_state = _isPlainObject(feat_map.v600_godindia) ? feat_map.v600_godindia : {};
+    const gi_big_slots = _isPlainObject(gi_state.SlotBig) ? gi_state.SlotBig : {};
+    const gi_small_equips = _isPlainObject(gi_state.EquipSmall) ? gi_state.EquipSmall : {};
+    const gi_big_by_id = {};
+    for (const b of Array.isArray(gi_state.Big) ? gi_state.Big : []) {
+        if (_isPlainObject(b) && b.Id !== undefined && b.Id !== null) {
+            gi_big_by_id[String(b.Id)] = b;
+        }
+    }
+    const gi_small_by_id = {};
+    for (const sm of Array.isArray(gi_state.Small) ? gi_state.Small : []) {
+        if (_isPlainObject(sm) && sm.Id !== undefined && sm.Id !== null) {
+            gi_small_by_id[String(sm.Id)] = sm;
+        }
+    }
+
+    // Yêu Hóa & Thời Trang Yêu Hóa (v600_demon), Thần Khí (v600_godweapon), Thăng Đỏ (v600_upred), Thời Trang NVC (fashion), Luyện Thể (lianti)
+    const demon_state = _isPlainObject(feat_map.v600_demon) ? feat_map.v600_demon : {};
+    const demon_heroes = _isPlainObject(demon_state.Heroes) ? demon_state.Heroes : {};
+    const gw_state = _isPlainObject(feat_map.v600_godweapon) ? feat_map.v600_godweapon : {};
+    const gw_slots = _isPlainObject(gw_state.Slots) ? gw_state.Slots : {};
+    const upred_state = _isPlainObject(feat_map.v600_upred) ? feat_map.v600_upred : {};
+    const upred_step = Math.max(0, _int(upred_state.Step, 0));
+    const fashion_state = _isPlainObject(feat_map.fashion) ? feat_map.fashion : {};
+    const lianti_state = _isPlainObject(feat_map.lianti) ? feat_map.lianti : {};
+    const lianti_levels = _isPlainObject(lianti_state.Levels) ? lianti_state.Levels : {};
+
     const hero_rows = conn.execute(
-        "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
+        "SELECT id, hero_model_id, lv, step, lianti_lv, warfare_color_lv FROM player_heroes WHERE player_id = ?",
         [player_id]
     ).fetchall();
     const heroes = {};
@@ -843,11 +1070,15 @@ export function recalc_player_slots_apk(
         const raw_rb_id = _int(rh.RebornId, 0);
         const eff_rb_id = raw_rb_id >= 1000 ? raw_rb_id : base_rb_id;
         const rb_model = _getModel(reborn_lv_models, eff_rb_id);
+        const raw_lianti = _int(row.lianti_lv !== undefined ? row.lianti_lv : row[4], 0);
+        const raw_wf_color = _int(row.warfare_color_lv !== undefined ? row.warfare_color_lv : row[5], 0);
         const hObj = {
             id: row.id !== undefined ? row.id : row[0],
             hero_model_id: hmid_val,
             lv: row.lv !== undefined ? row.lv : row[2],
             step: row.step !== undefined ? row.step : row[3],
+            lianti_lv: Math.max(raw_lianti, _int(lianti_levels[hid_str], 0)),
+            warfare_color_lv: raw_wf_color,
             reborn_id: eff_rb_id,
             reborn_num: _int(_fieldD(rb_model, ["rebornNum"], 0), 0),
             reborn_step_info: Array.isArray(rh.RebornStepInfo) ? rh.RebornStepInfo : [],
@@ -904,6 +1135,7 @@ export function recalc_player_slots_apk(
     }
 
     let mate_step_sum = 0;
+    let mate_reborn_sum = 0;
     const mate_data = feat_map.mate_slots ?? {};
     if (_isPlainObject(mate_data)) {
         for (const mv of Object.values(mate_data)) {
@@ -913,6 +1145,7 @@ export function recalc_player_slots_apk(
             if (mh) {
                 active_hero_models.add(_int(mh.hero_model_id));
                 mate_step_sum += Math.max(0, _int(mh.step));
+                mate_reborn_sum += Math.max(0, _int(mh.reborn_num));
             } else if (_int(mv.HeroModelId) > 0) {
                 active_hero_models.add(_int(mv.HeroModelId));
             }
@@ -935,9 +1168,15 @@ export function recalc_player_slots_apk(
             }
         }
         const c_row = cheer_by_id[Math.min(mate_step_sum, max_cheer_id)] ?? {};
-        cheer_hp = _int(c_row.HPADD);
-        cheer_ap = _int(c_row.APADD);
-        cheer_df = _int(c_row.DEFADD);
+        cheer_hp += _int(c_row.HPADD);
+        cheer_ap += _int(c_row.APADD);
+        cheer_df += _int(c_row.DEFADD);
+    }
+    if (mate_reborn_sum > 0 && extra_cfgs.reborn_cheer_max > 0) {
+        const rc_row = extra_cfgs.reborn_cheer_map[String(Math.min(mate_reborn_sum, extra_cfgs.reborn_cheer_max))] ?? {};
+        cheer_hp += _int(rc_row.HPADD);
+        cheer_ap += _int(rc_row.APADD);
+        cheer_df += _int(rc_row.DEFADD);
     }
 
     let glory_hp = 0, glory_ap = 0, glory_df = 0;
@@ -947,10 +1186,56 @@ export function recalc_player_slots_apk(
         for (const gitem of addAttrList) {
             if (!_isPlainObject(gitem)) continue;
             const eid = _int(gitem.AddAttrEnumId);
-            const val = _int(gitem.AddValue);
+            const val = _int(_fieldD(gitem, ["AddAttrNum", "AddValue"], 0));
             if (eid === 431) glory_ap += val;
             else if (eid === 432) glory_hp += val;
             else if (eid === 433) glory_df += val;
+        }
+    }
+
+    // Equip Artifact Master (Trang Bị Tiến Bậc Đại Sư — EquipArtifactRelation)
+    let artifact_hp = 0, artifact_ap = 0, artifact_df = 0;
+    const partPinjis = { 1: [], 2: [], 3: [], 4: [] };
+    const equipPartCols = [
+        [1, "weapon_id"],
+        [2, "helmet_id"],
+        [3, "clothes_id"],
+        [4, "necklace_id"],
+    ];
+    for (const slot_row of slot_rows) {
+        const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
+        if (!hero) continue;
+        for (const [partId, col] of equipPartCols) {
+            const eq = equips[String(_orFallback(slot_row[col], ""))];
+            if (!eq) continue;
+            const emid = _int(eq.equip_model_id, 0);
+            const em = _getModel(equip_models, emid);
+            const baseItemLv = _int(_fieldD(em, ["itemLv"], 0), 0);
+            const stepTbl = equip_step_rows[String(emid)];
+            const stepRow = _isPlainObject(stepTbl) ? stepTbl[String(_int(eq.step, 0))] : null;
+            const stepItemLv = _int(_fieldD(stepRow, ["itemLv"], 0), 0);
+            const pinji = baseItemLv + stepItemLv;
+            if (pinji > 0) partPinjis[partId].push(pinji);
+        }
+    }
+    for (const partId of [1, 2, 3, 4]) {
+        const list = partPinjis[partId];
+        if (list.length === 0) continue;
+        const tiers = extra_cfgs.equip_artifact_by_part[partId] || [];
+        for (const row of tiers) {
+            const needNum = _int(row.needEquipNum, 6);
+            if (list.length < needNum) continue;
+            const needLv = _int(row.needItemLv, 0);
+            let matched = 0;
+            for (const p of list) {
+                if (p >= needLv) matched++;
+            }
+            if (matched >= needNum) {
+                artifact_ap += _int(row.APADD, 0);
+                artifact_hp += _int(row.HPADD, 0);
+                artifact_df += _int(row.DEFADD, 0);
+                break;
+            }
         }
     }
 
@@ -965,8 +1250,9 @@ export function recalc_player_slots_apk(
         hp_hero_r: 0.0, ap_hero_r: 0.0, df_hero_r: 0.0,
     });
 
-    // Team Reborn Master (Chuyển Sinh Đại Sư — mirrors NetworkResData:computeDashiInfo)
+    // Team Reborn Master (Chuyển Sinh Đại Sư) & Lianti Master (Luyện Thể Đại Sư)
     let reborn_dashi_lv = null;
+    let min_lianti_lv = null;
     let deployed_slot_count = 0;
     for (const slot_row of slot_rows) {
         const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
@@ -976,12 +1262,31 @@ export function recalc_player_slots_apk(
             if (reborn_dashi_lv === null || rnum < reborn_dashi_lv) {
                 reborn_dashi_lv = rnum;
             }
+            const effLt = Math.max(0, _int(hero.lianti_lv, 0), _int(lianti_levels[String(slot_row.slot_id)], 0));
+            if (min_lianti_lv === null || effLt < min_lianti_lv) {
+                min_lianti_lv = effLt;
+            }
         } else {
             reborn_dashi_lv = 0;
+            min_lianti_lv = 0;
         }
     }
     if (deployed_slot_count < 6 || reborn_dashi_lv === null) {
         reborn_dashi_lv = 0;
+    }
+    if (deployed_slot_count < 6 || min_lianti_lv === null) {
+        min_lianti_lv = 0;
+    }
+    let lianti_dashi_damaddr = 0;
+    let lianti_dashi_damcutr = 0;
+    if (min_lianti_lv > 0) {
+        for (const ld of extra_cfgs.lianti_dashi_list) {
+            if (min_lianti_lv >= _int(ld.needLiantiLv, 9999)) {
+                lianti_dashi_damaddr = _int(ld.DAMADDR, 0);
+                lianti_dashi_damcutr = _int(ld.DAMCUTR, 0);
+                break;
+            }
+        }
     }
     const reborn_master_attr = { AP: 0.0, DEF: 0.0, HP: 0.0 };
     if (reborn_dashi_lv > 0) {
@@ -997,10 +1302,14 @@ export function recalc_player_slots_apk(
         }
     }
 
+    // Collect ranged/team-wide bonuses across all slots & global systems (Talents, Zhenjue, GodIndia Big Talents, DemonFashion, Fashion, UpRed)
+    const ranged_entries = [];
+    const tal_fap_by_slot = {};
     const team_tal_attrs = _new_attr_bag();
     for (const slot_row of slot_rows) {
         const hero = heroes[String(_orFallback(slot_row.hero_id, ""))];
         if (!hero) continue;
+        const sid = _int(slot_row.slot_id, 0);
         const hmid = _int(hero.hero_model_id);
         const step = _int(hero.step);
         let tal_entries = tal_rows[String(hmid)] ?? [];
@@ -1026,6 +1335,138 @@ export function recalc_player_slots_apk(
                 if (_isPlainObject(tmodel) && _int(_fieldD(tmodel, ["attrEffectRange"], 1)) === 2) {
                     _add_attr_pair_values(_fieldD(tmodel, ["attrStr"], ""), team_tal_attrs);
                 }
+            }
+        }
+
+        // Yêu Hồn (v600_zhenjue) equipped on this slot — exact CommonFunc:calcZhenJueTotalAttr formula
+        const equipped_zj_ids = zj_slot_map[String(sid)];
+        if (Array.isArray(equipped_zj_ids)) {
+            for (const zjId of equipped_zj_ids) {
+                if (!zjId || String(zjId) === "00000000-0000-0000-0000-000000000000") continue;
+                const zj = zj_by_id[String(zjId)];
+                if (!_isPlainObject(zj)) continue;
+                const zjMid = _int(_fieldD(zj, ["ModelId", "ZhenjueModelId"], 0));
+                const zjCfg = zjMid > 0 ? _getModel(extra_cfgs.zhenjue_models, zjMid) : null;
+                if (!_isPlainObject(zjCfg) || Object.keys(zjCfg).length === 0) continue;
+
+                const zjRange = _int(_fieldD(zjCfg, ["attrEffectRange"], 1), 1);
+                const zjStep = Math.max(0, _int(zj.Step, 0));
+                const stepTbl = extra_cfgs.zhenjue_step_rel[String(zjMid)];
+                const stepRow = _isPlainObject(stepTbl) ? stepTbl[String(zjStep)] : null;
+                const stepMul = 1.0 + _float(_fieldD(stepRow, ["stepAttrAdd"], 0), 0) / 10000.0;
+
+                const mergedAttrMap = {};
+                for (const [eid, val] of _parse_attr_pairs(_fieldD(zjCfg, ["initAttrStr"], ""))) {
+                    if (eid > 0) mergedAttrMap[eid] = (mergedAttrMap[eid] || 0) + val;
+                }
+                if (_isPlainObject(zj.UpAttrData)) {
+                    for (const [k, v] of Object.entries(zj.UpAttrData)) {
+                        const eid = _int(k, 0);
+                        const val = _float(v, 0);
+                        if (eid > 0 && val !== 0) {
+                            mergedAttrMap[eid] = (mergedAttrMap[eid] || 0) + val;
+                        }
+                    }
+                }
+                for (const [eidStr, rawVal] of Object.entries(mergedAttrMap)) {
+                    const eid = _int(eidStr, 0);
+                    const finalVal = rawVal * stepMul;
+                    if (eid > 0 && finalVal !== 0) {
+                        ranged_entries.push({ range: zjRange, enumId: eid, amount: finalVal, sourceSlotId: sid });
+                    }
+                }
+                const zjTalId = _int(_fieldD(zjCfg, ["talModelID"], 0), 0);
+                if (zjTalId > 0) {
+                    _push_talent_ranged_entries(zjTalId, tal_models, ranged_entries, sid, tal_fap_by_slot);
+                }
+            }
+        }
+
+        // Thần Ấn Đại (GodindiaBig) talents on this slot
+        const giBigId = gi_big_slots[String(sid)];
+        if (giBigId && String(giBigId) !== "00000000-0000-0000-0000-000000000000") {
+            const giBig = gi_big_by_id[String(giBigId)];
+            if (_isPlainObject(giBig) && giBig.TalIDStr) {
+                for (const tid of _parse_id_list(giBig.TalIDStr)) {
+                    _push_talent_ranged_entries(tid, tal_models, ranged_entries, sid, tal_fap_by_slot);
+                }
+            }
+        }
+
+        // Thời Trang Yêu Hóa (DemonFashionModel) equipped on this hero
+        const dMeta = _isPlainObject(demon_heroes[String(hero.id)]) ? demon_heroes[String(hero.id)] : null;
+        const dfMid = dMeta ? _int(dMeta.DemonFashionModelId, 0) : 0;
+        if (dfMid > 0) {
+            const dfCfg = _getModel(extra_cfgs.demon_fashion_models, dfMid);
+            if (_isPlainObject(dfCfg) && dfCfg.attrStr) {
+                _push_ranged_attr_str(dfCfg.attrStr, ranged_entries, sid, false);
+            }
+        }
+    }
+
+    // Thời Trang NVC (FashionModel + FashionStepRelation + FashionPrRelation)
+    const owned_fashion_step_by_mid = {};
+    const raw_fashions = Array.isArray(fashion_state.FashionInfo) ? fashion_state.FashionInfo : [];
+    const fallback_fashion_step = Math.max(0, _int(fashion_state.FashionStep, 0));
+    for (const fItem of raw_fashions) {
+        let fMid = 0;
+        let fStep = fallback_fashion_step;
+        if (_isPlainObject(fItem)) {
+            fMid = _int(_fieldD(fItem, ["ModelId", "FashionModelId", "modelId"], 0), 0);
+            fStep = Math.max(0, _int(_fieldD(fItem, ["Step", "step"], fallback_fashion_step), fallback_fashion_step));
+        } else {
+            fMid = _int(fItem, 0);
+        }
+        if (fMid > 0) {
+            owned_fashion_step_by_mid[fMid] = Math.max(owned_fashion_step_by_mid[fMid] ?? 0, fStep);
+        }
+    }
+    const dressed_fashion_mid = _int(_fieldD(fashion_state, ["DressModelId", "FashionModelId"], 0), 0);
+    if (dressed_fashion_mid > 0) {
+        if (!(dressed_fashion_mid in owned_fashion_step_by_mid)) {
+            owned_fashion_step_by_mid[dressed_fashion_mid] = fallback_fashion_step;
+        }
+        const fCfg = _getModel(extra_cfgs.fashion_models, dressed_fashion_mid);
+        if (_isPlainObject(fCfg) && fCfg.attrStr) {
+            for (const [eid, val] of _parse_attr_pairs(fCfg.attrStr)) {
+                if (eid > 0 && val !== 0) {
+                    ranged_entries.push({ range: 1, enumId: eid, amount: val, sourceSlotId: 1 });
+                }
+            }
+        }
+    }
+    for (const [fMidStr, fStep] of Object.entries(owned_fashion_step_by_mid)) {
+        const stepTbl = extra_cfgs.fashion_step_rel[fMidStr];
+        if (!_isPlainObject(stepTbl)) continue;
+        let stepRow = stepTbl[String(fStep)];
+        if (!stepRow) {
+            let maxS = -1;
+            for (const k of Object.keys(stepTbl)) {
+                const kn = _int(k, -1);
+                if (kn > maxS) maxS = kn;
+            }
+            if (maxS >= 0) stepRow = stepTbl[String(Math.min(fStep, maxS))];
+        }
+        if (_isPlainObject(stepRow) && stepRow.heroAttrStrR) {
+            _push_ranged_attr_str(stepRow.heroAttrStrR, ranged_entries, 1, false);
+        }
+    }
+    for (const prRow of extra_cfgs.fashion_pr_list) {
+        const reqMids = _parse_id_list(prRow.memberS);
+        if (reqMids.length === 0) continue;
+        if (reqMids.every((m) => m in owned_fashion_step_by_mid)) {
+            _push_ranged_attr_str(prRow.allAttr, ranged_entries, 1, true);
+        }
+    }
+
+    // Thăng Đỏ Nhân Vật Chính (UpRedModel: talents + FAPRTotal)
+    let upred_fapr_total = 0.0;
+    if (upred_step > 0 && extra_cfgs.upred_max_step > 0) {
+        const urRow = extra_cfgs.upred_models[String(Math.min(upred_step, extra_cfgs.upred_max_step))];
+        if (_isPlainObject(urRow)) {
+            upred_fapr_total = Math.max(0.0, _float(urRow.FAPRTotal, 0.0));
+            for (const tid of _parse_id_list(urRow.talID)) {
+                _push_talent_ranged_entries(tid, tal_models, ranged_entries, 1, tal_fap_by_slot);
             }
         }
     }
@@ -1136,35 +1577,144 @@ export function recalc_player_slots_apk(
             }
         }
 
+        // Ranged/team-wide entries (Yêu Hồn, Thần Ấn Đại talents, Thời Trang Yêu Hóa, Thời Trang NVC, Thăng Đỏ)
+        const hero_race_id = _int(_fieldD(hm, ["raceID"], 0), 0);
+        const cur_slot_id = _int(slot.slot_id, 0);
+        if (tal_fap_by_slot[cur_slot_id]) {
+            tal_fap += tal_fap_by_slot[cur_slot_id];
+        }
+        for (const entry of ranged_entries) {
+            if (_slot_matches_range(entry.range, cur_slot_id, hero_race_id, entry.sourceSlotId)) {
+                _add_attr_pair_values([[entry.enumId, entry.amount]], attrs);
+            }
+        }
+
+        // Chiến Trận / Kết Giới (WarfareLvRelation[warfareID][colorLv][lv].warfareAttr)
+        const hero_wf_id = _int(_fieldD(hm, ["warfareID"], 0), 0);
+        const hero_wf_meta = _isPlainObject(wf_heroes[String(hero.id)]) ? wf_heroes[String(hero.id)] : {};
+        const eff_wf_color = Math.max(_int(hero.warfare_color_lv, 0), _int(hero_wf_meta.WarfareColorLv, 0));
+        const eff_wf_lv = Math.max(0, _int(hero_wf_meta.WarfareLv, 0));
+        if (hero_wf_id > 0 && eff_wf_color > 0) {
+            const wfByColor = extra_cfgs.warfare_lv_rel[String(hero_wf_id)];
+            const wfColorTbl = _isPlainObject(wfByColor) ? wfByColor[String(eff_wf_color)] : null;
+            if (_isPlainObject(wfColorTbl)) {
+                let wfRow = wfColorTbl[String(eff_wf_lv)];
+                if (!wfRow) {
+                    let maxLv = -1;
+                    for (const k of Object.keys(wfColorTbl)) {
+                        const kn = _int(k, -1);
+                        if (kn > maxLv) maxLv = kn;
+                    }
+                    if (maxLv >= 0) wfRow = wfColorTbl[String(Math.min(eff_wf_lv, maxLv))];
+                }
+                if (_isPlainObject(wfRow) && wfRow.warfareAttr) {
+                    _add_attr_pair_values(wfRow.warfareAttr, attrs);
+                }
+            }
+        }
+
+        // Luyện Thể (LiantiLvRelation + LiantiDashiRelation)
+        const eff_lianti_lv = Math.max(0, _int(hero.lianti_lv, 0), _int(lianti_levels[String(cur_slot_id)], 0));
+        let lianti_hp = 0, lianti_ap = 0, lianti_df = 0;
+        let lianti_damadd = 0, lianti_damcut = 0;
+        if (eff_lianti_lv > 0 && extra_cfgs.lianti_lv_max > 0) {
+            const ltRow = extra_cfgs.lianti_lv_rel[String(Math.min(eff_lianti_lv, extra_cfgs.lianti_lv_max))];
+            if (_isPlainObject(ltRow)) {
+                lianti_hp = _int(ltRow.HPADD, 0);
+                lianti_ap = _int(ltRow.APADD, 0);
+                lianti_df = _int(ltRow.DEFADD, 0);
+                lianti_damadd = _int(ltRow.DAMADD, 0);
+                lianti_damcut = _int(ltRow.DAMCUT, 0);
+            }
+        }
+
+        // Yêu Hóa (DemonModel[valueLv][demonLv].addAttrStr)
+        const hero_demon_meta = _isPlainObject(demon_heroes[String(hero.id)]) ? demon_heroes[String(hero.id)] : null;
+        const hero_demon_lv = hero_demon_meta ? Math.max(0, _int(hero_demon_meta.DemonLv, 0)) : 0;
+        if (hero_demon_lv > 0) {
+            const valLv = _int(_fieldD(hm, ["valueLv"], 15), 15);
+            const demonByLv = extra_cfgs.demon_models[String(valLv)] || extra_cfgs.demon_models["15"];
+            if (_isPlainObject(demonByLv)) {
+                let dRow = demonByLv[String(hero_demon_lv)];
+                if (!dRow) {
+                    let maxDLv = 0;
+                    for (const k of Object.keys(demonByLv)) {
+                        const kn = _int(k, -1);
+                        if (kn > maxDLv) maxDLv = kn;
+                    }
+                    if (maxDLv > 0) dRow = demonByLv[String(Math.min(hero_demon_lv, maxDLv))];
+                }
+                if (_isPlainObject(dRow) && dRow.addAttrStr) {
+                    _add_attr_pair_values(dRow.addAttrStr, attrs);
+                }
+            }
+        }
+
+        // Thần Ấn Đại (GodindiaBigModel.lvAtrrr * Lv) on this slot
+        const slot_gi_big_id = gi_big_slots[String(cur_slot_id)];
+        if (slot_gi_big_id && String(slot_gi_big_id) !== "00000000-0000-0000-0000-000000000000") {
+            const giBig = gi_big_by_id[String(slot_gi_big_id)];
+            if (_isPlainObject(giBig)) {
+                const bigMid = _int(_fieldD(giBig, ["ModelId", "GodindiaBigModelId"], 0));
+                const bigCfg = bigMid > 0 ? _getModel(extra_cfgs.godindia_big_models, bigMid) : null;
+                const bigLv = Math.max(1, _int(giBig.Lv, 1));
+                if (_isPlainObject(bigCfg) && bigCfg.lvAtrrr) {
+                    _add_attr_pair_values(bigCfg.lvAtrrr, attrs, bigLv);
+                }
+            }
+        }
+
+        // Thần Khí (GodweaponLvRelation[Lv].attrStr in basis points for APR/HPR/DEFR)
+        let gw_bp = 0;
+        const slot_gw = gw_slots[String(cur_slot_id)];
+        if (_isPlainObject(slot_gw) && (_int(slot_gw.IsActive, 0) > 0 || _int(slot_gw.Lv, 0) > 0)) {
+            const gwLv = Math.max(0, _int(slot_gw.Lv, 0));
+            if (gwLv > 0 && extra_cfgs.godweapon_lv_max > 0) {
+                const gwRow = extra_cfgs.godweapon_lv_rel[String(Math.min(gwLv, extra_cfgs.godweapon_lv_max))];
+                if (_isPlainObject(gwRow)) {
+                    gw_bp = Math.max(0, _int(gwRow.attrStr, 0));
+                }
+            }
+        }
+
+        const base_hit = _int(_fieldD(hm, ["HIT"], 10000));
+        const base_dod = _int(_fieldD(hm, ["DOD"], 0));
+        const base_cri = _int(_fieldD(hm, ["CRI"], 0));
+        const base_ten = _int(_fieldD(hm, ["TEN"], 0));
+        const base_blo = _int(_fieldD(hm, ["BLO"], 0));
+        const base_bog = _int(_fieldD(hm, ["BOG"], 0));
+        const base_crid = _int(_fieldD(hm, ["CRID"], 0));
+        const base_tend = _int(_fieldD(hm, ["TEND"], 0));
+
         let base_hp = Number(hero_hp) + attrs.hp;
         let base_ap = Number(hero_ap) + attrs.ap;
         let base_df = Number(hero_df) + attrs.df;
         fsp += Math.trunc(attrs.fsp);
         let rp = _int(_fieldD(hm, ["RP"], 50)) + Math.trunc(attrs.rp);
-        let hit = _int(_fieldD(hm, ["HIT"], 10000)) + Math.trunc(attrs.hit);
-        let dod = _int(_fieldD(hm, ["DOD"], 0)) + Math.trunc(attrs.dod);
-        let cri = _int(_fieldD(hm, ["CRI"], 0)) + Math.trunc(attrs.cri);
-        let ten = _int(_fieldD(hm, ["TEN"], 0)) + Math.trunc(attrs.ten);
-        let blo = _int(_fieldD(hm, ["BLO"], 0)) + Math.trunc(attrs.blo);
-        let bog = _int(_fieldD(hm, ["BOG"], 0)) + Math.trunc(attrs.bog);
-        let crid = _int(_fieldD(hm, ["CRID"], 0)) + Math.trunc(attrs.crid);
-        let tend = _int(_fieldD(hm, ["TEND"], 0)) + Math.trunc(attrs.tend);
-        let damadd = Math.trunc(attrs.damadd);
-        let damcut = Math.trunc(attrs.damcut);
-        let damaddr = Math.trunc(attrs.damaddr);
-        let damcutr = Math.trunc(attrs.damcutr);
+        let hit = base_hit + Math.trunc(attrs.hit);
+        let dod = base_dod + Math.trunc(attrs.dod);
+        let cri = base_cri + Math.trunc(attrs.cri);
+        let ten = base_ten + Math.trunc(attrs.ten);
+        let blo = base_blo + Math.trunc(attrs.blo);
+        let bog = base_bog + Math.trunc(attrs.bog);
+        let crid = base_crid + Math.trunc(attrs.crid);
+        let tend = base_tend + Math.trunc(attrs.tend);
+        let damadd = Math.trunc(attrs.damadd) + lianti_damadd;
+        let damcut = Math.trunc(attrs.damcut) + lianti_damcut;
+        let damaddr = Math.trunc(attrs.damaddr) + lianti_dashi_damaddr;
+        let damcutr = Math.trunc(attrs.damcutr) + lianti_dashi_damcutr;
         let pvpdamaddr = Math.trunc(attrs.pvpdamaddr);
         let pvpdamcutr = Math.trunc(attrs.pvpdamcutr);
 
-        let hpr_bp = attrs.hpr;
-        let apr_bp = attrs.apr;
-        let defr_bp = attrs.defr;
+        let hpr_bp = attrs.hpr + gw_bp;
+        let apr_bp = attrs.apr + gw_bp;
+        let defr_bp = attrs.defr + gw_bp;
         let hp_hero_r = attrs.hp_hero_r;
         let ap_hero_r = attrs.ap_hero_r;
         let df_hero_r = attrs.df_hero_r;
-        let add_hp = bonus_hp + cheer_hp + glory_hp + Math.trunc(attrs.hp_add);
-        let add_ap = bonus_ap + cheer_ap + glory_ap + Math.trunc(attrs.ap_add);
-        let add_df = bonus_df + cheer_df + glory_df + Math.trunc(attrs.df_add);
+        let add_hp = bonus_hp + cheer_hp + glory_hp + artifact_hp + lianti_hp + Math.trunc(attrs.hp_add);
+        let add_ap = bonus_ap + cheer_ap + glory_ap + artifact_ap + lianti_ap + Math.trunc(attrs.ap_add);
+        let add_df = bonus_df + cheer_df + glory_df + artifact_df + lianti_df + Math.trunc(attrs.df_add);
 
         const group_counts = {};
         const slot_equip_models = new Set();
@@ -1203,6 +1753,43 @@ export function recalc_player_slots_apk(
                 hpr_bp += _float(em.HPRHero);
                 apr_bp += _float(em.APRHero);
                 defr_bp += _float(em.DEFRHero);
+            }
+
+            // Thần Ấn Tiểu (GodindiaSmall) socketed on this equipment piece
+            const smallId = gi_small_equips[String(equip.id)];
+            if (smallId && String(smallId) !== "00000000-0000-0000-0000-000000000000") {
+                const smObj = gi_small_by_id[String(smallId)];
+                if (_isPlainObject(smObj)) {
+                    const smMid = _int(_fieldD(smObj, ["ModelId", "GodindiaSmallModelId"], 0));
+                    const smCfg = smMid > 0 ? _getModel(extra_cfgs.godindia_small_models, smMid) : null;
+                    if (_isPlainObject(smCfg) && smCfg.maxAttr) {
+                        const upR = Math.max(1, _int(_fieldD(smObj, ["UpAttrR"], 10000), 10000));
+                        const smAttrs = _new_attr_bag();
+                        _add_attr_pair_values(smCfg.maxAttr, smAttrs, upR / 10000.0);
+                        base_hp += Math.trunc(smAttrs.hp);
+                        base_ap += Math.trunc(smAttrs.ap);
+                        base_df += Math.trunc(smAttrs.df);
+                        fsp += Math.trunc(smAttrs.fsp);
+                        hit += Math.trunc(smAttrs.hit);
+                        dod += Math.trunc(smAttrs.dod);
+                        cri += Math.trunc(smAttrs.cri);
+                        ten += Math.trunc(smAttrs.ten);
+                        blo += Math.trunc(smAttrs.blo);
+                        bog += Math.trunc(smAttrs.bog);
+                        crid += Math.trunc(smAttrs.crid);
+                        tend += Math.trunc(smAttrs.tend);
+                        damadd += Math.trunc(smAttrs.damadd);
+                        damcut += Math.trunc(smAttrs.damcut);
+                        damaddr += Math.trunc(smAttrs.damaddr);
+                        damcutr += Math.trunc(smAttrs.damcutr);
+                        hpr_bp += smAttrs.hpr;
+                        apr_bp += smAttrs.apr;
+                        defr_bp += smAttrs.defr;
+                        add_hp += Math.trunc(smAttrs.hp_add);
+                        add_ap += Math.trunc(smAttrs.ap_add);
+                        add_df += Math.trunc(smAttrs.df_add);
+                    }
+                }
             }
 
             const gid = _int(_fieldD(em, ["equipGroupID", "equipGroupId"], 0));
@@ -1396,8 +1983,25 @@ export function recalc_player_slots_apk(
         const ap = Math.trunc(base_ap_i * (1.0 + apr_bp / 10000.0)) + add_ap + Math.trunc(hero_ap * ap_hero_r / 10000.0);
         const df = Math.trunc(base_df_i * (1.0 + defr_bp / 10000.0)) + add_df + Math.trunc(hero_df * df_hero_r / 10000.0);
 
-        // Exact original FAP formula verified against PetoutTargetAttribute.json (0.0 error)
-        const slot_fap = Math.max(1, Math.trunc(hp + ap * 10 + df * 10));
+        // Primary FAP (hp + ap*10 + df*10) + secondary stat FAP using official ZhenjueScoreRelation weights
+        // (computed on excess over hero base so baseline FAP matches PetoutTargetAttribute.json, while secondary-only
+        // Gems / Warfarespirit / Zhenjue / Lianti Dashi / Talents / UpRed visibly raise FAP)
+        const secondary_fap =
+            Math.max(0, hit - base_hit) * 40
+            + Math.max(0, dod - base_dod) * 50
+            + Math.max(0, cri - base_cri) * 50
+            + Math.max(0, ten - base_ten) * 40
+            + Math.max(0, blo - base_blo) * 50
+            + Math.max(0, bog - base_bog) * 40
+            + Math.max(0, crid - base_crid) * 40
+            + Math.max(0, tend - base_tend) * 40
+            + Math.max(0, damadd) * 10
+            + Math.max(0, damcut) * 10
+            + Math.max(0, damaddr + damcutr + pvpdamaddr + pvpdamcutr) * 50
+            + Math.max(0, fsp - fspInit) * 5;
+        const raw_slot_fap = hp + ap * 10 + df * 10 + secondary_fap;
+        const upred_mult = cur_slot_id === 1 && upred_fapr_total > 0 ? (1.0 + upred_fapr_total) : 1.0;
+        const slot_fap = Math.max(1, Math.trunc(raw_slot_fap * upred_mult));
         total_fap += slot_fap;
 
         const sid_str = String(slot.slot_id);

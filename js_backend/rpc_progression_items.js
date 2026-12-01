@@ -174,19 +174,65 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const state = _state(conn, player_id, "lianti", emptyState);
     const value = arg(data, 0, {});
     const item = _dict(value);
-    const target = asString(get(item, "HeroId", get(item, "SlotId", isDict(value) ? "default" : value)));
+    const rawTarget = asString(get(item, "HeroId", get(item, "SlotId", isDict(value) ? "" : value))).trim();
     const levels = _dict(state.Levels);
+
+    // Resolve hero row whether client sent slotId (1..6, e.g. Lianti / OneKeyFiveLvLianti) or heroId (UUID, e.g. OneKeyLianti)
+    let heroRow = null;
+    if (rawTarget) {
+      heroRow = conn.execute(
+        "SELECT id, lianti_lv FROM player_heroes WHERE id = ? AND player_id = ?",
+        [rawTarget, player_id],
+      ).fetchone();
+      if (!heroRow && /^\d+$/.test(rawTarget)) {
+        const slotRow = conn.execute(
+          "SELECT hero_id FROM player_slots WHERE slot_id = ? AND player_id = ?",
+          [_int(rawTarget, 1), player_id],
+        ).fetchone();
+        const hid = slotRow ? asString(slotRow.hero_id ?? slotRow[0] ?? "") : "";
+        if (hid) {
+          heroRow = conn.execute(
+            "SELECT id, lianti_lv FROM player_heroes WHERE id = ? AND player_id = ?",
+            [hid, player_id],
+          ).fetchone();
+        }
+      }
+    }
+
+    const heroId = heroRow ? asString(heroRow.id ?? heroRow[0]) : (rawTarget || "default");
+    const dbLiantiLv = heroRow ? _int(heroRow.lianti_lv ?? heroRow[1], 0) : 0;
+    const prevLv = Math.max(dbLiantiLv, _int(get(levels, heroId, 0), 0), rawTarget ? _int(get(levels, rawTarget, 0), 0) : 0);
     const step = method === "onekeyfivelvlianti" ? 5 : 1;
-    Object.defineProperty(levels, target, {
-      value: _int(get(levels, target, 0)) + step,
-      enumerable: true,
-      configurable: true,
-      writable: true,
-    });
+    const nextLv = Math.min(100, prevLv + step);
+
+    if (heroRow) {
+      conn.execute(
+        "UPDATE player_heroes SET lianti_lv = ? WHERE id = ? AND player_id = ?",
+        [nextLv, heroId, player_id],
+      );
+    }
+    levels[heroId] = nextLv;
+    if (rawTarget && rawTarget !== heroId) levels[rawTarget] = nextLv;
     state.Levels = levels;
     _save(conn, player_id, "lianti", state);
-    const info = { Id: target, LiantiLv: levels[target] };
-    return ok({ LiantiInfo: info, SlotInfo: info, HeroInfo: info }, avatar);
+
+    let slotInfoOut = null;
+    if (typeof ctx.recalc_player_slots === "function") {
+      const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+      avatar.SlotInfo = slots;
+      avatar.FAP = fap;
+      slotInfoOut = slots;
+    }
+
+    const info = {
+      Id: heroId,
+      HeroId: heroId,
+      LiantiLv: nextLv,
+      LvUpExp: 130,
+      LianTiNodeExp: 0,
+      LianTiNodeId: 1,
+    };
+    return ok({ LiantiInfo: info, SlotInfo: slotInfoOut ?? info, HeroInfo: info }, avatar);
   }
 
   if (key === "newwraith.lvup") {

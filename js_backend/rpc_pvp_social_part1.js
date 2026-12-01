@@ -1383,6 +1383,12 @@ export function _handle_glory(conn, player_id, key, data, ctx) {
     _recompute_glory_attrs(state);
     save_feature_state(conn, player_id, "glory", state);
 
+    if (ctx && typeof ctx.recalc_player_slots === "function") {
+      const [slots, total_fap] = ctx.recalc_player_slots(conn, player_id);
+      avatar.SlotInfo = slots;
+      avatar.FAP = total_fap;
+    }
+
     const attr_enum_id = type_map[type_id].enum_id;
     const new_attr_num = new_lv * type_map[type_id].add_value;
     const changed_attrs =
