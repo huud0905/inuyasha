@@ -745,9 +745,9 @@ function destroySpineInstance(key, container) {
   if (!container.destroyed) container.destroy({ children: true });
 }
 
-export function syncActiveSpines(activeIds) {
+export function syncActiveSpines(activeIds, forcePrune = false) {
   const activeSet = new Set(activeIds || []);
-  const prune = instanceCache.size > 48;
+  const prune = forcePrune || instanceCache.size > 24;
   for (const [key, container] of instanceCache) {
     if (!activeSet.has(key)) {
       if (prune) {
@@ -757,5 +757,24 @@ export function syncActiveSpines(activeIds) {
         activeSpineContainers.delete(container);
       }
     }
+  }
+}
+
+export function pruneSpineCaches(activeIds) {
+  syncActiveSpines(activeIds, true);
+  if (overrideTextureCache.size > 24) {
+    for (const [key, tex] of overrideTextureCache) {
+      if (!tex || tex.destroyed || overrideTextureCache.size > 24) {
+        overrideTextureCache.delete(key);
+        try {
+          if (tex && !tex.destroyed) tex.destroy(true);
+        } catch { /* ignore */ }
+      }
+    }
+  }
+  while (dataCache.size > 64) {
+    const oldestKey = dataCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    dataCache.delete(oldestKey);
   }
 }

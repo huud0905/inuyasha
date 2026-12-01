@@ -1,17 +1,18 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261201r130';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261201r132';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261201r134';
 import './cocos_shim/CocosCoreShim.js?v=20261201r130';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261201r130';
 import {
   getOrCreateSpineNode,
   preloadSpine,
+  pruneSpineCaches,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261201r130';
+} from './cocos_shim/SpineRenderer.js?v=20261201r134';
 
 const WIDTH = 1136;
 const HEIGHT = 640;
@@ -3532,8 +3533,15 @@ async function start() {
       return out;
     }
 
+    let lastGpuPruneMs = 0;
     function pruneUnusedGpuMemory(stage, forceGc = false) {
+      lastGpuPruneMs = performance.now();
       const renderer = director._app?.renderer;
+      if (forceGc) {
+        try {
+          pruneSpineCaches(collectInstalledSpineKeys(stage));
+        } catch { /* ignore */ }
+      }
       if (alphaMaskTextureCache.size > (forceGc ? 16 : 48)) {
         const liveBts = collectLiveBaseTextures(stage);
         for (const [key, tex] of alphaMaskTextureCache.entries()) {
@@ -3832,6 +3840,8 @@ async function start() {
               const hadPrevScene = lastSceneNodeId !== null;
               lastSceneNodeId = sceneGraph.nodeId;
               if (hadPrevScene) pruneUnusedGpuMemory(stage, true);
+            } else if ((now - lastGpuPruneMs) >= 30000) {
+              pruneUnusedGpuMemory(stage, false);
             }
             const root = displayById.get(sceneGraph.nodeId);
             syncState.spinesDirty = false;

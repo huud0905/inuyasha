@@ -3027,6 +3027,29 @@ local function register_node(inst)
   return inst
 end
 
+local function register_node_tree(node, depth)
+  depth = depth or 0
+  if type(node) ~= "table" or depth > 24 then return end
+  register_node(node)
+  local kids = rawget(node, "_children")
+  if type(kids) == "table" then
+    for i = 1, #kids do register_node_tree(kids[i], depth + 1) end
+  end
+end
+
+local function unregister_node_tree(node, depth)
+  depth = depth or 0
+  if type(node) ~= "table" or depth > 24 then return end
+  local nid = rawget(node, "_nodeId")
+  if nid and __node_registry[nid] == node then
+    __node_registry[nid] = nil
+  end
+  local kids = rawget(node, "_children")
+  if type(kids) == "table" then
+    for i = 1, #kids do unregister_node_tree(kids[i], depth + 1) end
+  end
+end
+
 local optional_data_fields = {
   figure = true, mFigureNode = true, mTitleLabel = true,
   -- APK LightenStarScene lazily creates these fields on native-backed nodes.
@@ -3650,7 +3673,17 @@ local function activate_scene(self, scene)
   local old_scene = running_scene
   if old_scene and old_scene ~= scene then
     exit_tree(old_scene, 0)
+    local in_stack = false
+    if type(self._sceneStack) == "table" then
+      for _, s in ipairs(self._sceneStack) do
+        if s == old_scene then in_stack = true break end
+      end
+    end
+    if not in_stack then
+      unregister_node_tree(old_scene, 0)
+    end
   end
+  register_node_tree(scene, 0)
 
   running_scene = scene
   self._runningScene = scene
@@ -3884,6 +3917,7 @@ function NodeMethods:addChild(child, zOrder, tag, offset)
     self._children = self._children or {}
     table.insert(self._children, child)
   end
+  register_node_tree(child, 0)
   if rawget(self, "_isEntered") then enter_tree(child, 0) end
   return self
 end
@@ -3898,6 +3932,7 @@ function NodeMethods:removeFromParent()
     end
     self._parent = nil
     exit_tree(self, 0)
+    unregister_node_tree(self, 0)
   end
   return self
 end
@@ -3908,7 +3943,10 @@ function NodeMethods:removeAllChildren()
     self._children = {}
     for _, c in ipairs(removed) do c._parent = nil end
     for _, c in ipairs(removed) do
-      if rawget(c, "_parent") == nil then exit_tree(c, 0) end
+      if rawget(c, "_parent") == nil then
+        exit_tree(c, 0)
+        unregister_node_tree(c, 0)
+      end
     end
   end
   return self
