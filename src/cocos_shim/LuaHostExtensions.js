@@ -2733,7 +2733,8 @@ do
 
   -- CreateRandom passes unsigned results through AryConversion with %08x.
   -- Format two integer halves when a word exceeds Fengari's signed range.
-  -- Also match Lua 5.1 behavior by truncating floats passed to integer specifiers (%d/%i/%u/%o/%x/%X/%c).
+  -- Also match Lua 5.1 behavior for integer specifiers (%d/%i/%u/%o/%x/%X/%c):
+  -- truncate floats/numeric strings and handle values exceeding Fengari's 32-bit integer range.
   local original_format = string.format
   string.format = function(fmt, ...)
     if fmt == "%08x" and select("#", ...) == 1 then
@@ -2752,22 +2753,70 @@ do
     if type(fmt) == "string" and tostring(res):find("no integer representation", 1, true) then
       local n = select("#", ...)
       local args = { ... }
-      local stripped = fmt:gsub("%%%%", "")
+      local out = {}
+      local pos = 1
+      local len = #fmt
       local idx = 0
-      for spec in stripped:gmatch("%%[-+#0 ]*%d*%.?%d*([a-zA-Z])") do
-        idx = idx + 1
-        if idx <= n and (spec == "d" or spec == "i" or spec == "u" or spec == "o" or spec == "x" or spec == "X" or spec == "c") then
-          local v = args[idx]
-          if type(v) == "number" then
-            if v ~= v or v == math.huge or v == -math.huge then
-              args[idx] = 0
+      while pos <= len do
+        local p = fmt:find("%", pos, true)
+        if not p then
+          out[#out + 1] = fmt:sub(pos)
+          break
+        end
+        if p > pos then
+          out[#out + 1] = fmt:sub(pos, p - 1)
+        end
+        if fmt:sub(p + 1, p + 1) == "%" then
+          out[#out + 1] = "%%"
+          pos = p + 2
+        else
+          local s, e, spec = fmt:find("^%%[-+#0 ]*%d*%.?%d*[lhjztL]*([a-zA-Z])", p)
+          if s then
+            local token = fmt:sub(s, e)
+            idx = idx + 1
+            if idx <= n and (spec == "d" or spec == "i" or spec == "u" or spec == "o" or spec == "x" or spec == "X" or spec == "c") then
+              local raw = args[idx]
+              local num = type(raw) == "number" and raw or (type(raw) == "string" and tonumber(raw) or nil)
+              if num ~= nil then
+                local iv = (num ~= num or num == math.huge or num == -math.huge)
+                  and 0
+                  or (num >= 0 and math.floor(num) or math.ceil(num))
+                local ti = math.tointeger(iv)
+                if ti ~= nil then
+                  args[idx] = ti
+                  out[#out + 1] = token
+                elseif spec == "d" or spec == "i" or spec == "u" then
+                  args[idx] = iv
+                  out[#out + 1] = "%.0f"
+                elseif spec == "x" or spec == "X" then
+                  local hi = math.floor(math.abs(iv) / 65536.0)
+                  local lo = math.floor(math.abs(iv) - hi * 65536.0)
+                  local hx = original_format(spec == "X" and "%X%04X" or "%x%04x", math.tointeger(hi) or 0, math.tointeger(lo) or 0)
+                  args[idx] = iv < 0 and ("-" .. hx) or hx
+                  out[#out + 1] = "%s"
+                else
+                  args[idx] = 0
+                  out[#out + 1] = token
+                end
+              else
+                out[#out + 1] = token
+              end
             else
-              args[idx] = v >= 0 and math.floor(v) or math.ceil(v)
+              out[#out + 1] = token
             end
+            pos = e + 1
+          else
+            out[#out + 1] = "%"
+            pos = p + 1
           end
         end
       end
-      return original_format(fmt, table.unpack(args, 1, n))
+      local fixedFmt = table.concat(out)
+      local ok2, res2 = pcall(original_format, fixedFmt, table.unpack(args, 1, n))
+      if ok2 then
+        return res2
+      end
+      error(res2, 2)
     end
     error(res, 2)
   end
