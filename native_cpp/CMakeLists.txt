@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.22)
 
 set(APP_NAME InuYashaNative)
 
@@ -6,8 +6,11 @@ project(${APP_NAME} LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
+if(XCODE)
+    set(CMAKE_XCODE_GENERATE_TOP_LEVEL_PROJECT_ONLY TRUE)
+endif()
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -25,6 +28,10 @@ if(NOT DEFINED AX_ROOT OR "${AX_ROOT}" STREQUAL "")
     endif()
 endif()
 
+# Axmol 2.x AXBuildSet.cmake & AXConfigDefine.cmake require `_AX_ROOT` (normalized CMake path)
+file(TO_CMAKE_PATH "${AX_ROOT}" _AX_ROOT)
+set(_AX_LUA_PROJ TRUE)
+
 # Enable Axmol Lua bindings and disable built-in Spine 3.8/4.x so our dedicated
 # Spine 2.1.27 binary parser & runtime (Source/spine21/) owns `sp.SkeletonAnimation`.
 set(AX_ENABLE_EXT_LUA ON CACHE BOOL "Enable Axmol Lua bindings" FORCE)
@@ -32,8 +39,8 @@ set(AX_ENABLE_EXT_SPINE OFF CACHE BOOL "Disable Axmol Spine 4.x in favor of InuY
 set(AX_ENABLE_EXT_GUI ON CACHE BOOL "Enable Axmol GUI extensions" FORCE)
 set(AX_ENABLE_EXT_COCOSTUDIO ON CACHE BOOL "Enable Axmol CocoStudio/UI extensions" FORCE)
 
-if(EXISTS "${AX_ROOT}/cmake/Modules/AXBuildSet.cmake")
-    set(CMAKE_MODULE_PATH "${AX_ROOT}/cmake/Modules/" ${CMAKE_MODULE_PATH})
+if(EXISTS "${_AX_ROOT}/cmake/Modules/AXBuildSet.cmake")
+    list(APPEND CMAKE_MODULE_PATH "${_AX_ROOT}/cmake/Modules/")
     include(AXBuildSet)
 endif()
 
@@ -197,7 +204,7 @@ elseif(APPLE AND IOS)
     set_target_properties(${APP_NAME} PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/proj.ios_mac/ios/Info.plist"
-        OBJCXX_STANDARD 17
+        OBJCXX_STANDARD 20
         OBJCXX_STANDARD_REQUIRED ON
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.inuyasha.nativecpp"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"

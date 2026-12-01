@@ -17,9 +17,16 @@ dependencyResolutionManagement {
 rootProject.name = "InuYashaNative"
 
 def axRoot = System.getenv('AX_ROOT')
-if (axRoot != null && new File(axRoot, 'core/platform/android/java').exists()) {
-    include ':libaxmol'
-    project(':libaxmol').projectDir = new File(axRoot, 'core/platform/android/java')
+if (axRoot != null && !axRoot.trim().isEmpty()) {
+    System.setProperty("AX_ROOT", axRoot)
+    def libAxmolDir = new File(axRoot, 'core/platform/android/libaxmol')
+    if (!libAxmolDir.exists()) {
+        libAxmolDir = new File(axRoot, 'core/platform/android/java')
+    }
+    if (libAxmolDir.exists()) {
+        include ':libaxmol'
+        project(':libaxmol').projectDir = libAxmolDir
+    }
 }
 
 include ':app'
