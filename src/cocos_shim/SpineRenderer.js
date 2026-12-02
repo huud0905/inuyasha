@@ -438,12 +438,29 @@ const isMobileDevice =
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
-const getSpineMeshInterval = () => {
+const isBgOrUiSpine = (container) => {
+  if (!container) return false;
+  if (container._isBgOrUiEffect === undefined) {
+    const p = String(container._spinePath || '').toLowerCase();
+    container._isBgOrUiEffect = /effect_(?:ui_|beijing|title)/.test(p);
+  }
+  return container._isBgOrUiEffect;
+};
+const getSpineMeshInterval = (container) => {
   const v = Number(globalThis.__INU_SPINE_INTERVAL__);
-  const base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+  let base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
   const scale = Number(globalThis.__INU_SPINE_STEP_SCALE__);
   if (Number.isFinite(scale) && scale > 1.01) {
-    return Math.min(1 / 24, base * scale);
+    base = Math.min(1 / 24, base * scale);
+  }
+  const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
+  if (isBgOrUiSpine(container)) {
+    if (vfxMode === 'off') return Math.max(base, 1 / 12);
+    if (vfxMode === 'lite' || globalThis.__INU_HEAVY_FRAME__) {
+      return Math.min(1 / 15, Math.max(base * 2, 1 / 24));
+    }
+  } else if (vfxMode === 'lite') {
+    return Math.min(1 / 20, base * 1.5);
   }
   return base;
 };
@@ -504,7 +521,7 @@ function updateSpineContainer(container, dt, stage) {
     container._needsMeshSync = true;
   }
 
-  const meshInterval = getSpineMeshInterval();
+  const meshInterval = getSpineMeshInterval(container);
   const scaledDt = dt * (container._timeScale ?? 1);
   const elapsed = (container._meshAccum || 0) + dt;
   const pendingStateDt = (container._stateAccum || 0) + scaledDt;
@@ -617,13 +634,21 @@ function updateSpineMeshes(container, data) {
       mesh.autoUpdate = false;
       mesh._lastAttachment = attachment;
       mesh._lastUvs = activeUvs;
+      mesh._posDataCache = new Map([[worldVertices.length, mesh.geometry.getBuffer('aVertexPosition').data]]);
       meshContainer.addChild(mesh);
     } else {
       if (mesh.texture !== activeTexture) mesh.texture = activeTexture;
 
       const posBuffer = mesh.geometry.getBuffer('aVertexPosition');
       if (posBuffer.data.length !== worldVertices.length) {
-        posBuffer.data = new Float32Array(worldVertices);
+        let cached = mesh._posDataCache?.get(worldVertices.length);
+        if (!cached) {
+          cached = new Float32Array(worldVertices.length);
+          if (!mesh._posDataCache) mesh._posDataCache = new Map();
+          mesh._posDataCache.set(worldVertices.length, cached);
+        }
+        cached.set(worldVertices);
+        posBuffer.data = cached;
       } else {
         posBuffer.data.set(worldVertices);
       }
