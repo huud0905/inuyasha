@@ -139,9 +139,55 @@ end
 
 -- 创建RichText, 参数为table列表
 function ImageLabel:createCustomRichText(params)
-    local richText = ccui.RichText:create()
     -- 解析字符串
-    local richStageList, nudeText = self:parseString(params.text, self:colorToString(params.color))
+    local rawText = tostring(params.text or "")
+    local richStageList, nudeText = self:parseString(rawText, self:colorToString(params.color))
+
+    -- On Pure C++ (Axmol 2.x), fast-path plain single-color text to direct FreeType cc.Label:createWithTTF
+    -- so crisp black outlines (enableOutline) render properly AND UI layout is 10x faster.
+    if _G.__INU_NATIVE_CPP__ and cc.Label and cc.Label.createWithTTF then
+        local singleSeg = (#richStageList == 1 and richStageList[1].text ~= nil and not richStageList[1].image) and richStageList[1] or nil
+        if singleSeg or #richStageList == 0 then
+            local displayText = singleSeg and singleSeg.text or ""
+            local segColor = params.color or cc.c3b(0xFF, 0xFF, 0xFF)
+            local segFont = params.font or _FONT_DEFAULT or "UTMCAFETA.ttf"
+            if singleSeg and singleSeg.color then
+                local parsedColor, parsedFont = self:stringToColorFont(singleSeg.color)
+                if parsedColor then segColor = parsedColor end
+                if parsedFont and parsedFont ~= "" then segFont = parsedFont end
+            end
+            if not tostring(segFont):lower():match("%.ttf$") and not tostring(segFont):lower():match("%.otf$") then
+                segFont = "UTMCAFETA.ttf"
+            end
+            local dims = params.dimensions or cc.size(0, 0)
+            local ha = params.align or cc.TEXT_ALIGNMENT_LEFT
+            local va = params.vAlign or cc.VERTICAL_TEXT_ALIGNMENT_CENTER
+            local okLbl, lbl = pcall(cc.Label.createWithTTF, cc.Label, displayText, segFont, tonumber(params.size) or 24, dims, ha, va)
+            if okLbl and lbl then
+                if type(lbl.setTextColor) == "function" then
+                    lbl:setTextColor(cc.c4b(segColor.r or 255, segColor.g or 255, segColor.b or 255, 255))
+                else
+                    lbl:setColor(segColor)
+                end
+                if params.outlineColor and type(lbl.enableOutline) == "function" then
+                    local oc = params.outlineColor
+                    local oSize = math.max(1, tonumber(params.outlineSize) or 2)
+                    pcall(lbl.enableOutline, lbl, cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255), oSize)
+                end
+                if params.shadowColor and type(lbl.enableShadow) == "function" then
+                    local sc = params.shadowColor
+                    pcall(lbl.enableShadow, lbl, cc.c4b(sc.r or 0, sc.g or 0, sc.b or 0, sc.a or 255), cc.size(2, -2), 0)
+                end
+                lbl.nudeText = nudeText or displayText
+                self._isSimpleLabel = true
+                self.innerParams = params
+                return lbl
+            end
+        end
+    end
+
+    self._isSimpleLabel = false
+    local richText = ccui.RichText:create()
     for i, v in ipairs(richStageList) do
         -- 创建具体控件内容
         if v.text and v.color then
@@ -149,43 +195,43 @@ function ImageLabel:createCustomRichText(params)
             local richLabel = ccui.RichElementText:create(i, color, 255, v.text, font or params.font, params.size)
             richText:pushBackElement(richLabel)
         elseif v.image then
-        local richImage = ccui.RichElementImage:create(i, cc.c3b(255, 255, 255), 255, v.image)
-        if richImage then
-            richText:pushBackElement(richImage)
+            local richImage = ccui.RichElementImage:create(i, cc.c3b(255, 255, 255), 255, v.image)
+            if richImage then
+                richText:pushBackElement(richImage)
+            end
         end
     end
-end
--- 设置控件大小
-if params.dimensions.width > 0 then
-    richText:setContentSize(params.dimensions)
-    richText:ignoreContentAdaptWithSize(false)
-end
--- 设置控件布局方式
-if params.align and params.vAlign then
-    richText:setAlignment(params.align, params.vAlign)
+    -- 设置控件大小
+    if params.dimensions and params.dimensions.width > 0 then
+        richText:setContentSize(params.dimensions)
+        richText:ignoreContentAdaptWithSize(false)
+    end
+    -- 设置控件布局方式
+    if params.align and params.vAlign then
+        richText:setAlignment(params.align, params.vAlign)
 
-    --0居中 1置顶排列 2放在底部
-    local convertMap = {
-    [cc.VERTICAL_TEXT_ALIGNMENT_BOTTOM] = 1, --= 0x2
-    [cc.VERTICAL_TEXT_ALIGNMENT_CENTER] = 0, --= 0x1
-    [cc.VERTICAL_TEXT_ALIGNMENT_TOP   ] = 2, --= 0x0
-    }
-    richText:setTextArrange(convertMap[params.vAlign] or 0)
-end
--- 设置描边显示
-if params.outlineColor then
-    richText:setLabelOutline(params.outlineColor, params.outlineSize or 1)
-end
--- 设置阴影显示
-if params.shadowColor then
-    richText:enableShadow(params.shadowColor, cc.size(2, -2))
-end
--- 保存除去标签后的字符串
-richText.nudeText = nudeText
+        --0居中 1置顶排列 2放在底部
+        local convertMap = {
+            [cc.VERTICAL_TEXT_ALIGNMENT_BOTTOM] = 1, --= 0x2
+            [cc.VERTICAL_TEXT_ALIGNMENT_CENTER] = 0, --= 0x1
+            [cc.VERTICAL_TEXT_ALIGNMENT_TOP   ] = 2, --= 0x0
+        }
+        richText:setTextArrange(convertMap[params.vAlign] or 0)
+    end
+    -- 设置描边显示
+    if params.outlineColor then
+        richText:setLabelOutline(params.outlineColor, params.outlineSize or 2)
+    end
+    -- 设置阴影显示
+    if params.shadowColor then
+        richText:enableShadow(params.shadowColor, cc.size(2, -2))
+    end
+    -- 保存除去标签后的字符串
+    richText.nudeText = nudeText
 
---保存下label的参数
-self.innerParams = params
-return richText
+    --保存下label的参数
+    self.innerParams = params
+    return richText
 end
 
 
@@ -197,7 +243,7 @@ function ImageLabel:recreateRichText()
         -- 重设anchor point
         self.richNode:setAnchorPoint(self.anchorPos)
     end
-    if self.imageElementScale then
+    if self.imageElementScale and not self._isSimpleLabel then
         self.richNode:setImageElementScale(self.imageElementScale)
     end
     self:addChild(self.richNode)
@@ -206,24 +252,48 @@ end
 -- 重载setColor方法，RichText需要重建，因为它没有setColor方法(囧...)
 function ImageLabel:setColor(color)
     self.innerParams.color = color
+    if self._isSimpleLabel and self.richNode and not tolua.isnull(self.richNode) and color then
+        if type(self.richNode.setTextColor) == "function" then
+            self.richNode:setTextColor(cc.c4b(color.r or 255, color.g or 255, color.b or 255, 255))
+        else
+            self.richNode:setColor(color)
+        end
+        return
+    end
     self:recreateRichText()
 end
 
 --
 function ImageLabel:setTextColor(color)
     self.innerParams.color = color
+    if self._isSimpleLabel and self.richNode and not tolua.isnull(self.richNode) and color then
+        if type(self.richNode.setTextColor) == "function" then
+            self.richNode:setTextColor(cc.c4b(color.r or 255, color.g or 255, color.b or 255, color.a or 255))
+        else
+            self.richNode:setColor(color)
+        end
+        return
+    end
     self:recreateRichText()
 end
 
 -- 重载setString方法，RichText需要重建，因为text变化可能会导致内部结构变化
 function ImageLabel:setString(text)
-    self.innerParams.text = text
+    local str = tostring(text or "")
+    self.innerParams.text = str
+    if self._isSimpleLabel and self.richNode and not tolua.isnull(self.richNode) then
+        if not str:find("{", 1, true) and not str:find("#%x%x%x%x%x%x") then
+            self.richNode:setString(str)
+            self.richNode.nudeText = str
+            return
+        end
+    end
     self:recreateRichText()
 end
 
 -- RichText返回的字符串为去掉标签之后的内容
 function ImageLabel:getString()
-    return self.richNode.nudeText
+    return self.richNode and self.richNode.nudeText or ""
 end
 
 function ImageLabel:setMaxLineWidth(width)
@@ -245,6 +315,9 @@ end
 
 -- 重置获取Dimensions方法
 function ImageLabel:getDimensions()
+    if self._isSimpleLabel then
+        return self.richNode and self.richNode:getContentSize() or cc.size(0, 0)
+    end
     self.richNode:formatText()
     return self.richNode:getContentSize()
 end
@@ -256,13 +329,17 @@ end
 
 -- 重载设置anchor方法
 function ImageLabel:setAnchorPoint(pos)
-    self.richNode:setAnchorPoint(pos)
+    if self.richNode then
+        self.richNode:setAnchorPoint(pos)
+    end
     self.anchorPos = pos
 end
 
 function ImageLabel:setImageElementScale(scale)
     self.imageElementScale = scale
-    self.richNode:setImageElementScale(scale)
+    if self.richNode and not self._isSimpleLabel then
+        self.richNode:setImageElementScale(scale)
+    end
 end
 
 function ImageLabel:align(anchor, x, y)

@@ -194,12 +194,30 @@ end
 -- memberId:羁绊成员ID
  ]]
 function GetHeroAttribute:isHeroPR(memberId)
-    --获取玩家的武将列表
-    local mAllHeroList = NetworkResData:getHeroList(false)
-    for i, v in pairs(mAllHeroList) do
-        --判断是否为上阵阵容，并且该成员为羁绊成员
-        if NetworkResData:heroInFormation(mAllHeroList[i].Id) and (mAllHeroList[i].HeroModelId == memberId) then
-            return true
+    -- O(12) scan of formation slots + mates instead of scanning all 1,000+ heroes in bag
+    local formInfo = NetworkResData:getFormationInfo(false)
+    if formInfo then
+        for _, slot in pairs(formInfo.SlotInfos or {}) do
+            if slot and IdIsValid(slot.HeroId) then
+                if slot.HeroModelId == memberId then
+                    return true
+                end
+                local h = NetworkResData:getHero(slot.HeroId)
+                if h and h.HeroModelId == memberId then
+                    return true
+                end
+            end
+        end
+        for _, mate in pairs(formInfo.MateInfos or {}) do
+            if mate and IdIsValid(mate.HeroId) then
+                if mate.HeroModelId == memberId then
+                    return true
+                end
+                local h = NetworkResData:getHero(mate.HeroId)
+                if h and h.HeroModelId == memberId then
+                    return true
+                end
+            end
         end
     end
     return false

@@ -1854,11 +1854,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
           avatar.HeroEXP = hero_exp;
           avatar.Gold = gold;
         } else {
-          const mats = data.length > 1 && Array.isArray(data[1]) ? data[1] : [];
-          for (const mid of mats) {
-            runExec(conn, "DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [mid, player_id]);
-            runExec(conn, "DELETE FROM player_equips WHERE id = ? AND player_id = ?", [mid, player_id]);
-            runExec(conn, "DELETE FROM player_treasures WHERE id = ? AND player_id = ?", [mid, player_id]);
+          const mats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
+          if (mats.length > 0) {
+            const ph = mats.map(() => "?").join(",");
+            const params = [...mats, player_id];
+            runExec(conn, `DELETE FROM player_heroes WHERE id IN (${ph}) AND player_id = ?`, params);
+            runExec(conn, `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`, params);
+            runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, params);
           }
 
           const old_step = Number(h_row.step);
@@ -1945,13 +1947,33 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
           }
 
+          let rebornStepInfo = [];
+          try {
+            if (updated_h.reborn_step_info_json) rebornStepInfo = JSON.parse(updated_h.reborn_step_info_json);
+          } catch {}
+          let demonBuff = [];
+          try {
+            if (updated_h.demon_buff_json) demonBuff = JSON.parse(updated_h.demon_buff_json);
+          } catch {}
+          let petInfo = [];
+          try {
+            if (updated_h.pet_info_json) petInfo = JSON.parse(updated_h.pet_info_json);
+          } catch {}
+
           const ret_hero = {
             Id: updated_h.id,
             HeroModelId: Number(updated_h.hero_model_id),
             Lv: Number(updated_h.lv),
             Step: Number(updated_h.step),
-            LiantiLv: Number(updated_h.lianti_lv),
-            WarfareColorLv: Number(updated_h.warfare_color_lv),
+            LiantiLv: Number(updated_h.lianti_lv || 0),
+            WarfareLv: Number(updated_h.warfare_lv || 0),
+            WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
+            DemonLv: Number(updated_h.demon_lv || 0),
+            DemonBuff: demonBuff,
+            DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
+            RebornId: Number(updated_h.reborn_id || 0),
+            RebornStepInfo: rebornStepInfo,
+            PetInfo: petInfo,
             HP: Number(updated_h.hp),
             AP: Number(updated_h.ap),
             DEF: Number(updated_h.def),

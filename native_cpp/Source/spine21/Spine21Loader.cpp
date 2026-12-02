@@ -1858,10 +1858,15 @@ void Spine21Node::update(float dt) {
     ax::Node::update(dt);
     if (!m_data || m_paused) return;
 
+    // Keep self alive across Lua event/complete/end callbacks that may remove this node or its parent.
+    this->retain();
     const float scaledDt = std::max(0.0f, dt) * m_timeScale;
     updateAnimationState(scaledDt);
-    updateWorldTransform();
-    updateBindingNodes();
+    if (this->getReferenceCount() > 1 && m_data) {
+        updateWorldTransform();
+        updateBindingNodes();
+    }
+    this->release();
 }
 
 void Spine21Node::updateAnimationState(float dt) {

@@ -2112,6 +2112,39 @@ local function resolveVietnameseFont(fontName)
     return resolved
 end
 
+local function sanitizeUtmText(text)
+    local s = tostring(text or "")
+    -- UTMCAFETA.ttf lacks U+2022 (bullet) & U+25CF (black circle), mapping them to glyph 0
+    -- which draws the multi-line "Font chu UTM su dung Bang ma UNICODE..." warning stamp.
+    if s:find("\226\128\162", 1, true) or s:find("\226\151\143", 1, true) then
+        s = s:gsub("\226\128\162", "*"):gsub("\226\151\143", "*")
+    end
+    return s
+end
+
+local function applyOutlineToRichChildren(node, outlineColor, outlineSize)
+    if not node or not outlineColor or type(node.getChildren) ~= "function" then
+        return
+    end
+    local c4 = _G.cc.c4b(
+        tonumber(outlineColor.r) or 0,
+        tonumber(outlineColor.g) or 0,
+        tonumber(outlineColor.b) or 0,
+        tonumber(outlineColor.a) or 255
+    )
+    local sz = math.max(1, tonumber(outlineSize) or 2)
+    local children = node:getChildren()
+    if type(children) ~= "table" then return end
+    for _, ch in ipairs(children) do
+        if ch and type(ch.enableOutline) == "function" then
+            pcall(ch.enableOutline, ch, c4, sz)
+        end
+        if ch and type(ch.getChildren) == "function" then
+            applyOutlineToRichChildren(ch, outlineColor, sz)
+        end
+    end
+end
+
 local function installFontAndUiCompat()
     -- Ensure cc.Label:createWithSystemFont uses FreeType TTF UTMCAFETA.ttf for crisp Vietnamese
     if type(_G.cc.Label) == "table" and not _G.cc.Label.__inuFontWrapped then
@@ -2119,7 +2152,7 @@ local function installFontAndUiCompat()
         local origCreateTTF = _G.cc.Label.createWithTTF
         if type(origCreateTTF) == "function" then
             _G.cc.Label.createWithSystemFont = function(self, text, font, fontSize, dimensions, hAlign, vAlign)
-                local safeText = tostring(text or "")
+                local safeText = sanitizeUtmText(text)
                 local ttfPath = resolveVietnameseFont(font)
                 local sz = tonumber(fontSize) or 24
                 local dims = dimensions or _G.cc.size(0, 0)
@@ -2138,7 +2171,7 @@ local function installFontAndUiCompat()
         if type(_G.cc.Label.setString) == "function" then
             local origSetStr = _G.cc.Label.setString
             _G.cc.Label.setString = function(self, text)
-                return origSetStr(self, tostring(text or ""))
+                return origSetStr(self, sanitizeUtmText(text))
             end
         end
         _G.cc.Label.__inuFontWrapped = true
@@ -2154,7 +2187,7 @@ local function installFontAndUiCompat()
                 tag or 0,
                 color or _G.cc.c3b(255, 255, 255),
                 opacity or 255,
-                tostring(text or ""),
+                sanitizeUtmText(text),
                 resolveVietnameseFont(fontName),
                 tonumber(fontSize) or 24,
                 ...
@@ -2190,10 +2223,11 @@ local function installFontAndUiCompat()
             setLabelOutline = function(self, outlineColor, outlineSize)
                 local st = getRtState(self)
                 st.outlineColor = outlineColor
-                st.outlineSize = tonumber(outlineSize) or 1
-                if type(self.setOutlineEnabled) == "function" then
-                    pcall(self.setOutlineEnabled, self, true)
+                st.outlineSize = math.max(1, tonumber(outlineSize) or 2)
+                if type(self.formatText) == "function" then
+                    pcall(self.formatText, self)
                 end
+                applyOutlineToRichChildren(self, st.outlineColor, st.outlineSize)
             end,
             enableShadow = function(self, shadowColor, shadowOffset)
                 local st = getRtState(self)
@@ -2214,13 +2248,37 @@ local function installFontAndUiCompat()
                 for k, fn in pairs(rtMethods) do
                     if rawget(tbl, k) == nil then rawset(tbl, k, fn) end
                 end
+                if not rawget(tbl, "__inuFormatWrapped") then
+                    local origFmt = rawget(tbl, "formatText")
+                    if type(origFmt) == "function" then
+                        rawset(tbl, "__inuFormatWrapped", true)
+                        rawset(tbl, "formatText", function(self, ...)
+                            local res = origFmt(self, ...)
+                            local st = rtState[self]
+                            if st and st.outlineColor then
+                                applyOutlineToRichChildren(self, st.outlineColor, st.outlineSize)
+                            end
+                            return res
+                        end)
+                    end
+                end
             end
         end
     end
 
-    -- Guard ccui.EditBox:setText(nil), font resolution, and Moqikaka getInactiveLabel() on BOTH class & metatable
+    -- Guard ccui.EditBox:setText(nil), font resolution, password font safety (avoid UTMCAFETA.ttf .notdef on bullet U+2022),
+    -- and Moqikaka getInactiveLabel() on BOTH class & metatable
     do
         local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        local ebState = setmetatable({}, { __mode = "k" })
+        local function getEbState(self)
+            local st = ebState[self]
+            if not st then
+                st = { isPassword = false, fontSize = 24 }
+                ebState[self] = st
+            end
+            return st
+        end
         for _, ebTbl in ipairs({
             _G.ccui and _G.ccui.EditBox,
             _G.axui and _G.axui.EditBox,
@@ -2229,20 +2287,51 @@ local function installFontAndUiCompat()
         }) do
             if type(ebTbl) == "table" and not rawget(ebTbl, "__inuSafeWrapped") then
                 rawset(ebTbl, "__inuSafeWrapped", true)
-                if type(rawget(ebTbl, "setText")) == "function" then
-                    local origSetText = rawget(ebTbl, "setText")
+                local origSetText = rawget(ebTbl, "setText")
+                local origSetFont = rawget(ebTbl, "setFont")
+                local origSetFontName = rawget(ebTbl, "setFontName")
+                local origSetPhFont = rawget(ebTbl, "setPlaceholderFont")
+                local origSetInputFlag = rawget(ebTbl, "setInputFlag")
+
+                if type(origSetText) == "function" then
                     rawset(ebTbl, "setText", function(self, text)
                         return origSetText(self, tostring(text or ""))
                     end)
                 end
-                if type(rawget(ebTbl, "setFont")) == "function" then
-                    local origSetFont = rawget(ebTbl, "setFont")
+                if type(origSetFont) == "function" then
                     rawset(ebTbl, "setFont", function(self, fontName, fontSize)
-                        return origSetFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
+                        local st = getEbState(self)
+                        local sz = tonumber(fontSize) or st.fontSize or 24
+                        st.fontSize = sz
+                        -- Password fields use system font ("") so bullet U+2022 renders cleanly instead of UTMCAFETA .notdef warning!
+                        local targetFont = st.isPassword and "" or resolveVietnameseFont(fontName)
+                        return origSetFont(self, targetFont, sz)
                     end)
                 end
-                if type(rawget(ebTbl, "setPlaceholderFont")) == "function" then
-                    local origSetPhFont = rawget(ebTbl, "setPlaceholderFont")
+                if type(origSetFontName) == "function" then
+                    rawset(ebTbl, "setFontName", function(self, fontName)
+                        local st = getEbState(self)
+                        local targetFont = st.isPassword and "" or resolveVietnameseFont(fontName)
+                        return origSetFontName(self, targetFont)
+                    end)
+                end
+                if type(origSetInputFlag) == "function" then
+                    rawset(ebTbl, "setInputFlag", function(self, flag)
+                        local st = getEbState(self)
+                        local f = tonumber(flag)
+                        st.isPassword = (f == 0)
+                        local ret = origSetInputFlag(self, flag)
+                        if st.isPassword then
+                            if type(origSetFont) == "function" then
+                                pcall(origSetFont, self, "", st.fontSize or 24)
+                            elseif type(origSetFontName) == "function" then
+                                pcall(origSetFontName, self, "")
+                            end
+                        end
+                        return ret
+                    end)
+                end
+                if type(origSetPhFont) == "function" then
                     rawset(ebTbl, "setPlaceholderFont", function(self, fontName, fontSize)
                         return origSetPhFont(self, resolveVietnameseFont(fontName), tonumber(fontSize) or 24)
                     end)

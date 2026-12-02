@@ -417,34 +417,27 @@ function HeroUpdateScene:createHeroSlider()
 
     local a,b = NetworkResData:heroInFormation(self.mHero.Id)
     if a == true and b == false then
-        -- 武将列表
-        local allHeroList = NetworkResData:getHeroList(true)
+        -- 阵容卡槽信息: O(6) lookup instead of deep-cloning entire hero inventory
         self.mbattleHeroList = {}
-        local tempList = {}
-        for i = 1 , #allHeroList do
-            local a, b = NetworkResData:heroInFormation(allHeroList[i].Id)
-            if a == true and b == false then
-                table.insert(tempList , allHeroList[i])
-            end
-        end
-
-        --阵容卡槽信息
-        local formationInfo = NetworkResData:getFormationInfo().SlotInfos
-        for i, v1 in pairs(formationInfo) do
-            for j ,v2 in pairs(tempList) do
-                if v1.HeroId == v2.Id then
-                    table.insert(self.mbattleHeroList, v2)
-                    break
+        local formationInfo = NetworkResData:getFormationInfo().SlotInfos or {}
+        for i = 2, #formationInfo do
+            local v1 = formationInfo[i]
+            if v1 and IdIsValid(v1.HeroId) then
+                local heroObj = NetworkResData:getHero(v1.HeroId)
+                if heroObj then
+                    table.insert(self.mbattleHeroList, heroObj)
                 end
             end
         end
-        table.remove(self.mbattleHeroList, 1)
 
-        for i, v in pairs(self.mbattleHeroList) do
+        for i, v in ipairs(self.mbattleHeroList) do
             if v.Id == self.mHero.Id then
                 index = i
                 break
             end
+        end
+        if #self.mbattleHeroList == 0 then
+            table.insert(self.mbattleHeroList, self.mHero)
         end
     else
         table.insert(self.mbattleHeroList, self.mHero)
@@ -635,10 +628,14 @@ function HeroUpdateScene:refreshUpdateHeroInfor(level1)
     end
 
     --更改卡牌的等级
-    local cardInfor = self.mCard:getAttrControl()
-    local color = cardInfor[CardShowAttr.eLevel].label:getColor()
-    cardInfor[CardShowAttr.eLevel].label:setString(string.format("%d", level))
-    cardInfor[CardShowAttr.eLevel].label:setColor(color)
+    if self.mCard and not tolua.isnull(self.mCard) then
+        local cardInfor = self.mCard:getAttrControl()
+        if cardInfor and cardInfor[CardShowAttr.eLevel] and cardInfor[CardShowAttr.eLevel].label then
+            local color = cardInfor[CardShowAttr.eLevel].label:getColor()
+            cardInfor[CardShowAttr.eLevel].label:setString(string.format("%d", level))
+            cardInfor[CardShowAttr.eLevel].label:setColor(color)
+        end
+    end
 
 
     require("Hero.GetHeroAttribute")
@@ -874,77 +871,78 @@ function HeroUpdateScene:createHeroBreakthrough(step)
 
             --获取满足的个数
             local count = 0
+            local needCount = tonumber(material[3]) or 0
+            local targetModelId = tonumber(material[2])
             if tonumber(material[1]) == ResourcetypeSub.eHero then
-                local allHeroList = NetworkResData:getHeroList(false)
+                -- O(K) lookup by HeroModelId via assist cache instead of scanning entire hero bag
+                local modelPool = (NetworkResData.mHeroAssistCache and NetworkResData.mHeroAssistCache.modelList and NetworkResData.mHeroAssistCache.modelList[targetModelId])
+                    or NetworkResData:getHeroList(false)
                 local unBattleHeroList = {}
 
-                for i = 1 , #allHeroList do
-                    if not NetworkResData:heroInFormation(allHeroList[i].Id) 
-                        and allHeroList[i].HeroModelId == tonumber(material[2]) 
-                        and checkHeroIsClean(allHeroList[i]) then
-                            table.insert(unBattleHeroList, allHeroList[i])
+                for j = 1, #modelPool do
+                    local hItem = modelPool[j]
+                    if hItem and hItem.HeroModelId == targetModelId
+                        and not NetworkResData:heroInFormation(hItem.Id)
+                        and checkHeroIsClean(hItem) then
+                        table.insert(unBattleHeroList, hItem)
                     end
                 end
                 count = #unBattleHeroList
 
-
-                if count < tonumber(material[3]) and self.mCanBreak == 0 then
+                if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
 
                 if self.mCanBreak == 0 then
-                    for i = 1, tonumber(material[3]) do
-                        table.insert(self.mMaterialHeroEntity, unBattleHeroList[i].Id)
+                    for j = 1, math.min(needCount, count) do
+                        table.insert(self.mMaterialHeroEntity, unBattleHeroList[j].Id)
                     end
                 end
 
-                elseif tonumber(material[1]) == ResourcetypeSub.eWeapon or tonumber(material[1]) == ResourcetypeSub.eHelmet or tonumber(material[1]) == ResourcetypeSub.eClothes or tonumber(material[1]) == ResourcetypeSub.eNecklace then
-                --满足的装备列表
+            elseif tonumber(material[1]) == ResourcetypeSub.eWeapon or tonumber(material[1]) == ResourcetypeSub.eHelmet or tonumber(material[1]) == ResourcetypeSub.eClothes or tonumber(material[1]) == ResourcetypeSub.eNecklace then
+                --满足的装备列表 (needClone=false to avoid deep-cloning 2000+ equips)
                 local tempList1 = {}
+                local unbattleEquipmentList = NetworkResData:getUnequipList(false, false)
 
-                --未上阵的装备
-                local unbattleEquipmentList = NetworkResData:getUnequipList(true, false)
-
-                for i,v in pairs(unbattleEquipmentList) do
-                    if v.EquipModelId == tonumber(material[2]) and v.Lv == 0 and v.ExtraCountthen == 0 then
+                for _, v in pairs(unbattleEquipmentList) do
+                    if v.EquipModelId == targetModelId and (v.Lv or 0) == 0 and (v.ExtraCountthen or 0) == 0 then
                         table.insert(tempList1, v)
                     end
                 end
 
                 count = #tempList1
-                if count < tonumber(material[3]) and self.mCanBreak == 0 then
+                if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
                 if self.mCanBreak == 0 then
-                    for i = 1, tonumber(material[3]) do
-                        table.insert(self.mMaterialEquipmentEntity, tempList1[i].Id)
+                    for j = 1, math.min(needCount, count) do
+                        table.insert(self.mMaterialEquipmentEntity, tempList1[j].Id)
                     end
                 end
 
             elseif tonumber(material[1]) == ResourcetypeSub.eBook or tonumber(material[1]) == ResourcetypeSub.eHorse then
-                --未上阵的宝物列表
-                local unBattleTreasureList = NetworkResData:getUnequipTreasureList(true, false)
-                --满足条件的宝物列表
+                --未上阵的宝物列表 (needClone=false)
+                local unBattleTreasureList = NetworkResData:getUnequipTreasureList(false, false)
                 local tempList = {}
-                for i ,v in pairs(unBattleTreasureList) do
-                    if v.Step == 0 and v.Lv == 0 and v.TreasureModelId == tonumber(material[2]) then
+                for _, v in pairs(unBattleTreasureList) do
+                    if (v.Step or 0) == 0 and (v.Lv or 0) == 0 and v.TreasureModelId == targetModelId then
                         table.insert(tempList, v)
                     end
                 end
                 count = #tempList
-                if count < tonumber(material[3]) and self.mCanBreak == 0 then
+                if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
 
                 if self.mCanBreak == 0 then
-                    for i = 1, tonumber(material[3]) do
-                        table.insert(self.mMaterialTreasureEntity, tempList[i].Id)
+                    for j = 1, math.min(needCount, count) do
+                        table.insert(self.mMaterialTreasureEntity, tempList[j].Id)
                     end
                 end
             else
-                count = NetworkResData:getGoodsCountByModelId(tonumber(material[2]))
+                count = NetworkResData:getGoodsCountByModelId(targetModelId)
 
-                if count < tonumber(material[3]) and self.mCanBreak == 0 then
+                if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
             end
@@ -2040,11 +2038,17 @@ end
 
 function HeroUpdateScene:responseHeroLvUp(event)
     LoadingWait:ends()
-    if event and event.Status == 0 then
-        local lastHero = {}
-        lastHero = clone(self.mHero)
-        NetworkResData:modifyHeroItem(event.Value)
-        self.mHero = event.Value
+    if event and event.Status == 0 and type(event.Value) == "table" then
+        local updatedHero = event.Value
+        if type(self.mHero) == "table" then
+            for k, v in pairs(self.mHero) do
+                if updatedHero[k] == nil then
+                    updatedHero[k] = v
+                end
+            end
+        end
+        NetworkResData:modifyHeroItem(updatedHero)
+        self.mHero = updatedHero
         --播放音效
         playEffect("sound_rw_shengji.mp3")
 
@@ -2054,17 +2058,26 @@ function HeroUpdateScene:responseHeroLvUp(event)
             position = cc.p(self.pageView:getContentSize().width * 0.5, 30),
             loop = false,
             startListener = function()
-                self.pageView:setTouchEnabled(false)
+                if not tolua.isnull(self) and not tolua.isnull(self.pageView) then
+                    self.pageView:setTouchEnabled(false)
+                end
             end,
             completeListener = function()
-                self.pageView:setTouchEnabled(true)
+                if tolua.isnull(self) then return end
+                if not tolua.isnull(self.pageView) then
+                    self.pageView:setTouchEnabled(true)
+                end
                 --修改缓存
-                self:refreshUpdateHeroInfor(event.Value.Lv)
-                self.mbattleHeroList[self.mPageIndex].Lv = event.Value.Lv
+                self:refreshUpdateHeroInfor(updatedHero.Lv)
+                if self.mbattleHeroList and self.mPageIndex and self.mbattleHeroList[self.mPageIndex] then
+                    self.mbattleHeroList[self.mPageIndex].Lv = updatedHero.Lv
+                end
             end,
             endRelease = true,
         })
-        effect:setLocalZOrder(1)
+        if effect then
+            effect:setLocalZOrder(1)
+        end
     end
 end
 
@@ -2172,23 +2185,38 @@ function HeroUpdateScene:responseHeroStepUp(event)
             NetworkResData:deleteTreasureItems(deletList)
         end
 
+        -- Preserve hero metadata fields if server omitted them
+        local updatedHero = event.Value
+        if type(updatedHero) == "table" and type(self.mHero) == "table" then
+            for k, v in pairs(self.mHero) do
+                if updatedHero[k] == nil then
+                    updatedHero[k] = v
+                end
+            end
+        end
+
         --修改缓存
-        NetworkResData:modifyHeroItem(event.Value)
+        NetworkResData:modifyHeroItem(updatedHero)
 
         --播放音效
         playEffect("sound_rw_tupo.mp3")
 
+        local callFucCalled = false
         local callFuc = function ()
-            self.mBreakThroughBtn:setTouchEnabled(true)
-            self.mHero = event.Value
+            if callFucCalled or tolua.isnull(self) then return end
+            callFucCalled = true
+            if self.mBreakThroughBtn and not tolua.isnull(self.mBreakThroughBtn) then
+                self.mBreakThroughBtn:setTouchEnabled(true)
+            end
+            self.mHero = updatedHero
             --刷新界面
-            self:createHeroBreakthrough(event.Value.Step)
+            self:createHeroBreakthrough(updatedHero.Step)
 
             local lastHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, self.mHero.Step - 1, self.mHero.DemonLv)
-            lastHeroLvInfor.Lv = event.Value.Step - 1
+            lastHeroLvInfor.Lv = updatedHero.Step - 1
 
             local currentHeroLvinfor = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, self.mHero.Step, self.mHero.DemonLv)
-            currentHeroLvinfor.Lv = event.Value.Step
+            currentHeroLvinfor.Lv = updatedHero.Step
 
             --弹出武将进阶详细信息展示界面
             local breakLayer
@@ -2196,19 +2224,24 @@ function HeroUpdateScene:responseHeroStepUp(event)
                 type            = HeroEnhance.eBreakthrough,
                 oldAttr         = lastHeroLvInfor,
                 newAttr         = currentHeroLvinfor,
-                modelID         = event.Value.HeroModelId,
-                hero            = event.Value,
-                Id              = event.Value.Id,
+                modelID         = updatedHero.HeroModelId,
+                hero            = updatedHero,
+                Id              = updatedHero.Id,
                 oldFAP          = self.mOldFAP,
                 onCloseCallback = function(infoLayer)
-                    breakLayer:removeFromParent()
+                    if breakLayer and not tolua.isnull(breakLayer) then
+                        breakLayer:removeFromParent()
+                    end
                     -- 新手引导逻辑, 特效结束时重新显示新手引导遮罩
-                    if self.mGuideLayer then
+                    if not tolua.isnull(self) and self.mGuideLayer then
                         self:closeScene()
                     end
                 end
             })
-            cc.Director:getInstance():getRunningScene():addChild(breakLayer, 255)
+            local runningScene = cc.Director:getInstance():getRunningScene()
+            if runningScene and breakLayer then
+                runningScene:addChild(breakLayer, 255)
+            end
         end
 
         ui.newEffect({
@@ -2219,7 +2252,9 @@ function HeroUpdateScene:responseHeroStepUp(event)
             loop            = false,
             endRelease      = true,
             startListener   = function()
-                self.mBreakThroughBtn:setTouchEnabled(false)
+                if self.mBreakThroughBtn and not tolua.isnull(self.mBreakThroughBtn) then
+                    self.mBreakThroughBtn:setTouchEnabled(false)
+                end
             end,
             completeListener = function()
                 callFuc()

@@ -18,10 +18,10 @@ local function tempHeroSort( l, r )
         if l.Step ~= r.Step then
             return l.Step > r.Step
         else
-            local lReborn = RebornLvModel.items[l.RebornId]
-            local rReborn = RebornLvModel.items[r.RebornId]
-            if lReborn.rebornNum ~= rReborn.rebornNum then
-                return lReborn.rebornNum > rReborn.rebornNum
+            local lReborn = RebornLvModel.items[l.RebornId or 0] or { rebornNum = 0 }
+            local rReborn = RebornLvModel.items[r.RebornId or 0] or { rebornNum = 0 }
+            if (lReborn.rebornNum or 0) ~= (rReborn.rebornNum or 0) then
+                return (lReborn.rebornNum or 0) > (rReborn.rebornNum or 0)
             else
                 return l.HeroModelId > r.HeroModelId
             end
@@ -89,8 +89,9 @@ function MoveSoulSelectedLayer:loadData( ... )
     self.mGoodsList = {}
 
     if self.mResourcetype == Resourcetype.eHero then
-        -- 玩家所拥有的人物
-        local tempList = NetworkResData:getHeroList(true)
+        -- 玩家所拥有的人物 (needClone=false + deduplicate clean Lv.1/+0 fodder copies so ListView doesn't freeze)
+        local tempList = NetworkResData:getHeroList(false)
+        local seenCleanModel = {}
         for i, v in ipairs(tempList) do
             -- 未上阵的
             local ret1,ret2 = NetworkResData:heroInFormation(v.Id)
@@ -98,25 +99,36 @@ function MoveSoulSelectedLayer:loadData( ... )
                 -- 橙色将或以上
                 local tempHeroModel = HeroModel.items[v.HeroModelId]
                 local quality = tempHeroModel and tempHeroModel.quality
-                if quality >= 13 then
-                    -- 保存下,避免多次去查找
-                    v.HeroModel = tempHeroModel
-                    table.insert(self.mGoodsList, v)
+                if quality and quality >= 13 then
+                    local isClean = ((v.Lv or 1) <= 1) and ((v.Step or 0) == 0) and ((v.RebornId or 0) == 0) and ((v.DemonLv or 0) == 0)
+                    if not isClean or not seenCleanModel[v.HeroModelId] then
+                        if isClean then seenCleanModel[v.HeroModelId] = true end
+                        -- 浅拷贝以避免修改全局缓存对象
+                        local row = {}
+                        for k2, v2 in pairs(v) do row[k2] = v2 end
+                        row.HeroModel = tempHeroModel
+                        table.insert(self.mGoodsList, row)
+                    end
                 end
             end
         end
     elseif self.mResourcetype == Resourcetype.eTreasure then
-        local tempList = NetworkResData:getUnequipTreasureList(true)
-        
+        local tempList = NetworkResData:getUnequipTreasureList(false)
+        local seenCleanTr = {}
         for i, v in ipairs(tempList) do
             local tempModel = TreasureModel.items[v.TreasureModelId]
             if tempModel and tempModel.quality >= 10 
                 -- 屏蔽经验宝物
                 and tempModel.ID ~= 14021304
                 and tempModel.ID ~= 14011304 then
-
-                v.TreasureModel = tempModel
-                table.insert(self.mGoodsList, v)
+                local isClean = ((v.Lv or 0) <= 0) and ((v.Step or 0) == 0)
+                if not isClean or not seenCleanTr[v.TreasureModelId] then
+                    if isClean then seenCleanTr[v.TreasureModelId] = true end
+                    local row = {}
+                    for k2, v2 in pairs(v) do row[k2] = v2 end
+                    row.TreasureModel = tempModel
+                    table.insert(self.mGoodsList, row)
+                end
             end
         end
     end
@@ -310,10 +322,10 @@ function MoveSoulSelectedLayer:refreshListView( data )
         tempLabel:setPosition(cc.p(140, self.mCellSize.height * 0.65))
         tempLayout:addChild(tempLabel)
 
-        local lvStr = string.format(TR("等级: %s%d"), "#FFFFFF" , cellData.Lv)
-        local stepStr = string.format(TR("突破: %s+%d"), "#FFFFFF", cellData.Step)
-        local rebornInfo = RebornLvModel.items[cellData.RebornId]
-        local rebornStr = string.format(TR("转生: %s%d转%d阶"), "#FFFFFF", rebornInfo.rebornNum, rebornInfo.step)
+        local lvStr = string.format(TR("等级: %s%d"), "#FFFFFF" , cellData.Lv or 1)
+        local stepStr = string.format(TR("突破: %s+%d"), "#FFFFFF", cellData.Step or 0)
+        local rebornInfo = RebornLvModel.items[cellData.RebornId or 0] or { rebornNum = 0, step = 0 }
+        local rebornStr = string.format(TR("转生: %s%d转%d阶"), "#FFFFFF", rebornInfo.rebornNum or 0, rebornInfo.step or 0)
 
         tempLabel = ui.newLabel({
             text        = lvStr.. ColorList.gold .. "  " .. stepStr .. ColorList.gold .. "  " .. rebornStr,
@@ -402,15 +414,33 @@ function MoveSoulSelectedLayer:refreshListView( data )
     end
 
     local tempFunc = (self.mResourcetype == Resourcetype.eHero and cellForHeroList or cellForTreasureList)
-    -- 移除当前所有cell
+    -- 移除当前所有cell，增量分帧创建避免大量角色时卡死
+    self.mListView:stopAllActions()
     self.mListView:removeAllItems()
-    for i, v in ipairs(data) do
-        local tempLayout = tempFunc(v, i)
-        if not tolua.isnull(tempLayout) then
-            self.mListView:pushBackCustomItem(tempLayout)
+    local total = data and #data or 0
+    local batchSize = 12
+    local curIdx = 1
+    local function pushBatch()
+        if tolua.isnull(self) or tolua.isnull(self.mListView) then return end
+        local limit = math.min(total, curIdx + batchSize - 1)
+        for i = curIdx, limit do
+            local tempLayout = tempFunc(data[i], i)
+            if not tolua.isnull(tempLayout) then
+                self.mListView:pushBackCustomItem(tempLayout)
+            end
+        end
+        curIdx = limit + 1
+        if curIdx <= total then
+            self.mListView:runAction(cc.Sequence:create({
+                cc.DelayTime:create(0.016),
+                cc.CallFunc:create(pushBatch)
+            }))
         end
     end
-    self.mListView:jumpToItem(1, cc.p(0, 0), cc.p(0, 0))
+    if total > 0 then
+        pushBatch()
+        self.mListView:jumpToTop()
+    end
 end
 
 return MoveSoulSelectedLayer

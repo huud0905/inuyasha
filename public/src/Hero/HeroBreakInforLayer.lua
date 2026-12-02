@@ -101,8 +101,10 @@ function HeroBreakInforLayer:ctor(params)
     })
 
     local system = cc.ParticleSystemQuad:create("tupo_start.plist")
-    system:setPosition(self.mBgSize.width * 0.5, self.mBgSize.height * 0.69)
-    self.mBgSprite:addChild(system)
+    if system then
+        system:setPosition(self.mBgSize.width * 0.5, self.mBgSize.height * 0.69)
+        self.mBgSprite:addChild(system)
+    end
 
     --武将
     local figureNode = cc.Node:create()
@@ -445,8 +447,8 @@ function HeroBreakInforLayer:createFightInfor(oldAttr, newAttr, modelID, type, o
 
         -- 妖化已开启的提示文字
         if tempHeroModel.quality >= 15 then
-            local tempDemonModel = DemonModel.items[tempHeroModel.valueLv]
-            if tempDemonModel[0].needHeroStep == newAttr.Lv then
+            local tempDemonModel = DemonModel and DemonModel.items and DemonModel.items[tempHeroModel.valueLv]
+            if tempDemonModel and tempDemonModel[0] and tempDemonModel[0].needHeroStep == newAttr.Lv then
                 local canDemonLabel = ui.newLabel({
                     text        = TR("妖化已开启!"),
                     font        = _FONT_PANGWA,
@@ -462,22 +464,27 @@ function HeroBreakInforLayer:createFightInfor(oldAttr, newAttr, modelID, type, o
 
     local time, duration, stepAccum = 0.0, 0.7, 0.0
     lableList[1]:scheduleUpdateWithPriorityLua(function(delta)
+        if tolua.isnull(lableList[1]) then return end
         time = time + delta
         if time >= duration then
             for i ,v in pairs(lableList) do
-                v:setString(toList[i])
-                if i == #lableList then
+                if not tolua.isnull(v) then
+                    v:setString(toList[i])
+                    v:stopAllActions()
+                end
+                if i == #lableList and not tolua.isnull(lableList[1]) then
                     lableList[1]:unscheduleUpdate()
                 end
-                v:stopAllActions()
             end
         else
             stepAccum = stepAccum + delta
             if stepAccum < 0.065 then return end
             stepAccum = 0.0
             for i ,v in pairs(lableList) do
-                local tween = fromList[i] + (toList[i] - fromList[i]) * (time / duration)
-                v:setString(math.ceil(tween))
+                if not tolua.isnull(v) then
+                    local tween = fromList[i] + (toList[i] - fromList[i]) * (time / duration)
+                    v:setString(math.ceil(tween))
+                end
             end
         end
     end, 0)

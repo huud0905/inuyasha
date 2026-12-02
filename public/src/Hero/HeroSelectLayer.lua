@@ -49,18 +49,28 @@ function HeroSelectLayer:ctor(selectMax, exceptIdList, exceptModelIdList, return
     -- 组织列表中选择按钮列表，用于新手引导
     self.mSelectBtnList = {}
 
-    --以上阵的人物(包含小伙伴)
-    local allHeroList = NetworkResData:getHeroList(true)
+    --以上阵的人物(包含小伙伴): O(12) direct lookup from formation instead of cloning entire hero bag
     self.mbattleHeroList = {} --包含小伙伴的列表
     self.mHeroListNotFriend = {} --不包含小伙伴的列表
     self.mModelIdList = {}
-    for i = 1 , #allHeroList do
-        local a, b = NetworkResData:heroInFormation(allHeroList[i].Id)
-        if a == true and allHeroList[i].HeroModelId ~= self.mCurrentChangeHeroId then
-            table.insert(self.mbattleHeroList , allHeroList[i])
-            table.insert(self.mModelIdList, allHeroList[i].HeroModelId)
-            if b== false then
-                table.insert(self.mHeroListNotFriend , allHeroList[i])
+    self._heroPrCache = {}
+    local formInfo = NetworkResData:getFormationInfo(false) or {}
+    for _, slot in pairs(formInfo.SlotInfos or {}) do
+        if slot and IdIsValid(slot.HeroId) then
+            local h = NetworkResData:getHero(slot.HeroId)
+            if h and h.HeroModelId ~= self.mCurrentChangeHeroId then
+                table.insert(self.mbattleHeroList, h)
+                table.insert(self.mModelIdList, h.HeroModelId)
+                table.insert(self.mHeroListNotFriend, h)
+            end
+        end
+    end
+    for _, mate in pairs(formInfo.MateInfos or {}) do
+        if mate and IdIsValid(mate.HeroId) then
+            local h = NetworkResData:getHero(mate.HeroId)
+            if h and h.HeroModelId ~= self.mCurrentChangeHeroId then
+                table.insert(self.mbattleHeroList, h)
+                table.insert(self.mModelIdList, h.HeroModelId)
             end
         end
     end
@@ -164,30 +174,52 @@ end
 
 --获得可选择的角色列表
 function HeroSelectLayer:getHeroList()
-    -- 组织列表中可以显示的内容
+    -- O(1) exclusion lookup sets + deduplicate identical unupgraded Lv.1/+0 fodder copies
+    -- so choosing a replacement hero doesn't clone/sort/paginate 1,000+ duplicate fodder heroes.
+    local exceptIdSet = {}
+    if self.mExceptIdList then
+        for _, exceptItem in pairs(self.mExceptIdList) do
+            exceptIdSet[exceptItem] = true
+        end
+    end
+    local exceptModelSet = {}
+    if self.mIsHideSameName and self.mExceptModelIdList then
+        for _, exceptItem in pairs(self.mExceptModelIdList) do
+            exceptModelSet[exceptItem] = true
+        end
+    end
+
     local heroList = {}
+    local seenCleanModel = {}
     local tempHeroList = NetworkResData:getHeroList(false)
-    table.foreach(tempHeroList, function(_, item)
-        if self.mExceptIdList then
-            for _, exceptItem in pairs(self.mExceptIdList) do
-                if item.Id == exceptItem then   -- 学员实例Id在显示排除实例Id中
-                    return    -- 这个地方return相当于外层循环的continue
+    for _, item in ipairs(tempHeroList) do
+        if item and not exceptIdSet[item.Id] and not exceptModelSet[item.HeroModelId] then
+            local isCleanFodder = ((item.Lv or 1) <= 1)
+                and ((item.Step or 0) == 0)
+                and ((item.RebornId or 0) == 0)
+                and ((item.DemonLv or 0) == 0)
+                and ((item.WarfareLv or 0) == 0)
+            if isCleanFodder then
+                if not seenCleanModel[item.HeroModelId] then
+                    seenCleanModel[item.HeroModelId] = true
+                    table.insert(heroList, item)
                 end
+            else
+                table.insert(heroList, item)
             end
         end
-        if self.mIsHideSameName then 
-            if self.mExceptModelIdList then
-                for _, exceptItem in pairs(self.mExceptModelIdList) do
-                    if item.HeroModelId == exceptItem then   -- 学员模型Id在显示排除模型Id中
-                        return    -- 这个地方return相当于外层循环的continue
-                    end
-                end
-            end
+    end
+
+    -- Precompute PR score once per unique HeroModelId (eliminates O(N log N * M^2) freeze)
+    self._heroPrCache = self._heroPrCache or {}
+    for _, h in ipairs(heroList) do
+        if self._heroPrCache[h.HeroModelId] == nil then
+            self._heroPrCache[h.HeroModelId] = self:isHeroPr(h.HeroModelId)
         end
-        table.insert(heroList, clone(item))
-    end)
+    end
 
     -- 对可以显示的数据排序
+    local prCache = self._heroPrCache
     table.sort(heroList, function(hero1, hero2)
         local heroTable1 = HeroModel.items[hero1.HeroModelId]
         local heroTable2 = HeroModel.items[hero2.HeroModelId]
@@ -195,12 +227,12 @@ function HeroSelectLayer:getHeroList()
             return false
         end
 
-        local heroPro1 =  self:isHeroPr(hero1.HeroModelId)
-        local heroPro2 =  self:isHeroPr(hero2.HeroModelId)
+        local heroPro1 = prCache[hero1.HeroModelId] or 0
+        local heroPro2 = prCache[hero2.HeroModelId] or 0
         if heroPro1 == heroPro2 then
-            if  heroTable1.quality == heroTable2.quality then
+            if heroTable1.quality == heroTable2.quality then
                 if hero1.HeroModelId == hero2.HeroModelId then
-                    return hero1.Lv > hero2.Lv
+                    return (hero1.Lv or 1) > (hero2.Lv or 1)
                 else
                     return hero1.HeroModelId > hero2.HeroModelId
                 end
@@ -218,8 +250,12 @@ end
 --判断memberId是激活还是可搭配还是无(0:无羁绊，1:可搭配，2:可激活)
 -- ]]
 function HeroSelectLayer:isHeroPr(memberId)
+    if self._heroPrCache and self._heroPrCache[memberId] ~= nil then
+        return self._heroPrCache[memberId]
+    end
     for i ,v in pairs(self.mModelIdList) do
         if memberId == v or memberId == self.mCurrentChangeHeroId then
+            if self._heroPrCache then self._heroPrCache[memberId] = 0 end
             return 0
         end
     end
@@ -256,6 +292,7 @@ function HeroSelectLayer:isHeroPr(memberId)
         end
     end
     table.remove(self.mModelIdList, #self.mModelIdList)
+    if self._heroPrCache then self._heroPrCache[memberId] = heroProIndex end
     return heroProIndex
 end
 

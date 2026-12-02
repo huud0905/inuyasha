@@ -2466,20 +2466,42 @@ function ui.newEffect(params)
         end
     end
 
+    local function deferNativeCallback(fn)
+        if _G.__INU_NATIVE_CPP__ then
+            local sched = cc.Director:getInstance():getScheduler()
+            local h = nil
+            h = sched:scheduleScriptFunc(function()
+                if h then
+                    sched:unscheduleScriptEntry(h)
+                    h = nil
+                end
+                fn()
+            end, 0, false)
+        else
+            fn()
+        end
+    end
+
     endListener = function(p)
-        if params.endListener then
-            p.self = effect
-            params.endListener(p)
-        end
-        if params.endRelease then
-            effect:removeFromParent()
-        end
+        local evCopy = p
+        deferNativeCallback(function()
+            if params.endListener then
+                if type(evCopy) == "table" then evCopy.self = effect end
+                params.endListener(evCopy)
+            end
+            if params.endRelease and effect and not tolua.isnull(effect) then
+                effect:removeFromParent()
+            end
+        end)
     end
 
     if params.completeListener then
         completeListener = function(p)
-            p.self = effect
-            params.completeListener(p)
+            local evCopy = p
+            deferNativeCallback(function()
+                if type(evCopy) == "table" then evCopy.self = effect end
+                params.completeListener(evCopy)
+            end)
         end
     end
     if params.eventListener then

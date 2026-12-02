@@ -98,6 +98,10 @@ function PageView:scrollToPage(index, animate)
 
     self:loadCurrentPages(index)
     self._pageview:scrollToPage(index - 1, animate)
+    -- Axmol 2.x PageView:setCurrentPageIndex (when animate == false) does not fire PageViewEventType.turning
+    if animate == false and self._index ~= index then
+        self:_applyPageChanged(index)
+    end
 end
 
 --[[
@@ -266,7 +270,45 @@ function PageView:initUI(params)
     end
 
     self._count = pageCount
-    pageview:scrollToPage(params.default - 1, false)
+    if pageCount > 0 then
+        pageview:scrollToPage(params.default - 1, false)
+        -- On Axmol 2.x, setCurrentPageIndex / scrollToPage(idx, false) does not fire turning event
+        -- during initUI, leaving pages unloaded and changedHandler uncalled (e.g. HeroUpdateScene Tăng Lv).
+        if self._index ~= params.default then
+            self:_applyPageChanged(params.default)
+        end
+    end
+end
+
+function PageView:_applyPageChanged(index)
+    if index < 1 or index > self._count then return end
+    if index == self._index then return end
+
+    local saved = self._index
+    self._index = index
+
+    -- 滑动时加载页面
+    self:loadCurrentPages(index)
+
+    if self._indicator then
+        self._indicator:setIndex(index)
+    end
+
+    if self._leftIndicator and self._rightIndicator then
+        self._leftIndicator:setVisible(index ~= 1)
+        self._rightIndicator:setVisible(index ~= self._count)
+    end
+
+    if self._bundle.changedHandler then
+        self._pageview:runAction(cc.Sequence:create({
+            cc.DelayTime:create(0.05),
+            cc.CallFunc:create(function()
+                if self._bundle and self._bundle.changedHandler then
+                    self._bundle.changedHandler(index, saved)
+                end
+            end)
+        }))
+    end
 end
 
 --[[
@@ -275,31 +317,7 @@ end
 function PageView:handlePageEvent(sender, event)
     if event == ccui.PageViewEventType.turning then
         local index = sender:getCurPageIndex() + 1
-        if index ~= self._index then
-            local saved = self._index
-            self._index = index
-
-            -- 滑动时加载页面
-            self:loadCurrentPages(index)
-
-            if self._indicator then
-                self._indicator:setIndex(index)
-            end
-
-            if self._leftIndicator and self._rightIndicator then
-                self._leftIndicator:setVisible(index ~= 1)
-                self._rightIndicator:setVisible(index ~= self._count)
-            end
-
-            if self._bundle.changedHandler then
-                self._pageview:runAction(cc.Sequence:create({
-                    cc.DelayTime:create(0.1),
-                    cc.CallFunc:create(function()
-                        self._bundle.changedHandler(index, saved)
-                    end)
-                }))
-            end
-        end
+        self:_applyPageChanged(index)
     end
 end
 
