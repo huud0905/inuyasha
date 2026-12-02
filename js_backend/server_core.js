@@ -636,10 +636,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       if (!acc_row) {
-        console.warn(`[AUTH GUARD] -1101 (S3-token) on ${reqKeyLower}: cands=${cands.length}, uid=${user_id_in}`);
+        const c0 = cands[0] ? String(cands[0]) : "";
+        const s3Tag = `S3:n=${cands.length},len=${c0.length},eq=${c0 && c0 === user_id_in ? 1 : 0}`;
+        console.warn(`[AUTH GUARD] -1101 (${s3Tag}) on ${reqKeyLower}: uid=${user_id_in}`);
         return {
           statusCode: 200,
-          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (S3)"),
+          data: formatRpcResponse({}, null, -1101, `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (${s3Tag})`),
         };
       }
 

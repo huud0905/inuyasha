@@ -1204,9 +1204,17 @@ function UserAccountLayer:onResponseSpeedLogin(response)
         account.type = response.Result.Type
         LocalData:pushAccountList(account)
         if response.Result.UserID and IsValueExist(response.Result.UserID) then
-            LocalData:saveLoginInfo(response.Result.UserID)
+            local tok = (response.Result.Token and IsValueExist(response.Result.Token)) and tostring(response.Result.Token)
+                or (response.Result.Session and IsValueExist(response.Result.Session)) and tostring(response.Result.Session)
+                or tostring(response.Result.UserID)
+            NetworkResData:setUserLoginInfo({
+                UserID = tostring(response.Result.UserID),
+                LoginInfo = tok,
+                PartnerId = tostring(response.Result.PartnerId or "1"),
+            })
+            LocalData:saveLoginInfo(tok)
             if self.mCallBack then
-                self.mCallBack(response.Result.UserID)
+                self.mCallBack(tostring(response.Result.UserID))
             end
         end
     end

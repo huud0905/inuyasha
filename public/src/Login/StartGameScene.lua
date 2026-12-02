@@ -40,12 +40,12 @@ function StartGameScene:ctor(loginInfo, thridChannel, name, debugPid, debugUserI
         else
             if type(loginInfo) == "string" then
                 local existingInfo = NetworkResData:getUserLoginInfo()
-                local keptToken = (existingInfo and existingInfo.UserID == loginInfo and existingInfo.LoginInfo and existingInfo.LoginInfo ~= "")
-                    and existingInfo.LoginInfo
+                local keptToken = (existingInfo and tostring(existingInfo.UserID or "") == tostring(loginInfo) and existingInfo.LoginInfo and existingInfo.LoginInfo ~= "")
+                    and tostring(existingInfo.LoginInfo)
                     or loginInfo
                 NetworkResData:setUserLoginInfo({
                     LoginInfo = keptToken,
-                    UserID = loginInfo,
+                    UserID = tostring(loginInfo),
                     PartnerId = tostring(tempPartnerID or "1"),
                 })
                 self.mLoginInfo = keptToken
@@ -729,17 +729,25 @@ elseif value.Code == 6 then --有资源更新
 
 end
 
--- 缓存账户登陆相关信息
+-- 缓存账户登陆相关信息 (giữ nguyên handoff_token nếu serverlist trả LoginInfo rỗng, và lưu LoginInfo thay vì bare UserID)
 if value.Data.UserInfo and ((value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "") or (value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "")) then
-    NetworkResData:setUserLoginInfo(value.Data.UserInfo)
-    if value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "" then
-        LocalData:saveLoginInfo(value.Data.UserInfo.UserID)
-        if not self.mLoginInfo or self.mLoginInfo == "" then
-            self.mLoginInfo = value.Data.UserInfo.UserID
-        end
-    end
-    if value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "" then
-        self.mLoginInfo = value.Data.UserInfo.LoginInfo
+    local prevInfo = NetworkResData:getUserLoginInfo() or {}
+    local mergedUid = (value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "")
+        and tostring(value.Data.UserInfo.UserID)
+        or (prevInfo.UserID and tostring(prevInfo.UserID) or "")
+    local mergedTok = (value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "")
+        and tostring(value.Data.UserInfo.LoginInfo)
+        or (prevInfo.LoginInfo and prevInfo.LoginInfo ~= "" and tostring(prevInfo.LoginInfo) or "")
+    NetworkResData:setUserLoginInfo({
+        UserID = mergedUid,
+        LoginInfo = mergedTok,
+        PartnerId = tostring(value.Data.UserInfo.PartnerId or prevInfo.PartnerId or "1"),
+    })
+    if mergedTok ~= "" then
+        LocalData:saveLoginInfo(mergedTok)
+        self.mLoginInfo = mergedTok
+    elseif mergedUid ~= "" and (not self.mLoginInfo or self.mLoginInfo == "") then
+        self.mLoginInfo = mergedUid
     end
 end
 
