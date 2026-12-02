@@ -1327,11 +1327,26 @@ function handleDemon(conn, playerId, method, data, ctx) {
     if (!heroId) return err("Thiếu ID tướng Yêu Hóa");
     const heroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
-    const nextDemonLv = toInt(meta.DemonLv, 0) + 1;
+    const curDemonLv = Math.max(0, toInt(meta.DemonLv, 0));
     const hModel = heroRow ? (HERO_MODELS[heroRow.hero_model_id] || HERO_MODELS[String(heroRow.hero_model_id)] || {}) : {};
     const valueLv = toInt(hModel.valueLv, 15);
     const demonTbl = getLuaItems("DemonModel.lua");
-    const dRow = demonTbl[String(valueLv)]?.[String(nextDemonLv)] || demonTbl["15"]?.[String(nextDemonLv)] || null;
+    const demonMap = demonTbl[String(valueLv)] || demonTbl["15"] || {};
+    const maxDemonLv = Object.keys(demonMap).reduce((m, k) => {
+      const n = Number(k);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 20);
+    if (curDemonLv >= maxDemonLv) {
+      meta.DemonLv = maxDemonLv;
+      demonState.Heroes[heroId] = meta;
+      save_feature_state(conn, playerId, "v600_demon", demonState);
+      return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
+    }
+    const nextDemonLv = curDemonLv + 1;
+    const dRow = demonMap[String(nextDemonLv)] || null;
+    if (!dRow) {
+      return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
+    }
     const needDupes = Math.max(0, toInt(dRow?.useNum, 0));
     const existingConsumes = consumeIds.filter((cid) =>
       Boolean(conn.execute("SELECT id FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]).fetchone()),
@@ -1461,9 +1476,9 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
     WarfareLv: toInt(wfMeta?.WarfareLv, 0),
     RebornId: rebornId,
     RebornStepInfo: rebornStepInfo,
-    DemonLv: toInt(dMeta.DemonLv, 0),
+    DemonLv: Math.min(20, Math.max(0, toInt(dMeta.DemonLv, 0))),
     DemonBuffId: toInt(dMeta.DemonBuffId, 0),
-    DemonBuff: toStr(dMeta.DemonBuff, ""),
+    DemonBuff: Array.isArray(dMeta.DemonBuff) ? dMeta.DemonBuff.join(",") : toStr(dMeta.DemonBuff, ""),
     DemonFashion: toStr(dMeta.DemonFashion, EMPTY_ENTITY_ID) || EMPTY_ENTITY_ID,
     DemonFashionModelId: toInt(dMeta.DemonFashionModelId, 0),
     HP: toInt(heroRow.hp, 1000),

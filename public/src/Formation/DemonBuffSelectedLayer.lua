@@ -24,25 +24,42 @@ function DemonBuffSelectedLayer:ctor( heroInfo, callback )
 
 	-- 最大可选buff数量
 	self.mMaxSelecetedCnt = 0
-	local tempValueLv = HeroModel.items[self.mHero.HeroModelId].valueLv
-	self.mMaxSelecetedCnt = DemonModel.items[tempValueLv][self.mHero.DemonLv].selectableBuffNum
+	local tempValueLv = (HeroModel.items[self.mHero.HeroModelId] and HeroModel.items[self.mHero.HeroModelId].valueLv) or 15
+	local safeDemonLv = math.min(20, math.max(0, tonumber(self.mHero.DemonLv) or 0))
+	local demonMap = DemonModel and DemonModel.items and (DemonModel.items[tempValueLv] or DemonModel.items[15])
+	local demonCfg = demonMap and (demonMap[safeDemonLv] or demonMap[20] or demonMap[0])
+	self.mMaxSelecetedCnt = (demonCfg and demonCfg.selectableBuffNum) or 0
 
 	-- 改学员可以选择的buff列表
 	self.mBuffList = {}
-	local tempBuffModel = DemonBuffModel.items[self.mHero.HeroModelId]
-	for k, v in pairs(tempBuffModel) do
-		if k <= self.mHero.DemonLv then
-			table.insert(self.mBuffList, v)
+	local tempBuffModel = DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[self.mHero.HeroModelId]
+	if tempBuffModel then
+		for k, v in pairs(tempBuffModel) do
+			if k <= safeDemonLv then
+				table.insert(self.mBuffList, v)
+			end
 		end
 	end
 
 	-- 已经选择的列表
 	self.mPickList = {}
-    local list = string.split(self.mHero.DemonBuff, ",")
-    if self.mHero.DemonBuff and self.mHero.DemonBuff ~= "" then
+    local rawBuff = self.mHero.DemonBuff
+    local buffStr = ""
+    if type(rawBuff) == "table" then
+        local parts = {}
+        for _, v in ipairs(rawBuff) do
+            if v ~= nil and tostring(v) ~= "" then table.insert(parts, tostring(v)) end
+        end
+        buffStr = table.concat(parts, ",")
+    elseif type(rawBuff) == "string" then
+        buffStr = rawBuff
+    end
+    if buffStr ~= "" then
+        local list = string.split(buffStr, ",")
         for k, v in ipairs(list) do
-            if v then
-                self.mPickList[tonumber(v)] = 1
+            local num = tonumber(v)
+            if num then
+                self.mPickList[num] = 1
             end
         end
     end

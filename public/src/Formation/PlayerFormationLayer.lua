@@ -1569,8 +1569,21 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             -- 添加妖化的特效,能够妖化的学员才显示妖化特效
+            local function _demonBuffStr(h)
+                local raw = h and h.DemonBuff
+                if type(raw) == "table" then
+                    local parts = {}
+                    for _, v in ipairs(raw) do
+                        if v ~= nil and tostring(v) ~= "" then
+                            table.insert(parts, tostring(v))
+                        end
+                    end
+                    return table.concat(parts, ",")
+                end
+                return type(raw) == "string" and raw or ""
+            end
             if self.mIsMyself and self.mSelectedIndex > 1 and heroModel.quality >= 15 then
-                local tempDemonModel = DemonModel and DemonModel.items[heroModel.valueLv]
+                local tempDemonModel = DemonModel and DemonModel.items and (DemonModel.items[heroModel.valueLv] or DemonModel.items[15])
                 if tempDemonModel then
                     -- 显示按钮
                     local tempBtn = ui.newButton({
@@ -1579,8 +1592,9 @@ function PlayerFormationLayer:createSlotHero(parent)
                         fontSize    = 22,
                         position    = cc.p(tempSize.width * 0.93, parentPosY - 10),
                         clickAction = function ( ... )
-                            if tempDemonModel[0].needHeroStep > hero.Step then
-                                ui.showFlashView({text = string.format(TR("突破+%d,开启妖化特效"), tempDemonModel[0].needHeroStep)})
+                            local needStep = (tempDemonModel[0] and tempDemonModel[0].needHeroStep) or 10
+                            if needStep > (hero.Step or 0) then
+                                ui.showFlashView({text = string.format(TR("突破+%d,开启妖化特效"), needStep)})
                                 return
                             end
 
@@ -1603,7 +1617,7 @@ function PlayerFormationLayer:createSlotHero(parent)
 
                     -- 获取当前妖化等级总共可以选择多少个buff
                     local maxBuffCnt = 0
-                    local demonLv = (hero and hero.DemonLv) or 0
+                    local demonLv = math.min(20, math.max(0, tonumber(hero and hero.DemonLv) or 0))
                     local demonBuffList = hero and DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[hero.HeroModelId]
                     if demonBuffList then
                         for k, v in pairs(demonBuffList) do
@@ -1612,11 +1626,13 @@ function PlayerFormationLayer:createSlotHero(parent)
                             end
                         end
                     end
-                    local demonStepCfg = tempDemonModel[demonLv]
+                    local demonStepCfg = tempDemonModel[demonLv] or tempDemonModel[20]
                     local selectableMax = demonStepCfg and demonStepCfg.selectableBuffNum or 0
                     maxBuffCnt = math.min(maxBuffCnt, selectableMax)
 
-                    if maxBuffCnt > #splitStrBySep(hero and hero.DemonBuff or "", ",") then
+                    local curBuffStr = _demonBuffStr(hero)
+                    local curBuffCnt = curBuffStr ~= "" and #splitStrBySep(curBuffStr, ",") or 0
+                    if maxBuffCnt > curBuffCnt then
                         -- 判断是否需要添加小红点
                         local tempBtnSize = tempBtn:getContentSize()
                         local tempRedDotSprite = ui.createBubble({
@@ -1710,7 +1726,8 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             -- 非主角才有妖化特效
-            if self.mSelectedIndex > 1 and hero and hero.DemonBuff and hero.DemonBuff ~= "" then
+            local heroDemonBuffStr = _demonBuffStr(hero)
+            if self.mSelectedIndex > 1 and hero and heroDemonBuffStr ~= "" then
                 local tempHeroBuff = DemonBuffModel and DemonBuffModel.items and DemonBuffModel.items[hero.HeroModelId]
                 if tempHeroBuff then
                     local function getBuffInfo( buffId )
@@ -1722,7 +1739,7 @@ function PlayerFormationLayer:createSlotHero(parent)
                     end
 
                     local tempStr = ""
-                    for i, v in ipairs(splitStrBySep(hero.DemonBuff, ",")) do
+                    for i, v in ipairs(splitStrBySep(heroDemonBuffStr, ",")) do
                         local bInfo = getBuffInfo(tonumber(v))
                         if bInfo and bInfo.buffDes then
                             tempStr = tempStr .. bInfo.buffDes .. "   "
@@ -1957,7 +1974,7 @@ function PlayerFormationLayer:createSlotHero(parent)
                     -- 描述
                     local tempTal = TalModel.items[item.TALModelID]
                     local introLabel = ui.newLabel({
-                        text = tempTal.intro,
+                        text = (tempTal and tempTal.intro) or "",
                         size = IntroFontSize,
                         color = isUnlock and PrColor or NotPrColor,
                         font = _FONT_DEFAULT,

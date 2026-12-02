@@ -2137,9 +2137,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
           try {
             if (updated_h.reborn_step_info_json) rebornStepInfo = JSON.parse(updated_h.reborn_step_info_json);
           } catch {}
-          let demonBuff = [];
+          let demonBuff = "";
           try {
-            if (updated_h.demon_buff_json) demonBuff = JSON.parse(updated_h.demon_buff_json);
+            if (updated_h.demon_buff_json) {
+              const parsed = JSON.parse(updated_h.demon_buff_json);
+              demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
+            }
           } catch {}
           let petInfo = [];
           try {
@@ -2154,7 +2157,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             LiantiLv: Number(updated_h.lianti_lv || 0),
             WarfareLv: Number(updated_h.warfare_lv || 0),
             WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
-            DemonLv: Number(updated_h.demon_lv || 0),
+            DemonLv: Math.min(20, Math.max(0, Number(updated_h.demon_lv || 0))),
             DemonBuff: demonBuff,
             DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
             RebornId: Number(updated_h.reborn_id || 0),
@@ -2193,8 +2196,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
           try { if (row.skills_json) skills = JSON.parse(row.skills_json); } catch {}
           let rebornStepInfo = [];
           try { if (row.reborn_step_info_json) rebornStepInfo = JSON.parse(row.reborn_step_info_json); } catch {}
-          let demonBuff = [];
-          try { if (row.demon_buff_json) demonBuff = JSON.parse(row.demon_buff_json); } catch {}
+          let demonBuff = "";
+          try {
+            if (row.demon_buff_json) {
+              const parsed = JSON.parse(row.demon_buff_json);
+              demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
+            }
+          } catch {}
           let petInfo = [];
           try { if (row.pet_info_json) petInfo = JSON.parse(row.pet_info_json); } catch {}
           return {
@@ -2205,7 +2213,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             LiantiLv: Number(row.lianti_lv || 0),
             WarfareLv: Number(row.warfare_lv || 0),
             WarfareColorLv: Number(row.warfare_color_lv || 0),
-            DemonLv: Number(row.demon_lv || 0),
+            DemonLv: Math.min(20, Math.max(0, Number(row.demon_lv || 0))),
             DemonBuff: demonBuff,
             DemonFashionModelId: Number(row.demon_fashion_model_id || 0),
             RebornId: Number(row.reborn_id || 0),

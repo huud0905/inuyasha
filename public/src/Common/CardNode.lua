@@ -423,12 +423,13 @@ function CardNode:setHero(heroInfo, cardShowAttrs, isBigCard, specialHeroName, f
                 self:setRank(PVPInterLv)
             elseif item == CardShowAttr.eDemon then
                 if self.mIsBigCard and heroInfo.DemonLv then
-                    self:setDemon(heroInfo.DemonLv)
+                    local safeDemonLv = math.min(20, math.max(0, math.floor(tonumber(heroInfo.DemonLv) or 0)))
+                    self:setDemon(safeDemonLv)
 
                     -- 添加妖化的特效显示
-                    local tempDemonModel = DemonModel.items[tempModel.valueLv]
-                    tempDemonModel = tempDemonModel and tempDemonModel[heroInfo.DemonLv]
-                    if tempDemonModel and tempDemonModel.demonSpecial ~= "" then
+                    local tempDemonModel = DemonModel and DemonModel.items and (DemonModel.items[tempModel.valueLv] or DemonModel.items[15])
+                    tempDemonModel = tempDemonModel and tempDemonModel[safeDemonLv]
+                    if tempDemonModel and tempDemonModel.demonSpecial and tempDemonModel.demonSpecial ~= "" then
                         ui.newEffect({
                             parent     = self.mFigureNode,
                             effectName = tempDemonModel.demonSpecial,
@@ -3138,10 +3139,14 @@ end
 
 -- 学员的妖化等级
 function CardNode:setDemon( demonLv )
+    demonLv = math.floor(tonumber(demonLv) or 0)
     if demonLv <= 0 then
         return
     end
-    -- 妖化的等级图片
+    if demonLv > 20 then
+        demonLv = 20
+    end
+    -- 妖化的等级图片 (yaoh_3.png .. yaoh_22.png)
     local tempDemonImg = string.format("yaoh_%d.png", (2+demonLv))
 
     local tempControl = self.mShowAttrControl[CardShowAttr.eDemon]
@@ -3151,11 +3156,13 @@ function CardNode:setDemon( demonLv )
         tempControl.sprite:setPosition(cc.p(self.mWidth * 0.85, self.mHeight * 0.2))
     else
         local tempSprite = ui.newSprite(tempDemonImg)
-        tempSprite:setPosition(cc.p(self.mWidth * 0.85, self.mHeight * 0.2))
-        self:addChild(tempSprite, CardShowAttr.eDemon)
+        if tempSprite then
+            tempSprite:setPosition(cc.p(self.mWidth * 0.85, self.mHeight * 0.2))
+            self:addChild(tempSprite, CardShowAttr.eDemon)
 
-        self.mShowAttrControl[CardShowAttr.eDemon] = {}
-        self.mShowAttrControl[CardShowAttr.eDemon].sprite = tempSprite
+            self.mShowAttrControl[CardShowAttr.eDemon] = {}
+            self.mShowAttrControl[CardShowAttr.eDemon].sprite = tempSprite
+        end
     end
 end
 

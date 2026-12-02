@@ -245,7 +245,11 @@ function DemonLayer:showAttr( needAction )
     end
     -- 等级
     self.mAttrLabels.DemonLv["curr"]:setString(TR("妖化:") .. tostring(self.mHero.DemonLv))
-    self.mAttrLabels.DemonLv["next"]:setString(TR("妖化:") .. tostring(self.mHero.DemonLv + 1))
+    if self.mIsMaxDemon then
+        self.mAttrLabels.DemonLv["next"]:setString("MAX")
+    else
+        self.mAttrLabels.DemonLv["next"]:setString(TR("妖化:") .. tostring(self.mHero.DemonLv + 1))
+    end
 end
 
 -- 刷新界面显示
@@ -349,7 +353,7 @@ end
 
 -- 请求妖化
 function DemonLayer:requestDemon(  )
-    if self.mIsMaxDemon then
+    if self.mIsMaxDemon or self.mRequesting then
         return
     end
 
@@ -375,8 +379,10 @@ function DemonLayer:requestDemon(  )
     -- 没有妖化前的属性
     local oldAttr = self:getHeroAttr()
 
+    self.mRequesting = true
     LoadingWait:begin(self)
     HttpRequest("Demon", "DemonLvUp", {self.mHero.Id, cjson.encode(tempIdList)}, function(retVal)
+        self.mRequesting = false
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
             self.mHero.Id = retVal.Value.HeroId
