@@ -133,7 +133,12 @@ function gameLogout( tips )
     require("Chat.ChatMng")
     ChatMng:logout()
     RequestQueue = {}
-    showHintLayer(string.format(TR("%s，请重新登录"), tips), true)
+    local tipText = tostring(tips or "")
+    if string.find(tipText, "đăng nhập lại", 1, true) or string.find(tipText, "重新登录", 1, true) then
+        showHintLayer(tipText, true)
+    else
+        showHintLayer(string.format(TR("%s，请重新登录"), tipText), true)
+    end
     LoadingWait:ends()
 end
 
@@ -407,7 +412,10 @@ if event == "SUCCESS" then
         --local tempStr = ServerMessage[response.Status]
         --showHintLayer(string.format(TR("%s，请重新登录"), tempStr), true)
         --LoadingWait:ends()--add
-        gameLogout(ServerMessage[response.Status])
+        local serverTip = (type(response.Msg) == "string" and response.Msg ~= "" and response.Msg)
+            or (type(response.Message) == "string" and response.Message ~= "" and response.Message)
+            or ServerMessage[response.Status]
+        gameLogout(serverTip)
         return   -- 如果是该错误，就不需要回调给调用者了，需要直接跳转到登录页面
     elseif response.Status == -1103 then -- 数据错误
     if caches.ModuleName ~= "Player" and caches.MethodName ~= "Login" and caches.PlayerId == "" then

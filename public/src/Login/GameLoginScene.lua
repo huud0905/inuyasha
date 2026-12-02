@@ -585,8 +585,8 @@ function GameLoginScene:onResponseAccountLogin(response)
             local pid = tostring(response.Result.PartnerId or "1")
             -- 保存账号信息
             LocalData:saveLoginAccount(self.mLoginInfo)
-            -- 保存登录ID标识
-            LocalData:saveLoginInfo(response.Result.UserID)
+            -- 保存登录Token (handoff_token) thay vì bare UserID để lần sau vào không bị -1101
+            LocalData:saveLoginInfo(tok)
             NetworkResData:setUserLoginInfo({
                 UserID = response.Result.UserID,
                 LoginInfo = tok,
@@ -627,7 +627,9 @@ end
 
 function GameLoginScene:onRegister(userId)
     if userId and IsValueExist(userId) then
-        LocalData:saveLoginInfo(userId)
+        local uInfo = NetworkResData and NetworkResData.getUserLoginInfo and NetworkResData:getUserLoginInfo()
+        local tok = (uInfo and uInfo.LoginInfo and uInfo.LoginInfo ~= "") and uInfo.LoginInfo or userId
+        LocalData:saveLoginInfo(tok)
         game.replaceScene(require("Login.StartGameScene").new(userId), "CCtransitionCrossFade", 0)
     end
 end

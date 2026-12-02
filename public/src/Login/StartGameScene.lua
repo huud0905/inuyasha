@@ -865,12 +865,18 @@ function StartGameScene:requestEnterGame()
         or ""
     local sendLoginInfo = (userInfo.LoginInfo and userInfo.LoginInfo ~= "") and userInfo.LoginInfo or fallbackTok
     local sendUserId = (userInfo.UserID and userInfo.UserID ~= "") and userInfo.UserID or sendLoginInfo
-    if not self.debugName and sendLoginInfo == "" and sendUserId == "" then
+    -- Nếu chỉ có UserID số cũ (lưu từ bản trước r194, không có handoff_token), chuyển về màn hình đăng nhập
+    -- thay vì gửi Player.Login bị -1101 hiện popup "đăng nhập ở thiết bị khác".
+    local isBareLegacyId = (type(sendLoginInfo) == "string" and sendLoginInfo == sendUserId and string.match(sendLoginInfo, "^%d+$") and #sendLoginInfo <= 12)
+    if not self.debugName and ((sendLoginInfo == "" and sendUserId == "") or isBareLegacyId) then
         LoadingWait:ends()
-        ui.showFlashView({parent = self, text = "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại!"})
+        if LocalData and type(LocalData.saveLoginInfo) == "function" then
+            pcall(LocalData.saveLoginInfo, LocalData, nil)
+        end
+        ui.showFlashView({parent = self, text = "Phiên đăng nhập cũ đã hết hạn, vui lòng đăng nhập lại!"})
         performWithDelay(self, function()
             game.replaceRootScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
-        end, 0.6)
+        end, 0.5)
         return
     end
     if self.debugName then
