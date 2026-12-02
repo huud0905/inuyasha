@@ -160,10 +160,13 @@
     if (typeof HTMLMediaElement !== "undefined") patchSrc(HTMLMediaElement.prototype);
   }
 
-  async function runOta() {
+  async function checkAndApplyOta(onProgress, useOverlay = false) {
     let db = null;
     let remoteVersion = "";
+    let bundledVersion = "r126";
     let srcChanged = false;
+    let luaBootChanged = false;
+    let updatedCount = 0;
     try {
       db = await openDb();
       const [bundledManifest, cachedHashes] = await Promise.all([
@@ -171,7 +174,21 @@
         idbGet(db, STORE_META, "hashes").catch(() => ({})),
       ]);
       const localHashes = Object.assign({}, (bundledManifest && bundledManifest.files) || {}, cachedHashes || {});
-      const bundledVersion = (bundledManifest && bundledManifest.version) || "r126";
+      bundledVersion = (bundledManifest && bundledManifest.version) || "r126";
+      const savedVer = await idbGet(db, STORE_META, "version").catch(() => "");
+      const localVersion = String(savedVer || bundledVersion);
+
+      if (typeof onProgress === "function") {
+        onProgress({
+          phase: "checking",
+          percent: 15,
+          message: "Đang kiểm tra phiên bản mới nhất...",
+          localVersion,
+          remoteVersion: "",
+          done: 0,
+          total: 0,
+        });
+      }
 
       const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timer = ac ? setTimeout(() => ac.abort(), 8000) : null;
@@ -197,7 +214,19 @@
           }
         }
         if (changed.length > 0) {
-          showOverlay(`Đang cập nhật phiên bản ${remoteVersion} (0/${changed.length} tệp)...`, 2);
+          const msgStart = `Đang cập nhật phiên bản ${remoteVersion} (0/${changed.length} tệp)...`;
+          if (useOverlay) showOverlay(msgStart, 2);
+          if (typeof onProgress === "function") {
+            onProgress({
+              phase: "updating",
+              percent: 5,
+              message: msgStart,
+              localVersion,
+              remoteVersion,
+              done: 0,
+              total: changed.length,
+            });
+          }
           let done = 0;
           const nextHashes = Object.assign({}, cachedHashes || {});
           const concurrency = 8;
@@ -213,15 +242,28 @@
                   const blob = await resp.blob();
                   await idbPut(db, STORE_FILES, rel, blob);
                   nextHashes[rel] = hash;
+                  if (rel.startsWith("src/")) srcChanged = true;
+                  if (rel.includes("lua_boot_bundle.json")) luaBootChanged = true;
+                  updatedCount++;
                 }
               } catch {
                 // Retry next launch if a single asset fails
               }
               done++;
-              showOverlay(
-                `Đang cập nhật phiên bản ${remoteVersion} (${done}/${changed.length} tệp)...`,
-                Math.round((done / changed.length) * 100)
-              );
+              const pct = Math.max(5, Math.round((done / changed.length) * 100));
+              const msg = `Đang cập nhật phiên bản ${remoteVersion} (${done}/${changed.length} tệp)...`;
+              if (useOverlay) showOverlay(msg, pct);
+              if (typeof onProgress === "function") {
+                onProgress({
+                  phase: "updating",
+                  percent: pct,
+                  message: msg,
+                  localVersion,
+                  remoteVersion,
+                  done,
+                  total: changed.length,
+                });
+              }
             }
           }
           await Promise.all(Array.from({ length: Math.min(concurrency, changed.length) }, worker));
@@ -250,18 +292,23 @@
       if (otaBlobMap.size > 0) {
         installInterceptors();
       }
-      hideOverlay();
+      if (useOverlay) hideOverlay();
       return {
         mode: "ota",
         remoteVersion: remoteVersion || bundledVersion,
+        localVersion,
         srcChanged,
+        luaBootChanged,
+        updatedCount,
+        offline: !remoteManifest,
         overlayCount: otaBlobMap.size,
       };
     } catch (e) {
-      hideOverlay();
+      if (useOverlay) hideOverlay();
       return { mode: "fallback", error: String(e && e.message ? e.message : e) };
     }
   }
 
-  window.__INU_OTA_READY__ = runOta();
+  window.__INU_RUN_OTA_CHECK__ = (onProgress) => checkAndApplyOta(onProgress, false);
+  window.__INU_OTA_READY__ = checkAndApplyOta(null, true);
 })();

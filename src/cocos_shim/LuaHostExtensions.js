@@ -941,6 +941,35 @@ export function installHostExtensions(vm) {
     return 1;
   });
 
+  register('__host_start_update_check', (state) => {
+    const promise = globalThis.__INU_START_UPDATE_CHECK__?.();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {});
+    }
+    lua.lua_pushboolean(state, Boolean(promise));
+    return 1;
+  });
+
+  register('__host_get_update_check_progress', (state) => {
+    const st = typeof globalThis.__INU_GET_UPDATE_CHECK_PROGRESS__ === 'function'
+      ? globalThis.__INU_GET_UPDATE_CHECK_PROGRESS__()
+      : null;
+    if (!st) {
+      lua.lua_pushinteger(state, 100);
+      lua.lua_pushboolean(state, true);
+      lua.lua_pushboolean(state, false);
+      lua.lua_pushstring(state, str('up_to_date'));
+      lua.lua_pushstring(state, str(''));
+      return 5;
+    }
+    lua.lua_pushinteger(state, Math.max(0, Math.min(100, Math.round(Number(st.percent) || 0))));
+    lua.lua_pushboolean(state, Boolean(st.completed));
+    lua.lua_pushboolean(state, Boolean(st.reloading));
+    lua.lua_pushstring(state, str(st.phase || 'checking'));
+    lua.lua_pushstring(state, str(st.message || ''));
+    return 5;
+  });
+
   register('__host_preload_spine', (state) => {
     const rawSkel = lua.lua_tostring(state, 1);
     const rawAtlas = lua.lua_tostring(state, 2);

@@ -159,7 +159,6 @@ end
 
 -- 配置预加载
 function StartGameScene:preLoadResource()
-    if __host_start_lua_chunks then __host_start_lua_chunks() end
     if self.mScheduleHandle then
         return
     end
@@ -304,7 +303,7 @@ endRelease = false,
 
 -- 提示信息
 self.mHintLabel = ui.newLabel({
-text = TR("正在加载资源，此过程不需要流量"),                          -- 显示的内容
+text = "Đang kiểm tra phiên bản mới nhất...",                          -- 显示的内容
 font = _FONT_DEFAULT,                 -- 显示的字体, 默认为 _FONT_DEFAULT
 size = 26 * Adapter.MinScale,                          -- 显示字体的大小,默认为24号字
 color = ColorList.ccWhite,          -- 显示的颜色，默认为 ColorList.ccWhite
@@ -340,10 +339,13 @@ end, cc.Handler.EVENT_TOUCH_BEGAN)
 local eventDispatcher = self:getEventDispatcher()
 eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, tempLayer)
 
--- 先加载配置文件
+-- 先检查更新，确认最新版后再加载配置与资源
 local total = #self.mPreLoadConfig + #self.mPreLoadImg
 local progIndex = 0
 local isBusy = false
+local loadPhase = "update"
+local updateCompletedAt = nil
+local lastHintMsg = "Đang kiểm tra phiên bản mới nhất..."
 
 local function stopPreload()
     isBusy = false
@@ -368,7 +370,30 @@ local function setPreloadProgress(value)
     self.mProgressBar:setCurrValue(value, true)
 end
 
+local function setHintText(msg)
+    msg = tostring(msg or "")
+    if msg ~= "" and msg ~= lastHintMsg and self.mHintLabel and not tolua.isnull(self.mHintLabel) then
+        lastHintMsg = msg
+        self.mHintLabel:setString(msg)
+    end
+end
+
+local function beginResourcePhase()
+    loadPhase = "preload"
+    setPreloadProgress(0)
+    setHintText(TR("正在加载资源，此过程不需要流量"))
+    if __host_start_lua_chunks then
+        pcall(__host_start_lua_chunks)
+    end
+end
+
 setPreloadProgress(0)
+if __host_start_update_check then
+    pcall(__host_start_update_check)
+else
+    beginResourcePhase()
+end
+
 self.mScheduleHandle = scheduler:scheduleScriptFunc(function(delay)
     if not self.mScheduleHandle or isBusy then
         return
@@ -376,6 +401,34 @@ self.mScheduleHandle = scheduler:scheduleScriptFunc(function(delay)
     isBusy = true
 
     local ok, err = pcall(function()
+        if loadPhase == "update" then
+            if not __host_get_update_check_progress then
+                beginResourcePhase()
+                return
+            end
+            local pct, done, reloading, stage, msg = __host_get_update_check_progress()
+            if msg and msg ~= "" then
+                setHintText(msg)
+            end
+            setPreloadProgress(tonumber(pct) or 0)
+            if reloading then
+                return
+            end
+            if done then
+                local nowMs = __host_now_ms and __host_now_ms() or (os.clock() * 1000)
+                if not updateCompletedAt then
+                    updateCompletedAt = nowMs
+                    setPreloadProgress(100)
+                    return
+                end
+                if (nowMs - updateCompletedAt) < 600 then
+                    return
+                end
+                beginResourcePhase()
+            end
+            return
+        end
+
         if __host_get_lua_chunk_progress then
             local doneFiles, totalFiles, completed, chunkErr = __host_get_lua_chunk_progress()
             if chunkErr then

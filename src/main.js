@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r186';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r190';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
@@ -3991,7 +3991,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r187`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r190`);
   const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261202r183`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {
@@ -4024,6 +4024,221 @@ async function start() {
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
+  };
+
+  const clientBuildVer = (() => {
+    const m = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
+    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r190');
+  })();
+  const updateCheckState = {
+    started: false,
+    completed: false,
+    reloading: false,
+    phase: 'checking',
+    percent: 0,
+    message: 'Đang kiểm tra phiên bản mới nhất...',
+    localVersion: clientBuildVer,
+    remoteVersion: '',
+    promise: null,
+  };
+  globalThis.__INU_GET_UPDATE_CHECK_PROGRESS__ = () => updateCheckState;
+  globalThis.__INU_START_UPDATE_CHECK__ = () => {
+    if (updateCheckState.promise) return updateCheckState.promise;
+    updateCheckState.started = true;
+    updateCheckState.completed = false;
+    updateCheckState.reloading = false;
+    updateCheckState.phase = 'checking';
+    updateCheckState.percent = 12;
+    updateCheckState.message = 'Đang kiểm tra phiên bản mới nhất...';
+
+    const runCheck = async () => {
+      try {
+        const isCapacitorOta =
+          Boolean(window.__INU_NATIVE_APP__) &&
+          window.__INU_PLATFORM__ !== 'windows' &&
+          typeof window.__INU_RUN_OTA_CHECK__ === 'function';
+
+        if (isCapacitorOta) {
+          if (window.__INU_OTA_READY__) {
+            try { await window.__INU_OTA_READY__; } catch { /* ignore */ }
+          }
+          const res = await window.__INU_RUN_OTA_CHECK__((p) => {
+            if (!p) return;
+            updateCheckState.phase = p.phase || 'checking';
+            updateCheckState.percent = Math.max(5, Math.min(99, Number(p.percent) || 15));
+            if (p.message) updateCheckState.message = p.message;
+            if (p.remoteVersion) updateCheckState.remoteVersion = String(p.remoteVersion);
+          });
+          const rVer = String(res?.remoteVersion || updateCheckState.remoteVersion || clientBuildVer);
+          updateCheckState.remoteVersion = rVer;
+          if (res && res.updatedCount > 0 && (res.srcChanged || res.luaBootChanged)) {
+            const guardKey = `inu_upd_reloaded_${rVer}`;
+            let alreadyReloaded = false;
+            try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
+            if (!alreadyReloaded) {
+              try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+              updateCheckState.phase = 'reloading';
+              updateCheckState.reloading = true;
+              updateCheckState.percent = 100;
+              updateCheckState.message = `Đã tải xong bản cập nhật ${rVer}, đang áp dụng...`;
+              setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+              return updateCheckState;
+            }
+          }
+          updateCheckState.percent = 100;
+          updateCheckState.completed = true;
+          updateCheckState.phase = res?.offline ? 'offline' : (res?.updatedCount > 0 ? 'updated' : 'up_to_date');
+          updateCheckState.message = res?.offline
+            ? `Không kiểm tra được mạng (${clientBuildVer}), đang tải tài nguyên...`
+            : (res?.updatedCount > 0
+              ? `Cập nhật hoàn tất (${rVer}) - Đang chuẩn bị tải tài nguyên...`
+              : `Đã là phiên bản mới nhất (${rVer})`);
+          return updateCheckState;
+        }
+
+        // Web / iOS PWA / Android Browser / Electron EXE update check
+        const apiBase = String(window.__INU_API_BASE__ || '').replace(/\/+$/, '');
+        const healthUrl = `${apiBase}/api/health?t=${Date.now()}`;
+        const ac = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ac ? setTimeout(() => ac.abort(), 5000) : null;
+
+        let remoteVersion = '';
+        let swReg = null;
+        let swHasUpdate = false;
+
+        try {
+          const swPromise = (!window.__INU_NATIVE_APP__ && 'serviceWorker' in navigator)
+            ? navigator.serviceWorker.getRegistration().then(async (reg) => {
+                swReg = reg || null;
+                if (reg) {
+                  if (reg.waiting || reg.installing) swHasUpdate = true;
+                  if (typeof reg.update === 'function') {
+                    await Promise.race([
+                      reg.update().catch(() => {}),
+                      new Promise((r) => setTimeout(r, 2500)),
+                    ]);
+                    if (reg.waiting || reg.installing) swHasUpdate = true;
+                  }
+                }
+              }).catch(() => {})
+            : Promise.resolve();
+
+          const healthPromise = fetch(healthUrl, {
+            cache: 'no-store',
+            ...(ac ? { signal: ac.signal } : {}),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { if (j?.version) remoteVersion = String(j.version).trim(); })
+            .catch(() => {});
+
+          updateCheckState.percent = 35;
+          await Promise.all([healthPromise, swPromise]);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+
+        updateCheckState.remoteVersion = remoteVersion;
+        const versionDiffers = Boolean(
+          remoteVersion &&
+          clientBuildVer &&
+          remoteVersion.toLowerCase() !== clientBuildVer.toLowerCase()
+        );
+
+        if (versionDiffers || swHasUpdate) {
+          const targetVer = remoteVersion || 'mới';
+          updateCheckState.phase = 'updating';
+          updateCheckState.percent = 55;
+          updateCheckState.message = `Phát hiện bản cập nhật ${targetVer}, đang cập nhật...`;
+
+          // Purge stale code caches (never touch inu-assets-* offline asset cache)
+          try {
+            if (typeof caches !== 'undefined') {
+              const keys = await caches.keys();
+              await Promise.all(
+                keys
+                  .filter((k) => k && !String(k).startsWith('inu-assets-'))
+                  .map((k) => caches.delete(k).catch(() => {}))
+              );
+            }
+          } catch { /* ignore */ }
+
+          let canReloadToNewVersion = false;
+          // Check if live index.html already serves the new version
+          if (versionDiffers && !window.__INU_NATIVE_APP__) {
+            try {
+              const htmlRes = await fetch(`./?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
+                cache: 'no-store',
+              });
+              if (htmlRes.ok) {
+                const htmlTxt = await htmlRes.text();
+                if (htmlTxt.includes(`"${targetVer}"`) || htmlTxt.includes(targetVer)) {
+                  canReloadToNewVersion = true;
+                }
+              }
+            } catch { /* ignore */ }
+          }
+
+          // Activate any waiting/installing Service Worker cleanly
+          if (swReg) {
+            const installing = swReg.installing;
+            if (installing) {
+              updateCheckState.percent = 75;
+              await Promise.race([
+                new Promise((resolve) => {
+                  installing.addEventListener('statechange', () => {
+                    if (installing.state === 'installed' || installing.state === 'activated' || installing.state === 'redundant') {
+                      resolve();
+                    }
+                  });
+                }),
+                new Promise((resolve) => setTimeout(resolve, 3500)),
+              ]);
+            }
+            if (swReg.waiting) {
+              canReloadToNewVersion = true;
+              try { swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ }
+            }
+          }
+
+          const guardKey = `inu_upd_reloaded_${remoteVersion || 'sw'}`;
+          let alreadyReloaded = false;
+          try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
+          if (canReloadToNewVersion && !alreadyReloaded && !window.__INU_NATIVE_APP__) {
+            try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+            updateCheckState.phase = 'reloading';
+            updateCheckState.reloading = true;
+            updateCheckState.percent = 100;
+            updateCheckState.message = `Đã tải xong bản cập nhật ${targetVer}, đang tải lại...`;
+            setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+            return updateCheckState;
+          }
+        }
+
+        updateCheckState.percent = 100;
+        updateCheckState.completed = true;
+        if (!remoteVersion && !swHasUpdate) {
+          updateCheckState.phase = 'offline';
+          updateCheckState.message = `Đã kiểm tra (${clientBuildVer}), đang tải tài nguyên...`;
+        } else if (versionDiffers) {
+          updateCheckState.phase = 'outdated_continue';
+          updateCheckState.message = `Có bản cập nhật ${remoteVersion} (hiện tại ${clientBuildVer}), đang tải tài nguyên...`;
+        } else {
+          const activeVer = remoteVersion || clientBuildVer;
+          updateCheckState.phase = 'up_to_date';
+          updateCheckState.message = `Đã là phiên bản mới nhất (${activeVer})`;
+        }
+        return updateCheckState;
+      } catch {
+        updateCheckState.percent = 100;
+        updateCheckState.completed = true;
+        updateCheckState.phase = 'offline';
+        updateCheckState.message = `Đã kiểm tra (${clientBuildVer}), đang tải tài nguyên...`;
+        return updateCheckState;
+      }
+    };
+
+    updateCheckState.promise = runCheck();
+    return updateCheckState.promise;
   };
 
   const network = new NetworkHook({ onError: (err) => console.error('[NetworkHook]', err) });

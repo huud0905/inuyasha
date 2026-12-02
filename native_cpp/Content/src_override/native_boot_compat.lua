@@ -409,6 +409,85 @@ local function installLuaRuntimeShims()
             return 1, 1, true, nil
         end
     end
+    -- Two-phase update check bridge using native C++ InuOta/OtaUpdater when available
+    if type(_G.__host_start_update_check) ~= "function" then
+        local _nativeUpdStartedAt = 0
+        local _nativeUpdDone = false
+        local _nativeUpdPathsApplied = false
+        _G.__host_start_update_check = function()
+            _nativeUpdStartedAt = os.clock()
+            _nativeUpdDone = false
+            _nativeUpdPathsApplied = false
+            if type(_G.InuOta) == "table" and type(_G.InuOta.getProgress) == "function" then
+                local okProg, prog = pcall(_G.InuOta.getProgress)
+                local st = (okProg and type(prog) == "table") and tonumber(prog.state) or 0
+                local okRun, running = pcall(_G.InuOta.isRunning)
+                if not (okRun and running) and st == 0 and type(_G.InuOta.checkAndUpdateAsync) == "function" then
+                    pcall(_G.InuOta.checkAndUpdateAsync)
+                end
+            end
+            return true
+        end
+        _G.__host_get_update_check_progress = function()
+            if _nativeUpdDone then
+                return 100, true, false, "up_to_date", ""
+            end
+            if type(_G.InuOta) ~= "table" or type(_G.InuOta.getProgress) ~= "function" then
+                _nativeUpdDone = true
+                return 100, true, false, "up_to_date", "Đã là phiên bản mới nhất"
+            end
+            local okProg, p = pcall(_G.InuOta.getProgress)
+            if not okProg or type(p) ~= "table" then
+                _nativeUpdDone = true
+                return 100, true, false, "offline", "Không thể kiểm tra cập nhật, đang tải tài nguyên..."
+            end
+            local st = tonumber(p.state) or 0
+            local localVer = tostring(p.localVersion or "")
+            local remoteVer = tostring(p.remoteVersion or localVer)
+            local totalFiles = tonumber(p.totalFiles) or 0
+            local doneFiles = tonumber(p.completedFiles) or 0
+
+            if st == 0 then
+                local okRun, running = pcall(_G.InuOta.isRunning)
+                if not (okRun and running) and type(_G.InuOta.checkAndUpdateAsync) == "function" then
+                    pcall(_G.InuOta.checkAndUpdateAsync)
+                end
+                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 10 then
+                    _nativeUpdDone = true
+                    return 100, true, false, "offline", "Đang tải tài nguyên..."
+                end
+                return 15, false, false, "checking", "Đang kiểm tra phiên bản mới nhất..."
+            elseif st == 1 then
+                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 12 then
+                    _nativeUpdDone = true
+                    return 100, true, false, "offline", "Không kiểm tra được mạng, đang tải tài nguyên..."
+                end
+                return 25, false, false, "checking", "Đang kiểm tra phiên bản mới nhất..."
+            elseif st == 2 or st == 3 then
+                local pct = 5
+                if totalFiles > 0 then
+                    pct = math.max(5, math.min(99, math.floor((doneFiles / totalFiles) * 100)))
+                end
+                local msg = string.format("Đang cập nhật phiên bản %s (%d/%d)...", remoteVer ~= "" and remoteVer or "mới", doneFiles, totalFiles)
+                return pct, false, false, "updating", msg
+            elseif st == 5 then
+                if not _nativeUpdPathsApplied and type(_G.InuOta.applySearchPaths) == "function" then
+                    _nativeUpdPathsApplied = true
+                    pcall(_G.InuOta.applySearchPaths)
+                end
+                _nativeUpdDone = true
+                local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
+                return 100, true, false, "updated", "Cập nhật hoàn tất" .. verLabel .. " - Đang tải tài nguyên..."
+            elseif st == 4 then
+                _nativeUpdDone = true
+                local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
+                return 100, true, false, "up_to_date", "Đã là phiên bản mới nhất" .. verLabel
+            else
+                _nativeUpdDone = true
+                return 100, true, false, "offline", "Không kiểm tra được cập nhật, đang tải tài nguyên..."
+            end
+        end
+    end
     -- No-op PWA install trigger on native builds (prevents errors if ever called)
     if type(_G.__host_trigger_pwa_install) ~= "function" then
         _G.__host_trigger_pwa_install = function() end
