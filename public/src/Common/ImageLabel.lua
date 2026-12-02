@@ -188,11 +188,24 @@ function ImageLabel:createCustomRichText(params)
 
     self._isSimpleLabel = false
     local richText = ccui.RichText:create()
+    local nativeOutlineColor = (_G.__INU_NATIVE_CPP__ and params.outlineColor)
+        and cc.c3b(params.outlineColor.r or 0, params.outlineColor.g or 0, params.outlineColor.b or 0) or nil
+    local nativeOutlineSize = nativeOutlineColor and math.max(1, tonumber(params.outlineSize) or 2) or 0
     for i, v in ipairs(richStageList) do
         -- 创建具体控件内容
         if v.text and v.color then
             local color, font = self:stringToColorFont(v.color)
-            local richLabel = ccui.RichElementText:create(i, color, 255, v.text, font or params.font, params.size)
+            local richLabel = nil
+            if nativeOutlineColor then
+                -- Axmol 2.x RichElementText::OUTLINE_FLAG = 32 (1 << 5)
+                local okOut, el = pcall(ccui.RichElementText.create, ccui.RichElementText,
+                    i, color, 255, v.text, font or params.font, params.size,
+                    32, "", nativeOutlineColor, nativeOutlineSize)
+                if okOut and el then richLabel = el end
+            end
+            if not richLabel then
+                richLabel = ccui.RichElementText:create(i, color, 255, v.text, font or params.font, params.size)
+            end
             richText:pushBackElement(richLabel)
         elseif v.image then
             local richImage = ccui.RichElementImage:create(i, cc.c3b(255, 255, 255), 255, v.image)

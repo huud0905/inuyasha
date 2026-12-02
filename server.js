@@ -32,7 +32,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r165";
+const APP_VERSION = "r166";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -457,6 +457,30 @@ async function main() {
   let tursoLastError = null;
   let tursoRehydrateInFlight = false;
   let tursoRehydrateTimer = null;
+  const chatClients = new Map();
+  let chatHistory = { world: [], guild: {}, private: {} };
+
+  function warmRuntimeCachesFromDb(conn) {
+    // Invalidate all RAM global read caches so any early request served before
+    // Turso hydration finished can NEVER keep DEFAULT_SYSTEM_CONFIG / empty events pinned.
+    mp.invalidateGlobalStateCache();
+    try {
+      const liveSys = admin_engine.getSystemConfig(conn);
+      admin_engine.getActiveTimedActivityOpenInfo(conn);
+      admin_engine.getEffectiveModulesInfo(conn);
+      admin_engine.bumpLiveSyncVersion();
+      console.log(
+        `[InuYasha Web JS] Loaded live SystemConfig (unlimitedMode=${Boolean(liveSys.unlimitedMode)}, redRecruit=${Boolean(liveSys.redRecruitEnabled)}, maint=${Boolean(liveSys.maintenanceMode)})`
+      );
+    } catch (cfgErr) {
+      console.warn("[InuYasha Web JS] Warm admin cache warning:", cfgErr?.message || cfgErr);
+    }
+    try {
+      chatHistory = pruneChatHistory(mp.loadChatHistory(conn));
+    } catch {
+      chatHistory = { world: [], guild: {}, private: {} };
+    }
+  }
 
   async function tryHydrateFromTurso(label = "startup") {
     if (!turso || tursoHydrated || tursoRehydrateInFlight) return tursoHydrated;
@@ -473,6 +497,7 @@ async function main() {
       console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso (${label}) into ${opts.db}`);
       const postConn = db.getConnection();
       try {
+        warmRuntimeCachesFromDb(postConn);
         const rec = new TursoWriteRecorderConn(postConn);
         ensureFullPlayerLvRelation(rec);
         admin_engine.cleanupUnnamedAccounts(rec);
@@ -501,11 +526,11 @@ async function main() {
     const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
     if (tursoUrl && tursoToken) {
       turso = new TursoHttpClient(tursoUrl, tursoToken);
-      // Wait up to 15s for initial Turso hydration before binding HTTP port so Render
-      // healthchecks never time out if Turso has a transient error or quota block.
+      // Wait up to 25s for initial Turso hydration before binding HTTP port so Render
+      // starts fully hydrated while never timing out healthchecks on transient Turso issues.
       await Promise.race([
         tryHydrateFromTurso("startup"),
-        new Promise((r) => setTimeout(r, 15_000)),
+        new Promise((r) => setTimeout(r, 25_000)),
       ]);
       if (!tursoHydrated) {
         console.error("[InuYasha Web JS] Turso hydration still pending — scheduling automatic 10s background retry.");
@@ -517,14 +542,10 @@ async function main() {
     }
   }
 
-  const chatClients = new Map();
-  let chatHistory = { world: [], guild: {}, private: {} };
-  {
+  if (!turso) {
     const c = db.getConnection();
     try {
-      chatHistory = pruneChatHistory(mp.loadChatHistory(c));
-    } catch {
-      chatHistory = { world: [], guild: {}, private: {} };
+      warmRuntimeCachesFromDb(c);
     } finally {
       c.close();
     }
@@ -747,7 +768,8 @@ async function main() {
 
   // Fast direct flush for admin writes: bypasses waiting behind gameplay tursoWriteQueue
   // while guaranteeing Turso delivery (falls back to retry queue ONLY on failure, never double-writes).
-  async function flushAdminWritesFast(writes, timeoutMs = 2500) {
+  const activeAdminFlushes = new Set();
+  async function flushAdminWritesFast(writes, timeoutMs = 6000) {
     if (!turso || !Array.isArray(writes) || writes.length === 0) return;
     let nextIdx = 0;
     const directFlush = (async () => {
@@ -768,6 +790,8 @@ async function main() {
         }
       }
     })();
+    activeAdminFlushes.add(directFlush);
+    directFlush.finally(() => activeAdminFlushes.delete(directFlush));
 
     let timer = null;
     const timeoutPromise = new Promise((resolve) => {
@@ -878,6 +902,16 @@ async function main() {
         }
         if (!match) {
           return sendJson(res, { ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
+        }
+        if (turso && !tursoHydrated) {
+          return sendJson(
+            res,
+            {
+              ok: false,
+              error: "Máy chủ đang khởi động và đồng bộ dữ liệu từ Turso, vui lòng đợi 5-10 giây rồi thử lại!",
+            },
+            503
+          );
         }
         const sub = pathLower.slice("/api/admin/".length);
         let body = {};
@@ -1525,6 +1559,9 @@ async function main() {
     shuttingDown = true;
     console.log(`[InuYasha Web JS] Received ${sig}, flushing pending Turso writes...`);
     try {
+      if (activeAdminFlushes.size > 0) {
+        await Promise.allSettled([...activeAdminFlushes]);
+      }
       if (tursoFlushTimer) {
         clearTimeout(tursoFlushTimer);
         tursoFlushTimer = null;

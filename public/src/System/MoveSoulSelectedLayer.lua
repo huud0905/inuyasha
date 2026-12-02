@@ -100,7 +100,7 @@ function MoveSoulSelectedLayer:loadData( ... )
                 local tempHeroModel = HeroModel.items[v.HeroModelId]
                 local quality = tempHeroModel and tempHeroModel.quality
                 if quality and quality >= 13 then
-                    local isClean = ((v.Lv or 1) <= 1) and ((v.Step or 0) == 0) and ((v.RebornId or 0) == 0) and ((v.DemonLv or 0) == 0)
+                    local isClean = (type(checkHeroIsClean) == "function") and checkHeroIsClean(v) or false
                     if not isClean or not seenCleanModel[v.HeroModelId] then
                         if isClean then seenCleanModel[v.HeroModelId] = true end
                         -- 浅拷贝以避免修改全局缓存对象
