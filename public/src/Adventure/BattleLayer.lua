@@ -1464,10 +1464,14 @@ function BattleLayer:createListView()
     self.mListView = ccui.ListView:create()
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
-    if _G.ax ~= nil and ccui.ListViewGravity and ccui.ListViewGravity.bottom then
-        self.mListView:setGravity(ccui.ListViewGravity.bottom)
+    if _G.__INU_NATIVE_CPP__ then
+        if ccui.ListViewGravity and ccui.ListViewGravity.bottom then
+            self.mListView:setGravity(ccui.ListViewGravity.bottom)
+        end
+        self.mListView:setContentSize(Adapter.AutoSize(910, 175))
+    else
+        self.mListView:setContentSize(Adapter.AutoSize(910, 155))
     end
-    self.mListView:setContentSize(Adapter.AutoSize(910, 155))
     self.mListView:setAnchorPoint(cc.p(0.5, 0))
     self.mListView:setPosition(Adapter.AutoPos(500, 0))
     self:addChild(self.mListView, 10)
@@ -1530,7 +1534,7 @@ function BattleLayer:updateStatus(index)
         frame:setTag(SLEECT_CHAPTER_FRAME)
         lvItem:addChild(frame)
 
-        if _G.ax ~= nil then
+        if _G.__INU_NATIVE_CPP__ then
             self.mListView:forceDoLayout()
         end
         local viewW = self.mListView:getContentSize().width
@@ -1588,7 +1592,7 @@ function BattleLayer:refreshListView()
         lvItem:setScale(1.0 * Adapter.MinScale)
         -- Axmol 2.x ListView lays out items by contentSize * scale, whereas Cocos2d-x 3.x / Web ignores scale.
         -- Using unscaled design size on Axmol prevents 1.4x double-scaling & clipping off the bottom/left edge.
-        if _G.ax ~= nil then
+        if _G.__INU_NATIVE_CPP__ then
             lvItem:setContentSize(cc.size(145, 130))
         else
             lvItem:setContentSize(Adapter.AutoSize(145, 130))
@@ -1639,7 +1643,7 @@ end
 function BattleLayer:createChapterItem(chapter)
     local lvItem = ccui.Layout:create()
     lvItem:setScale(1.0 * Adapter.MinScale)
-    if _G.ax ~= nil then
+    if _G.__INU_NATIVE_CPP__ then
         lvItem:setContentSize(cc.size(145, 155))
     else
         lvItem:setContentSize(Adapter.AutoSize(145, 155))

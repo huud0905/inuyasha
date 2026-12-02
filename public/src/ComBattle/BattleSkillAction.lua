@@ -558,7 +558,7 @@ end
     -- 遮罩层
     local maskNode = nil
     local clippingNode = cc.ClippingNode:create()
-    if _G.ax ~= nil and cc.DrawNode and type(cc.DrawNode.create) == "function" then
+    if _G.__INU_NATIVE_CPP__ and cc.DrawNode and type(cc.DrawNode.create) == "function" then
         -- On Axmol 2.x Native, Spine21Node uses its own ProgramState without ClippingNode's alpha-test discard,
         -- so a Spine stencil writes its full rectangular quad into the stencil buffer. Use exact geometric
         -- DrawNode triangles matching `effect_zitiqieping.skel`'s `zhezhao` + `zhezhao2` bones/keyframes instead.
