@@ -87,7 +87,7 @@ function Equipment.getSlotList()
             -- 处理卡槽上的装备
             for _, equipItem in ipairs({slotItem.Weapon, slotItem.Helmet, slotItem.Necklace, slotItem.Clothes}) do
                 if IdIsValid(equipItem.Id) then
-                    local item = Equipment.newEquipment(clone(equipItem))
+                    local item = Equipment.newEquipment(equipItem)
                     equipUsed[equipItem.Id] = item
                     table.insert(equipList, item)
                 end
@@ -95,7 +95,7 @@ function Equipment.getSlotList()
             -- 处理卡槽上的宝物
             for _, treasureItem in ipairs({slotItem.Book, slotItem.Horse}) do
                 if IdIsValid(treasureItem.Id) then
-                    local item = Equipment.newTreasure(clone(treasureItem))
+                    local item = Equipment.newTreasure(treasureItem)
                     equipUsed[treasureItem.Id] = item
                     table.insert(equipList, item)
                 end
@@ -118,8 +118,10 @@ function Equipment.getSlotList()
         if equipUsed[equipItem.Id] then
             table.merge(equipUsed[equipItem.Id], equipItem)
         else
-            local tempItem = Equipment.newEquipment(clone(equipItem))
-            table.insert(bagEquipList, tempItem)
+            local tempItem = Equipment.newEquipment(equipItem)
+            if tempItem then
+                table.insert(bagEquipList, tempItem)
+            end
         end
     end
     Equipment.sort(bagEquipList)
@@ -131,11 +133,13 @@ function Equipment.getSlotList()
             table.merge(equipUsed[treasureItem.Id], treasureItem)
         else
             -- 单独处理经验经验
-            local tempItem = Equipment.newTreasure(clone(treasureItem))
-            if Equipment.isTreasureExp(tempItem) then
-                table.insert(treasureExps, tempItem)
-            else
-                table.insert(normalTreasures, tempItem)
+            local tempItem = Equipment.newTreasure(treasureItem)
+            if tempItem then
+                if Equipment.isTreasureExp(tempItem) then
+                    table.insert(treasureExps, tempItem)
+                else
+                    table.insert(normalTreasures, tempItem)
+                end
             end
         end
     end
@@ -195,14 +199,37 @@ end
 }
 --
 --]]
+local _equipMetaCache = {}
+local _treasureMetaCache = {}
+
+local function _equipGetStepRelation(self)
+    require("Config.EquipStepRelation")
+    return EquipStepRelation.items[self.EquipModelId]
+end
+
+local function _treasureGetLvActiveRelation(self)
+    require("Config.TreasureLvActiveRelation")
+    return TreasureLvActiveRelation.items[self.TreasureModelId]
+end
+
 function Equipment.newEquipment(equipItem, slotlist)
     if not equipItem or not equipItem.EquipModelId then
         return equipItem
     end
     require("Config.EquipModel")
-    local ret = clone(EquipModel.items[equipItem.EquipModelId])
-    table.merge(ret, equipItem)
---    ret.slotlist = slotlist
+    local model = EquipModel.items[equipItem.EquipModelId]
+    local ret = {}
+    for k, v in pairs(equipItem) do
+        ret[k] = v
+    end
+    if model then
+        local mt = _equipMetaCache[equipItem.EquipModelId]
+        if not mt then
+            mt = { __index = model }
+            _equipMetaCache[equipItem.EquipModelId] = mt
+        end
+        setmetatable(ret, mt)
+    end
 
     if not ret.Step then
         ret.Step = 0
@@ -210,20 +237,17 @@ function Equipment.newEquipment(equipItem, slotlist)
 
     -- 最高阶数
     if not ret.maxStep then
-        ret.maxStep = 10
+        ret.maxStep = (model and model.maxStep) or 10
     end
 
     -- 最高等级
     if not ret.maxLV then
         local player = NetworkResData:getPlayerInfo()
-        ret.maxLV = player.Lv * 2
+        ret.maxLV = ((player and player.Lv) or 1) * 2
     end
 
     -- 进阶信息
-    function ret:getStepRelation()
-        require("Config.EquipStepRelation")
-        return EquipStepRelation.items[self.EquipModelId]
-    end
+    ret.getStepRelation = _equipGetStepRelation
 
     return ret
 end
@@ -234,39 +258,32 @@ function Equipment.newTreasure(treasureItem, slotlist)
     end
 
     require("Config.TreasureModel")
-
-    local ret = clone(TreasureModel.items[treasureItem.TreasureModelId])
-    table.merge(ret, treasureItem)
---    object.slotlist = slotlist
+    local model = TreasureModel.items[treasureItem.TreasureModelId]
+    local ret = {}
+    for k, v in pairs(treasureItem) do
+        ret[k] = v
+    end
+    if model then
+        local mt = _treasureMetaCache[treasureItem.TreasureModelId]
+        if not mt then
+            mt = { __index = model }
+            _treasureMetaCache[treasureItem.TreasureModelId] = mt
+        end
+        setmetatable(ret, mt)
+    end
 
     -- 最高阶数
     if not ret.maxStep then
-        ret.maxStep = 10
+        ret.maxStep = (model and model.maxStep) or 10
     end
 
     -- 最高等级
-    if not ret.maxLV then
-        ret.maxLV = 0
-    end
-    ret.maxLV = math.min(ret.maxLV, NetworkResData:getPlayerInfo().Lv)
-
---    -- 等级信息
---    function ret:getLvRelation()
---        require("Config.TreasureLvRelation")
---        return TreasureLvRelation.items[self.TreasureModelId]
---    end
+    local baseMaxLv = (model and model.maxLV) or 0
+    local player = NetworkResData:getPlayerInfo()
+    ret.maxLV = math.min(baseMaxLv, (player and player.Lv) or 1)
 
     -- 解锁信息
-    function ret:getLvActiveRelation()
-        require("Config.TreasureLvActiveRelation")
-        return TreasureLvActiveRelation.items[self.TreasureModelId]
-    end
---
---    -- 进阶信息
---    function ret:getStepRelation()
---        require("Config.TreasureStepRelation")
---        return TreasureStepRelation.items[self.TreasureModelId]
---    end
+    ret.getLvActiveRelation = _treasureGetLvActiveRelation
 
     return ret
 end
@@ -278,15 +295,21 @@ end
 function Equipment.sort(list)
     table.sort(list, function(_a, _b)
         local order = false
-        local _aId = _a.EquipModelId or _a.TreasureModelId
-        local _bId = _b.EquipModelId or _b.TreasureModelId
+        local _aId = _a.EquipModelId or _a.TreasureModelId or 0
+        local _bId = _b.EquipModelId or _b.TreasureModelId or 0
+        local _aQ = _a.quality or 0
+        local _bQ = _b.quality or 0
+        local _aS = _a.Step or 0
+        local _bS = _b.Step or 0
+        local _aL = _a.Lv or 0
+        local _bL = _b.Lv or 0
 
-        if _a.quality ~= _b.quality then
-            order = _a.quality > _b.quality
-        elseif _a.Step ~= _b.Step then
-            order = _a.Step > _b.Step
+        if _aQ ~= _bQ then
+            order = _aQ > _bQ
+        elseif _aS ~= _bS then
+            order = _aS > _bS
         elseif _aId == _bId then
-            order = _a.Lv > _b.Lv
+            order = _aL > _bL
         else
             order = _aId > _bId
         end
@@ -590,26 +613,26 @@ end
 
 
 function Equipment.getEnhanceCost(object, enhance)
-    local totalMaxLV = 200
-    local level = object.Lv
+    local totalMaxLV = math.max(200, (object and object.maxLV) or 200)
+    local level = (object and object.Lv) or 0
     if level < totalMaxLV then
         require("Config.QualityModel")
         require("Config.EquipLvUpuseRelation")
 
         local quality = object.quality
-        local colorLV = (QualityModel.items[quality] and QualityModel.items[quality].colorLV) or 7
+        local colorLV = (QualityModel.items[quality] and QualityModel.items[quality].colorLV) or object.colorLV or 7
         local dataset = EquipLvUpuseRelation.items[colorLV] or EquipLvUpuseRelation.items[7]
         if not dataset then return 0 end
         local cost = 0
 
         if not enhance then enhance = 1 end
-        local max = math.min(level+enhance, totalMaxLV)
+        local steps = math.min(math.max(1, enhance), totalMaxLV - level)
+        local fallbackRow = dataset[200] or dataset[199] or dataset[120]
 
-        while level < max do
-            local row = dataset[level]
+        for i = 0, steps - 1 do
+            local row = dataset[level + i] or fallbackRow
             if not row then break end
             cost = cost + (row.lvUpUseNum or 0)
-            level = level + 1
         end
 
         return cost

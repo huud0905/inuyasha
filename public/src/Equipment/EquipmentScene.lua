@@ -115,6 +115,7 @@ end
 
 function EquipmentScene:initEquipData()
     self._slotlist = Equip.getSlotList()
+    self._iSrefreshData = false
     self._slotindex = nil
     self._itemindex = nil
     self._itemid = nil
@@ -331,6 +332,14 @@ function EquipmentScene:loadEquipView(module, slotindex, itemindex, jumpToItem)
         if self._slotindex ~= slotindex or self._module ~= module then
             local emptyText = TR("该角色未穿戴装备")
             local dataset = slotinfo.dataset
+            -- Cap bag list view to top 120 sorted items so huge bags never freeze Fengari/PIXI UI
+            if slotindex == self._bagindex and dataset and #dataset > 120 then
+                local capped = {}
+                for i = 1, 120 do
+                    capped[i] = dataset[i]
+                end
+                dataset = capped
+            end
             equipview:reloadData(dataset)
 
             self._emptyview:setVisible(#dataset == 0)

@@ -123,7 +123,7 @@ end
 
 
 function EquipmentEnhanceLayer:createInfoNode(equipObj)
-    local isMaxLevel = equipObj.Lv >= 200
+    local isMaxLevel = equipObj.Lv >= (equipObj.maxLV or 200)
     local currNode, nextNode
 
     -- 装备目前信息 和 强化后的信息
@@ -305,7 +305,13 @@ end
 
 
 function EquipmentEnhanceLayer:requestEnhance(entityId, count)
-    self.animateObj = clone(self.data)
+    local copy = {}
+    for k, v in pairs(self.data) do
+        copy[k] = v
+    end
+    local mt = getmetatable(self.data)
+    if mt then setmetatable(copy, mt) end
+    self.animateObj = copy
     self.parent:requestEquipEnhance(entityId, count)
 end
 
