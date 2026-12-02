@@ -841,7 +841,13 @@ function PlayerFormationLayer:createSmallHeroList()
                         if tempIndex == 2 then  -- 第二个卡槽上是上阵武将
                             local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
                             if eventId == 1071 then -- 箭头指向2号位的选项框
-                                self:nextStep(eventId)
+                                if self:slotHaveHero(2) then
+                                    -- Ô 2 đã có tướng sẵn -> bỏ qua bước 109 (chọn tướng) sang luôn 110 (đóng)
+                                    GuideMng:setGuideOrdinalByEventId(GuideMng.mainGuideId, 110)
+                                    self:executeGuide()
+                                else
+                                    self:nextStep(eventId)
+                                end
                             end
                         elseif tempIndex == 3 then -- 第三个卡槽上是上阵武将
                             local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)

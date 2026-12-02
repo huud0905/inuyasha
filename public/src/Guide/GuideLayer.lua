@@ -70,6 +70,12 @@ function GuideLayer:ctor(params)
     self:setGuideInfo(params)
 
     local function touchBegin(touch, event)
+        if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) and self.mSkipBtn:isVisible() then
+            local skipRect = getControlWorldSpaceRect(self.mSkipBtn)
+            if skipRect and cc.rectContainsPoint(skipRect, touch:getLocation()) then
+                return false
+            end
+        end
         if (not self.mClickRect) or (not self.ok_) then
             return true
         end
@@ -114,6 +120,38 @@ function GuideLayer:ctor(params)
         end
     end
     self:registerScriptHandler(onNodeEvent)
+
+    -- Nút "Bỏ qua HD" góc trên phải để không bao giờ bị kẹt hướng dẫn tân thủ
+    local skipBtn = ui.newButton({
+        normalImage = "c_78.png",
+        size        = cc.size(132, 46),
+        text        = TR("Bỏ qua HD"),
+        fontSize    = 20,
+        position    = cc.p(display.width - 80 * Adapter.MinScale, display.height - 40 * Adapter.MinScale),
+        clickAction = function()
+            pcall(function()
+                if GuideMng then
+                    GuideMng:setGuideOrdinal(GuideMng.mainGuideId, 999)
+                    local otherId = GuideMng:getOtherGuideId()
+                    if otherId then
+                        GuideMng:setGuideOrdinal(otherId, 999)
+                    end
+                end
+            end)
+            local p = self:getParent()
+            self:setVisible(false, false)
+            if p and p.mGuideLayer == self then
+                p.mGuideLayer = nil
+                p.mNeedGuide = false
+            end
+            self:removeFromParent()
+        end,
+    })
+    if skipBtn then
+        skipBtn:setScale(Adapter.MinScale)
+        self:addChild(skipBtn, 999)
+        self.mSkipBtn = skipBtn
+    end
 end
 
 -- 设置引导页面当前的引导步骤

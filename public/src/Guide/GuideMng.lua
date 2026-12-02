@@ -324,6 +324,17 @@ function GuideMng:correctMainGuideOrdinal()
         else
             newEventId = 104
         end
+    --- 队伍上阵相关 (tránh kẹt acc mới ở bước 107/1071/109 khi ô 2 đã có tướng hoặc không có tướng dự bị)
+    elseif eventId == 107
+            or eventId == 1071
+            or eventId == 109
+            or eventId == 1091
+            or eventId == 1092
+            or eventId == 110 then
+        local inFormCnt = NetworkResData:getInFormationHeroCount(true) or 0
+        if inFormCnt >= 2 or heroCount <= 1 then
+            newEventId = 111
+        end
     else
         --- todo 其他模块
     end
