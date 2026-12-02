@@ -2420,7 +2420,16 @@ local function installNetworkCompat()
                 self.response = text
                 self.responseText = text
                 if type(self._handler) == "function" then
-                    self._handler(succeeded and "SUCCESS" or "FAIL")
+                    local evtName = succeeded and "SUCCESS" or "FAIL"
+                    local tb = type(_G.__G__TRACKBACK__) == "function" and _G.__G__TRACKBACK__ or (debug and debug.traceback)
+                    if type(tb) == "function" then
+                        local okH, errH = xpcall(function() self._handler(evtName) end, tb)
+                        if not okH then
+                            logWarn("[CompatXHR] handler error: " .. tostring(errH))
+                        end
+                    else
+                        self._handler(evtName)
+                    end
                 end
             end)
             if okCall then
@@ -3343,7 +3352,10 @@ local function installMoqikakaAndAxmol2MethodShims()
     })
 
     -- 6. Safe AssetsManagerEx / EventAssetsManagerEx / EventListenerAssetsManagerEx bridge
-    --    so LocalData:getResourceVersionName() and StartGameScene never fail on legacy CN hot-update checks
+    --    and BattleLogicCalc fallback (ComBattle/BattleLayer.lua:78 uses synchronous CSCommon Lua logic when nil)
+    if rawget(_G, "BattleLogicCalc") == nil then
+        _G.BattleLogicCalc = { getInstance = function() return nil end }
+    end
     _G.cc.EventAssetsManagerEx = _G.cc.EventAssetsManagerEx or {}
     _G.cc.EventAssetsManagerEx.EventCode = _G.cc.EventAssetsManagerEx.EventCode or {
         ERROR_NO_LOCAL_MANIFEST = 0,

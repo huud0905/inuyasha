@@ -83,6 +83,8 @@ void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp
     if (lua_isfunction(L, -1)) {
         pushHttpResponseTable(L, resp);
         if (lua_pcall(L, 1, 0, 0) != 0) {
+            const char* err = lua_tostring(L, -1);
+            AXLOGE("[NativeNetBridge] Lua HTTP callback error: %s", err ? err : "(unknown)");
             lua_pop(L, 1);
         }
     } else {
