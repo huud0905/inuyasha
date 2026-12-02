@@ -26,7 +26,7 @@ function StartGameScene:ctor(loginInfo, thridChannel, name, debugPid, debugUserI
     --debug下面的PID
     self.debugPid = debugPid
 
-    if loginInfo then  -- 如果 loginInfo 不为nil，说明玩家刚才执行了账户登陆，需要清空缓存的账户登陆数据
+    if loginInfo and loginInfo ~= "" then  -- 如果 loginInfo 不为nil，说明玩家刚才执行了账户登陆，需要更新缓存的账户登陆数据
         local tempPartnerID = IPlatform:getInstance():getConfigItem("PartnerID")
         if tempPartnerID == "1121" then -- 台湾黑桃
             local tempData = cjson.decode(loginInfo)
@@ -38,13 +38,25 @@ function StartGameScene:ctor(loginInfo, thridChannel, name, debugPid, debugUserI
 
             self.mLoginInfo = loginInfo
         else
-        NetworkResData:setUserLoginInfo()
-        self.mLoginInfo = loginInfo
+            if type(loginInfo) == "string" then
+                NetworkResData:setUserLoginInfo({
+                    LoginInfo = loginInfo,
+                    UserID = loginInfo,
+                    PartnerId = tostring(tempPartnerID or "1"),
+                })
+            else
+                NetworkResData:setUserLoginInfo()
+            end
+            self.mLoginInfo = loginInfo
+        end
+    else
+        local cachedUserInfo = NetworkResData:getUserLoginInfo()
+        local fallbackLogin = (cachedUserInfo and cachedUserInfo.LoginInfo and cachedUserInfo.LoginInfo ~= "") and cachedUserInfo.LoginInfo
+            or (cachedUserInfo and cachedUserInfo.UserID and cachedUserInfo.UserID ~= "") and cachedUserInfo.UserID
+            or (LocalData and LocalData.getLoginInfo and LocalData:getLoginInfo())
+            or loginInfo
+        self.mLoginInfo = fallbackLogin
     end
-else
-    local cachedUserInfo = NetworkResData:getUserLoginInfo()
-    self.mLoginInfo = (cachedUserInfo and cachedUserInfo.LoginInfo and cachedUserInfo.LoginInfo ~= "") and cachedUserInfo.LoginInfo or loginInfo
-end
 self.mIsThridChannel = thridChannel
 self.mServerInfoList = {}
 
@@ -117,11 +129,13 @@ LoadingWait:begin(self)
 
 self:requestServerList(function(event)
 LoadingWait:ends()
-local value = cjson.decode(self.mXhrReq.response)
-if value.Data and value.Data.Notice then
-    --公告
-    local gonggao = require("Login.NewAnnouncementLayer").new(value.Data.Notice)
-    self:addChild(gonggao, 1025)
+if event == "SUCCESS" and self.mXhrReq and self.mXhrReq.status == 200 and self.mXhrReq.response and self.mXhrReq.response ~= "" then
+    local okDec, value = pcall(cjson.decode, self.mXhrReq.response)
+    if okDec and type(value) == "table" and value.Data and value.Data.Notice then
+        --公告
+        local gonggao = require("Login.NewAnnouncementLayer").new(value.Data.Notice)
+        self:addChild(gonggao, 1025)
+    end
 end
 end)
 end, 0.01)
@@ -512,10 +526,17 @@ function StartGameScene:getManageCenterPostData()
     end
     local userID, loginInfoStr = "", ""
     local userInfo = NetworkResData:getUserLoginInfo()
-    if userInfo then
-        userID = userInfo.UserID or ""
+    if userInfo and userInfo.UserID and userInfo.UserID ~= "" then
+        userID = tostring(userInfo.UserID)
     end
-    local effectiveLogin = self.mLoginInfo or (userInfo and userInfo.LoginInfo) or nil
+    local effectiveLogin = (self.mLoginInfo and self.mLoginInfo ~= "") and self.mLoginInfo
+        or (userInfo and userInfo.LoginInfo and userInfo.LoginInfo ~= "") and userInfo.LoginInfo
+        or (userInfo and userInfo.UserID and userInfo.UserID ~= "") and userInfo.UserID
+        or (LocalData and LocalData.getLoginInfo and LocalData:getLoginInfo())
+        or nil
+    if userID == "" and type(effectiveLogin) == "string" and effectiveLogin ~= "" then
+        userID = effectiveLogin
+    end
     local loginInfo = effectiveLogin and type(effectiveLogin) == "table" and json.encode(effectiveLogin) or effectiveLogin
     if self.mIsThridChannel then
         loginInfoStr = loginInfo or ""
@@ -592,10 +613,10 @@ self:addChild(self.errMsgBox)
 return
 end
 
-local value = cjson.decode(self.mXhrReq.response)
+local okDec, value = pcall(cjson.decode, self.mXhrReq.response or "")
 
 dump(value)
-if not value.Data then
+if not okDec or type(value) ~= "table" or not value.Data then
     ui.showFlashView({parent = self, image = nil, text = TR("获取服务器列表失败，请稍后再试或联系客服~")})
     self:preLoadResource()  -- 预加载资源
     return
@@ -627,8 +648,13 @@ elseif value.Code == 6 then --有资源更新
 end
 
 -- 缓存账户登陆相关信息
-if value.Data.UserInfo then
+if value.Data.UserInfo and ((value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "") or (value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "")) then
     NetworkResData:setUserLoginInfo(value.Data.UserInfo)
+    if value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "" then
+        self.mLoginInfo = value.Data.UserInfo.LoginInfo
+    elseif value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "" and (not self.mLoginInfo or self.mLoginInfo == "") then
+        self.mLoginInfo = value.Data.UserInfo.UserID
+    end
 end
 
 -- 判断是否有资源需要更新
@@ -742,21 +768,28 @@ function StartGameScene:requestEnterGame()
         tempPartnerID = tostring(NetworkResData:getUserLoginInfo().PartnerId)
     end
 
+    LocalData:saveLoginServerInfo(self.mSelectServer)
     local tempStr = tempPartnerID..tostring(self.mSelectServer.ServerID)..
     playerId..tostring(randNum)..IPlatform:getInstance():getConfigItem("LoginKey")
     dump(tempStr, "encrypted before string:")
     local encryptedString = MD5.sumhexa(tempStr)
-    local model = IPlatform:getInstance():getOSType()
-    local version  = IPlatform:getInstance():getOSVersion()
+    local model = tostring(IPlatform:getInstance():getOSType() or "android")
+    local version = tostring(IPlatform:getInstance():getOSVersion() or "1.0")
     local postData = {}
-    local userInfo = NetworkResData:getUserLoginInfo()
+    local userInfo = NetworkResData:getUserLoginInfo() or {}
+    local savedLogin = (LocalData and LocalData.getLoginInfo and LocalData:getLoginInfo()) or ""
+    local fallbackTok = (type(self.mLoginInfo) == "string" and self.mLoginInfo ~= "") and self.mLoginInfo
+        or (type(savedLogin) == "string" and savedLogin ~= "") and savedLogin
+        or ""
+    local sendLoginInfo = (userInfo.LoginInfo and userInfo.LoginInfo ~= "") and userInfo.LoginInfo or fallbackTok
+    local sendUserId = (userInfo.UserID and userInfo.UserID ~= "") and userInfo.UserID or sendLoginInfo
     if self.debugName then
         HttpRequest("Player", "Login_ForTest", {model, version, randNum, encryptedString, self.debugUserId, self.debugName},
         handler(self, self.responseEnterGame), true)
     else
-    HttpRequest("Player", "Login", {model, version, randNum, encryptedString, userInfo.LoginInfo or "", userInfo.UserID or ""},
-    handler(self, self.responseEnterGame), true)
-end
+        HttpRequest("Player", "Login", {model, version, randNum, encryptedString, sendLoginInfo, sendUserId},
+        handler(self, self.responseEnterGame), true)
+    end
 end
 
 function StartGameScene:responseEnterGame(response)

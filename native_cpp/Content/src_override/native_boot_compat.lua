@@ -1212,6 +1212,16 @@ local function installAxmolAliases()
     if _G.ccui.EditBox and (_G.cc.EditBox == nil or isEmptyPlaceholder(_G.cc.EditBox)) then
         _G.cc.EditBox = _G.ccui.EditBox
     end
+    if _G.cc.Control == nil or isEmptyPlaceholder(_G.cc.Control) then
+        _G.cc.Control = {
+            create = function()
+                if _G.cc.Node and type(_G.cc.Node.create) == "function" then
+                    return _G.cc.Node:create()
+                end
+                return nil
+            end,
+        }
+    end
     if _G.cc.Application and (_G.CCApplication == nil or isEmptyPlaceholder(_G.CCApplication)) then
         _G.CCApplication = _G.cc.Application
     end
@@ -2498,6 +2508,13 @@ local function installNetworkCompat()
 
     function CompatXHR:abort()
         self._aborted = true
+        if self._retryEntry then
+            local okDir, dir = pcall(function() return _G.cc.Director:getInstance() end)
+            if okDir and dir and dir.getScheduler then
+                pcall(function() dir:getScheduler():unscheduleScriptEntry(self._retryEntry) end)
+            end
+            self._retryEntry = nil
+        end
         if self._inner and type(self._inner.abort) == "function" then
             pcall(self._inner.abort, self._inner)
         end
@@ -2536,11 +2553,14 @@ local function installNetworkCompat()
                 headers = hdrs,
                 timeout = 20,
             }
-            local okCall = pcall(_G.NativeNet.httpRequest, reqOpts, function(resp)
+            local lowerUrl = string.lower(tostring(url or ""))
+            local canRetryTransient = (lowerUrl:find("/api/serverlist", 1, true) ~= nil)
+                or (lowerUrl:find("/api/sdk/", 1, true) ~= nil)
+            local retryDelays = { 0.5, 1.0 }
+            local attempt = 0
+
+            local function deliverResponse(status, text, succeeded)
                 if self._aborted then return end
-                local status = (type(resp) == "table" and tonumber(resp.statusCode or resp.status)) or -1
-                local text = (type(resp) == "table" and tostring(resp.body or resp.response or "")) or ""
-                local succeeded = (type(resp) == "table" and resp.succeeded == true) or (status >= 200 and status < 300)
                 self.status = status
                 self.readyState = 4
                 self.response = text
@@ -2557,7 +2577,44 @@ local function installNetworkCompat()
                         self._handler(evtName)
                     end
                 end
-            end)
+            end
+
+            local function dispatchNative()
+                attempt = attempt + 1
+                return pcall(_G.NativeNet.httpRequest, reqOpts, function(resp)
+                    if self._aborted then return end
+                    local status = (type(resp) == "table" and tonumber(resp.statusCode or resp.status)) or -1
+                    local text = (type(resp) == "table" and tostring(resp.body or resp.response or "")) or ""
+                    local succeeded = (type(resp) == "table" and resp.succeeded == true) or (status >= 200 and status < 300)
+                    local isTransient = (not succeeded) and (status <= 0 or status == 502 or status == 503 or status == 504)
+                    if canRetryTransient and isTransient and attempt <= #retryDelays then
+                        local delaySec = retryDelays[attempt]
+                        local okDir, dir = pcall(function() return _G.cc.Director:getInstance() end)
+                        local sched = (okDir and dir and dir.getScheduler) and dir:getScheduler() or nil
+                        if sched and type(sched.scheduleScriptFunc) == "function" then
+                            safeLog("[CompatXHR] transient status=" .. tostring(status) .. " on " .. tostring(url) .. ", retrying in " .. tostring(delaySec) .. "s (attempt " .. tostring(attempt + 1) .. ")")
+                            local entryId = nil
+                            entryId = sched:scheduleScriptFunc(function()
+                                if entryId then
+                                    pcall(function() sched:unscheduleScriptEntry(entryId) end)
+                                    if self._retryEntry == entryId then self._retryEntry = nil end
+                                    entryId = nil
+                                end
+                                if self._aborted then return end
+                                local okRetry = dispatchNative()
+                                if not okRetry then
+                                    deliverResponse(status, text, false)
+                                end
+                            end, delaySec, false)
+                            self._retryEntry = entryId
+                            return
+                        end
+                    end
+                    deliverResponse(status, text, succeeded)
+                end)
+            end
+
+            local okCall = dispatchNative()
             if okCall then
                 return
             end

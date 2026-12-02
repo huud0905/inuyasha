@@ -2075,11 +2075,15 @@ function parseSdkInputs(queryObj = {}, bodyStr = "") {
       params.udid = udidVal.slice(0, m.index);
     }
   }
+  const cleanStr = (v) =>
+    String(v ?? "")
+      .replace(/[\u0000\u00A0\u200B\uFEFF]/g, "")
+      .trim();
   return {
     params,
-    account: params.account || params.email || "",
-    pwd: params.pwd || params.password || "",
-    udid: params.udid || "",
+    account: cleanStr(params.account || params.email || ""),
+    pwd: cleanStr(params.pwd || params.password || ""),
+    udid: cleanStr(params.udid || ""),
   };
 }
 
@@ -2091,7 +2095,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       return { statusCode: 200, data: { State: -1110007, Message: "Account or password empty" } };
     }
     const [existing] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ?", params: [account] },
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", params: [account, account] },
     ]);
     if (existing?.rows?.length) {
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
@@ -2112,14 +2116,14 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       data: {
         State: 1,
         Message: "Thành công",
-        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
       },
     };
   }
 
   if (action === "login") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [account] },
+      { sql: "SELECT * FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", params: [account, account] },
     ]);
     const row = res?.rows?.[0];
     if (!row) {
@@ -2158,7 +2162,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
 
   if (action === "exists") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ?", params: [account] },
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", params: [account, account] },
     ]);
     if (res?.rows?.length) {
       return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
@@ -2220,7 +2224,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       }
       if (
         cursor
-          .execute("SELECT account_id FROM accounts WHERE account_key = ?", [account])
+          .execute("SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", [account, account])
           .fetchone()
       ) {
         return {
@@ -2243,14 +2247,14 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         data: {
           State: 1,
           Message: "Thành công",
-          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+          Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
         },
       };
     }
 
     if (action === "login") {
       const row = cursor
-        .execute("SELECT * FROM accounts WHERE account_key = ?", [account])
+        .execute("SELECT * FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", [account, account])
         .fetchone();
       if (!row) {
         return {
@@ -2293,7 +2297,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     if (action === "exists") {
       if (
         cursor
-          .execute("SELECT account_id FROM accounts WHERE account_key = ?", [account])
+          .execute("SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", [account, account])
           .fetchone()
       ) {
         return {
@@ -2448,8 +2452,8 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       sql: `SELECT a.account_id, a.handoff_token, p.server_id
             FROM accounts a
             LEFT JOIN players p ON p.account_id = a.account_id
-            WHERE a.handoff_token = ? OR a.account_id = ? OR a.account_key = ?
-            ORDER BY p.last_login_time DESC`,
+            WHERE a.handoff_token = ? OR a.account_id = ? OR LOWER(a.account_key) = LOWER(?)
+            ORDER BY CASE WHEN p.is_new_player = 0 THEN 0 ELSE 1 END ASC, p.last_login_time DESC`,
       params: [cand, cand, cand],
     })),
   ];
@@ -2498,7 +2502,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     for (const cand of cands) {
       accRow = cur
         .execute(
-          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?)",
           [cand, cand, cand]
         )
         .fetchone();
@@ -2511,7 +2515,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
       }
       const rows = cur
         .execute(
-          "SELECT DISTINCT server_id FROM players WHERE account_id = ? ORDER BY last_login_time DESC",
+          "SELECT server_id FROM players WHERE account_id = ? ORDER BY CASE WHEN is_new_player = 0 THEN 0 ELSE 1 END ASC, last_login_time DESC",
           [accountId]
         )
         .fetchall();

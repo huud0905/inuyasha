@@ -332,7 +332,8 @@ std::string NativeNetBridge::rewriteUrl(const std::string& rawUrl) const {
     const bool isLegacyHost =
         (lower.find("moqikaka.com") != std::string::npos ||
          lower.find("127.0.0.1") != std::string::npos ||
-         lower.find("localhost") != std::string::npos);
+         lower.find("localhost") != std::string::npos ||
+         (lower.find("workers.dev") != std::string::npos && lower.find("/public/res/") == std::string::npos));
 
     auto rewriteLegacyPath = [&](const std::string& pathAndQuery) -> std::string {
         const std::string lp = toLowerAscii(pathAndQuery);

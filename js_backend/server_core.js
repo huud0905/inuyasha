@@ -486,12 +486,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
     let rpcResponseObj = null;
 
     if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
+      const cleanTok = (v) =>
+        String(v ?? "")
+          .replace(/[\u0000\u00A0\u200B\uFEFF]/g, "")
+          .trim();
       const isValidTok = (v) => {
-        const s = String(v || "").trim();
+        const s = cleanTok(v);
         return Boolean(s && s !== "{}" && s !== "[]" && s !== "null" && s !== "undefined" && s !== "[object Object]");
       };
-      const rawLoginInfo = data.length > 4 ? String(data[4]).trim() : "";
-      const rawUserId = data.length > 5 ? String(data[5]).trim() : "";
+      // Support both JS Array and Lua 1-based sparse table object {"1":...,"5":...,"6":...}
+      const getLoginArg = (zeroIdx) => {
+        if (Array.isArray(data)) {
+          return data.length > zeroIdx ? data[zeroIdx] : "";
+        }
+        if (data && typeof data === "object") {
+          const oneKey = String(zeroIdx + 1);
+          if (Object.prototype.hasOwnProperty.call(data, oneKey)) return data[oneKey];
+          const zeroKey = String(zeroIdx);
+          if (Object.prototype.hasOwnProperty.call(data, zeroKey)) return data[zeroKey];
+        }
+        return "";
+      };
+      const rawLoginInfo = cleanTok(getLoginArg(4));
+      const rawUserId = cleanTok(getLoginArg(5));
       const login_info = isValidTok(rawLoginInfo) ? rawLoginInfo : "";
       const user_id_in = isValidTok(rawUserId) ? rawUserId : "";
 
@@ -502,7 +519,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           if (lj && typeof lj === "object" && !Array.isArray(lj)) {
             const extracted = lj.sessionId || lj.uid || lj.token || "";
             if (isValidTok(extracted)) {
-              token = String(extracted).trim();
+              token = cleanTok(extracted);
             }
           } else if (isValidTok(login_info)) {
             token = login_info;
@@ -512,16 +529,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
       }
 
-      if (data.length === 1 && !login_info && !user_id_in && isValidTok(data[0])) {
-        token = String(data[0]).trim();
+      const firstArg = cleanTok(getLoginArg(0));
+      const dataCount = Array.isArray(data)
+        ? data.length
+        : data && typeof data === "object"
+          ? Object.keys(data).length
+          : 0;
+      if (dataCount === 1 && !login_info && !user_id_in && isValidTok(firstArg)) {
+        token = firstArg;
       }
 
       const cands = [...new Set([token, user_id_in, login_info].filter(isValidTok))];
+      if (cands.length === 0) {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1, "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại!"),
+        };
+      }
+
       let acc_row = null;
       for (const cand of cands) {
         acc_row = queryOne(
           conn,
-          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR account_key = ?",
+          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
           [cand, cand, cand]
         );
         if (acc_row) break;
