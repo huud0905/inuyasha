@@ -2156,14 +2156,156 @@ local function resolveVietnameseFont(fontName)
     return resolved
 end
 
+-- Exact 151 non-ASCII UTF-8 glyphs present in UTMCAFETA.ttf's cmap (all 134 Vietnamese letters + 17 symbols).
+-- Any non-ASCII character outside this set maps to glyph 0 (.notdef) in FreeType on Windows/Android/iOS,
+-- which renders the multi-line "Font chu UTM su dung bang ma UNICODE..." warning stamp.
+local UTM_SAFE_UTF8 = {}
+do
+    local safeList = {
+        "\194\168","\194\169","\194\174","\194\180","\194\182","\194\188","\194\189","\194\190",
+        "\195\128","\195\129","\195\130","\195\131","\195\136","\195\137","\195\138","\195\140",
+        "\195\141","\195\146","\195\147","\195\148","\195\149","\195\153","\195\154","\195\157",
+        "\195\160","\195\161","\195\162","\195\163","\195\168","\195\169","\195\170","\195\172",
+        "\195\173","\195\178","\195\179","\195\180","\195\181","\195\183","\195\185","\195\186",
+        "\195\189","\196\130","\196\131","\196\140","\196\141","\196\144","\196\145","\196\168",
+        "\196\169","\197\168","\197\169","\198\160","\198\161","\198\175","\198\176",
+        "\225\186\160","\225\186\161","\225\186\162","\225\186\163","\225\186\164","\225\186\165","\225\186\166","\225\186\167",
+        "\225\186\168","\225\186\169","\225\186\170","\225\186\171","\225\186\172","\225\186\173","\225\186\174","\225\186\175",
+        "\225\186\176","\225\186\177","\225\186\178","\225\186\179","\225\186\180","\225\186\181","\225\186\182","\225\186\183",
+        "\225\186\184","\225\186\185","\225\186\186","\225\186\187","\225\186\188","\225\186\189","\225\186\190","\225\186\191",
+        "\225\187\128","\225\187\129","\225\187\130","\225\187\131","\225\187\132","\225\187\133","\225\187\134","\225\187\135",
+        "\225\187\136","\225\187\137","\225\187\138","\225\187\139","\225\187\140","\225\187\141","\225\187\142","\225\187\143",
+        "\225\187\144","\225\187\145","\225\187\146","\225\187\147","\225\187\148","\225\187\149","\225\187\150","\225\187\151",
+        "\225\187\152","\225\187\153","\225\187\154","\225\187\155","\225\187\156","\225\187\157","\225\187\158","\225\187\159",
+        "\225\187\160","\225\187\161","\225\187\162","\225\187\163","\225\187\164","\225\187\165","\225\187\166","\225\187\167",
+        "\225\187\168","\225\187\169","\225\187\170","\225\187\171","\225\187\172","\225\187\173","\225\187\174","\225\187\175",
+        "\225\187\176","\225\187\177","\225\187\178","\225\187\179","\225\187\180","\225\187\181","\225\187\182","\225\187\183",
+        "\225\187\184","\225\187\185",
+        "\226\128\144","\226\128\152","\226\128\153","\226\128\156","\226\128\157","\226\128\166",
+    }
+    for i = 1, #safeList do
+        UTM_SAFE_UTF8[safeList[i]] = true
+    end
+end
+
+local UTM_REPLACE_UTF8 = {
+    -- CJK / Fullwidth punctuation (e.g. "Khi đánh thường，tăng 10%...；khi hồi máu，...")
+    ["\239\188\140"] = ", ",   -- ， U+FF0C
+    ["\239\188\155"] = "; ",   -- ； U+FF1B
+    ["\239\188\154"] = ": ",   -- ： U+FF1A
+    ["\227\128\130"] = ".",    -- 。 U+3002
+    ["\227\128\129"] = ", ",   -- 、 U+3001
+    ["\239\188\129"] = "!",    -- ！ U+FF01
+    ["\239\188\159"] = "?",    -- ？ U+FF1F
+    ["\239\188\136"] = "(",    -- （ U+FF08
+    ["\239\188\137"] = ")",    -- ） U+FF09
+    ["\239\189\158"] = "~",    -- ～ U+FF5E
+    ["\239\188\139"] = "+",    -- ＋ U+FF0B
+    ["\239\188\141"] = "-",    -- － U+FF0D
+    ["\239\188\157"] = "=",    -- ＝ U+FF1D
+    ["\239\188\133"] = "%",    -- ％ U+FF05
+    ["\239\188\143"] = "/",    -- ／ U+FF0F
+    ["\239\188\134"] = "&",    -- ＆ U+FF06
+    ["\239\188\131"] = "#",    -- ＃ U+FF03
+    ["\239\188\132"] = "$",    -- ＄ U+FF04
+    ["\239\188\142"] = ".",    -- ． U+FF0E
+    ["\239\188\187"] = "[",    -- ［ U+FF3B
+    ["\239\188\189"] = "]",    -- ］ U+FF3D
+    -- Brackets & quotes
+    ["\227\128\138"] = "\"",   -- 《 U+300A
+    ["\227\128\139"] = "\"",   -- 》 U+300B
+    ["\194\171"]     = "\"",   -- « U+00AB
+    ["\194\187"]     = "\"",   -- » U+00BB
+    ["\227\128\144"] = "[",    -- 【 U+3010
+    ["\227\128\145"] = "]",    -- 】 U+3011
+    ["\227\128\140"] = "\"",   -- 「 U+300C
+    ["\227\128\141"] = "\"",   -- 」 U+300D
+    ["\227\128\142"] = "\"",   -- 『 U+300E
+    ["\227\128\143"] = "\"",   -- 』 U+300F
+    ["\227\128\148"] = "[",    -- 〔 U+3014
+    ["\227\128\149"] = "]",    -- 〕 U+3015
+    -- Dashes, dots, bullets, spaces, math, stars, arrows
+    ["\226\128\147"] = "-",    -- – U+2013
+    ["\226\128\148"] = "-",    -- — U+2014
+    ["\226\136\146"] = "-",    -- − U+2212
+    ["\194\183"]     = ".",    -- · U+00B7
+    ["\226\128\162"] = "*",    -- • U+2022
+    ["\226\151\143"] = "*",    -- ● U+25CF
+    ["\226\151\139"] = "o",    -- ○ U+25CB
+    ["\195\151"]     = "x",    -- × U+00D7
+    ["\226\152\133"] = "*",    -- ★ U+2605
+    ["\226\152\134"] = "*",    -- ☆ U+2606
+    ["\226\134\146"] = "->",   -- → U+2192
+    ["\226\134\144"] = "<-",   -- ← U+2190
+    ["\226\136\158"] = "Vo han", -- ∞ U+221E
+    ["\194\160"]     = " ",    -- NBSP U+00A0
+    ["\227\128\128"] = " ",    -- Ideographic space U+3000
+    ["\226\128\139"] = "",     -- ZWSP U+200B
+    ["\239\187\191"] = "",     -- BOM U+FEFF
+    -- Roman numerals I..X (used extensively in skill/item tiers)
+    ["\226\133\160"] = "I",    -- Ⅰ U+2160
+    ["\226\133\161"] = "II",   -- Ⅱ U+2161
+    ["\226\133\162"] = "III",  -- Ⅲ U+2162
+    ["\226\133\163"] = "IV",   -- Ⅳ U+2163
+    ["\226\133\164"] = "V",    -- Ⅴ U+2164
+    ["\226\133\165"] = "VI",   -- Ⅵ U+2165
+    ["\226\133\166"] = "VII",  -- Ⅶ U+2166
+    ["\226\133\167"] = "VIII", -- Ⅷ U+2167
+    ["\226\133\168"] = "IX",   -- Ⅸ U+2168
+    ["\226\133\169"] = "X",    -- Ⅹ U+2169
+    ["\226\133\176"] = "i",    -- ⅰ U+2170
+    ["\226\133\177"] = "ii",   -- ⅱ U+2171
+    ["\226\133\178"] = "iii",  -- ⅲ U+2172
+    ["\226\133\179"] = "iv",   -- ⅳ U+2173
+    ["\226\133\180"] = "v",    -- ⅴ U+2174
+    -- Latin macrons / umlauts (e.g. Japanese names like Shōga / Yūki)
+    ["\197\141"]     = "o",    -- ō U+014D
+    ["\197\140"]     = "O",    -- Ō U+014C
+    ["\197\171"]     = "u",    -- ū U+016B
+    ["\197\170"]     = "U",    -- Ū U+016A
+    ["\196\129"]     = "a",    -- ā U+0101
+    ["\196\128"]     = "A",    -- Ā U+0100
+    ["\196\147"]     = "e",    -- ē U+0113
+    ["\196\146"]     = "E",    -- Ē U+0112
+    ["\196\171"]     = "i",    -- ī U+012B
+    ["\196\170"]     = "I",    -- Ī U+012A
+    -- Fullwidth digits 0..9
+    ["\239\188\144"] = "0", ["\239\188\145"] = "1", ["\239\188\146"] = "2",
+    ["\239\188\147"] = "3", ["\239\188\148"] = "4", ["\239\188\149"] = "5",
+    ["\239\188\150"] = "6", ["\239\188\151"] = "7", ["\239\188\152"] = "8",
+    ["\239\188\153"] = "9",
+}
+
+local utmSanitizeCache = {}
+local utmSanitizeCacheCount = 0
+
 local function sanitizeUtmText(text)
     local s = tostring(text or "")
-    -- UTMCAFETA.ttf lacks U+2022 (bullet) & U+25CF (black circle), mapping them to glyph 0
-    -- which draws the multi-line "Font chu UTM su dung Bang ma UNICODE..." warning stamp.
-    if s:find("\226\128\162", 1, true) or s:find("\226\151\143", 1, true) then
-        s = s:gsub("\226\128\162", "*"):gsub("\226\151\143", "*")
+    if not s:find("[\128-\255]") then
+        return s
     end
-    return s
+    local cached = utmSanitizeCache[s]
+    if cached ~= nil then
+        return cached
+    end
+    local out = s:gsub("[\194-\244][\128-\191]+", function(ch)
+        if UTM_SAFE_UTF8[ch] then
+            return ch
+        end
+        local rep = UTM_REPLACE_UTF8[ch]
+        if rep ~= nil then
+            return rep
+        end
+        -- Fallback for any other unsupported Unicode codepoint (prevents UTMCAFETA.ttf .notdef stamp)
+        return ""
+    end)
+    if utmSanitizeCacheCount >= 2048 then
+        utmSanitizeCache = {}
+        utmSanitizeCacheCount = 0
+    end
+    utmSanitizeCache[s] = out
+    utmSanitizeCacheCount = utmSanitizeCacheCount + 1
+    return out
 end
 
 local function applyOutlineToRichChildren(node, outlineColor, outlineSize)
@@ -2211,6 +2353,16 @@ local function installFontAndUiCompat()
                 end
                 return nil
             end
+            _G.cc.Label.createWithTTF = function(self, a1, a2, a3, ...)
+                if type(a1) == "table" then
+                    if type(a1.fontFilePath) == "string" then
+                        a1.fontFilePath = resolveVietnameseFont(a1.fontFilePath)
+                    end
+                    return origCreateTTF(self, a1, sanitizeUtmText(a2), a3, ...)
+                else
+                    return origCreateTTF(self, sanitizeUtmText(a1), resolveVietnameseFont(a2), a3, ...)
+                end
+            end
         end
         if type(_G.cc.Label.setString) == "function" then
             local origSetStr = _G.cc.Label.setString
@@ -2219,6 +2371,33 @@ local function installFontAndUiCompat()
             end
         end
         _G.cc.Label.__inuFontWrapped = true
+    end
+
+    -- Also sanitize ccui.Text and ccui.Button title strings so no widget ever hits UTM .notdef
+    if type(_G.ccui.Text) == "table" and not _G.ccui.Text.__inuFontWrapped then
+        if type(_G.ccui.Text.create) == "function" then
+            local origTextCreate = _G.ccui.Text.create
+            _G.ccui.Text.create = function(self, text, fontName, fontSize, ...)
+                if text ~= nil then
+                    return origTextCreate(self, sanitizeUtmText(text), resolveVietnameseFont(fontName), tonumber(fontSize) or 24, ...)
+                end
+                return origTextCreate(self)
+            end
+        end
+        if type(_G.ccui.Text.setString) == "function" then
+            local origTextSetStr = _G.ccui.Text.setString
+            _G.ccui.Text.setString = function(self, text)
+                return origTextSetStr(self, sanitizeUtmText(text))
+            end
+        end
+        _G.ccui.Text.__inuFontWrapped = true
+    end
+    if type(_G.ccui.Button) == "table" and type(_G.ccui.Button.setTitleText) == "function" and not _G.ccui.Button.__inuTitleWrapped then
+        local origBtnSetTitle = _G.ccui.Button.setTitleText
+        _G.ccui.Button.setTitleText = function(self, text)
+            return origBtnSetTitle(self, sanitizeUtmText(text))
+        end
+        _G.ccui.Button.__inuTitleWrapped = true
     end
 
     -- Normalize font names passed to ccui.RichElementText:create
