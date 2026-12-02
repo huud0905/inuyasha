@@ -475,8 +475,43 @@ local function installLuaRuntimeShims()
                     _nativeUpdPathsApplied = true
                     pcall(_G.InuOta.applySearchPaths)
                 end
-                _nativeUpdDone = true
                 local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
+                if doneFiles > 0 and remoteVer ~= "" and _G.__INU_NATIVE_OTA_REBOOTED_VER__ ~= remoteVer then
+                    _G.__INU_NATIVE_OTA_REBOOTED_VER__ = remoteVer
+                    _nativeUpdDone = true
+                    local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+                    local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+                    if sched and type(sched.scheduleScriptFunc) == "function" then
+                        local rebootHandle = nil
+                        rebootHandle = sched:scheduleScriptFunc(function()
+                            if rebootHandle then
+                                pcall(sched.unscheduleScriptEntry, sched, rebootHandle)
+                                rebootHandle = nil
+                            end
+                            pcall(function()
+                                if type(_G.__INU_STOP_PRELOAD__) == "function" then
+                                    pcall(_G.__INU_STOP_PRELOAD__)
+                                end
+                                if type(_G.skeletonCache_clear) == "function" then
+                                    pcall(_G.skeletonCache_clear)
+                                end
+                                if dir and type(dir.purgeCachedData) == "function" then
+                                    pcall(dir.purgeCachedData, dir)
+                                end
+                                _G.__INU_LUA_MANIFEST_INDEXED__ = nil
+                                if type(_G.clearRequireList) == "function" then
+                                    pcall(_G.clearRequireList)
+                                end
+                                for _, coreName in ipairs({ "main", "game", "config", "Language", "Login.StartGameScene", "Login.GameLoginScene" }) do
+                                    package.loaded[coreName] = nil
+                                end
+                                xpcall(function() require("main") end, _G.__G__TRACKBACK__ or print)
+                            end)
+                        end, 0.25, false)
+                        return 100, false, true, "reloading", "Cập nhật hoàn tất" .. verLabel .. ", đang tự khởi động lại..."
+                    end
+                end
+                _nativeUpdDone = true
                 return 100, true, false, "updated", "Cập nhật hoàn tất" .. verLabel .. " - Đang tải tài nguyên..."
             elseif st == 4 then
                 _nativeUpdDone = true
@@ -5854,9 +5889,9 @@ function M.installPostInit()
                 elseif st == 5 and comp > 0 and ver ~= lastAppliedVer then
                     lastAppliedVer = ver
                     hotReloadOtaModules()
-                    local msg = string.format("Đã cập nhật %s (%d tệp)! Mở lại game để áp dụng toàn bộ.", ver, comp)
+                    local msg = string.format("Đã tự động cập nhật %s (%d tệp)!", ver, comp)
                     lastText = msg
-                    showOtaBanner(msg, true, 8.0)
+                    showOtaBanner(msg, true, 6.0)
                 elseif st == 4 or st == 6 then
                     local scene = dir:getRunningScene()
                     if scene then

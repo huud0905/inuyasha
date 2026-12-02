@@ -19,6 +19,7 @@
 
   const otaBlobUrls = new Map();
   const otaBlobMap = new Map();
+  let interceptorsInstalled = false;
   window.__INU_OTA_MAP__ = otaBlobUrls;
 
   function normPath(rawUrl) {
@@ -114,6 +115,8 @@
   }
 
   function installInterceptors() {
+    if (interceptorsInstalled) return;
+    interceptorsInstalled = true;
     const origFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       const raw = typeof input === "string" ? input : (input instanceof URL ? input.href : (input && input.url) || "");
@@ -285,6 +288,10 @@
       const entries = await idbGetAllEntries(db, STORE_FILES);
       for (const [rel, blob] of entries) {
         if (blob instanceof Blob) {
+          const prevUrl = otaBlobUrls.get(rel);
+          if (prevUrl && typeof URL.revokeObjectURL === "function") {
+            try { URL.revokeObjectURL(prevUrl); } catch {}
+          }
           otaBlobMap.set(rel, blob);
           otaBlobUrls.set(rel, URL.createObjectURL(blob));
         }

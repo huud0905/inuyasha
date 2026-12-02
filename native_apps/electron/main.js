@@ -168,10 +168,21 @@ async function runDesktopOtaSync(bundledDir) {
 
 function startLocalAssetServer(bundledDir, overlayDir) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
+    const server = http.createServer(async (req, res) => {
       try {
         const urlObj = new URL(req.url || "/", "http://127.0.0.1");
         let pathname = decodeURIComponent(urlObj.pathname || "/");
+        if (pathname === "/__electron_ota_sync" && req.method === "POST") {
+          try {
+            const syncRes = await runDesktopOtaSync(bundledDir);
+            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({ ok: true, updated: Number(syncRes?.updated || 0), version: String(syncRes?.version || "") }));
+          } catch (syncErr) {
+            res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({ ok: false, error: String(syncErr?.message || syncErr) }));
+          }
+          return;
+        }
         if (pathname === "/") pathname = "/index.html";
         const cleanRel = pathname.replace(/^\/+/, "").replace(/\.\.(\/|\\|$)/g, "");
 

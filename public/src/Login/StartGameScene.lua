@@ -349,6 +349,9 @@ local lastHintMsg = "Đang kiểm tra phiên bản mới nhất..."
 
 local function stopPreload()
     isBusy = false
+    if _G.__INU_STOP_PRELOAD__ == stopPreload then
+        _G.__INU_STOP_PRELOAD__ = nil
+    end
     if self.mScheduleHandle then
         local handle = self.mScheduleHandle
         self.mScheduleHandle = nil
@@ -359,6 +362,7 @@ local function stopPreload()
         tempLayer = nil
     end
 end
+_G.__INU_STOP_PRELOAD__ = stopPreload
 
 local function reportPreloadError(message)
     print("[StartGameScene] Preload failed: " .. tostring(message))

@@ -3996,10 +3996,16 @@ async function start() {
     path === 'resManual/effect_ui_skill_display.plist'
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
+  const clientBuildVer = (() => {
+    const m = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
+    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r203');
+  })();
+  try { sessionStorage.removeItem('inu_target_ver'); } catch { /* ignore */ }
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
+  const assetVerTag = `20261202${encodeURIComponent(clientBuildVer)}`;
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r190`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
   const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261202r183`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {
@@ -4028,16 +4034,11 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r200`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=${assetVerTag}`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
   };
-
-  const clientBuildVer = (() => {
-    const m = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
-    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r190');
-  })();
   const updateCheckState = {
     started: false,
     completed: false,
@@ -4088,8 +4089,8 @@ async function start() {
               updateCheckState.phase = 'reloading';
               updateCheckState.reloading = true;
               updateCheckState.percent = 100;
-              updateCheckState.message = `Đã tải xong bản cập nhật ${rVer}, đang áp dụng...`;
-              setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+              updateCheckState.message = `Cập nhật hoàn tất (${rVer}), đang tự khởi động lại...`;
+              setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 250);
               return updateCheckState;
             }
           }
@@ -4170,8 +4171,30 @@ async function start() {
             }
           } catch { /* ignore */ }
 
+          // Electron Windows EXE: trigger in-process local OTA overlay sync then reload window
+          if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ === 'windows' && versionDiffers) {
+            try {
+              const syncRes = await fetch('/__electron_ota_sync', { method: 'POST', cache: 'no-store' });
+              if (syncRes.ok) {
+                const syncJson = await syncRes.json().catch(() => null);
+                const guardKey = `inu_upd_reloaded_${targetVer}`;
+                let alreadyReloaded = false;
+                try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
+                if (syncJson?.ok && !alreadyReloaded && (Number(syncJson.updated) > 0 || (syncJson.version && syncJson.version !== clientBuildVer))) {
+                  try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+                  updateCheckState.phase = 'reloading';
+                  updateCheckState.reloading = true;
+                  updateCheckState.percent = 100;
+                  updateCheckState.message = `Cập nhật hoàn tất (${syncJson.version || targetVer}), đang tự khởi động lại...`;
+                  setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 250);
+                  return updateCheckState;
+                }
+              }
+            } catch { /* ignore */ }
+          }
+
           let canReloadToNewVersion = false;
-          // Check if live index.html already serves the new version
+          // Check if live index.html OR Pages CDN main.js already serves the new version
           if (versionDiffers && !window.__INU_NATIVE_APP__) {
             try {
               const htmlRes = await fetch(`./?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
@@ -4184,9 +4207,22 @@ async function start() {
                 }
               }
             } catch { /* ignore */ }
+            if (!canReloadToNewVersion && codeCdnBase) {
+              try {
+                const cdnRes = await fetch(`${codeCdnBase}/src/main.js?v=20261202${encodeURIComponent(targetVer)}`, {
+                  cache: 'no-store',
+                });
+                if (cdnRes.ok) {
+                  const cdnTxt = await cdnRes.text();
+                  if (cdnTxt.includes(targetVer)) {
+                    canReloadToNewVersion = true;
+                  }
+                }
+              } catch { /* ignore */ }
+            }
           }
 
-          // Activate any waiting/installing Service Worker cleanly
+          // Activate any waiting/installing Service Worker cleanly & wait briefly for controllerchange
           if (swReg) {
             const installing = swReg.installing;
             if (installing) {
@@ -4204,7 +4240,13 @@ async function start() {
             }
             if (swReg.waiting) {
               canReloadToNewVersion = true;
+              const ctrlPromise = ('serviceWorker' in navigator)
+                ? new Promise((resolve) => {
+                    navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+                  })
+                : Promise.resolve();
               try { swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ }
+              await Promise.race([ctrlPromise, new Promise((resolve) => setTimeout(resolve, 1500))]);
             }
           }
 
@@ -4212,12 +4254,17 @@ async function start() {
           let alreadyReloaded = false;
           try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
           if (canReloadToNewVersion && !alreadyReloaded && !window.__INU_NATIVE_APP__) {
-            try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+            try {
+              sessionStorage.setItem(guardKey, '1');
+              if (remoteVersion && /^r\d+/i.test(remoteVersion)) {
+                sessionStorage.setItem('inu_target_ver', remoteVersion);
+              }
+            } catch { /* ignore */ }
             updateCheckState.phase = 'reloading';
             updateCheckState.reloading = true;
             updateCheckState.percent = 100;
-            updateCheckState.message = `Đã tải xong bản cập nhật ${targetVer}, đang tải lại...`;
-            setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+            updateCheckState.message = `Cập nhật hoàn tất (${targetVer}), đang tự khởi động lại...`;
+            setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 250);
             return updateCheckState;
           }
         }
