@@ -3310,7 +3310,7 @@ local function installMoqikakaAndAxmol2MethodShims()
         end
     end
 
-    -- 5. Spine 2.1 .event helpers + DrawNode + FileUtils + TextureCache / SpriteFrameCache
+    -- 5. Spine 2.1 .event helpers + event/complete listener adapters + DrawNode + FileUtils + TextureCache / SpriteFrameCache
     patchClassAndMt(_G.sp and _G.sp.SkeletonAnimation, nil, { "sp.SkeletonAnimation" }, {
         loadEvent = function(self, path)
             local peer = tolua.getpeer(self)
@@ -3327,6 +3327,129 @@ local function installMoqikakaAndAxmol2MethodShims()
             return (peer and peer.__inuEventPath ~= nil) or false
         end,
     })
+
+    -- 5b. Normalize Spine21Binding event/complete payloads so ComBattle scripts reading
+    --     `p.event.stringValue` / `p.event.name` / `p.event.intValue` and `(trackIndex, loopCount)` work 100%.
+    do
+        local spTargets = {}
+        local spSeen = {}
+        local function addSpTarget(t)
+            if type(t) == "table" and not spSeen[t] then
+                spSeen[t] = true
+                spTargets[#spTargets + 1] = t
+            end
+        end
+        addSpTarget(_G.sp and _G.sp.SkeletonAnimation)
+        if type(reg) == "table" then
+            addSpTarget(reg["sp.SkeletonAnimation"])
+        end
+
+        local function runSafeSpineCb(fn, ...)
+            if type(fn) ~= "function" then return end
+            local tb = type(_G.__G__TRACKBACK__) == "function" and _G.__G__TRACKBACK__ or (debug and debug.traceback)
+            if type(tb) == "function" then
+                local args = { ... }
+                local n = select("#", ...)
+                local okS, errS = xpcall(function() return fn(table.unpack(args, 1, n)) end, tb)
+                if not okS then
+                    logWarn("[Spine21Cb] error: " .. tostring(errS))
+                end
+            else
+                fn(...)
+            end
+        end
+
+        local function normalizeSpineEvent(p)
+            if type(p) == "table" then
+                local ev = p.event or p.eventData
+                if type(ev) ~= "table" then
+                    ev = {
+                        name = tostring(p.name or ""),
+                        intValue = tonumber(p.intValue) or 0,
+                        floatValue = tonumber(p.floatValue) or 0,
+                        stringValue = tostring(p.stringValue or ""),
+                    }
+                else
+                    if ev.name == nil then ev.name = "" end
+                    if ev.stringValue == nil then ev.stringValue = "" end
+                    if ev.intValue == nil then ev.intValue = 0 end
+                    if ev.floatValue == nil then ev.floatValue = 0 end
+                end
+                p.event = ev
+                p.eventData = ev
+                if p.animationName == nil then p.animationName = p.animation end
+                if p.name == nil then p.name = ev.name end
+                if p.stringValue == nil then p.stringValue = ev.stringValue end
+                if p.intValue == nil then p.intValue = ev.intValue end
+                if p.floatValue == nil then p.floatValue = ev.floatValue end
+            end
+            return p
+        end
+
+        local function wrapSpineMethod(tbl, methodName, wrapperBuilder)
+            local idxTbl = rawget(tbl, "__index")
+            local orig = rawget(tbl, methodName)
+            if type(orig) ~= "function" and type(idxTbl) == "table" then
+                orig = rawget(idxTbl, methodName)
+            end
+            local guardKey = "__inuWrapped_" .. methodName
+            if type(orig) == "function" and not rawget(tbl, guardKey) then
+                rawset(tbl, guardKey, true)
+                local wrapped = wrapperBuilder(orig)
+                rawset(tbl, methodName, wrapped)
+                if type(idxTbl) == "table" then
+                    rawset(idxTbl, methodName, wrapped)
+                end
+            end
+        end
+
+        for _, tbl in ipairs(spTargets) do
+            wrapSpineMethod(tbl, "setEventListener", function(orig)
+                return function(self, fn)
+                    if type(fn) ~= "function" then return orig(self, fn) end
+                    return orig(self, function(p)
+                        runSafeSpineCb(fn, normalizeSpineEvent(p))
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "setTrackEventListener", function(orig)
+                return function(self, entry, fn)
+                    if type(fn) ~= "function" then return orig(self, entry, fn) end
+                    return orig(self, entry, function(p)
+                        runSafeSpineCb(fn, normalizeSpineEvent(p))
+                    end)
+                end
+            end)
+            for _, mName in ipairs({ "setStartListener", "setEndListener", "setCompleteListener" }) do
+                wrapSpineMethod(tbl, mName, function(orig)
+                    return function(self, fn)
+                        if type(fn) ~= "function" then return orig(self, fn) end
+                        return orig(self, function(p, maybeLoop)
+                            if type(p) == "table" then
+                                runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
+                            else
+                                runSafeSpineCb(fn, p, maybeLoop)
+                            end
+                        end)
+                    end
+                end)
+            end
+            for _, mName in ipairs({ "setTrackStartListener", "setTrackEndListener", "setTrackCompleteListener" }) do
+                wrapSpineMethod(tbl, mName, function(orig)
+                    return function(self, entry, fn)
+                        if type(fn) ~= "function" then return orig(self, entry, fn) end
+                        return orig(self, entry, function(p, maybeLoop)
+                            if type(p) == "table" then
+                                runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
+                            else
+                                runSafeSpineCb(fn, p, maybeLoop)
+                            end
+                        end)
+                    end
+                end)
+            end
+        end
+    end
     patchClassAndMt(_G.cc and _G.cc.DrawNode, _G.ax and _G.ax.DrawNode, { "ax.DrawNode", "cc.DrawNode" }, {
         setLineWidth = function() end,
     })

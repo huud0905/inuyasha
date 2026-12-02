@@ -81,6 +81,12 @@ function BattleSkillAction:excute(params)
     if BattleData.battle and BattleData.battle.layer then
     performWithDelay(BattleData.battle.layer, function()
     if params.attackCallback then
+    if node then
+    node:runAction(cc.ScaleTo:create(0.1, node.originalScale))
+    end
+    require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
+    require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
+    end})
     local remPerTarget = totalCount > 0 and math.max(0, (totalCount - damageCount) / totalCount) or 0
     if remPerTarget > 1e-5 then
     damage_handle_func(remPerTarget)
@@ -88,12 +94,6 @@ function BattleSkillAction:excute(params)
     if params.attackCallback then
     local cb = params.attackCallback
     params.attackCallback = nil
-    if node then
-    node:runAction(cc.ScaleTo:create(0.1, node.originalScale))
-    end
-    require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
-    require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
-    end})
     cb()
     end
     end

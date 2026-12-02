@@ -161,6 +161,8 @@ void pushEventTable(lua_State* L, const SpineEventPayload& ev) {
     lua_setfield(L, -2, "trackIndex");
     lua_pushlstring(L, ev.animationName.data(), ev.animationName.size());
     lua_setfield(L, -2, "animation");
+    lua_pushlstring(L, ev.animationName.data(), ev.animationName.size());
+    lua_setfield(L, -2, "animationName");
     lua_pushinteger(L, ev.loopCount);
     lua_setfield(L, -2, "loopCount");
 
@@ -174,6 +176,8 @@ void pushEventTable(lua_State* L, const SpineEventPayload& ev) {
         lua_setfield(L, -2, "floatValue");
         lua_pushlstring(L, ev.stringValue.data(), ev.stringValue.size());
         lua_setfield(L, -2, "stringValue");
+        lua_pushvalue(L, -1);
+        lua_setfield(L, -3, "event");
         lua_setfield(L, -2, "eventData");
     }
 }
@@ -202,6 +206,8 @@ void bindNodeEventHandler(lua_State* L, Spine21Node* node, SpineEventType type, 
         if (lua_isfunction(state, -1)) {
             pushEventTable(state, ev);
             if (lua_pcall(state, 1, 0, 0) != 0) {
+                const char* err = lua_tostring(state, -1);
+                AXLOGE("[Spine21Binding] Lua event callback error: %s", err ? err : "(unknown)");
                 lua_pop(state, 1);
             }
         } else {
@@ -251,6 +257,8 @@ void bindTrackEventHandler(lua_State* L, Spine21Node* node, SpineEventType type,
         if (lua_isfunction(state, -1)) {
             pushEventTable(state, ev);
             if (lua_pcall(state, 1, 0, 0) != 0) {
+                const char* err = lua_tostring(state, -1);
+                AXLOGE("[Spine21Binding] Lua event callback error: %s", err ? err : "(unknown)");
                 lua_pop(state, 1);
             }
         } else {
