@@ -1433,7 +1433,7 @@ async function main() {
               PlayerId: String(packet.PlayerId || meta.playerId || ""),
               Session: String(packet.Session || packet.SessionId || ""),
             });
-            await reqDb.flushWrites();
+            reqDb.flushWritesAsync();
             const rpcData = rpcOut?.data || { Status: 0, Value: {} };
             wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
           } catch (e) {
@@ -1524,6 +1524,11 @@ async function main() {
   }
   process.on("SIGTERM", () => void gracefulShutdown("SIGTERM"));
   process.on("SIGINT", () => void gracefulShutdown("SIGINT"));
+
+  // Match/exceed Render & Cloudflare reverse-proxy keep-alive (60s) so Node.js never closes
+  // a pooled socket at 5s while Render is sending a request (eliminates net::ERR_CONNECTION_CLOSED).
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 
   server.listen(opts.port, bindHost, () => {
     console.log(`[InuYasha Web JS] Server listening on ${bindHost}:${opts.port} (DB: ${opts.db})`);

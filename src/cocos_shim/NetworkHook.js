@@ -666,7 +666,7 @@ export class NetworkHook {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
-    }, 1);
+    }, 2);
     if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
     const responseText = await res.text();
     return this.cacheAuthFromRpcResponse(responseText);
