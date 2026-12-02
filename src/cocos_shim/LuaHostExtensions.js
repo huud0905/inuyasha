@@ -981,6 +981,11 @@ export function installHostExtensions(vm) {
     lua.lua_pushboolean(state, true);
     return 1;
   });
+  register('__host_purge_cached_data', (state) => {
+    try { globalThis.__INU_FORCE_PURGE_CACHE__?.(); } catch {}
+    lua.lua_pushboolean(state, true);
+    return 1;
+  });
   register('__host_get_lua_chunk_progress', (state) => {
     const progress = vm._chunkState || {};
     const cacheSync = typeof window !== 'undefined' ? window.__INU_CACHE_SYNC__ : null;
@@ -4121,7 +4126,14 @@ function director_inst:runWithScene(scene)
   return result
 end
 
-function director_inst:purgeCachedData() end
+function director_inst:purgeCachedData()
+  if type(collectgarbage) == "function" then
+    collectgarbage("step", 240)
+  end
+  if type(_G.__host_purge_cached_data) == "function" then
+    pcall(_G.__host_purge_cached_data)
+  end
+end
 
 function director_inst:pushScene(scene)
   scene = unwrap_scene(scene)

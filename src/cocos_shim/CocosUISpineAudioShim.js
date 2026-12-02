@@ -520,6 +520,8 @@
             this._effectsVolume = 1.0;
             this._currentMusic = null;
             this._musicPath = '';
+            this._activeEffects = new Set();
+            this._maxEffects = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 8 : 14;
         }
 
         static getInstance() {
@@ -527,6 +529,24 @@
                 SimpleAudioEngine._instance = new SimpleAudioEngine();
             }
             return SimpleAudioEngine._instance;
+        }
+
+        _releaseAudioEl(el) {
+            if (!el) return;
+            this._activeEffects.delete(el);
+            if (el._cleanupTimer) {
+                clearTimeout(el._cleanupTimer);
+                el._cleanupTimer = null;
+            }
+            try {
+                el.onended = null;
+                el.onerror = null;
+                el.pause();
+                el.currentTime = 0;
+                el.removeAttribute?.('src');
+                el.src = '';
+                el.load?.();
+            } catch (e) {}
         }
 
         playMusic(path, loop) {
@@ -546,11 +566,9 @@
 
         stopMusic() {
             if (this._currentMusic) {
-                try {
-                    this._currentMusic.pause();
-                    this._currentMusic.currentTime = 0;
-                } catch (e) {}
+                const cur = this._currentMusic;
                 this._currentMusic = null;
+                this._releaseAudioEl(cur);
             }
         }
 
@@ -583,10 +601,31 @@
 
         playEffect(path, loop) {
             try {
+                while (this._activeEffects.size >= this._maxEffects) {
+                    let evicted = null;
+                    for (const item of this._activeEffects) {
+                        if (!item.loop) { evicted = item; break; }
+                    }
+                    if (!evicted) evicted = this._activeEffects.values().next().value;
+                    if (!evicted) break;
+                    this._releaseAudioEl(evicted);
+                }
                 let fx = new Audio(path);
                 fx.loop = !!loop;
                 fx.volume = this._effectsVolume;
-                fx.play().catch(e => {});
+                this._activeEffects.add(fx);
+                const cleanup = () => this._releaseAudioEl(fx);
+                if (!fx.loop) {
+                    fx.onended = cleanup;
+                    fx.onerror = cleanup;
+                    fx._cleanupTimer = setTimeout(cleanup, 15000);
+                } else {
+                    fx.onerror = cleanup;
+                }
+                const p = fx.play();
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => cleanup());
+                }
                 return fx;
             } catch (e) {
                 return null;
@@ -595,11 +634,15 @@
 
         stopEffect(id) {
             if (id && typeof id.pause === 'function') {
-                try { id.pause(); } catch (e) {}
+                this._releaseAudioEl(id);
             }
         }
 
-        stopAllEffects() {}
+        stopAllEffects() {
+            for (const fx of [...this._activeEffects]) {
+                this._releaseAudioEl(fx);
+            }
+        }
 
         setEffectsVolume(v) {
             this._effectsVolume = cc.clampf(v, 0, 1);

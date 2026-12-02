@@ -1,12 +1,20 @@
 // Round 28 renderer patch SHA-256 82f52b98a121b7bdb593c719615fe14a151e36cc9ce9cc02e549384070de9ef7
+const isIOSRuntime =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1));
+const isMobileRuntime =
+  typeof navigator !== 'undefined' &&
+  (isIOSRuntime || /Mobi|Android/i.test(navigator.userAgent || ''));
+
 const dataCache = new Map();
 const instanceCache = new Map();
 const failedPaths = new Set();
 const activeSpineContainers = new Set();
 const spinePool = new Map(); // key = `${skelPath}|${atlasPath}` -> Array<PIXI.Container>
 let spinePoolTotal = 0;
-const MAX_POOL_PER_KEY = 4;
-const MAX_POOL_TOTAL = 36;
+const MAX_POOL_PER_KEY = isIOSRuntime ? 2 : 4;
+const MAX_POOL_TOTAL = isIOSRuntime ? 12 : 36;
 
 // Web-only half-res WebP VFX manifest (leaves original PNGs 100% untouched for Native Win/APK/IPA)
 let vfxWebpManifest = null;
@@ -63,6 +71,7 @@ function pumpPreloadQueue() {
 
 function enqueueSpinePreload(skelPath, atlasPath = '') {
   if (!skelPath) return;
+  if (isIOSRuntime && dataCache.size >= 14) return;
   const clean = resolveResPath(skelPath);
   if (!clean || preloadedBattleKeys.has(clean)) return;
   preloadedBattleKeys.add(clean);
@@ -109,6 +118,7 @@ export function preloadUiAndHeroSpines(names = []) {
 }
 
 export function preloadCommonBattleVfx() {
+  if (isIOSRuntime) return;
   if (commonBattleVfxQueued || !resIndex?.byName) return;
   commonBattleVfxQueued = true;
   const commonNames = [
@@ -436,6 +446,9 @@ function getAttachmentOverrideTexture(spec, container) {
     if (tex && (tex.destroyed || tex.baseTexture?.destroyed)) {
       overrideTextureCache.delete(spec);
       tex = null;
+    } else if (tex) {
+      overrideTextureCache.delete(spec);
+      overrideTextureCache.set(spec, tex);
     }
     if (!tex) {
       tex = createVietnameseSkillTexture(spec.slice(12));
@@ -454,6 +467,9 @@ function getAttachmentOverrideTexture(spec, container) {
   if (tex && (tex.destroyed || tex.baseTexture?.destroyed)) {
     overrideTextureCache.delete(resolved);
     tex = null;
+  } else if (tex) {
+    overrideTextureCache.delete(resolved);
+    overrideTextureCache.set(resolved, tex);
   }
   if (!tex) {
     const url = `public/res/${resolved}`;
@@ -538,6 +554,8 @@ async function loadSpineData(skelPath, atlasPathRaw) {
     const allPagesAlive = Array.isArray(pages) && pages.length > 0 &&
       pages.every((p) => p?.rendererObject && !p.rendererObject.destroyed);
     if (allPagesAlive) {
+      dataCache.delete(dataKey);
+      dataCache.set(dataKey, cached);
       return cached;
     }
     dataCache.delete(dataKey);
@@ -1672,6 +1690,12 @@ function releaseOrDestroySpineInstance(key, container, forceDestroy = false) {
       return;
     }
   }
+  const meshes = container._spineData?.meshes;
+  if (Array.isArray(meshes)) {
+    for (let i = 0; i < meshes.length; i++) {
+      if (meshes[i]?._posDataCache) meshes[i]._posDataCache = null;
+    }
+  }
   container._spineData = null;
   container._attachmentTextures = null;
   container._mixes = null;
@@ -1681,7 +1705,8 @@ function releaseOrDestroySpineInstance(key, container, forceDestroy = false) {
 
 export function syncActiveSpines(activeIds, forcePrune = false) {
   const activeSet = new Set(activeIds || []);
-  const prune = forcePrune || instanceCache.size > 24;
+  const maxActive = isIOSRuntime ? 14 : 24;
+  const prune = forcePrune || instanceCache.size > maxActive;
   for (const [key, container] of instanceCache) {
     if (!activeSet.has(key)) {
       if (prune) {
@@ -1722,12 +1747,13 @@ export function collectCachedSpineBaseTextures(out = new Set()) {
   return out;
 }
 
-export function pruneSpineCaches(activeIds) {
+export function pruneSpineCaches(activeIds, aggressive = false) {
   syncActiveSpines(activeIds, true);
   // Trim pooled spines so VRAM can be reclaimed between scenes
-  if (spinePoolTotal > 24) {
+  const maxPool = isIOSRuntime ? (aggressive ? 0 : 8) : (aggressive ? 12 : 24);
+  if (spinePoolTotal > maxPool) {
     for (const [poolKey, bucket] of spinePool) {
-      while (bucket.length > 0 && spinePoolTotal > 24) {
+      while (bucket.length > 0 && spinePoolTotal > maxPool) {
         const c = bucket.shift();
         spinePoolTotal = Math.max(0, spinePoolTotal - 1);
         if (c && !c.destroyed) {
@@ -1738,9 +1764,10 @@ export function pruneSpineCaches(activeIds) {
       if (bucket.length === 0) spinePool.delete(poolKey);
     }
   }
-  if (overrideTextureCache.size > 24) {
+  const maxOverride = isIOSRuntime ? (aggressive ? 6 : 12) : 24;
+  if (overrideTextureCache.size > maxOverride) {
     for (const [key, tex] of overrideTextureCache) {
-      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > 24) {
+      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > maxOverride) {
         overrideTextureCache.delete(key);
         try {
           if (tex && !tex.destroyed) tex.destroy(Boolean(tex._isOwnedCanvasTex));
@@ -1748,10 +1775,16 @@ export function pruneSpineCaches(activeIds) {
       }
     }
   }
-  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 40 : 80;
+  const maxData = isIOSRuntime ? (aggressive ? 10 : 16) : (isMobileRuntime ? (aggressive ? 24 : 40) : 80);
   while (dataCache.size > maxData) {
     const oldestKey = dataCache.keys().next().value;
     if (oldestKey === undefined) break;
     dataCache.delete(oldestKey);
+  }
+  if (preloadedBattleKeys.size > 160) {
+    preloadedBattleKeys.clear();
+  }
+  if (failedPaths.size > 120) {
+    failedPaths.clear();
   }
 }

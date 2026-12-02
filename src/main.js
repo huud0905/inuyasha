@@ -1,10 +1,10 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r195';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r204';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
-import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
+import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r186';
 import {
   collectCachedSpineBaseTextures,
@@ -20,7 +20,12 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r186';
+} from './cocos_shim/SpineRenderer.js?v=20261202r204';
+
+const IS_IOS_WEBKIT =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1));
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -865,6 +870,8 @@ async function loadPlist(relativePath) {
       if (!baseTexture || baseTexture.destroyed || !baseTexture.valid) {
         throw new Error('Invalid decoded baseTexture');
       }
+      baseTexture._isPlistBaseTexture = true;
+      baseTexture._lastUsedMs = performance.now();
     } catch (err) {
       console.warn(`[LoadPlist] Không thể tải texture: ${textureUrl}, sử dụng fallback WHITE.`, err);
       baseTexture = PIXI.Texture.WHITE.baseTexture;
@@ -929,10 +936,12 @@ async function loadPlist(relativePath) {
 }
 
 function getOrCreateTextureFromUrl(assetUrl) {
+  const nowMs = performance.now();
   const texCache = PIXI.utils?.TextureCache || {};
   const existingTex = texCache[assetUrl];
   if (existingTex) {
     if (!existingTex.destroyed && existingTex.baseTexture && !existingTex.baseTexture.destroyed) {
+      existingTex.baseTexture._lastUsedMs = nowMs;
       return existingTex;
     }
     delete texCache[assetUrl];
@@ -946,6 +955,7 @@ function getOrCreateTextureFromUrl(assetUrl) {
     cachedBt = null;
   }
   if (cachedBt) {
+    cachedBt._lastUsedMs = nowMs;
     const tex = new PIXI.Texture(cachedBt);
     texCache[assetUrl] = tex;
     return tex;
@@ -963,6 +973,7 @@ function getOrCreateTextureFromUrl(assetUrl) {
       const bt = new PIXI.BaseTexture(resource, {
         alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
       });
+      bt._lastUsedMs = nowMs;
       if (typeof PIXI.BaseTexture?.addToCache === 'function') {
         PIXI.BaseTexture.addToCache(bt, assetUrl);
         if (absUrl !== assetUrl) PIXI.BaseTexture.addToCache(bt, absUrl);
@@ -1522,10 +1533,34 @@ function getSharedPixiTextStyle(key, style) {
 }
 
 const textObjectPool = [];
-const MAX_TEXT_POOL_SIZE = 96;
+const MAX_TEXT_POOL_SIZE = IS_IOS_WEBKIT ? 28 : 96;
 const textPoolByKey = new Map(); // Map<styleKey + "\0" + text, PIXI.Text[]> for zero-redraw reuse
-const MAX_TEXT_KEY_POOL = 160;
+const MAX_TEXT_KEY_POOL = IS_IOS_WEBKIT ? 48 : 160;
 let textKeyPoolCount = 0;
+
+function trimTextPools(targetPool = MAX_TEXT_POOL_SIZE, targetKeyPool = MAX_TEXT_KEY_POOL) {
+  while (textObjectPool.length > targetPool) {
+    const lbl = textObjectPool.shift();
+    if (lbl && !lbl.destroyed) {
+      try { lbl.destroy({ texture: true, baseTexture: true }); } catch { /* ignore */ }
+    }
+  }
+  while (textKeyPoolCount > targetKeyPool && textPoolByKey.size > 0) {
+    const oldestKey = textPoolByKey.keys().next().value;
+    if (oldestKey === undefined) break;
+    const bucket = textPoolByKey.get(oldestKey);
+    const evicted = bucket?.shift();
+    if (evicted) {
+      textKeyPoolCount = Math.max(0, textKeyPoolCount - 1);
+      if (bucket.length === 0) textPoolByKey.delete(oldestKey);
+      if (!evicted.destroyed) {
+        try { evicted.destroy({ texture: true, baseTexture: true }); } catch { /* ignore */ }
+      }
+    } else {
+      textPoolByKey.delete(oldestKey);
+    }
+  }
+}
 
 function resetPooledLabelProps(label) {
   label._round25AccountShift = 0;
@@ -3998,7 +4033,7 @@ async function start() {
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
   const clientBuildVer = (() => {
     const m = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
-    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r203');
+    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r204');
   })();
   try { sessionStorage.removeItem('inu_target_ver'); } catch { /* ignore */ }
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
@@ -4025,9 +4060,14 @@ async function start() {
     'ui/sy_44.png', 'ui/sy_29.png', 'ui/sy_50.png', 'ui/sy_51.png',
   ];
   const essentialPngLoads = essentialPngs.map((p) =>
-    loadDecodedBaseTexture('public/res/' + p).catch((err) => {
-      throw new Error(`Could not preload ${p}: ${err?.message || err}`);
-    })
+    loadDecodedBaseTexture('public/res/' + p)
+      .then((bt) => {
+        if (bt) bt._isEssentialBoot = true;
+        return bt;
+      })
+      .catch((err) => {
+        throw new Error(`Could not preload ${p}: ${err?.message || err}`);
+      })
   );
   const loginPlistsPromise = Promise.allSettled([...loginPlists.map(loadPlist), ...essentialPngLoads]);
   const remainingPlistsPromise = Promise.allSettled(remainingPlists.map(loadPlist));
@@ -4421,42 +4461,30 @@ async function start() {
     let lastSceneNodeId = null;
 
     const liveBaseTextureScratch = new Set();
-    function collectLiveBaseTextures(node, out = liveBaseTextureScratch) {
+    function collectLiveBaseTextures(node, out = liveBaseTextureScratch, stampMs = performance.now()) {
       if (out === liveBaseTextureScratch) out.clear();
       if (!node || node.destroyed) return out;
+      const trackBt = (bt) => {
+        if (bt && !bt.destroyed) {
+          bt._lastUsedMs = stampMs;
+          out.add(bt);
+        }
+      };
       const stack = [node];
       while (stack.length > 0) {
         const cur = stack.pop();
         if (!cur || cur.destroyed) continue;
-        if (cur.texture?.baseTexture && !cur.texture.baseTexture.destroyed) out.add(cur.texture.baseTexture);
-        if (cur._texture?.baseTexture && !cur._texture.baseTexture.destroyed) out.add(cur._texture.baseTexture);
-        if (cur._nineSlicePlane?.texture?.baseTexture && !cur._nineSlicePlane.texture.baseTexture.destroyed) {
-          out.add(cur._nineSlicePlane.texture.baseTexture);
-        }
-        if (cur._simpleSprite?.texture?.baseTexture && !cur._simpleSprite.texture.baseTexture.destroyed) {
-          out.add(cur._simpleSprite.texture.baseTexture);
-        }
-        if (cur._progressSprite?.texture?.baseTexture && !cur._progressSprite.texture.baseTexture.destroyed) {
-          out.add(cur._progressSprite.texture.baseTexture);
-        }
-        if (cur.shader?.texture?.baseTexture && !cur.shader.texture.baseTexture.destroyed) {
-          out.add(cur.shader.texture.baseTexture);
-        }
-        if (cur.shader?.uniforms?.uSampler?.baseTexture && !cur.shader.uniforms.uSampler.baseTexture.destroyed) {
-          out.add(cur.shader.uniforms.uSampler.baseTexture);
-        }
-        if (cur._alphaMaskSprite?.texture?.baseTexture && !cur._alphaMaskSprite.texture.baseTexture.destroyed) {
-          out.add(cur._alphaMaskSprite.texture.baseTexture);
-        }
-        if (cur._rtMask?.baseTexture && !cur._rtMask.baseTexture.destroyed) {
-          out.add(cur._rtMask.baseTexture);
-        }
-        if (cur.mask?.texture?.baseTexture && !cur.mask.texture.baseTexture.destroyed) {
-          out.add(cur.mask.texture.baseTexture);
-        }
-        if (cur.mask?.maskObject?.texture?.baseTexture && !cur.mask.maskObject.texture.baseTexture.destroyed) {
-          out.add(cur.mask.maskObject.texture.baseTexture);
-        }
+        trackBt(cur.texture?.baseTexture);
+        trackBt(cur._texture?.baseTexture);
+        trackBt(cur._nineSlicePlane?.texture?.baseTexture);
+        trackBt(cur._simpleSprite?.texture?.baseTexture);
+        trackBt(cur._progressSprite?.texture?.baseTexture);
+        trackBt(cur.shader?.texture?.baseTexture);
+        trackBt(cur.shader?.uniforms?.uSampler?.baseTexture);
+        trackBt(cur._alphaMaskSprite?.texture?.baseTexture);
+        trackBt(cur._rtMask?.baseTexture);
+        trackBt(cur.mask?.texture?.baseTexture);
+        trackBt(cur.mask?.maskObject?.texture?.baseTexture);
         if (cur._cocosStencil && !cur._cocosStencil.destroyed && cur._cocosStencil.parent !== cur) {
           stack.push(cur._cocosStencil);
         }
@@ -4467,32 +4495,38 @@ async function start() {
       return out;
     }
 
-    const isIOSDevice =
-      /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-      (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
+    const isIOSDevice = IS_IOS_WEBKIT;
     let lastGpuPruneMs = 0;
-    function pruneUnusedGpuMemory(stage, forceGc = false) {
-      lastGpuPruneMs = performance.now();
+    let lastPrunedBtCount = 0;
+    function pruneUnusedGpuMemory(stage, forceGc = false, isBackground = false) {
+      const nowMs = performance.now();
+      lastGpuPruneMs = nowMs;
       const renderer = director._app?.renderer;
-      const maxBts = isMobileDevice ? 160 : 280;
+      const maxBts = isIOSDevice
+        ? (isBackground ? 36 : (forceGc ? 60 : 78))
+        : (isMobileDevice ? (isBackground ? 64 : 130) : 260);
       const btCache = PIXI.utils?.BaseTextureCache;
       const btKeys = btCache ? Object.keys(btCache) : [];
       const periodicPressure = !forceGc && btKeys.length > Math.trunc(maxBts * 1.15);
-      if (forceGc || periodicPressure) {
+      if (forceGc || isBackground || periodicPressure) {
         try {
-          pruneSpineCaches(collectInstalledSpineKeys(stage));
+          pruneSpineCaches(collectInstalledSpineKeys(stage), Boolean(forceGc || isBackground));
         } catch { /* ignore */ }
         try {
-          if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 140 : 220);
+          if (isBackground) {
+            trimTextPools(0, 0);
+          } else if (forceGc) {
+            trimTextPools(isIOSDevice ? 16 : 48, isIOSDevice ? 32 : 80);
+          } else {
+            trimTextPools(MAX_TEXT_POOL_SIZE, MAX_TEXT_KEY_POOL);
           }
         } catch { /* ignore */ }
       }
-      if (forceGc || periodicPressure) {
+      if (forceGc || isBackground || periodicPressure) {
         try {
           const texCache = PIXI.utils?.TextureCache;
-          if (btCache && btKeys.length > maxBts) {
-            const liveBts = collectLiveBaseTextures(stage);
+          if (btCache && btKeys.length > 0) {
+            const liveBts = collectLiveBaseTextures(stage, liveBaseTextureScratch, nowMs);
             collectCachedSpineBaseTextures(liveBts);
             for (const lbl of textObjectPool) {
               const bt = lbl?.texture?.baseTexture;
@@ -4504,37 +4538,46 @@ async function start() {
                 if (bt && !bt.destroyed) liveBts.add(bt);
               }
             }
-            const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
-            if (frames) {
-              for (const k in frames) {
-                const bt = frames[k]?.baseTexture;
-                if (bt && !bt.destroyed) liveBts.add(bt);
-              }
-            }
             if (fallbackParticleTexture?.baseTexture) {
               liveBts.add(fallbackParticleTexture.baseTexture);
             }
             if (PIXI.Texture?.WHITE?.baseTexture) liveBts.add(PIXI.Texture.WHITE.baseTexture);
             if (PIXI.Texture?.EMPTY?.baseTexture) liveBts.add(PIXI.Texture.EMPTY.baseTexture);
 
-            const evictedBts = new Set();
-            let remaining = btKeys.length;
+            const uniqueBts = new Set();
+            const candidates = [];
             for (const btKey of btKeys) {
               const bt = btCache[btKey];
               if (!bt || bt.destroyed) {
                 delete btCache[btKey];
-                remaining--;
                 continue;
               }
-              if (remaining <= maxBts) break;
+              if (uniqueBts.has(bt)) continue;
+              uniqueBts.add(bt);
               if (liveBts.has(bt)) continue;
-              // Never evict in-flight loads, RenderTextures, SVG/DataURI primitives, or Spine/Atlas sheets
-              if (!bt.valid || bt.isRenderTexture) continue;
+              if (!bt.valid || bt.isRenderTexture || bt._isEssentialBoot || bt._isPlistBaseTexture) continue;
               if (typeof btKey === 'string' && (/\.plist/i.test(btKey) || /^data:/i.test(btKey))) continue;
-              evictedBts.add(bt);
-              delete btCache[btKey];
-              remaining--;
-              try { bt.destroy(); } catch { /* ignore */ }
+              candidates.push(bt);
+            }
+
+            const evictedBts = new Set();
+            let remaining = uniqueBts.size;
+            if (remaining > maxBts && candidates.length > 0) {
+              candidates.sort((a, b) => (a._lastUsedMs || 0) - (b._lastUsedMs || 0));
+              for (const bt of candidates) {
+                if (remaining <= maxBts) break;
+                evictedBts.add(bt);
+                remaining--;
+                try { bt.destroy(); } catch { /* ignore */ }
+              }
+            }
+            if (evictedBts.size > 0) {
+              for (const btKey of Object.keys(btCache)) {
+                const bt = btCache[btKey];
+                if (!bt || bt.destroyed || evictedBts.has(bt)) {
+                  delete btCache[btKey];
+                }
+              }
             }
             if (texCache && (evictedBts.size > 0 || Object.keys(texCache).length > maxBts * 2)) {
               for (const tk of Object.keys(texCache)) {
@@ -4545,11 +4588,30 @@ async function start() {
                 }
               }
             }
+            const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
+            if (frames && evictedBts.size > 0) {
+              for (const fk of Object.keys(frames)) {
+                const f = frames[fk];
+                if (!f || f.destroyed || f.baseTexture?.destroyed || evictedBts.has(f.baseTexture)) {
+                  delete frames[fk];
+                }
+              }
+            }
+            const ccTexMap = window.cc?.TextureCache?.getInstance?.()?._textures;
+            if (ccTexMap && evictedBts.size > 0) {
+              for (const ck of Object.keys(ccTexMap)) {
+                const pTex = ccTexMap[ck]?._pixiTexture;
+                if (pTex && (pTex.destroyed || pTex.baseTexture?.destroyed || evictedBts.has(pTex.baseTexture))) {
+                  delete ccTexMap[ck];
+                }
+              }
+            }
           }
+          lastPrunedBtCount = Object.keys(btCache || {}).length;
         } catch { /* ignore */ }
         // iOS WebKit purges decoded backing stores of off-DOM HTMLImageElements;
         // running PIXI's textureGC unload causes WebKit texImage2D re-uploads to render solid black.
-        if (forceGc && !isIOSDevice) {
+        if ((forceGc || isBackground) && !isIOSDevice) {
           try {
             if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
               renderer.textureGC.run();
@@ -4558,6 +4620,7 @@ async function start() {
         }
       }
     }
+    globalThis.__INU_FORCE_PURGE_CACHE__ = () => pruneUnusedGpuMemory(director._app?.stage, true, false);
 
     let isWebglContextLost = false;
     try {
@@ -4588,7 +4651,7 @@ async function start() {
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
-          pruneUnusedGpuMemory(director._app?.stage, true);
+          pruneUnusedGpuMemory(director._app?.stage, true, true);
         } else {
           try {
             if (renderer?.texture?.boundTextures) {
@@ -4597,6 +4660,9 @@ async function start() {
           } catch { /* ignore */ }
           lastGraphSync = -Infinity;
         }
+      });
+      window.addEventListener('pagehide', () => {
+        pruneUnusedGpuMemory(director._app?.stage, true, true);
       });
     } catch { /* ignore */ }
 
@@ -4724,6 +4790,14 @@ async function start() {
         softwareWebGL: Boolean(swGlInfo?.software),
         gpuRenderer: swGlInfo?.rendererName || '',
         getSpineBatchStats,
+        getMemStats: () => ({
+          btCount: Object.keys(PIXI.utils?.BaseTextureCache || {}).length,
+          texCount: Object.keys(PIXI.utils?.TextureCache || {}).length,
+          textPool: textObjectPool.length,
+          textKeyPool: textKeyPoolCount,
+          managedTextures: director._app?.renderer?.texture?.managedTextures?.length || 0,
+          ...getSpineBatchStats(),
+        }),
       };
       lastGraphSync = -Infinity;
       return key;
@@ -5195,9 +5269,14 @@ async function start() {
               syncEditBoxOverlay(sceneGraph, vm);
             }
             if (sceneChanged) {
-              pruneUnusedGpuMemory(stage, true);
-            } else if ((now - lastGpuPruneMs) >= 20000) {
-              pruneUnusedGpuMemory(stage, false);
+              pruneUnusedGpuMemory(stage, true, false);
+            } else {
+              const curBtCount = PIXI.utils?.BaseTextureCache ? Object.keys(PIXI.utils.BaseTextureCache).length : 0;
+              const btJump = curBtCount - lastPrunedBtCount;
+              const pruneIntervalMs = isIOSDevice ? 10000 : 20000;
+              if (btJump >= (isIOSDevice ? 22 : 45) || (now - lastGpuPruneMs) >= pruneIntervalMs) {
+                pruneUnusedGpuMemory(stage, btJump >= (isIOSDevice ? 30 : 60), false);
+              }
             }
             if (scrollPresses.size > 0 || wheelRelease.size > 0) {
               cancelHiddenScrollPresses(vm, stage);
