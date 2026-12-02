@@ -404,8 +404,28 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
             end
         end
     })
-    batchAddBtn:setPosition(nodeSize.width/2-150, 40)
+    batchAddBtn:setPosition(264, 40)
     container:addChild(batchAddBtn)
+
+    -- Cường hóa tối đa (tự động tiêu hao bảo vật EXP & bảo vật sạch Lục/Lam để lên cấp tối đa)
+    local enhanceMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = "C.Hóa Tối Đa",
+        fontSize = 21,
+        clickAction = function()
+            if treasureObj.maxLV == 0 then
+                ui.showFlashView(TR("宝物不能强化"))
+                return
+            end
+            if treasureObj.Lv >= treasureObj.maxLV then
+                ui.showFlashView(TR("已达到最高等级"))
+                return
+            end
+            self:requestTreasureEnhanceMax(treasureObj["Id"])
+        end
+    })
+    enhanceMaxBtn:setPosition(92, 40)
+    container:addChild(enhanceMaxBtn)
 
     -- 强化按钮
     local enhanceBtn = ui.newButton({
@@ -416,19 +436,19 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
                 return
             end
 
+            local curGold = NetworkResData:getPlayerAttr(ResourcetypeSub.eGold) or 0
             if treasureObj.maxLV == 0 then
                 ui.showFlashView(TR("宝物不能强化"))
             elseif treasureObj.Lv >= treasureObj.maxLV  then
                 ui.showFlashView(TR("已达到最高等级"))
-            elseif (self.mEnhanceData.goldCostVal or 0) > (self.mPlayerInfo.Gold or 0) then
---                ui.showFlashView(TR("金币不足"))
+            elseif (self.mEnhanceData.goldCostVal or 0) > curGold then
                 showGoldNotEnough()
             else
                 self:enhanceTreasure(treasureObj)
             end
         end
     })
-    enhanceBtn:setPosition(nodeSize.width/2+150, 40)
+    enhanceBtn:setPosition(436, 40)
     container:addChild(enhanceBtn)
 
     return container
@@ -536,10 +556,24 @@ function TreasureEnhanceLayer:getOnekeyList()
         end
     end
 
-    -- treasure
+    -- treasure (Lục/Lam sạch)
     for _, v in ipairs(bagObj.baglist) do
-        if filterhandler(v) then
+        if filterhandler(v) and (v.Step or 0) == 0 and (v.Lv or 0) == 0 then
             table.insert(dataset, v)
+        end
+    end
+
+    -- Fallback: nếu hết sạch Bảo Vật EXP & Lục/Lam, tự thêm Bảo Vật Tím sạch (colorLV == 4, chưa nâng cấp/bậc)
+    -- (nút C.Hóa sẽ hỏi xác nhận trước khi nuốt đồ phẩm chất cao)
+    if #dataset == 0 then
+        for _, v in ipairs(bagObj.baglist) do
+            if v.TreasureModelId and v.typeID == treasureObj.typeID and v.Id ~= treasureObj.Id
+                and (v.Step or 0) == 0 and (v.Lv or 0) == 0 then
+                local _, colorLV = Equipment.getQualityLevel(v.quality)
+                if colorLV == 4 then
+                    table.insert(dataset, v)
+                end
+            end
         end
     end
 
@@ -725,40 +759,81 @@ function TreasureEnhanceLayer:requestTreasureEnhance(entityId, materials)
     self.parent:requestTreasureEnhance(entityId, materials)
 end
 
+function TreasureEnhanceLayer:requestTreasureEnhanceMax(entityId)
+    self.animateObj = copyTable(self.data)
+    self.parent:requestTreasureEnhanceMax(entityId)
+end
 
-function TreasureEnhanceLayer:handleRequest()
-    local size = #self.mEnhanceData.data
+function TreasureEnhanceLayer:handleRequest(retVal)
+    local size = type(self.mEnhanceData.data) == "table" and #self.mEnhanceData.data or 0
+    -- Clear selected materials immediately so double-clicking cannot resubmit consumed IDs
+    self.mEnhanceData.data = NULL
+    self.mEnhanceData.totalExp = 0
+    self.mEnhanceData.goldCostVal = 0
 
-    local trigger = Ctrl.wait("event", size, function()
+    local finished = false
+    local function finishReload()
+        if finished or tolua.isnull(self) then return end
+        finished = true
+        self:reloadData()
+    end
+
+    if size <= 0 then
+        playEffect("sound_zb_jinjie.mp3")
+        if self.animateObj and self.data and (self.data.Lv or 0) > (self.animateObj.Lv or 0) then
+            Equipment.showEnhanceView(self.animateObj, self.data.Lv - self.animateObj.Lv)
+        end
+        finishReload()
+        return
+    end
+
+    local baoStarted = false
+    local function playBao()
+        if baoStarted or tolua.isnull(self) then return end
+        baoStarted = true
         ui.newEffect({
             parent = self,
             effectName = "effect_ui_baowuqianghua",
             animation = "bao",
             position = cc.p(80, 452),
             endRelease = true,
-            endListener = function()
-                self:reloadData()
-            end,
+            completeListener = finishReload,
+            endListener = finishReload,
         })
 
         playEffect("sound_zb_jinjie.mp3")
-        if self.data.Lv > self.animateObj.Lv then
-            Equipment.showEnhanceView(self.animateObj, self.data.Lv-self.animateObj.Lv)
+        if self.animateObj and self.data and (self.data.Lv or 0) > (self.animateObj.Lv or 0) then
+            Equipment.showEnhanceView(self.animateObj, self.data.Lv - self.animateObj.Lv)
         end
-    end)
+    end
+
+    local trigger = Ctrl.wait("event", size, playBao)
 
     local x, y = 80, 165
-    for i=1, size do
+    for i = 1, size do
+        local fired = false
+        local function onOneDone()
+            if fired then return end
+            fired = true
+            trigger()
+        end
         ui.newEffect({
             parent = self,
             effectName = "effect_ui_baowuqianghua",
             animation = "xishou",
             position = cc.p(x, y),
             endRelease = true,
-            endListener = trigger,
+            completeListener = onOneDone,
+            endListener = onOneDone,
         })
         x = x + 100
-     end
+    end
+
+    -- Safety fallback in case Spine effect events are skipped/interrupted
+    self:runAction(cc.Sequence:create({
+        cc.DelayTime:create(1.2),
+        cc.CallFunc:create(finishReload),
+    }))
 end
 
 

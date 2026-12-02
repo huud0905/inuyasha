@@ -635,7 +635,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (module === "treasure" && [
-    "givetreasure", "treasurecompose", "treasurelvup", "treasurestepup", "treasurestepupmax", "equipcompose",
+    "givetreasure", "treasurecompose", "treasurelvup", "treasurelvupmax", "treasurestepup", "treasurestepupmax", "equipcompose",
   ].includes(method)) {
     const value = arg(data, 0, {});
     const item = _dict(value);
@@ -731,6 +731,162 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         ? Math.max(current_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
         : Math.max(0, current_gold - gained_exp);
       conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+    } else if (method === "treasurelvupmax") {
+      const old_level = level;
+      const exp_ratio = Number(model.expR || 0.5);
+      const model_max_lv = _int(model.maxLV || 0);
+      const player = conn.execute("SELECT lv, gold FROM players WHERE player_id=?", [player_id]).fetchone();
+      const player_lv = Math.max(1, _int(player?.lv, 1));
+      let cur_gold = _int(player?.gold);
+      const max_level = Math.min(model_max_lv, player_lv);
+
+      if (model_max_lv <= 0 || exp_ratio <= 0) {
+        return ok({
+          Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp,
+          LevelsGained: 0, OldLv: old_level, ConsumedTreasureIds: [], Reason: "cannot_lvup",
+        }, avatar);
+      }
+      if (level >= max_level) {
+        return ok({
+          Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp,
+          LevelsGained: 0, OldLv: old_level, ConsumedTreasureIds: [], Reason: "max",
+        }, avatar);
+      }
+
+      const relations = _list(apk_config_engine._load_items("TreasureLvRelation.json"))
+        .filter((r) => isDict(r) && _int(r.LV) > 0)
+        .sort((a, b) => _int(a.LV) - _int(b.LV));
+
+      let target_max_exp = 0;
+      for (const r of relations) {
+        if (_int(r.LV) === max_level) {
+          target_max_exp = Math.trunc(Number(get(r, "baseExpTotal", 0)) * exp_ratio);
+          break;
+        }
+      }
+      if (target_max_exp <= 0 && relations.length > 0) {
+        const last = relations[relations.length - 1];
+        target_max_exp = Math.trunc(Number(get(last, "baseExpTotal", 0)) * exp_ratio);
+      }
+
+      // Protect all equipped treasures in player_slots
+      const equipped_ids = new Set();
+      for (const srow of conn.execute(
+        "SELECT book_id, horse_id FROM player_slots WHERE player_id=?",
+        [player_id],
+      ).fetchall()) {
+        if (srow?.book_id) equipped_ids.add(String(srow.book_id));
+        if (srow?.horse_id) equipped_ids.add(String(srow.horse_id));
+      }
+
+      const quality_models = _dict(apk_config_engine._load_items("QualityModel.json"));
+      const target_type = _int(model.typeID || 0);
+
+      // Collect eligible unequipped fodder of same typeID:
+      // Priority 1: EXP treasures (maxLV == 0), higher quality first
+      // Priority 2: Clean Green/Blue treasures (colorLV < 4, lv == 0, step == 0, exp == 0), higher quality first
+      const fodder = [];
+      for (const tr of conn.execute(
+        "SELECT id, treasure_model_id, lv, step, exp FROM player_treasures WHERE player_id=? AND id != ?",
+        [player_id, treasure_id],
+      ).fetchall()) {
+        const tid = String(tr.id);
+        if (equipped_ids.has(tid)) continue;
+        const tm = get(models, String(tr.treasure_model_id), null);
+        if (!tm || _int(tm.typeID) !== target_type) continue;
+        const is_exp = _int(tm.maxLV || 0) === 0;
+        const q = _int(tm.quality || 0);
+        const color_lv = _int(get(quality_models, String(q), {}).colorLV || 0);
+        if (!is_exp) {
+          if (color_lv >= 4) continue;
+          if (_int(tr.step) !== 0 || _int(tr.lv) !== 0) continue;
+        }
+        const gain = Math.max(0, _int(get(tm, "baseExp", 1000)) + _int(tr.exp));
+        if (gain > 0) {
+          fodder.push({ id: tid, is_exp, quality: q, gain });
+        }
+      }
+
+      fodder.sort((a, b) => {
+        if (a.is_exp !== b.is_exp) return a.is_exp ? -1 : 1;
+        if (a.quality !== b.quality) return b.quality - a.quality;
+        return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+      });
+
+      const consumed_ids = [];
+      let total_gained = 0;
+      let stop_reason = fodder.length === 0 ? "no_material" : "max";
+
+      for (const item of fodder) {
+        if (target_max_exp > 0 && exp + total_gained >= target_max_exp) {
+          break;
+        }
+        if (!temp_unlimited_config.is_unlimited() && cur_gold < item.gain) {
+          stop_reason = "no_gold";
+          break;
+        }
+        consumed_ids.push(item.id);
+        total_gained += item.gain;
+        if (!temp_unlimited_config.is_unlimited()) {
+          cur_gold = Math.max(0, cur_gold - item.gain);
+        }
+      }
+
+      if (consumed_ids.length === 0) {
+        return ok({
+          Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp,
+          LevelsGained: 0, OldLv: old_level, ConsumedTreasureIds: [], Reason: stop_reason,
+        }, avatar);
+      }
+
+      exp += total_gained;
+      for (const relation of relations) {
+        if (Math.trunc(Number(get(relation, "baseExpTotal", 0)) * exp_ratio) <= exp) {
+          level = Math.max(level, Math.min(max_level, _int(relation.LV)));
+        }
+      }
+
+      // Batch delete consumed fodder in chunks of 400 to stay under SQLite parameter limits
+      for (let i = 0; i < consumed_ids.length; i += 400) {
+        const chunk = consumed_ids.slice(i, i + 400);
+        const ph = chunk.map(() => "?").join(",");
+        conn.execute(
+          `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id=?`,
+          [...chunk, player_id],
+        );
+      }
+
+      if (hasColumns(columns, "exp", "lv", "id", "player_id")) {
+        conn.execute(
+          "UPDATE player_treasures SET exp=?, lv=? WHERE id=? AND player_id=?",
+          [exp, level, treasure_id, player_id],
+        );
+      }
+
+      gold = temp_unlimited_config.is_unlimited()
+        ? Math.max(cur_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
+        : cur_gold;
+      conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+
+      const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
+        conn, player_id, hero_models, equip_models, build_slot_info,
+        { onlyChanged: true, targetTreasureId: treasure_id },
+      );
+      avatar.Gold = gold;
+      avatar.SlotInfo = slots;
+      avatar.FAP = fap;
+      return ok({
+        Id: treasure_id,
+        TreasureModelId: model_id,
+        Lv: level,
+        Step: step,
+        EXP: exp,
+        LevelsGained: Math.max(0, level - old_level),
+        OldLv: old_level,
+        ConsumedTreasureIds: consumed_ids,
+        ConsumedCount: consumed_ids.length,
+        ExpGained: total_gained,
+      }, avatar);
     } else if (method === "treasurestepupmax") {
       const use_dup_card = Boolean(_int(arg(data, 1, 0)));
       const max_step = _int(model.maxStep || 0);

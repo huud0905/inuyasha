@@ -625,6 +625,7 @@ export function record_daily_task_progress(
     key === "equip.equipstepupmax" ||
     key === "equip.equipcolorleadup" ||
     key === "treasure.treasurelvup" ||
+    key === "treasure.treasurelvupmax" ||
     key === "treasure.treasurestepup" ||
     key === "treasure.treasurestepupmax" ||
     key === "treasure.onekeytreasurelvup"

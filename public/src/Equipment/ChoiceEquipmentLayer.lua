@@ -129,68 +129,59 @@ function ChoiceEquipmentLayer:initEnhance()
     end
 
     table.sort(dataset, function(_a, _b)
-        local order = false
+        -- 优先勾选 (strict weak ordering: always check selected first)
+        local selA = _a.Selected and true or false
+        local selB = _b.Selected and true or false
+        if selA ~= selB then
+            return selA
+        end
 
-        if _a.EquipModelId then
+        if _a.EquipModelId and _b.EquipModelId then
             -- 装备排序
             if _a.EquipModelId == _b.EquipModelId then
-                if _a.Step == _b.Step then
-                    if _a.Lv == _b.Lv then
-                        order = _a.Lv < _b.Lv
-                    else
-                        order = true
-                    end
+                if (_a.Step or 0) ~= (_b.Step or 0) then
+                    return (_a.Step or 0) < (_b.Step or 0)
+                elseif (_a.Lv or 0) ~= (_b.Lv or 0) then
+                    return (_a.Lv or 0) < (_b.Lv or 0)
                 else
-                    order = _a.Step < _b.Step
+                    return tostring(_a.Id or "") < tostring(_b.Id or "")
                 end
-            elseif _a.quality ~= _b.quality then
-                order = _a.quality < _b.quality
+            elseif (_a.quality or 0) ~= (_b.quality or 0) then
+                return (_a.quality or 0) < (_b.quality or 0)
             else
-                order = _a.EquipModelId < _b.EquipModelId
+                return _a.EquipModelId < _b.EquipModelId
             end
-        elseif _a.TreasureModelId then
+        elseif _a.TreasureModelId and _b.TreasureModelId then
             -- 宝物排序
             local exp1 = Equipment.isTreasureExp(_a)
             local exp2 = Equipment.isTreasureExp(_b)
 
             -- 优先经验
-            if exp1 or exp2 then
-                if exp1 and exp2 then
-                    order = _a.quality > _b.quality
-                elseif exp2 then
-                    order = false
-                else
-                    order = true
+            if exp1 ~= exp2 then
+                return exp1
+            elseif exp1 and exp2 then
+                if (_a.quality or 0) ~= (_b.quality or 0) then
+                    return (_a.quality or 0) > (_b.quality or 0)
                 end
+                return tostring(_a.Id or "") < tostring(_b.Id or "")
             else
                 if _a.TreasureModelId == _b.TreasureModelId then
-                    if _a.Lv == _b.Lv then
-                        if _a.Step == _b.Step then
-                            order = _a.Step < _b.Step
-                        else
-                            order = true
-                        end
+                    if (_a.Lv or 0) ~= (_b.Lv or 0) then
+                        return (_a.Lv or 0) > (_b.Lv or 0)
+                    elseif (_a.Step or 0) ~= (_b.Step or 0) then
+                        return (_a.Step or 0) < (_b.Step or 0)
                     else
-                        order = _a.Lv > _b.Lv
+                        return tostring(_a.Id or "") < tostring(_b.Id or "")
                     end
-                elseif _a.quality ~= _b.quality then
-                    order = _a.quality < _b.quality
+                elseif (_a.quality or 0) ~= (_b.quality or 0) then
+                    return (_a.quality or 0) < (_b.quality or 0)
                 else
-                    order = _a.TreasureModelId < _b.TreasureModelId
+                    return _a.TreasureModelId < _b.TreasureModelId
                 end
             end
         end
 
-
-        -- 优先勾选
-        if _a.Selected and not _b.Selected then
-            order = true
-        elseif _b.Selected and not _a.Selected then
-            order = false
-        end
-
-
-        return order
+        return tostring(_a.Id or "") < tostring(_b.Id or "")
     end)
 
     self.mItemList = Ctrl.slice(dataset, 6)
@@ -215,13 +206,13 @@ function ChoiceEquipmentLayer:initExtra()
     end
 
     table.sort(dataset, function(a, b)
-        local order = true
-        if a.Step == b.Step then
-            order = a.Lv < b.Lv
+        if (a.Step or 0) ~= (b.Step or 0) then
+            return (a.Step or 0) < (b.Step or 0)
+        elseif (a.Lv or 0) ~= (b.Lv or 0) then
+            return (a.Lv or 0) < (b.Lv or 0)
         else
-            order = a.Step < b.Step
+            return tostring(a.Id or "") < tostring(b.Id or "")
         end
-        return order
     end)
 
     self.mItemList = Ctrl.slice(dataset, 8)

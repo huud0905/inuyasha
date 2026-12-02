@@ -1120,6 +1120,72 @@ function EquipmentScene:requestTreasureEnhance(entityId, materials)
     end)
 end
 
+--- Cường hóa bảo vật tối đa trong 1 lần gửi (dùng Bảo Vật EXP + Bảo Vật Lục/Lam sạch)
+function EquipmentScene:requestTreasureEnhanceMax(entityId)
+    if self.mWaitRequest then
+        return
+    end
+    self.mWaitRequest = true
+
+    LoadingWait:begin(self)
+    HttpRequest("Treasure", "TreasureLvUpMax", {entityId}, function(retVal)
+        LoadingWait:ends()
+        self.mWaitRequest = false
+        if not retVal or retVal.Status ~= 0 or type(retVal.Value) ~= "table" then
+            return
+        end
+
+        local consumed = retVal.Value.ConsumedTreasureIds
+        local consumedCount = type(consumed) == "table" and #consumed or 0
+        if consumedCount <= 0 then
+            local reason = retVal.Value.Reason
+            if reason == "no_gold" then
+                showGoldNotEnough()
+            elseif reason == "max" then
+                ui.showFlashView(TR("已达到最高等级"))
+            elseif reason == "cannot_lvup" then
+                ui.showFlashView(TR("宝物不能强化"))
+            else
+                ui.showFlashView("Không có Bảo Vật EXP/Lục/Lam sạch (hãy nhấn dấu + để chọn đồ Tím/Cam thủ công)")
+            end
+            return
+        end
+
+        NetworkResData:modifyTreasureItem(retVal.Value)
+
+        local delList = {}
+        for _, cid in ipairs(consumed) do
+            table.insert(delList, { Id = cid })
+        end
+        self:deleteEquipmentInfoList(delList)
+
+        self._target_object.Lv = retVal.Value.Lv
+        self._target_object.EXP = retVal.Value.EXP
+
+        if self._slotindex == self._bagindex or not self._target_object.node then
+            local module = self._module
+            self._module = nil
+            self:loadEquipView(module, self._slotindex, self._itemid, true)
+        else
+            self._target_object.node:reloadData()
+        end
+
+        self:loadPlayerAttrs()
+        self.mRefreshData = true
+
+        local gainedLv = tonumber(retVal.Value.LevelsGained) or 0
+        if gainedLv > 0 then
+            ui.showFlashView(string.format("C.Hóa tối đa +%d cấp (dùng %d bảo vật)!", gainedLv, consumedCount))
+        else
+            ui.showFlashView(string.format("Đã cường hóa thêm EXP (dùng %d bảo vật)!", consumedCount))
+        end
+
+        if self._subview and self._subview.handleRequest then
+            self._subview:handleRequest(retVal.Value)
+        end
+    end)
+end
+
 --- 宝物进阶数据请求
 --[[
 -- 参数
