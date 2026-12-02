@@ -141,6 +141,11 @@ end
 function ImageLabel:createCustomRichText(params)
     -- 解析字符串
     local rawText = tostring(params.text or "")
+    if type(SanitizeUtmText) == "function" then
+        rawText = SanitizeUtmText(rawText)
+    elseif type(_G.__inuSanitizeUtmText) == "function" then
+        rawText = _G.__inuSanitizeUtmText(rawText)
+    end
     local richStageList, nudeText = self:parseString(rawText, self:colorToString(params.color))
 
     -- On Pure C++ (Axmol 2.x), fast-path plain single-color text to direct FreeType cc.Label:createWithTTF
@@ -293,6 +298,11 @@ end
 -- 重载setString方法，RichText需要重建，因为text变化可能会导致内部结构变化
 function ImageLabel:setString(text)
     local str = tostring(text or "")
+    if type(SanitizeUtmText) == "function" then
+        str = SanitizeUtmText(str)
+    elseif type(_G.__inuSanitizeUtmText) == "function" then
+        str = _G.__inuSanitizeUtmText(str)
+    end
     self.innerParams.text = str
     if self._isSimpleLabel and self.richNode and not tolua.isnull(self.richNode) then
         if not str:find("{", 1, true) and not str:find("#%x%x%x%x%x%x") then

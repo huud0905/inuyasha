@@ -1335,24 +1335,51 @@ const renderCnExactMap = new Map([
   ['奖励发放中...', 'Đang phát thưởng...'],
 ]);
 
+const utmNonAsciiRe = /[^\x00-\x7F]/;
+const utmFullwidthReplaceMap = {
+  '\uFF0C': ', ', '\uFF1B': '; ', '\uFF1A': ': ', '\u3002': '.', '\u3001': ', ',
+  '\uFF01': '!', '\uFF1F': '?', '\uFF08': '(', '\uFF09': ')', '\uFF5E': '~',
+  '\uFF0B': '+', '\uFF0D': '-', '\uFF1D': '=', '\uFF05': '%', '\uFF0F': '/',
+  '\uFF06': '&', '\uFF03': '#', '\uFF04': '$', '\uFF0E': '.', '\uFF3B': '[',
+  '\uFF3D': ']', '\u300A': '"', '\u300B': '"', '\u00AB': '"', '\u00BB': '"',
+  '\u3010': '[', '\u3011': ']', '\u300C': '"', '\u300D': '"', '\u2022': '*',
+  '\u25CF': '*', '\u2013': '-', '\u2014': '-', '\u00D7': 'x', '\u00B7': '.',
+  '\u30FB': '.', '\u00A0': ' ', '\u3000': ' ', '\u200B': '', '\uFEFF': '',
+  '\u2160': 'I', '\u2161': 'II', '\u2162': 'III', '\u2163': 'IV', '\u2164': 'V',
+  '\u2165': 'VI', '\u2166': 'VII', '\u2167': 'VIII', '\u2168': 'IX', '\u2169': 'X',
+  '\u2170': 'i', '\u2171': 'ii', '\u2172': 'iii', '\u2173': 'iv', '\u2174': 'v',
+  '\u014D': 'o', '\u014C': 'O', '\u016B': 'u', '\u016A': 'U', '\u0101': 'a',
+  '\u0100': 'A', '\u0113': 'e', '\u0112': 'E', '\u012B': 'i', '\u012A': 'I',
+  '\uFF10': '0', '\uFF11': '1', '\uFF12': '2', '\uFF13': '3', '\uFF14': '4',
+  '\uFF15': '5', '\uFF16': '6', '\uFF17': '7', '\uFF18': '8', '\uFF19': '9',
+};
+const utmFullwidthRe = /[\uFF01-\uFF5E\u3000-\u3011\u30FB\u00AB\u00BB\u00A0\u00B7\u00D7\u200B\u2013\u2014\u2022\u25CF\u2160-\u2174\u0100\u0101\u0112\u0113\u012A\u012B\u014C\u014D\u016A\u016B\uFEFF]/g;
+
 function sanitizeRenderText(raw) {
   let s = String(raw);
-  if (!cjkRenderCharRe.test(s)) return s;
-  if (renderCnExactMap.has(s)) return renderCnExactMap.get(s);
-  s = s
-    .replace(/限时\s*Boss\s*(\d+)/gi, 'Boss Hạn Giờ $1')
-    .replace(/百战域\s*boss\s*(\d+)/gi, 'Boss Bách Chiến $1')
-    .replace(/万妖之王\*?([ABC])?/g, (_, tier) => tier ? `Vạn Yêu Chi Vương ${tier}` : 'Vạn Yêu Chi Vương')
-    .replace(/角色等级达到(\d+)级解锁/g, 'Nhân vật đạt Lv.$1 mở khóa')
-    .replace(/请完成(\d+)星单次挑战/g, 'Hãy hoàn thành khiêu chiến đơn $1 sao')
-    .replace(/耐力上限\+(\d+|%d)/g, 'Hoạt Lực Tối Đa +$1')
-    .replace(/战力[：:]\s*/g, 'Lực chiến: ')
-    .replace(/耐力[：:]\s*/g, 'Hoạt lực: ')
-    .replace(/寻宝消耗[：:]\s*/g, 'Tiêu hao tầm bảo: ')
-    .replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  return s || 'Vật Phẩm';
+  if (!utmNonAsciiRe.test(s)) return s;
+  if (cjkRenderCharRe.test(s)) {
+    if (renderCnExactMap.has(s)) return renderCnExactMap.get(s);
+    s = s
+      .replace(/限时\s*Boss\s*(\d+)/gi, 'Boss Hạn Giờ $1')
+      .replace(/百战域\s*boss\s*(\d+)/gi, 'Boss Bách Chiến $1')
+      .replace(/万妖之王\*?([ABC])?/g, (_, tier) => tier ? `Vạn Yêu Chi Vương ${tier}` : 'Vạn Yêu Chi Vương')
+      .replace(/角色等级达到(\d+)级解锁/g, 'Nhân vật đạt Lv.$1 mở khóa')
+      .replace(/请完成(\d+)星单次挑战/g, 'Hãy hoàn thành khiêu chiến đơn $1 sao')
+      .replace(/耐力上限\+(\d+|%d)/g, 'Hoạt Lực Tối Đa +$1')
+      .replace(/战力[：:]\s*/g, 'Lực chiến: ')
+      .replace(/耐力[：:]\s*/g, 'Hoạt lực: ')
+      .replace(/寻宝消耗[：:]\s*/g, 'Tiêu hao tầm bảo: ')
+      .replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    if (!s) return 'Vật Phẩm';
+  }
+  if (utmFullwidthRe.test(s)) {
+    utmFullwidthRe.lastIndex = 0;
+    s = s.replace(utmFullwidthRe, (ch) => utmFullwidthReplaceMap[ch] ?? '');
+  }
+  return s;
 }
 
 function updateGameText(label, node, rawText, title, parent) {

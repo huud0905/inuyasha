@@ -2307,6 +2307,7 @@ local function sanitizeUtmText(text)
     utmSanitizeCacheCount = utmSanitizeCacheCount + 1
     return out
 end
+_G.__inuSanitizeUtmText = sanitizeUtmText
 
 local function applyOutlineToRichChildren(node, outlineColor, outlineSize)
     if not node or not outlineColor or type(node.getChildren) ~= "function" then
