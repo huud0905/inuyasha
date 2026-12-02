@@ -533,6 +533,87 @@ function handlePet2(conn, playerId, method, data, ctx) {
     return ok({ ...pet, PetInfo: pet }, av);
   }
 
+  if (method === "petlvupmax") {
+    const petId = toStr(arg(data, 0, ""));
+    let pet = petState.Pets.find((p) => String(p.Id) === petId);
+    if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
+    if (!pet) return err("Không tìm thấy Sủng Vật");
+    const petModels = getLuaItems("PetModel.lua");
+    const petLvs = getLuaItems("PetLvRelation.lua");
+    const pm = petModels[String(pet.ModelId)] || {};
+    const modelMaxLv = Math.max(40, toInt(pm.lvMax, 100));
+    const playerRow = getPlayerRow(conn, playerId);
+    const playerLv = Math.max(1, toInt(playerRow?.lv, 1));
+    const targetMaxLv = Math.min(modelMaxLv, playerLv);
+    const curLv = Math.max(1, toInt(pet.Lv, 1));
+    if (curLv >= targetMaxLv) {
+      const reason = curLv >= modelMaxLv ? "max" : "player_lv";
+      return ok({ ...pet, PetInfo: pet, LevelsGained: 0, OldLv: curLv, Reason: reason }, {});
+    }
+
+    const curBaseExp = toInt(petLvs[String(curLv)]?.baseExpTotal, (curLv - 1) * 500);
+    const expR = Number(pm.expR ?? 1);
+    const calcExpNeed = (lv) => {
+      const gain = Math.max(0, lv - curLv);
+      if (gain <= 0) return 0;
+      const targetBaseExp = toInt(petLvs[String(lv)]?.baseExpTotal, curBaseExp + gain * 500);
+      return Math.max(100 * gain, Math.ceil(Math.max(0, targetBaseExp - curBaseExp) * expR));
+    };
+
+    let nextLv = curLv;
+    if (temp_unlimited_config.is_unlimited()) {
+      nextLv = targetMaxLv;
+    } else {
+      const wallet = load_feature_state(conn, playerId, "v600_wallet", () => ({}));
+      const havePetExp = Math.max(0, toInt(wallet.PetEXP, 0));
+      let lo = curLv;
+      let hi = targetMaxLv;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (calcExpNeed(mid) <= havePetExp) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      nextLv = lo;
+    }
+
+    const lvGain = Math.max(0, nextLv - curLv);
+    if (lvGain <= 0) {
+      return ok({ ...pet, PetInfo: pet, LevelsGained: 0, OldLv: curLv, Reason: "no_exp" }, {});
+    }
+
+    const expNeed = calcExpNeed(nextLv);
+    const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, `2403,0,${expNeed}`, ctx);
+    if (!okSpend) return err(spendErr || "Không đủ Kinh Nghiệm Sủng Vật");
+
+    pet.Lv = nextLv;
+    const perTalLv = Math.max(1, toInt(pm.perTalNumNeedLv, 1));
+    const talMax = Math.max(0, toInt(pm.talTreeNumMax, 100));
+    const prevEarned = Math.min(talMax, Math.floor(curLv / perTalLv));
+    const nextEarned = Math.min(talMax, Math.floor(nextLv / perTalLv));
+    const talGain = Math.max(lvGain > 0 && talMax > 0 && perTalLv <= 1 ? lvGain : 0, nextEarned - prevEarned);
+    if (talGain > 0) {
+      pet.TotalNum = Math.min(Math.max(talMax, toInt(pet.TotalNum, 0) + talGain), toInt(pet.TotalNum, 0) + talGain);
+      pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
+    }
+    save_feature_state(conn, playerId, "pet", petState);
+    const av = mergeAvatarDiff({ PetInfo: [...petState.Pets] }, spendAv);
+    if (typeof ctx?.recalc_player_slots === "function") {
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      av.SlotInfo = slots;
+      av.FAP = totalFap;
+    }
+    return ok({
+      ...pet,
+      PetInfo: pet,
+      LevelsGained: lvGain,
+      OldLv: curLv,
+      Reason: nextLv >= targetMaxLv ? "max" : "no_exp",
+    }, av);
+  }
+
   if (method === "activetal") {
     const petId = toStr(arg(data, 0, ""));
     const talId = toInt(arg(data, 1, 0), 0);
@@ -3678,7 +3759,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
 // ============================================================================
 
 const PET2_METHODS = new Set([
-  "activetal", "resettal", "petlvup", "petcombat",
+  "activetal", "resettal", "petlvup", "petlvupmax", "petcombat",
   "petformationchange", "petrefine", "petrebirth", "testadd",
 ]);
 

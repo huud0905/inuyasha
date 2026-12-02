@@ -574,7 +574,7 @@
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
-    <div id="app-version-badge" aria-hidden="true">r169</div>
+    <div id="app-version-badge" aria-hidden="true">r174</div>
 
     <p id="error-message" role="alert" hidden></p>
   </main>
@@ -1127,7 +1127,7 @@
   </script>
   <script src="https://inuyasha.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    window.__INU_APP_VERSION__ = "r172";
+    window.__INU_APP_VERSION__ = "r174";
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");

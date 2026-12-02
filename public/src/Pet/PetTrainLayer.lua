@@ -239,11 +239,22 @@ function PetTrainLayer:reBuildLvUpView(parent)
     self.mLvUpTenTimeBtn = ui.newButton({
         normalImage = "c_7.png",
         text        = TR("升10次"),
-        position    = cc.p(170, 50),
+        position    = cc.p(114, 50),
         clickAction = function()
         end
         })
     lvUpBackSprite:addChild(self.mLvUpTenTimeBtn)
+
+    -- Tăng cấp tối đa
+    self.mLvUpMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text        = "Tăng Tối Đa",
+        fontSize    = 21,
+        position    = cc.p(306, 50),
+        clickAction = function()
+        end
+        })
+    lvUpBackSprite:addChild(self.mLvUpMaxBtn)
 
     -- 还需升x级可以获得1点天赋点
     self.mNeedLvLabel = ui.newLabel({
@@ -259,7 +270,7 @@ function PetTrainLayer:reBuildLvUpView(parent)
     self.mLvUpBtn = ui.newButton({
         normalImage = "c_7.png",
         text        = TR("升级"),
-        position    = cc.p(470, 50),
+        position    = cc.p(499, 50),
         clickAction = function()
             local curPetInfo = NetworkResData:getPet(self.mPetId)
             local playerLv = NetworkResData:getPlayerInfo().Lv or 1
@@ -367,6 +378,21 @@ function PetTrainLayer:refreshLvUpTabInfo()
         end)
 
         self.mLvUpTenTimeBtn:setEnabled(next(petNextAttr)~=nil)
+    end
+
+    -- Tăng tối đa button
+    if not tolua.isnull(self.mLvUpMaxBtn) then
+        self.mLvUpMaxBtn:setClickAction(function()
+            if petInfo.Lv >= (NetworkResData.mPlayerInfo.Lv or 1) then
+                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
+            elseif petConfig and petInfo.Lv >= (petConfig.lvMax or 100) then
+                ui.showFlashView({text = "Sủng Vật đã đạt cấp tối đa!"})
+            else
+                self:LvUpMaxBtnClicked()
+            end
+        end)
+
+        self.mLvUpMaxBtn:setEnabled(next(petNextAttr)~=nil)
     end
 
     -- 升级按钮
@@ -1487,8 +1513,72 @@ function PetTrainLayer:LvUpBtnClicked(num)
                         end
                     end
                 end,
+                endListener = nil,
                 endRelease = true,
             })
+        end
+    end)
+end
+
+function PetTrainLayer:LvUpMaxBtnClicked()
+    local uuid = self.mPetId
+    if not uuid or uuid == EMPTY_ENTITY_ID then return end
+
+    LoadingWait:begin()
+    HttpRequest("Pet", "PetLvUpMax", {uuid}, function(response)
+        LoadingWait:ends()
+        if not response or response.Status ~= 0 or type(response.Value) ~= "table" then
+            return
+        end
+        local oldData = clone(NetworkResData:getPet(uuid) or {})
+        local newData = response.Value
+        local levelsGained = tonumber(newData.LevelsGained) or 0
+        if levelsGained <= 0 then
+            if newData.Reason == "player_lv" then
+                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
+            elseif newData.Reason == "no_exp" then
+                ui.showFlashView({text = "Không đủ Kinh Nghiệm Sủng Vật!"})
+            else
+                ui.showFlashView({text = "Sủng Vật đã đạt cấp tối đa!"})
+            end
+            return
+        end
+
+        NetworkResData:modifyPetItem(newData)
+
+        local done = false
+        local function finishRefresh()
+            if done then return end
+            done = true
+            if tolua and tolua.isnull and tolua.isnull(self) then return end
+            self:refreshLvUpTabInfo()
+            self:refreshPetBigCard(newData)
+            self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
+
+            ui.showFlashView({text = string.format("Tăng tối đa +%d cấp!", levelsGained)})
+            local petModel = oldData.ModelId and PetModel.items[oldData.ModelId]
+            if petModel and (petModel.valueLv or 0) >= 3 then
+                local addPoints = (tonumber(newData.TotalNum) or 0) - (tonumber(oldData.TotalNum) or 0)
+                if addPoints > 0 then
+                    ui.showFlashView({text = string.format(TR("获得%s%s%s点天赋点，快去激活天赋吧"), ColorList.red, addPoints, ColorList.white)})
+                end
+            end
+        end
+
+        local okEff, effect = pcall(ui.newEffect, {
+            parent = self.mBgSprite,
+            effectName = "effect_ui_renwuqianghua",
+            position = cc.p(self.mBgSize.width * 0.23, 30),
+            loop = false,
+            startListener = function()
+                playEffect("sound_bw_hecheng.mp3")
+            end,
+            completeListener = finishRefresh,
+            endListener = finishRefresh,
+            endRelease = true,
+        })
+        if not okEff or not effect then
+            finishRefresh()
         end
     end)
 end
