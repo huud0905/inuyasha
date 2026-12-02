@@ -524,24 +524,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
           );
           return {
             statusCode: 200,
-            data: formatRpcResponse(
-              {},
-              null,
-              -1101,
-              `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (${isExp ? "S1-exp" : "S1"})`
-            ),
+            data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
           };
         }
       } else if (!isPublicMethod) {
         console.warn(`[AUTH GUARD] -1101 (S2-empty) on ${reqKeyLower}: pid=${claimed_player_id}`);
         return {
           statusCode: 200,
-          data: formatRpcResponse(
-            {},
-            null,
-            -1101,
-            `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (S2:${reqKeyLower})`
-          ),
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
         };
       }
     }
@@ -637,19 +627,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       if (!acc_row) {
         const c0 = cands[0] ? String(cands[0]) : "";
-        let hitKind = "none";
-        if (c0) {
-          if (queryOne(conn, "SELECT 1 FROM accounts WHERE account_id = ? LIMIT 1", [c0])) hitKind = "acc_id";
-          else if (queryOne(conn, "SELECT 1 FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [c0])) hitKind = "acc_key";
-          else if (resolveLegacyAccountId(conn, c0)) hitKind = "legacy";
-          else if (queryOne(conn, "SELECT 1 FROM sessions WHERE session_id = ? LIMIT 1", [c0])) hitKind = "sess";
-        }
-        const pfx = c0.slice(0, 6).replace(/[^a-zA-Z0-9_@.-]/g, "?");
-        const s3Tag = `S3:len=${c0.length},eq=${c0 && c0 === user_id_in ? 1 : 0},hit=${hitKind},p=${pfx}`;
+        const s3Tag = `S3:len=${c0.length},eq=${c0 && c0 === user_id_in ? 1 : 0}`;
         console.warn(`[AUTH GUARD] -1101 (${s3Tag}) on ${reqKeyLower}: uid=${user_id_in}`);
         return {
           statusCode: 200,
-          data: formatRpcResponse({}, null, -1101, `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (${s3Tag})`),
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
         };
       }
 

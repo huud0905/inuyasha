@@ -1983,7 +1983,12 @@ void dispatchLifecycleEvent(lua_State* L, const std::string& eventName) {
         std::lock_guard<std::mutex> lk(g_lifecycleMutex);
         refs.reserve(g_lifecycleHandlerRefs.size());
         for (const auto& kv : g_lifecycleHandlerRefs) {
-            refs.push_back(kv.second);
+            // ONLY dispatch app lifecycle events (applicationDidEnterBackground /
+            // applicationWillEnterForeground / KeyBack) to the LUASCRIPT listener —
+            // NEVER to LOGIN / LOGOUT / BINDING handlers!
+            if (kv.first == "LUASCRIPT") {
+                refs.push_back(kv.second);
+            }
         }
     }
     for (int fnRef : refs) {

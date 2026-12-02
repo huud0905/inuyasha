@@ -151,8 +151,18 @@ local tempStr = UUID .. IMEI
 return MD5.sumhexa(tempStr)
 end
 
+local LIFECYCLE_EVENTS = {
+    applicationDidEnterBackground = true,
+    applicationWillEnterForeground = true,
+    KeyBack = true,
+    closeTopLayerOrDestroyApp = true,
+}
+
 -- 接收第三方渠道登录的消息
 MQHandlerHelper:getInstance():addEventHandler("LOGIN", function(loginInfo)
+if type(loginInfo) == "string" and LIFECYCLE_EVENTS[loginInfo] then
+    return
+end
 launchStepInfo(4, 1, "login end")
 -- 登入游戏
 local function do_login(info)
@@ -221,7 +231,10 @@ do_login(loginInfo)
 end
 end)
 
-MQHandlerHelper:getInstance():addEventHandler("LOGOUT", function()
+MQHandlerHelper:getInstance():addEventHandler("LOGOUT", function(ev)
+if type(ev) == "string" and LIFECYCLE_EVENTS[ev] then
+    return
+end
 -- 退出聊天功能
 require("Chat.ChatMng")
 if ServerInfo then
@@ -258,6 +271,9 @@ end
 
 -- 注册BINDING请求回调
 MQHandlerHelper:getInstance():addEventHandler("BINDING", function(info)
+if type(info) == "string" and LIFECYCLE_EVENTS[info] then
+    return
+end
 local info = cjson.decode(info)
 -- 360iOS请求绑定
 local deviceID = getDeviceTag()
