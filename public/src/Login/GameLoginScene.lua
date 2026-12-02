@@ -217,10 +217,11 @@ function GameLoginScene:createMqkkUI()
     local function onNameEditBoxTextEventHandle(event, pSender)
     if event == "began" then
         self.mPswEditBox:setText("")
+        self.mPasswardChange = true
     end
 end
 local function pswEditBoxTextEventHandle(event,pSender)
-if event == "began" then
+if event == "began" or event == "changed" or event == "ended" or event == "return" then
     self.mPasswardChange = true
 end
 end
@@ -285,10 +286,10 @@ if not matchValidedString(pswTxt) then
 end
 local loginInfo = {}
 loginInfo.account = emailTxt
-if self.mLoginInfo and self.mPasswardChange == false then
+if self.mLoginInfo and IsValueExist(self.mLoginInfo.verify) and self.mPasswardChange == false and pswTxt == self.mLoginInfo.verify then
     loginInfo.verify = self.mLoginInfo.verify
 else
-loginInfo.verify = MD5.sumhexa(pswTxt)
+    loginInfo.verify = MD5.sumhexa(pswTxt)
 end
 
 if self.mPidEditBox and self.mPidEditBox:getText() ~= "" then
@@ -568,11 +569,20 @@ end
 function GameLoginScene:onResponseAccountLogin(response)
     LoadingWait:ends()
     if response.State == 1 then
-        if response.Result.UserID and IsValueExist(response.Result.UserID) then
+        if response.Result and response.Result.UserID and IsValueExist(response.Result.UserID) then
+            local tok = (response.Result.Token and IsValueExist(response.Result.Token)) and response.Result.Token
+                or (response.Result.Session and IsValueExist(response.Result.Session)) and response.Result.Session
+                or response.Result.UserID
+            local pid = tostring(response.Result.PartnerId or "1")
             -- 保存账号信息
             LocalData:saveLoginAccount(self.mLoginInfo)
             -- 保存登录ID标识
             LocalData:saveLoginInfo(response.Result.UserID)
+            NetworkResData:setUserLoginInfo({
+                UserID = response.Result.UserID,
+                LoginInfo = tok,
+                PartnerId = pid,
+            })
 
             if self.mFindFriendEditBox and self.mFindFriendEditBox:getText() ~= "" then
                 local name = self.mFindFriendEditBox:getText()

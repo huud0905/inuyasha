@@ -5,7 +5,7 @@ import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r149';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r181';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
@@ -3828,7 +3828,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r179`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r181`);
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -3848,7 +3848,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r179`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r181`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

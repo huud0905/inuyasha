@@ -115,10 +115,14 @@ function RegisterLayer:ctor(callback)
 
     --接受协议事件处理
     local function acceptButtonTouchDownAction()
-    local accountName = self.mAccountNameEditBox and self.mAccountNameEditBox:getText() or ""
-    local accountPass = self.mAccountPswEditBox and self.mAccountPswEditBox:getText() or ""
-    local accountSurePasse = accountSurePasseditBox and accountSurePasseditBox:getText() or ""
-    local phoneNum = accountPhoneNumeditBox and accountPhoneNumeditBox:getText() or ""
+    local function cleanField(s)
+        s = tostring(s or ""):gsub("%z", ""):gsub("\194\160", " "):gsub("\226\128\139", ""):gsub("\239\187\191", "")
+        return string.trim(s)
+    end
+    local accountName = cleanField(self.mAccountNameEditBox and self.mAccountNameEditBox:getText() or "")
+    local accountPass = cleanField(self.mAccountPswEditBox and self.mAccountPswEditBox:getText() or "")
+    local accountSurePasse = cleanField(accountSurePasseditBox and accountSurePasseditBox:getText() or "")
+    local phoneNum = cleanField(accountPhoneNumeditBox and accountPhoneNumeditBox:getText() or "")
 
     --验证账号
     if (matchEmailAddress(accountName) == nil or matchEmailAddress(accountName) == false) then
@@ -144,7 +148,8 @@ function RegisterLayer:ctor(callback)
     self.authen = MD5.sumhexa(accountPass)
     LoadingWait:begin(self)
     local AccountMange = require("Login.AccountManage")
-    AccountMange:requestRegister(handler(self,self.responseRegister), accountName, accountPass, phoneNum, "")
+    local udid = (IPlatform and IPlatform.getInstance and IPlatform:getInstance():getDeviceUUID()) or ""
+    AccountMange:requestRegister(handler(self,self.responseRegister), accountName, accountPass, phoneNum, udid)
 end
 
 -- 确认注册
@@ -181,11 +186,19 @@ end
 
 function RegisterLayer:responseRegister(response)
     LoadingWait:ends()
-    if response.State == 1 then
+    if response.State == 1 and response.Result and response.Result.UserID then
         local loginInfo  = {}
-        loginInfo.account = self.mAccountNameEditBox:getText()
-        loginInfo.verify = MD5.sumhexa(self.mAccountPswEditBox:getText())
+        loginInfo.account = self.account or string.trim(tostring(self.mAccountNameEditBox:getText() or ""))
+        loginInfo.verify = self.authen or MD5.sumhexa(string.trim(tostring(self.mAccountPswEditBox:getText() or "")))
         LocalData:saveLoginAccount(loginInfo)
+        local tok = (response.Result.Token and IsValueExist(response.Result.Token)) and response.Result.Token
+            or (response.Result.Session and IsValueExist(response.Result.Session)) and response.Result.Session
+            or response.Result.UserID
+        NetworkResData:setUserLoginInfo({
+            UserID = response.Result.UserID,
+            LoginInfo = tok,
+            PartnerId = tostring(response.Result.PartnerId or "1"),
+        })
         self.mOnCallback(response.Result.UserID)
     end
 end

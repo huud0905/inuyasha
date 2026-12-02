@@ -372,6 +372,81 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   return formatRpcResponse(val, avatar);
 }
 
+export function extractPlayerLoginCandidates(data) {
+  const cleanTok = (v) =>
+    String(v ?? "")
+      .replace(/[\u0000\u00A0\u200B\uFEFF]/g, "")
+      .trim();
+  const TRIVIAL_TOKENS = new Set([
+    "",
+    "{}",
+    "[]",
+    "null",
+    "undefined",
+    "[object Object]",
+    "0",
+    "1",
+    "true",
+    "false",
+    "guest",
+    "default",
+    "android-unknown",
+    "native-cpp-device",
+  ]);
+  const isValidTok = (v) => {
+    const s = cleanTok(v);
+    return Boolean(s && !TRIVIAL_TOKENS.has(s) && !TRIVIAL_TOKENS.has(s.toLowerCase()));
+  };
+  // Support both JS Array and Lua 1-based sparse table object {"1":...,"5":...,"6":...}
+  const getLoginArg = (zeroIdx) => {
+    if (Array.isArray(data)) {
+      return data.length > zeroIdx ? data[zeroIdx] : "";
+    }
+    if (data && typeof data === "object") {
+      const oneKey = String(zeroIdx + 1);
+      if (Object.prototype.hasOwnProperty.call(data, oneKey)) return data[oneKey];
+      const zeroKey = String(zeroIdx);
+      if (Object.prototype.hasOwnProperty.call(data, zeroKey)) return data[zeroKey];
+    }
+    return "";
+  };
+
+  const rawLoginInfo = cleanTok(getLoginArg(4));
+  const rawUserId = cleanTok(getLoginArg(5));
+  const login_info = isValidTok(rawLoginInfo) ? rawLoginInfo : "";
+  const user_id_in = isValidTok(rawUserId) ? rawUserId : "";
+
+  let token = user_id_in;
+  if (login_info) {
+    try {
+      const lj = JSON.parse(login_info);
+      if (lj && typeof lj === "object" && !Array.isArray(lj)) {
+        const extracted = lj.sessionId || lj.uid || lj.token || lj.Token || lj.Session || lj.UserID || "";
+        if (isValidTok(extracted)) {
+          token = cleanTok(extracted);
+        }
+      } else if (isValidTok(login_info)) {
+        token = login_info;
+      }
+    } catch {
+      if (isValidTok(login_info)) token = login_info;
+    }
+  }
+
+  const firstArg = cleanTok(getLoginArg(0));
+  const dataCount = Array.isArray(data)
+    ? data.length
+    : data && typeof data === "object"
+      ? Object.keys(data).length
+      : 0;
+  if (dataCount === 1 && !login_info && !user_id_in && isValidTok(firstArg)) {
+    token = firstArg;
+  }
+
+  const cands = [...new Set([user_id_in, token, login_info].filter(isValidTok))];
+  return { cands, token, user_id_in, login_info, isValidTok };
+}
+
 export function handleRpcRequest(conn, rawBodyStr) {
   try {
     let req = {};
@@ -486,60 +561,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
     let rpcResponseObj = null;
 
     if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
-      const cleanTok = (v) =>
-        String(v ?? "")
-          .replace(/[\u0000\u00A0\u200B\uFEFF]/g, "")
-          .trim();
-      const isValidTok = (v) => {
-        const s = cleanTok(v);
-        return Boolean(s && s !== "{}" && s !== "[]" && s !== "null" && s !== "undefined" && s !== "[object Object]");
-      };
-      // Support both JS Array and Lua 1-based sparse table object {"1":...,"5":...,"6":...}
-      const getLoginArg = (zeroIdx) => {
-        if (Array.isArray(data)) {
-          return data.length > zeroIdx ? data[zeroIdx] : "";
-        }
-        if (data && typeof data === "object") {
-          const oneKey = String(zeroIdx + 1);
-          if (Object.prototype.hasOwnProperty.call(data, oneKey)) return data[oneKey];
-          const zeroKey = String(zeroIdx);
-          if (Object.prototype.hasOwnProperty.call(data, zeroKey)) return data[zeroKey];
-        }
-        return "";
-      };
-      const rawLoginInfo = cleanTok(getLoginArg(4));
-      const rawUserId = cleanTok(getLoginArg(5));
-      const login_info = isValidTok(rawLoginInfo) ? rawLoginInfo : "";
-      const user_id_in = isValidTok(rawUserId) ? rawUserId : "";
-
-      let token = user_id_in;
-      if (login_info) {
-        try {
-          const lj = JSON.parse(login_info);
-          if (lj && typeof lj === "object" && !Array.isArray(lj)) {
-            const extracted = lj.sessionId || lj.uid || lj.token || "";
-            if (isValidTok(extracted)) {
-              token = cleanTok(extracted);
-            }
-          } else if (isValidTok(login_info)) {
-            token = login_info;
-          }
-        } catch (e) {
-          if (isValidTok(login_info)) token = login_info;
-        }
-      }
-
-      const firstArg = cleanTok(getLoginArg(0));
-      const dataCount = Array.isArray(data)
-        ? data.length
-        : data && typeof data === "object"
-          ? Object.keys(data).length
-          : 0;
-      if (dataCount === 1 && !login_info && !user_id_in && isValidTok(firstArg)) {
-        token = firstArg;
-      }
-
-      const cands = [...new Set([token, user_id_in, login_info].filter(isValidTok))];
+      const { cands, token, user_id_in, isValidTok } = extractPlayerLoginCandidates(data);
       if (cands.length === 0) {
         return {
           statusCode: 200,
@@ -561,8 +583,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       if (acc_row) {
         acc_id = acc_row.account_id;
       } else {
-        const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user_id_in);
-        acc_id = looksLikeUuid ? user_id_in : uuid4();
+        const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        acc_id = uuidRe.test(user_id_in) ? user_id_in : uuidRe.test(token) ? token : uuid4();
         const safeToken = isValidTok(token) ? token : acc_id;
         const [salt, rawPwHash] = hashPw("guest", null, 10000);
         const pwhash = `v2:${rawPwHash}`;

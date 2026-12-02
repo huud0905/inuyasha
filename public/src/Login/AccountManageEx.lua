@@ -184,7 +184,13 @@ function AccountManage:parseResponseData(request)
     local retValue = {}
     if (request.status == 200) then
         local decryptData = AccountManage:decryptDataWithBase64(request.response)
-        retValue = cjson.decode(decryptData)
+        local okDec, decoded = pcall(cjson.decode, decryptData or "")
+        if okDec and type(decoded) == "table" then
+            retValue = decoded
+        else
+            retValue.State = -9999
+            retValue.Message = TR("请检查当前网络连接是否成功")
+        end
     else
     retValue.State = -9999
     if (request.status == -1) then

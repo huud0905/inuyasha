@@ -32,10 +32,8 @@ end
 
 function game:run()
     IPlatform:getInstance():onEnter()
-    local moveFile = cc.FileUtils:getInstance():getWritablePath().."LoginData.txt"
-    if cc.FileUtils:getInstance():isFileExist(moveFile) then
-        cc.FileUtils:getInstance():removeFile(moveFile)
-    end
+    -- Preserve LoginData.txt across restarts so Android APK & Web retain the player's
+    -- saved account/server selection instead of wiping credentials on every launch.
     -- 比较游戏版本号
     local versionId = LocalData:getVesion()
     if IPlatform:getInstance():getConfigItem("Version") ~= versionId then

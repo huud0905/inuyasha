@@ -92,7 +92,7 @@ end
 
 -- 未注册前(外部绑定)玩家默认登陆,快速登录
 function AccountManage:requestSpeedLogin(handler, udid)
-    local url = __OnlineSDKAddr.."/sdk/Default?udid=%sappid=%d"
+    local url = __OnlineSDKAddr.."/sdk/Default?udid=%s&appid=%d"
     local formatUrl = string.format(url, udid, __AppID)
     local urlWithSign = AccountManage:addUrlSignString(formatUrl)
     print(urlWithSign)
@@ -169,7 +169,13 @@ function AccountManage:parseResponseData(request)
     if (request.status == 200) then
         print("request.response:", request.response)
         local decryptData = AccountManage:decryptDataWithBase64(request.response)
-        retValue = cjson.decode(decryptData)
+        local okDec, decoded = pcall(cjson.decode, decryptData or "")
+        if okDec and type(decoded) == "table" then
+            retValue = decoded
+        else
+            retValue.State = -9999
+            retValue.Message = TR("请检查当前网络连接是否成功")
+        end
     else
     retValue.State = -9999
     if (request.status == -1) then

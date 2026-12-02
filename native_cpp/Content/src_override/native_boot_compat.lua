@@ -4824,6 +4824,11 @@ local function installAsyncWritableIoCompat()
                         return true
                     end
                     memFileCache[k] = dataStr
+                    local lowerKey = string.lower(k)
+                    if lowerKey:match("/logindata%.txt$") or lowerKey:match("/playerid%.txt$") then
+                        -- Flush auth & server files synchronously so force-closing Android APK never loses saved credentials
+                        return origWritefile(path, dataStr, mode)
+                    end
                     if type(_G.__native_write_file_async) == "function" then
                         local okAsync, queued = pcall(_G.__native_write_file_async, path, dataStr)
                         if okAsync and queued then

@@ -551,9 +551,7 @@ export class NetworkHook {
       this.backendProbe = Promise.resolve(false);
       return false;
     }
-    // Production builds set window.__INU_BACKEND__ = true directly: skip blocking sequential
-    // /api/health probe (~100-350ms saved on boot before first login/serverlist request).
-    if (globalThis.__INU_BACKEND__ && backendParam !== '1') {
+    if (globalThis.__INU_BACKEND__) {
       this.useBackend = true;
       this.backendProbe = Promise.resolve(true);
       return true;
@@ -563,13 +561,16 @@ export class NetworkHook {
         const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/health", { cache: 'no-store' });
         if (!res.ok) {
           this.useBackend = false;
+          if (backendParam === '1') this.backendProbe = null;
           return false;
         }
         const data = await res.json();
         this.useBackend = Boolean(data && data.ok);
+        if (!this.useBackend && backendParam === '1') this.backendProbe = null;
         return this.useBackend;
       } catch {
         this.useBackend = false;
+        if (backendParam === '1') this.backendProbe = null;
         return false;
       }
     })();

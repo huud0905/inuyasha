@@ -39,15 +39,20 @@ function StartGameScene:ctor(loginInfo, thridChannel, name, debugPid, debugUserI
             self.mLoginInfo = loginInfo
         else
             if type(loginInfo) == "string" then
+                local existingInfo = NetworkResData:getUserLoginInfo()
+                local keptToken = (existingInfo and existingInfo.UserID == loginInfo and existingInfo.LoginInfo and existingInfo.LoginInfo ~= "")
+                    and existingInfo.LoginInfo
+                    or loginInfo
                 NetworkResData:setUserLoginInfo({
-                    LoginInfo = loginInfo,
+                    LoginInfo = keptToken,
                     UserID = loginInfo,
                     PartnerId = tostring(tempPartnerID or "1"),
                 })
+                self.mLoginInfo = keptToken
             else
                 NetworkResData:setUserLoginInfo()
+                self.mLoginInfo = loginInfo
             end
-            self.mLoginInfo = loginInfo
         end
     else
         local cachedUserInfo = NetworkResData:getUserLoginInfo()
@@ -485,6 +490,16 @@ function StartGameScene:selectDefaultServer()
         end
     end
 
+    -- Fallback: nếu chưa có ServerHistory, ưu tiên server đã chọn trước đó trong LoginData.txt
+    local savedSrv = LocalData and LocalData.getLoginServer and LocalData:getLoginServer()
+    if savedSrv and savedSrv.ServerID then
+        for _, item in ipairs(self.mServerInfoList) do
+            if item.ServerID == savedSrv.ServerID and item.ServerState == 1 then
+                return item
+            end
+        end
+    end
+
     -- 优先使用推荐服务器
     for _, item in ipairs(self.mServerInfoList) do
         if item.ServerState == 1 and item.ServerHeat == 3 then  -- 推荐
@@ -650,10 +665,14 @@ end
 -- 缓存账户登陆相关信息
 if value.Data.UserInfo and ((value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "") or (value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "")) then
     NetworkResData:setUserLoginInfo(value.Data.UserInfo)
+    if value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "" then
+        LocalData:saveLoginInfo(value.Data.UserInfo.UserID)
+        if not self.mLoginInfo or self.mLoginInfo == "" then
+            self.mLoginInfo = value.Data.UserInfo.UserID
+        end
+    end
     if value.Data.UserInfo.LoginInfo and value.Data.UserInfo.LoginInfo ~= "" then
         self.mLoginInfo = value.Data.UserInfo.LoginInfo
-    elseif value.Data.UserInfo.UserID and value.Data.UserInfo.UserID ~= "" and (not self.mLoginInfo or self.mLoginInfo == "") then
-        self.mLoginInfo = value.Data.UserInfo.UserID
     end
 end
 
@@ -783,6 +802,14 @@ function StartGameScene:requestEnterGame()
         or ""
     local sendLoginInfo = (userInfo.LoginInfo and userInfo.LoginInfo ~= "") and userInfo.LoginInfo or fallbackTok
     local sendUserId = (userInfo.UserID and userInfo.UserID ~= "") and userInfo.UserID or sendLoginInfo
+    if not self.debugName and sendLoginInfo == "" and sendUserId == "" then
+        LoadingWait:ends()
+        ui.showFlashView({parent = self, text = "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại!"})
+        performWithDelay(self, function()
+            game.replaceRootScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
+        end, 0.6)
+        return
+    end
     if self.debugName then
         HttpRequest("Player", "Login_ForTest", {model, version, randNum, encryptedString, self.debugUserId, self.debugName},
         handler(self, self.responseEnterGame), true)
