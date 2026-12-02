@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, shell, screen } = require("electron");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -235,11 +235,29 @@ function createSplashWindow() {
 
 function createMainWindow(port) {
   Menu.setApplicationMenu(null);
+  const DESIGN_ASPECT = 1136 / 640;
+  let initW = 1280;
+  let initH = 720;
+  try {
+    const wa = screen.getPrimaryDisplay().workAreaSize;
+    const maxW = Math.max(854, Math.floor((wa.width - 24) * 0.92));
+    const maxH = Math.max(480, Math.floor((wa.height - 48) * 0.92));
+    initW = Math.min(initW, maxW);
+    initH = Math.round(initW / DESIGN_ASPECT);
+    if (initH > maxH) {
+      initH = maxH;
+      initW = Math.round(initH * DESIGN_ASPECT);
+    }
+  } catch {
+    // fallback 1280x720
+  }
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 740,
-    minWidth: 960,
-    minHeight: 540,
+    width: initW,
+    height: initH,
+    useContentSize: true,
+    center: true,
+    minWidth: 854,
+    minHeight: 480,
     title: "InuYasha — Khuyển Dạ Xoa",
     backgroundColor: "#000000",
     icon: path.join(__dirname, "icon.png"),

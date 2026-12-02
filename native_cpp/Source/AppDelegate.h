@@ -26,6 +26,7 @@ public:
     void applicationWillEnterForeground() override;
 
     static void toggleDesktopFullscreen();
+    static void syncDesktopResolutionPolicy(float frameWidth, float frameHeight);
 
 private:
     void configureSearchPaths();

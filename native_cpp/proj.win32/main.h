@@ -19,10 +19,16 @@ inline constexpr int kDefaultWindowWidth = 1280;
 inline constexpr int kDefaultWindowHeight = 720;
 inline constexpr int kMinClientWidth     = 854;
 inline constexpr int kMinClientHeight    = 480;
-inline constexpr double kAspectRatio     = 16.0 / 9.0;
+inline constexpr double kAspectRatio     = 1136.0 / 640.0;
 
 // Enable Per-Monitor V2 DPI awareness before creating any window.
 void InitProcessDpiAwareness();
+
+// Compute initial 16:9 client dimensions that fit comfortably inside the monitor work area.
+void ComputeInitialClientSize(int& outWidth, int& outHeight);
+
+// Center the game window inside its nearest monitor work area without overflowing taskbar.
+void CenterWindowInWorkArea(HWND hwnd);
 
 // Attach F11 / Alt+Enter fullscreen toggle, 16:9 landscape resize lock, and app icon
 // to the created Axmol/GLFW game window.

@@ -70,6 +70,18 @@ constexpr const char* kOtaBootKey = "__inuyasha_ota_boot";
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
     (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
 bool g_isFullscreen = false;
+constexpr float kDesktopExactFitMinAspect = 14.0f / 9.0f;
+constexpr float kDesktopExactFitMaxAspect = 24.0f / 9.0f;
+
+ResolutionPolicy chooseDesktopFitPolicy(float frameWidth, float frameHeight) {
+    if (frameWidth <= 0.0f || frameHeight <= 0.0f) {
+        return ResolutionPolicy::EXACT_FIT;
+    }
+    const float aspect = frameWidth / frameHeight;
+    return (aspect >= kDesktopExactFitMinAspect && aspect <= kDesktopExactFitMaxAspect)
+        ? ResolutionPolicy::EXACT_FIT
+        : ResolutionPolicy::SHOW_ALL;
+}
 #endif
 
 std::string normalizeTrailingSlash(std::string p) {
@@ -162,6 +174,12 @@ void AppDelegate::initGLContextAttrs() {
 
 void AppDelegate::configureResolution(Director* director, RenderView* renderView) {
     const auto frameSize = renderView->getFrameSize();
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
+    (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
+    // Desktop: fit snugly inside windowed, maximized, and F11 fullscreen frames with ZERO top/bottom clipping
+    const ResolutionPolicy policy = chooseDesktopFitPolicy(frameSize.width, frameSize.height);
+    renderView->setDesignResolutionSize(kDesignWidth, kDesignHeight, policy);
+#else
     const float frameAspect = (frameSize.height > 0.0f)
         ? (frameSize.width / frameSize.height)
         : (kDesignWidth / kDesignHeight);
@@ -172,7 +190,30 @@ void AppDelegate::configureResolution(Director* director, RenderView* renderView
         ? ResolutionPolicy::FIXED_HEIGHT
         : ResolutionPolicy::FIXED_WIDTH;
     renderView->setDesignResolutionSize(kDesignWidth, kDesignHeight, policy);
+#endif
     director->setContentScaleFactor(1.0f);
+}
+
+void AppDelegate::syncDesktopResolutionPolicy(float frameWidth, float frameHeight) {
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
+    (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
+    if (frameWidth <= 0.0f || frameHeight <= 0.0f) return;
+    auto* director = Director::getInstance();
+    if (!director) return;
+    auto* renderView = director->getRenderView();
+    if (!renderView) return;
+
+    auto designSize = renderView->getDesignResolutionSize();
+    if (designSize.width <= 0.0f || designSize.height <= 0.0f) {
+        designSize.width = kDesignWidth;
+        designSize.height = kDesignHeight;
+    }
+    const ResolutionPolicy policy = chooseDesktopFitPolicy(frameWidth, frameHeight);
+    renderView->setDesignResolutionSize(designSize.width, designSize.height, policy);
+#else
+    (void)frameWidth;
+    (void)frameHeight;
+#endif
 }
 
 void AppDelegate::configureSearchPaths() {
@@ -224,7 +265,10 @@ void AppDelegate::configureSearchPaths() {
 }
 
 void AppDelegate::toggleDesktopFullscreen() {
-#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) && defined(INU_HAS_WIN32_MAIN_H)
+    // Single source of truth on Win32: borderless fullscreen managed by proj.win32/main.cpp
+    inuyasha::win32::ToggleFullscreen();
+#elif (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
     (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
     auto* director = Director::getInstance();
     auto* renderView = director ? dynamic_cast<RenderViewImpl*>(director->getRenderView()) : nullptr;
@@ -236,6 +280,8 @@ void AppDelegate::toggleDesktopFullscreen() {
         renderView->setWindowed(static_cast<int>(kDesktopWindowWidth),
                                 static_cast<int>(kDesktopWindowHeight));
     }
+    const auto fs = renderView->getFrameSize();
+    syncDesktopResolutionPolicy(fs.width, fs.height);
 #endif
 }
 
@@ -246,7 +292,9 @@ void AppDelegate::installNativeInputHandlers(Director* director) {
     auto* keyListener = EventListenerKeyboard::create();
     keyListener->onKeyReleased = [](EventKeyboard::KeyCode keyCode, Event*) {
         if (keyCode == EventKeyboard::KeyCode::KEY_F11) {
+#if !((AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) && defined(INU_HAS_WIN32_MAIN_H))
             AppDelegate::toggleDesktopFullscreen();
+#endif
         } else if (keyCode == EventKeyboard::KeyCode::KEY_BACK ||
                    keyCode == EventKeyboard::KeyCode::KEY_ESCAPE) {
             inuyasha::dispatchLifecycleEvent("KeyBack");
@@ -273,9 +321,18 @@ bool AppDelegate::applicationDidFinishLaunching() {
     if (!renderView) {
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
     (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
+        float initW = kDesktopWindowWidth;
+        float initH = kDesktopWindowHeight;
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) && defined(INU_HAS_WIN32_MAIN_H)
+        int fittedW = static_cast<int>(kDesktopWindowWidth);
+        int fittedH = static_cast<int>(kDesktopWindowHeight);
+        inuyasha::win32::ComputeInitialClientSize(fittedW, fittedH);
+        initW = static_cast<float>(fittedW);
+        initH = static_cast<float>(fittedH);
+#endif
         renderView = RenderViewImpl::createWithRect(
             "InuYasha",
-            Rect(0, 0, kDesktopWindowWidth, kDesktopWindowHeight),
+            Rect(0, 0, initW, initH),
             1.0f,
             true);
 #else

@@ -119,6 +119,12 @@ LRESULT CALLBACK GameWindowSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             }
             break;
         }
+        case WM_KEYUP: {
+            if (wParam == VK_F11) {
+                return 0;
+            }
+            break;
+        }
         case WM_SYSKEYDOWN: {
             const bool isRepeat = (lParam & (1LL << 30)) != 0;
             const bool altHeld = (lParam & (1LL << 29)) != 0;
@@ -127,6 +133,19 @@ LRESULT CALLBACK GameWindowSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 return 0;
             }
             break;
+        }
+        case WM_SIZE: {
+            LRESULT res = g_origWndProc
+                ? CallWindowProcW(g_origWndProc, hwnd, msg, wParam, lParam)
+                : DefWindowProcW(hwnd, msg, wParam, lParam);
+            if (wParam != SIZE_MINIMIZED) {
+                const int cw = static_cast<int>(LOWORD(lParam));
+                const int ch = static_cast<int>(HIWORD(lParam));
+                if (cw > 0 && ch > 0) {
+                    AppDelegate::syncDesktopResolutionPolicy(static_cast<float>(cw), static_cast<float>(ch));
+                }
+            }
+            return res;
         }
         case WM_SIZING: {
             if (lParam) {
@@ -236,6 +255,57 @@ void InitProcessDpiAwareness() {
     SetProcessDPIAware();
 }
 
+void ComputeInitialClientSize(int& outWidth, int& outHeight) {
+    RECT work = {0, 0, 1920, 1080};
+    if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
+        work.right = GetSystemMetrics(SM_CXSCREEN);
+        work.bottom = GetSystemMetrics(SM_CYSCREEN);
+    }
+
+    RECT frameProbe = {0, 0, kDefaultWindowWidth, kDefaultWindowHeight};
+    AdjustWindowRectEx(&frameProbe, WS_OVERLAPPEDWINDOW, FALSE, 0);
+    const int frameW = (frameProbe.right - frameProbe.left) - kDefaultWindowWidth;
+    const int frameH = (frameProbe.bottom - frameProbe.top) - kDefaultWindowHeight;
+
+    const int workW = std::max(640, static_cast<int>(work.right - work.left));
+    const int workH = std::max(360, static_cast<int>(work.bottom - work.top));
+
+    const int maxClientW = std::max(640, static_cast<int>(std::floor((workW - frameW) * 0.92)));
+    const int maxClientH = std::max(360, static_cast<int>(std::floor((workH - frameH) * 0.92)));
+
+    int clientW = std::min(kDefaultWindowWidth, maxClientW);
+    int clientH = static_cast<int>(std::lround(clientW / kAspectRatio));
+    if (clientH > maxClientH) {
+        clientH = maxClientH;
+        clientW = static_cast<int>(std::lround(clientH * kAspectRatio));
+    }
+    if (clientW > maxClientW) {
+        clientW = maxClientW;
+        clientH = static_cast<int>(std::lround(clientW / kAspectRatio));
+    }
+
+    outWidth = std::max(640, clientW);
+    outHeight = std::max(360, clientH);
+}
+
+void CenterWindowInWorkArea(HWND hwnd) {
+    if (!hwnd || !IsWindow(hwnd) || g_isFullscreen) return;
+    HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi = {sizeof(MONITORINFO)};
+    if (!GetMonitorInfoW(monitor, &mi)) return;
+
+    RECT wr{};
+    if (!GetWindowRect(hwnd, &wr)) return;
+    const int winW = wr.right - wr.left;
+    const int winH = wr.bottom - wr.top;
+    const int workW = mi.rcWork.right - mi.rcWork.left;
+    const int workH = mi.rcWork.bottom - mi.rcWork.top;
+
+    const int x = mi.rcWork.left + std::max(0, (workW - winW) / 2);
+    const int y = mi.rcWork.top + std::max(0, (workH - winH) / 2);
+    SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 void AttachGameWindow(HWND hwnd) {
     if (!hwnd || !IsWindow(hwnd) || hwnd == g_gameHwnd) return;
 
@@ -250,6 +320,8 @@ void AttachGameWindow(HWND hwnd) {
 
     if (g_startFullscreen && !g_isFullscreen) {
         ToggleFullscreen(hwnd);
+    } else {
+        CenterWindowInWorkArea(hwnd);
     }
 }
 
@@ -312,6 +384,15 @@ bool ToggleFullscreen(HWND hwnd) {
             0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
         g_isFullscreen = false;
+    }
+
+    RECT cr{};
+    if (GetClientRect(target, &cr)) {
+        const int cw = cr.right - cr.left;
+        const int ch = cr.bottom - cr.top;
+        if (cw > 0 && ch > 0) {
+            AppDelegate::syncDesktopResolutionPolicy(static_cast<float>(cw), static_cast<float>(ch));
+        }
     }
 
     return g_isFullscreen;

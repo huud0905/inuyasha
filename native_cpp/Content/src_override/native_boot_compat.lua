@@ -1258,7 +1258,41 @@ local function installAxmolAliases()
         end
         function proxy:setDesignResolutionSize(w, h, policy)
             if type(_G.__native_rv_set_design_size) == "function" then
-                return _G.__native_rv_set_design_size(tonumber(w) or 1136, tonumber(h) or 640, tonumber(policy) or 1)
+                local dw = tonumber(w) or 1136
+                local dh = tonumber(h) or 640
+                local pol = tonumber(policy) or 1
+                -- On Windows desktop, Display.lua passes NO_BORDER (1), which crops top/bottom HUD
+                -- when the window is maximized (e.g. 1920x1000 with titlebar + taskbar).
+                -- Map NO_BORDER -> EXACT_FIT (within 14:9..24:9) or SHOW_ALL (outside), leaving Android/iOS untouched.
+                if pol == 1 then
+                    local isWin = false
+                    pcall(function()
+                        if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+                            local inst = _G.IPlatform:getInstance()
+                            if inst and type(inst.getOSType) == "function" then
+                                isWin = (string.lower(tostring(inst:getOSType() or "")) == "windows")
+                            end
+                        end
+                    end)
+                    if not isWin then
+                        pcall(function()
+                            if _G.cc and _G.cc.Application and type(_G.cc.Application.getInstance) == "function" then
+                                local app = _G.cc.Application:getInstance()
+                                if app and type(app.getTargetPlatform) == "function" then
+                                    isWin = (app:getTargetPlatform() == (_G.cc.PLATFORM_OS_WINDOWS or 0))
+                                end
+                            end
+                        end)
+                    end
+                    if isWin then
+                        local fs = self:getFrameSize()
+                        local fw = (fs and tonumber(fs.width)) or dw
+                        local fh = (fs and tonumber(fs.height)) or dh
+                        local aspect = (fh > 0) and (fw / fh) or (dw / dh)
+                        pol = (aspect >= (14 / 9) and aspect <= (24 / 9)) and 0 or 2
+                    end
+                end
+                return _G.__native_rv_set_design_size(dw, dh, pol)
             end
             return true
         end

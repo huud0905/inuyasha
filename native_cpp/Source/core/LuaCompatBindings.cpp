@@ -1366,11 +1366,22 @@ int l_native_render_view_get_design_size(lua_State* L) {
 int l_native_render_view_set_design_size(lua_State* L) {
     const float w = static_cast<float>(luaL_optnumber(L, 1, 1136.0));
     const float h = static_cast<float>(luaL_optnumber(L, 2, 640.0));
-    const int policy = static_cast<int>(luaL_optinteger(L, 3, 1));
+    int policy = static_cast<int>(luaL_optinteger(L, 3, 1));
 #if INU_HAS_AXMOL
     if (w > 0.0f && h > 0.0f) {
         if (auto* dir = ax::Director::getInstance()) {
             if (auto* rv = dir->getRenderView()) {
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
+    (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
+                // Prevent NO_BORDER (1) from cropping top/bottom HUD when desktop window is maximized or resized.
+                if (policy == static_cast<int>(::ResolutionPolicy::NO_BORDER)) {
+                    const auto fs = rv->getFrameSize();
+                    const float aspect = (fs.height > 0.0f) ? (fs.width / fs.height) : (w / h);
+                    policy = (aspect >= 14.0f / 9.0f && aspect <= 24.0f / 9.0f)
+                        ? static_cast<int>(::ResolutionPolicy::EXACT_FIT)
+                        : static_cast<int>(::ResolutionPolicy::SHOW_ALL);
+                }
+#endif
                 rv->setDesignResolutionSize(w, h, static_cast<::ResolutionPolicy>(policy));
                 lua_pushboolean(L, 1);
                 return 1;
