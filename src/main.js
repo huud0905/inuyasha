@@ -2882,6 +2882,7 @@ const isStencilReady = (stencilDisplay) =>
 const alphaMaskTextureCache = new Map();
 const activeRtMasks = new Set();
 const RT_MASK_SCREEN_RECT = new PIXI.Rectangle(0, 0, WIDTH, HEIGHT);
+const EMPTY_RT_CLEAR_CONTAINER = new PIXI.Container();
 let alphaThresholdMaskFilter = null;
 
 function getAlphaThresholdMaskFilter(cutoff) {
@@ -2930,11 +2931,31 @@ function cleanupRtMask(display) {
     display._rtMask = null;
   }
   display._rtMaskRenderedOnce = false;
+  display._rtMaskClearedOnce = false;
   display._lastRtKey = null;
 }
 
-function updateActiveRtMasks(renderer, stage) {
+function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
   if (!renderer || !stage || activeRtMasks.size === 0) return;
+  if (!forceStaticCheck) {
+    let anyNeedsWork = false;
+    for (const display of activeRtMasks) {
+      const stencil = display._cocosStencil;
+      if (!display || display.destroyed || !display.parent || !stencil || stencil.destroyed || !display._rtMask || !display._rtMaskSprite || display._rtMaskSprite.destroyed) {
+        anyNeedsWork = true;
+        break;
+      }
+      if (!display._rtMaskRenderedOnce || !display._rtMaskClearedOnce) {
+        anyNeedsWork = true;
+        break;
+      }
+      if (stencil._sceneSpine || (Array.isArray(stencil.children) && stencil.children.some((c) => Boolean(c?._sceneSpine)))) {
+        anyNeedsWork = true;
+        break;
+      }
+    }
+    if (!anyNeedsWork) return;
+  }
   for (const display of activeRtMasks) {
     const maskSprite = display._rtMaskSprite;
     if (maskSprite && !maskSprite.destroyed) {
@@ -2957,7 +2978,17 @@ function updateActiveRtMasks(renderer, stage) {
       cleanupRtMask(display);
       continue;
     }
-    if (!display.worldVisible || !isStencilReady(stencil)) continue;
+    if (!display.worldVisible) continue;
+    if (!isStencilReady(stencil)) {
+      if (!display._rtMaskClearedOnce) {
+        display._rtMaskClearedOnce = true;
+        renderer.render(EMPTY_RT_CLEAR_CONTAINER, {
+          renderTexture: rt,
+          clear: true,
+        });
+      }
+      continue;
+    }
     const isAnimatedSpineStencil = Boolean(
       stencil._sceneSpine ||
       (Array.isArray(stencil.children) && stencil.children.some((c) => Boolean(c?._sceneSpine)))
@@ -2968,6 +2999,7 @@ function updateActiveRtMasks(renderer, stage) {
     if (!isAnimatedSpineStencil && display._rtMaskRenderedOnce && display._lastRtKey === rtKey) continue;
     display._lastRtKey = rtKey;
     display._rtMaskRenderedOnce = true;
+    display._rtMaskClearedOnce = true;
 
     const filter = getAlphaThresholdMaskFilter(threshold);
     const prevRenderable = stencil.renderable;
@@ -3028,15 +3060,21 @@ function getThresholdAlphaMaskTexture(sourceTexture, alphaThreshold) {
 }
 
 function applyNonInvertedStencilMask(display, stencil, node) {
-  if (!stencil || !isStencilReady(stencil)) {
+  if (!stencil) {
     cleanupRtMask(display);
     if (display.mask !== null) display.mask = null;
+    display._stencilPending = false;
     return;
   }
   const threshold = Number(node?.alphaThreshold);
   const useCutoff = Number.isFinite(threshold) && threshold > 0 && threshold < 1;
   const srcSprite = stencil._simpleSprite || (stencil instanceof PIXI.Sprite ? stencil : null);
+  const isSpineOrComposite = Boolean(
+    stencil._sceneSpine ||
+    (Array.isArray(stencil.children) && stencil.children.length > 0 && !srcSprite)
+  );
   if (useCutoff && srcSprite && srcSprite.texture && srcSprite.texture !== PIXI.Texture.EMPTY) {
+    display._stencilPending = false;
     cleanupRtMask(display);
     if (srcSprite.texture.valid) {
       const maskTex = getThresholdAlphaMaskTexture(srcSprite.texture, threshold);
@@ -3087,11 +3125,17 @@ function applyNonInvertedStencilMask(display, stencil, node) {
       }
       return;
     }
-  } else if (useCutoff && (stencil._sceneSpine || (Array.isArray(stencil.children) && stencil.children.length > 0))) {
+  } else if (useCutoff && isSpineOrComposite) {
+    // Set up RT mask eagerly even while async Spine stencil data is still loading,
+    // so the clipping node never leaks unclipped full-screen content or gets stuck
+    // unmasked when updatePixiTree short-circuits on a static _sceneNode reference.
     const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
     if (stage) {
+      display._stencilPending = false;
       if (!display._rtMask || display._rtMask.destroyed) {
         display._rtMask = PIXI.RenderTexture.create({ width: WIDTH, height: HEIGHT, resolution: 1 });
+        display._rtMaskClearedOnce = false;
+        display._rtMaskRenderedOnce = false;
       }
       if (!display._rtMaskSprite || display._rtMaskSprite.destroyed) {
         display._rtMaskSprite = new PIXI.Sprite(display._rtMask);
@@ -3110,6 +3154,13 @@ function applyNonInvertedStencilMask(display, stencil, node) {
       return;
     }
   }
+  if (!isStencilReady(stencil)) {
+    cleanupRtMask(display);
+    if (display.mask !== null) display.mask = null;
+    display._stencilPending = true;
+    return;
+  }
+  display._stencilPending = false;
   cleanupRtMask(display);
   if (display.mask !== stencil) display.mask = stencil;
 }
@@ -3266,7 +3317,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   if (!display || display.destroyed || display.parent !== parent) {
     throw new Error('Pixi display tree is out of sync');
   }
-  if (!parentLayoutDirty && !node.subtreeOmitted && display._sceneNode === node) {
+  if (!parentLayoutDirty && !node.subtreeOmitted && !display._stencilPending && display._sceneNode === node) {
     return display;
   }
   if (node.subtreeOmitted === true) {
@@ -3588,7 +3639,7 @@ async function start() {
 
   try {
     const verMatch = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
-    const clientVer = verMatch?.[1] || window.__INU_APP_VERSION__ || 'r168';
+    const clientVer = verMatch?.[1] || window.__INU_APP_VERSION__ || 'r169';
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge && clientVer) verBadge.textContent = clientVer;
   } catch { /* ignore */ }
@@ -4246,8 +4297,8 @@ async function start() {
           stepDt * Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1),
           director._app.stage
         );
-        if (didSyncGraph && activeRtMasks.size > 0) {
-          updateActiveRtMasks(director._app.renderer, director._app.stage);
+        if (activeRtMasks.size > 0) {
+          updateActiveRtMasks(director._app.renderer, director._app.stage, didSyncGraph);
         }
       } catch (e) {
         if (!loggedRenderError) {
