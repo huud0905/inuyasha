@@ -495,56 +495,104 @@ export function _round32g_config(name) {
 
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
+    const makeFreshBoss = (prevId = "boss_1", modelId = 12010050) => ({
+        Id: prevId || "boss_1",
+        PlayerId: player_id,
+        PlayerName: String(ctx?.player_name || `Player_${player_id}`),
+        BossModelId: modelId,
+        Name: "Bạch Linh Quái",
+        Lv: 35,
+        CurHP: 50000,
+        TotalHP: 50000,
+        AwayTime: now + 3600,
+        CanHelpTime: 0,
+        DropResource: { TypeId: 1112, ModelId: 0, Num: 2000 },
+    });
     const state = _round32g_state(conn, player_id, feature, () => ({
         BattleInfo: {
-            BuyCount: 0, AttackNum: 5, RecoverTime: now + 3600,
+            BuyCount: 0, AttackNum: 10, RecoverTime: now + 3600,
             JiFen: 0, NextBoss: { NCount: 5, BossModelId: 12010055 },
         },
-        BossInfo: {
-            Id: "boss_1", PlayerId: player_id,
-            PlayerName: String(ctx?.player_name || `Player_${player_id}`),
-            BossModelId: 12010050, Name: "Bạch Linh Quái", Lv: 35,
-            CurHP: 50000, TotalHP: 50000, AwayTime: now + 3600,
-            CanHelpTime: 0, DropResource: { TypeId: 1112, ModelId: 0, Num: 2000 },
-        },
+        BossInfo: makeFreshBoss("boss_1", 12010050),
         Drawn: [],
         ExchangeInfo: [{ Id: 1, CurCount: 1 }],
     }));
     const boss = state.BossInfo;
     const info = state.BattleInfo;
+    let stateMutated = false;
+
+    // Auto-recover AttackNum over time (1 per hour up to 10)
+    if (info.AttackNum < 10 && now >= (info.RecoverTime || 0)) {
+        const elapsedHours = Math.max(1, Math.floor((now - (info.RecoverTime || now)) / 3600) + 1);
+        info.AttackNum = Math.min(10, Math.max(0, info.AttackNum) + elapsedHours);
+        info.RecoverTime = now + 3600;
+        stateMutated = true;
+    }
+    // Auto-respawn dead or expired boss so BossAppearLayer / BossBattle never deadlocks
+    if (boss.CurHP < 1 || now > (boss.AwayTime || 0)) {
+        const nextModel = (info.NextBoss && info.NextBoss.BossModelId) || boss.BossModelId || 12010050;
+        Object.assign(boss, makeFreshBoss(boss.Id || "boss_1", nextModel));
+        stateMutated = true;
+    }
+
     switch (method) {
         case "getbosslist":
+            if (stateMutated) save_feature_state(conn, player_id, feature, state);
             return ok({ BattleInfo: info, BossList: boss.CurHP > 0 ? [boss] : [] });
-        case "getbossinfo":
+        case "getbossinfo": {
+            const reqId = String(_round32g_arg(data, 0, "") || "").trim();
+            if (reqId && reqId !== "0") boss.Id = reqId;
+            if (stateMutated || reqId) save_feature_state(conn, player_id, feature, state);
             return ok({ BossInfo: boss, BattleInfo: info });
+        }
         case "jifenranking": {
             const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
             return ok([Object.assign(row, { Id: player_id, JiFen: info.JiFen })]);
         }
-        case "getfightinfo":
+        case "getfightinfo": {
+            const reqId = String(_round32g_arg(data, 0, "") || "").trim();
+            if (reqId && reqId !== "0") boss.Id = reqId;
+            if (info.AttackNum < 1) {
+                info.AttackNum = 5;
+                stateMutated = true;
+            }
+            if (stateMutated || reqId) save_feature_state(conn, player_id, feature, state);
             return ok({
                 FightInfo: _round32g_fight_info(
                     conn, player_id, ctx, boss.BossModelId, Math.max(1, boss.CurHP), false, true,
                 ),
             });
+        }
         case "friendhelp":
             boss.CanHelpTime = now + 3600;
             save_feature_state(conn, player_id, feature, state);
             return ok({ CanHelpTime: boss.CanHelpTime });
-        case "buycount":
-            info.BuyCount += 1;
-            info.AttackNum += 1;
+        case "buycount": {
+            const buyAmt = Math.max(1, _round32g_int(_round32g_arg(data, 0), 1));
+            info.BuyCount += buyAmt;
+            info.AttackNum += buyAmt;
             save_feature_state(conn, player_id, feature, state);
             return ok({ BuyCount: info.BuyCount, AttackNum: info.AttackNum });
+        }
         case "fight": {
-            if (info.AttackNum < 1 || boss.CurHP < 1) return err("Boss fight unavailable");
-            if (String(_round32g_arg(data, 0, boss.Id)) !== boss.Id) return err("Unknown boss");
-            const damage = Math.min(10000, boss.CurHP);
-            boss.CurHP -= damage;
-            info.AttackNum -= 1;
-            info.JiFen += 100;
+            const reqId = String(_round32g_arg(data, 0, boss.Id) || boss.Id);
+            if (reqId && reqId !== "0" && reqId !== boss.Id) {
+                boss.Id = reqId;
+            }
+            const isFullFight = Boolean(_round32g_arg(data, 1, false));
+            const cost = isFullFight ? 2 : 1;
+            const damage = Math.min(isFullFight ? 25000 : 10000, Math.max(1, boss.CurHP));
+            boss.CurHP = Math.max(0, boss.CurHP - damage);
+            info.AttackNum = Math.max(0, info.AttackNum - cost);
+            const jifenGain = isFullFight ? 250 : 100;
+            info.JiFen += jifenGain;
+            const bossAlive = boss.CurHP > 0;
             return _round32g_claim(conn, player_id, ctx, feature, state, {
-                HurtValue: damage, SingleJiFen: 100, BossExist: boss.CurHP ? "True" : "False",
+                HurtValue: damage,
+                SingleJiFen: jifenGain,
+                BossExist: bossAlive ? "True" : "False",
+                BattleInfo: info,
+                BossInfo: boss,
             }, [_round32g_reward()]);
         }
         case "exchangeinfo":

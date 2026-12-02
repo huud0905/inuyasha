@@ -556,22 +556,67 @@ end
     })
 
     -- 遮罩层
-    local maskNode = bd.addEffect({
-        effectName = "effect_zitiqieping",
-        animation = "zhezhao",
-        loop = false,
-        --parent = layer,
-        scale = bd.MinScale,
-        --zorder = 2,
-        endRelease = false,
-        --position = cc.p(bd.cx ,bd.cy + 130*bd.MinScale),
-        rotationZ = -10,
-    })
-    maskNode:setTag(90001)
+    local maskNode = nil
     local clippingNode = cc.ClippingNode:create()
-    clippingNode:setStencil(maskNode)
-    clippingNode:setRotation(10)
-    clippingNode:setAlphaThreshold(0.1)
+    if _G.ax ~= nil and cc.DrawNode and type(cc.DrawNode.create) == "function" then
+        -- On Axmol 2.x Native, Spine21Node uses its own ProgramState without ClippingNode's alpha-test discard,
+        -- so a Spine stencil writes its full rectangular quad into the stencil buffer. Use exact geometric
+        -- DrawNode triangles matching `effect_zitiqieping.skel`'s `zhezhao` + `zhezhao2` bones/keyframes instead.
+        maskNode = cc.Node:create()
+        maskNode:setScale(bd.MinScale)
+        maskNode:setRotation(-10)
+        local spd = math.max(1, BattleData.game.speed or 1)
+        local function makeSlashWedge(delayT, angleDeg, scaleVal, startX, startY, hitX, hitY, driftX, driftY, endX, endY)
+            local dn = cc.DrawNode:create()
+            local p1, p2, p3 = cc.p(-275, 0), cc.p(275, -50), cc.p(275, 50)
+            local verts = { p1, p2, p3 }
+            local drawn = false
+            if type(dn.drawTriangle) == "function" then
+                drawn = pcall(dn.drawTriangle, dn, p1, p2, p3, cc.c4f(1, 1, 1, 1))
+            end
+            if not drawn and type(dn.drawSolidPoly) == "function" then
+                drawn = pcall(dn.drawSolidPoly, dn, verts, 3, cc.c4f(1, 1, 1, 1))
+            end
+            if not drawn and type(dn.drawPolygon) == "function" then
+                pcall(dn.drawPolygon, dn, verts, 3, cc.c4f(1, 1, 1, 1), 0, cc.c4f(1, 1, 1, 1))
+            end
+            dn:setVisible(false)
+            dn:setRotation(-angleDeg)
+            dn:setScale(scaleVal)
+            dn:setPosition(startX, startY)
+            dn:runAction(cc.Sequence:create({
+                cc.DelayTime:create(delayT / spd),
+                cc.Show:create(),
+                cc.MoveTo:create(0.16 / spd, cc.p(hitX, hitY)),
+                cc.MoveTo:create(1.60 / spd, cc.p(driftX, driftY)),
+                cc.MoveTo:create(0.24 / spd, cc.p(endX, endY)),
+                cc.Hide:create(),
+            }))
+            return dn
+        end
+        maskNode:addChild(makeSlashWedge(0.40, 20.75, 2.75, 873, 432, 237, 189, 195, 173, 873, 432))
+        maskNode:addChild(makeSlashWedge(0.47, 12.34, 2.90, 1079, 256, 253, 75, 179, 64, 1079, 256))
+        maskNode:setTag(90001)
+        clippingNode:setStencil(maskNode)
+        clippingNode:setRotation(10)
+        clippingNode:setAlphaThreshold(1.0)
+    else
+        maskNode = bd.addEffect({
+            effectName = "effect_zitiqieping",
+            animation = "zhezhao",
+            loop = false,
+            --parent = layer,
+            scale = bd.MinScale,
+            --zorder = 2,
+            endRelease = false,
+            --position = cc.p(bd.cx ,bd.cy + 130*bd.MinScale),
+            rotationZ = -10,
+        })
+        maskNode:setTag(90001)
+        clippingNode:setStencil(maskNode)
+        clippingNode:setRotation(10)
+        clippingNode:setAlphaThreshold(0.1)
+    end
     --clippingNode:setPosition(0* bd.AutoScaleX, 0* bd.AutoScaleY)
     displayNode:addChild(clippingNode)
 

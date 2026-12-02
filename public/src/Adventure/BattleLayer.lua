@@ -1464,6 +1464,9 @@ function BattleLayer:createListView()
     self.mListView = ccui.ListView:create()
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
+    if _G.ax ~= nil and ccui.ListViewGravity and ccui.ListViewGravity.bottom then
+        self.mListView:setGravity(ccui.ListViewGravity.bottom)
+    end
     self.mListView:setContentSize(Adapter.AutoSize(910, 155))
     self.mListView:setAnchorPoint(cc.p(0.5, 0))
     self.mListView:setPosition(Adapter.AutoPos(500, 0))
@@ -1527,22 +1530,38 @@ function BattleLayer:updateStatus(index)
         frame:setTag(SLEECT_CHAPTER_FRAME)
         lvItem:addChild(frame)
 
+        if _G.ax ~= nil then
+            self.mListView:forceDoLayout()
+        end
+        local viewW = self.mListView:getContentSize().width
+        local inner = self.mListView:getInnerContainer()
+        local innerW = inner and inner:getContentSize().width or viewW
+        local minOffset = math.min(0, viewW - innerW)
+        local function setClampedOffset(targetX)
+            if inner then
+                inner:setPositionX(math.max(minOffset, math.min(0, targetX)))
+            end
+        end
+
         local x, y = lvItem:getPosition()
         local rect = lvItem:getBoundingBox()
-        local offset = self.mListView:getInnerContainer():getPositionX()
+        local offset = inner and inner:getPositionX() or 0
+        local itemStep = rect.width > 0 and rect.width or Adapter.AutoWidth(150)
 
-        if x + offset + rect.width > self.mListViewRect.width then
+        if x + offset + rect.width > viewW then
             lvoffset = true
-            local tempX = self.mListViewRect.width - (x + offset)
-            self.mListView:getInnerContainer():setPositionX(self.mListViewRect.width - x - Adapter.AutoWidth(150))
+            setClampedOffset(viewW - x - rect.width - Adapter.MinWidth(10))
         end
         if x + offset < 0 then
             lvoffset = true
-            self.mListView:getInnerContainer():setPositionX(offset + Adapter.AutoWidth(150))
+            setClampedOffset(-x + Adapter.MinWidth(10))
         end
-    end
-
-    if not lvoffset and not self.mLvClicked then
+        if not lvoffset and not self.mLvClicked then
+            self.mLvClicked = false
+            local offsetCount = math.max(index - 6, 0)
+            setClampedOffset(-offsetCount * itemStep)
+        end
+    elseif not lvoffset and not self.mLvClicked then
         self.mLvClicked = false
         local offsetCount = math.max(index - 6, 0)
         self.mListView:getInnerContainer():setPositionX(-offsetCount * Adapter.AutoWidth(150))
@@ -1567,7 +1586,13 @@ function BattleLayer:refreshListView()
         -- 添加未开放章节提示按钮
         local lvItem = ccui.Layout:create()
         lvItem:setScale(1.0 * Adapter.MinScale)
-        lvItem:setContentSize(Adapter.AutoSize(145, 130))
+        -- Axmol 2.x ListView lays out items by contentSize * scale, whereas Cocos2d-x 3.x / Web ignores scale.
+        -- Using unscaled design size on Axmol prevents 1.4x double-scaling & clipping off the bottom/left edge.
+        if _G.ax ~= nil then
+            lvItem:setContentSize(cc.size(145, 130))
+        else
+            lvItem:setContentSize(Adapter.AutoSize(145, 130))
+        end
 
         local curLastChapter = self.mChapterList[table.maxn(self.mChapterList)]
         local curLastChapterId = curLastChapter.ChapterModelId
@@ -1614,7 +1639,11 @@ end
 function BattleLayer:createChapterItem(chapter)
     local lvItem = ccui.Layout:create()
     lvItem:setScale(1.0 * Adapter.MinScale)
-    lvItem:setContentSize(Adapter.AutoSize(145, 155))
+    if _G.ax ~= nil then
+        lvItem:setContentSize(cc.size(145, 155))
+    else
+        lvItem:setContentSize(Adapter.AutoSize(145, 155))
+    end
     -- 当前章节节点名称
     local lblTitle = ui.newLabel({
         text = string.format(TR("第%d章"), chapter.index),

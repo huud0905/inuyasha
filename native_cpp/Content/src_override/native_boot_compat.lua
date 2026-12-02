@@ -751,13 +751,29 @@ local function installCryptoAndJsonShims()
             end
             return base64Encode(s)
         end
+        local function isStrictBase64(s)
+            if type(s) ~= "string" then return false end
+            local n = #s
+            if n < 4 or (n % 4) ~= 0 then return false end
+            return s:match("^[A-Za-z0-9+/]+=?=?$") ~= nil
+        end
+        local function isPrintableUtf8(s)
+            if type(s) ~= "string" or #s == 0 then return false end
+            for i = 1, #s do
+                local b = string.byte(s, i)
+                if b < 32 and b ~= 9 and b ~= 10 and b ~= 13 then
+                    return false
+                end
+            end
+            return true
+        end
         function Enc:DecryptDataWithBase64(str)
             local s = tostring(str or "")
-            if looksLikePlainJson(s) then
+            if looksLikePlainJson(s) or not isStrictBase64(s) then
                 return s
             end
             local decoded = base64Decode(s)
-            if decoded and #decoded > 0 then
+            if decoded and #decoded > 0 and isPrintableUtf8(decoded) then
                 return decoded
             end
             return s
@@ -770,15 +786,36 @@ local function installCryptoAndJsonShims()
         end
         if type(Enc.DecryptDataWithBase64) == "function" and not Enc.__inuPlainJsonWrapped then
             local origDecrypt = Enc.DecryptDataWithBase64
-            Enc.DecryptDataWithBase64 = function(self, str, ...)
-                if looksLikePlainJson(str) then
-                    return str
+            local function isStrictBase64Wrap(s)
+                if type(s) ~= "string" then return false end
+                local n = #s
+                if n < 4 or (n % 4) ~= 0 then return false end
+                return s:match("^[A-Za-z0-9+/]+=?=?$") ~= nil
+            end
+            local function isPrintableUtf8Wrap(s)
+                if type(s) ~= "string" or #s == 0 then return false end
+                for i = 1, #s do
+                    local b = string.byte(s, i)
+                    if b < 32 and b ~= 9 and b ~= 10 and b ~= 13 then
+                        return false
+                    end
                 end
-                local ok, out = pcall(origDecrypt, self, str, ...)
-                if ok and type(out) == "string" and #out > 0 then
+                return true
+            end
+            Enc.DecryptDataWithBase64 = function(self, str, ...)
+                local s = tostring(str or "")
+                if looksLikePlainJson(s) or not isStrictBase64Wrap(s) then
+                    return s
+                end
+                local ok, out = pcall(origDecrypt, self, s, ...)
+                if ok and type(out) == "string" and #out > 0 and isPrintableUtf8Wrap(out) then
                     return out
                 end
-                return base64Decode(str)
+                local dec = base64Decode(s)
+                if dec and #dec > 0 and isPrintableUtf8Wrap(dec) then
+                    return dec
+                end
+                return s
             end
             Enc.__inuPlainJsonWrapped = true
         end
