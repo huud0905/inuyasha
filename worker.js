@@ -216,7 +216,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r197";
+const APP_VERSION = "r199";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -1219,8 +1219,25 @@ export class InuYashaGameDO {
             admin_engine.appendAuditLog(conn, {
               action: "player.delete",
               category: "players",
-              summary: `Xóa nhân vật ${res.player_id}`,
-              detail: { player_id: res.player_id },
+              summary: `Xóa người chơi ${res.player_name} (${res.player_id}, S${res.server_id})${res.deleted_account ? " + xóa tài khoản" : ""}`,
+              detail: res,
+            });
+            await flushWrites();
+            return jsonResponse({ ok: true, result: res, players: admin_engine.listRealPlayers(conn, "") });
+          }
+          if (sub === "player/delete-batch" && request.method === "POST") {
+            const res = admin_engine.deletePlayersBatchAdmin(conn, body);
+            admin_engine.appendAuditLog(conn, {
+              action: "player.delete_batch",
+              category: "players",
+              summary: `Xóa hàng loạt ${res.deletedCount}/${res.requestedCount} người chơi${res.deletedAccountsCount ? ` (+${res.deletedAccountsCount} tài khoản)` : ""}`,
+              detail: {
+                requestedCount: res.requestedCount,
+                deletedCount: res.deletedCount,
+                failedCount: res.failedCount,
+                deletedAccountsCount: res.deletedAccountsCount,
+                deletedIds: res.deleted.map((d) => d.player_id),
+              },
             });
             await flushWrites();
             return jsonResponse({ ok: true, result: res, players: admin_engine.listRealPlayers(conn, "") });

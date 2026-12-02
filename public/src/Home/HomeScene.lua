@@ -2184,10 +2184,13 @@ function HomeScene:createBottomLayer()
             local btnSize = ui.getImageSize(btnInfo.normalImage, btnInfo.textureResType, btnInfo.texturePlist)
             posXStart = posXStart - (btnSize.width / 2)* Adapter.MinScale
             --
+            local btnY = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
             btnInfo.scale = Adapter.MinScale
             btnInfo.anchorPoint = cc.p(0.5, 0.5)
-            btnInfo.position = cc.p(posXStart, (expBgSize.height + btnSize.height / 2) * Adapter.MinScale)
+            btnInfo.position = cc.p(posXStart, btnY)
             local pButton = ui.newButton(btnInfo)
+            pButton._inuBasePos = { x = posXStart, y = btnY }
+            self._inuExpBarTop = expBgSize.height * Adapter.MinScale
             self.mBottomLayer:addChild(pButton)
 
             table.insert(self.mBottomBtnList, pButton)
@@ -2215,21 +2218,38 @@ function HomeScene:createBottomLayer()
     self:applyUiIconScale()
 end
 
--- Áp dụng tức thì tỷ lệ kích thước icon HUD (Nhỏ 85% / Chuẩn 100% / Lớn 112%)
+-- Áp dụng tức thì tỷ lệ kích thước + khoảng cách icon HUD sát nhau theo góc màn hình (Nhỏ 85% / Chuẩn 100% / Lớn 112%)
 function HomeScene:applyUiIconScale()
     local uiScale = 1.0
     if LocalData and type(LocalData.getUiIconScale) == "function" then
         uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
     end
-    local lists = { self.mTopBtnList, self.mRightBtnList, self.mBottomBtnList }
-    for _, list in ipairs(lists) do
+    local expBarTop = self._inuExpBarTop or (22 * Adapter.MinScale)
+    local groups = {
+        { list = self.mTopBtnList,    ax = display.width, ay = display.height },
+        { list = self.mRightBtnList,  ax = display.width, ay = display.height },
+        { list = self.mBottomBtnList, ax = display.width, ay = expBarTop },
+    }
+    for _, grp in ipairs(groups) do
+        local list = grp.list
         if type(list) == "table" then
             for _, btn in ipairs(list) do
-                if btn and not tolua.isnull(btn) and type(btn.getScale) == "function" and type(btn.setScale) == "function" then
+                if btn and not tolua.isnull(btn) and not btn._inuIsContainer and type(btn.getScale) == "function" and type(btn.setScale) == "function" then
                     if not btn._inuBaseUiScale then
                         btn._inuBaseUiScale = btn:getScale()
                     end
                     btn:setScale(btn._inuBaseUiScale * uiScale)
+                    if not btn._inuBasePos and type(btn.getPosition) == "function" then
+                        local px, py = btn:getPosition()
+                        if px and py then
+                            btn._inuBasePos = { x = px, y = py }
+                        end
+                    end
+                    if btn._inuBasePos and type(btn.setPosition) == "function" then
+                        local nx = grp.ax + (btn._inuBasePos.x - grp.ax) * uiScale
+                        local ny = grp.ay + (btn._inuBasePos.y - grp.ay) * uiScale
+                        btn:setPosition(nx, ny)
+                    end
                 end
             end
         end
@@ -2582,7 +2602,11 @@ function HomeScene:createRightLayer()
 
             else
                 pButton = ui.newButton(btnInfo)
+                pButton._inuBasePos = { x = posXStart, y = posYStart }
                 self.mRightLayer:addChild(pButton)
+            end
+            if btnInfo.isNextFucBtn == true and pButton then
+                pButton._inuIsContainer = true
             end
             table.insert(self.mRightBtnList, pButton)
 
@@ -2598,6 +2622,7 @@ function HomeScene:createRightLayer()
         end
 
     end
+    self:applyUiIconScale()
 end
 
 -- 创建顶部layer
@@ -3664,6 +3689,7 @@ function HomeScene:setTopBtnAttr()
                 local xDir = (math.ceil(needVisibleCount / 7) % 2 ~= 0) and -1 or 1
 
                 tempPosX = tempPosX + xDir * (btnSize.width / 2) * Adapter.MinScale
+                tempBtn._inuBasePos = { x = tempPosX, y = tempPosY }
                 tempBtn:setPosition(cc.p(tempPosX, tempPosY))
             
                 tempPosX = tempPosX + xDir * (btnSize.width / 2) * Adapter.MinScale

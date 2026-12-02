@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r197";
+const APP_VERSION = "r199";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1285,7 +1285,29 @@ async function main() {
             }
             if (sub === "player/delete" && req.method === "POST") {
               const result = admin_engine.deletePlayerAdmin(conn, body);
-              admin_engine.appendAuditLog(conn, { action: "player.delete", category: "players", summary: `Xóa nhân vật ${result.player_id}`, detail: result });
+              admin_engine.appendAuditLog(conn, {
+                action: "player.delete",
+                category: "players",
+                summary: `Xóa người chơi ${result.player_name} (${result.player_id}, S${result.server_id})${result.deleted_account ? " + xóa tài khoản" : ""}`,
+                detail: result,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+            }
+            if (sub === "player/delete-batch" && req.method === "POST") {
+              const result = admin_engine.deletePlayersBatchAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, {
+                action: "player.delete_batch",
+                category: "players",
+                summary: `Xóa hàng loạt ${result.deletedCount}/${result.requestedCount} người chơi${result.deletedAccountsCount ? ` (+${result.deletedAccountsCount} tài khoản)` : ""}`,
+                detail: {
+                  requestedCount: result.requestedCount,
+                  deletedCount: result.deletedCount,
+                  failedCount: result.failedCount,
+                  deletedAccountsCount: result.deletedAccountsCount,
+                  deletedIds: result.deleted.map((d) => d.player_id),
+                },
+              });
               await flushWrites();
               return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
             }
