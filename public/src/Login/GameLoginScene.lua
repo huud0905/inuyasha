@@ -16,7 +16,16 @@ return ui.newScene()
 end)
 
 function GameLoginScene:ctor()
+    if type(ResetHttpAuthSession) == "function" then
+        pcall(ResetHttpAuthSession)
+    elseif type(__host_clear_auth_session) == "function" then
+        pcall(__host_clear_auth_session)
+    end
     NetworkResData:clearPlayerCacheInfo()  -- 这样做的目的是考虑重新登录的情况
+    NetworkResData:setUserLoginInfo(nil)
+    if LocalData and type(LocalData.saveLoginInfo) == "function" then
+        LocalData:saveLoginInfo(nil)
+    end
 
     local channel = IPlatform:getInstance():getConfigItem("Channel")
     self.mIsMqkk = (not channel or channel == "" or string.lower(channel) == "mqkk")

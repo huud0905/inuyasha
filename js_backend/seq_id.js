@@ -138,6 +138,18 @@ export function nextSeqId(conn, kind = "misc") {
     } catch {
       dbMax = minVal;
     }
+    // SECURITY: Never reuse deleted account_id / player_id values after admin delete or cleanupUnnamedAccounts.
+    if (kind === "account" || kind === "player") {
+      try {
+        const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
+        const savedMax = Number(hwm?.[kind] || 0);
+        if (Number.isFinite(savedMax) && savedMax > dbMax && savedMax <= maxVal) {
+          dbMax = Math.trunc(savedMax);
+        }
+      } catch {
+        // ignore
+      }
+    }
     cur = dbMax;
   }
 
@@ -147,6 +159,17 @@ export function nextSeqId(conn, kind = "misc") {
     if (cur < 100_000_000) cur = 100_000_000;
   }
   if (map) map.set(kind, cur);
+  if (kind === "account" || kind === "player") {
+    try {
+      const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
+      if (cur > Number(hwm?.[kind] || 0)) {
+        hwm[kind] = cur;
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
+      }
+    } catch {
+      // ignore
+    }
+  }
   return formatSeqId(cur, spec.pad);
 }
 
@@ -155,7 +178,7 @@ export function nextSeqId(conn, kind = "misc") {
  */
 export async function nextAccountIdTurso(turso) {
   try {
-    const [res] = await turso.executeBatch([
+    const [res, hwmRes] = await turso.executeBatch([
       {
         sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
               FROM accounts
@@ -164,9 +187,36 @@ export async function nextAccountIdTurso(turso) {
                 AND CAST(account_id AS INTEGER) < 90000000`,
         params: [],
       },
+      {
+        sql: `SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'seq_high_water_mark' LIMIT 1`,
+        params: [mp.GLOBAL_SCOPE],
+      },
     ]);
-    const mx = Number(res?.rows?.[0]?.mx ?? 0);
-    return formatSeqId((Number.isFinite(mx) ? Math.trunc(mx) : 0) + 1, 8);
+    let mx = Number(res?.rows?.[0]?.mx ?? 0);
+    if (!Number.isFinite(mx)) mx = 0;
+    try {
+      const hwmRaw = hwmRes?.rows?.[0]?.data_json;
+      const hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
+      const saved = Number(hwm?.account || 0);
+      if (Number.isFinite(saved) && saved > mx && saved < 90_000_000) mx = Math.trunc(saved);
+    } catch {
+      // ignore
+    }
+    const nextVal = Math.trunc(mx) + 1;
+    try {
+      const hwmRaw = hwmRes?.rows?.[0]?.data_json;
+      const hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
+      hwm.account = Math.max(Number(hwm.account || 0), nextVal);
+      await turso.executeBatch([
+        {
+          sql: "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'seq_high_water_mark', ?)",
+          params: [mp.GLOBAL_SCOPE, JSON.stringify(hwm)],
+        },
+      ]);
+    } catch {
+      // ignore
+    }
+    return formatSeqId(nextVal, 8);
   } catch {
     return nextNumericEntityId("9");
   }

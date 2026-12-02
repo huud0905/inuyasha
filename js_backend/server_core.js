@@ -394,6 +394,10 @@ export function extractPlayerLoginCandidates(data) {
     "default",
     "android-unknown",
     "native-cpp-device",
+    "mock_session_active",
+    "web_uuid_001",
+    "web_dev_001",
+    "web_imei_001",
   ]);
   const isValidTok = (v) => {
     const s = cleanTok(v);
@@ -418,12 +422,12 @@ export function extractPlayerLoginCandidates(data) {
   const login_info = isValidTok(rawLoginInfo) ? rawLoginInfo : "";
   const user_id_in = isValidTok(rawUserId) ? rawUserId : "";
 
-  let token = user_id_in;
+  let token = "";
   if (login_info) {
     try {
       const lj = JSON.parse(login_info);
       if (lj && typeof lj === "object" && !Array.isArray(lj)) {
-        const extracted = lj.sessionId || lj.uid || lj.token || lj.Token || lj.Session || lj.UserID || "";
+        const extracted = lj.sessionId || lj.token || lj.Token || lj.Session || lj.uid || lj.UserID || "";
         if (isValidTok(extracted)) {
           token = cleanTok(extracted);
         }
@@ -445,7 +449,8 @@ export function extractPlayerLoginCandidates(data) {
     token = firstArg;
   }
 
-  const cands = [...new Set([user_id_in, token, login_info].filter(isValidTok))];
+  // Strictly prioritize secret handoff_token; never let bare sequential account_id bypass token auth
+  const cands = [...new Set([token, login_info].filter(isValidTok))];
   return { cands, token, user_id_in, login_info, isValidTok };
 }
 
@@ -485,27 +490,40 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
     const isLoginMethod = ["player.login", "player.login_fortest", "player.login_for_test"].includes(reqKeyLower);
+    const isPublicMethod = isLoginMethod || ["notice.getnoticelist", "player.getrandnamelist"].includes(reqKeyLower);
 
-    // SECURITY: Always resolve & enforce player_id from the authoritative `sessions` table
-    // whenever a Session token is present. Never allow a corrupted/spoofed req.PlayerId to
-    // access or mutate another player's account.
+    // SECURITY: Require and strictly verify an active, non-expired `sessions` token for ALL
+    // authenticated RPCs. Never trust raw req.PlayerId without a valid Session, and immediately
+    // reject with -1101 on PlayerId/Session mismatch so two accounts can NEVER bleed into each other.
     let session_server_id = 0;
-    if (session_id && !isLoginMethod) {
-      const s_row = queryOne(
-        conn,
-        "SELECT player_id, server_id FROM sessions WHERE session_id = ?",
-        [session_id]
-      );
-      if (s_row && s_row.player_id) {
-        const verified_pid = String(s_row.player_id);
-        if (claimed_player_id && claimed_player_id !== verified_pid) {
-          console.warn(
-            `[AUTH GUARD] PlayerId mismatch on ${module_name}.${method_name}: claimed=${claimed_player_id}, sessionOwner=${verified_pid} — enforcing sessionOwner`
-          );
+    if (!isLoginMethod) {
+      if (session_id) {
+        const s_row = queryOne(
+          conn,
+          "SELECT player_id, server_id, expires_at FROM sessions WHERE session_id = ?",
+          [session_id]
+        );
+        const nowCheck = nowTs();
+        if (s_row && s_row.player_id && (!s_row.expires_at || safeInt(s_row.expires_at, 0) >= nowCheck)) {
+          const verified_pid = String(s_row.player_id);
+          if (claimed_player_id && claimed_player_id !== verified_pid) {
+            console.warn(
+              `[AUTH GUARD] CRITICAL PlayerId mismatch on ${module_name}.${method_name}: claimed=${claimed_player_id}, sessionOwner=${verified_pid} — rejecting with -1101`
+            );
+            return {
+              statusCode: 200,
+              data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập không khớp, vui lòng đăng nhập lại!"),
+            };
+          }
+          player_id = verified_pid;
+          session_server_id = safeInt(s_row.server_id, 0);
+        } else {
+          return {
+            statusCode: 200,
+            data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+          };
         }
-        player_id = verified_pid;
-        session_server_id = safeInt(s_row.server_id, 0);
-      } else {
+      } else if (!isPublicMethod) {
         return {
           statusCode: 200,
           data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
@@ -581,47 +599,46 @@ export function handleRpcRequest(conn, rawBodyStr) {
     let rpcResponseObj = null;
 
     if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
-      const { cands, token, user_id_in, isValidTok } = extractPlayerLoginCandidates(data);
+      const { cands, token, user_id_in } = extractPlayerLoginCandidates(data);
       if (cands.length === 0) {
         return {
           statusCode: 200,
-          data: formatRpcResponse({}, null, -1, "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại!"),
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại!"),
         };
       }
 
+      // SECURITY: Resolve account STRICTLY by secret handoff_token issued by /api/sdk/login or /api/sdk/register.
+      // Never allow logging into an account via bare sequential account_id or email without its handoff_token,
+      // and never silently spawn a new account on invalid/expired token.
       let acc_row = null;
       for (const cand of cands) {
         acc_row = queryOne(
           conn,
-          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
-          [cand, cand, cand]
+          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
+          [cand]
         );
         if (acc_row) break;
       }
+
       if (!acc_row) {
-        for (const cand of cands) {
-          const mappedAccId = resolveLegacyAccountId(conn, cand);
-          if (mappedAccId) {
-            acc_row = queryOne(conn, "SELECT account_id FROM accounts WHERE account_id = ? LIMIT 1", [mappedAccId]);
-            if (acc_row) break;
-          }
-        }
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+        };
       }
 
-      let acc_id = "";
-      if (acc_row) {
-        acc_id = acc_row.account_id;
-      } else {
-        acc_id = nextSeqId(conn, "account");
-        const safeToken = isValidTok(token) ? token : nextNumericSecret(16);
-        const [salt, rawPwHash] = hashPw("guest", null, 10000);
-        const pwhash = `v2:${rawPwHash}`;
-        const now = nowTs();
-        runExec(
-          conn,
-          "INSERT OR IGNORE INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
-          [acc_id, user_id_in || safeToken || acc_id, salt, pwhash, safeToken, now, now]
-        );
+      const acc_id = String(acc_row.account_id);
+      if (user_id_in && user_id_in !== acc_id && user_id_in !== String(acc_row.handoff_token || "")) {
+        const mappedAccId = resolveLegacyAccountId(conn, user_id_in);
+        if (!mappedAccId || mappedAccId !== acc_id) {
+          console.warn(
+            `[AUTH GUARD] Player.Login UserID mismatch: user_id_in=${user_id_in}, tokenOwner=${acc_id} — rejecting with -1101`
+          );
+          return {
+            statusCode: 200,
+            data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập không khớp tài khoản, vui lòng đăng nhập lại!"),
+          };
+        }
       }
 
       const req_server_id = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
@@ -652,7 +669,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
       }
 
-      const new_sess = nextNumericSecret(16);
+      const new_sess = nextNumericSecret(20);
       runExec(
         conn,
         "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
@@ -760,7 +777,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         rpcResponseObj = formatRpcResponse({});
       }
     } else if (key === "player.getinitdata") {
-      const init_data = getPlayerFullInit(conn, player_id);
+      const init_data = getPlayerFullInit(conn, player_id, { sessionId: session_id });
       if (init_data && init_data.PlayerInfo) {
         overlayPersistedPlayerExtras(conn, player_id, init_data.PlayerInfo);
       }
@@ -3099,7 +3116,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       rpcResponseObj = formatRpcResponse(val, avatar);
     } else if (key === "player.getinfo") {
-      const pinfo = player_id ? overlayPersistedPlayerExtras(conn, player_id, getPlayerFullInit(conn, player_id).PlayerInfo || {}) : {};
+      const pinfo = player_id ? overlayPersistedPlayerExtras(conn, player_id, getPlayerFullInit(conn, player_id, { sessionId: session_id }).PlayerInfo || {}) : {};
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse(pinfo);
     } else if (key === "notice.getnoticelist") {

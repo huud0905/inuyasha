@@ -623,7 +623,7 @@ export function seedTestAccount(cursor) {
 
   // MD5("123456") = "e10adc3949ba59abbe56e057f20f883e"
   const [salt, pwhash] = hashPw("e10adc3949ba59abbe56e057f20f883e");
-  const token = "mock_session_active";
+  const token = nextNumericSecret(20);
 
   cursor.execute(
     `
@@ -1209,7 +1209,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
   return red;
 }
 
-export function getPlayerFullInit(conn, playerId) {
+export function getPlayerFullInit(conn, playerId, opts = {}) {
   const cur = conn.cursor();
   let pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
   if (!pRow) return {};
@@ -1315,7 +1315,9 @@ export function getPlayerFullInit(conn, playerId) {
     FashionModelId: Math.trunc(Number(pDict.fashion_model_id || fashionState.DressModelId || fashionState.FashionModelId || 0)),
     IsNewPlayer: pDict.is_new_player,
     StepCountList: guides,
-    Session: "",
+    ...(opts && typeof opts.sessionId === "string" && opts.sessionId.trim()
+      ? { Session: opts.sessionId.trim() }
+      : {}),
     LastLoginTime: pDict.last_login_time,
     GuildId: playerGuildId,
     GuildName: playerGuildName,
@@ -2385,7 +2387,8 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
       return { statusCode: 200, data: { State: -1110005, Message: "Password incorrect" } };
     }
-    const token = String(row.handoff_token || "").trim() || nextNumericSecret(16);
+    const rawToken = String(row.handoff_token || "").trim();
+    const token = (rawToken && rawToken !== "mock_session_active") ? rawToken : nextNumericSecret(20);
     const now = nowTs();
     if (!String(row.pw_hash || "").startsWith("v2m:")) {
       const [, fastHash] = await hashPwFastAsync(pwd, row.pw_salt);
@@ -2523,7 +2526,8 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           data: { State: -1110005, Message: "Password incorrect" },
         };
       }
-      const token = String(row.handoff_token || "").trim() || nextNumericSecret(16);
+      const rawToken = String(row.handoff_token || "").trim();
+    const token = (rawToken && rawToken !== "mock_session_active") ? rawToken : nextNumericSecret(20);
       const now = nowTs();
       // Transparently upgrade legacy 100k-iter PBKDF2 hashes to fast v2m: (10k-iter) on login
       if (!String(row.pw_hash || "").startsWith("v2m:")) {
@@ -2613,7 +2617,18 @@ function isNonTrivialAuthToken(val) {
   if (typeof val !== "string") return false;
   const s = val.trim();
   if (!s) return false;
-  if (s === "{}" || s === "[]" || s === "null" || s === "undefined" || s === "[object Object]") return false;
+  const low = s.toLowerCase();
+  if (
+    s === "{}" ||
+    s === "[]" ||
+    low === "null" ||
+    low === "undefined" ||
+    s === "[object Object]" ||
+    low === "mock_session_active" ||
+    SHARED_PLACEHOLDER_UDIDS.has(low)
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -2623,7 +2638,7 @@ export function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
   const loginInfoParam = params.LoginInfo || "";
   const cleanUid = typeof userIdParam === "string" ? userIdParam.trim() : String(userIdParam || "").trim();
 
-  let handoffToken = isNonTrivialAuthToken(cleanUid) ? cleanUid : "";
+  let handoffToken = "";
   if (loginInfoParam) {
     const infoJson = safeParseJson(loginInfoParam, null);
     if (infoJson && typeof infoJson === "object" && !Array.isArray(infoJson)) {
@@ -2633,21 +2648,23 @@ export function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
       } else if (infoJson.sessionId && typeof infoJson.sessionId === "object") {
         const nested = infoJson.sessionId.Session || infoJson.sessionId.Token || infoJson.sessionId.sessionId || "";
         if (typeof nested === "string" && isNonTrivialAuthToken(nested)) handoffToken = nested.trim();
+      } else if (typeof infoJson.token === "string" && isNonTrivialAuthToken(infoJson.token)) {
+        handoffToken = infoJson.token.trim();
       } else if (typeof infoJson.uid === "string" || typeof infoJson.uid === "number") {
         const uid = String(infoJson.uid).trim();
         if (isNonTrivialAuthToken(uid)) handoffToken = uid;
-      } else if (typeof infoJson.token === "string" && isNonTrivialAuthToken(infoJson.token)) {
-        handoffToken = infoJson.token.trim();
       }
     } else if (typeof loginInfoParam === "string" || typeof loginInfoParam === "number") {
       const raw = String(loginInfoParam).trim();
       if (isNonTrivialAuthToken(raw)) handoffToken = raw;
     }
   }
+  const safeUid = isNonTrivialAuthToken(cleanUid) ? cleanUid : "";
   return {
     handoffToken,
-    userIdParam: isNonTrivialAuthToken(cleanUid) ? cleanUid : "",
-    cands: [...new Set([handoffToken, cleanUid].map((v) => String(v || "").trim()).filter(isNonTrivialAuthToken))],
+    userIdParam: safeUid,
+    // Strictly prioritize secret handoffToken; never treat sequential account_id as sufficient proof alone.
+    cands: [...new Set([handoffToken].map((v) => String(v || "").trim()).filter(isNonTrivialAuthToken))],
   };
 }
 
@@ -2695,8 +2712,8 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history,
 
 export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
   const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
-  let accountId = handoffToken || userIdParam;
-  let resolvedHandoff = handoffToken;
+  let accountId = "";
+  let resolvedHandoff = "";
   let history = [];
   let clientServers = null;
 
@@ -2709,13 +2726,14 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'legacy_account_id_map'",
       params: [mp.GLOBAL_SCOPE],
     },
+    // SECURITY: Match strictly by secret handoff_token (never by bare sequential account_id or email)
     ...cands.map((cand) => ({
       sql: `SELECT a.account_id, a.handoff_token, p.server_id
             FROM accounts a
             LEFT JOIN players p ON p.account_id = a.account_id
-            WHERE a.handoff_token = ? OR a.account_id = ? OR LOWER(a.account_key) = LOWER(?)
+            WHERE a.handoff_token = ? AND a.handoff_token != ''
             ORDER BY CASE WHEN p.is_new_player = 0 THEN 0 ELSE 1 END ASC, p.last_login_time DESC`,
-      params: [cand, cand, cand],
+      params: [cand],
     })),
   ];
 
@@ -2730,50 +2748,38 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
   const legacyMap = safeParseJson(resList?.[1]?.rows?.[0]?.data_json, {});
 
   if (cands.length > 0) {
-    let matchedRows = resList.slice(2).find((r) => r?.rows?.length)?.rows || [];
-    if (!matchedRows.length && legacyMap && typeof legacyMap === "object") {
-      for (const cand of cands) {
-        const mappedAccId = legacyMap[cand];
-        if (mappedAccId) {
-          const [mappedRes] = await turso.executeBatch([
-            {
-              sql: `SELECT a.account_id, a.handoff_token, p.server_id
-                    FROM accounts a
-                    LEFT JOIN players p ON p.account_id = a.account_id
-                    WHERE a.account_id = ?
-                    ORDER BY CASE WHEN p.is_new_player = 0 THEN 0 ELSE 1 END ASC, p.last_login_time DESC`,
-              params: [mappedAccId],
-            },
-          ]);
-          if (mappedRes?.rows?.length) {
-            matchedRows = mappedRes.rows;
-            break;
+    const matchedRows = resList.slice(2).find((r) => r?.rows?.length)?.rows || [];
+    if (matchedRows.length > 0) {
+      const matchedAccId = String(matchedRows[0].account_id || "");
+      const mappedUid = userIdParam && legacyMap && typeof legacyMap === "object" ? String(legacyMap[userIdParam] || "") : "";
+      const uidMatches =
+        !userIdParam ||
+        userIdParam === matchedAccId ||
+        userIdParam === handoffToken ||
+        (mappedUid && mappedUid === matchedAccId);
+      if (uidMatches) {
+        accountId = matchedAccId;
+        if (isNonTrivialAuthToken(String(matchedRows[0].handoff_token || ""))) {
+          resolvedHandoff = String(matchedRows[0].handoff_token).trim();
+        }
+        const seen = new Set();
+        for (const r of matchedRows) {
+          const sid = Number(r.server_id || 0);
+          if (sid > 0 && !seen.has(sid)) {
+            seen.add(sid);
+            history.push(sid);
           }
         }
       }
     }
-    if (matchedRows.length > 0) {
-      accountId = matchedRows[0].account_id;
-      if (isNonTrivialAuthToken(String(matchedRows[0].handoff_token || ""))) {
-        resolvedHandoff = String(matchedRows[0].handoff_token).trim();
-      }
-      const seen = new Set();
-      for (const r of matchedRows) {
-        const sid = Number(r.server_id || 0);
-        if (sid > 0 && !seen.has(sid)) {
-          seen.add(sid);
-          history.push(sid);
-        }
-      }
-    }
   }
-  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff || accountId, history, clientServers);
+  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers);
 }
 
 export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
   const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
-  let accountId = handoffToken || userIdParam;
-  let resolvedHandoff = handoffToken;
+  let accountId = "";
+  let resolvedHandoff = "";
   let history = [];
   let clientServers = null;
 
@@ -2782,47 +2788,46 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     clientServers = admin_engine.getServerListForClient(conn);
     const cur = conn.cursor();
     let accRow = null;
+    // SECURITY: Match strictly by secret handoff_token (never leak handoff_token from bare UserID/email)
     for (const cand of cands) {
       accRow = cur
         .execute(
-          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?)",
-          [cand, cand, cand]
+          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
+          [cand]
         )
         .fetchone();
       if (accRow) break;
     }
-    if (!accRow) {
-      for (const cand of cands) {
-        const mappedAccId = resolveLegacyAccountId(conn, cand);
-        if (mappedAccId) {
-          accRow = cur
-            .execute("SELECT account_id, handoff_token FROM accounts WHERE account_id = ? LIMIT 1", [mappedAccId])
-            .fetchone();
-          if (accRow) break;
-        }
-      }
-    }
     if (accRow) {
-      accountId = accRow.account_id;
-      if (isNonTrivialAuthToken(String(accRow.handoff_token || ""))) {
-        resolvedHandoff = String(accRow.handoff_token).trim();
-      }
-      const rows = cur
-        .execute(
-          "SELECT server_id FROM players WHERE account_id = ? ORDER BY CASE WHEN is_new_player = 0 THEN 0 ELSE 1 END ASC, last_login_time DESC",
-          [accountId]
-        )
-        .fetchall();
-      for (const r of rows) {
-        const sid = Number(r.server_id || 0);
-        if (sid > 0 && !history.includes(sid)) history.push(sid);
+      const matchedAccId = String(accRow.account_id || "");
+      const mappedUid = userIdParam ? resolveLegacyAccountId(conn, userIdParam) : "";
+      const uidMatches =
+        !userIdParam ||
+        userIdParam === matchedAccId ||
+        userIdParam === handoffToken ||
+        (mappedUid && mappedUid === matchedAccId);
+      if (uidMatches) {
+        accountId = matchedAccId;
+        if (isNonTrivialAuthToken(String(accRow.handoff_token || ""))) {
+          resolvedHandoff = String(accRow.handoff_token).trim();
+        }
+        const rows = cur
+          .execute(
+            "SELECT server_id FROM players WHERE account_id = ? ORDER BY CASE WHEN is_new_player = 0 THEN 0 ELSE 1 END ASC, last_login_time DESC",
+            [accountId]
+          )
+          .fetchall();
+        for (const r of rows) {
+          const sid = Number(r.server_id || 0);
+          if (sid > 0 && !history.includes(sid)) history.push(sid);
+        }
       }
     }
   } finally {
     conn.close();
   }
 
-  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff || accountId, history, clientServers);
+  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers);
 }
 
 // Snake_case compatibility aliases

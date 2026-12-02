@@ -856,7 +856,11 @@ function IPlatform:getConfigItem(key) return "" end
 function IPlatform:setConfigItems(...) end
 function IPlatform:isRechargeSupported() return true end
 function IPlatform:login(...) end
-function IPlatform:logout(...) end
+function IPlatform:logout(...)
+  if type(__host_clear_auth_session) == "function" then
+    pcall(__host_clear_auth_session)
+  end
+end
 function IPlatform:pay(...) end
 function IPlatform:recharge(info, cb)
   if type(cb) == "function" then pcall(cb, "0") end

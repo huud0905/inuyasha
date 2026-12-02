@@ -3021,11 +3021,16 @@ local function installNetworkCompat()
                 local okD, tbl = pcall(dec, raw)
                 if okD and type(tbl) == "table" then
                     tbl.Id = tonumber(reqId) or reqId
-                    if not tbl.PlayerId and type(_G.NetworkResData) == "table"
+                    if type(_G.NetworkResData) == "table"
                        and type(_G.NetworkResData.getPlayerInfo) == "function" then
                         local okP, pInfo = pcall(function() return _G.NetworkResData:getPlayerInfo() end)
-                        if okP and type(pInfo) == "table" and pInfo.PlayerId then
-                            tbl.PlayerId = pInfo.PlayerId
+                        if okP and type(pInfo) == "table" then
+                            if not tbl.PlayerId and pInfo.PlayerId and pInfo.PlayerId ~= "" then
+                                tbl.PlayerId = pInfo.PlayerId
+                            end
+                            if not tbl.Session and pInfo.Session and pInfo.Session ~= "" then
+                                tbl.Session = pInfo.Session
+                            end
                         end
                     end
                     local okE, out = pcall(enc, tbl)

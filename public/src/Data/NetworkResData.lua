@@ -1448,8 +1448,26 @@ function NetworkResData:updatePlayerInfo(player)
         return
     end
     self.mPlayerInfo = self.mPlayerInfo or {}
+    local curPid = self.mPlayerInfo.PlayerId
+    local nextPid = player.PlayerId
+    -- SECURITY: Never let a mismatched player's payload overwrite the active player's profile!
+    if curPid and curPid ~= "" and nextPid and nextPid ~= "" and tostring(curPid) ~= tostring(nextPid) then
+        return
+    end
+    local prevSession = self.mPlayerInfo.Session
     for key, value in pairs(player) do
-        self.mPlayerInfo[key] = value
+        if key == "Session" then
+            if value and value ~= "" then
+                self.mPlayerInfo.Session = value
+            elseif prevSession and prevSession ~= "" then
+                self.mPlayerInfo.Session = prevSession
+            end
+        else
+            self.mPlayerInfo[key] = value
+        end
+    end
+    if (not self.mPlayerInfo.Session or self.mPlayerInfo.Session == "") and prevSession and prevSession ~= "" then
+        self.mPlayerInfo.Session = prevSession
     end
 
     -- 如果耐力超过最大值，挑战按钮需要显示小红点

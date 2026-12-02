@@ -533,7 +533,14 @@ export class NetworkHook {
     this.activeSession = '';
     this.activePlayerId = '';
     this.activeServerId = 1;
+    this.authEpoch = 0;
     this.resetMockState();
+  }
+
+  clearAuthSession() {
+    this.authEpoch += 1;
+    this.activeSession = '';
+    this.activePlayerId = '';
   }
 
   async probeBackend() {
@@ -583,11 +590,12 @@ export class NetworkHook {
     return mod === 'player' && (meth === 'login' || meth === 'login_fortest' || meth === 'login_for_test');
   }
 
-  cacheAuthFromRpcResponse(text, moduleName = '', methodName = '') {
+  cacheAuthFromRpcResponse(text, moduleName = '', methodName = '', reqEpoch = null) {
     if (!text || typeof text !== 'string') return text;
-    // CRITICAL SECURITY FIX: ONLY update activeSession / activePlayerId from Player.Login responses!
-    // Never overwrite activePlayerId from Friend/PVP/Arena/Guild RPCs that return another player's `Value.PlayerId`.
+    // CRITICAL SECURITY FIX: ONLY update activeSession / activePlayerId from Player.Login responses
+    // belonging to the current authEpoch! Never overwrite activePlayerId from Friend/PVP/Arena/Guild RPCs.
     if (!this.isLoginRpc(moduleName, methodName)) return text;
+    if (reqEpoch !== null && reqEpoch !== this.authEpoch) return text;
     if (!text.includes('"Session"') || !text.includes('"PlayerId"')) return text;
     try {
       const parsed = JSON.parse(text);
@@ -622,8 +630,7 @@ export class NetworkHook {
     if (sdkMatch) {
       const action = sdkMatch[1];
       if (/^(login|register|default)$/i.test(action)) {
-        this.activeSession = '';
-        this.activePlayerId = '';
+        this.clearAuthSession();
       }
       const qIdx = address.indexOf('?');
       const query = qIdx !== -1 ? address.slice(qIdx) : '';
@@ -670,12 +677,12 @@ export class NetworkHook {
 
     const isLogin = this.isLoginRpc(request.ModuleName, request.MethodName);
     if (isLogin) {
-      this.activeSession = '';
-      this.activePlayerId = '';
+      this.clearAuthSession();
     } else {
       if (!request.Session && this.activeSession) request.Session = this.activeSession;
       if (!request.PlayerId && this.activePlayerId) request.PlayerId = this.activePlayerId;
     }
+    const reqEpoch = this.authEpoch;
     if (!request.ServerId && this.activeServerId) request.ServerId = this.activeServerId;
 
     const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
@@ -685,7 +692,10 @@ export class NetworkHook {
     }, 2);
     if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
     const responseText = await res.text();
-    return this.cacheAuthFromRpcResponse(responseText, request.ModuleName, request.MethodName);
+    if (reqEpoch !== this.authEpoch) {
+      return JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' });
+    }
+    return this.cacheAuthFromRpcResponse(responseText, request.ModuleName, request.MethodName, reqEpoch);
   }
 
   async fetchBackendForHttp(url, body) {
@@ -1639,13 +1649,14 @@ export class NetworkHook {
             try { parsedData = JSON.parse(dValue); } catch {}
           }
           const body = { ModuleName: moduleName, MethodName: methodName, Data: parsedData, ExtensionString: {} };
-          if (this.isLoginRpc(moduleName, methodName)) {
-            this.activeSession = '';
-            this.activePlayerId = '';
+          const isLogin = this.isLoginRpc(moduleName, methodName);
+          if (isLogin) {
+            this.clearAuthSession();
           } else {
             if (!body.Session && this.activeSession) body.Session = this.activeSession;
             if (!body.PlayerId && this.activePlayerId) body.PlayerId = this.activePlayerId;
           }
+          const reqEpoch = this.authEpoch;
           if (!body.ServerId && this.activeServerId) body.ServerId = this.activeServerId;
           const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
             method: 'POST',
@@ -1654,7 +1665,11 @@ export class NetworkHook {
           });
           if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
           const text = await res.text();
-          result = this.cacheAuthFromRpcResponse(text, moduleName, methodName);
+          if (reqEpoch !== this.authEpoch) {
+            result = JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' });
+          } else {
+            result = this.cacheAuthFromRpcResponse(text, moduleName, methodName, reqEpoch);
+          }
         } else {
           result = JSON.stringify(this.response(moduleName, methodName, dValue));
         }
@@ -1742,6 +1757,11 @@ export class NetworkHook {
       lua.lua_setglobal(L, string(name));
     }
 
+    register('__host_clear_auth_session', () => {
+      self.clearAuthSession();
+      return 0;
+    });
+
     register('__network_request', (state) => {
       const moduleName = argString(state, 1);
       const methodName = argString(state, 2);
@@ -1752,6 +1772,13 @@ export class NetworkHook {
       if (Number.isFinite(srvRaw) && srvRaw >= 1) {
         self.activeServerId = Math.floor(srvRaw);
       }
+      const isLogin = self.isLoginRpc(moduleName, methodName);
+      if (isLogin) {
+        self.clearAuthSession();
+      }
+      const reqEpoch = self.authEpoch;
+      const reqSession = self.activeSession;
+      const reqPlayerId = self.activePlayerId;
       deliverAsync(ref, async () => {
         const useApi = await self.probeBackend();
         if (useApi) {
@@ -1766,12 +1793,9 @@ export class NetworkHook {
             ServerId: self.activeServerId || 1,
             ExtensionString: {},
           };
-          if (self.isLoginRpc(moduleName, methodName)) {
-            self.activeSession = '';
-            self.activePlayerId = '';
-          } else {
-            if (!body.Session && self.activeSession) body.Session = self.activeSession;
-            if (!body.PlayerId && self.activePlayerId) body.PlayerId = self.activePlayerId;
+          if (!isLogin) {
+            if (!body.Session && reqSession) body.Session = reqSession;
+            if (!body.PlayerId && reqPlayerId) body.PlayerId = reqPlayerId;
           }
           const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
             method: 'POST',
@@ -1780,7 +1804,10 @@ export class NetworkHook {
           });
           if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
           const text = await res.text();
-          return self.cacheAuthFromRpcResponse(text, moduleName, methodName);
+          if (reqEpoch !== self.authEpoch) {
+            return JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' });
+          }
+          return self.cacheAuthFromRpcResponse(text, moduleName, methodName, reqEpoch);
         } else {
           return JSON.stringify(self.response(moduleName, methodName, dValue));
         }
@@ -1885,6 +1912,21 @@ export class NetworkHook {
         return request(moduleName, methodName, data, function(jsonStr)
           local ok, decoded = pcall(cjson.decode, jsonStr)
           if not ok or type(decoded) ~= "table" then decoded = {} end
+          if decoded.StaleSession or decoded.Status == -99998 then
+            return
+          end
+          if decoded.Status == -1101 then
+            if type(__host_clear_auth_session) == "function" then
+              pcall(__host_clear_auth_session)
+            end
+            if type(gameLogout) == "function" then
+              local tips = (type(decoded.Msg) == "string" and decoded.Msg ~= "" and decoded.Msg)
+                or (type(decoded.Message) == "string" and decoded.Message ~= "" and decoded.Message)
+                or "Phiên đăng nhập đã hết hạn"
+              pcall(gameLogout, tips)
+              return
+            end
+          end
           if decoded.Status == 0 and NetworkResData then
             local seenIds = {}
             local avatar = decoded.Avatar

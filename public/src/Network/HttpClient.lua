@@ -63,6 +63,17 @@ return #needCommitErrorData > 0 and needCommitErrorData or nil
 end
 
 local caches = {}
+local authEpoch = 0
+
+function ResetHttpAuthSession()
+    authEpoch = authEpoch + 1
+    isRequesting = false
+    RequestQueue = {}
+    caches = {}
+    if type(__host_clear_auth_session) == "function" then
+        pcall(__host_clear_auth_session)
+    end
+end
 
 -- 页面提示错误
 local function showHintLayer(hintStr, jumpLogin)
@@ -80,6 +91,14 @@ middleBtnCallback = function()
 errorMsgLayer:removeFromParent()
 errorMsgLayer = nil
 if jumpLogin then
+    ResetHttpAuthSession()
+    if NetworkResData then
+        pcall(NetworkResData.clearPlayerCacheInfo, NetworkResData)
+        pcall(NetworkResData.setUserLoginInfo, NetworkResData, nil)
+    end
+    if LocalData and type(LocalData.saveLoginInfo) == "function" then
+        pcall(LocalData.saveLoginInfo, LocalData, nil)
+    end
     -- 通知渠道已登出游戏
     IPlatform:getInstance():logout()
     -- 跳转到登录页面
@@ -103,6 +122,14 @@ end
 
 -- 被重复登录的弹窗
 function gameLogout( tips )
+    ResetHttpAuthSession()
+    if NetworkResData then
+        pcall(NetworkResData.clearPlayerCacheInfo, NetworkResData)
+        pcall(NetworkResData.setUserLoginInfo, NetworkResData, nil)
+    end
+    if LocalData and type(LocalData.saveLoginInfo) == "function" then
+        pcall(LocalData.saveLoginInfo, LocalData, nil)
+    end
     require("Chat.ChatMng")
     ChatMng:logout()
     RequestQueue = {}
@@ -198,10 +225,15 @@ local encodeData = json.encode(data)
 dump(url, "Post Url")
 dump(encodeData, "Post Data")
 
+local reqEpoch = authEpoch
 local xhr = cc.XMLHttpRequest:new()
 xhr.responseType = cc.XMLHTTPREQUEST_RESPONSE_BLOB
 xhr:open("POST", url)
 local function onResponse(event)
+-- Drop stale in-flight responses if player logged out / switched session
+if reqEpoch ~= authEpoch then
+    return
+end
 --release_print("HttpRequest onResponse", moduleName, ":", methodName)
 isRequesting = false
 local response = nil

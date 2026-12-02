@@ -3539,10 +3539,15 @@ function SocketManager:addIdMessageToSendQueue(reqId, msg)
     local okD, tbl = pcall(dec, raw)
     if okD and type(tbl) == "table" then
       tbl.Id = numId
-      if not tbl.PlayerId and type(NetworkResData) == "table" and type(NetworkResData.getPlayerInfo) == "function" then
+      if type(NetworkResData) == "table" and type(NetworkResData.getPlayerInfo) == "function" then
         local okP, pInfo = pcall(function() return NetworkResData:getPlayerInfo() end)
-        if okP and type(pInfo) == "table" and pInfo.PlayerId then
-          tbl.PlayerId = pInfo.PlayerId
+        if okP and type(pInfo) == "table" then
+          if not tbl.PlayerId and pInfo.PlayerId and pInfo.PlayerId ~= "" then
+            tbl.PlayerId = pInfo.PlayerId
+          end
+          if not tbl.Session and pInfo.Session and pInfo.Session ~= "" then
+            tbl.Session = pInfo.Session
+          end
         end
       end
       local okE, out = pcall(enc, tbl)
