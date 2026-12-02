@@ -933,6 +933,30 @@ async function main() {
     };
   }
 
+  // Short-lived negative cache so bogus/unknown accounts or expired sessions
+  // never trigger repeated Turso lookups (bounded to 2000 entries, 60s TTL).
+  const tursoMissCache = new Map();
+  const TURSO_MISS_TTL_MS = 60_000;
+  function isTursoMissCached(key) {
+    const exp = tursoMissCache.get(key);
+    if (!exp) return false;
+    if (Date.now() > exp) {
+      tursoMissCache.delete(key);
+      return false;
+    }
+    return true;
+  }
+  function markTursoMiss(key) {
+    if (tursoMissCache.size > 2000) {
+      const nowMs = Date.now();
+      for (const [k, exp] of tursoMissCache.entries()) {
+        if (exp <= nowMs) tursoMissCache.delete(k);
+      }
+      if (tursoMissCache.size > 2000) tursoMissCache.clear();
+    }
+    tursoMissCache.set(key, Date.now() + TURSO_MISS_TTL_MS);
+  }
+
   async function hydrateAccountFromTursoIfMissing(cands = []) {
     if (!turso || !tursoHydrated || !Array.isArray(cands) || cands.length === 0) return false;
     const cleanCands = [...new Set(cands.map((v) => String(v || "").trim()).filter(Boolean))];
@@ -953,16 +977,25 @@ async function main() {
       checkConn.close();
     }
 
+    const queryCands = cleanCands.filter((c) => !isTursoMissCached(`acc:${c.toLowerCase()}`));
+    if (queryCands.length === 0) return false;
+
     try {
-      const accResList = await turso.executeBatch(
-        cleanCands.map((cand) => ({
-          sql: "SELECT * FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
-          params: [cand, cand, cand],
-        })),
-        { timeoutMs: 8000, retries: 1 }
-      );
+      // Use 3 separate indexed queries (idx_accounts_handoff, PK account_id, idx_accounts_key)
+      // instead of OR LOWER(...) which forces a full-table scan on Turso (~3 row reads total!).
+      const stmts = [];
+      for (const cand of queryCands) {
+        stmts.push({ sql: "SELECT * FROM accounts WHERE handoff_token = ? LIMIT 1", params: [cand] });
+        stmts.push({ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [cand] });
+        stmts.push({ sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [cand] });
+      }
+      const accResList = await turso.executeBatch(stmts, { timeoutMs: 8000, retries: 1 });
       const accFound = accResList.find((r) => r?.rows?.length > 0);
       const accRow = accFound?.rows?.[0];
+      if (!accRow || !accRow.account_id) {
+        for (const cand of queryCands) markTursoMiss(`acc:${cand.toLowerCase()}`);
+        return false;
+      }
       if (!accRow || !accRow.account_id) return false;
 
       const accCols = accFound.cols?.length ? accFound.cols : Object.keys(accRow);
@@ -1051,13 +1084,17 @@ async function main() {
     } finally {
       checkConn.close();
     }
+    if (isTursoMissCached(`sess:${cleanSess}`)) return false;
     try {
       const [sessRes] = await turso.executeBatch(
         [{ sql: "SELECT * FROM sessions WHERE session_id = ? LIMIT 1", params: [cleanSess] }],
         { timeoutMs: 6000, retries: 1 }
       );
       const sessRow = sessRes?.rows?.[0];
-      if (!sessRow || !sessRow.account_id || !sessRow.player_id) return false;
+      if (!sessRow || !sessRow.account_id || !sessRow.player_id) {
+        markTursoMiss(`sess:${cleanSess}`);
+        return false;
+      }
       await hydrateAccountFromTursoIfMissing([String(sessRow.account_id)]);
       const wConn = db.getConnection();
       try {
@@ -1482,8 +1519,13 @@ async function main() {
           const { statusCode, data } = await handleSdkTursoRequest(turso, action, queryDict, bodyStr);
           return sendJson(res, data, statusCode);
         }
-        // Single-instance architecture: once tursoHydrated === true, RAM SQLite has 100% of Turso.
-        // Never query Turso on login/exists/register (eliminates unindexed full-table scans on Turso).
+        // Indexed on-demand lookup on RAM cache-miss (handles Render zero-downtime deploy overlap; ~3 row reads, negative-cached 60s).
+        if (turso && tursoHydrated && (action === "login" || action === "exists")) {
+          const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          if (accCand) {
+            await hydrateAccountFromTursoIfMissing([accCand]);
+          }
+        }
         const reqDb = makeRequestDb(db.getConnection());
         try {
           const { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, queryDict, bodyStr);
@@ -1533,6 +1575,15 @@ async function main() {
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
               if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
                 isLoginRpc = true;
+                if (turso && tursoHydrated) {
+                  const { cands } = extractPlayerLoginCandidates(peek?.Data);
+                  if (cands.length > 0) {
+                    await hydrateAccountFromTursoIfMissing(cands);
+                  }
+                }
+              } else if (turso && tursoHydrated && peek?.Session) {
+                // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
+                await hydrateSessionFromTursoIfMissing(peek.Session);
               }
             } catch {
               // ignore non-JSON body here; handleRpcRequest reports cleanly
