@@ -150,6 +150,10 @@ function getAttachmentOverrideTexture(spec, container) {
   if (!spec || spec === '__hide__') return { hidden: true };
   if (spec.startsWith('__vn_text__:')) {
     let tex = overrideTextureCache.get(spec);
+    if (tex && (tex.destroyed || tex.baseTexture?.destroyed)) {
+      overrideTextureCache.delete(spec);
+      tex = null;
+    }
     if (!tex) {
       tex = createVietnameseSkillTexture(spec.slice(12));
       overrideTextureCache.set(spec, tex);
@@ -164,11 +168,18 @@ function getAttachmentOverrideTexture(spec, container) {
     if (!known) return { hidden: true };
   }
   let tex = overrideTextureCache.get(resolved);
+  if (tex && (tex.destroyed || tex.baseTexture?.destroyed)) {
+    overrideTextureCache.delete(resolved);
+    tex = null;
+  }
   if (!tex) {
     const url = `public/res/${resolved}`;
-    const bt = PIXI.utils?.BaseTextureCache?.[url] || PIXI.BaseTexture.from(url, {
-      alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
-    });
+    const cachedBt = PIXI.utils?.BaseTextureCache?.[url];
+    const bt = (cachedBt && !cachedBt.destroyed)
+      ? cachedBt
+      : PIXI.BaseTexture.from(url, {
+          alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
+        });
     tex = new PIXI.Texture(bt);
     overrideTextureCache.set(resolved, tex);
   }
@@ -212,7 +223,17 @@ async function loadSpineData(skelPath, atlasPathRaw) {
   const dataKey = JSON.stringify([resolvedSkel, resolvedAtlas]);
 
   if (dataCache.has(dataKey)) {
-    return dataCache.get(dataKey);
+    const cached = dataCache.get(dataKey);
+    if (cached && typeof cached.then === 'function') {
+      return cached;
+    }
+    const pages = cached?.atlas?.pages;
+    const allPagesAlive = Array.isArray(pages) && pages.length > 0 &&
+      pages.every((p) => p?.rendererObject && !p.rendererObject.destroyed);
+    if (allPagesAlive) {
+      return cached;
+    }
+    dataCache.delete(dataKey);
   }
 
   const promise = (async () => {
@@ -252,9 +273,12 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           const vfxCacheBust = /(?:^|\/)(?:effect_|effcet_)[^/]+\.png$/i.test(resolvedPage) ? '?v=20261130r124' : '';
           const textureUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
           pageUrls.set(page, textureUrl);
-          page.rendererObject = PIXI.utils?.BaseTextureCache?.[textureUrl] || PIXI.BaseTexture.from(textureUrl, {
-            alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
-          });
+          const cachedBt = PIXI.utils?.BaseTextureCache?.[textureUrl];
+          page.rendererObject = (cachedBt && !cachedBt.destroyed)
+            ? cachedBt
+            : PIXI.BaseTexture.from(textureUrl, {
+                alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
+              });
         },
         unload: function () {},
       });
@@ -767,11 +791,39 @@ export function syncActiveSpines(activeIds, forcePrune = false) {
   }
 }
 
+export function collectCachedSpineBaseTextures(out = new Set()) {
+  for (const entry of dataCache.values()) {
+    if (!entry || typeof entry.then === 'function') continue;
+    const pages = entry.atlas?.pages;
+    if (!Array.isArray(pages)) continue;
+    for (const page of pages) {
+      const bt = page?.rendererObject;
+      if (bt && !bt.destroyed) out.add(bt);
+    }
+  }
+  for (const tex of overrideTextureCache.values()) {
+    if (tex && !tex.destroyed && tex.baseTexture && !tex.baseTexture.destroyed) {
+      out.add(tex.baseTexture);
+    }
+  }
+  for (const container of activeSpineContainers) {
+    if (!container || container.destroyed) continue;
+    const pages = container._spineData?.atlas?.pages;
+    if (Array.isArray(pages)) {
+      for (const page of pages) {
+        const bt = page?.rendererObject;
+        if (bt && !bt.destroyed) out.add(bt);
+      }
+    }
+  }
+  return out;
+}
+
 export function pruneSpineCaches(activeIds) {
   syncActiveSpines(activeIds, true);
   if (overrideTextureCache.size > 16) {
     for (const [key, tex] of overrideTextureCache) {
-      if (!tex || tex.destroyed || overrideTextureCache.size > 16) {
+      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > 16) {
         overrideTextureCache.delete(key);
         try {
           if (tex && !tex.destroyed) tex.destroy(Boolean(tex._isOwnedCanvasTex));
@@ -779,7 +831,7 @@ export function pruneSpineCaches(activeIds) {
       }
     }
   }
-  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 32 : 48;
+  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 36 : 56;
   while (dataCache.size > maxData) {
     const oldestKey = dataCache.keys().next().value;
     if (oldestKey === undefined) break;

@@ -6,13 +6,14 @@ import './cocos_shim/CocosCoreShim.js?v=20261202r146';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r145';
 import {
+  collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
   preloadSpine,
   pruneSpineCaches,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r146';
+} from './cocos_shim/SpineRenderer.js?v=20261202r147';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -739,7 +740,8 @@ async function loadPlist(relativePath) {
     let baseTexture;
     let isFallback = false;
     try {
-      baseTexture = PIXI.utils?.BaseTextureCache?.[textureUrl] || PIXI.BaseTexture.from(textureUrl);
+      const cachedBt = PIXI.utils?.BaseTextureCache?.[textureUrl];
+      baseTexture = (cachedBt && !cachedBt.destroyed) ? cachedBt : PIXI.BaseTexture.from(textureUrl);
       if (!baseTexture.valid) {
         await new Promise((resolve) => {
           baseTexture.once('loaded', resolve);
@@ -816,10 +818,21 @@ async function loadPlist(relativePath) {
 
 function getOrCreateTextureFromUrl(assetUrl) {
   const texCache = PIXI.utils?.TextureCache || {};
-  if (texCache[assetUrl]) return texCache[assetUrl];
+  const existingTex = texCache[assetUrl];
+  if (existingTex) {
+    if (!existingTex.destroyed && existingTex.baseTexture && !existingTex.baseTexture.destroyed) {
+      return existingTex;
+    }
+    delete texCache[assetUrl];
+  }
   const btCache = PIXI.utils?.BaseTextureCache || {};
   const absUrl = typeof document !== 'undefined' ? new URL(assetUrl, document.baseURI).href : assetUrl;
-  const cachedBt = btCache[assetUrl] || btCache[absUrl];
+  let cachedBt = btCache[assetUrl] || btCache[absUrl];
+  if (cachedBt && cachedBt.destroyed) {
+    if (btCache[assetUrl] === cachedBt) delete btCache[assetUrl];
+    if (btCache[absUrl] === cachedBt) delete btCache[absUrl];
+    cachedBt = null;
+  }
   if (cachedBt) {
     const tex = new PIXI.Texture(cachedBt);
     texCache[assetUrl] = tex;
@@ -846,7 +859,10 @@ function resolveCocosTexture(rawName) {
   const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames || {};
   const frameCandidates = [trimmed, noHash, clean, base, `#${clean}`, `#${base}`];
   for (const key of frameCandidates) {
-    if (key && frames[key]) return frames[key];
+    const frame = key ? frames[key] : null;
+    if (frame && !frame.destroyed && frame.baseTexture && !frame.baseTexture.destroyed) {
+      return frame;
+    }
   }
 
   // Bước 2: Tra đường dẫn thật qua resIndex
@@ -2892,7 +2908,13 @@ function getThresholdAlphaMaskTexture(sourceTexture, alphaThreshold) {
   if (!(w > 0 && h > 0)) return null;
   const cutoff = Math.max(1, Math.min(255, Math.round(alphaThreshold * 255)));
   const cacheKey = `${sourceTexture.baseTexture.cacheId || sourceTexture.textureCacheIds?.[0] || sourceTexture.baseTexture.uid}@${cutoff}`;
-  if (alphaMaskTextureCache.has(cacheKey)) return alphaMaskTextureCache.get(cacheKey);
+  if (alphaMaskTextureCache.has(cacheKey)) {
+    const cachedMask = alphaMaskTextureCache.get(cacheKey);
+    if (cachedMask && !cachedMask.destroyed && cachedMask.baseTexture && !cachedMask.baseTexture.destroyed) {
+      return cachedMask;
+    }
+    alphaMaskTextureCache.delete(cacheKey);
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -3662,8 +3684,17 @@ async function start() {
       while (stack.length > 0) {
         const cur = stack.pop();
         if (!cur || cur.destroyed) continue;
-        if (cur.texture?.baseTexture) out.add(cur.texture.baseTexture);
-        if (cur._texture?.baseTexture) out.add(cur._texture.baseTexture);
+        if (cur.texture?.baseTexture && !cur.texture.baseTexture.destroyed) out.add(cur.texture.baseTexture);
+        if (cur._texture?.baseTexture && !cur._texture.baseTexture.destroyed) out.add(cur._texture.baseTexture);
+        if (cur._alphaMaskSprite?.texture?.baseTexture && !cur._alphaMaskSprite.texture.baseTexture.destroyed) {
+          out.add(cur._alphaMaskSprite.texture.baseTexture);
+        }
+        if (cur._rtMask?.baseTexture && !cur._rtMask.baseTexture.destroyed) {
+          out.add(cur._rtMask.baseTexture);
+        }
+        if (cur.mask?.texture?.baseTexture && !cur.mask.texture.baseTexture.destroyed) {
+          out.add(cur.mask.texture.baseTexture);
+        }
         if (Array.isArray(cur.children)) {
           for (let i = 0; i < cur.children.length; i++) stack.push(cur.children[i]);
         }
@@ -3684,14 +3715,16 @@ async function start() {
         } catch { /* ignore */ }
         try {
           if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 48 : 96);
+            assets.pruneImages(isMobileDevice ? 80 : 140);
           }
         } catch { /* ignore */ }
       }
-      if (alphaMaskTextureCache.size > (forceGc ? 12 : 48)) {
+      const maxAlphaMasks = forceGc ? 16 : 48;
+      if (alphaMaskTextureCache.size > maxAlphaMasks) {
         const liveBts = collectLiveBaseTextures(stage);
         for (const [key, tex] of alphaMaskTextureCache.entries()) {
-          if (!tex || tex.destroyed || !liveBts.has(tex.baseTexture)) {
+          if (!tex || tex.destroyed || tex.baseTexture?.destroyed ||
+              (alphaMaskTextureCache.size > maxAlphaMasks && !liveBts.has(tex.baseTexture))) {
             alphaMaskTextureCache.delete(key);
             try { if (tex && !tex.destroyed) tex.destroy(true); } catch { /* ignore */ }
           }
@@ -3701,37 +3734,52 @@ async function start() {
         try {
           const btCache = PIXI.utils?.BaseTextureCache;
           const texCache = PIXI.utils?.TextureCache;
-          const maxBts = isMobileDevice ? 48 : 96;
-          if (btCache && Object.keys(btCache).length > maxBts) {
+          const maxBts = isMobileDevice ? 96 : 180;
+          const btKeys = btCache ? Object.keys(btCache) : [];
+          if (btCache && btKeys.length > maxBts) {
             const liveBts = collectLiveBaseTextures(stage);
+            collectCachedSpineBaseTextures(liveBts);
+            for (const maskTex of alphaMaskTextureCache.values()) {
+              if (maskTex?.baseTexture && !maskTex.baseTexture.destroyed) {
+                liveBts.add(maskTex.baseTexture);
+              }
+            }
             const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
             if (frames) {
               for (const k in frames) {
                 const bt = frames[k]?.baseTexture;
-                if (bt) liveBts.add(bt);
+                if (bt && !bt.destroyed) liveBts.add(bt);
               }
             }
             if (fallbackParticleTexture?.baseTexture) {
               liveBts.add(fallbackParticleTexture.baseTexture);
             }
+            if (PIXI.Texture?.WHITE?.baseTexture) liveBts.add(PIXI.Texture.WHITE.baseTexture);
+            if (PIXI.Texture?.EMPTY?.baseTexture) liveBts.add(PIXI.Texture.EMPTY.baseTexture);
+
             const evictedBts = new Set();
-            for (const btKey of Object.keys(btCache)) {
+            let remaining = btKeys.length;
+            for (const btKey of btKeys) {
               const bt = btCache[btKey];
               if (!bt || bt.destroyed) {
                 delete btCache[btKey];
+                remaining--;
                 continue;
               }
+              if (remaining <= maxBts) break;
               if (liveBts.has(bt)) continue;
-              // Never evict SVG/Canvas/DataURI UI primitives or Spine/Atlas sheets
+              // Never evict in-flight loads, RenderTextures, SVG/DataURI primitives, or Spine/Atlas sheets
+              if (!bt.valid || bt.isRenderTexture) continue;
               if (typeof btKey === 'string' && (/\.plist/i.test(btKey) || /^data:/i.test(btKey))) continue;
               evictedBts.add(bt);
               delete btCache[btKey];
+              remaining--;
               try { bt.destroy(); } catch { /* ignore */ }
             }
-            if (texCache && evictedBts.size > 0) {
+            if (texCache && (evictedBts.size > 0 || Object.keys(texCache).length > maxBts * 2)) {
               for (const tk of Object.keys(texCache)) {
                 const t = texCache[tk];
-                if (!t || t.destroyed || evictedBts.has(t.baseTexture)) {
+                if (!t || t.destroyed || t.baseTexture?.destroyed || evictedBts.has(t.baseTexture)) {
                   delete texCache[tk];
                   try { if (t && !t.destroyed) t.destroy(false); } catch { /* ignore */ }
                 }
