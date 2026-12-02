@@ -3265,11 +3265,19 @@ local function installMoqikakaAndAxmol2MethodShims()
         addRfTarget(_G.cc and _G.cc.RepeatForever)
         addRfTarget(_G.ax and _G.ax.RepeatForever)
         addRfTarget(_G.CCRepeatForever)
+        if type(reg) == "table" then
+            addRfTarget(reg["ax.RepeatForever"])
+            addRfTarget(reg["cc.RepeatForever"])
+        end
         for _, tbl in ipairs(rfTargets) do
+            local idxTbl = rawget(tbl, "__index")
             local origCreate = rawget(tbl, "create")
+            if type(origCreate) ~= "function" and type(idxTbl) == "table" then
+                origCreate = rawget(idxTbl, "create")
+            end
             if type(origCreate) == "function" and not rawget(tbl, "__inuZeroDurGuarded") then
                 rawset(tbl, "__inuZeroDurGuarded", true)
-                rawset(tbl, "create", function(cls, inner)
+                local wrappedCreate = function(cls, inner)
                     if inner ~= nil and type(inner.getDuration) == "function" then
                         local okDur, dur = pcall(inner.getDuration, inner)
                         if okDur and type(dur) == "number" and dur <= 0 then
@@ -3284,7 +3292,11 @@ local function installMoqikakaAndAxmol2MethodShims()
                         end
                     end
                     return origCreate(cls, inner)
-                end)
+                end
+                rawset(tbl, "create", wrappedCreate)
+                if type(idxTbl) == "table" then
+                    rawset(idxTbl, "create", wrappedCreate)
+                end
             end
         end
     end
@@ -3537,13 +3549,45 @@ local function installFastModuleSearcher()
     _G.__INU_FAST_SEARCHER_INSTALLED__ = true
 
     local overlayPrefix = ""
-    if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
-        local okIp, ip = pcall(_G.IPlatform.getInstance, _G.IPlatform)
-        if okIp and ip and type(ip.getOtaOverlayPath) == "function" then
-            local okOv, ov = pcall(ip.getOtaOverlayPath, ip)
-            if okOv and type(ov) == "string" and #ov > 0 then
-                overlayPrefix = ov:gsub("\\", "/")
-                if overlayPrefix:sub(-1) ~= "/" then overlayPrefix = overlayPrefix .. "/" end
+    do
+        local fuScan = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+            and _G.cc.FileUtils:getInstance()
+        if fuScan and type(fuScan.getSearchPaths) == "function" then
+            local okSp, spList = pcall(fuScan.getSearchPaths, fuScan)
+            if okSp and type(spList) == "table" then
+                for _, sp in ipairs(spList) do
+                    if type(sp) == "string" then
+                        local normSp = sp:gsub("\\", "/")
+                        local rootMatch = normSp:match("^(.-/ota_overlay/)")
+                        if rootMatch and #rootMatch > 0 then
+                            overlayPrefix = rootMatch
+                            break
+                        end
+                    end
+                end
+            end
+        end
+        if overlayPrefix == "" and _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+            local okIp, ip = pcall(_G.IPlatform.getInstance, _G.IPlatform)
+            if okIp and ip and type(ip.getOtaOverlayPath) == "function" then
+                local okOv, ov = pcall(ip.getOtaOverlayPath, ip)
+                if okOv and type(ov) == "string" and #ov > 0 then
+                    overlayPrefix = ov:gsub("\\", "/")
+                    if overlayPrefix:sub(-1) ~= "/" then overlayPrefix = overlayPrefix .. "/" end
+                end
+            end
+        end
+        if overlayPrefix == "" and fuScan and type(fuScan.getWritablePath) == "function" then
+            local okWp, wp = pcall(fuScan.getWritablePath, fuScan)
+            if okWp and type(wp) == "string" and #wp > 0 then
+                wp = wp:gsub("\\", "/")
+                if wp:sub(-1) ~= "/" then wp = wp .. "/" end
+                for _, cand in ipairs({ wp .. "InuYasha/ota_overlay/", wp .. "ota_overlay/" }) do
+                    if type(fuScan.isDirectoryExist) == "function" and fuScan:isDirectoryExist(cand) then
+                        overlayPrefix = cand
+                        break
+                    end
+                end
             end
         end
     end

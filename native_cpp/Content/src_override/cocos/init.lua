@@ -96,6 +96,16 @@ end
 safeRequire("cocos.cocos2d.Cocos2d")
 safeRequire("cocos.cocos2d.Cocos2dConstants")
 safeRequire("cocos.cocos2d.extern")
+-- Clamp schedule(node, cb, 0) to 1/60s so Axmol 2.x RepeatForever never stalls with fmodf(diff, 0.0f) == NaN
+if type(_G.schedule) == "function" and not _G.__INU_SCHEDULE_CLAMPED__ then
+    _G.__INU_SCHEDULE_CLAMPED__ = true
+    local _origSchedule = _G.schedule
+    _G.schedule = function(node, callback, delay)
+        local d = tonumber(delay) or 0
+        if d <= 0 then d = 1 / 60 end
+        return _origSchedule(node, callback, d)
+    end
+end
 safeRequire("cocos.cocos2d.bitExtend")
 safeRequire("cocos.cocos2d.DrawPrimitives")
 safeRequire("cocos.cocos2d.json")
