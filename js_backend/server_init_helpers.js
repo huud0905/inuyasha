@@ -720,6 +720,8 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
 
   const wfState = readSlotFeature("v600_warfare", {});
   const wfSlotSpirits = wfState.SlotSpirits && typeof wfState.SlotSpirits === "object" ? wfState.SlotSpirits : {};
+  const gwState = readSlotFeature("v600_godweapon", {});
+  const gwSlots = gwState.Slots && typeof gwState.Slots === "object" ? gwState.Slots : {};
   const wsState = readSlotFeature("warfarespirit", {});
   const wsById = Object.fromEntries(
     (Array.isArray(wsState.Items) ? wsState.Items : []).map((sp) => {
@@ -837,6 +839,18 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
       Warfarespirit: wfSpiritSlots,
     };
 
+    const rawGw = gwSlots[String(s.slot_id)];
+    if (rawGw && typeof rawGw === "object" && (Number(rawGw.IsActive || 0) > 0 || Number(rawGw.Lv || 0) > 0)) {
+      const gwLv = Math.max(0, Math.trunc(Number(rawGw.Lv || 0)));
+      const minExp = gwLv >= 1 ? 30 : 0;
+      slotObj.Godweapon = {
+        SlotId: s.slot_id,
+        Lv: gwLv,
+        UpNum: Math.max(0, Math.trunc(Number(rawGw.UpNum || 0))),
+        TotalExp: Math.max(minExp, Math.trunc(Number(rawGw.TotalExp || 0))),
+      };
+    }
+
     if (s.hero_id) {
       const cachedProp = slotPropsMap[String(s.slot_id)];
       if (cachedProp && typeof cachedProp === "object" && !Array.isArray(cachedProp)) {
@@ -861,6 +875,94 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
     slots.push(slotObj);
   }
   return slots;
+}
+
+let _equipArtifactByPartCache = null;
+function getEquipArtifactByPart() {
+  if (_equipArtifactByPartCache) return _equipArtifactByPartCache;
+  const byPart = { 1: [], 2: [], 3: [], 4: [] };
+  const raw = apk_config_engine._load_items("EquipArtifactRelation.json") || {};
+  const list = Array.isArray(raw) ? raw : Object.values(raw);
+  for (const r of list) {
+    if (!r || typeof r !== "object") continue;
+    const part = Math.trunc(Number(r.artifactModelID || 0));
+    if (byPart[part]) byPart[part].push(r);
+  }
+  for (const part of [1, 2, 3, 4]) {
+    byPart[part].sort(
+      (a, b) =>
+        (Math.trunc(Number(b.Lv || 0)) - Math.trunc(Number(a.Lv || 0))) ||
+        (Math.trunc(Number(b.needEquipNum || 0)) - Math.trunc(Number(a.needEquipNum || 0))) ||
+        (Math.trunc(Number(b.ID || 0)) - Math.trunc(Number(a.ID || 0)))
+    );
+  }
+  _equipArtifactByPartCache = byPart;
+  return byPart;
+}
+
+export function computeEquipArtifactInfo(conn, playerId, preloaded = null) {
+  const cur = conn.cursor();
+  const slotRows = Array.isArray(preloaded?.slotRows)
+    ? preloaded.slotRows
+    : cur.execute("SELECT hero_id, weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?", [playerId]).fetchall();
+  const eqRows = Array.isArray(preloaded?.eqRows)
+    ? preloaded.eqRows
+    : cur.execute("SELECT id, equip_model_id, step FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
+  const eqMap = Object.fromEntries(eqRows.map((r) => [String(r.id), r]));
+  const stepRows = apk_config_engine._load_items("EquipStepRelation.json") || {};
+  const byPart = getEquipArtifactByPart();
+
+  const partPinjis = { 1: [], 2: [], 3: [], 4: [] };
+  const equipPartCols = [
+    [1, "weapon_id"],
+    [2, "helmet_id"],
+    [3, "clothes_id"],
+    [4, "necklace_id"],
+  ];
+
+  for (const s of slotRows) {
+    if (!s?.hero_id) continue;
+    for (const [partId, col] of equipPartCols) {
+      const eid = String(s[col] || "");
+      if (!eid) continue;
+      const eq = eqMap[eid];
+      if (!eq) continue;
+      const emid = Math.trunc(Number(eq.equip_model_id || 0));
+      const em = EQUIP_MODELS[emid] || {};
+      const baseItemLv = Math.trunc(Number(em.itemLv || 0));
+      const stepTbl = stepRows[String(emid)];
+      const stepRow = stepTbl && typeof stepTbl === "object" ? stepTbl[String(Math.trunc(Number(eq.step || 0)))] : null;
+      const stepItemLv = Math.trunc(Number(stepRow?.itemLv || 0));
+      const pinji = baseItemLv + stepItemLv;
+      if (pinji > 0) partPinjis[partId].push(pinji);
+    }
+  }
+
+  const out = {};
+  for (const partId of [1, 2, 3, 4]) {
+    const list = partPinjis[partId];
+    let bestId = 0;
+    let bestLv = 0;
+    if (list.length > 0) {
+      const tiers = byPart[partId] || [];
+      for (const row of tiers) {
+        const needNum = Math.trunc(Number(row.needEquipNum || 6));
+        if (list.length < needNum) continue;
+        const needLv = Math.trunc(Number(row.needItemLv || 0));
+        let matched = 0;
+        for (let i = 0; i < list.length; i++) {
+          if (list[i] >= needLv) matched++;
+        }
+        if (matched >= needNum) {
+          bestId = Math.trunc(Number(row.ID || 0));
+          bestLv = Math.trunc(Number(row.Lv || 0));
+          break;
+        }
+      }
+    }
+    out[String(partId)] = { Id: bestId, Lv: bestLv, ArtifactModelId: partId };
+  }
+  return out;
 }
 
 export function recalcPlayerSlots(conn, playerId, opts = null) {
@@ -1470,6 +1572,7 @@ export function getPlayerFullInit(conn, playerId) {
     OnlineTime: 0,
     ZoneInfo: { ZoneOffset: 25200 },
     WarfarespiritInfo: warfarespiritInfo,
+    EquipArtifactInfo: computeEquipArtifactInfo(conn, playerId, { eqRows }),
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
     RebornGoodsList: rebornGoodsList,
     RebornnComposeStatus: [],

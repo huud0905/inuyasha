@@ -1733,16 +1733,25 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
   if (method === "getinfo") {
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
-    return ok(gw);
+    const av = {};
+    if (typeof ctx.compute_equip_artifact_info === "function") {
+      av.EquipArtifactInfo = ctx.compute_equip_artifact_info(conn, playerId);
+    }
+    return ok(gw, av);
   }
 
   if (method === "active") {
     gw.IsActive = 1;
     gw.Lv = Math.max(1, toInt(gw.Lv, 0));
+    gw.TotalExp = Math.max(toInt(gw.TotalExp, 0), 30);
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    return ok(gw, { SlotInfo: slots, FAP: totalFap });
+    const av = { SlotInfo: slots, FAP: totalFap };
+    if (typeof ctx.compute_equip_artifact_info === "function") {
+      av.EquipArtifactInfo = ctx.compute_equip_artifact_info(conn, playerId);
+    }
+    return ok(gw, av);
   }
 
   if (method === "lvup") {

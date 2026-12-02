@@ -12,6 +12,7 @@ import {
   emptyEquipSlot,
   emptyTreasureSlot,
   buildSlotInfo,
+  computeEquipArtifactInfo,
   recalcPlayerSlots,
   computeRedDotInfo,
   chapterBoxIds,
@@ -1497,8 +1498,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
         onlyChanged: true,
         targetSlotId: slot_id,
       });
+      const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
+      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info });
     } else if (key === "equip.equipcompose") {
       const m_ids = data && Array.isArray(data[0]) ? data[0] : [];
       const in_models = [];
@@ -1618,8 +1620,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
         onlyChanged: true,
         targetSlotId: slot_idx,
       });
+      const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
+      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info });
     } else if (["equip.onekeyequiplvup", "equip.equiplvupforcount"].includes(key)) {
       const p_row = queryOne(conn, "SELECT lv, gold FROM players WHERE player_id = ?", [player_id]);
       const player_lv = p_row ? Number(p_row.lv) : 1;
@@ -1879,9 +1882,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
           DEFExtra: Number(er.def_extra),
         };
 
+        const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
         rpcResponseObj = formatRpcResponse(
           { EquipInfo: eq_dict, BaseGetGameResourceList: refund_list },
-          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+          { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
         );
       }
     } else if (key === "equip.equipstepupmax") {
@@ -2029,6 +2033,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const refund_list = total_refund_gold > 0
             ? [{ ResourceTypeSub: 1112, ModelId: 0, Num: total_refund_gold }]
             : [];
+          const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
           rpcResponseObj = formatRpcResponse(
             {
               EquipInfo: eq_dict,
@@ -2037,7 +2042,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               ConsumedEquipIds: consumed_ids,
               BaseGetGameResourceList: refund_list,
             },
-            { Gold: gold, FAP: total_fap, SlotInfo: slots }
+            { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
           );
         }
       }
@@ -2941,6 +2946,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         make_hero_row: makeHeroRowAndDict,
         recalc_player_slots: recalcPlayerSlots,
         build_slot_info: buildSlotInfo,
+        compute_equip_artifact_info: computeEquipArtifactInfo,
         HERO_MODELS: HERO_MODELS,
         EQUIP_MODELS: EQUIP_MODELS,
       };

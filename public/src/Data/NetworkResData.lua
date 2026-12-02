@@ -1426,6 +1426,11 @@ function NetworkResData:updateInitData(initData)
         self:setZoneInfo(initData.ZoneInfo)
     end
 
+    -- Bậc Thầy Tiến Bậc Trang Bị (khởi tạo im lặng lúc đăng nhập, không bật popup)
+    if initData.EquipArtifactInfo then
+        self:setEquipArtifactInfoSilent(initData.EquipArtifactInfo)
+    end
+
     -- 获取初始化数据结束后启动最优上阵数据计算
     CalcPrefData:setPlayerInit(true)
     CalcPrefData:beginCheck(false)
@@ -5625,6 +5630,17 @@ end
     }
  ]]
 
+function NetworkResData:setEquipArtifactInfoSilent(infor)
+    if not infor then return end
+    self.mEquipArtifactInfo = {}
+    for key, item in pairs(infor) do
+        local index = tonumber(key)
+        if index then
+            self.mEquipArtifactInfo[index] = item
+        end
+    end
+end
+
 function NetworkResData:updateEquipArtifactInfo(infor)
     if infor then
         if not self.mEquipArtifactInfo then
@@ -5632,13 +5648,15 @@ function NetworkResData:updateEquipArtifactInfo(infor)
         end
         for key,item in pairs(infor) do
             local index = tonumber(key)
-            if not self.mEquipArtifactInfo[index] or self.mEquipArtifactInfo[index].Id ~= item.Id then
-                if item.Id ~= 0 then
-                    local tempLayer = require("Equipment.ArtifactBoxLayer").new({currentAdd = item,nextAdd = self.mEquipArtifactInfo and self.mEquipArtifactInfo[index]})
-                    display.getRunningScene():addChild(tempLayer)
+            if index then
+                if not self.mEquipArtifactInfo[index] or self.mEquipArtifactInfo[index].Id ~= item.Id then
+                    if item.Id ~= 0 and display.getRunningScene() then
+                        local tempLayer = require("Equipment.ArtifactBoxLayer").new({currentAdd = item,nextAdd = self.mEquipArtifactInfo and self.mEquipArtifactInfo[index]})
+                        display.getRunningScene():addChild(tempLayer)
+                    end
                 end
+                self.mEquipArtifactInfo[index] = item
             end
-            self.mEquipArtifactInfo[index] = item
         end
     end
 end
