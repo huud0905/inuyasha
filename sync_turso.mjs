@@ -111,7 +111,12 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   const conn = db.getConnection();
   try {
     createSchemaTables(conn);
-    conn.exec("BEGIN");
+    // createSchemaTables may start an implicit write transaction (via CREATE INDEX);
+    // commit it first and use idempotent conn.begin()/conn.commit() so SQLite never
+    // throws "cannot start a transaction within a transaction".
+    if (typeof conn.commit === "function") conn.commit();
+    if (typeof conn.begin === "function") conn.begin();
+    else conn.exec("BEGIN");
     for (const { table, cols, rows } of fetchedTables) {
       conn.execute(`DELETE FROM "${table}"`);
       if (cols && cols.length && rows.length > 0) {
@@ -125,10 +130,12 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       }
       counts[table] = rows.length;
     }
-    conn.exec("COMMIT");
+    if (typeof conn.commit === "function") conn.commit();
+    else conn.exec("COMMIT");
   } catch (err) {
     try {
-      conn.exec("ROLLBACK");
+      if (typeof conn.rollback === "function") conn.rollback();
+      else conn.exec("ROLLBACK");
     } catch {
       // ignore rollback failure
     }

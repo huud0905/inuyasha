@@ -32,7 +32,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r158";
+const APP_VERSION = "r159";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1185,6 +1185,13 @@ async function main() {
           pathLower === "/client.aspx" ||
           pathLower.endsWith("/client.aspx")
         ) {
+          if (turso && !tursoHydrated) {
+            return sendJson(
+              res,
+              { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
+              503
+            );
+          }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
           try {
@@ -1240,6 +1247,13 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
+          if (turso && !tursoHydrated) {
+            return sendJson(
+              res,
+              { Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
+              503
+            );
+          }
           const origin = resolveRequestOrigin(req, fallbackOrigin);
           const { statusCode, data } = handleServerlistRequest(
             db,
@@ -1273,6 +1287,13 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
+          if (turso && !tursoHydrated) {
+            return sendJson(
+              res,
+              { Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
+              503
+            );
+          }
           const origin = resolveRequestOrigin(req, fallbackOrigin);
           const { statusCode, data } = handleServerlistRequest(
             db,
