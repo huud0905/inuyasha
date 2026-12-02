@@ -3086,7 +3086,40 @@ local function installPlatformAndSdkCompat()
             end
         end
         function inst:getBackendBaseUrl() return DEFAULT_BACKEND_ORIGIN end
-        function inst:getDeviceUUID() return "native-cpp-device" end
+        local cachedFallbackUuid = nil
+        function inst:getDeviceUUID()
+            if cachedFallbackUuid and #cachedFallbackUuid >= 16 then
+                return cachedFallbackUuid
+            end
+            local fu = _G.cc and _G.cc.FileUtils and _G.cc.FileUtils.getInstance and _G.cc.FileUtils:getInstance()
+            local wp = fu and type(fu.getWritablePath) == "function" and fu:getWritablePath() or ""
+            local path = (wp ~= "") and (wp .. "device_uuid.txt") or ""
+            if path ~= "" then
+                local f = io.open(path, "r")
+                if f then
+                    local saved = tostring(f:read("*a") or ""):gsub("%s+", "")
+                    f:close()
+                    if #saved >= 16 and saved ~= "native-cpp-device" then
+                        cachedFallbackUuid = saved
+                        return cachedFallbackUuid
+                    end
+                end
+            end
+            math.randomseed(os.time() + math.floor((os.clock() or 0) * 1000000))
+            local tmpl = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+            cachedFallbackUuid = string.gsub(tmpl, "[xy]", function(c)
+                local v = (c == "x") and math.random(0, 15) or math.random(8, 11)
+                return string.format("%x", v)
+            end)
+            if path ~= "" then
+                local wf = io.open(path, "w")
+                if wf then
+                    wf:write(cachedFallbackUuid)
+                    wf:close()
+                end
+            end
+            return cachedFallbackUuid
+        end
         function inst:getDeviceMAC() return "00:00:00:00:00:00" end
         function inst:getDeviceIMEI() return "" end
         function inst:getOSType() return "native" end

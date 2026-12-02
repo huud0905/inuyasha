@@ -839,8 +839,14 @@ setmetatable(CommunicationDataEncodeClass, {
 IPlatform = IPlatform or {}
 function IPlatform.getInstance() return IPlatform end
 function IPlatform:getChannel() return "web" end
-function IPlatform:getDeviceId() return "web_dev_001" end
-function IPlatform:getDeviceUUID() return "web_uuid_001" end
+function IPlatform:getDeviceId()
+  if type(__host_get_device_uuid) == "function" then return __host_get_device_uuid() end
+  return "web_dev_001"
+end
+function IPlatform:getDeviceUUID()
+  if type(__host_get_device_uuid) == "function" then return __host_get_device_uuid() end
+  return "web_uuid_001"
+end
 function IPlatform:getDeviceIMEI() return "web_imei_001" end
 function IPlatform:getDeviceMAC() return "00:00:00:00:00:00" end
 function IPlatform:getOSType() return "web" end
@@ -1645,6 +1651,32 @@ export class LuaVMHost extends LuaBridge {
 
     register('__host_md5', state => {
       lua.lua_pushstring(state, str(md5(arg(state, 1))));
+      return 1;
+    });
+
+    register('__host_get_device_uuid', state => {
+      let devUuid = '';
+      try {
+        const saved = this.storage?.getItem('inu_device_uuid') || '';
+        if (saved && saved.length >= 16 && saved !== 'web_uuid_001' && saved !== 'web_dev_001') {
+          devUuid = saved;
+        }
+      } catch {}
+      if (!devUuid) {
+        if (typeof globalThis.crypto?.randomUUID === 'function') {
+          devUuid = globalThis.crypto.randomUUID();
+        } else {
+          devUuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+            const r = (Math.random() * 16) | 0;
+            const v = c === 'x' ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          });
+        }
+        try {
+          this.storage?.setItem('inu_device_uuid', devUuid);
+        } catch {}
+      }
+      lua.lua_pushstring(state, str(devUuid));
       return 1;
     });
 

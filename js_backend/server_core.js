@@ -467,8 +467,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
     const module_name = req.ModuleName || "";
     const method_name = req.MethodName || "";
     const data = req.Data || [];
-    const session_id = req.Session || "";
-    let player_id = req.PlayerId || "";
+    const session_id = String(req.Session || "").trim();
+    const claimed_player_id = String(req.PlayerId || "").trim();
+    let player_id = claimed_player_id;
     let ext = req.ExtensionString || {};
 
     if (typeof ext === "string") {
@@ -481,16 +482,33 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     const guide_info = ext && typeof ext === "object" ? ext.GuideInfo || [] : [];
 
+    const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
+    const isLoginMethod = ["player.login", "player.login_fortest", "player.login_for_test"].includes(reqKeyLower);
+
+    // SECURITY: Always resolve & enforce player_id from the authoritative `sessions` table
+    // whenever a Session token is present. Never allow a corrupted/spoofed req.PlayerId to
+    // access or mutate another player's account.
     let session_server_id = 0;
-    if (!player_id && session_id) {
+    if (session_id && !isLoginMethod) {
       const s_row = queryOne(
         conn,
         "SELECT player_id, server_id FROM sessions WHERE session_id = ?",
         [session_id]
       );
-      if (s_row) {
-        player_id = s_row.player_id;
+      if (s_row && s_row.player_id) {
+        const verified_pid = String(s_row.player_id);
+        if (claimed_player_id && claimed_player_id !== verified_pid) {
+          console.warn(
+            `[AUTH GUARD] PlayerId mismatch on ${module_name}.${method_name}: claimed=${claimed_player_id}, sessionOwner=${verified_pid} — enforcing sessionOwner`
+          );
+        }
+        player_id = verified_pid;
         session_server_id = safeInt(s_row.server_id, 0);
+      } else {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+        };
       }
     }
 

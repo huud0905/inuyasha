@@ -2193,6 +2193,33 @@ function parseSdkInputs(queryObj = {}, bodyStr = "") {
   };
 }
 
+const SHARED_PLACEHOLDER_UDIDS = new Set([
+  "",
+  "0",
+  "1",
+  "null",
+  "undefined",
+  "unknown",
+  "default",
+  "guest",
+  "web_uuid_001",
+  "web_dev_001",
+  "web_imei_001",
+  "native-cpp-device",
+  "android-unknown",
+  "00000000",
+  "00000000-0000-0000-0000-000000000000",
+  "9774d56d682e549c",
+]);
+
+function makeSafeGuestKey(udid) {
+  const clean = String(udid || "").trim();
+  if (!clean || clean.length < 8 || SHARED_PLACEHOLDER_UDIDS.has(clean.toLowerCase())) {
+    return `guest_${uuid4().replace(/-/g, "").slice(0, 16)}`;
+  }
+  return `guest_${clean}`;
+}
+
 export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodyStr = "") {
   const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
@@ -2277,7 +2304,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
   }
 
   if (action === "default") {
-    const guestKey = udid ? `guest_${udid}` : `guest_${uuid4().replace(/-/g, "").slice(0, 8)}`;
+    const guestKey = makeSafeGuestKey(udid);
     const [res] = await turso.executeBatch([
       { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [guestKey] },
     ]);
@@ -2420,7 +2447,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "default") {
-      const guestKey = udid ? `guest_${udid}` : `guest_${uuid4().replace(/-/g, "").slice(0, 8)}`;
+      const guestKey = makeSafeGuestKey(udid);
       const row = cursor
         .execute("SELECT * FROM accounts WHERE account_key = ?", [guestKey])
         .fetchone();

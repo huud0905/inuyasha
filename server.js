@@ -160,11 +160,16 @@ function corsHeaders() {
 
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
   const raw = Buffer.from(JSON.stringify(data), "utf8");
+  const noStoreHeaders = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, private",
+    Pragma: "no-cache",
+  };
   const useGzip = Boolean(res._acceptsGzip) && raw.length >= 6144;
   if (!useGzip) {
     if (res.writableEnded) return;
     res.writeHead(statusCode, {
       ...corsHeaders(),
+      ...noStoreHeaders,
       "Content-Type": "application/json; charset=utf-8",
       "Content-Length": String(raw.length),
       ...extraHeaders,
@@ -180,6 +185,7 @@ function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
     const isGz = body === compressed;
     res.writeHead(statusCode, {
       ...corsHeaders(),
+      ...noStoreHeaders,
       "Content-Type": "application/json; charset=utf-8",
       "Content-Length": String(body.length),
       ...(isGz ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
@@ -1405,14 +1411,18 @@ async function main() {
               503
             );
           }
-          if (turso && tursoHydrated && bodyStr) {
+          let isLoginRpc = false;
+          if (bodyStr) {
             try {
               const peek = JSON.parse(bodyStr);
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
               if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
-                const { cands } = extractPlayerLoginCandidates(peek?.Data);
-                if (cands.length > 0) {
-                  await hydrateAccountFromTursoIfMissing(cands);
+                isLoginRpc = true;
+                if (turso && tursoHydrated) {
+                  const { cands } = extractPlayerLoginCandidates(peek?.Data);
+                  if (cands.length > 0) {
+                    await hydrateAccountFromTursoIfMissing(cands);
+                  }
                 }
               }
             } catch {
@@ -1425,7 +1435,11 @@ async function main() {
             if (typeof baseConn.begin === "function") baseConn.begin();
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
             if (typeof baseConn.commit === "function") baseConn.commit();
-            reqDb.flushWritesAsync();
+            if (isLoginRpc) {
+              await reqDb.flushWritesFast(1500);
+            } else {
+              reqDb.flushWritesAsync();
+            }
             return sendJson(res, data, statusCode);
           } catch (rpcErr) {
             if (typeof baseConn.rollback === "function") baseConn.rollback();
