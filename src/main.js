@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r166';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r166';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r176';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
@@ -9,13 +9,16 @@ import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r149';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
+  getSpineBatchStats,
+  invalidateSpineVfxState,
   loadDecodedBaseTexture,
   preloadSpine,
   pruneSpineCaches,
+  setGpuPrewarmHandler,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r172';
+} from './cocos_shim/SpineRenderer.js?v=20261202r176';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -497,26 +500,67 @@ function buildEffectiveParticleConfig(pNode) {
 }
 
 const VFX_MODES = new Set(['full', 'lite', 'off']);
+const VFX_MODE_LABELS = { full: 'Đủ', lite: 'Nhẹ', off: 'Tắt' };
 function normalizeVfxMode(mode) {
   const m = String(mode || '').toLowerCase();
   return VFX_MODES.has(m) ? m : 'full';
 }
+let hasSavedVfxPreference = false;
 if (typeof globalThis.__INU_VFX_MODE__ !== 'string' || !VFX_MODES.has(globalThis.__INU_VFX_MODE__)) {
   let savedVfx = 'full';
   try {
-    savedVfx = normalizeVfxMode(localStorage.getItem('inu_vfx_mode'));
+    const rawSaved = localStorage.getItem('inu_vfx_mode');
+    if (rawSaved && VFX_MODES.has(String(rawSaved).toLowerCase())) {
+      savedVfx = normalizeVfxMode(rawSaved);
+      hasSavedVfxPreference = true;
+    }
   } catch { /* ignore */ }
   globalThis.__INU_VFX_MODE__ = savedVfx;
+}
+function syncVfxPillUi() {
+  try {
+    const btn = document.getElementById('battle-vfx-pill');
+    if (!btn) return;
+    const mode = normalizeVfxMode(globalThis.__INU_VFX_MODE__);
+    btn.textContent = `VFX: ${VFX_MODE_LABELS[mode] || 'Đủ'}`;
+    btn.dataset.vfxMode = mode;
+  } catch { /* ignore */ }
 }
 globalThis.__INU_GET_VFX__ = () => normalizeVfxMode(globalThis.__INU_VFX_MODE__);
 globalThis.__INU_SET_VFX__ = (mode, persist = true) => {
   const next = normalizeVfxMode(mode);
   globalThis.__INU_VFX_MODE__ = next;
   if (persist) {
+    hasSavedVfxPreference = true;
     try { localStorage.setItem('inu_vfx_mode', next); } catch { /* ignore */ }
   }
+  invalidateSpineVfxState();
+  syncVfxPillUi();
+  if (window.__INU_PERF__) window.__INU_PERF__.vfx = next;
   return next;
 };
+
+// Incremental GPU texture pre-warm queue (uploads at most 2 textures/frame via renderer.texture.bind)
+const gpuPrewarmQueue = [];
+const gpuPrewarmSeen = new WeakSet();
+function enqueueGpuPrewarm(bt) {
+  if (!bt || bt.destroyed || !bt.valid || gpuPrewarmSeen.has(bt)) return;
+  gpuPrewarmSeen.add(bt);
+  gpuPrewarmQueue.push(bt);
+}
+function drainGpuPrewarmQueue(renderer, maxPerFrame = 2) {
+  if (!renderer?.texture || gpuPrewarmQueue.length === 0) return;
+  let uploaded = 0;
+  while (gpuPrewarmQueue.length > 0 && uploaded < maxPerFrame) {
+    const bt = gpuPrewarmQueue.shift();
+    if (!bt || bt.destroyed || !bt.valid) continue;
+    try {
+      renderer.texture.bind(bt);
+      uploaded++;
+    } catch { /* ignore */ }
+  }
+}
+setGpuPrewarmHandler(enqueueGpuPrewarm);
 
 function createParticleLayer(maxSize = 256) {
   if (typeof PIXI.ParticleContainer === 'function') {
@@ -2946,37 +2990,91 @@ const usesSceneStencil = (node) => Boolean(node.stencil) &&
 const isStencilReady = (stencilDisplay) =>
   !(stencilDisplay?._sceneSpine && !stencilDisplay._sceneSpine._spineData);
 
-const alphaMaskTextureCache = new Map();
 const activeRtMasks = new Set();
-const RT_MASK_SCREEN_RECT = new PIXI.Rectangle(0, 0, WIDTH, HEIGHT);
+const RT_MASK_RESOLUTION = 0.5;
 const EMPTY_RT_CLEAR_CONTAINER = new PIXI.Container();
-let alphaThresholdMaskFilter = null;
+const ALPHA_CHANNEL_SPRITE_MASK_FRAG = `
+  varying vec2 vMaskCoord;
+  varying vec2 vTextureCoord;
 
-function getAlphaThresholdMaskFilter(cutoff) {
-  if (!alphaThresholdMaskFilter) {
-    alphaThresholdMaskFilter = new PIXI.Filter(
-      undefined,
-      `
-        varying vec2 vTextureCoord;
-        uniform sampler2D uSampler;
-        uniform float uCutoff;
-        void main(void) {
-          vec4 c = texture2D(uSampler, vTextureCoord);
-          float m = step(uCutoff, c.a);
-          gl_FragColor = vec4(m, m, m, m);
-        }
-      `,
-      { uCutoff: 0.1 }
-    );
+  uniform sampler2D uSampler;
+  uniform sampler2D mask;
+  uniform float alpha;
+  uniform float npmAlpha;
+  uniform vec4 maskClamp;
+  uniform float uCutoff;
+
+  void main(void)
+  {
+      float clip = step(3.5,
+          step(maskClamp.x, vMaskCoord.x) +
+          step(maskClamp.y, vMaskCoord.y) +
+          step(vMaskCoord.x, maskClamp.z) +
+          step(vMaskCoord.y, maskClamp.w));
+
+      vec4 original = texture2D(uSampler, vTextureCoord);
+      vec4 masky = texture2D(mask, vMaskCoord);
+      float m = step(uCutoff, masky.a);
+
+      original *= (m * alpha * clip);
+
+      gl_FragColor = original;
   }
-  alphaThresholdMaskFilter.uniforms.uCutoff = cutoff;
-  return alphaThresholdMaskFilter;
+`;
+
+function createAlphaChannelMaskData(maskSprite, cutoff) {
+  if (typeof PIXI.MaskData === 'function' && typeof PIXI.SpriteMaskFilter === 'function') {
+    const filter = new PIXI.SpriteMaskFilter(undefined, ALPHA_CHANNEL_SPRITE_MASK_FRAG, {
+      uCutoff: cutoff,
+    });
+    const maskData = new PIXI.MaskData(maskSprite);
+    maskData.filter = filter;
+    return maskData;
+  }
+  return maskSprite;
+}
+
+function updateAncestorTransforms(node, stage) {
+  const chain = [];
+  let cur = node;
+  let guard = 0;
+  while (cur && guard < 64) {
+    chain.push(cur);
+    if (cur === stage) break;
+    cur = cur.parent;
+    guard++;
+  }
+  const tmpParent = stage ? stage.enableTempParent() : null;
+  try {
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const n = chain[i];
+      if (!n || n.destroyed) continue;
+      if (n.parent) {
+        n.transform.updateTransform(n.parent.transform);
+      } else {
+        n.transform.updateTransform(PIXI.Transform.IDENTITY);
+      }
+      n.worldAlpha = n.alpha * (n.parent ? n.parent.worldAlpha : 1);
+    }
+    if (node && !node.destroyed && Array.isArray(node.children) && node.children.length > 0) {
+      for (let c = 0; c < node.children.length; c++) {
+        const child = node.children[c];
+        if (child && !child.destroyed) child.updateTransform();
+      }
+    }
+  } finally {
+    if (stage && tmpParent !== null) stage.disableTempParent(tmpParent);
+  }
 }
 
 function cleanupRtMask(display) {
   if (!display) return;
   activeRtMasks.delete(display);
   const maskSprite = display._rtMaskSprite;
+  if (display._rtMaskData && display.mask === display._rtMaskData) {
+    display.mask = null;
+  }
+  display._rtMaskData = null;
   if (maskSprite) {
     if (display.mask === maskSprite) display.mask = null;
     if (maskSprite.parent) maskSprite.parent.removeChild(maskSprite);
@@ -3004,7 +3102,11 @@ function cleanupRtMask(display) {
 
 function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
   if (!renderer || !stage || activeRtMasks.size === 0) return;
-  if (!forceStaticCheck) {
+  const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
+  const bypassBattleSpineMasks =
+    (vfxMode === 'off') || (vfxMode === 'lite' && Boolean(globalThis.__INU_IN_BATTLE__));
+
+  if (!forceStaticCheck && !bypassBattleSpineMasks) {
     let anyNeedsWork = false;
     for (const display of activeRtMasks) {
       const stencil = display._cocosStencil;
@@ -3023,19 +3125,7 @@ function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
     }
     if (!anyNeedsWork) return;
   }
-  for (const display of activeRtMasks) {
-    const maskSprite = display._rtMaskSprite;
-    if (maskSprite && !maskSprite.destroyed) {
-      if (maskSprite.parent !== stage) stage.addChild(maskSprite);
-      maskSprite.position.set(-stage.x, -stage.y);
-    }
-  }
-  const tmpParent = stage.enableTempParent();
-  try {
-    stage.updateTransform();
-  } finally {
-    stage.disableTempParent(tmpParent);
-  }
+
   const stageKey = `${stage.x.toFixed(1)},${stage.y.toFixed(1)}`;
   for (const display of [...activeRtMasks]) {
     const stencil = display._cocosStencil;
@@ -3045,6 +3135,26 @@ function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
       cleanupRtMask(display);
       continue;
     }
+    const isAnimatedSpineStencil = Boolean(
+      stencil._sceneSpine ||
+      (Array.isArray(stencil.children) && stencil.children.some((c) => Boolean(c?._sceneSpine)))
+    );
+    // In VFX off (or lite during active battle), bypass heavy animated Spine RT cut-in masks completely
+    if (isAnimatedSpineStencil && bypassBattleSpineMasks) {
+      if (display.mask === display._rtMaskData || display.mask === maskSprite) {
+        display.mask = null;
+      }
+      continue;
+    }
+    const desiredMask = display._rtMaskData || maskSprite;
+    if (display.mask !== desiredMask) {
+      display.mask = desiredMask;
+    }
+    if (maskSprite.parent !== stage) stage.addChild(maskSprite);
+    maskSprite.position.set(-stage.x, -stage.y);
+    updateAncestorTransforms(stencil, stage);
+    updateAncestorTransforms(maskSprite, stage);
+
     if (!display.worldVisible) continue;
     if (!isStencilReady(stencil)) {
       if (!display._rtMaskClearedOnce) {
@@ -3056,10 +3166,7 @@ function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
       }
       continue;
     }
-    const isAnimatedSpineStencil = Boolean(
-      stencil._sceneSpine ||
-      (Array.isArray(stencil.children) && stencil.children.some((c) => Boolean(c?._sceneSpine)))
-    );
+
     const wt = stencil.worldTransform;
     const threshold = display._rtMaskThreshold ?? 0.1;
     const rtKey = `${wt.a.toFixed(3)},${wt.b.toFixed(3)},${wt.c.toFixed(3)},${wt.d.toFixed(3)},${wt.tx.toFixed(1)},${wt.ty.toFixed(1)},${(stencil.worldAlpha ?? 1).toFixed(2)},${threshold},${stageKey},${stencil.children?.length ?? 0}`;
@@ -3068,67 +3175,32 @@ function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
     display._rtMaskRenderedOnce = true;
     display._rtMaskClearedOnce = true;
 
-    const filter = getAlphaThresholdMaskFilter(threshold);
+    if (display._rtMaskData?.filter?.uniforms) {
+      display._rtMaskData.filter.uniforms.uCutoff = threshold;
+    }
     const prevRenderable = stencil.renderable;
-    const prevFilters = stencil.filters;
-    const prevFilterArea = stencil.filterArea;
     try {
       stencil.renderable = true;
-      stencil.filters = [filter];
-      stencil.filterArea = RT_MASK_SCREEN_RECT;
+      // Render directly into half-res (568x320) RT with NO full-screen Filter FBO!
+      // Alpha-threshold cutoff is performed directly in AlphaChannelSpriteMaskFilter.
       renderer.render(stencil, {
         renderTexture: rt,
         clear: true,
         skipUpdateTransform: true,
       });
     } finally {
-      stencil.filters = prevFilters;
-      stencil.filterArea = prevFilterArea;
       stencil.renderable = prevRenderable;
     }
   }
 }
 
-function getThresholdAlphaMaskTexture(sourceTexture, alphaThreshold) {
-  if (!sourceTexture?.valid) return null;
-  const src = sourceTexture.baseTexture?.resource?.source;
-  if (!src) return null;
-  const w = src.naturalWidth || src.width;
-  const h = src.naturalHeight || src.height;
-  if (!(w > 0 && h > 0)) return null;
-  const cutoff = Math.max(1, Math.min(255, Math.round(alphaThreshold * 255)));
-  const cacheKey = `${sourceTexture.baseTexture.cacheId || sourceTexture.textureCacheIds?.[0] || sourceTexture.baseTexture.uid}@${cutoff}`;
-  if (alphaMaskTextureCache.has(cacheKey)) {
-    const cachedMask = alphaMaskTextureCache.get(cacheKey);
-    if (cachedMask && !cachedMask.destroyed && cachedMask.baseTexture && !cachedMask.baseTexture.destroyed) {
-      return cachedMask;
-    }
-    alphaMaskTextureCache.delete(cacheKey);
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  context.drawImage(src, 0, 0, w, h);
-  const imageData = context.getImageData(0, 0, w, h);
-  const data = imageData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] >= cutoff) {
-      data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 255;
-    } else {
-      data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
-    }
-  }
-  context.putImageData(imageData, 0, 0);
-  const tex = PIXI.Texture.from(canvas);
-  alphaMaskTextureCache.set(cacheKey, tex);
-  return tex;
-}
-
 function applyNonInvertedStencilMask(display, stencil, node) {
   if (!stencil) {
     cleanupRtMask(display);
+    if (display._spriteAlphaMaskData && display.mask === display._spriteAlphaMaskData) {
+      display.mask = null;
+    }
+    display._spriteAlphaMaskData = null;
     if (display.mask !== null) display.mask = null;
     display._stencilPending = false;
     return;
@@ -3144,39 +3216,18 @@ function applyNonInvertedStencilMask(display, stencil, node) {
     display._stencilPending = false;
     cleanupRtMask(display);
     if (srcSprite.texture.valid) {
-      const maskTex = getThresholdAlphaMaskTexture(srcSprite.texture, threshold);
-      if (maskTex) {
-        let maskSprite;
-        if (stencil !== srcSprite) {
-          maskSprite = stencil._alphaMaskSprite;
-          if (!maskSprite || maskSprite.destroyed) {
-            maskSprite = new PIXI.Sprite(maskTex);
-            maskSprite.anchor.copyFrom(srcSprite.anchor);
-            maskSprite.position.copyFrom(srcSprite.position);
-            maskSprite.scale.copyFrom(srcSprite.scale);
-            maskSprite.rotation = srcSprite.rotation;
-            stencil._alphaMaskSprite = maskSprite;
-            stencil.addChild(maskSprite);
-          }
-        } else {
-          maskSprite = display._alphaMaskSprite;
-          if (!maskSprite || maskSprite.destroyed) {
-            maskSprite = new PIXI.Sprite(maskTex);
-            maskSprite.anchor.copyFrom(stencil.anchor);
-            maskSprite.position.copyFrom(stencil.position);
-            maskSprite.scale.copyFrom(stencil.scale);
-            maskSprite.rotation = stencil.rotation;
-            display._alphaMaskSprite = maskSprite;
-            display.addChild(maskSprite);
-          }
-        }
-        if (maskSprite.texture !== maskTex) maskSprite.texture = maskTex;
-        srcSprite.renderable = false;
-        maskSprite.visible = true;
-        maskSprite.renderable = false;
-        if (display.mask !== maskSprite) display.mask = maskSprite;
-        return;
+      // Zero-CPU GPU alpha-threshold mask directly on srcSprite (eliminates canvas getImageData stutter!)
+      srcSprite.visible = true;
+      srcSprite.renderable = false;
+      if (!display._spriteAlphaMaskData || display._spriteAlphaMaskData.maskObject !== srcSprite) {
+        display._spriteAlphaMaskData = createAlphaChannelMaskData(srcSprite, threshold);
+      } else if (display._spriteAlphaMaskData.filter?.uniforms) {
+        display._spriteAlphaMaskData.filter.uniforms.uCutoff = threshold;
       }
+      if (display.mask !== display._spriteAlphaMaskData) {
+        display.mask = display._spriteAlphaMaskData;
+      }
+      return;
     } else {
       if (display.mask !== null) display.mask = null;
       if (!stencil._alphaMaskListening && srcSprite.texture.baseTexture) {
@@ -3193,14 +3244,16 @@ function applyNonInvertedStencilMask(display, stencil, node) {
       return;
     }
   } else if (useCutoff && isSpineOrComposite) {
-    // Set up RT mask eagerly even while async Spine stencil data is still loading,
-    // so the clipping node never leaks unclipped full-screen content or gets stuck
-    // unmasked when updatePixiTree short-circuits on a static _sceneNode reference.
     const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
     if (stage) {
       display._stencilPending = false;
+      display._spriteAlphaMaskData = null;
       if (!display._rtMask || display._rtMask.destroyed) {
-        display._rtMask = PIXI.RenderTexture.create({ width: WIDTH, height: HEIGHT, resolution: 1 });
+        display._rtMask = PIXI.RenderTexture.create({
+          width: WIDTH,
+          height: HEIGHT,
+          resolution: RT_MASK_RESOLUTION,
+        });
         display._rtMaskClearedOnce = false;
         display._rtMaskRenderedOnce = false;
       }
@@ -3211,12 +3264,18 @@ function applyNonInvertedStencilMask(display, stencil, node) {
         display._rtMaskSprite.interactive = false;
         display._rtMaskSprite.eventMode = 'none';
       }
+      if (!display._rtMaskData || display._rtMaskData.maskObject !== display._rtMaskSprite) {
+        display._rtMaskData = createAlphaChannelMaskData(display._rtMaskSprite, threshold);
+      } else if (display._rtMaskData.filter?.uniforms) {
+        display._rtMaskData.filter.uniforms.uCutoff = threshold;
+      }
       if (display._rtMaskSprite.parent !== stage) {
         stage.addChild(display._rtMaskSprite);
       }
       display._rtMaskThreshold = threshold;
       stencil.renderable = false;
-      if (display.mask !== display._rtMaskSprite) display.mask = display._rtMaskSprite;
+      const desiredMask = display._rtMaskData || display._rtMaskSprite;
+      if (display.mask !== desiredMask) display.mask = desiredMask;
       activeRtMasks.add(display);
       return;
     }
@@ -3228,6 +3287,7 @@ function applyNonInvertedStencilMask(display, stencil, node) {
     return;
   }
   display._stencilPending = false;
+  display._spriteAlphaMaskData = null;
   cleanupRtMask(display);
   if (display.mask !== stencil) display.mask = stencil;
 }
@@ -3888,9 +3948,9 @@ async function start() {
     // Default to 60 FPS on both web and Capacitor APK while keeping mobile resolution capped at 1.0x
     const defaultGraphicsQuality = 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 1.0, activeSyncHz: 24, idleSyncHz: 10, spineHz: 30, ecoBg: true },
-      medium: { fps: 45, maxRes: isMobileDevice ? 1.0 : 1.05, activeSyncHz: 30, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: isMobileDevice ? 1.0 : 1.25, activeSyncHz: 36, idleSyncHz: 14, spineHz: 60, ecoBg: false },
+      low: { fps: 30, maxRes: 0.9, activeSyncHz: 24, idleSyncHz: 10, spineHz: 30, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.0, activeSyncHz: 30, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.0, activeSyncHz: 36, idleSyncHz: 14, spineHz: 60, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -3929,6 +3989,9 @@ async function start() {
         if (cur.mask?.texture?.baseTexture && !cur.mask.texture.baseTexture.destroyed) {
           out.add(cur.mask.texture.baseTexture);
         }
+        if (cur.mask?.maskObject?.texture?.baseTexture && !cur.mask.maskObject.texture.baseTexture.destroyed) {
+          out.add(cur.mask.maskObject.texture.baseTexture);
+        }
         if (Array.isArray(cur.children)) {
           for (let i = 0; i < cur.children.length; i++) stack.push(cur.children[i]);
         }
@@ -3957,17 +4020,6 @@ async function start() {
           }
         } catch { /* ignore */ }
       }
-      const maxAlphaMasks = forceGc ? 16 : 48;
-      if (alphaMaskTextureCache.size > maxAlphaMasks) {
-        const liveBts = collectLiveBaseTextures(stage);
-        for (const [key, tex] of alphaMaskTextureCache.entries()) {
-          if (!tex || tex.destroyed || tex.baseTexture?.destroyed ||
-              (alphaMaskTextureCache.size > maxAlphaMasks && !liveBts.has(tex.baseTexture))) {
-            alphaMaskTextureCache.delete(key);
-            try { if (tex && !tex.destroyed) tex.destroy(true); } catch { /* ignore */ }
-          }
-        }
-      }
       if (forceGc || periodicPressure) {
         try {
           const texCache = PIXI.utils?.TextureCache;
@@ -3977,11 +4029,6 @@ async function start() {
             for (const lbl of textObjectPool) {
               const bt = lbl?.texture?.baseTexture;
               if (bt && !bt.destroyed) liveBts.add(bt);
-            }
-            for (const maskTex of alphaMaskTextureCache.values()) {
-              if (maskTex?.baseTexture && !maskTex.baseTexture.destroyed) {
-                liveBts.add(maskTex.baseTexture);
-              }
             }
             const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
             if (frames) {
@@ -4070,6 +4117,39 @@ async function start() {
       });
     } catch { /* ignore */ }
 
+    let baseTargetResolution = 1.0;
+    let currentDrsScale = 1.0;
+    let lastDrsChangeMs = 0;
+    let drsRecoverGoodFrames = 0;
+    const DRS_COOLDOWN_MS = 1800;
+
+    function detectSoftwareWebGL(renderer) {
+      try {
+        const gl = renderer?.gl;
+        if (!gl) return { software: false, rendererName: '' };
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const raw = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+        const lower = raw.toLowerCase();
+        const software = /swiftshader|llvmpipe|softpipe|software|microsoft basic render driver|angle.*warp/.test(lower);
+        return { software, rendererName: raw };
+      } catch {
+        return { software: false, rendererName: '' };
+      }
+    }
+
+    function applyRendererResolution(nextRes) {
+      const renderer = director._app?.renderer;
+      if (!renderer) return;
+      const clamped = Math.max(0.65, Math.min(1.25, Number(nextRes) || 1));
+      if (Math.abs((renderer.resolution || 1) - clamped) > 0.015) {
+        renderer.resolution = clamped;
+        try {
+          renderer.resize(WIDTH, HEIGHT);
+          if (typeof fitCanvas === 'function') fitCanvas(director._app.view);
+        } catch { /* ignore */ }
+      }
+    }
+
     function applyGraphicsQuality(rawPreset, persist = true) {
       const key = (rawPreset === 'default' || !GRAPHICS_PRESETS[rawPreset])
         ? defaultGraphicsQuality
@@ -4085,17 +4165,9 @@ async function start() {
       ticker.maxFPS = targetFps;
       if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
 
-      const renderer = director._app.renderer;
-      if (renderer) {
-        const nextRes = Math.min(window.devicePixelRatio || 1, cfg.maxRes);
-        if (Math.abs((renderer.resolution || 1) - nextRes) > 0.01) {
-          renderer.resolution = nextRes;
-          try {
-            renderer.resize(WIDTH, HEIGHT);
-            if (typeof fitCanvas === 'function') fitCanvas(director._app.view);
-          } catch { /* ignore */ }
-        }
-      }
+      baseTargetResolution = Math.min(window.devicePixelRatio || 1, cfg.maxRes);
+      currentDrsScale = 1.0;
+      applyRendererResolution(baseTargetResolution);
       if (persist) {
         try { localStorage.setItem('inu_graphics_quality', key); } catch { /* ignore */ }
       }
@@ -4108,10 +4180,43 @@ async function start() {
         targetFps,
         spineHz: cfg.spineHz,
         resolution: director._app.renderer?.resolution ?? 1,
+        drsScale: currentDrsScale,
+        softwareWebGL: Boolean(swGlInfo?.software),
+        gpuRenderer: swGlInfo?.rendererName || '',
+        getSpineBatchStats,
       };
       lastGraphSync = -Infinity;
       return key;
     }
+
+    const swGlInfo = detectSoftwareWebGL(director._app?.renderer);
+    if (swGlInfo.software) {
+      if (!hasSavedVfxPreference) {
+        globalThis.__INU_SET_VFX__('lite', false);
+      }
+      try {
+        const swBanner = document.getElementById('sw-webgl-banner');
+        if (swBanner) {
+          swBanner.hidden = false;
+          const closeBtn = swBanner.querySelector('button');
+          if (closeBtn) closeBtn.addEventListener('click', () => { swBanner.hidden = true; });
+        }
+      } catch { /* ignore */ }
+    }
+
+    try {
+      const vfxBtn = document.getElementById('battle-vfx-pill');
+      if (vfxBtn) {
+        const order = ['full', 'lite', 'off'];
+        syncVfxPillUi();
+        vfxBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const cur = normalizeVfxMode(globalThis.__INU_VFX_MODE__);
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          globalThis.__INU_SET_VFX__(next, true);
+        });
+      }
+    } catch { /* ignore */ }
 
     globalThis.__INU_GET_GRAPHICS__ = () => currentGraphicsQuality;
     globalThis.__INU_SET_GRAPHICS__ = (preset) => applyGraphicsQuality(String(preset || '').toLowerCase(), true);
@@ -4287,6 +4392,7 @@ async function start() {
 
     let emaFrameMs = isMobileDevice ? 30 : 16.6;
     let spineStepScale = 1;
+    let lastAppliedSceneGraph = null;
 
     ticker.add(() => {
       if (isWebglContextLost) return;
@@ -4305,7 +4411,42 @@ async function start() {
         const isHeavyFrame = emaFrameMs > severeHeavyThresholdMs;
         globalThis.__INU_HEAVY_FRAME__ = isHeavyFrame;
         globalThis.__INU_SPINE_STEP_SCALE__ = spineStepScale;
+        globalThis.__INU_IN_BATTLE__ = inActiveBattle;
         lastRafPerfMs = frameStart;
+
+        // Dynamic Resolution Scaling (DRS) during active battle with safe 1.8s cooldown
+        if (frameStart - lastDrsChangeMs >= DRS_COOLDOWN_MS) {
+          if (inActiveBattle && emaFrameMs > Math.max(23, frameBudgetMs * 1.35) && currentDrsScale > 0.8) {
+            currentDrsScale = 0.8;
+            drsRecoverGoodFrames = 0;
+            lastDrsChangeMs = frameStart;
+            applyRendererResolution(baseTargetResolution * currentDrsScale);
+            if (window.__INU_PERF__) {
+              window.__INU_PERF__.drsScale = currentDrsScale;
+              window.__INU_PERF__.resolution = director._app.renderer?.resolution ?? baseTargetResolution;
+            }
+          } else if (currentDrsScale < 1.0 && (!inActiveBattle || emaFrameMs < Math.max(17.5, frameBudgetMs * 1.06))) {
+            drsRecoverGoodFrames++;
+            if (!inActiveBattle || drsRecoverGoodFrames >= 45) {
+              currentDrsScale = 1.0;
+              drsRecoverGoodFrames = 0;
+              lastDrsChangeMs = frameStart;
+              applyRendererResolution(baseTargetResolution);
+              if (window.__INU_PERF__) {
+                window.__INU_PERF__.drsScale = currentDrsScale;
+                window.__INU_PERF__.resolution = director._app.renderer?.resolution ?? baseTargetResolution;
+              }
+            }
+          } else {
+            drsRecoverGoodFrames = 0;
+          }
+        }
+
+        // Smoothly pre-warm recently decoded Spine textures onto GPU (max 2/frame)
+        if (!isHeavyFrame && gpuPrewarmQueue.length > 0) {
+          drainGpuPrewarmQueue(director._app.renderer, 2);
+        }
+
         const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
         const stepDt = Math.min(MAX_STEP_DT, rawDt);
         if (rawDt > 0.0001) {
@@ -4341,42 +4482,51 @@ async function start() {
           const sceneGraph = vm.getSceneGraph();
           if (sceneGraph && sceneGraph.nodeId) {
             const sceneName = String(sceneGraph.name || sceneGraph.className || '');
+            const prevInBattle = inActiveBattle;
             inActiveBattle = /battle|fight/i.test(sceneName);
+            globalThis.__INU_IN_BATTLE__ = inActiveBattle;
+            if (prevInBattle !== inActiveBattle) {
+              invalidateSpineVfxState();
+            }
             const stage = director._app.stage;
             let sceneChanged = false;
             if (lastSceneNodeId !== sceneGraph.nodeId) {
               sceneChanged = lastSceneNodeId !== null;
               lastSceneNodeId = sceneGraph.nodeId;
+              lastAppliedSceneGraph = null;
             }
             const root = displayById.get(sceneGraph.nodeId);
-            syncState.spinesDirty = false;
-            if (!root || root.destroyed || root.parent !== stage ||
-                (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
-                 !sameDisplayStructure(root, sceneGraph))) {
-              window.cc.renderSceneGraph(sceneGraph, stage, vm);
-              syncState.spinesDirty = true;
-            } else {
-              try {
-                updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
-              } catch (error) {
+            if (sceneGraph !== lastAppliedSceneGraph || !root || root.destroyed || root.parent !== stage) {
+              syncState.spinesDirty = false;
+              if (!root || root.destroyed || root.parent !== stage ||
+                  (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
+                   !sameDisplayStructure(root, sceneGraph))) {
                 window.cc.renderSceneGraph(sceneGraph, stage, vm);
                 syncState.spinesDirty = true;
-                if (!loggedRenderError) {
-                  loggedRenderError = true;
-                  console.warn('[RenderSceneGraph] Recovered display tree:', error);
+              } else {
+                try {
+                  updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
+                } catch (error) {
+                  window.cc.renderSceneGraph(sceneGraph, stage, vm);
+                  syncState.spinesDirty = true;
+                  if (!loggedRenderError) {
+                    loggedRenderError = true;
+                    console.warn('[RenderSceneGraph] Recovered display tree:', error);
+                  }
                 }
               }
+              lastAppliedSceneGraph = sceneGraph;
+              if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
+              syncEditBoxOverlay(sceneGraph, vm);
             }
             if (sceneChanged) {
               pruneUnusedGpuMemory(stage, true);
             } else if ((now - lastGpuPruneMs) >= 20000) {
               pruneUnusedGpuMemory(stage, false);
             }
-            if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
             if (scrollPresses.size > 0 || wheelRelease.size > 0) {
               cancelHiddenScrollPresses(vm, stage);
             }
-            syncEditBoxOverlay(sceneGraph, vm);
           }
         } else if (dueForSync) {
           deferredGraphSync = true;

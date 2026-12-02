@@ -7,10 +7,33 @@ const activeSpineContainers = new Set();
 let resIndex = null;
 let tickerAdded = false;
 let externalClockActive = false;
+let gpuPrewarmHandler = null;
 const MAX_SPINE_DT = 0.08;
 
 export function setResIndex(idx) {
   resIndex = idx || null;
+}
+
+export function setGpuPrewarmHandler(fn) {
+  gpuPrewarmHandler = typeof fn === 'function' ? fn : null;
+}
+
+// Per-frame Spine batch telemetry exposed via window.__INU_PERF__
+const spineBatchStats = {
+  slots: 0,
+  batches: 0,
+  culledVfx: 0,
+};
+export function getSpineBatchStats() {
+  return { ...spineBatchStats };
+}
+
+export function invalidateSpineVfxState() {
+  for (const container of activeSpineContainers) {
+    if (!container || container.destroyed) continue;
+    container._needsMeshSync = true;
+    container._meshAccum = 0;
+  }
 }
 
 const pendingDecodedBaseTextures = new Map();
@@ -145,9 +168,21 @@ export function tickActiveSpines(dt, stage, schedulerTimeScale = 1) {
   const scale = Number.isFinite(schedulerTimeScale) && schedulerTimeScale >= 0 ? schedulerTimeScale : 1;
   const effectiveDt = safeDt * scale;
   const targetStage = stage || window.cc?.Director?.getInstance?.()?._app?.stage;
+  spineBatchStats.culledVfx = 0;
+  let visibleBattleVfxCount = 0;
+  let totalSlots = 0;
+  let totalBatches = 0;
   for (const container of activeSpineContainers) {
-    if (!container.destroyed) updateSpineContainer(container, effectiveDt, targetStage);
+    if (!container.destroyed) {
+      visibleBattleVfxCount = updateSpineContainer(container, effectiveDt, targetStage, visibleBattleVfxCount);
+      if (container._spineData && container._spineData.meshContainer?.visible) {
+        totalSlots += container._lastSlotCount || 0;
+        totalBatches += container._lastBatchCount || 0;
+      }
+    }
   }
+  spineBatchStats.slots = totalSlots;
+  spineBatchStats.batches = totalBatches;
 }
 
 function ensureTicker() {
@@ -400,6 +435,7 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           page.rendererObject = bt;
         }
         if (!bt?.valid) throw new Error(`Invalid atlas page ${textureUrl}`);
+        if (gpuPrewarmHandler) gpuPrewarmHandler(bt);
         page.width = bt.realWidth || bt.width || page.width;
         page.height = bt.realHeight || bt.height || page.height;
         atlas.updateUVs(page);
@@ -438,32 +474,180 @@ const isMobileDevice =
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
-const isBgOrUiSpine = (container) => {
-  if (!container) return false;
-  if (container._isBgOrUiEffect === undefined) {
+const MAX_LITE_BATTLE_VFX = 6;
+
+function classifySpineVfx(container) {
+  if (!container) return null;
+  if (container._vfxKind === undefined) {
     const p = String(container._spinePath || '').toLowerCase();
-    container._isBgOrUiEffect = /effect_(?:ui_|beijing|title)/.test(p);
+    const isLoading = p.includes('effect_ui_loading');
+    const isBgOrUi = !isLoading && /effect_(?:ui_|beijing|title)/.test(p);
+    const isEffect = !isLoading && /(?:^|[/\\])(?:effect_|effcet_)/.test(p);
+    container._vfxKind = {
+      isLoading,
+      isBgOrUi,
+      isEffect,
+      isBattleEffect: isEffect && !isBgOrUi,
+    };
   }
-  return container._isBgOrUiEffect;
-};
+  return container._vfxKind;
+}
+
+const isBgOrUiSpine = (container) => Boolean(classifySpineVfx(container)?.isBgOrUi);
+
 const getSpineMeshInterval = (container) => {
   const v = Number(globalThis.__INU_SPINE_INTERVAL__);
   let base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
-  const scale = Number(globalThis.__INU_SPINE_STEP_SCALE__);
-  if (Number.isFinite(scale) && scale > 1.01) {
-    base = Math.min(1 / 24, base * scale);
-  }
+  const kind = classifySpineVfx(container);
   const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
-  if (isBgOrUiSpine(container)) {
-    if (vfxMode === 'off') return Math.max(base, 1 / 12);
+
+  // Keep hero/character skeletons smooth at full configured FPS even in lite/off modes
+  if (!kind?.isEffect) {
+    const scale = Number(globalThis.__INU_SPINE_STEP_SCALE__);
+    if (Number.isFinite(scale) && scale > 1.25 && globalThis.__INU_HEAVY_FRAME__) {
+      return Math.min(1 / 30, base * scale);
+    }
+    return base;
+  }
+
+  if (kind.isBgOrUi) {
     if (vfxMode === 'lite' || globalThis.__INU_HEAVY_FRAME__) {
-      return Math.min(1 / 15, Math.max(base * 2, 1 / 24));
+      return Math.max(base * 2, 1 / 20);
     }
   } else if (vfxMode === 'lite') {
-    return Math.min(1 / 20, base * 1.5);
+    return Math.max(base, 1 / 30);
+  } else {
+    const scale = Number(globalThis.__INU_SPINE_STEP_SCALE__);
+    if (Number.isFinite(scale) && scale > 1.05) {
+      return Math.min(1 / 24, base * scale);
+    }
   }
   return base;
 };
+
+// Shared PIXI v7.3.2 WebGL shader for merged Spine batch meshes
+const SPINE_BATCH_VERT = `
+  attribute vec2 aVertexPosition;
+  attribute vec2 aTextureCoord;
+  attribute vec4 aVertexColor;
+
+  uniform mat3 translationMatrix;
+  uniform mat3 projectionMatrix;
+
+  varying vec2 vTextureCoord;
+  varying vec4 vColor;
+
+  void main(void) {
+    vTextureCoord = aTextureCoord;
+    vColor = aVertexColor;
+    gl_Position = vec4((projectionMatrix * translationMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
+  }
+`;
+
+const SPINE_BATCH_FRAG = `
+  precision mediump float;
+
+  varying vec2 vTextureCoord;
+  varying vec4 vColor;
+
+  uniform sampler2D uSampler;
+  uniform float uAlpha;
+  uniform float uPremultiply;
+
+  void main(void) {
+    vec4 tex = texture2D(uSampler, vTextureCoord);
+    float a = vColor.a * uAlpha;
+    float rgbMul = a * mix(tex.a, 1.0, uPremultiply);
+    gl_FragColor = vec4(tex.rgb * vColor.rgb * rgbMul, tex.a * a);
+  }
+`;
+
+let sharedSpineBatchProgram = null;
+function getSpineBatchProgram() {
+  if (!sharedSpineBatchProgram && typeof PIXI !== 'undefined' && PIXI.Program) {
+    sharedSpineBatchProgram = PIXI.Program.from(SPINE_BATCH_VERT, SPINE_BATCH_FRAG);
+  }
+  return sharedSpineBatchProgram;
+}
+
+function createSpineBatchMesh(initialTexture, blendMode) {
+  const initVerts = 64;
+  const initIndices = 96;
+  const posArr = new Float32Array(initVerts * 2);
+  const uvArr = new Float32Array(initVerts * 2);
+  const colArr = new Uint8Array(initVerts * 4);
+  const idxArr = new Uint16Array(initIndices);
+
+  const posBuf = new PIXI.Buffer(posArr, false, false);
+  const uvBuf = new PIXI.Buffer(uvArr, false, false);
+  const colBuf = new PIXI.Buffer(colArr, false, false);
+  const idxBuf = new PIXI.Buffer(idxArr, false, true);
+
+  const geometry = new PIXI.Geometry()
+    .addAttribute('aVertexPosition', posBuf, 2, false, PIXI.TYPES.FLOAT)
+    .addAttribute('aTextureCoord', uvBuf, 2, false, PIXI.TYPES.FLOAT)
+    .addAttribute('aVertexColor', colBuf, 4, true, PIXI.TYPES.UNSIGNED_BYTE)
+    .addIndex(idxBuf);
+
+  const program = getSpineBatchProgram();
+  const uniforms = {
+    uSampler: initialTexture || PIXI.Texture.EMPTY,
+    uAlpha: 1.0,
+    uPremultiply: initialTexture?.baseTexture?.alphaMode ? 1.0 : 0.0,
+  };
+  const shader = new PIXI.Shader(program, uniforms);
+  shader.alpha = 1.0;
+  shader.texture = uniforms.uSampler;
+  shader.update = function updateSpineBatchUniforms() {
+    this.uniforms.uAlpha = this.alpha;
+  };
+
+  const state = PIXI.State.for2d();
+  state.blendMode = blendMode ?? PIXI.BLEND_MODES.NORMAL;
+
+  const mesh = new PIXI.Mesh(geometry, shader, state, PIXI.DRAW_MODES.TRIANGLES);
+  mesh.start = 0;
+  mesh.size = 0;
+  mesh._isSpineBatchMesh = true;
+  mesh._posBuf = posBuf;
+  mesh._uvBuf = uvBuf;
+  mesh._colBuf = colBuf;
+  mesh._idxBuf = idxBuf;
+  mesh._vertCap = initVerts;
+  mesh._idxCap = initIndices;
+  mesh._lastTexture = uniforms.uSampler;
+  mesh._lastBlend = state.blendMode;
+  return mesh;
+}
+
+function ensureBatchMeshCapacity(mesh, neededVerts, neededIndices) {
+  if (neededVerts > mesh._vertCap) {
+    let nextCap = mesh._vertCap;
+    while (nextCap < neededVerts) nextCap *= 2;
+    const nextPos = new Float32Array(nextCap * 2);
+    nextPos.set(mesh._posBuf.data);
+    mesh._posBuf.data = nextPos;
+
+    const nextUv = new Float32Array(nextCap * 2);
+    nextUv.set(mesh._uvBuf.data);
+    mesh._uvBuf.data = nextUv;
+
+    const nextCol = new Uint8Array(nextCap * 4);
+    nextCol.set(mesh._colBuf.data);
+    mesh._colBuf.data = nextCol;
+
+    mesh._vertCap = nextCap;
+  }
+  if (neededIndices > mesh._idxCap) {
+    let nextCap = mesh._idxCap;
+    while (nextCap < neededIndices) nextCap *= 2;
+    const nextIdx = new Uint16Array(nextCap);
+    nextIdx.set(mesh._idxBuf.data);
+    mesh._idxBuf.data = nextIdx;
+    mesh._idxCap = nextCap;
+  }
+}
+
 const CULL_MARGIN = 420;
 const STAGE_W = 1136;
 const STAGE_H = 640;
@@ -494,15 +678,50 @@ function isSpineInViewport(container) {
   );
 }
 
-function updateSpineContainer(container, dt, stage) {
+function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0) {
   const data = container._spineData;
   if (!isSpineEffectivelyVisible(container, stage)) {
     container._meshAccum = 0;
     container._stateAccum = 0;
     container._needsMeshSync = true;
-    return;
+    return visibleBattleVfxCount;
   }
-  if (!data || !data.skeleton || !data.state) return;
+  if (!data || !data.skeleton || !data.state) return visibleBattleVfxCount;
+
+  const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
+  const kind = classifySpineVfx(container);
+  const inBattle = Boolean(globalThis.__INU_IN_BATTLE__);
+  let cullForVfxMode = false;
+  if (kind?.isEffect) {
+    if (vfxMode === 'off') {
+      cullForVfxMode = true;
+    } else if (vfxMode === 'lite') {
+      if (kind.isBgOrUi && inBattle) {
+        cullForVfxMode = true;
+      } else if (kind.isBattleEffect) {
+        if (visibleBattleVfxCount >= MAX_LITE_BATTLE_VFX) {
+          cullForVfxMode = true;
+        } else {
+          visibleBattleVfxCount++;
+        }
+      }
+    }
+  }
+
+  if (cullForVfxMode) {
+    spineBatchStats.culledVfx++;
+    if (data.meshContainer && data.meshContainer.visible) {
+      data.meshContainer.visible = false;
+    }
+    // Keep lightweight animation state progressing so battle timelines/timers never stall
+    container._stateAccum = (container._stateAccum || 0) + dt * (container._timeScale ?? 1);
+    if (container._stateAccum >= 0.15) {
+      data.state.update(container._stateAccum);
+      container._stateAccum = 0;
+    }
+    container._needsMeshSync = true;
+    return visibleBattleVfxCount;
+  }
 
   const inView = isSpineInViewport(container);
   if (!inView) {
@@ -514,7 +733,7 @@ function updateSpineContainer(container, dt, stage) {
       container._stateAccum = 0;
     }
     container._needsMeshSync = true;
-    return;
+    return visibleBattleVfxCount;
   }
   if (data.meshContainer && !data.meshContainer.visible) {
     data.meshContainer.visible = true;
@@ -528,7 +747,7 @@ function updateSpineContainer(container, dt, stage) {
   if (!container._needsMeshSync && elapsed < meshInterval) {
     container._meshAccum = elapsed;
     container._stateAccum = pendingStateDt;
-    return;
+    return visibleBattleVfxCount;
   }
 
   const { skeleton, state } = data;
@@ -539,9 +758,200 @@ function updateSpineContainer(container, dt, stage) {
   container._meshAccum = elapsed % meshInterval;
   container._stateAccum = 0;
   container._needsMeshSync = false;
+  return visibleBattleVfxCount;
 }
 
 function updateSpineMeshes(container, data) {
+  const { skeleton, meshContainer } = data;
+  const drawOrder = skeleton.drawOrder;
+  const skeletonR = skeleton.r !== undefined ? skeleton.r : 1;
+  const skeletonG = skeleton.g !== undefined ? skeleton.g : 1;
+  const skeletonB = skeleton.b !== undefined ? skeleton.b : 1;
+  const skeletonA = skeleton.a !== undefined ? skeleton.a : 1;
+
+  const overrides = container._attachmentTextures;
+  const isSkillBanner = isSkillTitleEffect(container._spinePath);
+  const canUseMergedBatch = Boolean(
+    typeof PIXI !== 'undefined' &&
+    PIXI.Mesh && PIXI.Geometry && PIXI.Buffer && PIXI.Shader && PIXI.State && getSpineBatchProgram()
+  );
+
+  if (!canUseMergedBatch) {
+    updateSpineMeshesLegacy(container, data);
+    return;
+  }
+
+  let activeBatchCount = 0;
+  let activeSlotCount = 0;
+  let curMesh = null;
+  let curBaseTex = null;
+  let curBlend = -1;
+  let curVertCount = 0;
+  let curIdxCount = 0;
+
+  const flushBatch = () => {
+    if (!curMesh) return;
+    if (curIdxCount > 0) {
+      curMesh.size = curIdxCount;
+      curMesh._posBuf.update();
+      curMesh._uvBuf.update();
+      curMesh._colBuf.update();
+      curMesh._idxBuf.update();
+      if (!curMesh.visible) curMesh.visible = true;
+      activeBatchCount++;
+    } else if (curMesh.visible) {
+      curMesh.visible = false;
+    }
+    curMesh = null;
+    curBaseTex = null;
+    curBlend = -1;
+    curVertCount = 0;
+    curIdxCount = 0;
+  };
+
+  for (let i = 0; i < drawOrder.length; i++) {
+    const slot = drawOrder[i];
+    const attachment = slot.attachment;
+    if (!attachment) continue;
+    if (slot.a <= 0 || skeletonA <= 0) continue;
+
+    const type = attachment.type;
+    if (type !== 0 && type !== 2 && type !== 3) continue;
+
+    const region = attachment.rendererObject;
+    if (!region || !region.page) continue;
+
+    const baseTexture = region.page.rendererObject;
+    if (!baseTexture || baseTexture.destroyed) continue;
+
+    if (!region.page._pixiTexture) {
+      region.page._pixiTexture = new PIXI.Texture(baseTexture);
+    }
+    let activeTexture = region.page._pixiTexture;
+    let useFullUvs = false;
+
+    const slotName = slot.data?.name;
+    const overrideSpec = overrides ? (overrides[slotName] ?? overrides[attachment.name]) : undefined;
+    if (overrideSpec !== undefined) {
+      const ov = getAttachmentOverrideTexture(overrideSpec, container);
+      if (ov.hidden || ov.pending || !ov.texture) continue;
+      activeTexture = ov.texture;
+      useFullUvs = (type === 0);
+    } else if (isSkillBanner && (slotName === 'ziti' || attachment.name === 'ziti')) {
+      continue;
+    }
+
+    let uvs;
+    let indices;
+    let numVertices;
+    if (type === 0) {
+      uvs = attachment.uvs;
+      indices = REGION_INDICES;
+      numVertices = 4;
+    } else {
+      uvs = attachment.uvs;
+      indices = attachment.triangles;
+      numVertices = (uvs.length / 2) | 0;
+    }
+    if (!uvs || !indices || numVertices === 0) continue;
+
+    if (!slot._worldVertices || slot._worldVertices.length !== numVertices * 2) {
+      slot._worldVertices = new Float32Array(numVertices * 2);
+    }
+    const worldVertices = slot._worldVertices;
+    if (type === 0) {
+      attachment.computeVertices(0, 0, slot.bone, worldVertices);
+    } else {
+      attachment.computeWorldVertices(0, 0, slot, worldVertices);
+    }
+
+    if (!attachment._cachedUvs) {
+      attachment._cachedUvs = uvs instanceof Float32Array ? uvs : new Float32Array(uvs);
+    }
+    if (!attachment._cachedIndices) {
+      attachment._cachedIndices = indices instanceof Uint16Array ? indices : new Uint16Array(indices);
+    }
+    const activeUvs = useFullUvs ? FULL_REGION_UVS : attachment._cachedUvs;
+    const activeIndices = attachment._cachedIndices;
+    const numIndices = activeIndices.length;
+
+    const nextBlend = resolveSpineSlotBlendMode(slot, container);
+    const activeBt = activeTexture.baseTexture || baseTexture;
+    // Start a new batch mesh when texture or blend mode changes, or when 16-bit vertex index cap would overflow
+    if (!curMesh || curBaseTex !== activeBt || curBlend !== nextBlend || (curVertCount + numVertices) > 65000) {
+      flushBatch();
+      let mesh = meshContainer.children[activeBatchCount];
+      if (!mesh || !mesh._isSpineBatchMesh) {
+        if (mesh) {
+          meshContainer.removeChildAt(activeBatchCount);
+          try { mesh.destroy({ children: false }); } catch { /* ignore */ }
+        }
+        mesh = createSpineBatchMesh(activeTexture, nextBlend);
+        meshContainer.addChildAt(mesh, activeBatchCount);
+      } else {
+        if (mesh._lastTexture !== activeTexture) {
+          mesh.shader.uniforms.uSampler = activeTexture;
+          mesh.shader.texture = activeTexture;
+          mesh.shader.uniforms.uPremultiply = activeBt?.alphaMode ? 1.0 : 0.0;
+          mesh._lastTexture = activeTexture;
+        }
+        if (mesh._lastBlend !== nextBlend) {
+          mesh.state.blendMode = nextBlend;
+          mesh._lastBlend = nextBlend;
+        }
+      }
+      curMesh = mesh;
+      curBaseTex = activeBt;
+      curBlend = nextBlend;
+      curVertCount = 0;
+      curIdxCount = 0;
+    }
+
+    ensureBatchMeshCapacity(curMesh, curVertCount + numVertices, curIdxCount + numIndices);
+
+    const posData = curMesh._posBuf.data;
+    const uvData = curMesh._uvBuf.data;
+    const colData = curMesh._colBuf.data;
+    const idxData = curMesh._idxBuf.data;
+
+    posData.set(worldVertices, curVertCount * 2);
+    uvData.set(activeUvs, curVertCount * 2);
+
+    const r = Math.max(0, Math.min(255, Math.round(slot.r * skeletonR * (attachment.r !== undefined ? attachment.r : 1) * 255)));
+    const g = Math.max(0, Math.min(255, Math.round(slot.g * skeletonG * (attachment.g !== undefined ? attachment.g : 1) * 255)));
+    const b = Math.max(0, Math.min(255, Math.round(slot.b * skeletonB * (attachment.b !== undefined ? attachment.b : 1) * 255)));
+    const a = Math.max(0, Math.min(255, Math.round(slot.a * skeletonA * (attachment.a !== undefined ? attachment.a : 1) * 255)));
+    let colOff = curVertCount * 4;
+    for (let v = 0; v < numVertices; v++) {
+      colData[colOff] = r;
+      colData[colOff + 1] = g;
+      colData[colOff + 2] = b;
+      colData[colOff + 3] = a;
+      colOff += 4;
+    }
+
+    const baseVertex = curVertCount;
+    for (let k = 0; k < numIndices; k++) {
+      idxData[curIdxCount + k] = activeIndices[k] + baseVertex;
+    }
+
+    curVertCount += numVertices;
+    curIdxCount += numIndices;
+    activeSlotCount++;
+  }
+
+  flushBatch();
+
+  container._lastSlotCount = activeSlotCount;
+  container._lastBatchCount = activeBatchCount;
+
+  for (let j = activeBatchCount; j < meshContainer.children.length; j++) {
+    const child = meshContainer.children[j];
+    if (child.visible) child.visible = false;
+  }
+}
+
+function updateSpineMeshesLegacy(container, data) {
   const { skeleton, meshContainer } = data;
 
   const drawOrder = skeleton.drawOrder;

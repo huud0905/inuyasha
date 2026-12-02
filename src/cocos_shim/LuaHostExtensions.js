@@ -228,29 +228,32 @@ export function installHostExtensions(vm) {
       graphPop();
     };
 
+    const nodeId = numberField('_nodeId', 0);
+    const dirtyRev = numberField('_dirtyRev', 0);
+    const visibilityType = graphRawGet(node, '_v');
+    const visible = !(visibilityType === lua.LUA_TBOOLEAN && !lua.lua_toboolean(L, -1));
+    graphPop();
+
+    // Fast-path subtree cache check BEFORE reading string fields (_className / __cname) across Wasm FFI
+    if (!omitted && depth >= 1 && parallaxParentPos === null && dirtyRev > 0 && nodeId > 0) {
+      const cached = graphSubtreeCache.get(nodeId);
+      if (cached && cached.rev === dirtyRev && cached.visible === visible && cached.omitted === false) {
+        return cached.item;
+      }
+    }
+
     const baseType = graphRawGet(node, '_className');
     const baseClass = graphTruthy(-1, baseType) ? graphString(-1, baseType) : 'Node';
     graphPop();
     const nameType = graphRawGet(node, '__cname');
     const className = graphTruthy(-1, nameType) ? graphString(-1, nameType) : baseClass;
     graphPop();
-    const visibilityType = graphRawGet(node, '_v');
-    const visible = !(visibilityType === lua.LUA_TBOOLEAN && !lua.lua_toboolean(L, -1));
-    graphPop();
 
-    const nodeId = numberField('_nodeId', 0);
-    const dirtyRev = numberField('_dirtyRev', 0);
     const isDynamicNode =
       className === 'SliderTableView' ||
       baseClass === 'cc.ParallaxNode' ||
       parallaxParentPos !== null;
     if (isDynamicNode && dynamicFlagOut) dynamicFlagOut.dynamic = true;
-    if (!omitted && depth >= 1 && !isDynamicNode && dirtyRev > 0 && nodeId > 0) {
-      const cached = graphSubtreeCache.get(nodeId);
-      if (cached && cached.rev === dirtyRev && cached.visible === visible && cached.omitted === false) {
-        return cached.item;
-      }
-    }
 
     const zOrder = numberField('_z', 0);
     const orderOfArrival = numberField('_orderOfArrival', 0);
@@ -821,6 +824,10 @@ export function installHostExtensions(vm) {
     return item;
   };
 
+  let cachedRootDirtyRev = -1;
+  let cachedRootDynamic = true;
+  let cachedRootItem = null;
+
   vm.getSceneGraph = () => {
     const top = lua.lua_gettop(L);
     try {
@@ -832,11 +839,25 @@ export function installHostExtensions(vm) {
       graphRawGet(sceneIdx, '_nodeId');
       const rootId = graphNumber(-1, 0);
       graphPop();
+      graphRawGet(sceneIdx, '_dirtyRev');
+      const rootDirtyRev = graphNumber(-1, 0);
+      graphPop();
+      if (rootId === cachedRootSceneId && rootDirtyRev > 0 && rootDirtyRev === cachedRootDirtyRev &&
+          !cachedRootDynamic && cachedRootItem && cachedRootItem.className !== 'HomeScene') {
+        return cachedRootItem;
+      }
       if (rootId !== cachedRootSceneId || graphSubtreeCache.size > 4096) {
         graphSubtreeCache.clear();
         cachedRootSceneId = rootId;
+        cachedRootDirtyRev = -1;
+        cachedRootItem = null;
       }
-      return graphReadNode(sceneIdx, 0, null);
+      const rootDyn = { dynamic: false };
+      const tree = graphReadNode(sceneIdx, 0, null, false, rootDyn);
+      cachedRootDirtyRev = rootDirtyRev;
+      cachedRootDynamic = rootDyn.dynamic;
+      cachedRootItem = tree;
+      return tree;
     } catch (error) {
       // Restore the stack before invoking the Lua serializer.
       lua.lua_settop(L, top);

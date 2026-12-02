@@ -194,8 +194,77 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.75);
     }
 
-    body.portrait-locked #app-version-badge {
+    body.portrait-locked #app-version-badge,
+    body.portrait-locked #battle-vfx-pill,
+    body.portrait-locked #sw-webgl-banner {
       display: none;
+    }
+
+    #battle-vfx-pill {
+      position: absolute;
+      right: 52px;
+      bottom: 2px;
+      z-index: 20;
+      pointer-events: auto;
+      user-select: none;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px;
+      padding: 2px 7px;
+      background: rgba(12, 10, 20, 0.62);
+      color: rgba(255, 255, 255, 0.88);
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    #battle-vfx-pill:hover {
+      background: rgba(28, 22, 46, 0.86);
+      border-color: rgba(255, 215, 110, 0.6);
+    }
+    #battle-vfx-pill[data-vfx-mode="lite"] {
+      border-color: rgba(110, 215, 255, 0.55);
+      color: #b8ecff;
+    }
+    #battle-vfx-pill[data-vfx-mode="off"] {
+      border-color: rgba(140, 255, 165, 0.55);
+      color: #c2ffd1;
+    }
+
+    #sw-webgl-banner {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 195, 90, 0.55);
+      background: rgba(24, 16, 8, 0.88);
+      color: #ffe2a8;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.3;
+      max-width: min(92vw, 560px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    #sw-webgl-banner[hidden] { display: none; }
+    #sw-webgl-banner button {
+      border: none;
+      border-radius: 6px;
+      padding: 2px 7px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     /* Mandatory Landscape Overlay (mobile portrait only) */
@@ -574,7 +643,12 @@
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
-    <div id="app-version-badge" aria-hidden="true">r174</div>
+    <button type="button" id="battle-vfx-pill" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
+    <div id="app-version-badge" aria-hidden="true">r176</div>
+    <div id="sw-webgl-banner" role="status" hidden>
+      <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
+      <button type="button" aria-label="Đóng thông báo">OK</button>
+    </div>
 
     <p id="error-message" role="alert" hidden></p>
   </main>
@@ -1127,7 +1201,7 @@
   </script>
   <script src="https://inuyasha.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    window.__INU_APP_VERSION__ = "r174";
+    window.__INU_APP_VERSION__ = "r176";
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
@@ -1135,9 +1209,9 @@
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r173");
+      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r176");
     } else {
-      await import("./src/main.js?v=20261202r173");
+      await import("./src/main.js?v=20261202r176");
     }
   </script>
 </body>
