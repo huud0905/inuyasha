@@ -1320,6 +1320,70 @@ DemonBuffModel = {
                 buffDes = "Khi kỹ công, 40% cơ hội tăng 30% công kích bản thân 2 lượt"
             }
         },
+        [12010018] = {
+            [1] = {
+                ID = 12010018,
+                demonLv = 1,
+                buffID = 20250247,
+                buffDes = "Khi đánh thường，10% xác suất giảm 80% lượng trị liệu mục tiêu nhận trong 1 lượt"
+            },
+            [5] = {
+                ID = 12010018,
+                demonLv = 5,
+                buffID = 10470280,
+                buffDes = "Khi kỹ công, 40% cơ hội cho mục tiêu phe ta ít giận nhất tăng 25 điểm giận"
+            },
+            [10] = {
+                ID = 12010018,
+                demonLv = 10,
+                buffID = 10670320,
+                buffDes = "Khi kỹ công, hồi phục 15% thương tổn máu cho mục tiêu phe ta mất máu nhiều nhất"
+            },
+            [15] = {
+                ID = 12010018,
+                demonLv = 15,
+                buffID = 10500367,
+                buffDes = "Khi đánh thường，10% xác suất giảm 25 điểm nộ của mục tiêu"
+            },
+            [20] = {
+                ID = 12010018,
+                demonLv = 20,
+                buffID = 20270400,
+                buffDes = "Khi kỹ công, 40% cơ hội tăng 30% công kích bản thân 2 lượt"
+            }
+        },
+        [12010019] = {
+            [1] = {
+                ID = 12010019,
+                demonLv = 1,
+                buffID = 20250247,
+                buffDes = "Khi đánh thường，10% xác suất giảm 80% lượng trị liệu mục tiêu nhận trong 1 lượt"
+            },
+            [5] = {
+                ID = 12010019,
+                demonLv = 5,
+                buffID = 10470280,
+                buffDes = "Khi kỹ công, 40% cơ hội cho mục tiêu phe ta ít giận nhất tăng 25 điểm giận"
+            },
+            [10] = {
+                ID = 12010019,
+                demonLv = 10,
+                buffID = 10670320,
+                buffDes = "Khi kỹ công, hồi phục 15% thương tổn máu cho mục tiêu phe ta mất máu nhiều nhất"
+            },
+            [15] = {
+                ID = 12010019,
+                demonLv = 15,
+                buffID = 10500367,
+                buffDes = "Khi đánh thường，10% xác suất giảm 25 điểm nộ của mục tiêu"
+            },
+            [20] = {
+                ID = 12010019,
+                demonLv = 20,
+                buffID = 20270400,
+                buffDes = "Khi kỹ công, 40% cơ hội tăng 30% công kích bản thân 2 lượt"
+            }
+        },
         [12015022] = {
             [1] = {
                 ID = 12015022,

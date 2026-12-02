@@ -1172,7 +1172,9 @@ export function recalc_player_slots_apk(
         const hid_str = String(row.id !== undefined ? row.id : row[0]);
         const hmid_val = row.hero_model_id !== undefined ? row.hero_model_id : row[1];
         const hm_cfg = _getModel(hero_models, _int(hmid_val));
-        const base_rb_id = (_int(_fieldD(hm_cfg, ["rebornClassID"], 0), 0) || 13) * 1000;
+        const raw_rb_cls = _int(_fieldD(hm_cfg, ["rebornClassID"], 0), 0);
+        const eff_rb_cls = raw_rb_cls > 0 ? raw_rb_cls : (_int(_fieldD(hm_cfg, ["specialType", "SpecialType"], 0), 0) === 255 ? 255 : 13);
+        const base_rb_id = eff_rb_cls * 1000;
         const rh = _isPlainObject(reborn_heroes[hid_str]) ? reborn_heroes[hid_str] : {};
         const raw_rb_id = _int(rh.RebornId, 0);
         const eff_rb_id = raw_rb_id >= 1000 ? raw_rb_id : base_rb_id;
@@ -2476,8 +2478,8 @@ export function reward_dict_to_flat_list(reward) {
     return out;
 }
 
-export const BOY_PROTAGONIST_MODEL_IDS = [12010001, 12010009, 12010007, 12010002, 12010003];
-export const GIRL_PROTAGONIST_MODEL_IDS = [12010004, 12010010, 12010008, 12010005, 12010006];
+export const BOY_PROTAGONIST_MODEL_IDS = [12010001, 12010009, 12010007, 12010002, 12010003, 12010018];
+export const GIRL_PROTAGONIST_MODEL_IDS = [12010004, 12010010, 12010008, 12010005, 12010006, 12010019];
 export const ALL_PROTAGONIST_MODEL_IDS = new Set([
     ...BOY_PROTAGONIST_MODEL_IDS,
     ...GIRL_PROTAGONIST_MODEL_IDS,

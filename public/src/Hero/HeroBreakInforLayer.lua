@@ -166,17 +166,21 @@ function HeroBreakInforLayer:ctor(params)
 end
 
 function HeroBreakInforLayer:createShenHongInfo(hero)
-    local upRedStep = hero.UpRedStep
-    local buffIds   = UpRedModel.items[upRedStep] and UpRedModel.items[upRedStep].talID
-    -- 写死8月10日
-    if upRedStep == 7 then buffID = "" end
-    --
-    local buffId    = tonumber(string.split(buffIds, ",")[1])
-    local intro     = TalModel.items[buffId] and TalModel.items[buffId].intro
+    local upRedStep = hero and hero.UpRedStep or 0
+    local stepCfg   = UpRedModel.items[upRedStep]
+    local buffIds   = stepCfg and stepCfg.talID or ""
+    local intro     = nil
+    if upRedStep >= 7 then
+        intro = "Tăng tư chất Nhân Vật Chính lên 18 (Tướng Đỏ)!"
+    elseif type(buffIds) == "string" and #buffIds > 0 then
+        local buffId = tonumber(string.split(buffIds, ",")[1])
+        intro = buffId and TalModel.items[buffId] and TalModel.items[buffId].intro or nil
+    end
 
     if intro and string.len(intro)~=0 then
+        local textStr = (upRedStep >= 7) and intro or string.format(TR("激活天赋：%s"), intro)
         local inforLable = ui.newLabel({
-            text        = string.format(TR("激活天赋：%s"), intro),
+            text        = textStr,
             font        = _FONT_PANGWA,
             size        = 28,
             needOutLine = true,

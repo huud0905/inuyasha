@@ -393,6 +393,7 @@ function _base_reborn_id_for_hero(conn, player_id, hero_id) {
     const hm = mid > 0 ? HERO_MODELS[mid] : null;
     const rc = _safe_int(hm?.rebornClassID, 0);
     if (rc > 0) clsId = rc;
+    else if (_safe_int(hm?.specialType, 0) === 255) clsId = 255;
   } catch (_) {}
   return clsId * 1000;
 }

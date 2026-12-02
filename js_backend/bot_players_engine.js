@@ -740,7 +740,7 @@ export function _build_hero_fight_object(slot, model, slotId, teamSide) {
   if (defense <= 0) {
     defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
   }
-  const isProtagonistModel = heroModelId >= 12010001 && heroModelId <= 12010010;
+  const isProtagonistModel = (heroModelId >= 12010001 && heroModelId <= 12010010) || heroModelId === 12010018 || heroModelId === 12010019;
   const rawModelName = String(model.name || "");
   const cleanModelName = /^\d*(Nam|Nữ)Chính/i.test(rawModelName) ? "" : rawModelName;
   const enemyNpcName = teamSide === 1 && isProtagonistModel

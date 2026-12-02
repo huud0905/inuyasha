@@ -26,14 +26,18 @@ import {
   handleSdkTursoRequest,
   handleServerlistRequest,
   handleServerlistTursoRequest,
+  extractServerlistCandidates,
 } from "./js_backend/server_init_helpers.js";
-import { handleRpcRequest } from "./js_backend/server_core.js";
+import {
+  handleRpcRequest,
+  extractPlayerLoginCandidates,
+} from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r177";
+const APP_VERSION = "r179";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -872,6 +876,111 @@ async function main() {
     };
   }
 
+  async function hydrateAccountFromTursoIfMissing(cands = []) {
+    if (!turso || !tursoHydrated || !Array.isArray(cands) || cands.length === 0) return false;
+    const cleanCands = [...new Set(cands.map((v) => String(v || "").trim()).filter(Boolean))];
+    if (cleanCands.length === 0) return false;
+
+    const checkConn = db.getConnection();
+    try {
+      for (const cand of cleanCands) {
+        const hit = checkConn
+          .execute(
+            "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+            [cand, cand, cand]
+          )
+          .fetchone();
+        if (hit) return false;
+      }
+    } finally {
+      checkConn.close();
+    }
+
+    try {
+      const accResList = await turso.executeBatch(
+        cleanCands.map((cand) => ({
+          sql: "SELECT * FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+          params: [cand, cand, cand],
+        })),
+        { timeoutMs: 8000, retries: 1 }
+      );
+      const accFound = accResList.find((r) => r?.rows?.length > 0);
+      const accRow = accFound?.rows?.[0];
+      if (!accRow || !accRow.account_id) return false;
+
+      const accCols = accFound.cols?.length ? accFound.cols : Object.keys(accRow);
+      const accId = accRow.account_id;
+      const [plRes] = await turso.executeBatch(
+        [{ sql: "SELECT * FROM players WHERE account_id = ?", params: [accId] }],
+        { timeoutMs: 8000, retries: 1 }
+      );
+      const playerRows = plRes?.rows || [];
+      const playerCols = plRes?.cols?.length ? plRes.cols : (playerRows[0] ? Object.keys(playerRows[0]) : []);
+      const playerIds = playerRows.map((p) => p.player_id).filter(Boolean);
+
+      const childTables = [
+        "player_heroes",
+        "player_slots",
+        "player_equips",
+        "player_treasures",
+        "player_goods",
+        "player_guides",
+        "player_battle_nodes",
+        "player_chapters",
+        "player_feature_state",
+      ];
+      const fetchedChildBatches = [];
+      for (const pid of playerIds) {
+        const resBatch = await turso.executeBatch(
+          childTables.map((tbl) => ({
+            sql: `SELECT * FROM "${tbl}" WHERE player_id = ?`,
+            params: [pid],
+          })),
+          { timeoutMs: 10000, retries: 1 }
+        );
+        fetchedChildBatches.push(resBatch);
+      }
+
+      const wConn = db.getConnection();
+      try {
+        if (typeof wConn.begin === "function") wConn.begin();
+        const insertRows = (tbl, cols, rows) => {
+          if (!cols || cols.length === 0 || !rows || rows.length === 0) return;
+          const colList = cols.map((c) => `"${c}"`).join(", ");
+          const ph = cols.map(() => "?").join(", ");
+          wConn.executemany(
+            `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`,
+            rows.map((r) => cols.map((c) => r[c]))
+          );
+        };
+        insertRows("accounts", accCols, [accRow]);
+        insertRows("players", playerCols, playerRows);
+        for (const resBatch of fetchedChildBatches) {
+          for (let i = 0; i < childTables.length; i++) {
+            const tblRes = resBatch?.[i];
+            if (tblRes?.rows?.length) {
+              const cols = tblRes.cols?.length ? tblRes.cols : Object.keys(tblRes.rows[0]);
+              insertRows(childTables[i], cols, tblRes.rows);
+            }
+          }
+        }
+        if (typeof wConn.commit === "function") wConn.commit();
+        console.log(`[Turso On-Demand] Hydrated account=${accId} (${playerIds.length} players) into RAM SQLite`);
+        return true;
+      } catch (wErr) {
+        try {
+          if (typeof wConn.rollback === "function") wConn.rollback();
+        } catch {}
+        throw wErr;
+      } finally {
+        wConn.close();
+      }
+    } catch (err) {
+      console.warn("[Turso On-Demand] Lookup warning:", err?.message || err);
+      return false;
+    }
+  }
+
   if (opts.initOnly) {
     console.log(`[InuYasha Web JS] Database initialized at ${opts.db}`);
     return;
@@ -1240,6 +1349,47 @@ async function main() {
         return sendJson(res, resp.data, resp.status);
       }
 
+      const handleSdkHttpRoute = async (action, queryDict, bodyStr) => {
+        if (turso && !tursoHydrated) {
+          const { statusCode, data } = await handleSdkTursoRequest(turso, action, queryDict, bodyStr);
+          return sendJson(res, data, statusCode);
+        }
+        if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "register")) {
+          const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          if (accCand) {
+            await hydrateAccountFromTursoIfMissing([accCand]);
+          }
+        }
+        const reqDb = makeRequestDb(db.getConnection());
+        try {
+          const { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, queryDict, bodyStr);
+          if (action === "login" || action === "exists") {
+            reqDb.flushWritesAsync();
+          } else {
+            await reqDb.flushWritesFast(1500);
+          }
+          return sendJson(res, data, statusCode);
+        } finally {
+          reqDb.cleanup();
+        }
+      };
+
+      const handleServerlistHttpRoute = async (queryDict, bodyStr) => {
+        const origin = resolveRequestOrigin(req, fallbackOrigin);
+        if (turso && !tursoHydrated) {
+          const { statusCode, data } = await handleServerlistTursoRequest(turso, bodyStr, origin, queryDict);
+          return sendJson(res, data, statusCode);
+        }
+        if (turso && tursoHydrated) {
+          const { cands } = extractServerlistCandidates(queryDict, bodyStr);
+          if (cands.length > 0) {
+            await hydrateAccountFromTursoIfMissing(cands);
+          }
+        }
+        const { statusCode, data } = handleServerlistRequest(db, bodyStr, origin, queryDict);
+        return sendJson(res, data, statusCode);
+      };
+
       if (req.method === "POST") {
         const bodyStr = await readBody(req);
 
@@ -1254,6 +1404,20 @@ async function main() {
               { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
               503
             );
+          }
+          if (turso && tursoHydrated && bodyStr) {
+            try {
+              const peek = JSON.parse(bodyStr);
+              const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
+              if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
+                const { cands } = extractPlayerLoginCandidates(peek?.Data);
+                if (cands.length > 0) {
+                  await hydrateAccountFromTursoIfMissing(cands);
+                }
+              }
+            } catch {
+              // ignore non-JSON body here; handleRpcRequest reports cleanly
+            }
           }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
@@ -1274,34 +1438,7 @@ async function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          if (turso && !tursoHydrated) {
-            const { statusCode, data } = await handleSdkTursoRequest(
-              turso,
-              action,
-              queryToDict(parsedUrl.searchParams),
-              bodyStr
-            );
-            return sendJson(res, data, statusCode);
-          }
-          const reqDb = makeRequestDb(db.getConnection());
-          try {
-            const { statusCode, data } = await handleSdkRequest(
-              reqDb.dbManager,
-              action,
-              queryToDict(parsedUrl.searchParams),
-              bodyStr
-            );
-            // Login/default/exists only update handoff_token/last_login_at which Player.Login
-            // reads immediately from in-memory SQLite; never stall login behind the global Turso queue.
-            if (action === "login" || action === "default" || action === "exists") {
-              reqDb.flushWritesAsync();
-            } else {
-              await reqDb.flushWritesFast(1500);
-            }
-            return sendJson(res, data, statusCode);
-          } finally {
-            reqDb.cleanup();
-          }
+          return await handleSdkHttpRoute(action, queryToDict(parsedUrl.searchParams), bodyStr);
         }
 
         if (
@@ -1310,23 +1447,7 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
-          const origin = resolveRequestOrigin(req, fallbackOrigin);
-          if (turso && !tursoHydrated) {
-            const { statusCode, data } = await handleServerlistTursoRequest(
-              turso,
-              bodyStr,
-              origin,
-              queryToDict(parsedUrl.searchParams)
-            );
-            return sendJson(res, data, statusCode);
-          }
-          const { statusCode, data } = handleServerlistRequest(
-            db,
-            bodyStr,
-            origin,
-            queryToDict(parsedUrl.searchParams)
-          );
-          return sendJson(res, data, statusCode);
+          return await handleServerlistHttpRoute(queryToDict(parsedUrl.searchParams), bodyStr);
         }
       }
 
@@ -1352,54 +1473,13 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
-          const origin = resolveRequestOrigin(req, fallbackOrigin);
-          if (turso && !tursoHydrated) {
-            const { statusCode, data } = await handleServerlistTursoRequest(
-              turso,
-              "",
-              origin,
-              queryToDict(parsedUrl.searchParams)
-            );
-            return sendJson(res, data, statusCode);
-          }
-          const { statusCode, data } = handleServerlistRequest(
-            db,
-            "",
-            origin,
-            queryToDict(parsedUrl.searchParams)
-          );
-          return sendJson(res, data, statusCode);
+          return await handleServerlistHttpRoute(queryToDict(parsedUrl.searchParams), "");
         }
 
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          if (turso && !tursoHydrated) {
-            const { statusCode, data } = await handleSdkTursoRequest(
-              turso,
-              action,
-              queryToDict(parsedUrl.searchParams),
-              ""
-            );
-            return sendJson(res, data, statusCode);
-          }
-          const reqDb = makeRequestDb(db.getConnection());
-          try {
-            const { statusCode, data } = await handleSdkRequest(
-              reqDb.dbManager,
-              action,
-              queryToDict(parsedUrl.searchParams),
-              ""
-            );
-            if (action === "login" || action === "default" || action === "exists") {
-              reqDb.flushWritesAsync();
-            } else {
-              await reqDb.flushWritesFast(1500);
-            }
-            return sendJson(res, data, statusCode);
-          } finally {
-            reqDb.cleanup();
-          }
+          return await handleSdkHttpRoute(action, queryToDict(parsedUrl.searchParams), "");
         }
 
         return handleStatic(req, res, urlPath);

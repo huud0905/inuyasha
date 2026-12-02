@@ -26,6 +26,7 @@ export const STARTER_UNLIMITED_GOODS = Object.freeze([
   16050109, // Đá Tinh Phách Hồng (Tăng Phẩm Thần Khí)
   16050110, // Đá Tinh Phách Đỏ (Tăng Phẩm Thần Khí)
   16050111, // Đá Tinh Phách Màu Vàng (Tăng Phẩm Thần Khí)
+  16050114, // Đan Tài Chất (Thăng Đỏ NVC lên Tư chất 18)
   16030003,
   16030006,
   16030008,

@@ -1550,7 +1550,8 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
   const rbMeta = (rebornState?.heroes && rebornState.heroes[String(heroRow.id)]) || null;
   const hmid = toInt(heroRow.hero_model_id, 0);
   const hmCfg = HERO_MODELS[hmid] || HERO_MODELS[String(hmid)] || {};
-  const baseRebornId = (toInt(hmCfg?.rebornClassID, 0) || 13) * 1000;
+  const rawRbCls = toInt(hmCfg?.rebornClassID, 0);
+  const baseRebornId = (rawRbCls > 0 ? rawRbCls : (toInt(hmCfg?.specialType, 0) === 255 ? 255 : 13)) * 1000;
   const rawRebornId = toInt(rbMeta?.RebornId, 0);
   const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
   const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
@@ -1558,6 +1559,9 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
     const f = rawSteps.find((s) => toInt(s?.Num, 0) === i + 1);
     return { Num: i + 1, Status: toInt(f?.Status, 0) ? 1 : 0 };
   });
+  const upRedState = toInt(hmCfg?.specialType, 0) === 255
+    ? load_feature_state(conn, playerId, "v600_upred", () => ({ Step: 0 }))
+    : null;
   let skills = [{ id: hmid * 10 + 1, level: 1 }];
   if (heroRow.skills_json) {
     try {
@@ -1573,6 +1577,7 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
     LiantiLv: toInt(heroRow.lianti_lv, 0),
     WarfareColorLv: Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(wfMeta?.WarfareColorLv, 0)),
     WarfareLv: toInt(wfMeta?.WarfareLv, 0),
+    UpRedStep: upRedState ? toInt(upRedState.Step, 0) : 0,
     RebornId: rebornId,
     RebornStepInfo: rebornStepInfo,
     DemonLv: Math.min(20, Math.max(0, toInt(dMeta.DemonLv, 0))),
@@ -2002,9 +2007,15 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       : conn.execute("SELECT * FROM player_heroes WHERE player_id = ? ORDER BY rowid ASC LIMIT 1", [playerId]).fetchone();
     if (!protoRow) return err("Không tìm thấy nhân vật chính");
 
-    let newModelId = toInt(protoRow.hero_model_id, 12010001);
+    const oldModelId = toInt(protoRow.hero_model_id, 12010001);
+    let newModelId = oldModelId;
     if (nextStep >= 7) {
-      newModelId = gender === 0 ? 12010018 : 12010019;
+      const isBoy = [12010001, 12010009, 12010007, 12010002, 12010003, 12010018].includes(oldModelId)
+        ? true
+        : ([12010004, 12010010, 12010008, 12010005, 12010006, 12010019].includes(oldModelId)
+            ? false
+            : gender === 0);
+      newModelId = isBoy ? 12010018 : 12010019;
     }
     const newHp = toInt(protoRow.hp, 5000) + 1500;
     const newAp = toInt(protoRow.ap, 1200) + 350;
@@ -2021,18 +2032,15 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       conn.execute("UPDATE players SET head_image_id = ? WHERE player_id = ?", [newModelId, playerId]);
     }
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    const heroVal = {
-      Id: protoRow.id,
-      HeroModelId: newModelId,
-      Lv: toInt(protoRow.lv, 1),
-      Step: toInt(protoRow.step, 0),
-      LiantiLv: toInt(protoRow.lianti_lv, 0),
-      WarfareColorLv: toInt(protoRow.warfare_color_lv, 0),
-      UpRedStep: nextStep,
-      HP: newHp,
-      AP: newAp,
-      DEF: newDef,
-    };
+    const wfState = loadWarfareState(conn, playerId);
+    const wfMeta = wfState.Heroes[String(protoRow.id)] || {};
+    const heroVal = buildWarfareHeroDict(
+      conn,
+      playerId,
+      { ...protoRow, hero_model_id: newModelId, hp: newHp, ap: newAp, def: newDef },
+      wfMeta,
+    );
+    heroVal.UpRedStep = nextStep;
     const av = mergeAvatarDiff(
       { SlotInfo: slots, FAP: totalFap, HeadImageId: nextStep >= 7 ? newModelId : p.head_image_id },
       spendAv,

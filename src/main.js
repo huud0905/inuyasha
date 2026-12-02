@@ -12,13 +12,14 @@ import {
   getSpineBatchStats,
   invalidateSpineVfxState,
   loadDecodedBaseTexture,
+  preloadCommonBattleVfx,
   preloadSpine,
   pruneSpineCaches,
   setGpuPrewarmHandler,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r176';
+} from './cocos_shim/SpineRenderer.js?v=20261202r179';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -697,8 +698,15 @@ function tickActiveParticles(dt, stage) {
   const safeDt = Math.min(0.05, dt);
   const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
   const heavyFrame = Boolean(globalThis.__INU_HEAVY_FRAME__);
-  const rateScale = vfxMode === 'off' ? 0 : (vfxMode === 'lite' ? 0.35 : (heavyFrame ? 0.6 : 1));
-  const maxSpawnPerTick = vfxMode === 'lite' ? 4 : (heavyFrame ? 6 : 12);
+  const battleVfxActive = Boolean(globalThis.__INU_IN_BATTLE__) && (globalThis.__INU_VISIBLE_BATTLE_VFX__ || 0) > 0;
+  const rateScale = vfxMode === 'off'
+    ? 0
+    : (vfxMode === 'lite'
+      ? (battleVfxActive ? 0 : 0.35)
+      : (battleVfxActive ? 0.2 : (heavyFrame ? 0.5 : 1)));
+  const maxSpawnPerTick = vfxMode === 'lite'
+    ? (battleVfxActive ? 0 : 4)
+    : (battleVfxActive ? 2 : (heavyFrame ? 5 : 12));
 
   for (const state of activeParticleSystems) {
     const display = state.display;
@@ -3820,7 +3828,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r177`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r179`);
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -3840,7 +3848,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r177`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r179`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
@@ -4121,7 +4129,7 @@ async function start() {
     let currentDrsScale = 1.0;
     let lastDrsChangeMs = 0;
     let drsRecoverGoodFrames = 0;
-    const DRS_COOLDOWN_MS = 1800;
+    const DRS_COOLDOWN_MS = 900;
 
     function detectSoftwareWebGL(renderer) {
       try {
@@ -4190,10 +4198,10 @@ async function start() {
     }
 
     const swGlInfo = detectSoftwareWebGL(director._app?.renderer);
+    if ((swGlInfo.software || isMobileDevice) && !hasSavedVfxPreference) {
+      globalThis.__INU_SET_VFX__('lite', false);
+    }
     if (swGlInfo.software) {
-      if (!hasSavedVfxPreference) {
-        globalThis.__INU_SET_VFX__('lite', false);
-      }
       try {
         const swBanner = document.getElementById('sw-webgl-banner');
         if (swBanner) {
@@ -4391,6 +4399,22 @@ async function start() {
     });
 
     let emaFrameMs = isMobileDevice ? 30 : 16.6;
+    let emaLuaMs = 0;
+    let emaSyncMs = 0;
+    let emaSpineMs = 0;
+    let emaParticleMs = 0;
+    let perfHudEl = null;
+    let lastPerfHudUpdateMs = 0;
+    try {
+      if (new URLSearchParams(window.location.search).get('perf') === '1') {
+        perfHudEl = document.createElement('div');
+        perfHudEl.style.cssText =
+          'position:fixed;left:6px;bottom:6px;z-index:99999;pointer-events:none;' +
+          'background:rgba(0,0,0,0.72);color:#7CFC00;font:11px/1.35 monospace;' +
+          'padding:4px 7px;border-radius:4px;white-space:pre;';
+        document.body.appendChild(perfHudEl);
+      }
+    } catch { /* ignore */ }
     let spineStepScale = 1;
     let lastAppliedSceneGraph = null;
 
@@ -4414,9 +4438,20 @@ async function start() {
         globalThis.__INU_IN_BATTLE__ = inActiveBattle;
         lastRafPerfMs = frameStart;
 
-        // Dynamic Resolution Scaling (DRS) during active battle with safe 1.8s cooldown
+        // 2-tier Dynamic Resolution Scaling (DRS) during active battle (0.8 -> 0.68) with 0.9s cooldown
         if (frameStart - lastDrsChangeMs >= DRS_COOLDOWN_MS) {
-          if (inActiveBattle && emaFrameMs > Math.max(23, frameBudgetMs * 1.35) && currentDrsScale > 0.8) {
+          const severeDrsThreshold = Math.max(30, frameBudgetMs * 1.75);
+          const mildDrsThreshold = Math.max(22, frameBudgetMs * 1.3);
+          if (inActiveBattle && emaFrameMs > severeDrsThreshold && currentDrsScale > 0.68) {
+            currentDrsScale = 0.68;
+            drsRecoverGoodFrames = 0;
+            lastDrsChangeMs = frameStart;
+            applyRendererResolution(baseTargetResolution * currentDrsScale);
+            if (window.__INU_PERF__) {
+              window.__INU_PERF__.drsScale = currentDrsScale;
+              window.__INU_PERF__.resolution = director._app.renderer?.resolution ?? baseTargetResolution;
+            }
+          } else if (inActiveBattle && emaFrameMs > mildDrsThreshold && currentDrsScale > 0.8) {
             currentDrsScale = 0.8;
             drsRecoverGoodFrames = 0;
             lastDrsChangeMs = frameStart;
@@ -4449,10 +4484,12 @@ async function start() {
 
         const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
         const stepDt = Math.min(MAX_STEP_DT, rawDt);
+        const luaStart = performance.now();
         if (rawDt > 0.0001) {
           lastTickPerfMs = frameStart;
           stepLuaSimulation(stepDt, false);
         }
+        emaLuaMs = emaLuaMs * 0.9 + (performance.now() - luaStart) * 0.1;
 
         const shakeStage = director._app.stage;
         const camOff = typeof vm.getCameraOffset === 'function' ? vm.getCameraOffset() : null;
@@ -4487,6 +4524,9 @@ async function start() {
             globalThis.__INU_IN_BATTLE__ = inActiveBattle;
             if (prevInBattle !== inActiveBattle) {
               invalidateSpineVfxState();
+              if (inActiveBattle) {
+                preloadCommonBattleVfx();
+              }
             }
             const stage = director._app.stage;
             let sceneChanged = false;
@@ -4532,19 +4572,42 @@ async function start() {
           deferredGraphSync = true;
         }
 
+        const spineStart = performance.now();
         tickActiveSpines(
           stepDt,
           director._app.stage,
           Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1)
         );
+        const particleStart = performance.now();
+        emaSpineMs = emaSpineMs * 0.9 + (particleStart - spineStart) * 0.1;
         tickActiveParticles(
           stepDt * Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1),
           director._app.stage
         );
+        const afterParticles = performance.now();
+        emaParticleMs = emaParticleMs * 0.9 + (afterParticles - particleStart) * 0.1;
+        if (didSyncGraph) {
+          emaSyncMs = emaSyncMs * 0.9 + (spineStart - now) * 0.1;
+        }
         if (activeRtMasks.size > 0) {
           if (didSyncGraph || !globalThis.__INU_HEAVY_FRAME__ || ((director._rtMaskTick = (director._rtMaskTick || 0) + 1) & 1) === 0) {
             updateActiveRtMasks(director._app.renderer, director._app.stage, didSyncGraph);
           }
+        }
+        if (window.__INU_PERF__) {
+          window.__INU_PERF__.fps = Math.round(1000 / Math.max(1, emaFrameMs));
+          window.__INU_PERF__.luaMs = +emaLuaMs.toFixed(2);
+          window.__INU_PERF__.syncMs = +emaSyncMs.toFixed(2);
+          window.__INU_PERF__.spineMs = +emaSpineMs.toFixed(2);
+          window.__INU_PERF__.particleMs = +emaParticleMs.toFixed(2);
+        }
+        if (perfHudEl && (afterParticles - lastPerfHudUpdateMs) >= 350) {
+          lastPerfHudUpdateMs = afterParticles;
+          const s = getSpineBatchStats();
+          perfHudEl.textContent =
+            `FPS:${Math.round(1000 / Math.max(1, emaFrameMs))} VM:${globalThis.__INU_LUA_VM__ || 'js'} VFX:${globalThis.__INU_VFX_MODE__} DRS:${currentDrsScale}\n` +
+            `lua:${emaLuaMs.toFixed(1)}ms sync:${emaSyncMs.toFixed(1)}ms spine:${emaSpineMs.toFixed(1)}ms pt:${emaParticleMs.toFixed(1)}ms\n` +
+            `batches:${s.batches} slots:${s.slots} pool:${s.poolHits}/${s.poolSize} webp:${s.vfxWebpHits} skipUV:${s.skippedUvUploads}`;
         }
       } catch (e) {
         if (!loggedRenderError) {

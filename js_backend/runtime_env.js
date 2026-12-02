@@ -602,16 +602,26 @@ export function getR25Config() {
 }
 
 let _HERO_MODELS_CACHE = null;
+function _normalizeRedProtagonistHeroModels(tbl) {
+  if (!tbl || typeof tbl !== "object") return tbl;
+  for (const mid of [12010018, 12010019]) {
+    const row = tbl[mid] || tbl[String(mid)];
+    if (row && typeof row === "object" && !Number(row.rebornClassID)) {
+      row.rebornClassID = 255;
+    }
+  }
+  return tbl;
+}
 export function getHeroModels() {
   if (_HERO_MODELS_CACHE) return _HERO_MODELS_CACHE;
   const luaKey = "HeroModel.lua";
   if (CONFIG_BUNDLE[luaKey]) {
-    _HERO_MODELS_CACHE = parseLuaItemsTable(CONFIG_BUNDLE[luaKey]);
+    _HERO_MODELS_CACHE = _normalizeRedProtagonistHeroModels(parseLuaItemsTable(CONFIG_BUNDLE[luaKey]));
     return _HERO_MODELS_CACHE;
   }
   const luaTxt = readLocalText(["public", "src", "Config", "HeroModel.lua"]);
   if (luaTxt) {
-    _HERO_MODELS_CACHE = parseLuaItemsTable(luaTxt);
+    _HERO_MODELS_CACHE = _normalizeRedProtagonistHeroModels(parseLuaItemsTable(luaTxt));
     return _HERO_MODELS_CACHE;
   }
   const jsonItems = loadItems("HeroModel.json") || {};
@@ -625,7 +635,7 @@ export function getHeroModels() {
       out[Number(k)] = v;
     }
   }
-  _HERO_MODELS_CACHE = out;
+  _HERO_MODELS_CACHE = _normalizeRedProtagonistHeroModels(out);
   return _HERO_MODELS_CACHE;
 }
 

@@ -1138,7 +1138,8 @@ export function getPlayerFullInit(conn, playerId) {
     const dMeta = demonHeroes[String(h.id)] || {};
     const wfMeta = warfareHeroes[String(h.id)] || {};
     const hmCfg = HERO_MODELS[h.hero_model_id] || null;
-    const baseRebornId = (Math.trunc(Number(hmCfg?.rebornClassID ?? 0)) || 13) * 1000;
+    const rawRbCls = Math.trunc(Number(hmCfg?.rebornClassID ?? 0));
+    const baseRebornId = (rawRbCls > 0 ? rawRbCls : (Math.trunc(Number(hmCfg?.specialType ?? 0)) === 255 ? 255 : 13)) * 1000;
     const rbMeta = rebornHeroes[String(h.id)] || null;
     const rawRebornId = Math.trunc(Number(rbMeta?.RebornId ?? 0));
     const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
@@ -2176,18 +2177,20 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [guestKey] },
     ]);
     const row = res?.rows?.[0];
-    const token = uuid4();
+    const token = (row && String(row.handoff_token || "").trim()) || uuid4();
     const now = nowTs();
+    let accId = "";
     if (row) {
+      accId = row.account_id;
       await turso.executeBatch([
         {
           sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-          params: [token, now, row.account_id],
+          params: [token, now, accId],
         },
       ]);
     } else {
-      const accId = uuid4();
-      const [salt, pwhash] = await hashPwAsync("guest");
+      accId = uuid4();
+      const [salt, pwhash] = await hashPwFastAsync("guest");
       await turso.executeBatch([
         {
           sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
@@ -2201,7 +2204,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       data: {
         State: 1,
         Message: "Thành công",
-        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
       },
     };
   }
@@ -2316,15 +2319,17 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       const row = cursor
         .execute("SELECT * FROM accounts WHERE account_key = ?", [guestKey])
         .fetchone();
-      const token = uuid4();
+      const token = (row && String(row.handoff_token || "").trim()) || uuid4();
       const now = nowTs();
+      let accId = "";
       if (row) {
+        accId = row.account_id;
         cursor.execute(
           "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-          [token, now, row.account_id]
+          [token, now, accId]
         );
       } else {
-        const accId = uuid4();
+        accId = uuid4();
         const [salt, pwhash] = await hashPwFastAsync("guest");
         cursor.execute(
           `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
@@ -2338,7 +2343,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         data: {
           State: 1,
           Message: "Thành công",
-          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+          Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
         },
       };
     }
@@ -2360,7 +2365,7 @@ function isNonTrivialAuthToken(val) {
   return true;
 }
 
-function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
+export function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
   const params = parseFormOrQueryParams(queryObj, bodyStr);
   const userIdParam = params.UserID || "";
   const loginInfoParam = params.LoginInfo || "";
