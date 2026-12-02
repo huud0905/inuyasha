@@ -347,6 +347,7 @@ const FULL_REGION_UVS = new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]);
 const isUnlockEffect = (path) => /(?:^|[/\\])effect_ui_dengjikaifang\.skel$/i.test(path);
 const isSkillTitleEffect = (path) => /(?:^|[/\\])effect_zitiqieping_ziti\d*\.skel$/i.test(String(path || ''));
 const overrideTextureCache = new Map();
+const overrideTextureWaiters = new Map();
 
 // Fix spine21.js binary additive-blending bug:
 // parseSpine21Binary() sets boolean `slot.additive = true`, whereas SkeletonJson.readSkeletonData()
@@ -456,14 +457,38 @@ function getAttachmentOverrideTexture(spec, container) {
   }
   if (!tex) {
     const url = `public/res/${resolved}`;
-    const cachedBt = PIXI.utils?.BaseTextureCache?.[url];
-    const bt = (cachedBt && !cachedBt.destroyed)
-      ? cachedBt
-      : PIXI.BaseTexture.from(url, {
-          alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
-        });
-    tex = new PIXI.Texture(bt);
-    overrideTextureCache.set(resolved, tex);
+    const absUrl = typeof document !== 'undefined' ? new URL(url, document.baseURI).href : url;
+    const cachedBt = PIXI.utils?.BaseTextureCache?.[url] || PIXI.utils?.BaseTextureCache?.[absUrl];
+    if (cachedBt && !cachedBt.destroyed && cachedBt.valid) {
+      tex = new PIXI.Texture(cachedBt);
+      overrideTextureCache.set(resolved, tex);
+    } else {
+      let waiters = overrideTextureWaiters.get(resolved);
+      if (!waiters) {
+        waiters = new Set();
+        overrideTextureWaiters.set(resolved, waiters);
+        loadDecodedBaseTexture(url, {
+          alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
+        })
+          .then((bt) => {
+            if (bt && !bt.destroyed && bt.valid) {
+              overrideTextureCache.set(resolved, new PIXI.Texture(bt));
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            const pending = overrideTextureWaiters.get(resolved);
+            overrideTextureWaiters.delete(resolved);
+            if (pending) {
+              for (const c of pending) {
+                if (c && !c.destroyed) c._needsMeshSync = true;
+              }
+            }
+          });
+      }
+      if (container && !container.destroyed) waiters.add(container);
+      return { pending: true };
+    }
   }
   if (!tex.baseTexture?.valid) {
     if (!container._pendingOverrideBts) container._pendingOverrideBts = new WeakSet();

@@ -1,11 +1,11 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r183';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r183';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r186';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r183';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r186';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
@@ -20,7 +20,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r183';
+} from './cocos_shim/SpineRenderer.js?v=20261202r186';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -951,13 +951,75 @@ function getOrCreateTextureFromUrl(assetUrl) {
     return tex;
   }
   try {
-    const tex = PIXI.Texture.from(assetUrl);
-    const img = tex?.baseTexture?.resource?.source;
-    if (img && typeof img.decode === 'function' && !tex.baseTexture.valid) {
+    // Wait for HTMLImageElement.decode() before setting BaseTexture.valid = true:
+    // Calling PIXI.Texture.from() with img.decoding = 'async' lets onload fire before iOS WebKit
+    // commits decoded pixels, causing gl.texImage2D to upload solid-black (0,0,0,255) textures.
+    if (typeof PIXI.ImageResource === 'function') {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.decoding = 'async';
-      img.decode().catch(() => {});
+      const resource = new PIXI.ImageResource(img, { autoLoad: false });
+      resource.url = absUrl;
+      const bt = new PIXI.BaseTexture(resource, {
+        alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
+      });
+      if (typeof PIXI.BaseTexture?.addToCache === 'function') {
+        PIXI.BaseTexture.addToCache(bt, assetUrl);
+        if (absUrl !== assetUrl) PIXI.BaseTexture.addToCache(bt, absUrl);
+      } else {
+        btCache[assetUrl] = bt;
+        if (absUrl !== assetUrl) btCache[absUrl] = bt;
+      }
+      const tex = new PIXI.Texture(bt);
+      if (typeof PIXI.Texture?.addToCache === 'function') {
+        PIXI.Texture.addToCache(tex, assetUrl);
+      } else {
+        texCache[assetUrl] = tex;
+      }
+
+      let finalized = false;
+      const startDecodeAndCommit = () => {
+        if (finalized || bt.destroyed || resource.destroyed) return;
+        const commit = () => {
+          if (finalized || bt.destroyed || resource.destroyed) return;
+          finalized = true;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            resource.update();
+          } else {
+            bt.onError(new Error(`Zero-dimension image: ${assetUrl}`));
+          }
+        };
+        if (typeof img.decode === 'function') {
+          img.decode().then(commit, () => {
+            if (img.complete && img.naturalWidth > 0) commit();
+            else if (!finalized && !bt.destroyed) {
+              finalized = true;
+              bt.onError(new Error(`Failed to decode image: ${assetUrl}`));
+            }
+          });
+        } else {
+          commit();
+        }
+      };
+
+      img.onerror = (err) => {
+        img.onload = null;
+        img.onerror = null;
+        if (!bt.destroyed) bt.onError(err || new Error(`Could not load image ${assetUrl}`));
+      };
+      img.onload = () => {
+        img.onload = null;
+        startDecodeAndCommit();
+      };
+      img.src = absUrl;
+      if (img.complete && img.naturalWidth > 0) {
+        img.onload = null;
+        startDecodeAndCommit();
+      }
+      return tex;
     }
-    return tex;
+
+    return PIXI.Texture.from(assetUrl);
   } catch {
     return null;
   }
@@ -3033,6 +3095,8 @@ function liveTextSize(node) {
 
 function sameDisplayStructure(display, node) {
   if (display._omittedPlaceholder) return false;
+  if (display._simpleSprite?.texture?.baseTexture?.destroyed) return false;
+  if (display._nineSlicePlane?.texture?.baseTexture?.destroyed) return false;
   const previous = display._sceneNode;
   if (!previous) return false;
   for (const field of ownSceneFields) {
@@ -4069,6 +4133,21 @@ async function start() {
         if (!cur || cur.destroyed) continue;
         if (cur.texture?.baseTexture && !cur.texture.baseTexture.destroyed) out.add(cur.texture.baseTexture);
         if (cur._texture?.baseTexture && !cur._texture.baseTexture.destroyed) out.add(cur._texture.baseTexture);
+        if (cur._nineSlicePlane?.texture?.baseTexture && !cur._nineSlicePlane.texture.baseTexture.destroyed) {
+          out.add(cur._nineSlicePlane.texture.baseTexture);
+        }
+        if (cur._simpleSprite?.texture?.baseTexture && !cur._simpleSprite.texture.baseTexture.destroyed) {
+          out.add(cur._simpleSprite.texture.baseTexture);
+        }
+        if (cur._progressSprite?.texture?.baseTexture && !cur._progressSprite.texture.baseTexture.destroyed) {
+          out.add(cur._progressSprite.texture.baseTexture);
+        }
+        if (cur.shader?.texture?.baseTexture && !cur.shader.texture.baseTexture.destroyed) {
+          out.add(cur.shader.texture.baseTexture);
+        }
+        if (cur.shader?.uniforms?.uSampler?.baseTexture && !cur.shader.uniforms.uSampler.baseTexture.destroyed) {
+          out.add(cur.shader.uniforms.uSampler.baseTexture);
+        }
         if (cur._alphaMaskSprite?.texture?.baseTexture && !cur._alphaMaskSprite.texture.baseTexture.destroyed) {
           out.add(cur._alphaMaskSprite.texture.baseTexture);
         }
@@ -4080,6 +4159,9 @@ async function start() {
         }
         if (cur.mask?.maskObject?.texture?.baseTexture && !cur.mask.maskObject.texture.baseTexture.destroyed) {
           out.add(cur.mask.maskObject.texture.baseTexture);
+        }
+        if (cur._cocosStencil && !cur._cocosStencil.destroyed && cur._cocosStencil.parent !== cur) {
+          stack.push(cur._cocosStencil);
         }
         if (Array.isArray(cur.children)) {
           for (let i = 0; i < cur.children.length; i++) stack.push(cur.children[i]);
@@ -4095,7 +4177,7 @@ async function start() {
     function pruneUnusedGpuMemory(stage, forceGc = false) {
       lastGpuPruneMs = performance.now();
       const renderer = director._app?.renderer;
-      const maxBts = isMobileDevice ? 110 : 280;
+      const maxBts = isMobileDevice ? 160 : 280;
       const btCache = PIXI.utils?.BaseTextureCache;
       const btKeys = btCache ? Object.keys(btCache) : [];
       const periodicPressure = !forceGc && btKeys.length > Math.trunc(maxBts * 1.15);
@@ -4105,7 +4187,7 @@ async function start() {
         } catch { /* ignore */ }
         try {
           if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 96 : 220);
+            assets.pruneImages(isMobileDevice ? 140 : 220);
           }
         } catch { /* ignore */ }
       }
@@ -4168,11 +4250,15 @@ async function start() {
             }
           }
         } catch { /* ignore */ }
-        try {
-          if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
-            renderer.textureGC.run();
-          }
-        } catch { /* ignore */ }
+        // iOS WebKit purges decoded backing stores of off-DOM HTMLImageElements;
+        // running PIXI's textureGC unload causes WebKit texImage2D re-uploads to render solid black.
+        if (forceGc && !isIOSDevice) {
+          try {
+            if (renderer?.textureGC && typeof renderer.textureGC.run === 'function') {
+              renderer.textureGC.run();
+            }
+          } catch { /* ignore */ }
+        }
       }
     }
 
@@ -4180,7 +4266,7 @@ async function start() {
     try {
       const renderer = director._app?.renderer;
       if (renderer?.textureGC && PIXI?.GC_MODES) {
-        renderer.textureGC.mode = PIXI.GC_MODES.AUTO;
+        renderer.textureGC.mode = isIOSDevice ? PIXI.GC_MODES.MANUAL : PIXI.GC_MODES.AUTO;
         renderer.textureGC.maxIdle = isMobileDevice ? 60 * 12 : 60 * 20;
         renderer.textureGC.checkCountMax = 60 * 5;
       }
@@ -4207,6 +4293,11 @@ async function start() {
         if (document.visibilityState === 'hidden') {
           pruneUnusedGpuMemory(director._app?.stage, true);
         } else {
+          try {
+            if (renderer?.texture?.boundTextures) {
+              renderer.texture.boundTextures.fill(null);
+            }
+          } catch { /* ignore */ }
           lastGraphSync = -Infinity;
         }
       });
