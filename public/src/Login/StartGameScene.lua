@@ -524,7 +524,17 @@ function StartGameScene:selectDefaultServer()
     if not self.mServerInfoList or #self.mServerInfoList == 0 then
         return
     end
-    -- 首先查找最近访问服务器
+    -- Ưu tiên server người chơi đã chọn gần nhất trong LoginData.txt (ví dụ S1)
+    local savedSrv = LocalData and LocalData.getLoginServer and LocalData:getLoginServer()
+    if savedSrv and savedSrv.ServerID then
+        for _, item in ipairs(self.mServerInfoList) do
+            if item.ServerID == savedSrv.ServerID and item.ServerState == 1 then
+                return item
+            end
+        end
+    end
+
+    -- Sau đó mới xét ServerHistory từ backend
     if self.mHistoryServerIdList and #self.mHistoryServerIdList > 0 then
         local otherDefault = nil
         local tempId = tonumber(self.mHistoryServerIdList[1])
