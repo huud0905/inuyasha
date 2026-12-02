@@ -80,7 +80,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   const separator = key.indexOf(".");
   const module = separator < 0 ? key : key.slice(0, separator);
   const method = separator < 0 ? "" : key.slice(separator + 1);
-  const avatar = _avatar(conn, player_id, ctx);
+  const avatar = ["player.getplayerinfo", "player.avatarinfo"].includes(key)
+    ? _avatar(conn, player_id, ctx)
+    : {};
 
   const res1 = handle_progression_part1(
     conn, player_id, key.toLowerCase(), data, ctx, module, method, avatar,
@@ -105,7 +107,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         "UPDATE players SET gold = gold + ? WHERE player_id = ?",
         [price * count, player_id],
       );
-      Object.assign(avatar, _avatar(conn, player_id, ctx));
       avatar.Gold = get(_player_dict(conn, player_id), "gold", 0);
       avatar.GoodsInfo = goods;
     }

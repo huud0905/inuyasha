@@ -393,7 +393,7 @@ export function _selected_item(data) {
 export function handle_progression_part1(conn, playerId, key, data, ctx, module, method, avatar) {
   const dataList = _list_args(data);
   const context = _dict(ctx);
-  const curAvatar = avatar ? { ...avatar } : _avatar(conn, playerId, context);
+  const curAvatar = avatar && typeof avatar === "object" ? { ...avatar } : {};
 
   // Bag
   if (key === "bag.bagexpand") {

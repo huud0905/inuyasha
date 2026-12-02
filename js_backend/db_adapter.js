@@ -153,10 +153,20 @@ export class NodeSqliteConnection {
     return s;
   }
 
+  begin() {
+    if (!this._inTx && !this._db.isTransaction) {
+      try {
+        this._db.exec("BEGIN");
+        this._inTx = true;
+      } catch {
+        // ignore if already in tx
+      }
+    }
+  }
+
   _ensureTx() {
     if (!this._inTx && !this._db.isTransaction) {
-      // Auto-begin deferred transaction only when writing if desired;
-      // keeping autocommit behavior compatible with explicit commit/rollback:
+      this.begin();
     }
   }
 
@@ -185,6 +195,9 @@ export class NodeSqliteConnection {
       return { rows, changes: rows.length };
     }
 
+    if (this._autoTx && isWriteQuery(trimmed)) {
+      this._ensureTx();
+    }
     const info = stmt.run(...params);
     return {
       rows: [],
@@ -252,23 +265,43 @@ export class NodeSqliteDB {
     if (_nodeFs && _nodePath && this.dbPath !== ":memory:") {
       _nodeFs.mkdirSync(_nodePath.dirname(this.dbPath), { recursive: true });
     }
-    // Verify we can open and enable WAL
-    const conn = this.getConnection();
-    try {
-      if (this.dbPath !== ":memory:") {
-        conn.execute("PRAGMA journal_mode=WAL;");
-      }
-      conn.execute("PRAGMA foreign_keys=ON;");
-    } finally {
-      conn.close();
+    this._sharedDb = new _nodeSqlite.DatabaseSync(this.dbPath);
+    this._sharedDb.exec("PRAGMA busy_timeout=5000;");
+    if (this.dbPath !== ":memory:") {
+      this._sharedDb.exec("PRAGMA journal_mode=WAL;");
+      this._sharedDb.exec("PRAGMA synchronous=NORMAL;");
     }
+    this._sharedDb.exec("PRAGMA temp_store=MEMORY;");
+    this._sharedDb.exec("PRAGMA cache_size=-8000;");
+    this._sharedDb.exec("PRAGMA foreign_keys=ON;");
+    this._sharedConn = new NodeSqliteConnection(this._sharedDb);
+    this._sharedConn._autoTx = true;
   }
 
   getConnection() {
-    const db = new _nodeSqlite.DatabaseSync(this.dbPath);
-    db.exec("PRAGMA busy_timeout=5000;");
-    db.exec("PRAGMA foreign_keys=ON;");
-    return new NodeSqliteConnection(db);
+    const shared = this._sharedConn;
+    return {
+      execute: (sql, params) => shared.execute(sql, params),
+      executemany: (sql, seq) => shared.executemany(sql, seq),
+      exec: (sql) => shared.exec(sql),
+      cursor: () => shared.cursor(),
+      begin: () => shared.begin(),
+      commit: () => shared.commit(),
+      rollback: () => shared.rollback(),
+      _runQuery: (sql, params) => shared._runQuery(sql, params),
+      close: () => {
+        if (shared._inTx) shared.commit();
+      },
+    };
+  }
+
+  close() {
+    if (this._sharedConn) {
+      if (this._sharedConn._inTx) this._sharedConn.commit();
+      this._sharedConn.close();
+      this._sharedConn = null;
+      this._sharedDb = null;
+    }
   }
 }
 

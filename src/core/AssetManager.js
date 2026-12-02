@@ -64,7 +64,11 @@ export class AssetManager {
   }
 
   get(path) {
-    return this.cache.get(path);
+    if (!this.cache.has(path)) return undefined;
+    const val = this.cache.get(path);
+    this.cache.delete(path);
+    this.cache.set(path, val);
+    return val;
   }
 
   pruneImages(maxImages = 120) {
@@ -87,7 +91,12 @@ export class AssetManager {
   }
 
   async _load(path, loader) {
-    if (this.cache.has(path)) return this.cache.get(path);
+    if (this.cache.has(path)) {
+      const val = this.cache.get(path);
+      this.cache.delete(path);
+      this.cache.set(path, val);
+      return val;
+    }
     if (this.pending.has(path)) return this.pending.get(path);
 
     const promise = Promise.resolve()

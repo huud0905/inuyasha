@@ -546,15 +546,24 @@ function updateSpineMeshes(container, data) {
     const a = Math.max(0, Math.min(1, slot.a * skeletonA * (attachment.a !== undefined ? attachment.a : 1)));
 
     mesh.alpha = a;
-    mesh.tint = (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
-    mesh.blendMode = resolveSpineSlotBlendMode(slot, container);
-    mesh.visible = true;
+    const nextTint = (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+    if (mesh._lastTint !== nextTint) {
+      mesh.tint = nextTint;
+      mesh._lastTint = nextTint;
+    }
+    const nextBlend = resolveSpineSlotBlendMode(slot, container);
+    if (mesh._lastBlend !== nextBlend) {
+      mesh.blendMode = nextBlend;
+      mesh._lastBlend = nextBlend;
+    }
+    if (!mesh.visible) mesh.visible = true;
 
     activeMeshCount++;
   }
 
   for (let j = activeMeshCount; j < meshContainer.children.length; j++) {
-    meshContainer.children[j].visible = false;
+    const child = meshContainer.children[j];
+    if (child.visible) child.visible = false;
   }
 }
 
@@ -831,7 +840,7 @@ export function pruneSpineCaches(activeIds) {
       }
     }
   }
-  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 36 : 56;
+  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 28 : 44;
   while (dataCache.size > maxData) {
     const oldestKey = dataCache.keys().next().value;
     if (oldestKey === undefined) break;

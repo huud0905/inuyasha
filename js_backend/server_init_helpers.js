@@ -680,6 +680,7 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
   const readSlotFeature = (feat, fallback = {}) => {
     if (featMap) {
       const raw = featMap.get(feat);
+      if (raw && typeof raw === "object") return raw;
       return raw ? safeParseJson(raw, fallback) : fallback;
     }
     const row = cur
@@ -739,9 +740,11 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
     })
   );
 
-  const slotRows = cur
-    .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
-    .fetchall();
+  const slotRows = Array.isArray(preloaded?.slotRows)
+    ? preloaded.slotRows
+    : cur
+        .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
+        .fetchall();
   const filterSet = Array.isArray(slotIds) && slotIds.length > 0 ? new Set(slotIds) : null;
   const slots = [];
 

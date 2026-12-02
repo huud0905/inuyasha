@@ -929,7 +929,7 @@
             const initialQuality = ['low', 'medium', 'high'].includes(savedQuality)
                 ? savedQuality
                 : (isMobile ? 'low' : 'high');
-            const maxRes = initialQuality === 'low' ? 1.0 : (initialQuality === 'medium' ? 1.15 : 1.5);
+            const maxRes = initialQuality === 'low' ? 1.0 : (initialQuality === 'medium' ? 1.05 : 1.25);
             const cappedResolution = Math.min(window.devicePixelRatio || 1, maxRes);
 
             if (PIXI?.settings) {

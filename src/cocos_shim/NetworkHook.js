@@ -578,6 +578,7 @@ export class NetworkHook {
 
   cacheAuthFromRpcResponse(text) {
     if (!text || typeof text !== 'string') return text;
+    if (!text.includes('"Session"') && !text.includes('"PlayerId"')) return text;
     try {
       const parsed = JSON.parse(text);
       if (parsed && parsed.Value) {
@@ -1705,7 +1706,7 @@ export class NetworkHook {
           if (top !== undefined) lua.lua_settop(L, top);
           lauxlib.luaL_unref(L, lua.LUA_REGISTRYINDEX, ref);
         }
-      }, 15);
+      }, 0);
     }
 
     function register(name, fn) {
@@ -1872,7 +1873,7 @@ export class NetworkHook {
               }
               for _, entry in ipairs(avSpec) do
                 local raw = avatar[entry.field]
-                if type(raw) == "table" and type(entry.fn) == "function" then
+                if type(raw) == "table" and next(raw) ~= nil and type(entry.fn) == "function" then
                   pcall(require, entry.mod)
                   for _, item in ipairs(normalize_list(raw)) do
                     if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then

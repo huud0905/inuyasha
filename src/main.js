@@ -1,10 +1,10 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261201r130';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r146';
-import './cocos_shim/CocosCoreShim.js?v=20261202r146';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r148';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r148';
+import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r145';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r148';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
@@ -13,7 +13,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r147';
+} from './cocos_shim/SpineRenderer.js?v=20261202r148';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -1399,7 +1399,15 @@ function renderCharMapLabel(display, node) {
       if ((col + 1) * cw > baseW || (row + 1) * ch > baseH) continue;
       const key = `${bt.uid}:${col}:${row}:${cw}:${ch}`;
       let glyph = charMapGlyphCache.get(key);
+      if (glyph && (glyph.destroyed || glyph.baseTexture?.destroyed)) {
+        charMapGlyphCache.delete(key);
+        glyph = null;
+      }
       if (!glyph) {
+        if (charMapGlyphCache.size >= 256) {
+          const oldest = charMapGlyphCache.keys().next().value;
+          if (oldest !== undefined) charMapGlyphCache.delete(oldest);
+        }
         glyph = new PIXI.Texture(bt, new PIXI.Rectangle(col * cw, row * ch, cw, ch));
         charMapGlyphCache.set(key, glyph);
       }
@@ -3646,17 +3654,17 @@ async function start() {
       lastFgTickMs: 0,
     });
     // Graphics Quality presets selectable in Hệ Thống -> Cài Đặt -> Đồ Họa:
-    //   low: 30 FPS (1.0x res, 20Hz Spine, eco mobile)
-    //   medium: 45 FPS (1.15x res, 25Hz Spine)
-    //   high: 60 FPS (1.5x res, 30Hz Spine)
+    //   low: 30 FPS (1.0x res, 30Hz Spine, eco mobile)
+    //   medium: 45 FPS (1.05x res, 45Hz Spine)
+    //   high: 60 FPS (1.25x res, 60Hz Spine)
     const isMobileDevice =
       Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const defaultGraphicsQuality = isMobileDevice ? 'low' : 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 1.0, activeSyncHz: 22, idleSyncHz: 10, spineHz: 20, ecoBg: true },
-      medium: { fps: 45, maxRes: 1.15, activeSyncHz: 26, idleSyncHz: 12, spineHz: 25, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: 1.5, activeSyncHz: 30, idleSyncHz: 15, spineHz: 30, ecoBg: false },
+      low: { fps: 30, maxRes: 1.0, activeSyncHz: 30, idleSyncHz: 10, spineHz: 30, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.05, activeSyncHz: 45, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.25, activeSyncHz: 60, idleSyncHz: 15, spineHz: 60, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -3709,13 +3717,17 @@ async function start() {
     function pruneUnusedGpuMemory(stage, forceGc = false) {
       lastGpuPruneMs = performance.now();
       const renderer = director._app?.renderer;
-      if (forceGc) {
+      const maxBts = isMobileDevice ? 84 : 150;
+      const btCache = PIXI.utils?.BaseTextureCache;
+      const btKeys = btCache ? Object.keys(btCache) : [];
+      const periodicPressure = !forceGc && btKeys.length > Math.trunc(maxBts * 1.15);
+      if (forceGc || periodicPressure) {
         try {
           pruneSpineCaches(collectInstalledSpineKeys(stage));
         } catch { /* ignore */ }
         try {
           if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 80 : 140);
+            assets.pruneImages(isMobileDevice ? 72 : 128);
           }
         } catch { /* ignore */ }
       }
@@ -3730,12 +3742,9 @@ async function start() {
           }
         }
       }
-      if (forceGc) {
+      if (forceGc || periodicPressure) {
         try {
-          const btCache = PIXI.utils?.BaseTextureCache;
           const texCache = PIXI.utils?.TextureCache;
-          const maxBts = isMobileDevice ? 96 : 180;
-          const btKeys = btCache ? Object.keys(btCache) : [];
           if (btCache && btKeys.length > maxBts) {
             const liveBts = collectLiveBaseTextures(stage);
             collectCachedSpineBaseTextures(liveBts);
@@ -4045,7 +4054,6 @@ async function start() {
     });
 
     let emaFrameMs = isMobileDevice ? 30 : 16.6;
-    const heavyFrameThresholdMs = isMobileDevice ? 40 : 24;
 
     ticker.add(() => {
       if (isWebglContextLost) return;
@@ -4053,6 +4061,7 @@ async function start() {
         const frameStart = performance.now();
         const frameGapMs = Math.min(120, Math.max(4, frameStart - lastRafPerfMs));
         emaFrameMs = emaFrameMs * 0.88 + frameGapMs * 0.12;
+        const heavyFrameThresholdMs = Math.max(24, (1000 / Math.max(15, targetFps)) * 1.45);
         const isHeavyFrame = emaFrameMs > heavyFrameThresholdMs;
         globalThis.__INU_HEAVY_FRAME__ = isHeavyFrame;
         lastRafPerfMs = frameStart;
@@ -4119,7 +4128,7 @@ async function start() {
             }
             if (sceneChanged) {
               pruneUnusedGpuMemory(stage, true);
-            } else if ((now - lastGpuPruneMs) >= 30000) {
+            } else if ((now - lastGpuPruneMs) >= 20000) {
               pruneUnusedGpuMemory(stage, false);
             }
             if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));

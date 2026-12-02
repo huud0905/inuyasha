@@ -3759,7 +3759,7 @@ local function activate_scene(self, scene)
     if not in_stack then
       cleanup_node_tree(old_scene, 0)
       if type(collectgarbage) == "function" then
-        collectgarbage("collect")
+        collectgarbage("step", 240)
       end
     end
   end
@@ -9094,10 +9094,10 @@ local function round23c_host_tick(dt, scratch)
   dt = (tonumber(dt) or 0) * scheduler:getTimeScale()
   if scheduler:getTimeScale() == 0 then return end
   round23c_gc_accum = round23c_gc_accum + dt
-  if round23c_gc_accum >= 5.0 then
+  if round23c_gc_accum >= 4.0 then
     round23c_gc_accum = 0
     if type(collectgarbage) == "function" then
-      collectgarbage("step", 24)
+      collectgarbage("step", 40)
     end
   end
   local count = 0

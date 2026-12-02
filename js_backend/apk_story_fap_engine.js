@@ -305,12 +305,113 @@ function _hasModel(models, id) {
     return false;
 }
 
+const _ARRAY_ROW_MAPS = new WeakMap();
+const _ATTR_ROWS_BY_ID = new WeakMap();
+const _MATE_CHEER_INDEX = new WeakMap();
+const _TREASURE_ACTIVATION_INDEX = new WeakMap();
+const _MAX_NUM_KEY_CACHE = new WeakMap();
+const _ATTR_PAIRS_STR_CACHE = new Map();
+const _ENUM_TO_STAT = {
+    201: "hp", 202: "ap", 203: "df", 204: "fsp", 205: "rp",
+    301: "hit", 302: "dod", 303: "cri", 304: "ten",
+    305: "blo", 306: "bog", 307: "crid", 308: "tend",
+    401: "apr", 402: "hpr", 403: "defr",
+    408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
+    431: "ap_add", 432: "hp_add", 433: "df_add",
+    801: "pvpdamaddr", 802: "pvpdamcutr",
+    901: "ap_hero_r", 902: "hp_hero_r", 903: "df_hero_r",
+};
+
+function _get_max_numeric_key(tbl) {
+    let maxKey = _MAX_NUM_KEY_CACHE.get(tbl);
+    if (maxKey !== undefined) return maxKey;
+    maxKey = -1;
+    for (const k of Object.keys(tbl)) {
+        const kn = _int(k, -1);
+        if (kn > maxKey) maxKey = kn;
+    }
+    _MAX_NUM_KEY_CACHE.set(tbl, maxKey);
+    return maxKey;
+}
+
+function _get_attrtree_row(attr_rows, starIdStr) {
+    let byId = _ATTR_ROWS_BY_ID.get(attr_rows);
+    if (byId === undefined) {
+        byId = new Map();
+        for (const row of Object.values(attr_rows)) {
+            const id = String(_fieldD(row, ["ID", "Id", "id"], ""));
+            if (!byId.has(id)) byId.set(id, row);
+        }
+        _ATTR_ROWS_BY_ID.set(attr_rows, byId);
+    }
+    return byId.get(starIdStr) ?? {};
+}
+
+function _get_mate_step_cheer_row(cheer_rows, mate_step_sum) {
+    let index = _MATE_CHEER_INDEX.get(cheer_rows);
+    if (index === undefined) {
+        const byId = new Map();
+        let maxId = 0;
+        let hasCheer = false;
+        for (const row of cheer_rows) {
+            if (!_isPlainObject(row)) continue;
+            const id = _int(row.ID);
+            if (!hasCheer || id > maxId) {
+                maxId = id;
+                hasCheer = true;
+            }
+            byId.set(id, row);
+        }
+        index = { byId, maxId };
+        _MATE_CHEER_INDEX.set(cheer_rows, index);
+    }
+    return index.byId.get(Math.min(mate_step_sum, index.maxId)) ?? {};
+}
+
+function _get_treasure_activation_value(rows, typeId, valueLv, treasureLv) {
+    let groups = _TREASURE_ACTIVATION_INDEX.get(rows);
+    if (groups === undefined) {
+        const byGroup = new Map();
+        for (const row of Object.values(rows)) {
+            if (!_isPlainObject(row)) continue;
+            const level = _int(row.Lv);
+            if (level <= 0) continue;
+            const key = `${_int(row.typeID)}:${_int(row.valueLv)}`;
+            let byLevel = byGroup.get(key);
+            if (byLevel === undefined) {
+                byLevel = new Map();
+                byGroup.set(key, byLevel);
+            }
+            if (!byLevel.has(level)) {
+                byLevel.set(level, _int(row.totalAttrUpVal));
+            }
+        }
+        groups = new Map();
+        for (const [key, byLevel] of byGroup) {
+            groups.set(key, [...byLevel].sort(([a], [b]) => a - b));
+        }
+        _TREASURE_ACTIVATION_INDEX.set(rows, groups);
+    }
+    const tiers = groups.get(`${typeId}:${valueLv}`);
+    if (tiers === undefined) return 0;
+    let lo = 0;
+    let hi = tiers.length;
+    while (lo < hi) {
+        const mid = lo + ((hi - lo) >> 1);
+        if (tiers[mid][0] <= treasureLv) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo === 0 ? 0 : tiers[lo - 1][1];
+}
+
 function _rows(filename) {
     const items = _load_items(filename);
     if (_isPlainObject(items)) {
         return items;
     }
     if (Array.isArray(items)) {
+        const cached = _ARRAY_ROW_MAPS.get(items);
+        if (cached !== undefined) return cached;
         const out = {};
         for (let index = 0; index < items.length; index++) {
             const row = items[index];
@@ -321,6 +422,7 @@ function _rows(filename) {
                 out[String(key)] = row;
             }
         }
+        _ARRAY_ROW_MAPS.set(items, out);
         return out;
     }
     return {};
@@ -424,6 +526,11 @@ function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
 
     const text = String(value).trim();
     if (!text) return [];
+    const useCache = sep_pair === "," && sep_kv === "|";
+    if (useCache) {
+        const cached = _ATTR_PAIRS_STR_CACHE.get(text);
+        if (cached !== undefined) return cached;
+    }
 
     const pairs = [];
     for (const rawPart of text.split(sep_pair)) {
@@ -441,27 +548,28 @@ function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
             pairs.push([_int(fields[0]), _float(fields[1])]);
         }
     }
+    if (useCache && _ATTR_PAIRS_STR_CACHE.size < 4096) {
+        _ATTR_PAIRS_STR_CACHE.set(text, pairs);
+    }
     return pairs;
 }
 
 function _add_attr_pair_values(value, totals, mult = 1) {
     const scale = Number.isFinite(Number(mult)) ? Number(mult) : 1;
     if (scale === 0) return;
-    const enum_to_stat = {
-        201: "hp", 202: "ap", 203: "df", 204: "fsp", 205: "rp",
-        301: "hit", 302: "dod", 303: "cri", 304: "ten",
-        305: "blo", 306: "bog", 307: "crid", 308: "tend",
-        401: "apr", 402: "hpr", 403: "defr",
-        408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
-        431: "ap_add", 432: "hp_add", 433: "df_add",
-        801: "pvpdamaddr", 802: "pvpdamcutr",
-        901: "ap_hero_r", 902: "hp_hero_r", 903: "df_hero_r",
-    };
-    for (const [enumId, amount] of _parse_attr_pairs(value)) {
-        const stat = enum_to_stat[enumId];
+    const pairs = _parse_attr_pairs(value);
+    for (let i = 0; i < pairs.length; i++) {
+        const stat = _ENUM_TO_STAT[pairs[i][0]];
         if (stat) {
-            totals[stat] = (totals[stat] ?? 0.0) + amount * scale;
+            totals[stat] = (totals[stat] ?? 0.0) + pairs[i][1] * scale;
         }
+    }
+}
+
+function _add_ranged_attr_value(entry, totals) {
+    const stat = _ENUM_TO_STAT[_int(entry.enumId)];
+    if (stat) {
+        totals[stat] = (totals[stat] ?? 0.0) + _float(entry.amount);
     }
 }
 
@@ -898,9 +1006,8 @@ export function build_story_enemy_wave(
     return wave;
 }
 
-export function compute_hero_base_stats(hmid, lv, step, hero_models) {
-    let hm = _getModel(hero_models, _int(hmid));
-    hm = _isPlainObject(hm) ? hm : {};
+function _compute_hero_base_stats_from_row(hmid, lv, step, hmRow) {
+    const hm = _isPlainObject(hmRow) ? hmRow : {};
     const hp_base = _int(_orFallback(_fieldD(hm, ["HPBase"], 700), 700));
     const ap_base = _int(_orFallback(_fieldD(hm, ["APBase"], 100), 100));
     const def_base = _int(_orFallback(_fieldD(hm, ["DEFBase"], 33), 33));
@@ -930,6 +1037,10 @@ export function compute_hero_base_stats(hmid, lv, step, hero_models) {
     return [hp, ap, df, fsp];
 }
 
+export function compute_hero_base_stats(hmid, lv, step, hero_models) {
+    return _compute_hero_base_stats_from_row(hmid, lv, step, _getModel(hero_models, _int(hmid)));
+}
+
 export function recalc_player_slots_apk(
     conn,
     player_id,
@@ -948,18 +1059,13 @@ export function recalc_player_slots_apk(
     const cheer_rows = _load_items("HeroStepCheer.json");
 
     const player = conn.execute(
-        "SELECT star_id FROM players WHERE player_id = ?",
+        "SELECT star_id, fap FROM players WHERE player_id = ?",
         [player_id]
     ).fetchone();
     const star_id = player ? (player.star_id !== undefined ? player.star_id : player[0]) : null;
+    const prev_player_fap = player ? _int(player.fap !== undefined ? player.fap : player[1], -1) : -1;
     const starIdStr = star_id === null || star_id === undefined ? "__NONE__" : String(star_id);
-    let attr_row = {};
-    for (const row of Object.values(attr_rows)) {
-        if (String(_fieldD(row, ["ID", "Id", "id"], "")) === starIdStr) {
-            attr_row = row;
-            break;
-        }
-    }
+    const attr_row = _get_attrtree_row(attr_rows, starIdStr);
     const bonus_hp = _int(_fieldD(attr_row, ["curHPADDTotal"], 0));
     const bonus_ap = _int(_fieldD(attr_row, ["curAPADDTotal"], 0));
     const bonus_df = _int(_fieldD(attr_row, ["curDEFADDTotal"], 0));
@@ -1154,20 +1260,7 @@ export function recalc_player_slots_apk(
 
     let cheer_hp = 0, cheer_ap = 0, cheer_df = 0;
     if (mate_step_sum > 0 && Array.isArray(cheer_rows) && cheer_rows.length > 0) {
-        const cheer_by_id = {};
-        let max_cheer_id = 0;
-        let hasCheer = false;
-        for (const r of cheer_rows) {
-            if (_isPlainObject(r)) {
-                const cid = _int(r.ID);
-                cheer_by_id[cid] = r;
-                if (!hasCheer || cid > max_cheer_id) {
-                    max_cheer_id = cid;
-                    hasCheer = true;
-                }
-            }
-        }
-        const c_row = cheer_by_id[Math.min(mate_step_sum, max_cheer_id)] ?? {};
+        const c_row = _get_mate_step_cheer_row(cheer_rows, mate_step_sum);
         cheer_hp += _int(c_row.HPADD);
         cheer_ap += _int(c_row.APADD);
         cheer_df += _int(c_row.DEFADD);
@@ -1440,11 +1533,7 @@ export function recalc_player_slots_apk(
         if (!_isPlainObject(stepTbl)) continue;
         let stepRow = stepTbl[String(fStep)];
         if (!stepRow) {
-            let maxS = -1;
-            for (const k of Object.keys(stepTbl)) {
-                const kn = _int(k, -1);
-                if (kn > maxS) maxS = kn;
-            }
+            const maxS = _get_max_numeric_key(stepTbl);
             if (maxS >= 0) stepRow = stepTbl[String(Math.min(fStep, maxS))];
         }
         if (_isPlainObject(stepRow) && stepRow.heroAttrStrR) {
@@ -1473,20 +1562,21 @@ export function recalc_player_slots_apk(
 
     let total_fap = 0;
     const slot_props_map = {};
+    const updated_slot_rows = slot_rows.map((r) => ({ ...r }));
 
-    for (const slot_row of slot_rows) {
-        const slot = { ...slot_row };
+    for (let sIdx = 0; sIdx < updated_slot_rows.length; sIdx++) {
+        const slot = updated_slot_rows[sIdx];
+        const origSlot = slot_rows[sIdx];
         const hero = heroes[String(_orFallback(slot.hero_id, ""))];
         if (!hero) continue;
 
         const hmid = _int(hero.hero_model_id);
         const lv = _int(hero.lv, 1);
         const step = _int(hero.step);
-        const [hero_hp, hero_ap, hero_df, fspInit] = compute_hero_base_stats(hmid, lv, step, hero_models);
-        let fsp = fspInit;
-
         let hm = _getModel(hero_models, hmid);
         hm = _isPlainObject(hm) ? hm : {};
+        const [hero_hp, hero_ap, hero_df, fspInit] = _compute_hero_base_stats_from_row(hmid, lv, step, hm);
+        let fsp = fspInit;
 
         const attrs = _new_attr_bag();
         for (const [k, v] of Object.entries(team_tal_attrs)) {
@@ -1583,9 +1673,10 @@ export function recalc_player_slots_apk(
         if (tal_fap_by_slot[cur_slot_id]) {
             tal_fap += tal_fap_by_slot[cur_slot_id];
         }
-        for (const entry of ranged_entries) {
+        for (let ri = 0; ri < ranged_entries.length; ri++) {
+            const entry = ranged_entries[ri];
             if (_slot_matches_range(entry.range, cur_slot_id, hero_race_id, entry.sourceSlotId)) {
-                _add_attr_pair_values([[entry.enumId, entry.amount]], attrs);
+                _add_ranged_attr_value(entry, attrs);
             }
         }
 
@@ -1600,11 +1691,7 @@ export function recalc_player_slots_apk(
             if (_isPlainObject(wfColorTbl)) {
                 let wfRow = wfColorTbl[String(eff_wf_lv)];
                 if (!wfRow) {
-                    let maxLv = -1;
-                    for (const k of Object.keys(wfColorTbl)) {
-                        const kn = _int(k, -1);
-                        if (kn > maxLv) maxLv = kn;
-                    }
+                    const maxLv = _get_max_numeric_key(wfColorTbl);
                     if (maxLv >= 0) wfRow = wfColorTbl[String(Math.min(eff_wf_lv, maxLv))];
                 }
                 if (_isPlainObject(wfRow) && wfRow.warfareAttr) {
@@ -1637,11 +1724,7 @@ export function recalc_player_slots_apk(
             if (_isPlainObject(demonByLv)) {
                 let dRow = demonByLv[String(hero_demon_lv)];
                 if (!dRow) {
-                    let maxDLv = 0;
-                    for (const k of Object.keys(demonByLv)) {
-                        const kn = _int(k, -1);
-                        if (kn > maxDLv) maxDLv = kn;
-                    }
+                    const maxDLv = _get_max_numeric_key(demonByLv);
                     if (maxDLv > 0) dRow = demonByLv[String(Math.min(hero_demon_lv, maxDLv))];
                 }
                 if (_isPlainObject(dRow) && dRow.addAttrStr) {
@@ -1852,18 +1935,7 @@ export function recalc_player_slots_apk(
             const t_val_lv = _int(_orFallback(_fieldD(tm, ["valueLv"], 1), 1));
             const act_enum = _int(_fieldD(tm, ["activeAttrEnumID"], 0));
             if ((act_enum === 401 || act_enum === 402) && tlv > 0) {
-                let best_act_lv = 0;
-                let best_act_val = 0;
-                for (const arow of Object.values(treasure_lv_active_rows)) {
-                    if (!_isPlainObject(arow)) continue;
-                    if (_int(arow.typeID) === t_type_id && _int(arow.valueLv) === t_val_lv) {
-                        const rlv = _int(arow.Lv);
-                        if (rlv <= tlv && rlv > best_act_lv) {
-                            best_act_lv = rlv;
-                            best_act_val = _int(arow.totalAttrUpVal);
-                        }
-                    }
-                }
+                const best_act_val = _get_treasure_activation_value(treasure_lv_active_rows, t_type_id, t_val_lv, tlv);
                 if (act_enum === 401) apr_bp += best_act_val;
                 else if (act_enum === 402) hpr_bp += best_act_val;
             }
@@ -2025,11 +2097,24 @@ export function recalc_player_slots_apk(
             DAMADD: damadd, DAMCUT: damcut, DAMADDR: damaddr, DAMCUTR: damcutr,
             PVPDAMADDR: pvpdamaddr, PVPDAMCUTR: pvpdamcutr,
         };
-        conn.execute(
-            "UPDATE player_slots SET fsp = ?, hp = ?, ap = ?, def = ?, fap = ? "
-            + "WHERE player_id = ? AND slot_id = ?",
-            [fsp, hp, ap, df, slot_fap, player_id, slot.slot_id]
-        );
+        const slotChanged =
+            _int(origSlot.fsp, -1) !== fsp ||
+            _int(origSlot.hp, -1) !== hp ||
+            _int(origSlot.ap, -1) !== ap ||
+            _int(origSlot.def, -1) !== df ||
+            _int(origSlot.fap, -1) !== slot_fap;
+        slot.fsp = fsp;
+        slot.hp = hp;
+        slot.ap = ap;
+        slot.def = df;
+        slot.fap = slot_fap;
+        if (slotChanged) {
+            conn.execute(
+                "UPDATE player_slots SET fsp = ?, hp = ?, ap = ?, def = ?, fap = ? "
+                + "WHERE player_id = ? AND slot_id = ?",
+                [fsp, hp, ap, df, slot_fap, player_id, slot.slot_id]
+            );
+        }
     }
 
     slot_props_map._v = SLOT_PROPS_SCHEMA_VERSION;
@@ -2037,11 +2122,26 @@ export function recalc_player_slots_apk(
         "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'slot_props', ?)",
         [player_id, JSON.stringify(slot_props_map)]
     );
-    conn.execute(
-        "UPDATE players SET fap = ? WHERE player_id = ?",
-        [total_fap, player_id]
-    );
-    return [build_slot_info_fn(conn, player_id), total_fap];
+    if (total_fap !== prev_player_fap) {
+        conn.execute(
+            "UPDATE players SET fap = ? WHERE player_id = ?",
+            [total_fap, player_id]
+        );
+    }
+    const preloadedFeatMap = new Map();
+    for (const [k, v] of Object.entries(feat_map)) {
+        preloadedFeatMap.set(k, v);
+    }
+    preloadedFeatMap.set("slot_props", slot_props_map);
+    return [
+        build_slot_info_fn(conn, player_id, null, {
+            eqRows: equip_rows,
+            trRows: treasure_rows,
+            slotRows: updated_slot_rows,
+            featMap: preloadedFeatMap,
+        }),
+        total_fap,
+    ];
 }
 
 export function resolve_battle_node_rewards(node_id, is_first_clear) {

@@ -1598,6 +1598,11 @@ export class LuaVMHost extends LuaBridge {
         // A syntax error in an existing module is fatal, as in Lua's file searcher.
         return lua.lua_error(state);
       }
+      if (/^Config\./i.test(name)) {
+        for (const k of cacheKeys(found.path, name)) {
+          this.luaCache.delete(k);
+        }
+      }
       lua.lua_pushstring(state, str(found.path));
       return 2;
     });

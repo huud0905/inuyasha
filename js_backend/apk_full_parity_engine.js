@@ -312,6 +312,38 @@ export function flat_list_to_grant_groups(flat) {
     return Object.keys(grouped).length > 0 ? [grouped] : [];
 }
 
+const _HERO_BOND_LIST_CACHE = new Map();
+
+function _get_hero_bond_defs(hero_model_id) {
+    const key = _int(hero_model_id);
+    if (_HERO_BOND_LIST_CACHE.has(key)) return _HERO_BOND_LIST_CACHE.get(key);
+    const relation_map = _dict_rows("HeroPrRelation.json");
+    const relation = relation_map[String(key)] ?? [];
+    const pr_models = _indexed_rows("PrModel.json");
+    const defs = [];
+    for (const entry of Array.isArray(relation) ? relation : Object.values(relation)) {
+        if (!entry || typeof entry !== "object") continue;
+        const bond_id = _int(entry.PRModelId, -1);
+        const model = pr_models[String(bond_id)];
+        if (!model || typeof model !== "object" || Object.keys(model).length === 0) continue;
+        const tokens = [];
+        for (const token of String(model.member ?? "").replace(/,/g, "|").split("|")) {
+            const t = token.trim();
+            if (/^\d+$/.test(t)) tokens.push(parseInt(t, 10));
+        }
+        defs.push({
+            bond_id,
+            type_id: _int(model.typeID),
+            tokens,
+            apr: _int(model.APR),
+            hpr: _int(model.HPR),
+            defr: _int(model.DEFR),
+        });
+    }
+    _HERO_BOND_LIST_CACHE.set(key, defs);
+    return defs;
+}
+
 export function compute_hero_bond_multipliers(
     hero_model_id,
     active_hero_models = new Set(),
@@ -320,26 +352,16 @@ export function compute_hero_bond_multipliers(
     hero_step = 0,
     hero_reborn = 0
 ) {
-    const relation_map = _dict_rows("HeroPrRelation.json");
-    const relation = relation_map[String(_int(hero_model_id))] ?? [];
-    const pr_models = _indexed_rows("PrModel.json");
-    const active_heroes = new Set([...(active_hero_models || [])].map(v => _int(v, -1)));
-    const equips = new Set([...(slot_equip_models || [])].map(v => _int(v, -1)));
-    const treasures = new Set([...(slot_treasure_models || [])].map(v => _int(v, -1)));
+    const active_heroes = active_hero_models instanceof Set ? active_hero_models : new Set([...(active_hero_models || [])].map(v => _int(v, -1)));
+    const equips = slot_equip_models instanceof Set ? slot_equip_models : new Set([...(slot_equip_models || [])].map(v => _int(v, -1)));
+    const treasures = slot_treasure_models instanceof Set ? slot_treasure_models : new Set([...(slot_treasure_models || [])].map(v => _int(v, -1)));
 
     let apr = 0, hpr = 0, defr = 0;
     const active_bonds = [];
-    for (const entry of Array.isArray(relation) ? relation : Object.values(relation)) {
-        if (!entry || typeof entry !== "object") continue;
-        const bond_id = _int(entry.PRModelId, -1);
-        const model = pr_models[String(bond_id)] ?? {};
-        if (!model || Object.keys(model).length === 0) continue;
-        const tokens = [];
-        for (const token of String(model.member ?? "").replace(/,/g, "|").split("|")) {
-            const t = token.trim();
-            if (/^\d+$/.test(t)) tokens.push(parseInt(t, 10));
-        }
-        const type_id = _int(model.typeID);
+    const defs = _get_hero_bond_defs(hero_model_id);
+    for (let i = 0; i < defs.length; i++) {
+        const def = defs[i];
+        const { bond_id, type_id, tokens } = def;
         let is_active = false;
         if (type_id === 1201) {
             is_active = tokens.length > 0 && tokens.every(t => active_heroes.has(t));
@@ -350,16 +372,23 @@ export function compute_hero_bond_multipliers(
         }
         if (is_active) {
             active_bonds.push(bond_id);
-            apr += _int(model.APR);
-            hpr += _int(model.HPR);
-            defr += _int(model.DEFR);
+            apr += def.apr;
+            hpr += def.hpr;
+            defr += def.defr;
         }
     }
 
     let flat_ap = 0, flat_hp = 0, flat_def = 0;
-    for (const [filename, level] of [["HeroStepCheer.json", _int(hero_step)], ["HeroRebornCheer.json", _int(hero_reborn)]]) {
-        if (level <= 0) continue;
-        const row = (_indexed_rows(filename))[String(level)] ?? {};
+    const stepInt = _int(hero_step);
+    if (stepInt > 0) {
+        const row = (_indexed_rows("HeroStepCheer.json"))[String(stepInt)] ?? {};
+        flat_ap += _int(row.APADD);
+        flat_hp += _int(row.HPADD);
+        flat_def += _int(row.DEFADD);
+    }
+    const rebornInt = _int(hero_reborn);
+    if (rebornInt > 0) {
+        const row = (_indexed_rows("HeroRebornCheer.json"))[String(rebornInt)] ?? {};
         flat_ap += _int(row.APADD);
         flat_hp += _int(row.HPADD);
         flat_def += _int(row.DEFADD);
