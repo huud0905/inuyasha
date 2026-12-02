@@ -1671,7 +1671,7 @@ function HeroUpdateScene:createWarfare( ... )
         parent:addChild(tempLabel)
     end
 
-    local function createCostAndOpreateBtn( costStr,btnStr,callBack,parent )
+    local function createCostAndOpreateBtn( costStr,btnStr,callBack,parent,maxCallBack )
         local cost = AnalysisStrResList(costStr)
         for i,v in ipairs(cost) do
             if v.resourcetypeSub == ResourcetypeSub.eGold then
@@ -1687,7 +1687,7 @@ function HeroUpdateScene:createWarfare( ... )
                     font = _FONT_PANGWA,
                     needOutLine = true,
                 })
-                goldCost:setPosition(cc.p(400,100))
+                goldCost:setPosition(cc.p(maxCallBack and 390 or 400,100))
                 parent:addChild(goldCost)
 
                 table.remove(cost,i)
@@ -1698,8 +1698,8 @@ function HeroUpdateScene:createWarfare( ... )
         local costListView = ccui.ListView:create()
         costListView:setDirection(ccui.ScrollViewDir.horizontal)
         costListView:setBounceEnabled(true)
-        costListView:setContentSize(cc.size(200,100))
-        costListView:setPosition(cc.p(40, 10))
+        costListView:setContentSize(cc.size(maxCallBack and 195 or 200,100))
+        costListView:setPosition(cc.p(maxCallBack and 25 or 40, 10))
         costListView:setItemsMargin(5)
         parent:addChild(costListView)
 
@@ -1742,7 +1742,7 @@ function HeroUpdateScene:createWarfare( ... )
                 end
             end
         })
-        opreateBtn:setPosition(cc.p(400,40))
+        opreateBtn:setPosition(cc.p(maxCallBack and 310 or 400,40))
         parent:addChild(opreateBtn)
 
         local activat, level, step = CalcPrefData:slotWarfareStatus(self.mCurSlotId)
@@ -1751,6 +1751,19 @@ function HeroUpdateScene:createWarfare( ... )
             reddotSprite:setPosition(cc.p(opreateBtn:getContentSize().width - 10,opreateBtn:getContentSize().height - 10))
             reddotSprite:setScale(0.8)
             opreateBtn:addChild(reddotSprite)
+        end
+
+        if maxCallBack then
+            local maxBtn = ui.newButton({
+                normalImage = "c_8.png",
+                text = "C.Hóa Tối Đa",
+                fontSize = 18,
+                clickAction = function ( ... )
+                    maxCallBack()
+                end
+            })
+            maxBtn:setPosition(cc.p(470,40))
+            parent:addChild(maxBtn)
         end
     end
 
@@ -1777,12 +1790,39 @@ function HeroUpdateScene:createWarfare( ... )
                 wfInfo.ColorLv = (self.mHero and self.mHero.WarfareColorLv) or wfInfo.ColorLv or 0
                 wfInfo.Lv = (self.mHero and self.mHero.WarfareLv) or wfInfo.Lv or 0
                 if func then
-                    local okRun, errRun = pcall(func)
+                    local okRun, errRun = pcall(func, retVal)
                     if not okRun then
                         print("[HeroUpdateScene] Warfare refresh error:", errRun)
                     end
                 end
             end
+        end)
+    end
+
+    local function requestWarfareMax()
+        requestWarfaceOpreate("LvUpMax", function(retVal)
+            local stepsDone = tonumber(retVal and retVal.Value and retVal.Value.StepsDone) or 0
+            if stepsDone <= 0 then
+                local reason = retVal and retVal.Value and retVal.Value.Reason
+                if reason == "max" then
+                    ui.showFlashView({parent = self, text = TR("已达最高品级")})
+                elseif type(reason) == "string" and reason ~= "" then
+                    ui.showFlashView({parent = self, text = reason})
+                else
+                    ui.showFlashView({parent = self, text = TR("材料不足")})
+                end
+                return
+            end
+            leftLayer.createFunc()
+            rightLayer.createFunc()
+            createEffect()
+            if self.bgLayer and self.bgLayer.refreshPlayerAttrs then
+                self.bgLayer:refreshPlayerAttrs()
+            end
+            ui.showFlashView({
+                parent = self,
+                text = string.format("Cường hóa Kết Giới tối đa +%d bậc (Phẩm %d - Cấp %d)!", stepsDone, wfInfo.ColorLv or 0, wfInfo.Lv or 0)
+            })
         end)
     end
 
@@ -1870,7 +1910,7 @@ function HeroUpdateScene:createWarfare( ... )
                 rightLayer.createFunc()
                 createEffect()
             end)
-        end,rightLayer)
+        end,rightLayer,requestWarfareMax)
     end
 
     -- 升级
@@ -1916,7 +1956,7 @@ function HeroUpdateScene:createWarfare( ... )
                 rightLayer.createFunc()
                 createEffect()
             end)
-        end,rightLayer)
+        end,rightLayer,requestWarfareMax)
     end
 
     -- 进阶
@@ -1964,7 +2004,7 @@ function HeroUpdateScene:createWarfare( ... )
                     rightLayer.createFunc()
                     createEffect()
                 end)
-            end,rightLayer)
+            end,rightLayer,requestWarfareMax)
         else
             local maxLabel = ui.newLabel({
                 text = TR("已达最高品级"),

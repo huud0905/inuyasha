@@ -1594,7 +1594,7 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
 function handleWarfare(conn, playerId, module, method, data, ctx) {
   const wfState = loadWarfareState(conn, playerId);
 
-  if (module === "warfare" && ["openwarfare", "lvup", "colorlvup"].includes(method)) {
+  if (module === "warfare" && ["openwarfare", "lvup", "colorlvup", "lvupmax"].includes(method)) {
     const heroId = toStr(arg(data, 0, ""));
     if (!heroId) return err("Thiếu ID tướng Kết Giới");
     const heroRow = conn
@@ -1616,6 +1616,78 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     };
     const curColorLv = Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(curMeta.WarfareColorLv, 0));
     const curLv = Math.max(0, toInt(curMeta.WarfareLv, 0));
+
+    if (method === "lvupmax") {
+      let loopColorLv = curColorLv;
+      let loopLv = curLv;
+      let stepsDone = 0;
+      let stopReason = "max";
+      let totalSpendAv = {};
+
+      for (let guard = 0; guard < 200; guard++) {
+        let stepColorLv = loopColorLv;
+        let stepLv = loopLv;
+        let stepCostStr = "";
+
+        if (loopColorLv <= 0) {
+          const initColor = Math.max(1, toInt(wfModel?.colorLV, 1));
+          stepCostStr = toStr(wfLvRel[String(initColor)]?.["0"]?.LVUpUse, "1112,0,400000");
+          stepColorLv = initColor;
+          stepLv = 0;
+        } else {
+          const colorTbl = wfLvRel[String(loopColorLv)] || {};
+          const nextRow = colorTbl[String(loopLv + 1)];
+          if (nextRow) {
+            stepCostStr = toStr(nextRow.LVUpUse, "1112,0,400000");
+            stepLv = loopLv + 1;
+          } else {
+            const nextColorTbl = wfLvRel[String(loopColorLv + 1)];
+            const nextColorRow = nextColorTbl && nextColorTbl["0"];
+            if (nextColorRow) {
+              stepCostStr = toStr(nextColorRow.LVUpUse, "1112,0,700000");
+              stepColorLv = loopColorLv + 1;
+              stepLv = 0;
+            } else {
+              stopReason = "max";
+              break;
+            }
+          }
+        }
+
+        const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, stepCostStr, ctx);
+        if (!okSpend) {
+          stopReason = spendErr || "Không đủ nguyên liệu Kết Giới";
+          break;
+        }
+        totalSpendAv = mergeAvatarDiff(totalSpendAv, spendAv);
+        loopColorLv = stepColorLv;
+        loopLv = stepLv;
+        stepsDone++;
+      }
+
+      if (stepsDone === 0) {
+        const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, curMeta);
+        return ok({ Hero: heroDict, StepsDone: 0, Reason: stopReason });
+      }
+
+      const nextMeta = { WarfareColorLv: loopColorLv, WarfareLv: loopLv };
+      wfState.Heroes[heroId] = nextMeta;
+      save_feature_state(conn, playerId, "v600_warfare", wfState);
+      if (loopColorLv !== toInt(heroRow.warfare_color_lv, 0)) {
+        conn.execute(
+          "UPDATE player_heroes SET warfare_color_lv = ? WHERE id = ? AND player_id = ?",
+          [loopColorLv, heroId, playerId],
+        );
+        heroRow.warfare_color_lv = loopColorLv;
+      }
+
+      const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, nextMeta);
+      const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+        ? ctx.recalc_player_slots(conn, playerId)
+        : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+      const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, totalSpendAv);
+      return ok({ Hero: heroDict, StepsDone: stepsDone, Reason: stopReason }, av);
+    }
 
     let nextColorLv = curColorLv;
     let nextLv = curLv;
