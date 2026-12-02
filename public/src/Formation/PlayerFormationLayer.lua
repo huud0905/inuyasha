@@ -1692,14 +1692,16 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             local NAID, RAID
+            local heroStep = (hero and tonumber(hero.Step)) or 0
+            local heroWfColorLv = (hero and tonumber(hero.WarfareColorLv)) or 0
             -- 判断主角是否穿戴时装
             local fashionModelId = self.mFormationInfo.PlayerInfo.FashionModelId
-            if self.mSelectedIndex == 1 and ModelIdIsValid(fashionModelId) then
-                local fashionModel = FashionModel.items[fashionModelId]
+            local fashionModel = (self.mSelectedIndex == 1 and ModelIdIsValid(fashionModelId) and FashionModel and FashionModel.items) and FashionModel.items[fashionModelId] or nil
+            if fashionModel then
                 NAID, RAID = fashionModel.NAID, fashionModel.RAID
             else
-                if hero.DemonFashionModelId and ModelIdIsValid(hero.DemonFashionModelId) then
-                    local tempDemonFashionModel = DemonFashionModel.items[hero.DemonFashionModelId]
+                if hero and hero.DemonFashionModelId and ModelIdIsValid(hero.DemonFashionModelId) then
+                    local tempDemonFashionModel = DemonFashionModel and DemonFashionModel.items and DemonFashionModel.items[hero.DemonFashionModelId]
                     if tempDemonFashionModel then
                         NAID = tempDemonFashionModel.NAID
                         RAID = tempDemonFashionModel.RAID
@@ -1708,7 +1710,7 @@ function PlayerFormationLayer:createSlotHero(parent)
 
                 --  如果学员没有穿戴时装
                 if not NAID or not RAID then
-                    local heroTalModel = HeroTalRelation.items[heroModelId] and HeroTalRelation.items[heroModelId][hero.Step]
+                    local heroTalModel = HeroTalRelation.items[heroModelId] and HeroTalRelation.items[heroModelId][heroStep]
                     local heroTalId = heroTalModel and heroTalModel.TALModelID
                     local talItem = heroTalId and TalModel.items[heroTalId]
         
@@ -1718,12 +1720,12 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             -- 普通攻击
-            if self.mSelectedIndex == 1 or hero.WarfareColorLv <= 0 then
+            if self.mSelectedIndex == 1 or heroWfColorLv <= 0 then
                 createSkillInfo(AttackModel.items[NAID], "c_97.png")
-            elseif self.mSelectedIndex ~= 1 and hero.WarfareColorLv > 0 then
+            elseif self.mSelectedIndex ~= 1 and heroWfColorLv > 0 then
                 local wfModel = WarfareModel.items[heroModel.warfareID]
                 if wfModel then
-                    local _,color = colorLV2Text(hero.WarfareColorLv)
+                    local _,color = colorLV2Text(heroWfColorLv)
                     local skillName = string.format("%s({%s}%s%s)",TR("攻击"), color, wfModel.name, ColorList.black)
                     createSkillInfo({name = skillName, intro = heroModel.warfareDes}, "c_97.png")
                 else
@@ -1734,7 +1736,7 @@ function PlayerFormationLayer:createSlotHero(parent)
             -- 技能攻击
             createSkillInfo(AttackModel.items[RAID], "c_98.png")
 
-            if self.mSelectedIndex == 1 and hero.WarfareColorLv > 0 then
+            if self.mSelectedIndex == 1 and heroWfColorLv > 0 then
                 createSkillInfo({name = TR("攻击特效"), intro = heroModel.warfareDes}, "c_97.png")
             end
 
@@ -1968,7 +1970,7 @@ function PlayerFormationLayer:createSlotHero(parent)
                 end)
                 for index, item in ipairs(heroTals) do
                     local prNameWidth = 120
-                    local isUnlock = hero.Step >= item.step
+                    local isUnlock = ((hero and tonumber(hero.Step)) or 0) >= item.step
                     -- 搭配的名称
                     local nameLabel = ui.newLabel({
                         text = item.TALName,

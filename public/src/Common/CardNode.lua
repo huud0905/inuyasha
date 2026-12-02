@@ -330,9 +330,9 @@ function CardNode:setHero(heroInfo, cardShowAttrs, isBigCard, specialHeroName, f
         self:setCardContentSize(defBigSizeRef) -- 资质框图片的大小
 
         if fashionModelId and ModelIdIsValid(fashionModelId) then
-            self:setCardSpine({HeroFashionModelId = fashionModelId})
+            self:setCardSpine({HeroFashionModelId = fashionModelId, FallbackHeroModelId = heroInfo.HeroModelId})
         elseif tempDemonFashionModelId and ModelIdIsValid(tempDemonFashionModelId) then
-            self:setCardSpine({DemonFashionModelId = tempDemonFashionModelId})
+            self:setCardSpine({DemonFashionModelId = tempDemonFashionModelId, FallbackHeroModelId = heroInfo.HeroModelId})
         else
             self:setCardSpine(heroInfo)
         end
@@ -2364,21 +2364,39 @@ function CardNode:setCardSpine(info)
             scale = 0.8,   -- 妖鬼妃 特殊处理
         })
     elseif info.HeroFashionModelId then -- 时装
-        local tempModel = FashionModel.items[info.HeroFashionModelId]
-        self.mFigureNode.spine = figure.createFigure({
-            figureName = tempModel.actionPic,
-            parent =  self.mFigureNode,
-            position = cc.p(nodeSize.width / 2, 0),
-            scale = 0.8,   -- 妖鬼妃 特殊处理
-        })
+        local tempModel = FashionModel and FashionModel.items and FashionModel.items[info.HeroFashionModelId]
+        if tempModel and tempModel.actionPic then
+            self.mFigureNode.spine = figure.createFigure({
+                figureName = tempModel.actionPic,
+                parent =  self.mFigureNode,
+                position = cc.p(nodeSize.width / 2, 0),
+                scale = 0.8,   -- 妖鬼妃 特殊处理
+            })
+        elseif info.FallbackHeroModelId then
+            self.mFigureNode.spine = figure.createFigure({
+                heroModelID = info.FallbackHeroModelId,
+                parent =  self.mFigureNode,
+                position = cc.p(nodeSize.width / 2, 0),
+                scale = 0.8,
+            })
+        end
     elseif info.DemonFashionModelId then
-        local tempModel = DemonFashionModel.items[info.DemonFashionModelId]
-        self.mFigureNode.spine = figure.createFigure({
-            figureName = tempModel.actionPic,
-            parent =  self.mFigureNode,
-            position = cc.p(nodeSize.width / 2, 0),
-            scale = 0.8,        
-        })
+        local tempModel = DemonFashionModel and DemonFashionModel.items and DemonFashionModel.items[info.DemonFashionModelId]
+        if tempModel and tempModel.actionPic then
+            self.mFigureNode.spine = figure.createFigure({
+                figureName = tempModel.actionPic,
+                parent =  self.mFigureNode,
+                position = cc.p(nodeSize.width / 2, 0),
+                scale = 0.8,        
+            })
+        elseif info.FallbackHeroModelId then
+            self.mFigureNode.spine = figure.createFigure({
+                heroModelID = info.FallbackHeroModelId,
+                parent =  self.mFigureNode,
+                position = cc.p(nodeSize.width / 2, 0),
+                scale = 0.8,
+            })
+        end
     end
 
     self.mFigureNode:setPosition(0, 100)

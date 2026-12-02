@@ -643,39 +643,56 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     key === "fashion.stepup" ||
     key === "fashion.resolve"
   ) {
+    const validFashionModels = apk_config_engine._load_items("FashionModel.json") || {};
+    const isValidFashionModelId = (mid) => mid > 0 && Boolean(validFashionModels[String(mid)] || validFashionModels[mid]);
     const state = _state(conn, playerId, "fashion", () => ({}));
-    const owned = _list(state.FashionInfo);
+    // Strip any previously corrupted entries whose ModelId was accidentally set to an entity Id
+    const owned = _list(state.FashionInfo).filter((entry) => {
+      if (entry && typeof entry === "object") {
+        const emid = _int(entry.ModelId ?? entry.FashionModelId, 0);
+        return isValidFashionModelId(emid);
+      }
+      return isValidFashionModelId(_int(entry, 0));
+    });
     const value = arg(dataList, 0, {});
     const item = _dict(value);
-    const rawStr = typeof value === "string" ? value.trim() : "";
+    const rawStr = typeof value === "string" ? value.trim() : (typeof value === "number" ? String(Math.trunc(value)) : "");
     const EMPTY_ENTITY_ID = "00000000-0000-0000-0000-000000000000";
-    const findOwnedObj = (idOrMid) => owned.find((entry) => {
-      if (entry && typeof entry === "object") {
-        if (rawStr && String(entry.Id || "") === rawStr) return true;
-        const emid = _int(entry.ModelId ?? entry.FashionModelId, 0);
-        return idOrMid > 0 && emid === idOrMid;
-      }
-      return idOrMid > 0 && _int(entry, 0) === idOrMid;
-    });
-    let modelId = _int(item.FashionModelId ?? item.ModelId ?? (typeof value !== "object" ? value : 0), 0);
-    let targetObj = findOwnedObj(modelId);
-    if (targetObj && typeof targetObj === "object" && modelId <= 0) {
+
+    // Always match entity Id FIRST (FashionLayer sends { entityId } which is a numeric string like "8700001234"!)
+    let targetObj = rawStr
+      ? owned.find((entry) => entry && typeof entry === "object" && String(entry.Id || "") === rawStr)
+      : null;
+
+    let modelId = 0;
+    if (targetObj && typeof targetObj === "object") {
       modelId = _int(targetObj.ModelId ?? targetObj.FashionModelId, 0);
+    } else {
+      const candMid = _int(item.FashionModelId ?? item.ModelId ?? (typeof value !== "object" ? value : 0), 0);
+      if (isValidFashionModelId(candMid)) {
+        modelId = candMid;
+        targetObj = owned.find((entry) => {
+          if (entry && typeof entry === "object") {
+            return _int(entry.ModelId ?? entry.FashionModelId, 0) === modelId;
+          }
+          return _int(entry, 0) === modelId;
+        }) || null;
+      }
     }
 
     if (key.endsWith("getfashionfortest")) {
-      if (modelId > 0 && !targetObj) {
+      if (isValidFashionModelId(modelId) && !targetObj) {
         targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
         owned.push(targetObj);
       }
       state.FashionInfo = owned;
     } else if (key.endsWith("dressup")) {
-      if (rawStr === EMPTY_ENTITY_ID) {
+      if (rawStr === EMPTY_ENTITY_ID || rawStr === "0" || !isValidFashionModelId(modelId)) {
         modelId = 0;
         state.DressModelId = 0;
       } else {
         state.DressModelId = modelId;
-        if (modelId > 0 && !targetObj) {
+        if (!targetObj) {
           targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
           owned.push(targetObj);
         }
@@ -704,6 +721,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         }
       }
       state.FashionInfo = owned;
+    }
+    if (!isValidFashionModelId(_int(state.DressModelId, 0))) {
+      state.DressModelId = 0;
     }
     state.FashionInfo = owned;
     _save(conn, playerId, "fashion", state);

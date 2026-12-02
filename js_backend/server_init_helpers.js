@@ -1284,6 +1284,39 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   const demonFashionState = readFeatureJson("v600_demon_fashions", { Items: [] }) || { Items: [] };
   const godindiaState = readFeatureJson("v600_godindia", { Big: [], Small: [] }) || { Big: [], Small: [] };
   const fashionState = readFeatureJson("fashion", { FashionInfo: [] }) || { FashionInfo: [] };
+  const validFashionModels = apk_config_engine._load_items("FashionModel.json") || {};
+  const isValidFashionMid = (mid) => mid > 0 && Boolean(validFashionModels[String(mid)] || validFashionModels[mid]);
+  const rawFashionList = Array.isArray(fashionState.FashionInfo) ? fashionState.FashionInfo : [];
+  const cleanFashionList = rawFashionList.filter((f) => {
+    if (f && typeof f === "object") {
+      const fm = Math.trunc(Number(f.ModelId ?? f.FashionModelId ?? 0)) || 0;
+      return isValidFashionMid(fm);
+    }
+    return isValidFashionMid(Math.trunc(Number(f || 0)) || 0);
+  });
+  let resolvedFashionMid = Math.trunc(Number(pDict.fashion_model_id || fashionState.DressModelId || fashionState.FashionModelId || 0)) || 0;
+  let fashionDirty = cleanFashionList.length !== rawFashionList.length;
+  if (resolvedFashionMid > 0 && !isValidFashionMid(resolvedFashionMid)) {
+    // Auto-heal legacy corrupted Fashion.DressUp that stored entity Id (e.g. "870000...") instead of FashionModelId (1901xxxx)
+    const rawStr = String(resolvedFashionMid);
+    const matched = cleanFashionList.find((f) => f && typeof f === "object" && String(f.Id || "") === rawStr);
+    resolvedFashionMid = matched ? (Math.trunc(Number(matched.ModelId ?? matched.FashionModelId ?? 0)) || 0) : 0;
+    if (!isValidFashionMid(resolvedFashionMid)) resolvedFashionMid = 0;
+    fashionDirty = true;
+  }
+  if (fashionDirty) {
+    fashionState.FashionInfo = cleanFashionList;
+    fashionState.DressModelId = resolvedFashionMid;
+    fashionState.FashionModelId = resolvedFashionMid;
+    try {
+      cur.execute("UPDATE players SET fashion_model_id = ? WHERE player_id = ?", [resolvedFashionMid, playerId]);
+      cur.execute(
+        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'fashion', ?)",
+        [playerId, JSON.stringify(fashionState)]
+      );
+      if (typeof conn.commit === "function") conn.commit();
+    } catch (_) {}
+  }
   const upRedState = readFeatureJson("v600_upred", { Step: 0 }) || { Step: 0 };
   const rebornState = readFeatureJson("reborn", { heroes: {} }) || { heroes: {} };
   const rebornHeroes = rebornState.heroes && typeof rebornState.heroes === "object" ? rebornState.heroes : {};
@@ -1312,7 +1345,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     StarCount: pDict.star_count,
     Gender: pDict.gender,
     HeadImageId: pDict.head_image_id,
-    FashionModelId: Math.trunc(Number(pDict.fashion_model_id || fashionState.DressModelId || fashionState.FashionModelId || 0)),
+    FashionModelId: resolvedFashionMid,
     IsNewPlayer: pDict.is_new_player,
     StepCountList: guides,
     ...(opts && typeof opts.sessionId === "string" && opts.sessionId.trim()
