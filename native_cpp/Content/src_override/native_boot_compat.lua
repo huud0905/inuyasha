@@ -3432,6 +3432,9 @@ local function installMoqikakaAndAxmol2MethodShims()
                     local idx = math.floor(tonumber(pageIdx) or 0)
                     if idx < 0 then idx = 0 end
                     if animate == false and type(self.setCurrentPageIndex) == "function" then
+                        if type(self.forceDoLayout) == "function" then
+                            pcall(self.forceDoLayout, self)
+                        end
                         return self:setCurrentPageIndex(idx)
                     end
                     return orig(self, idx)
