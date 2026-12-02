@@ -1209,12 +1209,7 @@ export function setPlayerBan(conn, payload = {}) {
   return { ok: true, player_id: pid, banned, reason: map[pid]?.reason || "" };
 }
 
-export function deletePlayerAdmin(conn, payload = {}) {
-  const pid = String(payload.player_id || "").trim();
-  if (!pid) throw new Error("Thiếu player_id!");
-  if (mp.isBotPlayerId(pid)) throw new Error("Không thể xóa Bot hệ thống!");
-  const pRow = mp.getPlayerRow(conn, pid);
-  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+function _removeSinglePlayerRows(conn, pid, pRow) {
   const tables = [
     "player_heroes",
     "player_slots",
@@ -1231,12 +1226,169 @@ export function deletePlayerAdmin(conn, payload = {}) {
   for (const tbl of tables) {
     conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
   }
-  const map = { ...getBannedPlayers(conn) };
-  if (map[pid]) {
-    delete map[pid];
-    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", map);
+
+  // Clean up ban list
+  const banMap = { ...getBannedPlayers(conn) };
+  if (banMap[pid]) {
+    delete banMap[pid];
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", banMap);
   }
-  return { ok: true, player_id: pid, deleted: true };
+
+  // Clean up chat mute entry if any
+  try {
+    const modState = getChatModeration(conn);
+    if (modState?.muted && modState.muted[pid]) {
+      delete modState.muted[pid];
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", modState);
+    }
+  } catch {
+    // ignore
+  }
+
+  // Clean up guild membership / transfer leadership or disband empty guild
+  try {
+    const serverId = mp.safeInt(pRow?.server_id, 1);
+    const reg = mp.loadGuildRegistry(conn, serverId);
+    let guildChanged = false;
+    if (reg && typeof reg === "object") {
+      if (reg.memberToGuild && reg.memberToGuild[pid]) {
+        delete reg.memberToGuild[pid];
+        guildChanged = true;
+      }
+      const guildsMap = reg.guilds && typeof reg.guilds === "object" ? reg.guilds : {};
+      for (const [gKey, g] of Object.entries(guildsMap)) {
+        if (!g || typeof g !== "object") continue;
+        const hadMember = Array.isArray(g.Members) && g.Members.some((m) => String(m?.PlayerId || "") === pid);
+        const wasLeader = String(g.LeaderId || "") === pid;
+        if (!hadMember && !wasLeader) continue;
+        guildChanged = true;
+        if (Array.isArray(g.Members)) {
+          g.Members = g.Members.filter((m) => String(m?.PlayerId || "") !== pid);
+        }
+        if (Array.isArray(g.ApplyList)) {
+          g.ApplyList = g.ApplyList.filter((m) => String(m?.PlayerId || m?.Id || "") !== pid);
+        }
+        if (!Array.isArray(g.Members) || g.Members.length === 0) {
+          delete guildsMap[gKey];
+        } else if (wasLeader) {
+          const nextLeader = g.Members[0];
+          g.LeaderId = String(nextLeader?.PlayerId || "");
+          g.LeaderName = String(nextLeader?.Name || nextLeader?.PlayerName || "");
+        }
+      }
+      if (guildChanged) {
+        mp.saveGuildRegistry(conn, serverId, reg);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function deletePlayerAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không thể xóa Bot hệ thống!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+
+  const playerName = String(pRow.player_name || "").trim() || pid;
+  const serverId = mp.safeInt(pRow.server_id, 1);
+  const accountId = String(pRow.account_id || "").trim();
+  const deleteAccount = Boolean(payload.delete_account ?? payload.deleteAccount ?? false);
+  const deleteAllChars = Boolean(payload.delete_all_account_chars ?? payload.deleteAllChars ?? false);
+
+  const deletedPlayers = [{ player_id: pid, player_name: playerName, server_id: serverId }];
+  _removeSinglePlayerRows(conn, pid, pRow);
+
+  if (deleteAllChars && accountId) {
+    const siblings = conn
+      .execute("SELECT player_id, player_name, server_id, account_id FROM players WHERE account_id = ?", [accountId])
+      .fetchall();
+    for (const s of siblings) {
+      const spid = String(s.player_id || s[0] || "").trim();
+      if (!spid || spid === pid || mp.isBotPlayerId(spid)) continue;
+      const sRow = {
+        player_id: spid,
+        player_name: String(s.player_name ?? s[1] ?? ""),
+        server_id: mp.safeInt(s.server_id ?? s[2], 1),
+        account_id: accountId,
+      };
+      _removeSinglePlayerRows(conn, spid, sRow);
+      deletedPlayers.push({
+        player_id: spid,
+        player_name: sRow.player_name || spid,
+        server_id: sRow.server_id,
+      });
+    }
+  }
+
+  let remainingSiblings = 0;
+  let deletedAccount = false;
+  if (accountId) {
+    const remRow = conn
+      .execute("SELECT COUNT(*) AS cnt FROM players WHERE account_id = ?", [accountId])
+      .fetchone();
+    remainingSiblings = mp.safeInt(remRow?.cnt ?? remRow?.[0], 0);
+    if ((deleteAccount || deleteAllChars) && remainingSiblings === 0) {
+      conn.execute("DELETE FROM sessions WHERE account_id = ?", [accountId]);
+      conn.execute("DELETE FROM accounts WHERE account_id = ?", [accountId]);
+      deletedAccount = true;
+    }
+  }
+
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: playerName,
+    server_id: serverId,
+    account_id: accountId,
+    deleted: true,
+    deleted_players: deletedPlayers,
+    deleted_account: deletedAccount,
+    remaining_siblings: remainingSiblings,
+  };
+}
+
+export function deletePlayersBatchAdmin(conn, payload = {}) {
+  const rawIds = Array.isArray(payload.player_ids)
+    ? payload.player_ids
+    : Array.isArray(payload.playerIds)
+      ? payload.playerIds
+      : [];
+  const uniqueIds = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))];
+  if (uniqueIds.length === 0) throw new Error("Chưa chọn người chơi nào để xóa!");
+  if (uniqueIds.length > 100) throw new Error("Chỉ được xóa tối đa 100 người chơi mỗi lần!");
+
+  const deleteAccount = Boolean(payload.delete_account ?? payload.deleteAccount ?? false);
+  const deleteAllChars = Boolean(payload.delete_all_account_chars ?? payload.deleteAllChars ?? false);
+  const deleted = [];
+  const failed = [];
+  let deletedAccountsCount = 0;
+
+  for (const pid of uniqueIds) {
+    try {
+      const res = deletePlayerAdmin(conn, {
+        player_id: pid,
+        delete_account: deleteAccount,
+        delete_all_account_chars: deleteAllChars,
+      });
+      deleted.push(res);
+      if (res.deleted_account) deletedAccountsCount++;
+    } catch (err) {
+      failed.push({ player_id: pid, error: String(err?.message || err) });
+    }
+  }
+
+  return {
+    ok: true,
+    requestedCount: uniqueIds.length,
+    deletedCount: deleted.length,
+    failedCount: failed.length,
+    deletedAccountsCount,
+    deleted,
+    failed,
+  };
 }
 
 export function setPlayerVipAdmin(conn, payload = {}) {

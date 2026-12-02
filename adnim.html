@@ -2119,10 +2119,20 @@
                 <button type="button" class="btn btn-sm btn-gold" id="btn-quick-vip-apply">👑 Nâng VIP Ngay</button>
               </div>
             </div>
+            <div id="players-bulk-bar" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.35);">
+              <div style="font-size:13px;font-weight:600;color:var(--text);">
+                Đã chọn <strong id="players-selected-count" style="color:var(--danger);">0</strong> người chơi
+              </div>
+              <div class="row-flex" style="gap:8px;">
+                <button type="button" class="btn btn-sm" id="btn-players-clear-select">Bỏ chọn</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-players-bulk-delete"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Đã Chọn</button>
+              </div>
+            </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
+                    <th style="width:34px;text-align:center;"><input type="checkbox" id="players-select-all" title="Chọn tất cả người chơi đang hiển thị" style="width:auto;margin:0;cursor:pointer;"></th>
                     <th>Nhân Vật</th>
                     <th>SV</th>
                     <th>Lv / VIP</th>
@@ -2638,6 +2648,7 @@
                     <th>Lực Chiến</th>
                     <th>Vàng / KC</th>
                     <th>Hoạt Động Cuối</th>
+                    <th>Hành Động</th>
                   </tr>
                 </thead>
                 <tbody id="db-players-tbody"></tbody>
@@ -2726,9 +2737,10 @@
         <div style="color:var(--muted);padding:18px 0;text-align:center;">Đang tải thông tin tóm tắt...</div>
       </div>
       <div class="row-flex" style="justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);">
-        <div class="row-flex" style="gap:8px;">
+        <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-primary" id="btn-ps-open-resetpw" type="button">🔑 Đặt Lại Mật Khẩu</button>
           <button class="btn btn-sm btn-gold" id="btn-ps-open-vip" type="button">👑 Nâng VIP</button>
+          <button class="btn btn-sm btn-danger" id="btn-ps-open-delete" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Người Chơi</button>
         </div>
         <button class="btn btn-sm" id="btn-ps-done" type="button">Đóng</button>
       </div>
@@ -2774,6 +2786,39 @@
       <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
         <button class="btn" id="btn-rpw-cancel" type="button">Đóng</button>
         <button class="btn btn-primary" id="btn-rpw-confirm" type="button">🔑 Xác Nhận Đặt Lại MK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE PLAYER(S) CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="delete-player-modal-backdrop">
+    <div class="modal" style="max-width:540px;">
+      <div class="card-header">
+        <h3 id="delp-modal-title" style="color:var(--danger);"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Người Chơi Vĩnh Viễn</h3>
+        <button class="btn btn-sm" id="btn-delp-close" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label id="delp-target-label">Người chơi sẽ bị xóa</label>
+        <div id="delp-target-box" style="padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);max-height:170px;overflow:auto;font-size:13px;"></div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:600;">
+          <input type="checkbox" id="delp-delete-account" checked style="width:auto;margin:0;">
+          <span>Xóa luôn tài khoản đăng nhập (<code>accounts</code>) nếu không còn nhân vật nào khác</span>
+        </label>
+      </div>
+      <div class="field" id="delp-all-chars-wrap" style="margin-top:6px;">
+        <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="delp-delete-all-chars" style="width:auto;margin:0;">
+          <span>Xóa toàn bộ nhân vật trên tất cả máy chủ thuộc cùng tài khoản này</span>
+        </label>
+      </div>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.35);font-size:12.5px;color:var(--danger);line-height:1.5;">
+        <strong>⚠️ Cảnh báo không thể hoàn tác:</strong> Toàn bộ dữ liệu nhân vật (tướng, đội hình, trang bị, bảo vật, túi đồ, vượt ải, bang hội, phiên đăng nhập và lịch sử cấm) sẽ bị xóa vĩnh viễn khỏi cả RAM server lẫn Turso Cloud.
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn" id="btn-delp-cancel" type="button">Hủy</button>
+        <button class="btn btn-danger" id="btn-delp-confirm" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xác Nhận Xóa Vĩnh Viễn</button>
       </div>
     </div>
   </div>
@@ -4813,6 +4858,27 @@
       // ---- PLAYERS (SUMMARY, RESET PASSWORD, VIP, MUTE / BAN / DELETE) ----
       let activePlayerFilter = "all";
       let lastPlayersDataset = [];
+      const selectedPlayerIds = new Set();
+      let deleteModalTargets = [];
+
+      function updatePlayersBulkBar(visiblePlayers) {
+        const list = Array.isArray(visiblePlayers) ? visiblePlayers : applyPlayerFilterList(lastPlayersDataset);
+        const existingSet = new Set((DASH?.players || lastPlayersDataset || []).map((p) => String(p.player_id)));
+        for (const id of [...selectedPlayerIds]) {
+          if (!existingSet.has(id)) selectedPlayerIds.delete(id);
+        }
+        const count = selectedPlayerIds.size;
+        const bar = $("players-bulk-bar");
+        if (bar) bar.style.display = count > 0 ? "flex" : "none";
+        if ($("players-selected-count")) $("players-selected-count").textContent = fmtNum(count);
+        const selAll = $("players-select-all");
+        if (selAll) {
+          const visIds = list.map((p) => String(p.player_id));
+          const checkedVis = visIds.filter((id) => selectedPlayerIds.has(id)).length;
+          selAll.checked = visIds.length > 0 && checkedVis === visIds.length;
+          selAll.indeterminate = checkedVis > 0 && checkedVis < visIds.length;
+        }
+      }
       let summaryCurrentPlayer = null;
       let rpwTarget = { playerId: "", playerName: "", accountKey: "", serverId: 1, lastSetPwd: "" };
 
@@ -4907,7 +4973,9 @@
             const muteBadge = isMuted
               ? ` <span class="badge warn" title="${esc(muteEntry.reason || "Đang bị cấm chat")}">${ico("mute", "ico-sm")} Cấm chat (${esc(fmtMuteRemaining(muteEntry.untilTs))})</span>`
               : "";
+            const isChecked = selectedPlayerIds.has(String(p.player_id));
             return `<tr>
+              <td style="text-align:center;"><input type="checkbox" class="player-row-check" data-pid="${esc(p.player_id)}" ${isChecked ? "checked" : ""} style="width:auto;margin:0;cursor:pointer;"></td>
               <td>${nameHtml}${banBadge}${muteBadge}${accSub}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
               <td><span class="badge">S${p.server_id}</span></td>
               <td>Lv.${p.lv} • VIP ${p.vip}</td>
@@ -4930,13 +4998,24 @@
                     ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Mở cấm</button>`
                     : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("ban", "ico-sm")} Cấm chơi</button>`
                 }
-                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("trash", "ico-sm")} Xóa</button>
+                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-lv="${p.lv}" data-vip="${p.vip}">${ico("trash", "ico-sm")} Xóa</button>
               </td>
             </tr>`;
           })
-          .join("") || '<tr><td colspan="9" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
+          .join("") || '<tr><td colspan="10" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
 
         syncQuickVipSelectors(DASH?.players || players || []);
+        updatePlayersBulkBar(filtered);
+
+        document.querySelectorAll(".player-row-check").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const pid = String(cb.dataset.pid || "");
+            if (!pid) return;
+            if (cb.checked) selectedPlayerIds.add(pid);
+            else selectedPlayerIds.delete(pid);
+            updatePlayersBulkBar(filtered);
+          });
+        });
 
         document.querySelectorAll(".btn-summary-player").forEach((b) => {
           b.addEventListener("click", () => openPlayerSummaryModal(b.dataset.pid));
@@ -4996,19 +5075,130 @@
 
         document.querySelectorAll(".btn-del-player").forEach((b) => {
           b.addEventListener("click", () => {
-            if (!confirm(`XÓA VĨNH VIỄN nhân vật "${b.dataset.name}" và toàn bộ dữ liệu của nhân vật này? Thao tác này không thể hoàn tác!`)) return;
-            withBusyButton(b, "Đang xóa...", async () => {
-              const res = await api("player/delete", {
-                method: "POST",
-                body: { player_id: b.dataset.pid },
-              });
-              DASH.players = res.players || DASH.players;
-              renderAll();
-              toast(`Đã xóa nhân vật "${b.dataset.name}" khỏi hệ thống!`);
-            }, { errPrefix: "Lỗi xóa nhân vật: " });
+            openDeletePlayerModal([{
+              player_id: b.dataset.pid,
+              player_name: b.dataset.name,
+              account_key: b.dataset.acc || "",
+              server_id: Number(b.dataset.sv) || 1,
+              lv: Number(b.dataset.lv) || 0,
+              vip: Number(b.dataset.vip) || 0,
+            }]);
           });
         });
       }
+
+      function closeDeletePlayerModal() {
+        $("delete-player-modal-backdrop")?.classList.remove("open");
+      }
+
+      function openDeletePlayerModal(targets) {
+        const list = (Array.isArray(targets) ? targets : [targets]).filter((t) => t && t.player_id);
+        if (list.length === 0) return;
+        deleteModalTargets = list;
+        const isBatch = list.length > 1;
+        $("delp-modal-title").innerHTML = `${ico("trash")} ${isBatch ? `Xóa Hàng Loạt ${list.length} Người Chơi` : "Xóa Người Chơi Vĩnh Viễn"}`;
+        $("delp-target-label").textContent = isBatch
+          ? `Danh sách ${list.length} người chơi sẽ bị xóa`
+          : "Người chơi sẽ bị xóa";
+
+        const preview = list.slice(0, 12).map((p) => {
+          const nm = p.player_name || "(Chưa đặt tên)";
+          const sv = p.server_id ? `S${p.server_id}` : "";
+          const lvVip = p.lv ? ` • Lv.${fmtNum(p.lv)}${p.vip !== undefined ? ` / VIP ${p.vip}` : ""}` : "";
+          const acc = p.account_key ? ` • TK: ${esc(p.account_key)}` : "";
+          return `<div style="padding:4px 0;border-bottom:1px dashed var(--border-subtle);display:flex;justify-content:space-between;gap:8px;">
+            <div><strong style="color:var(--gold);">${esc(nm)}</strong> <span class="badge">${sv || "—"}</span><span style="font-size:12px;color:var(--muted);">${lvVip}${acc}</span></div>
+            <code style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</code>
+          </div>`;
+        }).join("");
+        const moreHtml = list.length > 12
+          ? `<div style="padding-top:6px;font-size:12px;color:var(--muted);font-style:italic;">... và ${list.length - 12} người chơi khác</div>`
+          : "";
+        $("delp-target-box").innerHTML = preview + moreHtml;
+
+        if ($("delp-delete-account")) $("delp-delete-account").checked = true;
+        if ($("delp-delete-all-chars")) $("delp-delete-all-chars").checked = false;
+        if ($("delp-all-chars-wrap")) $("delp-all-chars-wrap").style.display = isBatch ? "none" : "block";
+        $("delete-player-modal-backdrop").classList.add("open");
+      }
+
+      $("btn-delp-close")?.addEventListener("click", closeDeletePlayerModal);
+      $("btn-delp-cancel")?.addEventListener("click", closeDeletePlayerModal);
+      $("delete-player-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("delete-player-modal-backdrop")) closeDeletePlayerModal();
+      });
+
+      $("btn-delp-confirm")?.addEventListener("click", () => {
+        if (!deleteModalTargets.length) return;
+        const deleteAccount = Boolean($("delp-delete-account")?.checked);
+        const deleteAllChars = Boolean($("delp-delete-all-chars")?.checked);
+        const targets = [...deleteModalTargets];
+        const isBatch = targets.length > 1;
+        withBusyButton($("btn-delp-confirm"), "Đang xóa...", async () => {
+          if (isBatch) {
+            const res = await api("player/delete-batch", {
+              method: "POST",
+              body: {
+                player_ids: targets.map((t) => t.player_id),
+                delete_account: deleteAccount,
+              },
+            });
+            for (const t of targets) selectedPlayerIds.delete(String(t.player_id));
+            DASH.players = res.players || DASH.players;
+            closeDeletePlayerModal();
+            renderAll();
+            if ($("tab-db")?.classList.contains("active")) loadDbInspector();
+            const r = res.result || {};
+            toast(`Đã xóa ${r.deletedCount || targets.length} người chơi${r.deletedAccountsCount ? ` (+${r.deletedAccountsCount} tài khoản)` : ""}!`);
+          } else {
+            const t = targets[0];
+            const res = await api("player/delete", {
+              method: "POST",
+              body: {
+                player_id: t.player_id,
+                delete_account: deleteAccount,
+                delete_all_account_chars: deleteAllChars,
+              },
+            });
+            selectedPlayerIds.delete(String(t.player_id));
+            DASH.players = res.players || DASH.players;
+            closeDeletePlayerModal();
+            renderAll();
+            if ($("tab-db")?.classList.contains("active")) {
+              if ($("db-inspect-query") && $("db-inspect-query").value.trim() === String(t.player_id)) {
+                $("db-inspect-query").value = "";
+              }
+              loadDbInspector();
+            }
+            const r = res.result || {};
+            const extra = r.deleted_account ? " và tài khoản đăng nhập" : "";
+            toast(`Đã xóa "${t.player_name || t.player_id}"${extra} khỏi hệ thống!`);
+          }
+        }, { errPrefix: "Lỗi xóa người chơi: " });
+      });
+
+      $("players-select-all")?.addEventListener("change", (e) => {
+        const filtered = applyPlayerFilterList(lastPlayersDataset);
+        if (e.target.checked) {
+          filtered.forEach((p) => selectedPlayerIds.add(String(p.player_id)));
+        } else {
+          filtered.forEach((p) => selectedPlayerIds.delete(String(p.player_id)));
+        }
+        renderPlayers(lastPlayersDataset);
+      });
+
+      $("btn-players-clear-select")?.addEventListener("click", () => {
+        selectedPlayerIds.clear();
+        renderPlayers(lastPlayersDataset);
+      });
+
+      $("btn-players-bulk-delete")?.addEventListener("click", () => {
+        if (selectedPlayerIds.size === 0) return;
+        const pool = DASH?.players || lastPlayersDataset || [];
+        const targets = pool.filter((p) => selectedPlayerIds.has(String(p.player_id)));
+        if (targets.length === 0) return;
+        openDeletePlayerModal(targets);
+      });
 
       document.querySelectorAll(".player-filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -5131,6 +5321,19 @@
         const s = summaryCurrentPlayer;
         closePlayerSummaryModal();
         openVipModal(s.player_id, s.player_name, s.vip);
+      });
+      $("btn-ps-open-delete")?.addEventListener("click", () => {
+        if (!summaryCurrentPlayer) return;
+        const s = summaryCurrentPlayer;
+        closePlayerSummaryModal();
+        openDeletePlayerModal([{
+          player_id: s.player_id,
+          player_name: s.player_name,
+          account_key: s.account_key,
+          server_id: s.server_id,
+          lv: s.lv,
+          vip: s.vip,
+        }]);
       });
 
       function generateRandomResetPw() {
@@ -5624,6 +5827,9 @@
         }
         if (e.key === "Escape" && $("reset-pw-modal-backdrop")?.classList.contains("open")) {
           closeResetPwModal();
+        }
+        if (e.key === "Escape" && $("delete-player-modal-backdrop")?.classList.contains("open")) {
+          closeDeletePlayerModal();
         }
       });
 
@@ -6835,8 +7041,24 @@
                 <td>${fmtNum(p.luc_chien)}</td>
                 <td>${fmtNum(p.vang)} / ${fmtNum(p.kim_cuong)}</td>
                 <td style="font-size:12px;color:var(--muted);">${esc(p.hoat_dong_cuoi || "")}</td>
+                <td style="white-space:nowrap;" onclick="event.stopPropagation()">
+                  <button type="button" class="btn btn-sm btn-danger db-btn-del-player" data-pid="${esc(p.ma_nguoi_choi)}" data-name="${esc(p.ten_nhan_vat || p.tai_khoan || p.ma_nguoi_choi)}" data-acc="${esc(p.tai_khoan || "")}" data-sv="${esc(p.may_chu)}" data-lv="${esc(p.cap_do)}" data-vip="${esc(p.cap_vip)}">${ico("trash", "ico-sm")} Xóa</button>
+                </td>
               </tr>
-            `).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--muted);">Chưa có người chơi thật nào.</td></tr>`;
+            `).join("") : `<tr><td colspan="10" style="text-align:center;color:var(--muted);">Chưa có người chơi thật nào.</td></tr>`;
+            document.querySelectorAll(".db-btn-del-player").forEach((b) => {
+              b.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                openDeletePlayerModal([{
+                  player_id: b.dataset.pid,
+                  player_name: b.dataset.name,
+                  account_key: b.dataset.acc || "",
+                  server_id: Number(b.dataset.sv) || 1,
+                  lv: Number(b.dataset.lv) || 0,
+                  vip: Number(b.dataset.vip) || 0,
+                }]);
+              });
+            });
           }
           const det = $("db-inspected-detail");
           if (det) {
@@ -6848,7 +7070,10 @@
               det.style.display = "block";
               det.innerHTML = `
                 <div class="card-sub">
-                  <h3 style="margin:0 0 8px;color:var(--gold);">📌 Chi Tiết Từ Views: ${esc(profile.ten_nhan_vat || profile.tai_khoan)} (Mã NV: <code>${esc(profile.ma_nguoi_choi)}</code> | Mã TK: <code>${esc(profile.ma_tai_khoan)}</code>)</h3>
+                  <div class="row-flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <h3 style="margin:0;color:var(--gold);">📌 Chi Tiết Từ Views: ${esc(profile.ten_nhan_vat || profile.tai_khoan)} (Mã NV: <code>${esc(profile.ma_nguoi_choi)}</code> | Mã TK: <code>${esc(profile.ma_tai_khoan)}</code>)</h3>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-db-del-inspected">${ico("trash", "ico-sm")} Xóa Người Chơi Này</button>
+                  </div>
                   <div style="font-size:13px;margin-bottom:10px;">
                     Server: <strong>S${esc(profile.may_chu)}</strong> · Cấp: <strong>${fmtNum(profile.cap_do)}</strong> · VIP: <strong>${fmtNum(profile.cap_vip)}</strong> · Lực Chiến: <strong>${fmtNum(profile.luc_chien)}</strong> · Vàng: <strong>${fmtNum(profile.vang)}</strong> · KC: <strong>${fmtNum(profile.kim_cuong)}</strong>
                   </div>
@@ -6873,6 +7098,16 @@
                   </div>
                 </div>
               `;
+              $("btn-db-del-inspected")?.addEventListener("click", () => {
+                openDeletePlayerModal([{
+                  player_id: profile.ma_nguoi_choi,
+                  player_name: profile.ten_nhan_vat || profile.tai_khoan || profile.ma_nguoi_choi,
+                  account_key: profile.tai_khoan || "",
+                  server_id: Number(profile.may_chu) || 1,
+                  lv: Number(profile.cap_do) || 0,
+                  vip: Number(profile.cap_vip) || 0,
+                }]);
+              });
             } else {
               det.style.display = "none";
               det.innerHTML = "";
