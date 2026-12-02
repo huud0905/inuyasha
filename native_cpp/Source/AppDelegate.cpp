@@ -439,8 +439,8 @@ bool AppDelegate::applicationDidFinishLaunching() {
     installNativeInputHandlers(director);
     startNativePump(director);
 
-    // 5. Delay background differential OTA update check until 12s after boot
-    //    so OTA network/disk I/O NEVER contends with Login, ServerList, or GetInitData!
+    // 5. Start background differential OTA update check 3s after boot
+    //    (after initial login scene renders so startup stays instant, while showing OTA banner promptly)
     if (director->getScheduler() && !m_otaBootScheduled) {
         m_otaBootScheduled = true;
         director->getScheduler()->schedule(
@@ -453,13 +453,16 @@ bool AppDelegate::applicationDidFinishLaunching() {
                     nullptr,
                     [](bool updated, const inuyasha::OtaProgress& prog) {
                         if (updated) {
-                            AXLOGI("[InuYashaNative] OTA overlay updated to version {} ({} files)",
-                                   prog.remoteVersion, prog.completedFiles);
+                            appendBootLog("OTA overlay updated to " + prog.remoteVersion +
+                                          " (" + std::to_string(prog.completedFiles) + " files)");
                             inuyasha::OtaUpdater::getInstance()->applySearchPaths();
+                        } else {
+                            appendBootLog("OTA check finished: version=" + prog.localVersion +
+                                          " state=" + std::to_string(static_cast<int>(prog.state)));
                         }
                     });
             },
-            this, 12.0f, 0u, 0.0f, false, kOtaBootKey);
+            this, 3.0f, 0u, 0.0f, false, kOtaBootKey);
     }
 
     // 6. Boot Lua entry point (resolves `src_override/main.lua` -> `src/main.lua`)

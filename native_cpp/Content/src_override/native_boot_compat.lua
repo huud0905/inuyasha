@@ -5289,6 +5289,201 @@ function M.installPostInit()
     installAsyncWritableIoCompat()
     installLiveAdminSync()
 
+    -- Windows Desktop: hook native RenderView:setDesignResolutionSize AND watch live window resizes
+    -- (Maximize / Restore / Drag / F11) so Display.lua's NO_BORDER NEVER crops top/bottom HUD,
+    -- even on already-installed Windows .exe binaries via OTA! (Leaves Android & iOS 100% untouched.)
+    local function isWindowsDesktopPlatform()
+        local isWin = false
+        pcall(function()
+            if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+                local inst = _G.IPlatform:getInstance()
+                if inst and type(inst.getOSType) == "function" then
+                    isWin = (string.lower(tostring(inst:getOSType() or "")) == "windows")
+                end
+            end
+        end)
+        if not isWin then
+            pcall(function()
+                if _G.cc and _G.cc.Application and type(_G.cc.Application.getInstance) == "function" then
+                    local app = _G.cc.Application:getInstance()
+                    if app and type(app.getTargetPlatform) == "function" then
+                        isWin = (app:getTargetPlatform() == (_G.cc.PLATFORM_OS_WINDOWS or 0))
+                    end
+                end
+            end)
+        end
+        return isWin
+    end
+
+    if isWindowsDesktopPlatform() then
+        local function chooseWinFitPolicy(fw, fh, dw, dh)
+            local aspect = (fh and fh > 0) and (fw / fh) or ((dh and dh > 0) and (dw / dh) or (16 / 9))
+            return (aspect >= (14 / 9) and aspect <= (24 / 9)) and 0 or 2
+        end
+
+        -- 1. Patch native ax.RenderView / cc.GLView metatable directly (in case getOpenGLView returns userdata)
+        pcall(function()
+            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+            local rv = dir and ((type(dir.getOpenGLView) == "function" and dir:getOpenGLView())
+                or (type(dir.getRenderView) == "function" and dir:getRenderView()))
+            if rv then
+                local mt = getmetatable(rv)
+                local targetTbl = (type(mt) == "table" and type(mt.__index) == "table") and mt.__index
+                    or ((type(mt) == "table") and mt or nil)
+                if type(targetTbl) == "table" and type(targetTbl.setDesignResolutionSize) == "function"
+                   and not targetTbl.__inuWinFitWrapped then
+                    local origSet = targetTbl.setDesignResolutionSize
+                    targetTbl.__inuWinFitWrapped = true
+                    targetTbl.setDesignResolutionSize = function(selfRv, w, h, pol)
+                        local dw = tonumber(w) or 1136
+                        local dh = tonumber(h) or 640
+                        local p = tonumber(pol) or 1
+                        if p == 1 then
+                            local fs = (type(selfRv.getFrameSize) == "function" and selfRv:getFrameSize())
+                                or (type(_G.__native_rv_get_frame_size) == "function" and _G.__native_rv_get_frame_size())
+                                or nil
+                            local fw = (fs and tonumber(fs.width)) or dw
+                            local fh = (fs and tonumber(fs.height)) or dh
+                            p = chooseWinFitPolicy(fw, fh, dw, dh)
+                        end
+                        return origSet(selfRv, dw, dh, p)
+                    end
+                end
+            end
+        end)
+
+        -- 2. Watch window frame size changes (Maximize / Restore / Resize / F11) every 0.35s
+        pcall(function()
+            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+            local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+            if sched and type(sched.scheduleScriptFunc) == "function" and not _G.__inuWinResizeWatchId then
+                local lastFw, lastFh, lastPol = -1, -1, -1
+                _G.__inuWinResizeWatchId = sched:scheduleScriptFunc(function()
+                    pcall(function()
+                        local fs = (type(_G.__native_rv_get_frame_size) == "function" and _G.__native_rv_get_frame_size()) or nil
+                        if not fs then
+                            local rv = (type(dir.getOpenGLView) == "function" and dir:getOpenGLView())
+                                or (type(dir.getRenderView) == "function" and dir:getRenderView())
+                            if rv and type(rv.getFrameSize) == "function" then
+                                fs = rv:getFrameSize()
+                            end
+                        end
+                        if not fs then return end
+                        local fw = math.floor((tonumber(fs.width) or 0) + 0.5)
+                        local fh = math.floor((tonumber(fs.height) or 0) + 0.5)
+                        if fw <= 0 or fh <= 0 then return end
+
+                        local ds = (type(_G.__native_rv_get_design_size) == "function" and _G.__native_rv_get_design_size()) or nil
+                        local dw = (ds and tonumber(ds.width)) or 1136
+                        local dh = (ds and tonumber(ds.height)) or 640
+                        if dw <= 0 or dh <= 0 then dw, dh = 1136, 640 end
+
+                        local pol = chooseWinFitPolicy(fw, fh, dw, dh)
+                        if fw ~= lastFw or fh ~= lastFh or pol ~= lastPol then
+                            lastFw, lastFh, lastPol = fw, fh, pol
+                            if type(_G.__native_rv_set_design_size) == "function" then
+                                _G.__native_rv_set_design_size(dw, dh, pol)
+                            else
+                                local rv = (type(dir.getOpenGLView) == "function" and dir:getOpenGLView())
+                                    or (type(dir.getRenderView) == "function" and dir:getRenderView())
+                                if rv and type(rv.setDesignResolutionSize) == "function" then
+                                    rv:setDesignResolutionSize(dw, dh, pol)
+                                end
+                            end
+                        end
+                    end)
+                end, 0.35, false)
+            end
+        end)
+    end
+
+    -- Non-blocking OTA progress & completion toast banner (Windows / Android / iOS)
+    pcall(function()
+        local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+        local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+        if not (sched and type(sched.scheduleScriptFunc) == "function") then return end
+        if type(_G.InuOta) ~= "table" or type(_G.InuOta.getProgress) ~= "function" then return end
+        if _G.__inuOtaToastWatchId then return end
+
+        local toastTag = 987654
+        local doneShown = false
+        local lastText = ""
+
+        local function showOtaBanner(text, isSuccess, autoHideSec)
+            if not text or text == "" then return end
+            local scene = dir:getRunningScene()
+            if not scene then return end
+            local old = scene:getChildByTag(toastTag)
+            if old and old._otaText == text then return end
+            if old then old:removeFromParent() end
+
+            local ws = dir:getWinSize()
+            local fontName = resolveVietnameseFont(DEFAULT_FONT_FILE)
+            local lbl = _G.cc.Label:createWithTTF(text, fontName, 20)
+            if not lbl then return end
+            lbl:setTextColor(isSuccess and _G.cc.c4b(140, 255, 160, 255) or _G.cc.c4b(255, 232, 160, 255))
+            local sz = lbl:getContentSize()
+            local padX, padY = 22, 10
+            local bgW = math.max(260, sz.width + padX * 2)
+            local bgH = math.max(36, sz.height + padY * 2)
+
+            local bg = _G.cc.LayerColor:create(_G.cc.c4b(14, 18, 28, 215), bgW, bgH)
+            bg:setIgnoreAnchorPointForPosition(false)
+            if type(bg.setCascadeOpacityEnabled) == "function" then
+                bg:setCascadeOpacityEnabled(true)
+            end
+            bg:setAnchorPoint(_G.cc.p(0.5, 1.0))
+            bg:setPosition(_G.cc.p(ws.width * 0.5, ws.height - 10))
+            bg:setTag(toastTag)
+            bg._otaText = text
+            lbl:setPosition(_G.cc.p(bgW * 0.5, bgH * 0.5))
+            bg:addChild(lbl)
+            scene:addChild(bg, 999999)
+
+            if autoHideSec and autoHideSec > 0 then
+                bg:runAction(_G.cc.Sequence:create(
+                    _G.cc.DelayTime:create(autoHideSec),
+                    _G.cc.FadeOut:create(0.45),
+                    _G.cc.RemoveSelf:create()
+                ))
+            end
+        end
+
+        _G.__inuOtaToastWatchId = sched:scheduleScriptFunc(function()
+            pcall(function()
+                local p = _G.InuOta.getProgress()
+                if type(p) ~= "table" then return end
+                local st = tonumber(p.state) or 0
+                local total = tonumber(p.totalFiles) or 0
+                local comp = tonumber(p.completedFiles) or 0
+                local ver = tostring(p.remoteVersion or p.localVersion or "")
+
+                if (st == 2 or st == 3) and total > 0 then
+                    local msg = string.format("Đang cập nhật OTA %s (%d/%d tệp)...", ver, comp, total)
+                    if msg ~= lastText then
+                        lastText = msg
+                        showOtaBanner(msg, false, 0)
+                    end
+                elseif st == 5 and comp > 0 and not doneShown then
+                    doneShown = true
+                    local msg = string.format("Đã cập nhật xong %s (%d tệp)! Mở lại game để áp dụng.", ver, comp)
+                    lastText = msg
+                    showOtaBanner(msg, true, 8.0)
+                    sched:unscheduleScriptEntry(_G.__inuOtaToastWatchId)
+                    _G.__inuOtaToastWatchId = nil
+                elseif st == 4 or st == 6 then
+                    local scene = dir:getRunningScene()
+                    if scene then
+                        local old = scene:getChildByTag(toastTag)
+                        if old then old:removeFromParent() end
+                    end
+                    sched:unscheduleScriptEntry(_G.__inuOtaToastWatchId)
+                    _G.__inuOtaToastWatchId = nil
+                end
+            end)
+        end, 1.0, false)
+    end)
+
     -- Ensure `_FONT_DEFAULT` and all Vietnamese font constants resolve to UTMCAFETA.ttf
     local resolvedFont = resolveVietnameseFont(DEFAULT_FONT_FILE)
     _G._FONT_DEFAULT   = resolvedFont
