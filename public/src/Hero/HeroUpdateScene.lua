@@ -1332,7 +1332,7 @@ function HeroUpdateScene:createWarfare( ... )
     self.node:removeAllChildren()
 
     local leftLayer = ccui.Layout:create()
-    leftLayer:setContentSize(530,510)
+    leftLayer:setContentSize(cc.size(530, 510))
     leftLayer:setPosition(cc.p(20,15))
     self.node:addChild(leftLayer,5)
 

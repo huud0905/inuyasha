@@ -3465,6 +3465,84 @@ local function installMoqikakaAndAxmol2MethodShims()
         end
     end
 
+    -- 2c. Node/Widget: legacy Lua calls node:setContentSize(w, h) with 2 numbers
+    --     instead of cc.size(w, h) (e.g. HeroUpdateScene:createWarfare Kết Giới,
+    --     WrestleRaceScene, NewArtifactLayer, PetMainScene, GodDomain, etc.).
+    --     Axmol 2.x tolua++ expects a cc.size table and throws on 2 numeric args.
+    do
+        local function wrapContentSizeTable(tbl)
+            if type(tbl) ~= "table" or rawget(tbl, "__inuContentSizeWrapped") then return end
+            local orig = rawget(tbl, "setContentSize")
+            local idx = rawget(tbl, "__index")
+            if type(orig) ~= "function" and type(idx) == "table" then
+                orig = rawget(idx, "setContentSize")
+            end
+            if type(orig) ~= "function" then return end
+            rawset(tbl, "__inuContentSizeWrapped", true)
+            local wrapped = function(self, a, b)
+                if type(a) == "number" and type(b) == "number" then
+                    return orig(self, { width = a, height = b })
+                end
+                if a == nil then return end
+                return orig(self, a)
+            end
+            rawset(tbl, "setContentSize", wrapped)
+            if type(idx) == "table" and not rawget(idx, "__inuContentSizeWrapped") then
+                rawset(idx, "__inuContentSizeWrapped", true)
+                rawset(idx, "setContentSize", wrapped)
+            end
+        end
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        for _, t in ipairs({
+            _G.cc and _G.cc.Node,
+            _G.ax and _G.ax.Node,
+            _G.cc and _G.cc.Layer,
+            _G.ax and _G.ax.Layer,
+            _G.cc and _G.cc.LayerColor,
+            _G.ax and _G.ax.LayerColor,
+            _G.cc and _G.cc.Sprite,
+            _G.ax and _G.ax.Sprite,
+            _G.ccui and _G.ccui.Widget,
+            _G.axui and _G.axui.Widget,
+            _G.ccui and _G.ccui.Layout,
+            _G.axui and _G.axui.Layout,
+            _G.ccui and _G.ccui.ListView,
+            _G.axui and _G.axui.ListView,
+            _G.ccui and _G.ccui.ScrollView,
+            _G.axui and _G.axui.ScrollView,
+            _G.ccui and _G.ccui.Scale9Sprite,
+            _G.axui and _G.axui.Scale9Sprite,
+            _G.ccui and _G.ccui.ImageView,
+            _G.axui and _G.axui.ImageView,
+            _G.ccui and _G.ccui.Button,
+            _G.axui and _G.axui.Button,
+            reg and reg["ax.Node"],
+            reg and reg["cc.Node"],
+            reg and reg["ax.Layer"],
+            reg and reg["cc.Layer"],
+            reg and reg["ax.LayerColor"],
+            reg and reg["cc.LayerColor"],
+            reg and reg["ax.Sprite"],
+            reg and reg["cc.Sprite"],
+            reg and reg["axui.Widget"],
+            reg and reg["ccui.Widget"],
+            reg and reg["axui.Layout"],
+            reg and reg["ccui.Layout"],
+            reg and reg["axui.ListView"],
+            reg and reg["ccui.ListView"],
+            reg and reg["axui.ScrollView"],
+            reg and reg["ccui.ScrollView"],
+            reg and reg["axui.Scale9Sprite"],
+            reg and reg["ccui.Scale9Sprite"],
+            reg and reg["axui.ImageView"],
+            reg and reg["ccui.ImageView"],
+            reg and reg["axui.Button"],
+            reg and reg["ccui.Button"],
+        }) do
+            wrapContentSizeTable(t)
+        end
+    end
+
     -- 3. Layer: legacy Cocos2d-x touch & keypad handlers removed in Axmol 2.x
     patchClassAndMt(_G.cc and _G.cc.Layer, _G.ax and _G.ax.Layer, { "ax.Layer", "cc.Layer", "ax.LayerColor" }, {
         setKeypadEnabled = function(self, enabled)
