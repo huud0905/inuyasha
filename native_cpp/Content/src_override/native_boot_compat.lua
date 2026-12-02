@@ -3164,20 +3164,130 @@ local function installMoqikakaAndAxmol2MethodShims()
             end
         end,
     })
+    patchClassAndMt(_G.ccui and _G.ccui.ScrollView, _G.axui and _G.axui.ScrollView, { "axui.ScrollView", "ccui.ScrollView" }, {
+        setChildrenActionType = function(self, actionType) return self end,
+        setCustomScrollThreshold = function(self, threshold) return self end,
+        getCustomScrollThreshold = function(self) return 0 end,
+        setUsingCustomScrollThreshold = function(self, flag) return self end,
+        isUsingCustomScrollThreshold = function(self) return false end,
+    })
+    patchClassAndMt(_G.ccui and _G.ccui.ListView, _G.axui and _G.axui.ListView, { "axui.ListView", "ccui.ListView" }, {
+        setChildrenActionType = function(self, actionType) return self end,
+        setCustomScrollThreshold = function(self, threshold) return self end,
+        getCustomScrollThreshold = function(self) return 0 end,
+        setUsingCustomScrollThreshold = function(self, flag) return self end,
+        isUsingCustomScrollThreshold = function(self) return false end,
+    })
     patchClassAndMt(_G.ccui and _G.ccui.PageView, _G.axui and _G.axui.PageView, { "axui.PageView", "ccui.PageView" }, {
+        setChildrenActionType = function(self, actionType) return self end,
+        setCustomScrollThreshold = function(self, threshold) return self end,
+        getCustomScrollThreshold = function(self) return 0 end,
+        setUsingCustomScrollThreshold = function(self, flag) return self end,
+        isUsingCustomScrollThreshold = function(self) return false end,
         getCurPageIndex = function(self)
             if type(self.getCurrentPageIndex) == "function" then return self:getCurrentPageIndex() end
             return 0
         end,
         getPage = function(self, index)
-            if type(self.getItem) == "function" then return self:getItem(index) end
+            if type(self.getItem) == "function" then return self:getItem(math.floor(tonumber(index) or 0)) end
             return nil
         end,
         getPages = function(self)
             if type(self.getItems) == "function" then return self:getItems() end
             return {}
         end,
+        addPage = function(self, page)
+            if type(self.pushBackCustomItem) == "function" then return self:pushBackCustomItem(page) end
+        end,
+        removePage = function(self, page)
+            if type(self.getIndex) == "function" and type(self.removeItem) == "function" then
+                local idx = self:getIndex(page)
+                if idx and idx >= 0 then return self:removeItem(idx) end
+            end
+        end,
+        removePageAtIndex = function(self, index)
+            if type(self.removeItem) == "function" then return self:removeItem(math.floor(tonumber(index) or 0)) end
+        end,
+        removeAllPages = function(self)
+            if type(self.removeAllItems) == "function" then return self:removeAllItems() end
+        end,
     })
+
+    -- 4b. Wrap PageView:scrollToPage(index, animate) so Cocos2d-x 3.x 2-arg calls work on Axmol 2.x (1-arg)
+    do
+        local pvTargets = {}
+        local pvSeen = {}
+        local function addPvTarget(t)
+            if type(t) == "table" and not pvSeen[t] then
+                pvSeen[t] = true
+                pvTargets[#pvTargets + 1] = t
+            end
+        end
+        addPvTarget(_G.ccui and _G.ccui.PageView)
+        addPvTarget(_G.axui and _G.axui.PageView)
+        if type(reg) == "table" then
+            addPvTarget(reg["axui.PageView"])
+            addPvTarget(reg["ccui.PageView"])
+        end
+        for _, tbl in ipairs(pvTargets) do
+            local orig = rawget(tbl, "scrollToPage")
+            local idxTbl = rawget(tbl, "__index")
+            if type(orig) ~= "function" and type(idxTbl) == "table" then
+                orig = rawget(idxTbl, "scrollToPage")
+            end
+            if type(orig) == "function" then
+                local wrapped = function(self, pageIdx, animate)
+                    local idx = math.floor(tonumber(pageIdx) or 0)
+                    if idx < 0 then idx = 0 end
+                    if animate == false and type(self.setCurrentPageIndex) == "function" then
+                        return self:setCurrentPageIndex(idx)
+                    end
+                    return orig(self, idx)
+                end
+                rawset(tbl, "scrollToPage", wrapped)
+                if type(idxTbl) == "table" then
+                    rawset(idxTbl, "scrollToPage", wrapped)
+                end
+            end
+        end
+    end
+
+    -- 4c. Guard cc.RepeatForever:create(action) against 0-duration actions (Axmol 2.x fmodf(diff, 0.0f) == NaN freeze)
+    do
+        local rfTargets = {}
+        local rfSeen = {}
+        local function addRfTarget(t)
+            if type(t) == "table" and not rfSeen[t] then
+                rfSeen[t] = true
+                rfTargets[#rfTargets + 1] = t
+            end
+        end
+        addRfTarget(_G.cc and _G.cc.RepeatForever)
+        addRfTarget(_G.ax and _G.ax.RepeatForever)
+        addRfTarget(_G.CCRepeatForever)
+        for _, tbl in ipairs(rfTargets) do
+            local origCreate = rawget(tbl, "create")
+            if type(origCreate) == "function" and not rawget(tbl, "__inuZeroDurGuarded") then
+                rawset(tbl, "__inuZeroDurGuarded", true)
+                rawset(tbl, "create", function(cls, inner)
+                    if inner ~= nil and type(inner.getDuration) == "function" then
+                        local okDur, dur = pcall(inner.getDuration, inner)
+                        if okDur and type(dur) == "number" and dur <= 0 then
+                            local DT = (_G.cc and _G.cc.DelayTime) or (_G.ax and _G.ax.DelayTime)
+                            local SEQ = (_G.cc and _G.cc.Sequence) or (_G.ax and _G.ax.Sequence)
+                            if DT and SEQ and type(DT.create) == "function" and type(SEQ.create) == "function" then
+                                local okSeq, safeInner = pcall(SEQ.create, SEQ, DT:create(1 / 60), inner)
+                                if okSeq and safeInner ~= nil then
+                                    inner = safeInner
+                                end
+                            end
+                        end
+                    end
+                    return origCreate(cls, inner)
+                end)
+            end
+        end
+    end
 
     -- 5. Spine 2.1 .event helpers + DrawNode + FileUtils + TextureCache / SpriteFrameCache
     patchClassAndMt(_G.sp and _G.sp.SkeletonAnimation, nil, { "sp.SkeletonAnimation" }, {

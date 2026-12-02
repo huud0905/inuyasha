@@ -78,8 +78,10 @@ return cls
 end
 
 function schedule(node, callback, delay)
-    local delay = cc.DelayTime:create(delay)
-    local sequence = cc.Sequence:create(delay, cc.CallFunc:create(callback))
+    local d = tonumber(delay) or 0
+    if d <= 0 then d = 1 / 60 end
+    local delayAct = cc.DelayTime:create(d)
+    local sequence = cc.Sequence:create(delayAct, cc.CallFunc:create(callback))
     local action = cc.RepeatForever:create(sequence)
     node:runAction(action)
     return action

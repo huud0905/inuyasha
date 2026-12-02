@@ -19,8 +19,10 @@ function CCNodeExtend:align(anchorPoint, x, y)
     end
 
     function CCNodeExtend:schedule(callback, interval)
+        local d = tonumber(interval) or 0
+        if d <= 0 then d = 1 / 60 end
         local seq = transition.sequence({
-        CCDelayTime:create(interval),
+        CCDelayTime:create(d),
         CCCallFunc:create(callback),
         })
         local action = CCRepeatForever:create(seq)
