@@ -34,17 +34,22 @@ function AdventureScene:ctor(adventureType, battleInfo, chapterInfo, nodeModelId
     self.mParentLayer = cc.Layer:create()
     self:addChild(self.mParentLayer, 10)
 
+    local uiScale = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
+    self.mUiScale = uiScale
+
     self.mTitleBkg = cc.Sprite:create("mainbg.png")
-    self.mTitleBkg:setPosition(Adapter.AutoPos(500, 590))
-    self.mTitleBkg:setScale(Adapter.MinScale)
+    local tbBase = Adapter.AutoPos(500, 590)
+    self.mTitleBkg:setPosition(display.cx + (tbBase.x - display.cx) * uiScale, display.height + (tbBase.y - display.height) * uiScale)
+    self.mTitleBkg:setScale(Adapter.MinScale * uiScale)
     self.mParentLayer:addChild(self.mTitleBkg)
 
     -- 创建按钮列表
     self:createPageButton()
 
+    local closeBase = Adapter.AutoPos(1105, 610)
     local btnClose = ui.newButton({
     normalImage = "c_15.png",
-    position = Adapter.AutoPos(1105, 610),
+    position = cc.p(display.width + (closeBase.x - display.width) * uiScale, display.height + (closeBase.y - display.height) * uiScale),
     clickAction = function()
     if onCloseCallback then
         onCloseCallback()
@@ -53,7 +58,7 @@ function AdventureScene:ctor(adventureType, battleInfo, chapterInfo, nodeModelId
 end
 end
 })
-btnClose:setScale(Adapter.MinScale)
+btnClose:setScale(Adapter.MinScale * uiScale)
 self.mParentLayer:addChild(btnClose)
 self.mCloseButton = btnClose  --  保存为成员变量是为了在按钮手机上点击返回键时退出改页面
 
@@ -154,12 +159,14 @@ function AdventureScene:createPageButton()
     end
 
 
+    local uiScale = self.mUiScale or ((LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0)
     for i = 1, table.maxn(AdventureList) do
         local tmpData = AdventureList[i]
+        local tabPos = cc.p(tmpData.pos.x * uiScale, display.height + (tmpData.pos.y - display.height) * uiScale)
         local pButton = ui.newButton({
         normalImage = tmpData.normalImage,
         lightedImage = tmpData.selectImage,
-        position = tmpData.pos,
+        position = tabPos,
         clickAction = function()
         --- 新手引导逻辑
         if tmpData.type == BattleType.eElite then
@@ -175,7 +182,7 @@ function AdventureScene:createPageButton()
         self:setAdventure(tmpData.type)
     end
     })
-    pButton:setScale(Adapter.MinScale)
+    pButton:setScale(Adapter.MinScale * uiScale)
     self.mParentLayer:addChild(pButton)
     pButton.type = tmpData.type
 

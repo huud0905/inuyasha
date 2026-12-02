@@ -296,17 +296,20 @@ function BattleLayer:createEventButton()
     layout:setContentSize(bgSize)
     layout:addChild(bgSprite)
     self.mParentLayer:addChild(layout)
-    layout:setPosition(Adapter.AutoPos(1060 - bgSize.width * 0.5,60))
-    layout:setScale(Adapter.MinScale)
+    local uiScale = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
+    local layoutBase = Adapter.AutoPos(1060 - bgSize.width * 0.5, 60)
+    layout:setPosition(display.width + (layoutBase.x - display.width) * uiScale, layoutBase.y * uiScale)
+    layout:setScale(Adapter.MinScale * uiScale)
     layout:setClippingEnabled(true)
     --初始为收起状态
     bgSprite:setPositionY(-bgSize.height * 0.5)
      --创建新缩放的按钮
     local state = 0 -- 0 收起状态  1 展开状态
     local eventControlButton
+    local ctrlBase = Adapter.AutoPos(1060, 60)
     eventControlButton = ui.newButton({
         normalImage = "nm_3.png",
-        position    = Adapter.AutoPos(1060,60),
+        position    = cc.p(display.width + (ctrlBase.x - display.width) * uiScale, ctrlBase.y * uiScale),
         clickAction = function( ... )
             -- body
             bgSprite:stopAllActions()
@@ -328,7 +331,7 @@ function BattleLayer:createEventButton()
         end
     })
     self.mParentLayer:addChild(eventControlButton)
-    eventControlButton:setScale(Adapter.MinScale)
+    eventControlButton:setScale(Adapter.MinScale * uiScale)
 
     self.showEvetnButton = function(bShow)
         -- body
@@ -371,17 +374,19 @@ function BattleLayer:createEventButton()
         hintStr = "",
         needFlash = true,
     })
-    self.mPanelRedDot:setPosition(Adapter.AutoPos(1080,80))
+    local redBase = Adapter.AutoPos(1080, 80)
+    self.mPanelRedDot:setPosition(display.width + (redBase.x - display.width) * uiScale, redBase.y * uiScale)
     self.mParentLayer:addChild(self.mPanelRedDot)
     self.mPanelRedDot:setVisible(false)
-    self.mPanelRedDot:setScale(Adapter.MinScale)
+    self.mPanelRedDot:setScale(Adapter.MinScale * uiScale)
 
 
      -- 寻玉 -- 修改为挂机
     if not self.mNightmare then
+        local autoBase = Adapter.AutoPos(750, 588)
         self.mAutoFightButton = ui.newButton{
             normalImage = "zdjd_41.png",
-            position    = Adapter.AutoPos(750,588),
+            position    = cc.p(display.width + (autoBase.x - display.width) * uiScale, display.height + (autoBase.y - display.height) * uiScale),
             clickAction = function()
                 --模块是否开放
                 local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eBattleAutomatic)
@@ -418,7 +423,7 @@ function BattleLayer:createEventButton()
             end,
         }
         self.mParentLayer:addChild(self.mAutoFightButton)
-        self.mAutoFightButton:setScale(Adapter.MinScale)
+        self.mAutoFightButton:setScale(Adapter.MinScale * uiScale)
     end
     --bgSprite:addChild(self.mAutoFaightButton)
 
@@ -427,9 +432,10 @@ function BattleLayer:createEventButton()
 
     if not self.mNightmare then
         --添加高级扫荡按钮
+        local sweepBase = Adapter.AutoPos(850, 588)
         self.mSeniorSweepButton = ui.newButton{
             normalImage = "zdjd_42.png",
-            position    = Adapter.AutoPos(850,588),
+            position    = cc.p(display.width + (sweepBase.x - display.width) * uiScale, display.height + (sweepBase.y - display.height) * uiScale),
             clickAction = function()
 
                 local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eBattleForTen)
@@ -443,7 +449,7 @@ function BattleLayer:createEventButton()
         }
         --self.mSeniorSweepButton:setVisible(false)
         self.mParentLayer:addChild(self.mSeniorSweepButton)
-        self.mSeniorSweepButton:setScale(Adapter.MinScale)
+        self.mSeniorSweepButton:setScale(Adapter.MinScale * uiScale)
     end
 
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eTimeLimitTheBounty) then

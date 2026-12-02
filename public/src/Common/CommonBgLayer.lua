@@ -439,8 +439,8 @@ function CommonBgLayer:applyGlobalUiScale()
     local isFullScreen = (bw >= 1000 or bh >= 600)
     local eff = uiScale
     if isFullScreen then
-        -- Không phóng vượt 100% cho màn hình full-size (1136x640) để không bị cắt nút đóng/tab
-        eff = math.min(1.0, uiScale)
+        -- Màn hình full-size (1136x640 như Rèn, Tầm Bảo, Túi, Tướng) luôn giữ 100% tràn app, không thu thành khung viền đen
+        eff = 1.0
     elseif uiScale > 1.0 and display and display.width and display.height then
         local maxFitX = (display.width * 0.96) / math.max(1, bw * baseX)
         local maxFitY = (display.height * 0.96) / math.max(1, bh * baseY)
