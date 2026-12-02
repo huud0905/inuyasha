@@ -127,7 +127,7 @@ function HeroSelectLayer:ctor(selectMax, exceptIdList, exceptModelIdList, return
         crossNormal = "c_47.png",
         crossDisabled = "c_47.png",
         tapHandler      = function (sender, event)
-            if event == "selected" then 
+            if event == "selected" or event == 0 then
                 self.mIsHideSameName = true
             else
                 self.mIsHideSameName = false
@@ -191,22 +191,45 @@ function HeroSelectLayer:getHeroList()
 
     local heroList = {}
     local seenCleanModel = {}
+    local bestByModel = {}
+    local function heroUpgradeScore(h)
+        local rbNum = (h.RebornId or 0) % 1000
+        return (h.Lv or 1) * 10000
+            + (h.Step or 0) * 1000
+            + rbNum * 500
+            + (h.DemonLv or 0) * 200
+            + (h.WarfareLv or 0) * 50
+    end
     local tempHeroList = NetworkResData:getHeroList(false)
     for _, item in ipairs(tempHeroList) do
         if item and not exceptIdSet[item.Id] and not exceptModelSet[item.HeroModelId] then
-            local isCleanFodder = ((item.Lv or 1) <= 1)
-                and ((item.Step or 0) == 0)
-                and ((item.RebornId or 0) == 0)
-                and ((item.DemonLv or 0) == 0)
-                and ((item.WarfareLv or 0) == 0)
-            if isCleanFodder then
-                if not seenCleanModel[item.HeroModelId] then
-                    seenCleanModel[item.HeroModelId] = true
-                    table.insert(heroList, item)
+            if self.mIsHideSameName then
+                -- Hide duplicate heroes with the same HeroModelId: keep only the strongest 1 copy per model
+                local prev = bestByModel[item.HeroModelId]
+                if not prev or heroUpgradeScore(item) > heroUpgradeScore(prev) then
+                    bestByModel[item.HeroModelId] = item
                 end
             else
-                table.insert(heroList, item)
+                -- Note: base RebornId is rebornClassID*1000 (e.g. 13000), so rebornNum == 0 means RebornId % 1000 == 0
+                local isCleanFodder = ((item.Lv or 1) <= 1)
+                    and ((item.Step or 0) == 0)
+                    and (((item.RebornId or 0) % 1000) == 0)
+                    and ((item.DemonLv or 0) == 0)
+                    and ((item.WarfareLv or 0) == 0)
+                if isCleanFodder then
+                    if not seenCleanModel[item.HeroModelId] then
+                        seenCleanModel[item.HeroModelId] = true
+                        table.insert(heroList, item)
+                    end
+                else
+                    table.insert(heroList, item)
+                end
             end
+        end
+    end
+    if self.mIsHideSameName then
+        for _, bestItem in pairs(bestByModel) do
+            table.insert(heroList, bestItem)
         end
     end
 
