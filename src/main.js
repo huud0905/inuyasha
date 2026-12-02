@@ -3929,7 +3929,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r182`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r184`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

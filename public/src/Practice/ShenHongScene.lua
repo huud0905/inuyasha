@@ -157,12 +157,18 @@ end
 
 -- 重载需要的材料
 function ShenHongScene:reloadNodes()
-    local heroList  = NetworkResData:getHeroList(true)
-    local upRedStep = 0 -- 升红等级
+    local heroList  = NetworkResData:getHeroList(true) or {}
+    local mainSlot  = NetworkResData:getMainSlotInfo(true)
+    local mainHeroId = mainSlot and mainSlot.HeroId or nil
+    local pInfo     = NetworkResData:getPlayerInfo()
+    local upRedStep = tonumber(pInfo and pInfo.UpRedStep) or 0 -- 升红等级
 
     for k, v in ipairs(heroList) do
-        if v.Id == NetworkResData:getMainSlotInfo(true).HeroId then
-            upRedStep = v.UpRedStep
+        if mainHeroId and v.Id == mainHeroId then
+            if v.UpRedStep ~= nil then
+                upRedStep = tonumber(v.UpRedStep) or upRedStep
+            end
+            break
         end
     end
 

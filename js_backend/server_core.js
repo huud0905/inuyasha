@@ -2272,6 +2272,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
             if (updated_h.pet_info_json) petInfo = JSON.parse(updated_h.pet_info_json);
           } catch {}
 
+          let upRedStepVal = 0;
+          if (Number(HERO_MODELS[Number(updated_h.hero_model_id)]?.specialType || 0) === 255) {
+            try {
+              const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
+              if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
+            } catch {}
+          }
+
           const ret_hero = {
             Id: updated_h.id,
             HeroModelId: Number(updated_h.hero_model_id),
@@ -2280,6 +2288,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             LiantiLv: Number(updated_h.lianti_lv || 0),
             WarfareLv: Number(updated_h.warfare_lv || 0),
             WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
+            UpRedStep: upRedStepVal,
             DemonLv: Math.min(20, Math.max(0, Number(updated_h.demon_lv || 0))),
             DemonBuff: demonBuff,
             DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
@@ -2328,6 +2337,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
           } catch {}
           let petInfo = [];
           try { if (row.pet_info_json) petInfo = JSON.parse(row.pet_info_json); } catch {}
+          let upRedStepVal = 0;
+          if (Number(HERO_MODELS[Number(row.hero_model_id)]?.specialType || 0) === 255) {
+            try {
+              const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
+              if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
+            } catch {}
+          }
           return {
             Id: row.id,
             HeroModelId: Number(row.hero_model_id),
@@ -2336,6 +2352,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             LiantiLv: Number(row.lianti_lv || 0),
             WarfareLv: Number(row.warfare_lv || 0),
             WarfareColorLv: Number(row.warfare_color_lv || 0),
+            UpRedStep: upRedStepVal,
             DemonLv: Math.min(20, Math.max(0, Number(row.demon_lv || 0))),
             DemonBuff: demonBuff,
             DemonFashionModelId: Number(row.demon_fashion_model_id || 0),
