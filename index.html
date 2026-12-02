@@ -178,6 +178,26 @@
 
     #error-message[hidden] { display: none; }
 
+    #app-version-badge {
+      position: absolute;
+      right: 8px;
+      bottom: 3px;
+      z-index: 18;
+      pointer-events: none;
+      user-select: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.3px;
+      color: rgba(255, 255, 255, 0.72);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.75);
+    }
+
+    body.portrait-locked #app-version-badge {
+      display: none;
+    }
+
     /* Mandatory Landscape Overlay (mobile portrait only) */
     body.portrait-locked #editbox-overlay {
       visibility: hidden !important;
@@ -553,6 +573,7 @@
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
+    <div id="app-version-badge" aria-hidden="true">r168</div>
 
     <p id="error-message" role="alert" hidden></p>
   </main>
@@ -1103,15 +1124,17 @@
   </script>
   <script src="https://inuyasha.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
+    window.__INU_APP_VERSION__ = "r168";
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
+      if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r167");
+      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r168");
     } else {
-      await import("./src/main.js?v=20261202r167");
+      await import("./src/main.js?v=20261202r168");
     }
   </script>
 </body>

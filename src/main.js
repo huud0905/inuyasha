@@ -3587,6 +3587,13 @@ async function start() {
   fitCanvas();
 
   try {
+    const verMatch = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
+    const clientVer = verMatch?.[1] || window.__INU_APP_VERSION__ || 'r168';
+    const verBadge = document.getElementById('app-version-badge');
+    if (verBadge && clientVer) verBadge.textContent = clientVer;
+  } catch { /* ignore */ }
+
+  try {
     const faces = await Promise.race([
       document.fonts.load('30px "UTMCAFETA"', 'Tài khoản: Đăng Ký'),
       new Promise((resolve) => setTimeout(() => resolve([]), 1500)),
