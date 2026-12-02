@@ -2122,7 +2122,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
       return { statusCode: 200, data: { State: -1110005, Message: "Password incorrect" } };
     }
-    const token = uuid4();
+    const token = String(row.handoff_token || "").trim() || uuid4();
     const now = nowTs();
     if (!String(row.pw_hash || "").startsWith("v2m:")) {
       const [, fastHash] = await hashPwFastAsync(pwd, row.pw_salt);
@@ -2145,7 +2145,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       data: {
         State: 1,
         Message: "Thành công",
-        Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+        Result: { UserID: row.account_id, Token: token, Session: token, PartnerId: "1" },
       },
     };
   }
@@ -2258,7 +2258,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           data: { State: -1110005, Message: "Password incorrect" },
         };
       }
-      const token = uuid4();
+      const token = String(row.handoff_token || "").trim() || uuid4();
       const now = nowTs();
       // Transparently upgrade legacy 100k-iter PBKDF2 hashes to fast v2m: (10k-iter) on login
       if (!String(row.pw_hash || "").startsWith("v2m:")) {
@@ -2279,7 +2279,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         data: {
           State: 1,
           Message: "Thành công",
-          Result: { UserID: token, Token: token, Session: token, PartnerId: "1" },
+          Result: { UserID: row.account_id, Token: token, Session: token, PartnerId: "1" },
         },
       };
     }
