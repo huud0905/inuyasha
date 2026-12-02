@@ -330,6 +330,62 @@ local function installLuaRuntimeShims()
         end
     end
 
+    -- Lua 5.4 throws `number has no integer representation` when float timestamps/indices
+    -- (e.g. NetworkResData:getCurrentTime() = mTimeTick + dt) are passed to os.date / string.sub / string.rep / table.insert
+    if not _G.__inuSafeIntStdlib then
+        _G.__inuSafeIntStdlib = true
+        local mtype = math.type
+        local function toIntTrunc(v)
+            if v ~= nil and mtype and mtype(v) == "float" then
+                return v < 0 and math.ceil(v) or math.floor(v)
+            end
+            return v
+        end
+        if os and type(os.date) == "function" then
+            local origDate = os.date
+            os.date = function(fmt, t)
+                if t ~= nil and type(t) == "number" then
+                    t = math.floor(t)
+                end
+                if fmt == nil then return origDate() end
+                if t == nil then return origDate(fmt) end
+                return origDate(fmt, t)
+            end
+        end
+        if string and type(string.sub) == "function" then
+            local origSub = string.sub
+            string.sub = function(s, i, j)
+                i = toIntTrunc(i)
+                if j == nil then return origSub(s, i) end
+                return origSub(s, i, toIntTrunc(j))
+            end
+        end
+        if string and type(string.rep) == "function" then
+            local origRep = string.rep
+            string.rep = function(s, n, sep)
+                n = toIntTrunc(n)
+                if sep == nil then return origRep(s, n) end
+                return origRep(s, n, sep)
+            end
+        end
+        if string and type(string.byte) == "function" then
+            local origByte = string.byte
+            string.byte = function(s, i, j)
+                if i == nil then return origByte(s) end
+                i = toIntTrunc(i)
+                if j == nil then return origByte(s, i) end
+                return origByte(s, i, toIntTrunc(j))
+            end
+        end
+        if table and type(table.insert) == "function" then
+            local origInsert = table.insert
+            table.insert = function(list, a, b)
+                if b == nil then return origInsert(list, a) end
+                return origInsert(list, toIntTrunc(a), b)
+            end
+        end
+    end
+
     _G.NULL = _G.NULL or {}
     _G.__INU_NATIVE_CPP__ = true
     _G.__INU_API_BASE__ = DEFAULT_BACKEND_ORIGIN
@@ -2929,6 +2985,80 @@ local function installMoqikakaAndAxmol2MethodShims()
             return false
         end,
     })
+
+    -- 2b. Cocos2d-x 3.x 2-arg setBlendFunc(glSrc, glDst) -> Axmol 2.x RHI 1-arg setBlendFunc({ src = ..., dst = ... })
+    --     (Fixes HomeScene.lua:3342 createTopLayer player HUD bar & HomeScene.lua:1196 additive glow sprites!)
+    do
+        local GL_TO_AX_BLEND = {
+            [0]      = 0,  -- ZERO
+            [1]      = 1,  -- ONE
+            [0x0300] = 2,  -- SRC_COLOR
+            [0x0301] = 3,  -- ONE_MINUS_SRC_COLOR
+            [0x0302] = 4,  -- SRC_ALPHA
+            [0x0303] = 5,  -- ONE_MINUS_SRC_ALPHA
+            [0x0304] = 6,  -- DST_ALPHA
+            [0x0305] = 7,  -- ONE_MINUS_DST_ALPHA
+            [0x0306] = 8,  -- DST_COLOR
+            [0x0307] = 9,  -- ONE_MINUS_DST_COLOR
+            [0x0308] = 10, -- SRC_ALPHA_SATURATE
+        }
+        local function mapBlendFactor(v, fallback)
+            local n = tonumber(v)
+            if not n then return fallback end
+            n = math.floor(n)
+            if GL_TO_AX_BLEND[n] ~= nil then
+                return GL_TO_AX_BLEND[n]
+            end
+            return n
+        end
+        local function wrapBlendTable(tbl)
+            if type(tbl) ~= "table" or rawget(tbl, "__inuBlendWrapped") then return end
+            local orig = rawget(tbl, "setBlendFunc")
+            local idx = rawget(tbl, "__index")
+            if type(orig) ~= "function" and type(idx) == "table" then
+                orig = rawget(idx, "setBlendFunc")
+            end
+            if type(orig) ~= "function" then return end
+            rawset(tbl, "__inuBlendWrapped", true)
+            local wrapped = function(self, a, b)
+                if type(a) == "table" then
+                    local bf = {
+                        src = mapBlendFactor(a.src, 1),
+                        dst = mapBlendFactor(a.dst, 5),
+                    }
+                    pcall(orig, self, bf)
+                    return
+                end
+                local bf = {
+                    src = mapBlendFactor(a, 4),
+                    dst = mapBlendFactor(b, 1),
+                }
+                pcall(orig, self, bf)
+            end
+            rawset(tbl, "setBlendFunc", wrapped)
+            if type(idx) == "table" and not rawget(idx, "__inuBlendWrapped") then
+                rawset(idx, "__inuBlendWrapped", true)
+                rawset(idx, "setBlendFunc", wrapped)
+            end
+        end
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        for _, t in ipairs({
+            _G.cc and _G.cc.Sprite,
+            _G.ax and _G.ax.Sprite,
+            _G.cc and _G.cc.LayerColor,
+            _G.ax and _G.ax.LayerColor,
+            _G.cc and _G.cc.ParticleSystemQuad,
+            _G.ax and _G.ax.ParticleSystemQuad,
+            reg and reg["ax.Sprite"],
+            reg and reg["cc.Sprite"],
+            reg and reg["ax.LayerColor"],
+            reg and reg["cc.LayerColor"],
+            reg and reg["ax.ParticleSystemQuad"],
+            reg and reg["cc.ParticleSystemQuad"],
+        }) do
+            wrapBlendTable(t)
+        end
+    end
 
     -- 3. Layer: legacy Cocos2d-x touch & keypad handlers removed in Axmol 2.x
     patchClassAndMt(_G.cc and _G.cc.Layer, _G.ax and _G.ax.Layer, { "ax.Layer", "cc.Layer", "ax.LayerColor" }, {

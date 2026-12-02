@@ -148,6 +148,62 @@ if not _G.__r47_safe_table_remove then
   end
 end
 
+-- 5c. Lua 5.1 float-to-integer coercion for os.date / string.sub / string.rep / string.byte / table.insert
+-- (Lua 5.3/5.4 throw "number has no integer representation" when passed non-integral floats like mTimeTick + dt)
+if not _G.__inuSafeIntCoerce then
+  _G.__inuSafeIntCoerce = true
+  local mtype = math.type
+  local function toIntFloor(v)
+    if v ~= nil and mtype and mtype(v) == "float" then
+      return v < 0 and math.ceil(v) or math.floor(v)
+    end
+    return v
+  end
+  if os and type(os.date) == "function" then
+    local origDate = os.date
+    os.date = function(fmt, t)
+      if t ~= nil and type(t) == "number" then
+        t = math.floor(t)
+      end
+      if fmt == nil then return origDate() end
+      if t == nil then return origDate(fmt) end
+      return origDate(fmt, t)
+    end
+  end
+  if string and type(string.sub) == "function" then
+    local origSub = string.sub
+    string.sub = function(s, i, j)
+      i = toIntFloor(i)
+      if j == nil then return origSub(s, i) end
+      return origSub(s, i, toIntFloor(j))
+    end
+  end
+  if string and type(string.rep) == "function" then
+    local origRep = string.rep
+    string.rep = function(s, n, sep)
+      n = toIntFloor(n)
+      if sep == nil then return origRep(s, n) end
+      return origRep(s, n, sep)
+    end
+  end
+  if string and type(string.byte) == "function" then
+    local origByte = string.byte
+    string.byte = function(s, i, j)
+      if i == nil then return origByte(s) end
+      i = toIntFloor(i)
+      if j == nil then return origByte(s, i) end
+      return origByte(s, i, toIntFloor(j))
+    end
+  end
+  if table and type(table.insert) == "function" then
+    local origInsert = table.insert
+    table.insert = function(list, a, b)
+      if b == nil then return origInsert(list, a) end
+      return origInsert(list, toIntFloor(a), b)
+    end
+  end
+end
+
 -- 6. math.mod / math.fmod / math.pow / math.atan2 / math.log10 aliases (Lua 5.1 -> 5.3/5.4)
 math.mod = math.mod or function(a,b) return a % b end
 math.pow = math.pow or function(x,y) return x ^ y end
