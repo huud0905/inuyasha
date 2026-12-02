@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r190';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r195';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
@@ -1898,22 +1898,29 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
       input.style.padding = '0 8px';
       input.style.fontFamily = "'UTMCAFETA', Arial, sans-serif";
 
-      input.addEventListener('input', (e) => {
+      const syncInputToVm = (phase) => {
+        let nextVal = String(input.value || '');
         if (input._isNumericMode) {
-          const digits = String(e.target.value || '').replace(/[^0-9]/g, '');
-          if (digits !== e.target.value) e.target.value = digits;
-          if (vmHost && typeof vmHost.setEditBoxText === 'function') {
-            vmHost.setEditBoxText(nodeId, digits, 'input');
+          const digits = nextVal.replace(/[^0-9]/g, '');
+          if (digits !== nextVal) {
+            input.value = digits;
+            nextVal = digits;
           }
-          return;
         }
         if (vmHost && typeof vmHost.setEditBoxText === 'function') {
-          vmHost.setEditBoxText(nodeId, e.target.value);
+          vmHost.setEditBoxText(nodeId, nextVal, phase);
         }
-      });
+      };
+
+      input.addEventListener('input', () => syncInputToVm('input'));
+      input.addEventListener('change', () => syncInputToVm('input'));
+      input.addEventListener('compositionend', () => syncInputToVm('input'));
       input.addEventListener('focus', () => {
         if (input._isNumericMode) {
           try { input.select(); } catch (_) {}
+        }
+        if (vmHost && typeof vmHost.setEditBoxText === 'function') {
+          vmHost.setEditBoxText(nodeId, String(input.value || ''), 'began');
         }
       });
       input.addEventListener('keydown', (e) => {
@@ -1922,12 +1929,7 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
           input.blur();
         }
       });
-      input.addEventListener('blur', () => {
-        if (input._isNumericMode && vmHost && typeof vmHost.setEditBoxText === 'function') {
-          const digits = String(input.value || '').replace(/[^0-9]/g, '');
-          vmHost.setEditBoxText(nodeId, digits, 'commit');
-        }
-      });
+      input.addEventListener('blur', () => syncInputToVm('commit'));
       overlay.appendChild(input);
       activeEditBoxInputs.set(nodeId, input);
     }
@@ -1992,8 +1994,14 @@ function syncEditBoxOverlay(sceneGraph, vmHost) {
     input.style.padding = `0 ${padX}px`;
     input.style.fontSize = `${Math.max(8, Math.round(renderedBoxH * (isCentered ? 0.52 : 0.45)))}px`;
 
+    const luaText = String(node.text || '');
     if (document.activeElement !== input) {
-      input.value = node.text || '';
+      if (input._lastSyncedLuaText === undefined || luaText !== input._lastSyncedLuaText) {
+        input.value = luaText;
+        input._lastSyncedLuaText = luaText;
+      }
+    } else {
+      input._lastSyncedLuaText = luaText;
     }
   }
 }
@@ -4565,10 +4573,37 @@ async function start() {
       }
     }
 
+    let customDisplayResMode = 'auto';
+    try {
+      const savedRes = String(localStorage.getItem('inu_display_res') || 'auto').toLowerCase();
+      if (['auto', '0.75', '1.0', '1.25', '1.5'].includes(savedRes)) customDisplayResMode = savedRes;
+    } catch { /* ignore */ }
+
+    let currentScreenScaleMode = '100';
+    try {
+      const savedScale = String(localStorage.getItem('inu_screen_scale') || '100');
+      if (['90', '95', '100'].includes(savedScale)) currentScreenScaleMode = savedScale;
+    } catch { /* ignore */ }
+
+    function applyScreenScale(rawMode, persist = true) {
+      const mode = ['90', '95', '100'].includes(String(rawMode || '')) ? String(rawMode) : '100';
+      currentScreenScaleMode = mode;
+      try {
+        const container = document.getElementById('game-container');
+        if (container) {
+          const s = Number(mode) / 100;
+          container.style.transformOrigin = 'center center';
+          container.style.transform = (s < 0.999) ? `scale(${s})` : '';
+        }
+        if (persist) localStorage.setItem('inu_screen_scale', mode);
+      } catch { /* ignore */ }
+      return mode;
+    }
+
     function applyRendererResolution(nextRes) {
       const renderer = director._app?.renderer;
       if (!renderer) return;
-      const clamped = Math.max(0.65, Math.min(1.25, Number(nextRes) || 1));
+      const clamped = Math.max(0.65, Math.min(2.0, Number(nextRes) || 1));
       if (Math.abs((renderer.resolution || 1) - clamped) > 0.015) {
         renderer.resolution = clamped;
         try {
@@ -4576,6 +4611,34 @@ async function start() {
           if (typeof fitCanvas === 'function') fitCanvas(director._app.view);
         } catch { /* ignore */ }
       }
+    }
+
+    function computeBaseResolutionForCfg(cfg) {
+      if (customDisplayResMode !== 'auto') {
+        const num = Number(customDisplayResMode);
+        if (Number.isFinite(num) && num >= 0.65 && num <= 2.0) return num;
+      }
+      return Math.min(window.devicePixelRatio || 1, cfg.maxRes);
+    }
+
+    function applyDisplayResolution(rawMode, persist = true) {
+      const mode = ['auto', '0.75', '1.0', '1.25', '1.5'].includes(String(rawMode || '').toLowerCase())
+        ? String(rawMode).toLowerCase()
+        : 'auto';
+      customDisplayResMode = mode;
+      const cfg = GRAPHICS_PRESETS[currentGraphicsQuality] || GRAPHICS_PRESETS[defaultGraphicsQuality];
+      baseTargetResolution = computeBaseResolutionForCfg(cfg);
+      currentDrsScale = 1.0;
+      applyRendererResolution(baseTargetResolution);
+      if (persist) {
+        try { localStorage.setItem('inu_display_res', mode); } catch { /* ignore */ }
+      }
+      if (window.__INU_PERF__) {
+        window.__INU_PERF__.resolution = director._app.renderer?.resolution ?? baseTargetResolution;
+        window.__INU_PERF__.displayResMode = mode;
+      }
+      lastGraphSync = -Infinity;
+      return mode;
     }
 
     function applyGraphicsQuality(rawPreset, persist = true) {
@@ -4593,7 +4656,7 @@ async function start() {
       ticker.maxFPS = targetFps;
       if (director._app.ticker) director._app.ticker.maxFPS = targetFps;
 
-      baseTargetResolution = Math.min(window.devicePixelRatio || 1, cfg.maxRes);
+      baseTargetResolution = computeBaseResolutionForCfg(cfg);
       currentDrsScale = 1.0;
       applyRendererResolution(baseTargetResolution);
       if (persist) {
@@ -4603,6 +4666,8 @@ async function start() {
         vm: globalThis.__INU_LUA_VM__ || 'fengari',
         vfx: globalThis.__INU_VFX_MODE__ || 'full',
         quality: key,
+        displayResMode: customDisplayResMode,
+        screenScale: currentScreenScaleMode,
         isMobileDevice,
         isEcoMobile,
         targetFps,
@@ -4648,7 +4713,60 @@ async function start() {
 
     globalThis.__INU_GET_GRAPHICS__ = () => currentGraphicsQuality;
     globalThis.__INU_SET_GRAPHICS__ = (preset) => applyGraphicsQuality(String(preset || '').toLowerCase(), true);
+    globalThis.__INU_GET_DISPLAY_RES__ = () => customDisplayResMode;
+    globalThis.__INU_SET_DISPLAY_RES__ = (mode) => applyDisplayResolution(mode, true);
+    globalThis.__INU_GET_SCREEN_SCALE__ = () => currentScreenScaleMode;
+    globalThis.__INU_SET_SCREEN_SCALE__ = (mode) => applyScreenScale(mode, true);
+    globalThis.__INU_IS_FULLSCREEN__ = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    globalThis.__INU_TOGGLE_FULLSCREEN__ = () => {
+      try {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFn) exitFn.call(document).catch?.(() => {});
+          return false;
+        }
+        const root = document.documentElement;
+        const reqFn = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (reqFn) {
+          reqFn.call(root).catch?.(() => {});
+          return true;
+        }
+      } catch { /* ignore */ }
+      return false;
+    };
+    globalThis.__INU_CLEAR_CACHE_NOW__ = () => {
+      (async () => {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.filter((k) => k.startsWith('inu-code-') || k.startsWith('inu-static-')).map((k) => caches.delete(k)));
+          }
+          if (navigator.serviceWorker) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update().catch(() => {})));
+          }
+        } catch { /* ignore */ }
+        try { location.reload(); } catch { /* ignore */ }
+      })();
+      return true;
+    };
+    globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
+      const apiBase = String(window.__INU_API_BASE__ || 'https://inuyasha-server.onrender.com').replace(/\/+$/, '');
+      const curVer = String(window.__INU_APP_VERSION__ || '').trim();
+      fetch(`${apiBase}/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const remoteVer = String(data?.version || '').trim();
+          if (remoteVer && curVer && remoteVer !== curVer) {
+            globalThis.__INU_CLEAR_CACHE_NOW__();
+          }
+        })
+        .catch(() => {});
+      return curVer || 'latest';
+    };
     applyGraphicsQuality(currentGraphicsQuality, false);
+    applyScreenScale(currentScreenScaleMode, false);
 
     const wakeGraphSync = () => {
       lastInteractionMs = performance.now();

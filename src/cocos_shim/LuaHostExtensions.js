@@ -2044,6 +2044,94 @@ export function installHostExtensions(vm) {
     return 1;
   });
 
+  register('__host_get_vfx_level', (state) => {
+    const v = String(globalThis.__INU_VFX_MODE__ || globalThis.localStorage?.getItem('inu_vfx_mode') || 'full');
+    pushString(state, v);
+    return 1;
+  });
+
+  register('__host_set_vfx_level', (state) => {
+    const raw = readLuaString(state, 1).toLowerCase().trim();
+    const applied = typeof globalThis.__INU_SET_VFX__ === 'function'
+      ? String(globalThis.__INU_SET_VFX__(raw, true) || raw)
+      : raw;
+    pushString(state, applied);
+    return 1;
+  });
+
+  register('__host_get_display_resolution', (state) => {
+    const v = typeof globalThis.__INU_GET_DISPLAY_RES__ === 'function'
+      ? String(globalThis.__INU_GET_DISPLAY_RES__() || 'auto')
+      : String(globalThis.localStorage?.getItem('inu_display_res') || 'auto');
+    pushString(state, v);
+    return 1;
+  });
+
+  register('__host_set_display_resolution', (state) => {
+    const raw = readLuaString(state, 1).toLowerCase().trim();
+    const applied = typeof globalThis.__INU_SET_DISPLAY_RES__ === 'function'
+      ? String(globalThis.__INU_SET_DISPLAY_RES__(raw) || raw)
+      : raw;
+    pushString(state, applied);
+    return 1;
+  });
+
+  register('__host_get_screen_scale', (state) => {
+    const v = typeof globalThis.__INU_GET_SCREEN_SCALE__ === 'function'
+      ? String(globalThis.__INU_GET_SCREEN_SCALE__() || '100')
+      : String(globalThis.localStorage?.getItem('inu_screen_scale') || '100');
+    pushString(state, v);
+    return 1;
+  });
+
+  register('__host_set_screen_scale', (state) => {
+    const raw = readLuaString(state, 1).trim();
+    const applied = typeof globalThis.__INU_SET_SCREEN_SCALE__ === 'function'
+      ? String(globalThis.__INU_SET_SCREEN_SCALE__(raw) || raw)
+      : raw;
+    pushString(state, applied);
+    return 1;
+  });
+
+  register('__host_is_fullscreen', (state) => {
+    const fs = typeof globalThis.__INU_IS_FULLSCREEN__ === 'function' ? Boolean(globalThis.__INU_IS_FULLSCREEN__()) : false;
+    lua.lua_pushboolean(state, fs ? 1 : 0);
+    return 1;
+  });
+
+  register('__host_toggle_fullscreen', (state) => {
+    const fs = typeof globalThis.__INU_TOGGLE_FULLSCREEN__ === 'function' ? Boolean(globalThis.__INU_TOGGLE_FULLSCREEN__()) : false;
+    lua.lua_pushboolean(state, fs ? 1 : 0);
+    return 1;
+  });
+
+  register('__host_get_app_version', (state) => {
+    const ver = String(globalThis.__INU_APP_VERSION__ || 'r195');
+    pushString(state, ver);
+    return 1;
+  });
+
+  register('__host_get_platform_name', (state) => {
+    const p = String(globalThis.__INU_PLATFORM__ || '').toLowerCase();
+    const label = p === 'windows' ? 'Windows' : p === 'android' ? 'Android' : p === 'ios' ? 'iOS' : 'Web';
+    pushString(state, label);
+    return 1;
+  });
+
+  register('__host_check_update_now', (state) => {
+    const cur = typeof globalThis.__INU_CHECK_UPDATE_NOW__ === 'function'
+      ? String(globalThis.__INU_CHECK_UPDATE_NOW__() || '')
+      : String(globalThis.__INU_APP_VERSION__ || '');
+    pushString(state, cur);
+    return 1;
+  });
+
+  register('__host_clear_cache_now', (state) => {
+    const ok = typeof globalThis.__INU_CLEAR_CACHE_NOW__ === 'function' ? Boolean(globalThis.__INU_CLEAR_CACHE_NOW__()) : false;
+    lua.lua_pushboolean(state, ok ? 1 : 0);
+    return 1;
+  });
+
   register('__host_trigger_pwa_install', (state) => {
     const platform = readLuaString(state, 1).toLowerCase().trim() || 'auto';
     try {
@@ -10556,10 +10644,17 @@ end
 function __host_set_editbox_text(nodeId, text, phase)
   local node = __node_registry[tonumber(nodeId)]
   if node and node._isEditBox then
-    node._text = tostring(text or "")
+    local nextText = tostring(text or "")
+    local changed = (node._text ~= nextText)
+    node._text = nextText
+    if changed then
+      mark_node_dirty(node)
+    end
     if node._editBoxFn then
       local events
-      if phase == "input" then
+      if phase == "began" then
+        events = {"began"}
+      elseif phase == "input" then
         events = {"changed"}
       elseif phase == "commit" then
         events = {"ended", "return"}
