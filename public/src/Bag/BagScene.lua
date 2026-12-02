@@ -1322,7 +1322,7 @@ function BagScene:setSelectedCursel(tabTag, entityId, index, needRefresh)
         goodIndexInPage = index
     else
         --  查找entityId对应物品位置
-        for i, v in ipairs(self.mGoodsData[tabTag]) do
+        for i, v in ipairs(self.mGoodsData[tabTag] or {}) do
             if v.Id == entityId then
                 pageIdx = math.ceil(i / (cntOfRow * cntOfCol))
                 goodIndexInPage = i % (cntOfRow * cntOfCol)
@@ -1684,12 +1684,18 @@ function BagScene:onBtnUseGoodsClicked()
     require("Config.GoodsModel")
 
     local goods = self.mSelectedGoodData
+    if not goods or not goods.GoodsModelId then
+        return
+    end
     local goodModel
 
     if ResourceSubIsCharge(math.floor(goods.GoodsModelId / 10000)) then
         goodModel = GoodsDjqModel.items[goods.GoodsModelId]
     else
         goodModel = GoodsModel.items[goods.GoodsModelId]
+    end
+    if not goodModel then
+        return
     end
     -- 奖状特殊处理
     if goodModel.typeID == ResourcetypeSub.eDiploma then

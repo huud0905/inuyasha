@@ -1867,18 +1867,20 @@ function ui.newCountEditBox(params)
     })
 
     if editbox.setInputMode then
-        editbox:setInputMode(cc.EDITBOX_INPUT_MODE_NUMERIC or 2)
+        pcall(editbox.setInputMode, editbox, cc.EDITBOX_INPUT_MODE_NUMERIC or 2)
     end
     if editbox.setReturnType and cc.KEYBOARD_RETURNTYPE_DONE then
-        editbox:setReturnType(cc.KEYBOARD_RETURNTYPE_DONE)
+        pcall(editbox.setReturnType, editbox, cc.KEYBOARD_RETURNTYPE_DONE)
     end
     if editbox.setMaxLength then
-        editbox:setMaxLength(params.maxLength or 15)
+        pcall(editbox.setMaxLength, editbox, params.maxLength or 15)
     end
     if editbox.setTextHorizontalAlignment then
-        editbox:setTextHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER or 1)
+        pcall(editbox.setTextHorizontalAlignment, editbox, cc.TEXT_ALIGNMENT_CENTER or 1)
     end
+    isInternalSync = true
     editbox:setText(formatExactCountValue(curValue))
+    isInternalSync = false
 
     function editbox:setValue(v)
         local num = math.floor(tonumber(v) or 0)

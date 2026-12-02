@@ -319,7 +319,7 @@ end
 function GoodsCountInputLayer:createSpecialBtn(params)
     local tmpsize = Ctrl.getImageSize(params.img)
 
-    local btn = cc.Control:create()
+    local btn = (cc.Control and cc.Control.create and cc.Control:create()) or cc.Node:create()
     local size = params.size or tmpsize
     local clickCallBack = params.clickCallBack
 
@@ -444,8 +444,13 @@ function GoodsCountInputLayer:addNumber(addon)
 end
 
 function GoodsCountInputLayer:editBoxTextToNumber()
-    local text = string.trim(self.mNumEditBox:getText())
-    self.mNumber = tonumber(text)
+    local raw = (self.mNumEditBox and self.mNumEditBox.getText) and self.mNumEditBox:getText() or ""
+    local digits = string.gsub(tostring(raw), "%D", "")
+    local parsed = tonumber(digits)
+    if not parsed and self.mNumEditBox and type(self.mNumEditBox.getValue) == "function" then
+        parsed = tonumber(self.mNumEditBox:getValue())
+    end
+    self.mNumber = parsed or self.mNumber
 end
 
 return GoodsCountInputLayer
