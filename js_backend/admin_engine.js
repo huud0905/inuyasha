@@ -353,6 +353,7 @@ export function saveSystemConfig(conn, patch) {
   };
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_system_config", next);
   _liveSysConfig = next;
+  _adminReadCache.sysCfg = { key: _globalFeatureCacheKey("admin_system_config"), value: next };
   return next;
 }
 

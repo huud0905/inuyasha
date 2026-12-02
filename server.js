@@ -694,6 +694,23 @@ async function main() {
               await turso.executeBatch(batch);
             } catch (err2) {
               console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
+              // Re-queue failed batch for delayed retry (bounded to prevent OOM) so admin/player writes aren't dropped on transient blips.
+              if (tursoWriteQueue.length + batch.length <= 5000) {
+                for (const item of batch) {
+                  const tries = (item._retryCount || 0) + 1;
+                  if (tries <= 5) {
+                    tursoWriteQueue.push({ sql: item.sql, params: item.params, _retryCount: tries });
+                  }
+                }
+                if (!tursoFlushTimer && tursoWriteQueue.length > 0) {
+                  tursoFlushTimer = setTimeout(() => {
+                    tursoFlushTimer = null;
+                    void drainTursoQueue();
+                  }, 5000);
+                  if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
+                }
+              }
+              return;
             }
           }
         }
@@ -839,7 +856,7 @@ async function main() {
         }
         await drainTursoQueue();
       },
-      flushWritesFast: async (timeoutMs = 2500) => {
+      flushWritesFast: async (timeoutMs = 6000) => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return;
         await flushAdminWritesFast(writes, timeoutMs);
