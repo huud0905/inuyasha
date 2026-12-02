@@ -32,7 +32,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r157";
+const APP_VERSION = "r158";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -501,14 +501,14 @@ async function main() {
     const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
     if (tursoUrl && tursoToken) {
       turso = new TursoHttpClient(tursoUrl, tursoToken);
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        if (await tryHydrateFromTurso(`startup#${attempt}`)) break;
-        if (attempt < 3) {
-          await new Promise((r) => setTimeout(r, attempt * 1500));
-        }
-      }
+      // Wait up to 15s for initial Turso hydration before binding HTTP port so Render
+      // healthchecks never time out if Turso has a transient error or quota block.
+      await Promise.race([
+        tryHydrateFromTurso("startup"),
+        new Promise((r) => setTimeout(r, 15_000)),
+      ]);
       if (!tursoHydrated) {
-        console.error("[InuYasha Web JS] Turso hydration deferred — scheduling automatic 10s background retry.");
+        console.error("[InuYasha Web JS] Turso hydration still pending — scheduling automatic 10s background retry.");
         tursoRehydrateTimer = setInterval(() => {
           void tryHydrateFromTurso("bg-retry");
         }, 10_000);
