@@ -196,7 +196,12 @@ function PlayerFormationLayer:ctor(params)
     -- 页面右半部分默认显示页面
     self.mCurrRightPageType = params.initViewRightPage or self.RightPageType.eHero
     -- 只需获取缓存的引用，注意不能随意修改
-    self.mFormationInfo = params.formationInfo
+    self.mFormationInfo = params.formationInfo or {}
+    if not self.mIsMyself and not self.mFormationInfo.SlotInfos and type(self.mFormationInfo.Formation) == "table" then
+        self.mFormationInfo = self.mFormationInfo.Formation
+    end
+    self.mFormationInfo.SlotInfos = self.mFormationInfo.SlotInfos or {}
+    self.mFormationInfo.MateInfos = self.mFormationInfo.MateInfos or {}
     -- 宠物数据
     -- self.mCombatPet = params.combatPet
     if params.isMyself then
@@ -208,9 +213,15 @@ function PlayerFormationLayer:ctor(params)
     elseif not self.mFormationInfo.PlayerInfo then
         self.mFormationInfo.PlayerInfo = {}
         self.mFormationInfo.PlayerInfo.Name = TR("神秘人物")
-        self.mFormationInfo.PlayerInfo.Lv = 100
+        self.mFormationInfo.PlayerInfo.Lv = (tonumber(params.playerLv) and tonumber(params.playerLv) > 0) and tonumber(params.playerLv) or 100
         self.mFormationInfo.PlayerInfo.StarId = 0
         self.mFormationInfo.PlayerInfo.FashionModelId = nil
+    else
+        local pLv = tonumber(self.mFormationInfo.PlayerInfo.Lv) or 0
+        local paramLv = tonumber(params.playerLv) or 0
+        if pLv <= 0 then
+            self.mFormationInfo.PlayerInfo.Lv = (paramLv > 0) and paramLv or 1
+        end
     end
 
     -- 其他玩家信息的时候需特殊处理下
@@ -224,10 +235,28 @@ function PlayerFormationLayer:ctor(params)
 
     self.mFormationInfo.mateCount = self.mFormationInfo.mateCount or MAX_MATE_SLOT_COUNT -- 小伙伴的最大数
     self.mFormationInfo.slotCount = self.mFormationInfo.slotCount or MAX_HERO_SLOT_COUNT -- 卡槽的总数(包括可以战斗的学员个数和小伙伴入口位置)
+    local fallbackPlayerLv = tonumber(self.mFormationInfo.PlayerInfo and self.mFormationInfo.PlayerInfo.Lv) or tonumber(params.playerLv) or 1
+    if fallbackPlayerLv <= 0 then fallbackPlayerLv = 1 end
     for index, item in pairs(self.mFormationInfo.SlotInfos) do
         if not item.HeroModelId and item.Hero then
             item.HeroModelId = item.Hero.HeroModelId
             item.HeroId = item.Hero.Id
+        end
+        if not self.mIsMyself and item.HeroModelId and item.HeroModelId > 0 and IdIsValid(item.HeroId) then
+            local slotLv = tonumber(item.Hero and item.Hero.Lv) or tonumber(item.Lv) or 0
+            if slotLv <= 0 then
+                slotLv = fallbackPlayerLv
+            end
+            if not item.Hero then
+                item.Hero = {
+                    Id = item.HeroId,
+                    HeroModelId = item.HeroModelId,
+                    Lv = slotLv,
+                    Step = tonumber(item.Step) or 0,
+                }
+            elseif (tonumber(item.Hero.Lv) or 0) <= 0 then
+                item.Hero.Lv = slotLv
+            end
         end
     end
     -- 是否默认显示小伙伴页面
@@ -896,9 +925,15 @@ function PlayerFormationLayer:createSmallHeroList()
                         local tempModelId = tempSlotInfo.HeroModelId
                         local tempHero = {HeroModelId = tempModelId}
                         if self.mIsMyself then
-                            tempHero = NetworkResData:getHero(tempSlotInfo.HeroId)
+                            tempHero = NetworkResData:getHero(tempSlotInfo.HeroId) or tempHero
                         else
-                            tempHero = tempSlotInfo.Hero
+                            tempHero = tempSlotInfo.Hero or {
+                                Id = tempSlotInfo.HeroId,
+                                HeroModelId = tempModelId,
+                                Lv = (tonumber(tempSlotInfo.Lv) and tonumber(tempSlotInfo.Lv) > 0) and tonumber(tempSlotInfo.Lv)
+                                    or (self.mFormationInfo.PlayerInfo and tonumber(self.mFormationInfo.PlayerInfo.Lv)) or 1,
+                                Step = tonumber(tempSlotInfo.Step) or 0,
+                            }
                         end
                         tempCard:setHero(tempHero, {CardShowAttr.eBorder,
                                 CardShowAttr.eHeroRace,
@@ -1073,14 +1108,26 @@ function PlayerFormationLayer:createBigHeroView()
                             cardAttrControl = tempHeroNode:setHero(tempHero, tempList)
                         end
                     else
-                        local tempHero = {Id = self.mFormationInfo.SlotInfos[tempIndex].HeroId,
-                            HeroModelId = self.mFormationInfo.SlotInfos[tempIndex].HeroModelId}
+                        local pLv = (self.mFormationInfo.PlayerInfo and tonumber(self.mFormationInfo.PlayerInfo.Lv)) or 1
+                        if pLv <= 0 then pLv = 1 end
+                        local rawHero = tempSlot.Hero
+                        local resolvedLv = (rawHero and tonumber(rawHero.Lv)) or tonumber(tempSlot.Lv) or 0
+                        if resolvedLv <= 0 then resolvedLv = pLv end
+                        local displayHero = rawHero or {
+                            Id = tempSlot.HeroId,
+                            HeroModelId = tempSlot.HeroModelId,
+                            Lv = resolvedLv,
+                            Step = tonumber(tempSlot.Step) or 0,
+                        }
+                        if (tonumber(displayHero.Lv) or 0) <= 0 then
+                            displayHero.Lv = resolvedLv
+                        end
                         if tempIndex == 1 then  -- 主角卡槽
                             local tempInfo = self.mFormationInfo.PlayerInfo
-                            cardAttrControl = tempHeroNode:setHero(self.mFormationInfo.SlotInfos[tempIndex].Hero or tempHero, tempList,
+                            cardAttrControl = tempHeroNode:setHero(displayHero, tempList,
                                 true, tempInfo.Name, tempInfo.FashionModelId)
                         else
-                            cardAttrControl = tempHeroNode:setHero(self.mFormationInfo.SlotInfos[tempIndex].Hero or tempHero, tempList)
+                            cardAttrControl = tempHeroNode:setHero(displayHero, tempList)
                         end
                     end
                     local cardSize = tempHeroNode:getContentSize()
@@ -3107,7 +3154,7 @@ function PlayerFormationLayer:createSlotNewWraith(parent)
         newWraithLayerBgSprite:addChild(selNewWraithSprite, 255)
 
         -- 创建上阵新妖灵卡牌
-        local tempPlayer = NetworkResData:getPlayerInfo()
+        local tempPlayer = self.mIsMyself and NetworkResData:getPlayerInfo() or (self.mFormationInfo.PlayerInfo or NetworkResData:getPlayerInfo())
         local tempSlot = self.mFormationInfo.SlotInfos[self.mSelectedIndex]
 
         -- 保存空的妖灵卡牌节点
@@ -3115,8 +3162,8 @@ function PlayerFormationLayer:createSlotNewWraith(parent)
 
         for index, item in pairs(tempList) do
             local tempOpenLv = NetworkResData:getNewWraithSlotOpenLv(index)
-            local tempOpen = tempPlayer.Lv >= tempOpenLv
             local isEmpty = not tempSlot.NewWraith or not tempSlot.NewWraith[index] or not IdIsValid(tempSlot.NewWraith[index].Id)
+            local tempOpen = (tonumber(tempPlayer.Lv) or 0) >= tempOpenLv or (not self.mIsMyself and not isEmpty)
 
             local tempCard = require("Common.CardNode").new({
                 isBigCard = false,
@@ -3303,7 +3350,7 @@ function PlayerFormationLayer:createSlotGem(parent)
         gemLayerBgSprite:addChild(selGemSprite, 255)
 
         -- 创建上阵新妖灵卡牌
-        local tempPlayer = NetworkResData:getPlayerInfo()
+        local tempPlayer = self.mIsMyself and NetworkResData:getPlayerInfo() or (self.mFormationInfo.PlayerInfo or NetworkResData:getPlayerInfo())
         local tempSlot = self.mFormationInfo.SlotInfos[self.mSelectedIndex]
 
         -- 保存空的妖灵卡牌节点
@@ -3311,8 +3358,8 @@ function PlayerFormationLayer:createSlotGem(parent)
 
         for index, item in pairs(tempList) do
             local tempOpenLv = NetworkResData:getGemSlotOpenLv(index)
-            local tempOpen = tempPlayer.Lv >= tempOpenLv
             local isEmpty = not tempSlot.Gem or not tempSlot.Gem[index] or not IdIsValid(tempSlot.Gem[index].Id)
+            local tempOpen = (tonumber(tempPlayer.Lv) or 0) >= tempOpenLv or (not self.mIsMyself and not isEmpty)
 
             local tempCard = require("Common.CardNode").new({
                 isBigCard = false,
@@ -4791,6 +4838,9 @@ end
 
 --- 学员卡槽位是否已开启
 function PlayerFormationLayer:slotIsOpen(slotIndex, isMateIndex)
+    if not self.mIsMyself and self:slotHaveHero(slotIndex, isMateIndex) then
+        return true
+    end
     local tempVip = self.mFormationInfo.PlayerInfo.Vip or 0
     if self.mIsMyself then
         tempVip = NetworkResData:getPlayerInfo().Vip

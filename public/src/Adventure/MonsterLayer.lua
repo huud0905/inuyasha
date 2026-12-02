@@ -410,7 +410,7 @@ function MonsterLayer:ctor(titleBkg, parent)
                                                             formationInfo = retVal.Value, -- 阵容信息
                                                             battleSkills = retVal.SkillInfos,     -- 上阵的主角技能
                                                             combatPet = retVal.Value.CombatPet,
-                                                            playerLv = 1,           -- 玩家等级
+                                                            playerLv = (retVal.Value.PlayerInfo and retVal.Value.PlayerInfo.Lv) or v.Lv or 1,           -- 玩家等级
                                                         })
                                                         self.mParentNode:addChild(tempLayer)
                                                         tempLayer:setPosition(cc.p(0, 0))

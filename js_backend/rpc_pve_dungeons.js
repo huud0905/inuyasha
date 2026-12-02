@@ -864,26 +864,94 @@ function _petoutinfo_formation(conn, player_id, data, ctx) {
     }
     save_feature_state(conn, player_id, "petoutinfo", state);
 
-    const player = _load_player_summary(conn, player_id);
+    // PetChallengeInfoLayer calls PetOutInfo.Formation({targetId}) and reads result.Value.Formation
+    const targetId = (!Array.isArray(arg0) && arg0 !== null && arg0 !== undefined && String(arg0).trim() !== "")
+        ? String(arg0).trim()
+        : null;
+    let targetSummary = null;
+    if (targetId) {
+        try {
+            const tRow = conn.execute(
+                "SELECT player_id, player_name, lv, fap, head_image_id, fashion_model_id FROM players WHERE player_id = ?",
+                [targetId],
+            ).fetchone();
+            if (tRow) {
+                targetSummary = {
+                    Name: String(tRow.player_name || `Player_${targetId}`),
+                    Lv: Math.max(1, _as_int(tRow.lv, 30)),
+                    FAP: Math.max(1000, _as_int(tRow.fap, 30000)),
+                    HeadImageId: _as_int(tRow.head_image_id, 12011005),
+                    FashionModelId: _as_int(tRow.fashion_model_id, 0),
+                    ServerName: _GGZJ_SERVERS[0],
+                };
+            }
+        } catch (_e) {
+            // fallback below
+        }
+    }
+    const player = targetSummary || _load_player_summary(conn, player_id);
+    const oppLv = Math.max(1, _as_int(player.Lv, 30));
+    const oppFap = Math.max(1000, _as_int(player.FAP, 30000));
+    const baseHp = Math.max(5000, Math.floor(oppFap * 1.5));
+
+    let slotFormationInfo = [];
+    if (targetId && targetSummary) {
+        try {
+            const slotRows = conn.execute(
+                "SELECT s.slot_id, s.hero_model_id, h.lv, h.step, h.hp FROM player_slots s LEFT JOIN player_heroes h ON h.id = s.hero_id WHERE s.player_id = ? AND s.hero_model_id > 0 ORDER BY s.slot_id ASC",
+                [targetId],
+            ).fetchall();
+            slotFormationInfo = slotRows.map((r, i) => {
+                const hp = Math.max(1000, _as_int(r.hp, baseHp));
+                return {
+                    Slot: _as_int(r.slot_id, i + 1),
+                    Formation: _as_int(r.slot_id, i + 1),
+                    HeroModelId: _as_int(r.hero_model_id, 12011005),
+                    Lv: Math.max(1, _as_int(r.lv, oppLv)),
+                    Step: Math.max(0, _as_int(r.step, 3)),
+                    CurrentHP: hp,
+                    TotalHP: hp,
+                };
+            });
+        } catch (_e) {
+            slotFormationInfo = [];
+        }
+    }
+    if (slotFormationInfo.length === 0) {
+        slotFormationInfo = (Array.isArray(state.SlotFormationInfo) ? state.SlotFormationInfo : []).map((s, i) => ({
+            Slot: _as_int(s?.Slot, i + 1),
+            Formation: _as_int(s?.Formation ?? s?.Slot, i + 1),
+            HeroModelId: _as_int(s?.HeroModelId, 12011005),
+            Lv: Math.max(1, _as_int(s?.Lv, oppLv)),
+            Step: Math.max(0, _as_int(s?.Step, 3)),
+            CurrentHP: Math.max(1000, _as_int(s?.CurrentHP, baseHp)),
+            TotalHP: Math.max(1000, _as_int(s?.TotalHP, baseHp)),
+        }));
+    }
+
+    const formationObj = {
+        Name: player.Name,
+        Lv: oppLv,
+        FAP: oppFap,
+        HeroModelId: _as_int(player.HeadImageId, 12011005),
+        FashionModelId: _as_int(player.FashionModelId, 0),
+        ServerName: player.ServerName || _GGZJ_SERVERS[0],
+        PVPInterLv: 1,
+        PetId: _as_int(state.PetId, 0),
+        SlotFormationInfo: slotFormationInfo,
+    };
+
     const fight_info = _build_fight_info(
         conn,
         player_id,
         12011005,
-        player.Lv,
+        oppLv,
         14,
         state.PetOutInfo.CurrentNodeId ?? 1,
     );
     return ok({
-        Name: player.Name,
-        Lv: player.Lv,
-        FAP: player.FAP,
-        HeroModelId: player.HeadImageId,
-        FashionModelId: player.FashionModelId,
-        ServerName: player.ServerName,
-        PVPInterLv: 1,
-        PetId: state.PetId,
-        Formation: state.Formation,
-        SlotFormationInfo: state.SlotFormationInfo,
+        ...formationObj,
+        Formation: formationObj,
         FightInfo: fight_info,
         IsWin: 1,
     });

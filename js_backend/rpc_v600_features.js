@@ -2861,6 +2861,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const targetId = arg(data, 0, playerId);
     const formation = _build_remote_formation(conn, playerId, targetId, ctx);
     return ok({
+      ...formation,
       Formation: formation,
       Vip: toInt(formation?.PlayerInfo?.Vip, 0),
       SkillInfos: formation?.SkillInfos || [],
@@ -3971,11 +3972,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ GodDomainRankInfo: { Rank: list } });
     }
     if (method === "getgoddomainplayerrankdata") {
-      const targetId = toStr(arg(data, 0, playerId)) || playerId;
-      const realRow = conn.execute("SELECT * FROM players WHERE player_id = ?", [targetId]).fetchone();
-      const lookupId = realRow ? targetId : playerId;
-      const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, lookupId) : [];
-      return ok({ Formation: JSON.stringify({ SlotInfos: slots, PlayerInfo: getPlayerRow(conn, lookupId) }) });
+      // Lua calls GetGodDomainPlayerRankData({tag, PlayerId}); accept either 2-arg or 1-arg form
+      const rawTarget = data.length >= 2 ? arg(data, 1, playerId) : arg(data, 0, playerId);
+      const targetId = toStr(rawTarget) || playerId;
+      const formation = _build_remote_formation(conn, playerId, targetId, ctx);
+      return ok({ Formation: JSON.stringify(formation) });
     }
     const shopPayload = () => ({
       GoodsInfo: st.ShopGoods,

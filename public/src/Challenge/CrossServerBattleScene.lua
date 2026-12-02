@@ -1290,6 +1290,7 @@ function CrossServerBattleScene:startBattle( ... )
     type = BattleType.eCrossServer,
     enemyName = selfData.mCurPvpBattleInfo.TargetInfo.Name,
     enemyFap = selfData.mCurPvpBattleInfo.TargetInfo.FAP,
+    enemyId = selfData.mCurPvpBattleInfo.TargetInfo.PlayerId or selfData.mCurPvpBattleInfo.TargetInfo.Id,
     fightValue = selfData.mCurPvpBattleInfo,
     shengdian = selfData.mCurPvpBattleInfo.VictorNum,
     zhanji = selfData.mCurPvpBattleInfo.BattleStatus,

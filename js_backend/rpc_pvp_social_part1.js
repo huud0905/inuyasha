@@ -674,16 +674,71 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
 const EMPTY_UUID = "00000000-0000-0000-0000-000000000000";
 
 export function _build_remote_formation(conn, player_id, target_id, ctx) {
+  let rawTarget = target_id;
+  if (rawTarget && typeof rawTarget === "object") {
+    rawTarget = rawTarget.PlayerId ?? rawTarget.playerId ?? rawTarget.Id ?? rawTarget.id ?? "";
+  }
   const target_str =
-    target_id !== null && target_id !== undefined && String(target_id) !== ""
-      ? String(target_id)
+    rawTarget !== null && rawTarget !== undefined && String(rawTarget).trim() !== ""
+      ? String(rawTarget).trim()
       : String(player_id);
   const build_slot_info = ctx && ctx.build_slot_info;
+
+  const _minStarIdForSlots = (occupiedCount) => {
+    if (occupiedCount >= 6) return 28;
+    if (occupiedCount >= 5) return 18;
+    if (occupiedCount >= 4) return 8;
+    return 0;
+  };
+
+  const _buildSyntheticSlotProp = (fapPer, lv) => {
+    const fap = Math.max(1000, _safe_int(fapPer, 10000));
+    const hp = fap * 10;
+    const ap = fap * 2;
+    const def = fap;
+    const fsp = Math.max(100, 120 + Math.max(1, lv) * 8);
+    return {
+      FAP: fap,
+      FSP: fsp,
+      SPD: fsp,
+      HP: hp,
+      AP: ap,
+      DEF: def,
+      RP: 50,
+      AP1: 0,
+      APR1: 0,
+      AP2: ap,
+      APR2: 0,
+      APAdd: 0,
+      APHero: 0,
+      APHeroR: 0,
+      DEF1: 0,
+      DEFR1: 0,
+      DEF2: def,
+      DEFR2: 0,
+      DEFAdd: 0,
+      DEFHero: 0,
+      DEFHeroR: 0,
+      HP1: 0,
+      HPR1: 0,
+      HP2: hp,
+      HPR2: 0,
+      HPAdd: 0,
+      HPHero: 0,
+      HPHeroR: 0,
+      APToHPHeroR: 0,
+      HIT: 10000,
+      DOD: 0,
+      CRI: 500,
+      TEN: 0,
+    };
+  };
 
   const cur = conn.execute("SELECT * FROM players WHERE player_id = ?", [target_str]);
   const db_row = cur.fetchone();
   if (db_row != null || target_str === String(player_id)) {
     const player = _fetch_player(conn, target_str);
+    const playerLv = Math.max(1, _safe_int(player.lv, 1));
     const rawSlots = typeof build_slot_info === "function" ? build_slot_info(conn, target_str) : [];
 
     // Hydrate each slot with slot.Hero (required by PlayerFormationLayer.lua when mIsMyself == false:
@@ -704,12 +759,15 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
     const pvpInterState = load_feature_state(conn, target_str, "pvp_inter", () => null);
     const pvpInterLv = Math.max(0, _safe_int(pvpInterState?.PVPinterInfo?.Lv, 0));
 
-    const slots = rawSlots.map((slot) => {
+    let occupiedCount = 0;
+    const slots = rawSlots.map((slot, idx) => {
       const hid = String(slot?.HeroId || "");
       const hmid = _safe_int(slot?.HeroModelId, 0);
       if (!hid || hid === EMPTY_UUID || hmid <= 0) {
         return slot;
       }
+      occupiedCount += 1;
+      const slotId = _safe_int(slot?.SlotId, idx + 1);
       const h = heroById.get(hid);
       const dMeta = demonHeroes[hid] || {};
       const wfMeta = warfareHeroes[hid] || {};
@@ -728,11 +786,16 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
           // keep default
         }
       }
+      const rawHeroLv = h ? _safe_int(h.lv, 0) : 0;
+      const heroLv = slotId === 1
+        ? Math.max(1, rawHeroLv, playerLv)
+        : Math.max(1, rawHeroLv > 0 ? rawHeroLv : playerLv);
+      const heroStep = h ? Math.max(0, _safe_int(h.step, 0)) : 0;
       const heroObj = {
         Id: hid,
         HeroModelId: hmid,
-        Lv: h ? _safe_int(h.lv, 1) : _safe_int(player.lv, 1),
-        Step: h ? _safe_int(h.step, 0) : 0,
+        Lv: heroLv,
+        Step: heroStep,
         LiantiLv: h ? _safe_int(h.lianti_lv, 0) : 0,
         WarfareColorLv: Math.max(_safe_int(h?.warfare_color_lv, 0), _safe_int(wfMeta.WarfareColorLv, 0)),
         WarfareLv: _safe_int(wfMeta.WarfareLv, 0),
@@ -748,8 +811,15 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
         DEF: h ? _safe_int(h.def, 100) : _safe_int(slot?.Property?.DEF, 100),
         skills,
       };
+      const hydratedPet =
+        slot?.Pet && typeof slot.Pet === "object" && Object.keys(slot.Pet).length > 0
+          ? { ...slot.Pet, Lv: Math.max(1, _safe_int(slot.Pet.Lv, 1)) }
+          : slot?.Pet;
       return {
         ...slot,
+        Lv: heroLv,
+        Step: heroStep,
+        Pet: hydratedPet,
         Hero: heroObj,
       };
     });
@@ -769,13 +839,15 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
     }
 
     const hero_models = _slot_hero_models(slots);
+    const effectiveStarId = Math.max(_safe_int(player.star_id, 0), _minStarIdForSlots(occupiedCount));
     return {
       PlayerInfo: {
         PlayerId: String(player.player_id || target_str),
         Name: player.player_name || player.name || `Player_${target_str}`,
-        Lv: _safe_int(player.lv, 1),
+        Lv: playerLv,
+        Vip: _safe_int(player.vip, 0),
         FAP: _safe_int(player.fap, 10000),
-        StarId: _safe_int(player.star_id, 0),
+        StarId: effectiveStarId,
         FashionModelId: _safe_int(player.fashion_model_id, 0),
         PVPInterLv: pvpInterLv,
         HeadImageId: _safe_int(
@@ -811,15 +883,64 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
           };
   }
 
+  const fixtureLv = Math.max(1, _safe_int(fixture.Lv, 50));
   let slot_infos;
   if (Array.isArray(fixture.SlotInfos) && fixture.SlotInfos.length > 0) {
-    slot_infos = structuredClone(fixture.SlotInfos);
+    const fallbackFapPer = Math.max(
+      1000,
+      Math.floor(_safe_int(fixture.FAP, 50000) / Math.max(1, fixture.SlotInfos.length))
+    );
+    slot_infos = structuredClone(fixture.SlotInfos).map((s, i) => {
+      const hmid = _safe_int(s?.HeroModelId ?? s?.ModelId ?? s?.Hero?.HeroModelId, 12010001);
+      const hid = String(s?.HeroId || s?.Hero?.Id || `${target_str}_h${i + 1}`);
+      const slotLv = Math.max(1, _safe_int(s?.Hero?.Lv ?? s?.Lv, fixtureLv));
+      const slotStep = Math.max(0, _safe_int(s?.Hero?.Step ?? s?.Step, 5));
+      const fapPer = Math.max(1000, _safe_int(s?.FAP ?? s?.Property?.FAP, fallbackFapPer));
+      const prop = s?.Property && typeof s.Property === "object" ? s.Property : _buildSyntheticSlotProp(fapPer, slotLv);
+      return {
+        ...s,
+        SlotId: _safe_int(s?.SlotId, i + 1),
+        HeroId: hid,
+        HeroModelId: hmid,
+        ModelId: hmid,
+        Lv: slotLv,
+        Step: slotStep,
+        FAP: fapPer,
+        Property: prop,
+        Hero: {
+          Id: hid,
+          HeroModelId: hmid,
+          Lv: slotLv,
+          Step: slotStep,
+          LiantiLv: 0,
+          WarfareColorLv: 0,
+          WarfareLv: 0,
+          RebornId: 0,
+          RebornStepInfo: [
+            { Num: 1, Status: 0 },
+            { Num: 2, Status: 0 },
+            { Num: 3, Status: 0 },
+            { Num: 4, Status: 0 },
+          ],
+          DemonLv: 0,
+          DemonBuffId: 0,
+          DemonBuff: "",
+          DemonFashion: EMPTY_UUID,
+          DemonFashionModelId: 0,
+          HP: prop.HP,
+          AP: prop.AP,
+          DEF: prop.DEF,
+          skills: [{ id: hmid * 10 + 1, level: 1 }],
+          ...(s?.Hero && typeof s.Hero === "object" ? s.Hero : {}),
+          Lv: slotLv,
+        },
+      };
+    });
   } else {
     const models =
       Array.isArray(fixture.SlotHeroModelIdList) && fixture.SlotHeroModelIdList.length > 0
         ? fixture.SlotHeroModelIdList
         : [12010001];
-    const lv = _safe_int(fixture.Lv, 50);
     const fap_per = Math.max(
       1000,
       Math.floor(_safe_int(fixture.FAP, 50000) / Math.max(1, models.length))
@@ -827,18 +948,20 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
     slot_infos = models.map((mid, i) => {
       const hmid = _slot_entry_model_id(mid);
       const hid = `${target_str}_h${i + 1}`;
+      const prop = _buildSyntheticSlotProp(fap_per, fixtureLv);
       return {
         SlotId: i + 1,
         HeroId: hid,
         HeroModelId: hmid,
         ModelId: hmid,
-        Lv: lv,
+        Lv: fixtureLv,
         Step: 5,
         FAP: fap_per,
+        Property: prop,
         Hero: {
           Id: hid,
           HeroModelId: hmid,
-          Lv: lv,
+          Lv: fixtureLv,
           Step: 5,
           LiantiLv: 0,
           WarfareColorLv: 0,
@@ -855,9 +978,9 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
           DemonBuff: "",
           DemonFashion: EMPTY_UUID,
           DemonFashionModelId: 0,
-          HP: fap_per * 10,
-          AP: fap_per * 2,
-          DEF: fap_per,
+          HP: prop.HP,
+          AP: prop.AP,
+          DEF: prop.DEF,
           skills: [{ id: hmid * 10 + 1, level: 1 }],
         },
         EquipInfos: [],
@@ -869,9 +992,10 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
     PlayerInfo: {
       PlayerId: String(fixture.PlayerId || target_str),
       Name: fixture.Name || `Player_${target_str}`,
-      Lv: _safe_int(fixture.Lv, 50),
+      Lv: fixtureLv,
+      Vip: _safe_int(fixture.Vip ?? fixture.VIP, 0),
       FAP: _safe_int(fixture.FAP, 50000),
-      StarId: _safe_int(fixture.StarId, 0),
+      StarId: Math.max(_safe_int(fixture.StarId, 0), _minStarIdForSlots(slot_infos.length)),
       FashionModelId: _safe_int(fixture.FashionModelId, 0),
       PVPInterLv: 1,
       HeadImageId: _safe_int(fixture.HeadImageId, 12010001),
