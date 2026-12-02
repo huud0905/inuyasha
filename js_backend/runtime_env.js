@@ -601,13 +601,42 @@ export function getR25Config() {
   return loadCfg("r25_config.json");
 }
 
+export function resolveHeroRebornClassId(hmCfg) {
+  if (!hmCfg || typeof hmCfg !== "object") return 13;
+  const rawRb = Math.trunc(Number(hmCfg.rebornClassID ?? 0));
+  if (rawRb > 0) return rawRb;
+  const mid = Math.trunc(Number(hmCfg.ID ?? 0));
+  const sp = Math.trunc(Number(hmCfg.specialType ?? hmCfg.SpecialType ?? 0));
+  const stepCls = Math.trunc(Number(hmCfg.stepUpClassID ?? 0));
+  if (sp === 255 || stepCls === 255 || mid === 12010018 || mid === 12010019) return 255;
+  const quality = Math.trunc(Number(hmCfg.quality ?? 0));
+  const valueLv = Math.trunc(Number(hmCfg.valueLv ?? 0));
+  if (quality >= 18 || valueLv >= 16) return 16;
+  if (quality >= 15 || valueLv >= 15) return 15;
+  return 13;
+}
+
+export function normalizeHeroRebornId(hmCfg, rawRebornId) {
+  const expectedCls = resolveHeroRebornClassId(hmCfg);
+  const baseId = expectedCls * 1000;
+  const curId = Math.trunc(Number(rawRebornId ?? 0));
+  if (!Number.isFinite(curId) || curId < 1000) return baseId;
+  const curCls = Math.floor(curId / 1000);
+  const offset = curId % 1000;
+  // Auto-migrate heroes previously placed on fallback class 13 (max 5.9) onto their true class track (15/16/255)
+  if (curCls === 13 && expectedCls > 13 && offset >= 0 && offset <= 99) {
+    return expectedCls * 1000 + offset;
+  }
+  return curId;
+}
+
 let _HERO_MODELS_CACHE = null;
 function _normalizeRedProtagonistHeroModels(tbl) {
   if (!tbl || typeof tbl !== "object") return tbl;
-  for (const mid of [12010018, 12010019]) {
-    const row = tbl[mid] || tbl[String(mid)];
+  for (const row of Object.values(tbl)) {
     if (row && typeof row === "object" && !Number(row.rebornClassID)) {
-      row.rebornClassID = 255;
+      const resolved = resolveHeroRebornClassId(row);
+      if (resolved > 0) row.rebornClassID = resolved;
     }
   }
   return tbl;

@@ -46,11 +46,34 @@ end
 
 -- 组装下转生信息
 function RebirthLayer:loadRebirthData( ... )
+	local function resolveExpectedRebornClass(hm)
+		if not hm then return 13 end
+		local rc = tonumber(hm.rebornClassID) or 0
+		if rc > 0 then return rc end
+		local mid = tonumber(hm.ID) or 0
+		if tonumber(hm.specialType) == 255 or tonumber(hm.stepUpClassID) == 255 or mid == 12010018 or mid == 12010019 then
+			return 255
+		end
+		if (tonumber(hm.quality) or 0) >= 18 or (tonumber(hm.valueLv) or 0) >= 16 then
+			return 16
+		end
+		if (tonumber(hm.quality) or 0) >= 15 or (tonumber(hm.valueLv) or 0) >= 15 then
+			return 15
+		end
+		return 13
+	end
+	local expectedCls = resolveExpectedRebornClass(self.mHeroModel)
 	local curRebornId = tonumber(self.mHero and self.mHero.RebornId) or 0
+	if curRebornId >= 13000 and curRebornId < 14000 and expectedCls > 13 then
+		local migratedId = expectedCls * 1000 + (curRebornId % 1000)
+		if RebornLvModel.items[migratedId] then
+			curRebornId = migratedId
+			if self.mHero then self.mHero.RebornId = curRebornId end
+		end
+	end
 	if not RebornLvModel.items[curRebornId] then
-		local clsId = (self.mHeroModel and tonumber(self.mHeroModel.rebornClassID)) or 13
-		if RebornLvModel.items[clsId * 1000] then
-			curRebornId = clsId * 1000
+		if RebornLvModel.items[expectedCls * 1000] then
+			curRebornId = expectedCls * 1000
 		else
 			curRebornId = 13000
 		end
@@ -59,9 +82,7 @@ function RebirthLayer:loadRebirthData( ... )
 		end
 	end
 
-	if not RebornLvModel.items[curRebornId + 1] then
-		self.mIsMaxReborn = true
-	end
+	self.mIsMaxReborn = not RebornLvModel.items[curRebornId + 1]
 
 	self.mRebirthModel = RebornLvModel.items[curRebornId]
 	self.mSlotModel = RebornSlotRelation and RebornSlotRelation.items and RebornSlotRelation.items[curRebornId] or nil

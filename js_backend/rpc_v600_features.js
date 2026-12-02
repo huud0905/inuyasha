@@ -15,7 +15,7 @@
  *  12. SocketMng / Heartbeat compatibility (Player.Beat & GodDomain real-time RPCs)
  */
 
-import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg } from "./runtime_env.js";
+import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, normalizeHeroRebornId } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
@@ -1551,10 +1551,8 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
   const rbMeta = (rebornState?.heroes && rebornState.heroes[String(heroRow.id)]) || null;
   const hmid = toInt(heroRow.hero_model_id, 0);
   const hmCfg = HERO_MODELS[hmid] || HERO_MODELS[String(hmid)] || {};
-  const rawRbCls = toInt(hmCfg?.rebornClassID, 0);
-  const baseRebornId = (rawRbCls > 0 ? rawRbCls : (toInt(hmCfg?.specialType, 0) === 255 ? 255 : 13)) * 1000;
   const rawRebornId = toInt(rbMeta?.RebornId, 0);
-  const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
+  const rebornId = normalizeHeroRebornId(hmCfg, rawRebornId);
   const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
   const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
     const f = rawSteps.find((s) => toInt(s?.Num, 0) === i + 1);

@@ -12,6 +12,7 @@ import {
   verifyPw,
   verifyPwAsync,
   loadItems,
+  normalizeHeroRebornId,
   nowTs,
   uuid4,
 } from "./runtime_env.js";
@@ -1361,11 +1362,9 @@ export function getPlayerFullInit(conn, playerId) {
     const dMeta = demonHeroes[String(h.id)] || {};
     const wfMeta = warfareHeroes[String(h.id)] || {};
     const hmCfg = HERO_MODELS[h.hero_model_id] || null;
-    const rawRbCls = Math.trunc(Number(hmCfg?.rebornClassID ?? 0));
-    const baseRebornId = (rawRbCls > 0 ? rawRbCls : (Math.trunc(Number(hmCfg?.specialType ?? 0)) === 255 ? 255 : 13)) * 1000;
     const rbMeta = rebornHeroes[String(h.id)] || null;
     const rawRebornId = Math.trunc(Number(rbMeta?.RebornId ?? 0));
-    const rebornId = rawRebornId >= 1000 ? rawRebornId : baseRebornId;
+    const rebornId = normalizeHeroRebornId(hmCfg, rawRebornId);
     const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
     const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
       const f = rawSteps.find((s) => Math.trunc(Number(s?.Num ?? 0)) === i + 1);

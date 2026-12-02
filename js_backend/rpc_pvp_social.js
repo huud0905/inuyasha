@@ -7,7 +7,7 @@ import {
   _handle_glory,
 } from "./rpc_pvp_social_part1.js";
 export { _build_self_rank_row, _build_remote_formation };
-import { HERO_MODELS, nowTs, uuid4 } from "./runtime_env.js";
+import { HERO_MODELS, normalizeHeroRebornId, nowTs, resolveHeroRebornClassId, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -384,25 +384,28 @@ function _default_reborn_state() {
   return { heroes: {} };
 }
 
-function _base_reborn_id_for_hero(conn, player_id, hero_id) {
-  let clsId = 13;
+function _hero_model_cfg_for_hero(conn, player_id, hero_id) {
   try {
     const row = conn
       .execute("SELECT hero_model_id FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, hero_id])
       .fetchone();
     const mid = _safe_int(row?.hero_model_id ?? row?.[0], 0);
-    const hm = mid > 0 ? HERO_MODELS[mid] : null;
-    const rc = _safe_int(hm?.rebornClassID, 0);
-    if (rc > 0) clsId = rc;
-    else if (_safe_int(hm?.specialType, 0) === 255) clsId = 255;
-  } catch (_) {}
-  return clsId * 1000;
+    return mid > 0 ? HERO_MODELS[mid] || HERO_MODELS[String(mid)] || null : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function _base_reborn_id_for_hero(conn, player_id, hero_id) {
+  const hm = _hero_model_cfg_for_hero(conn, player_id, hero_id);
+  return resolveHeroRebornClassId(hm) * 1000;
 }
 
 function _get_hero_reborn(conn, player_id, state, hero_id) {
   const heroes = state.heroes || (state.heroes = {});
   const key = String(hero_id);
-  const baseId = _base_reborn_id_for_hero(conn, player_id, hero_id);
+  const hm = _hero_model_cfg_for_hero(conn, player_id, hero_id);
+  const baseId = resolveHeroRebornClassId(hm) * 1000;
   if (!heroes[key]) {
     heroes[key] = {
       HeroId: hero_id,
@@ -411,8 +414,9 @@ function _get_hero_reborn(conn, player_id, state, hero_id) {
     };
   } else {
     const curId = _safe_int(heroes[key].RebornId, 0);
-    if (curId < 1000) {
-      heroes[key].RebornId = baseId;
+    const normId = normalizeHeroRebornId(hm, curId);
+    if (normId !== curId) {
+      heroes[key].RebornId = normId;
     }
     if (!Array.isArray(heroes[key].RebornStepInfo) || heroes[key].RebornStepInfo.length !== 4) {
       const prev = Array.isArray(heroes[key].RebornStepInfo) ? heroes[key].RebornStepInfo : [];
@@ -522,7 +526,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     const isMainHero = _safe_int(hm?.specialType, 0) === 255;
     const unlimited = temp_unlimited_config.is_unlimited();
 
-    const pRow = conn.execute("SELECT gold FROM players WHERE id = ?", [player_id]).fetchone();
+    const pRow = conn.execute("SELECT gold FROM players WHERE player_id = ?", [player_id]).fetchone();
     let gold = Math.max(0, Number(pRow?.gold ?? pRow?.[0] ?? 0));
 
     const propCounts = new Map();
@@ -569,9 +573,14 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     // Collect clean duplicate hero cards (matches Lua checkHeroIsClean)
     const cleanDupHeroes = [];
     if (!isMainHero && heroMid > 0) {
+      const wfState = load_feature_state(conn, player_id, "v600_warfare", () => ({ Heroes: {} }));
+      const dmState = load_feature_state(conn, player_id, "v600_demon", () => ({ Heroes: {} }));
+      const wfHeroes = (wfState && typeof wfState.Heroes === "object" && wfState.Heroes) || {};
+      const dmHeroes = (dmState && typeof dmState.Heroes === "object" && dmState.Heroes) || {};
+      const rbHeroes = (state && typeof state.heroes === "object" && state.heroes) || {};
       for (const hr of conn
         .execute(
-          "SELECT id, lv, step, lianti_lv, warfare_lv, demon_lv, reborn_id FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
+          "SELECT id, lv, step, lianti_lv, warfare_color_lv FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
           [player_id, heroMid, hero_id]
         )
         .fetchall()) {
@@ -580,10 +589,12 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         const rLv = _safe_int(hr.lv ?? hr[1], 1);
         const rStep = _safe_int(hr.step ?? hr[2], 0);
         const rLianti = _safe_int(hr.lianti_lv ?? hr[3], 0);
-        const rWarfare = _safe_int(hr.warfare_lv ?? hr[4], 0);
-        const rDemon = _safe_int(hr.demon_lv ?? hr[5], 0);
-        const rReborn = _safe_int(hr.reborn_id ?? hr[6], 0);
-        if (rLv <= 1 && rStep === 0 && rLianti === 0 && rWarfare === 0 && rDemon === 0 && rReborn === 0) {
+        const rWfColor = _safe_int(hr.warfare_color_lv ?? hr[4], 0);
+        const rWfLv = _safe_int(wfHeroes[rid]?.WarfareLv, 0);
+        const rDemon = _safe_int(dmHeroes[rid]?.DemonLv, 0);
+        const rRebornRaw = _safe_int(rbHeroes[rid]?.RebornId, 0);
+        const rRebornProg = rRebornRaw >= 1000 ? (rRebornRaw % 1000) : rRebornRaw;
+        if (rLv <= 1 && rStep === 0 && rLianti === 0 && rWfColor === 0 && rWfLv === 0 && rDemon === 0 && rRebornProg === 0) {
           cleanDupHeroes.push(rid);
         }
       }

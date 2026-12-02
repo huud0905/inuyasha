@@ -1,6 +1,6 @@
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import { _load_items, merge_reward_dict, parse_resource_str } from "./apk_config_engine.js";
-import { loadCfg, parseLuaItemsTable } from "./runtime_env.js";
+import { loadCfg, normalizeHeroRebornId, parseLuaItemsTable } from "./runtime_env.js";
 import { grant_reward_list } from "./rpc_common.js";
 import * as admin_engine from "./admin_engine.js";
 
@@ -1172,12 +1172,9 @@ export function recalc_player_slots_apk(
         const hid_str = String(row.id !== undefined ? row.id : row[0]);
         const hmid_val = row.hero_model_id !== undefined ? row.hero_model_id : row[1];
         const hm_cfg = _getModel(hero_models, _int(hmid_val));
-        const raw_rb_cls = _int(_fieldD(hm_cfg, ["rebornClassID"], 0), 0);
-        const eff_rb_cls = raw_rb_cls > 0 ? raw_rb_cls : (_int(_fieldD(hm_cfg, ["specialType", "SpecialType"], 0), 0) === 255 ? 255 : 13);
-        const base_rb_id = eff_rb_cls * 1000;
         const rh = _isPlainObject(reborn_heroes[hid_str]) ? reborn_heroes[hid_str] : {};
         const raw_rb_id = _int(rh.RebornId, 0);
-        const eff_rb_id = raw_rb_id >= 1000 ? raw_rb_id : base_rb_id;
+        const eff_rb_id = normalizeHeroRebornId(hm_cfg, raw_rb_id);
         const rb_model = _getModel(reborn_lv_models, eff_rb_id);
         const raw_lianti = _int(row.lianti_lv !== undefined ? row.lianti_lv : row[4], 0);
         const raw_wf_color = _int(row.warfare_color_lv !== undefined ? row.warfare_color_lv : row[5], 0);
