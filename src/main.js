@@ -3964,7 +3964,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r183`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r187`);
   const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261202r183`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {

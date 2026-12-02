@@ -5406,8 +5406,50 @@ function M.installPostInit()
         if _G.__inuOtaToastWatchId then return end
 
         local toastTag = 987654
-        local doneShown = false
+        local lastAppliedVer = ""
         local lastText = ""
+        local pollElapsed = 0
+
+        local function isStatefulCoreModule(modName)
+            local low = string.lower(tostring(modName or ""))
+            if low == "" then return true end
+            if low:find("^cocos%.") or low:find("^config%.") or low:find("^data%.") or low:find("^network%.") then
+                return true
+            end
+            if low == "main" or low == "game" or low == "native_boot_compat"
+                or low == "common.localdata" or low == "common.notification"
+                or low == "chat.socketmng" or low == "guide.guidemng"
+                or low == "adventure.battledatacache" then
+                return true
+            end
+            return false
+        end
+
+        local function hotReloadOtaModules()
+            if type(_G.InuOta.applySearchPaths) == "function" then
+                pcall(_G.InuOta.applySearchPaths)
+            end
+            if type(_G.InuOta.resolveLuaModule) ~= "function" then return end
+            -- Unload updated non-core UI/scene modules so next require() loads the fresh OTA file immediately
+            local toClear = {}
+            for modName, _ in pairs(package.loaded) do
+                if type(modName) == "string" and not isStatefulCoreModule(modName) then
+                    local okRes, resolved = pcall(_G.InuOta.resolveLuaModule, modName)
+                    if okRes and type(resolved) == "string" and resolved ~= "" then
+                        table.insert(toClear, modName)
+                    end
+                end
+            end
+            for _, modName in ipairs(toClear) do
+                package.loaded[modName] = nil
+            end
+            -- Reload CommonFunc helpers immediately if updated in overlay
+            local okCf, cfPath = pcall(_G.InuOta.resolveLuaModule, "Common.CommonFunc")
+            if okCf and type(cfPath) == "string" and cfPath ~= "" then
+                package.loaded["Common.CommonFunc"] = nil
+                pcall(require, "Common.CommonFunc")
+            end
+        end
 
         local function showOtaBanner(text, isSuccess, autoHideSec)
             if not text or text == "" then return end
@@ -5449,8 +5491,9 @@ function M.installPostInit()
             end
         end
 
-        _G.__inuOtaToastWatchId = sched:scheduleScriptFunc(function()
+        _G.__inuOtaToastWatchId = sched:scheduleScriptFunc(function(dt)
             pcall(function()
+                pollElapsed = pollElapsed + (tonumber(dt) or 1.0)
                 local p = _G.InuOta.getProgress()
                 if type(p) ~= "table" then return end
                 local st = tonumber(p.state) or 0
@@ -5464,21 +5507,30 @@ function M.installPostInit()
                         lastText = msg
                         showOtaBanner(msg, false, 0)
                     end
-                elseif st == 5 and comp > 0 and not doneShown then
-                    doneShown = true
-                    local msg = string.format("Đã cập nhật xong %s (%d tệp)! Mở lại game để áp dụng.", ver, comp)
+                elseif st == 5 and comp > 0 and ver ~= lastAppliedVer then
+                    lastAppliedVer = ver
+                    hotReloadOtaModules()
+                    local msg = string.format("Đã cập nhật %s (%d tệp)! Mở lại game để áp dụng toàn bộ.", ver, comp)
                     lastText = msg
                     showOtaBanner(msg, true, 8.0)
-                    sched:unscheduleScriptEntry(_G.__inuOtaToastWatchId)
-                    _G.__inuOtaToastWatchId = nil
                 elseif st == 4 or st == 6 then
                     local scene = dir:getRunningScene()
                     if scene then
                         local old = scene:getChildByTag(toastTag)
-                        if old then old:removeFromParent() end
+                        if old and lastText:find("Đang cập nhật", 1, true) then
+                            old:removeFromParent()
+                            lastText = ""
+                        end
                     end
-                    sched:unscheduleScriptEntry(_G.__inuOtaToastWatchId)
-                    _G.__inuOtaToastWatchId = nil
+                end
+
+                -- Periodically re-check OTA every 180s while running so open Win/APK/iOS apps stay in sync with Web
+                if pollElapsed >= 180 then
+                    pollElapsed = 0
+                    local running = (type(_G.InuOta.isRunning) == "function") and _G.InuOta.isRunning() or false
+                    if not running and type(_G.InuOta.checkAndUpdate) == "function" then
+                        _G.InuOta.checkAndUpdate()
+                    end
                 end
             end)
         end, 1.0, false)

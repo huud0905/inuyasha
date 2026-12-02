@@ -114,12 +114,24 @@ self:registerScriptHandler(onNodeEvent)
 end
 
 function ProgressBar:getProgressStr()
-    local textStr = string.format("%d / %d", self.mCurrValue, self.mMaxValue)
+    local currVal = tonumber(self.mCurrValue) or 0
+    local maxVal = tonumber(self.mMaxValue) or 0
     if self.mPercentView == true then
-        local percent = math.ceil(self.mCurrValue / self.mMaxValue * 100)
-        textStr = string.format("%d%%",percent)
+        local percent = maxVal > 0 and math.ceil(currVal / maxVal * 100) or 0
+        return string.format("%d%%", percent)
     end
-    return textStr
+    local currStr, maxStr
+    if (currVal >= 100000 or maxVal >= 100000) and type(NumberToBigUnit) == "function" then
+        currStr = NumberToBigUnit(currVal)
+        maxStr = NumberToBigUnit(maxVal)
+    elseif (currVal >= 10000 or maxVal >= 10000) and type(string.formatNumberThousands) == "function" then
+        currStr = string.formatNumberThousands(currVal)
+        maxStr = string.formatNumberThousands(maxVal)
+    else
+        currStr = string.format("%.0f", math.floor(currVal))
+        maxStr = string.format("%.0f", math.floor(maxVal))
+    end
+    return currStr .. " / " .. maxStr
 end
 
 --[[

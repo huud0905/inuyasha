@@ -185,22 +185,23 @@ std::string toLowerAsciiCopy(std::string s) {
     return s;
 }
 
-std::string resolveDownloadUrl4Layer(const std::string& key, const OtaConfig& cfg) {
+std::string resolveDownloadUrl4Layer(const std::string& key, const OtaConfig& cfg, const std::string& hashSuffix = "") {
+    const std::string q = hashSuffix.empty() ? "" : ("?v=" + hashSuffix);
     if (key.rfind("public/res/", 0) == 0) {
         const std::string cdnBase = normalizeDir(
             cfg.resCdnBaseUrl.empty() ? "https://inuyasha-web.huud09052009.workers.dev/" : cfg.resCdnBaseUrl);
-        return cdnBase + key;
+        return cdnBase + key + q;
     }
     if (key.rfind("public/src/", 0) == 0 ||
         key.rfind("public/src_override/", 0) == 0 ||
         key.rfind("native_cpp/Content/src_override/", 0) == 0) {
         const std::string codeBase = normalizeDir(
             cfg.codeBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.codeBaseUrl);
-        return codeBase + key;
+        return codeBase + key + q;
     }
     const std::string fallback = normalizeDir(
         cfg.assetBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.assetBaseUrl);
-    return fallback + key;
+    return fallback + key + q;
 }
 
 bool isNativeAssetFiltered(const std::string& key, bool onlyNativeAssets) {
@@ -970,7 +971,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     }
                 }
 
-                downloadTasks.push_back({key, remoteHash, dstPath, resolveDownloadUrl4Layer(key, cfg)});
+                downloadTasks.push_back({key, remoteHash, dstPath, resolveDownloadUrl4Layer(key, cfg, remoteHash)});
             }
 
             {
