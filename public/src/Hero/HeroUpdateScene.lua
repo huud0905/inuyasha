@@ -262,11 +262,15 @@ function HeroUpdateScene:setUnBatWfSpiritList( modifyItem,typeID )
         local wfSpiritList = NetworkResData:getWarfarespiritInfo()
         for k,v in pairs(wfSpiritList) do
             if not NetworkResData:getWarfarespiritSlot(v.Id) then
-                local typeID = wfSpiritModel[v.ModelId].typeID
-                if not self.mUnBatSpiritList[typeID] then
-                    self.mUnBatSpiritList[typeID] = {}
+                local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
+                local spCfg = mid and wfSpiritModel[mid]
+                if spCfg and spCfg.typeID and spCfg.typeID ~= 16 then
+                    local tId = spCfg.typeID
+                    if not self.mUnBatSpiritList[tId] then
+                        self.mUnBatSpiritList[tId] = {}
+                    end
+                    table.insert(self.mUnBatSpiritList[tId],v)
                 end
-                table.insert(self.mUnBatSpiritList[typeID],v)
             end
         end
     else
@@ -321,11 +325,15 @@ function HeroUpdateScene:isInsertOrReplaceWfSpirit( slotId )
                 end
             end) or false
         else
-            local typeID = wfSpiritModel[v.ModelId] and wfSpiritModel[v.ModelId].typeID
-            local curTypeList = self.mUnBatSpiritList[typeID]
+            local vMid = tonumber(v.ModelId or v.WarfarespiritModelId)
+            local vCfg = vMid and wfSpiritModel[vMid]
+            local typeID = vCfg and vCfg.typeID
+            local curTypeList = typeID and self.mUnBatSpiritList[typeID]
 
-            local canReplace = table.foreach(self.mUnBatSpiritList[typeID] or {},function ( j,o )
-                if wfSpiritModel[o.ModelId].colorLV > wfSpiritModel[v.ModelId].colorLV then
+            local canReplace = vCfg and table.foreach(curTypeList or {},function ( j,o )
+                local oMid = tonumber(o.ModelId or o.WarfarespiritModelId)
+                local oCfg = oMid and wfSpiritModel[oMid]
+                if oCfg and oCfg.colorLV > vCfg.colorLV then
                     return true
                 end
             end)
@@ -335,10 +343,12 @@ function HeroUpdateScene:isInsertOrReplaceWfSpirit( slotId )
             end
 
             -- 其他类型是否有更好的品级的可以更换
-            canReplace = table.foreach(self.mUnBatSpiritList,function ( j,o )
+            canReplace = vCfg and table.foreach(self.mUnBatSpiritList,function ( j,o )
                 if not typeIDList[j] then
                     local highColorLv = table.foreach(o,function ( m,n )
-                        if wfSpiritModel[v.ModelId].colorLV < wfSpiritModel[n.ModelId].colorLV then
+                        local nMid = tonumber(n.ModelId or n.WarfarespiritModelId)
+                        local nCfg = nMid and wfSpiritModel[nMid]
+                        if nCfg and vCfg.colorLV < nCfg.colorLV then
                             return true
                         end
                     end)
@@ -1360,7 +1370,7 @@ function HeroUpdateScene:createWarfare( ... )
             for k,v in pairs(NetworkResData:getWarfarespiritInfo()) do
                 local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
                 local spCfg = mid and wfSpiritModel[mid]
-                local cannotInsert = not spCfg or table.foreach(typeIDList,function ( i,o )
+                local cannotInsert = not spCfg or spCfg.typeID == 16 or table.foreach(typeIDList,function ( i,o )
                     if o == spCfg.typeID then
                         return true
                     end

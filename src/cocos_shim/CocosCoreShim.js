@@ -928,8 +928,8 @@
             const savedQuality = (typeof localStorage !== 'undefined' && localStorage.getItem('inu_graphics_quality')) || '';
             const initialQuality = ['low', 'medium', 'high'].includes(savedQuality)
                 ? savedQuality
-                : (isMobile ? 'low' : 'high');
-            const maxRes = initialQuality === 'low' ? 1.0 : (initialQuality === 'medium' ? 1.05 : 1.25);
+                : 'high';
+            const maxRes = isMobile ? 1.0 : (initialQuality === 'low' ? 1.0 : (initialQuality === 'medium' ? 1.05 : 1.25));
             const cappedResolution = Math.min(window.devicePixelRatio || 1, maxRes);
 
             if (PIXI?.settings) {
@@ -946,7 +946,7 @@
                 backgroundColor: 0x000000,
                 autoDensity: true,
                 antialias: false,
-                powerPreference: isMobile ? 'default' : 'high-performance',
+                powerPreference: 'high-performance',
                 resolution: cappedResolution
             });
 

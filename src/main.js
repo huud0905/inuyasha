@@ -495,11 +495,51 @@ function buildEffectiveParticleConfig(pNode) {
   return cfg;
 }
 
+const VFX_MODES = new Set(['full', 'lite', 'off']);
+function normalizeVfxMode(mode) {
+  const m = String(mode || '').toLowerCase();
+  return VFX_MODES.has(m) ? m : 'full';
+}
+if (typeof globalThis.__INU_VFX_MODE__ !== 'string' || !VFX_MODES.has(globalThis.__INU_VFX_MODE__)) {
+  let savedVfx = 'full';
+  try {
+    savedVfx = normalizeVfxMode(localStorage.getItem('inu_vfx_mode'));
+  } catch { /* ignore */ }
+  globalThis.__INU_VFX_MODE__ = savedVfx;
+}
+globalThis.__INU_GET_VFX__ = () => normalizeVfxMode(globalThis.__INU_VFX_MODE__);
+globalThis.__INU_SET_VFX__ = (mode, persist = true) => {
+  const next = normalizeVfxMode(mode);
+  globalThis.__INU_VFX_MODE__ = next;
+  if (persist) {
+    try { localStorage.setItem('inu_vfx_mode', next); } catch { /* ignore */ }
+  }
+  return next;
+};
+
+function createParticleLayer(maxSize = 256) {
+  if (typeof PIXI.ParticleContainer === 'function') {
+    try {
+      const batch = new PIXI.ParticleContainer(Math.max(64, Math.min(2048, maxSize)), {
+        scale: true,
+        position: true,
+        rotation: true,
+        uvs: true,
+        tint: true,
+        alpha: true,
+      });
+      batch._isParticleBatch = true;
+      return batch;
+    } catch { /* fallback to Container */ }
+  }
+  return new PIXI.Container();
+}
+
 function syncParticleNode(display, node) {
   let state = display._particleState;
   const pNode = node.particle || {};
   if (!state) {
-    const layer = new PIXI.Container();
+    const layer = createParticleLayer(Number(pNode.maxParticles) || 256);
     display.addChild(layer);
     state = {
       display,
@@ -522,6 +562,7 @@ function syncParticleNode(display, node) {
   if (needsRebuildCfg) {
     state.cfg = buildEffectiveParticleConfig(pNode);
     state.lastRev = node.particleRev ?? 0;
+    state.layer.blendMode = state.cfg.blendAdditive ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL;
     const texName = state.cfg.texture || '';
     if (texName !== state.textureName || !state.texture) {
       state.textureName = texName;
@@ -577,6 +618,7 @@ function spawnOneParticle(state, cfg) {
   }
   sprite.blendMode = cfg.blendAdditive ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL;
   sprite.visible = true;
+  sprite.alpha = 1;
   if (sprite.parent !== state.layer) state.layer.addChild(sprite);
 
   const p = {
@@ -608,23 +650,44 @@ function spawnOneParticle(state, cfg) {
 function tickActiveParticles(dt, stage) {
   if (!dt || dt <= 0 || activeParticleSystems.size === 0) return;
   const safeDt = Math.min(0.05, dt);
-  for (const state of [...activeParticleSystems]) {
+  const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
+  const heavyFrame = Boolean(globalThis.__INU_HEAVY_FRAME__);
+  const rateScale = vfxMode === 'off' ? 0 : (vfxMode === 'lite' ? 0.35 : (heavyFrame ? 0.6 : 1));
+  const maxSpawnPerTick = vfxMode === 'lite' ? 4 : (heavyFrame ? 6 : 12);
+
+  for (const state of activeParticleSystems) {
     const display = state.display;
     if (!display || display.destroyed || !state.layer || state.layer.destroyed) {
       activeParticleSystems.delete(state);
       continue;
     }
+    if (vfxMode === 'off') {
+      if (state.particles.length > 0) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const sp = state.particles[i].sprite;
+          sp.visible = false;
+          sp.alpha = 0;
+          sp.scale.set(0);
+          state.pool.push(sp);
+        }
+        state.particles.length = 0;
+      }
+      if (state.layer.visible) state.layer.visible = false;
+      continue;
+    }
+    if (!state.layer.visible) state.layer.visible = true;
     if (!isDisplayEffectivelyVisible(display, stage)) continue;
     const cfg = state.cfg;
     if (!cfg) continue;
 
     // Emit new particles while active and within duration
+    const effectiveMaxParticles = Math.max(4, Math.floor(cfg.maxParticles * rateScale));
     const canEmit = cfg.active && (cfg.duration < 0 || state.elapsed < cfg.duration);
     if (canEmit) {
       state.elapsed += safeDt;
-      state.emitAccum += cfg.emissionRate * safeDt;
+      state.emitAccum += cfg.emissionRate * rateScale * safeDt;
       let spawned = 0;
-      while (state.emitAccum >= 1 && state.particles.length < cfg.maxParticles && spawned < 12) {
+      while (state.emitAccum >= 1 && state.particles.length < effectiveMaxParticles && spawned < maxSpawnPerTick) {
         state.emitAccum -= 1;
         spawnOneParticle(state, cfg);
         spawned++;
@@ -642,7 +705,10 @@ function tickActiveParticles(dt, stage) {
       p.age += safeDt;
       if (p.age >= p.life) {
         p.sprite.visible = false;
-        state.particles.splice(i, 1);
+        p.sprite.alpha = 0;
+        p.sprite.scale.set(0);
+        const last = state.particles.pop();
+        if (i < state.particles.length) state.particles[i] = last;
         state.pool.push(p.sprite);
         continue;
       }
@@ -3794,11 +3860,12 @@ async function start() {
     const isMobileDevice =
       Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    const defaultGraphicsQuality = isMobileDevice ? 'low' : 'high';
+    // Default to 60 FPS on both web and Capacitor APK while keeping mobile resolution capped at 1.0x
+    const defaultGraphicsQuality = 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 1.0, activeSyncHz: 20, idleSyncHz: 8, spineHz: 30, ecoBg: true },
-      medium: { fps: 45, maxRes: 1.05, activeSyncHz: 24, idleSyncHz: 10, spineHz: 45, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: 1.25, activeSyncHz: 30, idleSyncHz: 12, spineHz: 60, ecoBg: false },
+      low: { fps: 30, maxRes: 1.0, activeSyncHz: 24, idleSyncHz: 10, spineHz: 30, ecoBg: true },
+      medium: { fps: 45, maxRes: isMobileDevice ? 1.0 : 1.05, activeSyncHz: 30, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: isMobileDevice ? 1.0 : 1.25, activeSyncHz: 36, idleSyncHz: 14, spineHz: 60, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -4298,7 +4365,9 @@ async function start() {
           director._app.stage
         );
         if (activeRtMasks.size > 0) {
-          updateActiveRtMasks(director._app.renderer, director._app.stage, didSyncGraph);
+          if (didSyncGraph || !globalThis.__INU_HEAVY_FRAME__ || ((director._rtMaskTick = (director._rtMaskTick || 0) + 1) & 1) === 0) {
+            updateActiveRtMasks(director._app.renderer, director._app.stage, didSyncGraph);
+          }
         }
       } catch (e) {
         if (!loggedRenderError) {

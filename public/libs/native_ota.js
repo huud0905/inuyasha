@@ -174,7 +174,7 @@
       const bundledVersion = (bundledManifest && bundledManifest.version) || "r126";
 
       const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ac ? setTimeout(() => ac.abort(), 5000) : null;
+      const timer = ac ? setTimeout(() => ac.abort(), 8000) : null;
       let remoteManifest = null;
       try {
         const res = await fetch(API_BASE + "/public/app_manifest.json?t=" + Date.now(), {
@@ -200,7 +200,7 @@
           showOverlay(`Đang cập nhật phiên bản ${remoteVersion} (0/${changed.length} tệp)...`, 2);
           let done = 0;
           const nextHashes = Object.assign({}, cachedHashes || {});
-          const concurrency = 6;
+          const concurrency = 8;
           let idx = 0;
           async function worker() {
             while (idx < changed.length) {

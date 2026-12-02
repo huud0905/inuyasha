@@ -139,6 +139,7 @@ end
 local emptyHintSprite
 local function reloadData( ... )
 tempListView:removeAllItems()
+local visibleCount = 0
 for k,v in pairs(self.mSpiritList) do
     local mid = tonumber(v.ModelId or v.WarfarespiritModelId)
     local config = mid and WarfarespiritModel.items[mid]
@@ -147,29 +148,36 @@ for k,v in pairs(self.mSpiritList) do
         local item = cellForListView(v,config)
         if not tolua.isnull(item) then
             tempListView:pushBackCustomItem(item)
+            visibleCount = visibleCount + 1
         end
     end
 end
 
-if table.nums(self.mSpiritList) <= 0 then
+if visibleCount <= 0 then
+    local totalOwned = #(NetworkResData:getWarfarespiritInfo() or {})
+    local hintText = totalOwned > 0
+        and TR("Không còn Linh Châu khác loại để khảm!\nMỗi tướng chỉ khảm tối đa 1 viên mỗi loại thuộc tính.\nPhân giải Cuộn Kết Giới để tìm thêm loại khác.")
+        or TR("Chưa có Linh Châu để chọn, phân giải Cuộn Kết Giới có thể nhận Linh Châu!")
     if tolua.isnull(emptyHintSprite) then
-        emptyHintSprite =  ui.createLabelWithBg{
-        bgFilename  = "c_136.png",
-        labelStr    = TR("暂无灵珠可以选择,分解结界卷轴可以获得灵珠!"),
-        fontSize    = 32,
-        fontName    = _FONT_DEFAULT,
-        needOutLine = true,
-        offsetY     = -30,
-        offset      = 300,
-        }
-        emptyHintSprite:setScale(0.8)
-        emptyHintSprite:setPosition(cc.p(self.mBgSize.width / 2, 350))
+        emptyHintSprite = ui.newLabel({
+            text = hintText,
+            size = 22,
+            color = ColorList.ccWhite,
+            needOutLine = true,
+            align = ui.TEXT_ALIGN_CENTER,
+            dimensions = cc.size(470, 0),
+        })
+        local bgSz = self.mBgSize or self.mSize
+        emptyHintSprite:setPosition(cc.p(bgSz.width / 2, 300))
         self.mBgSprite:addChild(emptyHintSprite)
+    elseif emptyHintSprite.setString then
+        emptyHintSprite:setString(hintText)
     end
 else
-if not tolua.isnull(emptyHintSprite) then
-    emptyHintSprite:removeFromParent()
-end
+    if not tolua.isnull(emptyHintSprite) then
+        emptyHintSprite:removeFromParent()
+        emptyHintSprite = nil
+    end
 end
 end
 self._reload_listview_data = reloadData
