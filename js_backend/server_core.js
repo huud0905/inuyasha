@@ -518,15 +518,30 @@ export function handleRpcRequest(conn, rawBodyStr) {
           player_id = verified_pid;
           session_server_id = safeInt(s_row.server_id, 0);
         } else {
+          const isExp = Boolean(s_row && s_row.player_id && s_row.expires_at && safeInt(s_row.expires_at, 0) < nowCheck);
+          console.warn(
+            `[AUTH GUARD] -1101 (${isExp ? "S1-exp" : "S1-miss"}) on ${reqKeyLower}: pid=${claimed_player_id}, sessLen=${session_id.length}`
+          );
           return {
             statusCode: 200,
-            data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+            data: formatRpcResponse(
+              {},
+              null,
+              -1101,
+              `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (${isExp ? "S1-exp" : "S1"})`
+            ),
           };
         }
       } else if (!isPublicMethod) {
+        console.warn(`[AUTH GUARD] -1101 (S2-empty) on ${reqKeyLower}: pid=${claimed_player_id}`);
         return {
           statusCode: 200,
-          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+          data: formatRpcResponse(
+            {},
+            null,
+            -1101,
+            `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (S2:${reqKeyLower})`
+          ),
         };
       }
     }
@@ -621,9 +636,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       if (!acc_row) {
+        console.warn(`[AUTH GUARD] -1101 (S3-token) on ${reqKeyLower}: cands=${cands.length}, uid=${user_id_in}`);
         return {
           statusCode: 200,
-          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!"),
+          data: formatRpcResponse({}, null, -1101, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại! (S3)"),
         };
       }
 
