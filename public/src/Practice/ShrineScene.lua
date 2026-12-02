@@ -136,7 +136,7 @@ function ShrineScene:onEnterTransitionFinish()
         normalImage = "c_7.png",
         text = TR("一键升级"),
         fontSize = (24),
-        position = Adapter.AutoPos(960, 240),
+        position = Adapter.AutoPos(960, 232),
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         clickAction = function()
@@ -145,6 +145,20 @@ function ShrineScene:onEnterTransitionFinish()
     })
     btnOneKeyUpgrade:setScale(Adapter.MinScale)
     self:addChild(btnOneKeyUpgrade)
+
+    local btnMaxUpgrade = ui.newButton({
+        normalImage = "c_7.png",
+        text = "Tăng Tối Đa",
+        fontSize = 23,
+        position = Adapter.AutoPos(960, 304),
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:requestMaxUpgrade()
+        end
+    })
+    btnMaxUpgrade:setScale(Adapter.MinScale)
+    self:addChild(btnMaxUpgrade)
 end
 
 function ShrineScene:createAttrImproveUI()
@@ -650,40 +664,50 @@ function ShrineScene:updateLayer()
     end
 
     if #self.mDiplomaList == 0 then
-        self.mBtnGetReward = ui.newButton({
-            normalImage = "c_7.png",
-            text = TR("商城"),
-            fontSize = (24),
-            position = Adapter.AutoPos(420, 50),
-            color = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            clickAction = function()
-                game.replaceScene(require("Store.StoreScene").new(), "CCtransitionCrossFade", 0.15)
-            end
-        })
-        self.mBtnGetReward:setScale(Adapter.MinScale)
-        self.mParentSprite:addChild(self.mBtnGetReward, 200)
-
-        self.mBtnArena = ui.newButton({
-            normalImage = "c_7.png",
-            text = TR("去决斗"),
-            fontSize = (24),
-            position = Adapter.AutoPos(1136 - 420, 50),
-            color = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            clickAction = function()
-                local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eChallengeArena)
-                if not isOpen then
-                    ui.showFlashView({parent = self, text = retInfo.openMessage,})
-                    return
+        if not self.mBtnGetReward then
+            self.mBtnGetReward = ui.newButton({
+                normalImage = "c_7.png",
+                text = TR("商城"),
+                fontSize = (24),
+                position = Adapter.AutoPos(420, 50),
+                color = ColorList.ccWhite,
+                outlineColor = ColorList.ccOutline,
+                clickAction = function()
+                    game.replaceScene(require("Store.StoreScene").new(), "CCtransitionCrossFade", 0.15)
                 end
+            })
+            self.mBtnGetReward:setScale(Adapter.MinScale)
+            self.mParentSprite:addChild(self.mBtnGetReward, 200)
+        else
+            self.mBtnGetReward:setVisible(true)
+        end
 
-                game.replaceScene(require("Challenge.ArenaPVP.ArenaHomeScene").new(), "CCtransitionCrossFade", 0)
-            end
-        })
-        self.mBtnArena:setScale(Adapter.MinScale)
-        self.mParentSprite:addChild(self.mBtnArena,200)
+        if not self.mBtnArena then
+            self.mBtnArena = ui.newButton({
+                normalImage = "c_7.png",
+                text = TR("去决斗"),
+                fontSize = (24),
+                position = Adapter.AutoPos(1136 - 420, 50),
+                color = ColorList.ccWhite,
+                outlineColor = ColorList.ccOutline,
+                clickAction = function()
+                    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eChallengeArena)
+                    if not isOpen then
+                        ui.showFlashView({parent = self, text = retInfo.openMessage,})
+                        return
+                    end
+
+                    game.replaceScene(require("Challenge.ArenaPVP.ArenaHomeScene").new(), "CCtransitionCrossFade", 0)
+                end
+            })
+            self.mBtnArena:setScale(Adapter.MinScale)
+            self.mParentSprite:addChild(self.mBtnArena, 200)
+        else
+            self.mBtnArena:setVisible(true)
+        end
     else
+        if self.mBtnGetReward then self.mBtnGetReward:setVisible(false) end
+        if self.mBtnArena then self.mBtnArena:setVisible(false) end
         self:refreshListView()
     end
 end
@@ -884,6 +908,16 @@ function ShrineScene:requestOneKeyUpgrade()
     self:newRequest({
         module= "Glory",
         method= "GloryLvUpForOneKey",
+        data= {self.mCurrentTypeId},
+        callback= self.handleOneKeyUpgrade,
+        context= self,
+    })
+end
+
+function ShrineScene:requestMaxUpgrade()
+    self:newRequest({
+        module= "Glory",
+        method= "GloryLvUpForMax",
         data= {self.mCurrentTypeId},
         callback= self.handleOneKeyUpgrade,
         context= self,

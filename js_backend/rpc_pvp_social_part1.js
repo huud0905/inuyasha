@@ -1473,18 +1473,93 @@ export function _recompute_glory_attrs(state) {
   state.ExtraSTA = Math.floor(total_lv / 10);
 }
 
-export function _glory_item_exp(goods_model_id) {
+export function _glory_item_meta(goods_model_id) {
+  let quality = 0;
+  let exp = 100;
   if (goods_model_id > 0) {
     const gm = apk_config_engine._load_items("GoodsModel.json");
     const row = _isPlainObject(gm) ? gm[goods_model_id] || gm[String(goods_model_id)] : null;
     if (_isPlainObject(row)) {
+      quality = _safe_int(row.quality, 0);
       const out = _safe_int(row.outputNum, 0);
       if (out > 0) {
-        return out;
+        exp = out;
       }
     }
   }
-  return 100;
+  return { quality, exp };
+}
+
+export function _glory_item_exp(goods_model_id) {
+  return _glory_item_meta(goods_model_id).exp;
+}
+
+function _sync_glory_goods_avatar(cur, player_id, avatar, touched_gmids) {
+  if (!touched_gmids || touched_gmids.size === 0) return;
+  if (!avatar.GoodsInfo) avatar.GoodsInfo = {};
+  for (const gmid of touched_gmids) {
+    const remRows = cur
+      .execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
+        [player_id, gmid]
+      )
+      .fetchall();
+    avatar.GoodsInfo[String(gmid)] = (remRows || []).map((r) => ({
+      Id: Array.isArray(r) ? r[0] : r.id,
+      GoodsModelId: _safe_int(Array.isArray(r) ? r[1] : r.goods_model_id, gmid),
+      Num: _safe_int(Array.isArray(r) ? r[2] : r.num, 0),
+    }));
+  }
+}
+
+function _consume_glory_diploma_stones(cur, player_id, target_exp_need, avatar) {
+  const rawRows = cur
+    .execute(
+      "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id >= 16040000 AND goods_model_id < 16050000 AND num > 0",
+      [player_id]
+    )
+    .fetchall();
+  const stacks = (rawRows || [])
+    .map((r) => {
+      const id = Array.isArray(r) ? r[0] : r.id;
+      const gmid = _safe_int(Array.isArray(r) ? r[1] : r.goods_model_id, 0);
+      const num = _safe_int(Array.isArray(r) ? r[2] : r.num, 0);
+      const meta = _glory_item_meta(gmid);
+      return { id, gmid, num, quality: meta.quality, unitExp: Math.max(1, meta.exp) };
+    })
+    .filter((s) => s.gmid > 0 && s.num > 0);
+
+  if (stacks.length === 0) {
+    return { ok: false, expGain: 0, usedCount: 0 };
+  }
+
+  // Consume lower-quality / lower-exp stones first (matching ShrineScene UI sort order)
+  stacks.sort((a, b) => a.quality - b.quality || a.unitExp - b.unitExp || a.gmid - b.gmid);
+
+  let remaining = Math.max(1, Math.trunc(Number(target_exp_need) || 0));
+  let expGain = 0;
+  let usedCount = 0;
+  const touchedGmids = new Set();
+
+  for (const s of stacks) {
+    if (remaining <= 0) break;
+    const neededQty = Math.ceil(remaining / s.unitExp);
+    const take = Math.min(s.num, Math.max(1, neededQty));
+    const newNum = s.num - take;
+    if (newNum <= 0) {
+      cur.execute("DELETE FROM player_goods WHERE id = ?", [s.id]);
+    } else {
+      cur.execute("UPDATE player_goods SET num = ? WHERE id = ?", [newNum, s.id]);
+    }
+    const gained = take * s.unitExp;
+    expGain += gained;
+    remaining -= gained;
+    usedCount += take;
+    touchedGmids.add(s.gmid);
+  }
+
+  _sync_glory_goods_avatar(cur, player_id, avatar, touchedGmids);
+  return { ok: usedCount > 0, expGain, usedCount };
 }
 
 export function _handle_glory(conn, player_id, key, data, ctx) {
@@ -1496,7 +1571,11 @@ export function _handle_glory(conn, player_id, key, data, ctx) {
     return ok(structuredClone(state));
   }
 
-  if (key === "glory.glorylvup" || key === "glory.glorylvupforonekey") {
+  if (
+    key === "glory.glorylvup" ||
+    key === "glory.glorylvupforonekey" ||
+    key === "glory.glorylvupformax"
+  ) {
     const [type_map, lv_map] = _get_glory_configs();
     const keys = Object.keys(lv_map || {}).map(Number);
     const max_lv = keys.length > 0 ? Math.max(...keys) : 200;
@@ -1506,58 +1585,87 @@ export function _handle_glory(conn, player_id, key, data, ctx) {
     }
     const target = state.GloryInfo.find((e) => _safe_int(e.TypeId) === type_id);
     const old_lv = _safe_int(target.Lv, 0);
+    if (old_lv >= max_lv) {
+      return err("Đá đã đạt cấp tối đa!");
+    }
 
+    const unlimited = Boolean(temp_unlimited_config.is_unlimited());
     const goods_model_id = _safe_int(_arg(data, 1), 0);
     const item_guid = String(_arg(data, 2, "") || "");
     const avatar = {};
+    const cur = conn.cursor();
+    const base_cur_exp = (lv_map[old_lv] && lv_map[old_lv].exp_total) || 0;
+    const cur_exp_clamped = Math.max(_safe_int(target.EXP, 0), base_cur_exp);
 
-    let exp_gain;
+    let exp_gain = 0;
     if (key === "glory.glorylvup") {
       exp_gain = _glory_item_exp(goods_model_id);
-      if (item_guid || goods_model_id > 0) {
-        const cur = conn.cursor();
-        let row;
+      if (!unlimited) {
+        let row = null;
         if (item_guid) {
           row = cur
-            .execute("SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND id = ?", [
+            .execute("SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND id = ? AND num > 0", [
               player_id,
               item_guid,
             ])
             .fetchone();
-        } else {
+        }
+        if (row == null && goods_model_id > 0) {
           row = cur
             .execute(
-              "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? AND num > 0",
+              "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
               [player_id, goods_model_id]
             )
             .fetchone();
         }
-        if (row != null && !temp_unlimited_config.is_unlimited()) {
-          const rowId = Array.isArray(row) ? row[0] : row.id;
-          const rowGmid = Array.isArray(row) ? row[1] : row.goods_model_id;
-          const rowNum = Array.isArray(row) ? row[2] : row.num;
-          const cur_num = _safe_int(rowNum, 0);
-          const gmid = _safe_int(rowGmid, goods_model_id);
-          if (cur_num <= 0) {
-            return err("Không đủ Đá Vinh Dự");
-          }
-          const new_num = cur_num - 1;
-          cur.execute("UPDATE player_goods SET num = ? WHERE id = ?", [new_num, rowId]);
-          if (!avatar.GoodsInfo) {
-            avatar.GoodsInfo = {};
-          }
-          avatar.GoodsInfo[String(gmid)] = [{ Id: rowId, GoodsModelId: gmid, Num: new_num }];
+        if (row == null) {
+          return err("Không đủ Đá Vinh Dự!");
         }
+        const rowId = Array.isArray(row) ? row[0] : row.id;
+        const rowGmid = Array.isArray(row) ? row[1] : row.goods_model_id;
+        const rowNum = Array.isArray(row) ? row[2] : row.num;
+        const cur_num = _safe_int(rowNum, 0);
+        const gmid = _safe_int(rowGmid, goods_model_id);
+        if (cur_num <= 0) {
+          return err("Không đủ Đá Vinh Dự!");
+        }
+        exp_gain = _glory_item_exp(gmid);
+        const new_num = cur_num - 1;
+        if (new_num <= 0) {
+          cur.execute("DELETE FROM player_goods WHERE id = ?", [rowId]);
+        } else {
+          cur.execute("UPDATE player_goods SET num = ? WHERE id = ?", [new_num, rowId]);
+        }
+        _sync_glory_goods_avatar(cur, player_id, avatar, new Set([gmid]));
+      }
+    } else if (key === "glory.glorylvupforonekey") {
+      const next_base = (lv_map[old_lv + 1] && lv_map[old_lv + 1].exp_total) ?? base_cur_exp + 100;
+      const needed = Math.max(1, next_base - cur_exp_clamped);
+      if (unlimited) {
+        exp_gain = needed;
+      } else {
+        const consumed = _consume_glory_diploma_stones(cur, player_id, needed, avatar);
+        if (!consumed.ok || consumed.expGain <= 0) {
+          return err("Không đủ Đá để tăng cấp!");
+        }
+        exp_gain = consumed.expGain;
       }
     } else {
-      const cur_base = (lv_map[old_lv] && lv_map[old_lv].exp_total) || 0;
-      const next_base = (lv_map[old_lv + 1] && lv_map[old_lv + 1].exp_total) ?? cur_base + 100;
-      const needed = Math.max(100, next_base - Math.max(_safe_int(target.EXP, 0), cur_base));
-      exp_gain = needed;
+      // glory.glorylvupformax: upgrade selected stone to max_lv (or as high as available stones allow)
+      const max_exp = (lv_map[max_lv] && lv_map[max_lv].exp_total) ?? base_cur_exp;
+      const neededToMax = Math.max(1, max_exp - cur_exp_clamped);
+      if (unlimited) {
+        exp_gain = neededToMax;
+      } else {
+        const consumed = _consume_glory_diploma_stones(cur, player_id, neededToMax, avatar);
+        if (!consumed.ok || consumed.expGain <= 0) {
+          return err("Không đủ Đá để tăng cấp!");
+        }
+        exp_gain = consumed.expGain;
+      }
     }
 
-    const base_cur_exp = (lv_map[old_lv] && lv_map[old_lv].exp_total) || 0;
-    let new_exp = Math.max(_safe_int(target.EXP, 0), base_cur_exp) + exp_gain;
+    let new_exp = cur_exp_clamped + exp_gain;
     let new_lv = old_lv;
     while (new_lv < max_lv && new_lv + 1 in lv_map && new_exp >= lv_map[new_lv + 1].exp_total) {
       new_lv += 1;
