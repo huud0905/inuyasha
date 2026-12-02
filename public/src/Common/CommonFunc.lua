@@ -63,18 +63,28 @@ function handler(target, method)
 end
 
 --验证邮箱
+local function _cleanLoginInput(str)
+    if type(str) ~= "string" then return "" end
+    -- Strip NUL, NBSP (U+00A0), zero-width space (U+200B), BOM (U+FEFF), and leading/trailing whitespace from Android keyboards
+    str = str:gsub("%z", ""):gsub("\194\160", " "):gsub("\226\128\139", ""):gsub("\239\187\191", "")
+    return str:match("^%s*(.-)%s*$") or ""
+end
+
 function matchEmailAddress(email)
-    return #email > 0 and email:match "^[%w+%.%-_]+@[%w+%.%-_]+%.%a%a+$"
+    email = _cleanLoginInput(email)
+    return #email > 0 and email:match("^[%w+%.%-_]+@[%w+%.%-_]+%.%a%a+$") ~= nil
 end
 
 --验证手机号
 function matchPhoneNumber(phone)
-    return #phone > 0 and phone:match "^[1-9]%d%d%d%d%d%d%d%d%d%d$"
+    phone = _cleanLoginInput(phone)
+    return #phone > 0 and phone:match("^[1-9]%d%d%d%d%d%d%d%d%d%d$") ~= nil
 end
 
 --验证字符串，不能包含空格、百分号、引号、控制符
 function matchValidedString(text)
-    return #text > 0 and not text:match "[ %c%%\'\"]+"
+    text = _cleanLoginInput(text)
+    return #text > 0 and not text:match("[ %c%%\'\"]+")
 end
 
 

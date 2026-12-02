@@ -95,21 +95,27 @@ position = cc.p(538, 232),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
-if not matchEmailAddress(self.mEmailEditBox:getText()) then
+local function cleanField(s)
+    s = tostring(s or ""):gsub("%z", ""):gsub("\194\160", " "):gsub("\226\128\139", ""):gsub("\239\187\191", "")
+    return s:match("^%s*(.-)%s*$") or ""
+end
+local emailTxt = cleanField(self.mEmailEditBox:getText())
+local pswTxt = cleanField(self.mPswEditBox:getText())
+if not matchEmailAddress(emailTxt) then
     ui.showFlashView({parent = self, image = nil, text = TR("账号输入有误！")})
     return
 end
-if not matchValidedString(self.mPswEditBox:getText()) then
+if not matchValidedString(pswTxt) then
     ui.showFlashView({parent = self, image = nil, text = TR("密码输入错误！")})
     return
 end
 if self.mOnCallback then
     local loginInfo = {}
-    loginInfo.account = self.mEmailEditBox:getText()
+    loginInfo.account = emailTxt
     if self.mLoginInfo and self.mPasswardChange == false then
         loginInfo.verify = self.mLoginInfo.verify
     else
-    loginInfo.verify = MD5.sumhexa(self.mPswEditBox:getText())
+    loginInfo.verify = MD5.sumhexa(pswTxt)
 end
 self.mOnCallback(loginInfo)
 end

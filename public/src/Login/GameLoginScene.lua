@@ -269,8 +269,12 @@ position = cc.p(w * 0.66, h * 0.25),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
-local emailTxt = string.trim(tostring(self.mEmailEditBox:getText() or ""))
-local pswTxt = string.trim(tostring(self.mPswEditBox:getText() or ""))
+local function cleanField(s)
+    s = tostring(s or ""):gsub("%z", ""):gsub("\194\160", " "):gsub("\226\128\139", ""):gsub("\239\187\191", "")
+    return string.trim(s)
+end
+local emailTxt = cleanField(self.mEmailEditBox:getText())
+local pswTxt = cleanField(self.mPswEditBox:getText())
 if not matchEmailAddress(emailTxt) then
     ui.showFlashView({parent = self, image = nil, text = TR("账号输入有误！")})
     return
