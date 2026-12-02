@@ -79,7 +79,7 @@ export function get_timed_activity_open_info(now_ts = null, conn = null) {
 }
 
 const _unlimitedEnsuredAt = new Map();
-const UNLIMITED_ENSURE_TTL_MS = 30000;
+const UNLIMITED_ENSURE_TTL_MS = 300_000;
 
 export function clearUnlimitedEnsureCache(player_id = null) {
   if (!player_id) {

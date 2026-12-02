@@ -863,13 +863,14 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
   return slots;
 }
 
-export function recalcPlayerSlots(conn, playerId) {
+export function recalcPlayerSlots(conn, playerId, opts = null) {
   return apk_story_fap_engine.recalc_player_slots_apk(
     conn,
     playerId,
     HERO_MODELS,
     EQUIP_MODELS,
-    buildSlotInfo
+    buildSlotInfo,
+    opts
   );
 }
 

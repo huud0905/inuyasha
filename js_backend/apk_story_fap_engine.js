@@ -1046,7 +1046,8 @@ export function recalc_player_slots_apk(
     player_id,
     hero_models,
     equip_models,
-    build_slot_info_fn
+    build_slot_info_fn,
+    opts = null
 ) {
     const attr_rows = _rows("AttrtreeModel.json");
     const tal_rows = _rows("HeroTalRelation.json");
@@ -1563,6 +1564,11 @@ export function recalc_player_slots_apk(
     let total_fap = 0;
     const slot_props_map = {};
     const updated_slot_rows = slot_rows.map((r) => ({ ...r }));
+    const changedSlotIds = [];
+    const targetHeroId = opts?.targetHeroId ? String(opts.targetHeroId) : null;
+    const targetEquipId = opts?.targetEquipId ? String(opts.targetEquipId) : null;
+    const targetTreasureId = opts?.targetTreasureId ? String(opts.targetTreasureId) : null;
+    const targetSlotId = opts?.targetSlotId ? _int(opts.targetSlotId, 0) : 0;
 
     for (let sIdx = 0; sIdx < updated_slot_rows.length; sIdx++) {
         const slot = updated_slot_rows[sIdx];
@@ -2108,6 +2114,22 @@ export function recalc_player_slots_apk(
         slot.ap = ap;
         slot.def = df;
         slot.fap = slot_fap;
+        const isTargetSlot =
+            (targetHeroId && String(slot.hero_id) === targetHeroId) ||
+            (targetSlotId > 0 && _int(slot.slot_id, 0) === targetSlotId) ||
+            (targetEquipId && (
+                String(slot.weapon_id) === targetEquipId ||
+                String(slot.helmet_id) === targetEquipId ||
+                String(slot.clothes_id) === targetEquipId ||
+                String(slot.necklace_id) === targetEquipId
+            )) ||
+            (targetTreasureId && (
+                String(slot.book_id) === targetTreasureId ||
+                String(slot.horse_id) === targetTreasureId
+            ));
+        if (slotChanged || isTargetSlot) {
+            changedSlotIds.push(slot.slot_id);
+        }
         if (slotChanged) {
             conn.execute(
                 "UPDATE player_slots SET fsp = ?, hp = ?, ap = ?, def = ?, fap = ? "
@@ -2128,13 +2150,19 @@ export function recalc_player_slots_apk(
             [total_fap, player_id]
         );
     }
+    if (opts?.onlyChanged && changedSlotIds.length === 0) {
+        return [[], total_fap];
+    }
+    const filterSlotIds = opts?.onlyChanged
+        ? changedSlotIds
+        : (Array.isArray(opts?.slotIds) && opts.slotIds.length > 0 ? opts.slotIds : null);
     const preloadedFeatMap = new Map();
     for (const [k, v] of Object.entries(feat_map)) {
         preloadedFeatMap.set(k, v);
     }
     preloadedFeatMap.set("slot_props", slot_props_map);
     return [
-        build_slot_info_fn(conn, player_id, null, {
+        build_slot_info_fn(conn, player_id, filterSlotIds, {
             eqRows: equip_rows,
             trRows: treasure_rows,
             slotRows: updated_slot_rows,

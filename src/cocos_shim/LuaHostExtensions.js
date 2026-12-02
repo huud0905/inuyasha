@@ -1929,8 +1929,8 @@ export function installHostExtensions(vm) {
         // ignore transient network errors
       }
     };
-    setTimeout(pollLiveSync, 5000);
-    globalThis.__inuLiveSyncTimer = setInterval(pollLiveSync, 20000);
+    setTimeout(pollLiveSync, 10000);
+    globalThis.__inuLiveSyncTimer = setInterval(pollLiveSync, 45000);
   }
 
   function resolveChatWsUrl(host, port, channel = 'chat') {

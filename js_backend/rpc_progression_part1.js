@@ -827,7 +827,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       let slots = [];
       let fap = null;
       if (typeof recalcSlots === "function") {
-        [slots, fap] = recalcSlots(conn, playerId);
+        [slots, fap] = recalcSlots(conn, playerId, { onlyChanged: true });
       } else if (typeof buildSlotInfo === "function") {
         slots = buildSlotInfo(conn, playerId);
       }

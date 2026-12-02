@@ -219,7 +219,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
     let slotInfoOut = null;
     if (typeof ctx.recalc_player_slots === "function") {
-      const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+      const [slots, fap] = ctx.recalc_player_slots(conn, player_id, {
+        onlyChanged: true,
+        targetHeroId: heroId,
+      });
       avatar.SlotInfo = slots;
       avatar.FAP = fap;
       slotInfoOut = slots;
@@ -756,6 +759,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
     const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
       conn, player_id, hero_models, equip_models, build_slot_info,
+      { onlyChanged: true, targetTreasureId: treasure_id },
     );
     avatar.Gold = gold;
     avatar.SlotInfo = slots;
@@ -952,7 +956,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       state.Items = spirits;
       _save(conn, player_id, "warfarespirit", state);
       if (equippedIds.has(spirit_id) && typeof ctx.recalc_player_slots === "function") {
-        const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
+        const [slots, fap] = ctx.recalc_player_slots(conn, player_id, { onlyChanged: true });
         avatar.SlotInfo = slots;
         avatar.FAP = fap;
       }

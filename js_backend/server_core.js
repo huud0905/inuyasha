@@ -1441,7 +1441,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
           [hero_id, hmid, h_row.hp, h_row.ap, h_row.def, player_id, slot_id]
         );
       }
-      const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+      const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+        onlyChanged: true,
+        targetSlotId: slot_id,
+      });
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
     } else if (key === "equip.equipcompose") {
@@ -1559,7 +1562,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
       }
 
-      const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+      const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+        onlyChanged: true,
+        targetSlotId: slot_idx,
+      });
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap });
     } else if (["equip.onekeyequiplvup", "equip.equiplvupforcount"].includes(key)) {
@@ -1622,7 +1628,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+          onlyChanged: true,
+        });
         if (typeof conn.commit === "function") conn.commit();
 
         rpcResponseObj = formatRpcResponse(
@@ -1681,7 +1689,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
           };
         }
 
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+          onlyChanged: true,
+          targetEquipId: eq_id,
+        });
         if (typeof conn.commit === "function") conn.commit();
 
         rpcResponseObj = formatRpcResponse(
@@ -1770,7 +1781,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
           [new_emid, new_step, eq_id, player_id]
         );
 
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+          onlyChanged: true,
+          targetEquipId: eq_id,
+        });
         if (typeof conn.commit === "function") conn.commit();
 
         const eq_dict = {
@@ -1905,26 +1919,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
 
           const stone_list = upsertPlayerGoods(conn, player_id, "props", 16050001, -cost_stone);
-          if (temp_unlimited_config.is_unlimited()) {
-            temp_unlimited_config.ensure_player_unlimited(conn, player_id);
-            const t_rows = queryAll(
-              conn,
-              "SELECT * FROM player_treasures WHERE player_id = ?",
-              [player_id]
-            );
-            avatar.TreasureInfo = t_rows.map((t) => ({
-              Id: t.id,
-              TreasureModelId: Number(t.treasure_model_id),
-              Lv: Number(t.lv),
-              Step: Number(t.step),
-              EXP: Number(t.exp),
-            }));
-          }
           avatar.Gold = gold;
           avatar.GoodsInfo = { 16050001: stone_list };
         }
 
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id);
+        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+          onlyChanged: true,
+          targetHeroId: hid,
+        });
         avatar.SlotInfo = slots;
         avatar.FAP = total_fap;
 

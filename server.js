@@ -155,7 +155,7 @@ function corsHeaders() {
 
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
   const raw = Buffer.from(JSON.stringify(data), "utf8");
-  const useGzip = Boolean(res._acceptsGzip) && raw.length >= 1536;
+  const useGzip = Boolean(res._acceptsGzip) && raw.length >= 6144;
   if (!useGzip) {
     if (res.writableEnded) return;
     res.writeHead(statusCode, {
@@ -597,6 +597,17 @@ async function main() {
     ) {
       return { table: "players", key: `pl:${norm}:${p[p.length - 1]}` };
     }
+    // Absolute-value UPDATE of player_heroes / player_equips / player_treasures by id
+    if (
+      /^UPDATE\s+(player_heroes|player_equips|player_treasures)\s+SET\b/i.test(norm) &&
+      /\bWHERE\s+id\s*=\s*\?(?:\s+AND\s+player_id\s*=\s*\?)?$/i.test(norm) &&
+      !/[+-]\s*\?/i.test(norm) &&
+      p.length >= 1
+    ) {
+      const tbl = RegExp.$1.toLowerCase();
+      const idIdx = /\bAND\s+player_id\s*=\s*\?$/i.test(norm) ? p.length - 2 : p.length - 1;
+      return { table: tbl, key: `${tbl}:${norm}:${p[idIdx]}` };
+    }
     return null;
   }
 
@@ -632,7 +643,7 @@ async function main() {
         tSet.add(info.key);
       } else {
         const sqlLower = String(w?.sql || "").toLowerCase();
-        for (const tbl of ["player_feature_state", "player_slots", "player_goods", "players"]) {
+        for (const tbl of ["player_feature_state", "player_slots", "player_goods", "players", "player_heroes", "player_equips", "player_treasures"]) {
           if (sqlLower.includes(tbl)) clearTable(tbl);
         }
         out.push(w);
