@@ -416,6 +416,15 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       mp.recordEnemyAttack(conn, player_id, target_pid, "pvp");
     }
 
+    state.lastFight = {
+      targetId: target_pid,
+      targetRank: opp_rank,
+      myRankBefore: my_rank,
+      serverWin: winInt,
+      synced: false,
+      ts: Math.floor(Date.now() / 1000),
+    };
+
     save_feature_state(conn, player_id, "pvp", state);
 
     const reward_group = {
@@ -439,6 +448,71 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       BaseGetGameResourceList: [reward_group],
     };
     return ok(result, av);
+  }
+
+  if (key === "pvp.pvpfightsync") {
+    const reqTargetId = String(_arg(data, 0, "") || "");
+    const reqTargetRank = _safe_int(_arg(data, 1, 0), 0);
+    const actualWin = _safe_int(_arg(data, 2, 0), 0) === 1;
+    const lf = state.lastFight;
+    let av = {};
+    if (
+      lf &&
+      !lf.synced &&
+      actualWin &&
+      lf.serverWin === 0 &&
+      Math.floor(Date.now() / 1000) - _safe_int(lf.ts, 0) <= 600 &&
+      (!reqTargetId || String(lf.targetId) === reqTargetId)
+    ) {
+      const myRankBefore = _safe_int(lf.myRankBefore, _safe_int(state.Rank, 200));
+      const oppRank = _safe_int(lf.targetRank, reqTargetRank);
+      const targetPid = String(lf.targetId || reqTargetId);
+      if (oppRank > 0 && oppRank < myRankBefore) {
+        state.Rank = oppRank;
+        for (const opp of state.opponents || []) {
+          if (String(opp.PlayerId) === targetPid || _safe_int(opp.Rank) === oppRank) {
+            opp.Rank = myRankBefore;
+          }
+        }
+        if (targetPid && !mp.isBotPlayerId(targetPid)) {
+          const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
+          peerState.Rank = myRankBefore;
+          save_feature_state(conn, targetPid, "pvp", peerState);
+        }
+        state.HistoryMaxRank = Math.min(_safe_int(state.HistoryMaxRank, myRankBefore), oppRank);
+      }
+      lf.synced = true;
+      lf.serverWin = 1;
+      save_feature_state(conn, player_id, "pvp", state);
+      // Grant win reward difference (1500-500 Gold, 250-100 DV, +1 Breakthrough Pill)
+      const diffReward = {
+        PlayerAttr: [
+          { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
+          { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
+        ],
+        Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+      };
+      av = grant_reward_list(conn, player_id, [diffReward], ctx);
+    }
+    const fullWinReward = {
+      PlayerAttr: [
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
+        { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+      ],
+      Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+    };
+    const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    return ok(
+      {
+        ...arena_view,
+        FightResult: actualWin ? 1 : 0,
+        IsWin: actualWin ? 1 : 0,
+        IsWinFight: actualWin ? 1 : 0,
+        Win: actualWin,
+        BaseGetGameResourceList: actualWin ? [fullWinReward] : undefined,
+      },
+      av
+    );
   }
 
   if (key === "pvp.getpvptopranklist") {

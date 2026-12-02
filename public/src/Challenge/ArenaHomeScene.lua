@@ -1019,6 +1019,31 @@ if IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) and LastArenaData.mCurrPvp
     skill = display.skill,
     mapId = ConfigFunc:getBattleNodeBgList(),
     callback = function(result)
+    local hasRealResult = type(result) == "table" and result.result ~= nil
+    local realWin = hasRealResult and (result.result == true or result.result == 1) or isWinFight
+    if hasRealResult and realWin ~= isWinFight then
+        isWinFight = realWin
+        local winInt = realWin and 1 or 0
+        LastArenaData.mCurrPvpFightData.IsWinFight = winInt
+        LastArenaData.mCurrPvpFightData.IsWin = winInt
+        LastArenaData.mCurrPvpFightData.FightResult = winInt
+        LastArenaData.mCurrPvpFightData.Win = realWin
+        if realWin then
+            HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, 1}, function(syncRet)
+                if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
+                    if syncRet.Value.BaseGetGameResourceList then
+                        LastArenaData.mCurrPvpFightData.BaseGetGameResourceList = syncRet.Value.BaseGetGameResourceList
+                    end
+                    if syncRet.Value.RankList then
+                        LastArenaData.mCurrPvpFightData.RankList = syncRet.Value.RankList
+                        self:dealActionRankList(self.mRankList, syncRet.Value.RankList)
+                    end
+                end
+                dealFightEnd(true)
+            end)
+            return
+        end
+    end
     dealFightEnd(true)
 end})
 else  -- 空位的情况

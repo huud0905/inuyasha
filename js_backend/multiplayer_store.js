@@ -414,8 +414,63 @@ export function buildRealOpponentFightInfo(
     enemyFap = totalFap;
   }
 
+function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap) {
+  const mkUnit = (h, side, idx) => {
+    if (!h || Object.keys(h).length === 0) return null;
+    const hp = Math.max(1, safeInt(h.HP, 1000));
+    const ap = Math.max(1, safeInt(h.AP, 100));
+    const def = Math.max(0, safeInt(h.DEF, 0));
+    const rp = Math.max(0, safeInt(h.RP, 50));
+    const cri = Math.max(0, Math.min(8000, safeInt(h.CRI, 500)));
+    const damAddR = Math.max(0, Math.min(20000, safeInt(h.DAMADDR, 0)));
+    const damCutR = Math.max(0, Math.min(7500, safeInt(h.DAMCUTR, 0)));
+    return { side, idx, hp, maxHp: hp, ap, def, rp, cri, damAddR, damCutR };
+  };
+  const teamA = mySlots6.map((h, i) => mkUnit(h, 0, i)).filter(Boolean);
+  const teamB = enemySlots6.map((h, i) => mkUnit(h, 1, i)).filter(Boolean);
+  if (teamA.length === 0) return false;
+  if (teamB.length === 0) return true;
+
+  const firstSide = myFsp >= enemyFsp ? 0 : 1;
+  const pickTarget = (defenders) => defenders.find((u) => u.hp > 0) || null;
+  const doAttack = (atk, defenders) => {
+    const alive = defenders.filter((u) => u.hp > 0);
+    if (alive.length === 0) return;
+    const isSkill = atk.rp >= 100;
+    const targets = isSkill ? alive.slice(0, Math.min(3, alive.length)) : [pickTarget(alive)];
+    const mult = isSkill ? 1.55 : 1.0;
+    atk.rp = isSkill ? 0 : atk.rp + 50;
+    for (const tgt of targets) {
+      if (!tgt || tgt.hp <= 0) continue;
+      const baseDmg = Math.max(atk.ap * 0.12, atk.ap - tgt.def * 0.65);
+      const criMult = 1 + (atk.cri / 10000) * 0.5;
+      const addMult = 1 + atk.damAddR / 10000;
+      const cutMult = Math.max(0.25, 1 - tgt.damCutR / 10000);
+      const dmg = Math.max(1, Math.trunc(baseDmg * mult * criMult * addMult * cutMult));
+      tgt.hp = Math.max(0, tgt.hp - dmg);
+      tgt.rp += 25;
+    }
+  };
+
+  for (let round = 0; round < 15; round++) {
+    for (let slot = 0; slot < 6; slot++) {
+      for (const side of firstSide === 0 ? [0, 1] : [1, 0]) {
+        const atk = (side === 0 ? teamA : teamB).find((u) => u.idx === slot && u.hp > 0);
+        if (!atk) continue;
+        doAttack(atk, side === 0 ? teamB : teamA);
+        if (!teamB.some((u) => u.hp > 0)) return true;
+        if (!teamA.some((u) => u.hp > 0)) return false;
+      }
+    }
+  }
+  const hpRatioA = teamA.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamA.reduce((s, u) => s + u.maxHp, 0));
+  const hpRatioB = teamB.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamB.reduce((s, u) => s + u.maxHp, 0));
+  if (Math.abs(hpRatioA - hpRatioB) > 0.001) return hpRatioA > hpRatioB;
+  return myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
+}
+
   const heroes12 = [...mySlots6, ...enemySlots6];
-  const isWin = myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
+  const isWin = simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap);
   const winInt = isWin ? 1 : 0;
 
   return {
