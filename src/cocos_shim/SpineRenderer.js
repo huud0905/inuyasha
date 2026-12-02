@@ -90,6 +90,24 @@ export function preloadBattleVfxForHero(heroSkelPath) {
   }
 }
 
+export function preloadUiAndHeroSpines(names = []) {
+  if (!resIndex?.byName) return;
+  const list = [
+    'effect_ui_renwuqianghua.skel',
+    'effect_ui_renwutupo.skel',
+    'effect_ui_zhuangbeiqianghua.skel',
+    'effect_ui_baowuqianghua.skel',
+    ...(Array.isArray(names) ? names : []),
+  ];
+  for (const raw of list) {
+    if (!raw) continue;
+    const base = String(raw).trim();
+    const withExt = /\.skel$/i.test(base) ? base : `${base}.skel`;
+    const resolved = resIndex.byName[withExt] || resIndex.byName[withExt.toLowerCase()];
+    if (resolved) enqueueSpinePreload(resolved);
+  }
+}
+
 export function preloadCommonBattleVfx() {
   if (commonBattleVfxQueued || !resIndex?.byName) return;
   commonBattleVfxQueued = true;
@@ -1682,9 +1700,9 @@ export function collectCachedSpineBaseTextures(out = new Set()) {
 export function pruneSpineCaches(activeIds) {
   syncActiveSpines(activeIds, true);
   // Trim pooled spines so VRAM can be reclaimed between scenes
-  if (spinePoolTotal > 12) {
+  if (spinePoolTotal > 24) {
     for (const [poolKey, bucket] of spinePool) {
-      while (bucket.length > 0 && spinePoolTotal > 12) {
+      while (bucket.length > 0 && spinePoolTotal > 24) {
         const c = bucket.shift();
         spinePoolTotal = Math.max(0, spinePoolTotal - 1);
         if (c && !c.destroyed) {
@@ -1695,9 +1713,9 @@ export function pruneSpineCaches(activeIds) {
       if (bucket.length === 0) spinePool.delete(poolKey);
     }
   }
-  if (overrideTextureCache.size > 16) {
+  if (overrideTextureCache.size > 24) {
     for (const [key, tex] of overrideTextureCache) {
-      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > 16) {
+      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > 24) {
         overrideTextureCache.delete(key);
         try {
           if (tex && !tex.destroyed) tex.destroy(Boolean(tex._isOwnedCanvasTex));
@@ -1705,7 +1723,7 @@ export function pruneSpineCaches(activeIds) {
       }
     }
   }
-  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 28 : 44;
+  const maxData = (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) ? 40 : 80;
   while (dataCache.size > maxData) {
     const oldestKey = dataCache.keys().next().value;
     if (oldestKey === undefined) break;

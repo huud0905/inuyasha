@@ -1,11 +1,11 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r166';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r176';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r183';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r183';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r181';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r183';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
@@ -14,12 +14,13 @@ import {
   loadDecodedBaseTexture,
   preloadCommonBattleVfx,
   preloadSpine,
+  preloadUiAndHeroSpines,
   pruneSpineCaches,
   setGpuPrewarmHandler,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r179';
+} from './cocos_shim/SpineRenderer.js?v=20261202r183';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -1433,21 +1434,11 @@ function getSharedPixiTextStyle(key, style) {
 
 const textObjectPool = [];
 const MAX_TEXT_POOL_SIZE = 96;
+const textPoolByKey = new Map(); // Map<styleKey + "\0" + text, PIXI.Text[]> for zero-redraw reuse
+const MAX_TEXT_KEY_POOL = 160;
+let textKeyPoolCount = 0;
 
-function acquirePooledText(text = '', style) {
-  let label = textObjectPool.pop();
-  while (
-    label &&
-    (label.destroyed || !label.texture || label.texture.destroyed ||
-     !label.texture.baseTexture || label.texture.baseTexture.destroyed)
-  ) {
-    label = textObjectPool.pop();
-  }
-  if (!label) {
-    return style ? new PIXI.Text(text, style) : new PIXI.Text(text);
-  }
-  label._textSig = null;
-  label._round25Style = null;
+function resetPooledLabelProps(label) {
   label._round25AccountShift = 0;
   label._liveTextSize = false;
   label._isPureText = false;
@@ -1469,40 +1460,121 @@ function acquirePooledText(text = '', style) {
   label.pivot.set(0, 0);
   label.position.set(0, 0);
   label.scale.set(1, 1);
+}
+
+function isLivePooledText(label) {
+  return Boolean(
+    label && !label.destroyed && label.texture && !label.texture.destroyed &&
+    label.texture.baseTexture && !label.texture.baseTexture.destroyed
+  );
+}
+
+function acquirePooledText(text = '', style) {
+  let label = textObjectPool.pop();
+  while (label && !isLivePooledText(label)) {
+    label = textObjectPool.pop();
+  }
+  if (!label) {
+    return style ? new PIXI.Text(text, style) : new PIXI.Text(text);
+  }
+  label._textSig = null;
+  label._round25Style = null;
+  resetPooledLabelProps(label);
   if (style) label.style = style;
   const nextStr = String(text ?? '');
   if (label.text !== nextStr) label.text = nextStr;
   return label;
 }
 
+function popKeyedPooledText(cacheKey) {
+  const bucket = textPoolByKey.get(cacheKey);
+  if (!bucket || bucket.length === 0) return null;
+  while (bucket.length > 0) {
+    const label = bucket.pop();
+    textKeyPoolCount = Math.max(0, textKeyPoolCount - 1);
+    if (bucket.length === 0) textPoolByKey.delete(cacheKey);
+    if (isLivePooledText(label)) {
+      resetPooledLabelProps(label);
+      return label;
+    }
+  }
+  return null;
+}
+
 function releasePooledText(label) {
-  if (
-    !label || label.destroyed || !label.texture || label.texture.destroyed ||
-    !label.texture.baseTexture || label.texture.baseTexture.destroyed
-  ) return false;
+  if (!isLivePooledText(label)) return false;
   if (label.children && label.children.length > 0) return false;
-  if (textObjectPool.length >= MAX_TEXT_POOL_SIZE) return false;
   try { label.removeAllListeners?.(); } catch { /* ignore */ }
   label.filters = null;
   label.mask = null;
   label.hitArea = null;
   label.visible = false;
-  label.text = '';
-  label._textSig = null;
-  label._round25Style = null;
   label._round25AccountShift = 0;
   label._liveTextSize = false;
   label._isPureText = false;
   label._nativeTextLabel = null;
   label._sceneNode = null;
   label._cocosNodeId = null;
+
+  // Keep already-rendered Canvas2D/GPU texture intact in key pool so switching heroes/tabs
+  // reuses identical labels ("Công", "Thủ", "HP", button captions, stat lines) with 0 redraws.
+  const styleKey = label._round25Style;
+  const str = label.text;
+  if (styleKey && typeof str === 'string' && str.length > 0 && str.length <= 96) {
+    const cacheKey = `${styleKey}\0${str}`;
+    if (textKeyPoolCount >= MAX_TEXT_KEY_POOL) {
+      const oldestKey = textPoolByKey.keys().next().value;
+      if (oldestKey !== undefined) {
+        const oldBucket = textPoolByKey.get(oldestKey);
+        const evicted = oldBucket?.shift();
+        if (evicted) {
+          textKeyPoolCount = Math.max(0, textKeyPoolCount - 1);
+          if (oldBucket.length === 0) textPoolByKey.delete(oldestKey);
+          evicted._textSig = null;
+          evicted._round25Style = null;
+          if (textObjectPool.length < MAX_TEXT_POOL_SIZE) {
+            textObjectPool.push(evicted);
+          } else {
+            try { evicted.destroy({ texture: true, baseTexture: true }); } catch { /* ignore */ }
+          }
+        }
+      }
+    }
+    let bucket = textPoolByKey.get(cacheKey);
+    if (!bucket) {
+      bucket = [];
+      textPoolByKey.set(cacheKey, bucket);
+    }
+    if (bucket.length < 4) {
+      bucket.push(label);
+      textKeyPoolCount++;
+      return true;
+    }
+  }
+
+  if (textObjectPool.length >= MAX_TEXT_POOL_SIZE) return false;
+  label._textSig = null;
+  label._round25Style = null;
   textObjectPool.push(label);
   return true;
 }
 
-function createGameText(node, text, title, parent) {
+function createGameText(node, rawText, title, parent) {
+  if (textKeyPoolCount > 0) {
+    const sanitized = sanitizeRenderText(rawText);
+    if (sanitized.length > 0 && sanitized.length <= 96 && sanitized !== 'Đăng\nKý' &&
+        !(Number(node.dimW) === 90 && sanitized.endsWith('\nMở'))) {
+      const style = gameTextStyle(node, title);
+      const styleKey = JSON.stringify(style);
+      const hit = popKeyedPooledText(`${styleKey}\0${sanitized}`);
+      if (hit) {
+        updateGameText(hit, node, rawText, title, parent);
+        return hit;
+      }
+    }
+  }
   const label = acquirePooledText('');
-  updateGameText(label, node, text, title, parent);
+  updateGameText(label, node, rawText, title, parent);
   return label;
 }
 
@@ -3828,8 +3900,17 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r181`);
-  await Promise.all([resIndexPromise, bundlePromise]);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r183`);
+  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261202r183`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((meta) => {
+      if (meta && meta.skels) {
+        globalThis.__INU_SPINE_META__ = meta;
+        console.log(`[Boot] spine_meta_index.json loaded (${Object.keys(meta.skels).length} skels, ${Object.keys(meta.events || {}).length} events)`);
+      }
+    })
+    .catch(() => null);
+  await Promise.all([resIndexPromise, bundlePromise, spineMetaPromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
   vm.setResIndex(resIndex);
@@ -4014,7 +4095,7 @@ async function start() {
     function pruneUnusedGpuMemory(stage, forceGc = false) {
       lastGpuPruneMs = performance.now();
       const renderer = director._app?.renderer;
-      const maxBts = isMobileDevice ? 84 : 150;
+      const maxBts = isMobileDevice ? 110 : 280;
       const btCache = PIXI.utils?.BaseTextureCache;
       const btKeys = btCache ? Object.keys(btCache) : [];
       const periodicPressure = !forceGc && btKeys.length > Math.trunc(maxBts * 1.15);
@@ -4024,7 +4105,7 @@ async function start() {
         } catch { /* ignore */ }
         try {
           if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 72 : 128);
+            assets.pruneImages(isMobileDevice ? 96 : 220);
           }
         } catch { /* ignore */ }
       }
@@ -4037,6 +4118,12 @@ async function start() {
             for (const lbl of textObjectPool) {
               const bt = lbl?.texture?.baseTexture;
               if (bt && !bt.destroyed) liveBts.add(bt);
+            }
+            for (const bucket of textPoolByKey.values()) {
+              for (const lbl of bucket) {
+                const bt = lbl?.texture?.baseTexture;
+                if (bt && !bt.destroyed) liveBts.add(bt);
+              }
             }
             const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;
             if (frames) {
@@ -4234,8 +4321,58 @@ async function start() {
       lastInteractionMs = performance.now();
       lastGraphSync = -Infinity;
     };
+    globalThis.__INU_FORCE_GRAPH_SYNC__ = wakeGraphSync;
+    let lastFormationPreloadMs = 0;
+    globalThis.__INU_PRELOAD_FORMATION_HEROES__ = () => {
+      const nowMs = performance.now();
+      if ((nowMs - lastFormationPreloadMs) < 4000) return;
+      lastFormationPreloadMs = nowMs;
+      setTimeout(() => {
+        try {
+          const names = [];
+          if (vm?.L && vm?.f) {
+            const { lua, lauxlib, to_luastring, to_jsstring } = vm.f;
+            const L = vm.L;
+            const probe = `
+              local out = {}
+              if NetworkResData and NetworkResData.getSlotInfo then
+                pcall(require, "Config.HeroModel")
+                local slots = NetworkResData:getSlotInfo()
+                if type(slots) == "table" and HeroModel and HeroModel.items then
+                  for _, s in pairs(slots) do
+                    local hid = type(s) == "table" and s.HeroId or nil
+                    local h = hid and NetworkResData.getHeroItemById and NetworkResData:getHeroItemById(hid) or nil
+                    local mid = (h and h.HeroModelId) or (type(s) == "table" and s.HeroModelId) or nil
+                    local m = mid and HeroModel.items[tonumber(mid)] or nil
+                    if m and m.positivePic and m.positivePic ~= "" then
+                      out[#out + 1] = tostring(m.positivePic)
+                    end
+                  end
+                end
+              end
+              return table.concat(out, ",")
+            `;
+            const top = lua.lua_gettop(L);
+            if (lauxlib.luaL_loadbuffer(L, to_luastring(probe), null, to_luastring('@preload_heroes')) === lua.LUA_OK &&
+                lua.lua_pcall(L, 0, 1, 0) === lua.LUA_OK) {
+              const raw = lua.lua_tostring(L, -1);
+              const joined = raw ? to_jsstring(raw) : '';
+              if (joined) {
+                for (const item of joined.split(',')) {
+                  if (item) names.push(item);
+                }
+              }
+            }
+            lua.lua_settop(L, top);
+          }
+          preloadUiAndHeroSpines(names);
+        } catch { /* ignore */ }
+      }, 250);
+    };
     window.addEventListener('pointerdown', wakeGraphSync, { passive: true, capture: true });
+    window.addEventListener('pointerup', wakeGraphSync, { passive: true, capture: true });
     window.addEventListener('touchstart', wakeGraphSync, { passive: true, capture: true });
+    window.addEventListener('touchend', wakeGraphSync, { passive: true, capture: true });
     window.addEventListener('pointermove', () => { lastInteractionMs = performance.now(); }, { passive: true, capture: true });
 
     function stepLuaSimulation(totalDtSec, isBackground) {

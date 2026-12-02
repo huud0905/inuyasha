@@ -1249,9 +1249,88 @@ export function installHostExtensions(vm) {
   }
 
   const spineSetupCache = new Map();
+  let spineMetaSkelLower = null;
+  let spineMetaEventLower = null;
+  let spineMetaRef = null;
+
+  function ensureSpineMetaLookups() {
+    const meta = globalThis.__INU_SPINE_META__;
+    if (!meta || typeof meta !== 'object') return null;
+    if (meta !== spineMetaRef) {
+      spineMetaRef = meta;
+      spineMetaSkelLower = new Map();
+      spineMetaEventLower = new Map();
+      if (meta.skels && typeof meta.skels === 'object') {
+        for (const [k, v] of Object.entries(meta.skels)) {
+          spineMetaSkelLower.set(k.toLowerCase(), v);
+        }
+      }
+      if (meta.events && typeof meta.events === 'object') {
+        for (const [k, v] of Object.entries(meta.events)) {
+          spineMetaEventLower.set(k.toLowerCase(), v);
+        }
+      }
+    }
+    return meta;
+  }
+
+  function unpackMetaBone(arr) {
+    if (!Array.isArray(arr) || !arr.length) return { name: '' };
+    const bone = { name: arr[0] || '' };
+    if (arr[1]) bone.parent = arr[1];
+    if (arr[2]) bone.x = arr[2];
+    if (arr[3]) bone.y = arr[3];
+    if (arr[4]) bone.rotation = arr[4];
+    if (arr[5] !== undefined && arr[5] !== 1) bone.scaleX = arr[5];
+    if (arr[6] !== undefined && arr[6] !== 1) bone.scaleY = arr[6];
+    if (arr[7]) bone.shearX = arr[7];
+    if (arr[8]) bone.shearY = arr[8];
+    if (arr[9] === 1) bone.transform = 'onlyTranslation';
+    return bone;
+  }
+
+  function hydrateSpineFromMeta(path, entry) {
+    const animations = new Map();
+    const rawAnims = entry.a || {};
+    for (const [animName, spec] of Object.entries(rawAnims)) {
+      if (typeof spec === 'number') {
+        animations.set(animName, { events: [], duration: Math.max(0.05, spec) });
+      } else if (Array.isArray(spec)) {
+        const dur = Number.isFinite(spec[0]) ? Math.max(0.05, spec[0]) : 0.45;
+        const rawEvs = Array.isArray(spec[1]) ? spec[1] : [];
+        const events = rawEvs.map((ev) => spineEvent(
+          Number(ev[0]) || 0,
+          String(ev[1] || ''),
+          Number(ev[2]) || 0,
+          Number(ev[3]) || 0,
+          String(ev[4] || ''),
+        ));
+        animations.set(animName, { events, duration: dur });
+      }
+    }
+    const bones = Array.isArray(entry.b) ? entry.b.map(unpackMetaBone) : [];
+    const slots = Array.isArray(entry.s)
+      ? entry.s.map((s) => ({ name: s[0] || '', bone: s[1] || '' }))
+      : [];
+    spineSetupCache.set(path, { bones, slots });
+    spineEventCache.set(path, animations);
+    return animations;
+  }
 
   function readSpineAnimations(path) {
     if (spineEventCache.has(path)) return spineEventCache.get(path);
+    const meta = ensureSpineMetaLookups();
+    if (meta) {
+      const hit = meta.skels?.[path] || spineMetaSkelLower?.get(String(path || '').toLowerCase());
+      if (hit) {
+        return hydrateSpineFromMeta(path, hit);
+      }
+      // Pre-indexed metadata is loaded: never block the UI thread with synchronous XHR
+      // for missing/.json fallback paths; warm cache asynchronously if needed.
+      const animations = new Map();
+      spineEventCache.set(path, animations);
+      return animations;
+    }
     const animations = new Map();
     spineEventCache.set(path, animations);
     try {
@@ -1383,6 +1462,26 @@ export function installHostExtensions(vm) {
     const resolved = spineResource(eventPath, '.event');
     if (!resolved) return null;
     if (spineEventFileCache.has(resolved)) return spineEventFileCache.get(resolved);
+    const meta = ensureSpineMetaLookups();
+    if (meta) {
+      const raw = meta.events?.[resolved] || spineMetaEventLower?.get(resolved.toLowerCase());
+      let parsed = null;
+      if (raw && typeof raw === 'object') {
+        parsed = new Map();
+        for (const [animName, evList] of Object.entries(raw)) {
+          if (!Array.isArray(evList)) continue;
+          parsed.set(animName, evList.map((ev) => ({
+            normalizedTime: Number(ev[0]) || 0,
+            name: String(ev[1] || ''),
+            intValue: Number(ev[2]) || 0,
+            floatValue: Number(ev[3]) || 0,
+            stringValue: String(ev[4] || ''),
+          })));
+        }
+      }
+      spineEventFileCache.set(resolved, parsed);
+      return parsed;
+    }
     let parsed = null;
     try {
       const xhr = new XMLHttpRequest();

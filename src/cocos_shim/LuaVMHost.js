@@ -1338,7 +1338,7 @@ export class LuaVMHost extends LuaBridge {
         }
       };
       const results = await Promise.allSettled(
-        Array.from({ length: Math.min(4, manifest.chunks.length) }, worker),
+        Array.from({ length: Math.min(6, manifest.chunks.length) }, worker),
       );
       const failure = results.find(result => result.status === 'rejected');
       if (failure) throw failure.reason;

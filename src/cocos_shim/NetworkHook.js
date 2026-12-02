@@ -1701,6 +1701,13 @@ export class NetworkHook {
             const message = lua.lua_tostring(L, -1);
             throw new Error(message ? to_jsstring(message) : 'Lua callback failed');
           }
+          if (typeof globalThis.__INU_FORCE_GRAPH_SYNC__ === 'function') {
+            globalThis.__INU_FORCE_GRAPH_SYNC__();
+          }
+          if (typeof globalThis.__INU_PRELOAD_FORMATION_HEROES__ === 'function' &&
+              typeof payload === 'string' && payload.includes('"SlotInfo"')) {
+            globalThis.__INU_PRELOAD_FORMATION_HEROES__();
+          }
         } catch (error) {
           self.onError(error);
         } finally {
