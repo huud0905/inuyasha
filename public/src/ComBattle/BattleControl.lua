@@ -133,18 +133,46 @@ function BattleControl:createHeader(posId)
     local pos = node:getPosition3D()
     touchNode:setPosition(pos.x, pos.y + 70 * bd.MinScale)
 
-    -- mask sprite
-    local maskSprite = cc.Sprite:create("zd_32.png")
-
     --头像
-    local clipNode = cc.ClippingNode:create(maskSprite)
-    clipNode:setAlphaThreshold(0.1)
+    local clipNode = nil
+    if _G.__INU_NATIVE_CPP__ and cc.DrawNode and type(cc.DrawNode.create) == "function" then
+        -- On Axmol 2.x Native, Sprite stencil with setAlphaThreshold(0.1) (zd_32.png has only 51/255 alpha)
+        -- can fail to write stencil bits and hide all 5 battle portrait icons. Use a geometric 32-gon DrawNode
+        -- circle (radius 37 = half of zd_32.png 74x74) with alphaThreshold=1.0 for 100% reliable hardware clipping.
+        local circleMask = cc.DrawNode:create()
+        local radius = 37
+        local segs = 32
+        local center = cc.p(0, 0)
+        local white = cc.c4f(1, 1, 1, 1)
+        local twoPi = math.pi * 2
+        for i = 0, segs - 1 do
+            local a1 = (i / segs) * twoPi
+            local a2 = ((i + 1) / segs) * twoPi
+            local p1 = cc.p(math.cos(a1) * radius, math.sin(a1) * radius)
+            local p2 = cc.p(math.cos(a2) * radius, math.sin(a2) * radius)
+            if type(circleMask.drawTriangle) == "function" then
+                pcall(circleMask.drawTriangle, circleMask, center, p1, p2, white)
+            elseif type(circleMask.drawSolidPoly) == "function" then
+                pcall(circleMask.drawSolidPoly, circleMask, { center, p1, p2 }, 3, white)
+            end
+        end
+        clipNode = cc.ClippingNode:create(circleMask)
+        clipNode:setAlphaThreshold(1.0)
+    else
+        -- mask sprite
+        local maskSprite = cc.Sprite:create("zd_32.png")
+        clipNode = cc.ClippingNode:create(maskSprite)
+        clipNode:setAlphaThreshold(0.1)
+    end
     touchNode:addChild(clipNode)
     clipNode:setScale(bd.MinScale * 1.2)
 
-    touchNode.header = cc.Sprite:create(headPic .. ".png")
-    touchNode.header:setScale(1.2)
-    clipNode:addChild(touchNode.header)
+    local headerFile = (type(headPic) == "string" and headPic ~= "") and (headPic .. ".png") or "xy_s_1043.png"
+    touchNode.header = cc.Sprite:create(headerFile) or cc.Sprite:create("xy_s_1043.png")
+    if touchNode.header then
+        touchNode.header:setScale(1.2)
+        clipNode:addChild(touchNode.header)
+    end
 
     --特效
     touchNode.anim = bd.addEffect({
