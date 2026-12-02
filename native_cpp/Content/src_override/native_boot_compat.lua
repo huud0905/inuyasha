@@ -982,6 +982,44 @@ local function installCryptoAndJsonShims()
         package.loaded["cjson"] = _G.cjson
     end
 
+    -- Runtime probe for Lua 5.4 float-vs-integer subtype on older binaries before C++ rebuild:
+    -- Ensures tostring(id) is "1" (never "1.0") and 64-bit Gold (8999999996754060) stays exact integer.
+    if math.type and math.tointeger and type(_G.cjson) == "table" and type(_G.cjson.decode) == "function"
+       and not _G.cjson.__inuIntChecked then
+        _G.cjson.__inuIntChecked = true
+        local okProbe, probeTbl = pcall(_G.cjson.decode, '{"k":1}')
+        if okProbe and type(probeTbl) == "table" and math.type(probeTbl.k) == "float" then
+            local rawDecode = _G.cjson.decode
+            local toint = math.tointeger
+            local function fixIntegers(v)
+                local vt = type(v)
+                if vt == "number" then
+                    return toint(v) or v
+                elseif vt == "table" then
+                    for k, val in pairs(v) do
+                        local t = type(val)
+                        if t == "number" then
+                            local iv = toint(val)
+                            if iv ~= nil then rawset(v, k, iv) end
+                        elseif t == "table" then
+                            fixIntegers(val)
+                        end
+                    end
+                end
+                return v
+            end
+            _G.cjson.decode = function(str, ...)
+                return fixIntegers(rawDecode(str, ...))
+            end
+        end
+        if type(_G.cjson.encode) == "function" then
+            local okEnc, encProbe = pcall(_G.cjson.encode, { g = 8999999996754060 })
+            if okEnc and type(encProbe) == "string" and (encProbe:find("[eE]") or encProbe:find("%.")) then
+                _G.cjson.encode = jsonEncode
+            end
+        end
+    end
+
     M._jsonEncode = _G.cjson.encode or jsonEncode
     M._jsonDecode = _G.cjson.decode or jsonDecode
 
@@ -2290,11 +2328,30 @@ local function installNetworkCompat()
 
         -- Preferred path: C++ NativeNetBridge (guaranteed TLS/HTTPS on Win32/Android/iOS)
         if type(_G.NativeNet) == "table" and type(_G.NativeNet.httpRequest) == "function" then
+            local hdrs = {}
+            local hasUa, hasCt = false, false
+            for hk, hv in pairs(self._headers) do
+                hdrs[hk] = hv
+                local kl = string.lower(tostring(hk))
+                if kl == "user-agent" then hasUa = true end
+                if kl == "content-type" then hasCt = true end
+            end
+            if not hasUa then
+                hdrs["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) InuYasha/1.3"
+            end
+            if not hasCt and (method == "POST" or method == "PUT") and #payload > 0 then
+                local firstCh = payload:match("^%s*(.)")
+                if firstCh == "{" or firstCh == "[" then
+                    hdrs["Content-Type"] = "application/json"
+                else
+                    hdrs["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8"
+                end
+            end
             local reqOpts = {
                 method = method,
                 url = url,
                 body = payload,
-                headers = self._headers,
+                headers = hdrs,
                 timeout = 20,
             }
             local okCall = pcall(_G.NativeNet.httpRequest, reqOpts, function(resp)
@@ -3147,10 +3204,118 @@ local function installNativeCocosLoader()
 end
 
 local function installFastModuleSearcher()
+    -- Cancel broken "r0" full-download OTA flood on older binaries whose bundledManifestPath missed Content/
+    if type(_G.InuOta) == "table" and type(_G.InuOta.getCurrentVersion) == "function"
+       and type(_G.InuOta.cancel) == "function" then
+        local okVer, ver = pcall(_G.InuOta.getCurrentVersion)
+        if okVer and tostring(ver or "") == "r0" then
+            pcall(_G.InuOta.cancel)
+        end
+    end
+
+    -- Pure-Lua O(1) app_manifest.json index fallback when C++ __native_resolve_lua_module is absent
+    if type(_G.__native_resolve_lua_module) ~= "function" and not _G.__INU_LUA_MANIFEST_INDEXED__ then
+        local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+            and _G.cc.FileUtils:getInstance()
+        local dec = (_G.cjson and _G.cjson.decode) or (_G.json and _G.json.decode)
+        if fu and type(fu.getStringFromFile) == "function" and type(dec) == "function" then
+            local rawJson = ""
+            for _, mp in ipairs({
+                "assets/app_manifest.json",
+                "Content/app_manifest.json",
+                "app_manifest.json",
+                "public/app_manifest.json",
+            }) do
+                local s = fu:getStringFromFile(mp)
+                if type(s) == "string" and #s > 10 then
+                    rawJson = s
+                    break
+                end
+            end
+            if #rawJson > 10 then
+                _G.__INU_LUA_MANIFEST_INDEXED__ = true
+                local okM, parsed = pcall(dec, rawJson)
+                local filesTbl = okM and type(parsed) == "table" and parsed.files
+                if type(filesTbl) == "table" then
+                    local modIdx = {}
+                    local assetIdx = {}
+                    for k in pairs(filesTbl) do
+                        if type(k) == "string" then
+                            if k:sub(1, 11) == "public/src/" and k:sub(-4):lower() == ".lua" then
+                                local sub = k:sub(12)
+                                if not sub:lower():find("^chunks/") then
+                                    local mod = sub:sub(1, -5):lower():gsub("/", ".")
+                                    if modIdx[mod] == nil then
+                                        modIdx[mod] = "src/" .. sub
+                                    end
+                                    if mod:sub(-5) == ".init" then
+                                        local pkg = mod:sub(1, -6)
+                                        if modIdx[pkg] == nil then modIdx[pkg] = "src/" .. sub end
+                                    end
+                                end
+                            elseif k:sub(1, 32) == "native_cpp/Content/src_override/" and k:sub(-4):lower() == ".lua" then
+                                local sub = k:sub(33)
+                                local mod = sub:sub(1, -5):lower():gsub("/", ".")
+                                modIdx[mod] = "src_override/" .. sub
+                                if mod:sub(-5) == ".init" then
+                                    modIdx[mod:sub(1, -6)] = "src_override/" .. sub
+                                end
+                            elseif k:sub(1, 11) == "public/res/" then
+                                local sub = k:sub(12)
+                                local fullRel = "res/" .. sub
+                                local lowerSub = sub:lower()
+                                assetIdx["res/" .. lowerSub] = fullRel
+                                assetIdx[lowerSub] = fullRel
+                                local base = lowerSub:match("([^/]+)$")
+                                if base and assetIdx[base] == nil then
+                                    assetIdx[base] = fullRel
+                                end
+                            end
+                        end
+                    end
+                    _G.__native_resolve_lua_module = function(modName)
+                        if type(modName) ~= "string" or modName == "" then return nil end
+                        local norm = modName:lower():gsub("[/\\]", "."):gsub("%.lua$", "")
+                        return modIdx[norm]
+                    end
+                    if type(_G.__native_resolve_asset) ~= "function" then
+                        _G.__native_resolve_asset = function(assetName)
+                            if type(assetName) ~= "string" or assetName == "" then return nil end
+                            local norm = assetName:lower():gsub("\\", "/"):gsub("^/+", "")
+                            if norm:sub(1, 11) == "public/res/" then norm = "res/" .. norm:sub(12) end
+                            return assetIdx[norm]
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     if _G.__INU_FAST_SEARCHER_INSTALLED__ then return end
     local searchers = package and (package.searchers or package.loaders)
     if type(searchers) ~= "table" then return end
     _G.__INU_FAST_SEARCHER_INSTALLED__ = true
+
+    local overlayPrefix = ""
+    if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+        local okIp, ip = pcall(_G.IPlatform.getInstance, _G.IPlatform)
+        if okIp and ip and type(ip.getOtaOverlayPath) == "function" then
+            local okOv, ov = pcall(ip.getOtaOverlayPath, ip)
+            if okOv and type(ov) == "string" and #ov > 0 then
+                overlayPrefix = ov:gsub("\\", "/")
+                if overlayPrefix:sub(-1) ~= "/" then overlayPrefix = overlayPrefix .. "/" end
+            end
+        end
+    end
+
+    local isAndroid = false
+    if _G.cc and _G.cc.Application and type(_G.cc.Application.getInstance) == "function" then
+        local okApp, app = pcall(_G.cc.Application.getInstance, _G.cc.Application)
+        if okApp and app and type(app.getTargetPlatform) == "function" then
+            local okPlat, plat = pcall(app.getTargetPlatform, app)
+            isAndroid = (okPlat and plat == (_G.cc.PLATFORM_OS_ANDROID or 3))
+        end
+    end
 
     local function fastManifestSearcher(modName)
         if type(modName) ~= "string" or modName == "" then
@@ -3168,8 +3333,20 @@ local function installFastModuleSearcher()
         if not fu or type(fu.getStringFromFile) ~= "function" then
             return nil
         end
-        local subPath = relPath:gsub("^src_override/", ""):gsub("^src/", "")
-        local src = fu:getStringFromFile(subPath)
+        local src = nil
+        if overlayPrefix ~= "" and type(fu.isFileExist) == "function" then
+            local ovCandidate = overlayPrefix .. relPath
+            if fu:isFileExist(ovCandidate) then
+                src = fu:getStringFromFile(ovCandidate)
+            end
+        end
+        if (type(src) ~= "string" or #src == 0) and isAndroid then
+            src = fu:getStringFromFile("assets/" .. relPath)
+        end
+        if type(src) ~= "string" or #src == 0 then
+            local subPath = relPath:gsub("^src_override/", ""):gsub("^src/", "")
+            src = fu:getStringFromFile(subPath)
+        end
         if type(src) ~= "string" or #src == 0 then
             src = fu:getStringFromFile(relPath)
         end
@@ -3200,6 +3377,40 @@ local function installAsyncWritableIoCompat()
     local writableLower = string.lower(writableRoot)
 
     local memFileCache = {}
+    local deferredDirty = {}
+    local deferredTimerId = nil
+    local origWritefileRef = (_G.io and _G.io.writefile) or nil
+
+    local function flushDeferredDiskWrites(flushAll)
+        if type(origWritefileRef) ~= "function" then
+            deferredDirty = {}
+            return
+        end
+        for fullPath, dataStr in pairs(deferredDirty) do
+            deferredDirty[fullPath] = nil
+            pcall(origWritefileRef, fullPath, dataStr)
+            if not flushAll then
+                break
+            end
+        end
+        if next(deferredDirty) == nil and deferredTimerId ~= nil then
+            local okDir, dir = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+            local sched = okDir and dir and dir:getScheduler()
+            if sched then pcall(sched.unscheduleScriptEntry, sched, deferredTimerId) end
+            deferredTimerId = nil
+        end
+    end
+
+    if _G.MQHandlerHelper and type(_G.MQHandlerHelper.getInstance) == "function" then
+        pcall(function()
+            _G.MQHandlerHelper:getInstance():addEventHandler("__inu_flush_io", function(evt)
+                if evt == "APP_ENTER_BACKGROUND_EVENT" then
+                    flushDeferredDiskWrites(true)
+                end
+            end)
+        end)
+    end
+
     local function normWritableKey(path)
         if type(path) ~= "string" or path == "" or writableRoot == "" then
             return nil
@@ -3244,19 +3455,63 @@ local function installAsyncWritableIoCompat()
             _G.io.writefile = function(path, content, mode)
                 local k = normWritableKey(path)
                 local isAppend = (type(mode) == "string" and string.find(mode, "a", 1, true) ~= nil)
-                if k and not isAppend and type(_G.__native_write_file_async) == "function" then
+                if k and not isAppend then
                     local dataStr = tostring(content or "")
                     if memFileCache[k] == dataStr then
                         return true
                     end
                     memFileCache[k] = dataStr
-                    local okAsync, queued = pcall(_G.__native_write_file_async, path, dataStr)
-                    if okAsync and queued then
+                    if type(_G.__native_write_file_async) == "function" then
+                        local okAsync, queued = pcall(_G.__native_write_file_async, path, dataStr)
+                        if okAsync and queued then
+                            return true
+                        end
+                    end
+                    deferredDirty[path] = dataStr
+                    if deferredTimerId == nil and _G.cc and _G.cc.Director then
+                        local okDir, dir = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+                        local sched = okDir and dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+                        if sched and type(sched.scheduleScriptFunc) == "function" then
+                            deferredTimerId = sched:scheduleScriptFunc(function()
+                                flushDeferredDiskWrites(false)
+                            end, 1.2, false)
+                            return true
+                        end
+                    elseif deferredTimerId ~= nil then
                         return true
                     end
                 end
                 return origWritefile(path, content, mode)
             end
+        end
+    end
+
+    -- Pure-Lua 30 / 45 / 60 FPS fallback when C++ __host_set_graphics_quality is not yet compiled in binary
+    if type(_G.__host_set_graphics_quality) ~= "function" then
+        local currentTierKey = "high"
+        _G.__host_get_graphics_quality = function()
+            return currentTierKey
+        end
+        _G.__host_set_graphics_quality = function(rawMode)
+            local m = string.lower(tostring(rawMode or "high"))
+            local fps = 60.0
+            if m == "low" or m == "30" or m == "0" then
+                currentTierKey = "low"
+                fps = 30.0
+            elseif m == "medium" or m == "mid" or m == "45" or m == "1" then
+                currentTierKey = "medium"
+                fps = 45.0
+            else
+                currentTierKey = "high"
+                fps = 60.0
+            end
+            if _G.cc and _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
+                local okD, dir = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+                if okD and dir and type(dir.setAnimationInterval) == "function" then
+                    pcall(dir.setAnimationInterval, dir, 1.0 / fps)
+                end
+            end
+            return currentTierKey
         end
     end
 
