@@ -388,6 +388,9 @@ function LocalData:restoreSetting()
     if type(__host_set_vfx_level) == "function" then pcall(__host_set_vfx_level, "full") end
     if type(__host_set_display_resolution) == "function" then pcall(__host_set_display_resolution, "auto") end
     if type(__host_set_screen_scale) == "function" then pcall(__host_set_screen_scale, "100") end
+    if type(_G.__INU_APPLY_GLOBAL_UI_SCALE__) == "function" then
+        pcall(_G.__INU_APPLY_GLOBAL_UI_SCALE__)
+    end
     if _G.currViewHomeObj then
         if type(_G.currViewHomeObj.refreshDayNightNow) == "function" then
             pcall(_G.currViewHomeObj.refreshDayNightNow, _G.currViewHomeObj)

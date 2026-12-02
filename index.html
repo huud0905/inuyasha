@@ -644,7 +644,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r199</div>
+    <div id="app-version-badge" aria-hidden="true">r200</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1201,7 +1201,7 @@
   </script>
   <script src="https://inuyasha.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    window.__INU_APP_VERSION__ = "r199";
+    window.__INU_APP_VERSION__ = "r200";
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
       const apiBase = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
@@ -1209,9 +1209,9 @@
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r199");
+      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r200");
     } else {
-      await import("./src/main.js?v=20261202r199");
+      await import("./src/main.js?v=20261202r200");
     }
   </script>
 </body>

@@ -11,6 +11,19 @@ end)
 
 local shareTextureCache = cc.Director:getInstance():getTextureCache()
 
+_G.__INU_ACTIVE_BG_LAYERS__ = _G.__INU_ACTIVE_BG_LAYERS__ or setmetatable({}, { __mode = "k" })
+
+_G.__INU_APPLY_GLOBAL_UI_SCALE__ = function()
+    if _G.currViewHomeObj and type(_G.currViewHomeObj.applyUiIconScale) == "function" then
+        pcall(_G.currViewHomeObj.applyUiIconScale, _G.currViewHomeObj)
+    end
+    for layer, _ in pairs(_G.__INU_ACTIVE_BG_LAYERS__) do
+        if layer and not tolua.isnull(layer) and type(layer.applyGlobalUiScale) == "function" then
+            pcall(layer.applyGlobalUiScale, layer)
+        end
+    end
+end
+
 
 --[[
 -- params参数说明
@@ -114,6 +127,14 @@ function CommonBgLayer:ctor(params)
         end
     else
         self.mBgSize =  cc.size(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT)
+    end
+
+    if self.mBgSprite and params.useBgAsParent then
+        self._inuBaseBgScaleX = bgScaleX
+        self._inuBaseBgScaleY = bgScaleY
+        self._inuUseBgAsParent = true
+        _G.__INU_ACTIVE_BG_LAYERS__[self] = true
+        self:applyGlobalUiScale()
     end
 
     --动作(弹窗效果)
@@ -400,6 +421,33 @@ function CommonBgLayer:ctor(params)
             end
         end
     end
+end
+
+--- Áp dụng Cỡ Giao Diện toàn app (85% / 100% / 112%) cho mọi màn hình & popup dùng CommonBgLayer
+function CommonBgLayer:applyGlobalUiScale()
+    if not self._inuUseBgAsParent or not self.mBgSprite or tolua.isnull(self.mBgSprite) then
+        return
+    end
+    local uiScale = 1.0
+    if LocalData and type(LocalData.getUiIconScale) == "function" then
+        uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
+    end
+    local baseX = self._inuBaseBgScaleX or Adapter.MinScale or 1.0
+    local baseY = self._inuBaseBgScaleY or Adapter.MinScale or 1.0
+    local bw = (self.mBgSize and self.mBgSize.width) or CONFIG_SCREEN_WIDTH or 1136
+    local bh = (self.mBgSize and self.mBgSize.height) or CONFIG_SCREEN_HEIGHT or 640
+    local isFullScreen = (bw >= 1000 or bh >= 600)
+    local eff = uiScale
+    if isFullScreen then
+        -- Không phóng vượt 100% cho màn hình full-size (1136x640) để không bị cắt nút đóng/tab
+        eff = math.min(1.0, uiScale)
+    elseif uiScale > 1.0 and display and display.width and display.height then
+        local maxFitX = (display.width * 0.96) / math.max(1, bw * baseX)
+        local maxFitY = (display.height * 0.96) / math.max(1, bh * baseY)
+        eff = math.min(uiScale, maxFitX, maxFitY)
+    end
+    self.mBgSprite:setScaleX(baseX * eff)
+    self.mBgSprite:setScaleY(baseY * eff)
 end
 
 --- 获取背景图片对象

@@ -2254,6 +2254,18 @@ function HomeScene:applyUiIconScale()
             end
         end
     end
+    if self._inuPlayerInfoCard and not tolua.isnull(self._inuPlayerInfoCard) then
+        local card = self._inuPlayerInfoCard
+        if not card._inuBaseUiScale then
+            card._inuBaseUiScale = card:getScale()
+        end
+        card:setScale(card._inuBaseUiScale * uiScale)
+        if card._inuBasePos then
+            local nx = 0 + (card._inuBasePos.x - 0) * uiScale
+            local ny = display.height + (card._inuBasePos.y - display.height) * uiScale
+            card:setPosition(nx, ny)
+        end
+    end
 end
 
 -- Chuyển đổi giao diện Ngày / Đêm ngay lập tức khi đổi trong Cài Đặt
@@ -3709,9 +3721,14 @@ function HomeScene:createPlayerInfo()
     -- 玩家信息的背景
     local tempBgSprite = cc.Sprite:create("sy_46.png")
     tempBgSprite:setScale(Adapter.MinScale)
-    tempBgSprite:setPosition(cc.p(15 * Adapter.AutoScaleX, display.height - 5 * Adapter.MinScale))
+    local pCardX = 15 * Adapter.AutoScaleX
+    local pCardY = display.height - 5 * Adapter.MinScale
+    tempBgSprite:setPosition(cc.p(pCardX, pCardY))
     tempBgSprite:setAnchorPoint(cc.p(0, 1))
+    tempBgSprite._inuBasePos = { x = pCardX, y = pCardY }
+    self._inuPlayerInfoCard = tempBgSprite
     self.mPlayerInfoLayer:addChild(tempBgSprite)
+    self:applyUiIconScale()
 
     local player = NetworkResData:getPlayerInfo()
 

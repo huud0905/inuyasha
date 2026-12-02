@@ -70,10 +70,11 @@ function BattleUILayer:ctor(params)
         self:addChild(self.btnSpeed)
         --]]
         -- 托管按钮
+        local uiScale = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
         local btnHosted = ui.newButton({
             --normalImage = "zd_tuoguan.png",
             normalImage = getSpeedBtnPic(),
-            position = bd.AutoPos(123 , 581),
+            position = bd.AutoPos(123 * uiScale, 640 - (640 - 581) * uiScale),
             clickAction = function (pSender)
                 --if not BattleData.battle.params.data.guider then
                     local func = BattleData.battle.params.tuoguan.func
@@ -97,12 +98,13 @@ function BattleUILayer:ctor(params)
                     end
                 --end
             end,
-            scale = bd.MinScale,
+            scale = bd.MinScale * uiScale,
         })
         self:addChild(btnHosted)
     end
 
-    local posSkip = bd.AutoPos(1047, 581)
+    local uiScaleSkip = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
+    local posSkip = bd.AutoPos(1136 - (1136 - 1047) * uiScaleSkip, 640 - (640 - 581) * uiScaleSkip)
     if not BattleData.battle.params.skill.state then
         --posSkip = bd.AutoPos(596, 38)
     end
@@ -112,6 +114,7 @@ function BattleUILayer:ctor(params)
         local btnSkip = ui.newButton({
             normalImage = "zd_18.png",
             position = posSkip,
+            scale = bd.MinScale * uiScaleSkip,
             clickAction = function (pSender)
                 if not BattleData.battle.params.data.guider then
                     local func = BattleData.battle.params.skip.tips
@@ -123,7 +126,6 @@ function BattleUILayer:ctor(params)
                     ui.showFlashView(TR("剧情关卡，无法跳过!") , 3)
                 end
             end,
-            scale = bd.MinScale,
         })
         self.btnSkip = btnSkip
         self:addChild(btnSkip)

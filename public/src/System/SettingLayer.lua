@@ -499,19 +499,21 @@ function SettingLayer:ctor()
         end
     end)
 
-    -- Row 6 (y = 212): Cỡ Icon HUD (chỉnh icon to nhỏ như Windows!)
-    addRowLabel(t2, "Cỡ Icon HUD:", 76, 212, 20)
+    -- Row 6 (y = 212): Cỡ Giao Diện Toàn App (chỉnh icon/popup/màn hình to nhỏ như Windows!)
+    addRowLabel(t2, "Cỡ Giao Diện:", 76, 212, 20)
     addOptionGroup(t2, {
-        { key = "0.85", label = "Nhỏ 85%",    val = 0.85, toast = "Cỡ Icon HUD: Nhỏ (85%)",    x = 310 },
-        { key = "1.0",  label = "Chuẩn 100%", val = 1.0,  toast = "Cỡ Icon HUD: Chuẩn (100%)", x = 478 },
-        { key = "1.12", label = "Lớn 112%",   val = 1.12, toast = "Cỡ Icon HUD: Lớn (112%)",   x = 646 },
+        { key = "0.85", label = "Nhỏ 85%",    val = 0.85, toast = "Cỡ Giao Diện Toàn App: Nhỏ (85%)",    x = 310 },
+        { key = "1.0",  label = "Chuẩn 100%", val = 1.0,  toast = "Cỡ Giao Diện Toàn App: Chuẩn (100%)", x = 478 },
+        { key = "1.12", label = "Lớn 112%",   val = 1.12, toast = "Cỡ Giao Diện Toàn App: Lớn (112%)",   x = 646 },
     }, 212, 0.62, 20, function()
         local sc = tonumber(LocalData:getUiIconScale()) or 1.0
         if sc < 0.92 then return "0.85" elseif sc > 1.05 then return "1.12" end
         return "1.0"
     end, function(opt)
         LocalData:setUiIconScale(opt.val)
-        if _G.currViewHomeObj and type(_G.currViewHomeObj.applyUiIconScale) == "function" then
+        if type(_G.__INU_APPLY_GLOBAL_UI_SCALE__) == "function" then
+            pcall(_G.__INU_APPLY_GLOBAL_UI_SCALE__)
+        elseif _G.currViewHomeObj and type(_G.currViewHomeObj.applyUiIconScale) == "function" then
             pcall(_G.currViewHomeObj.applyUiIconScale, _G.currViewHomeObj)
         end
     end)
