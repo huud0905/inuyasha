@@ -3351,10 +3351,73 @@ local function installMoqikakaAndAxmol2MethodShims()
         end,
     })
 
-    -- 6. Safe AssetsManagerEx / EventAssetsManagerEx / EventListenerAssetsManagerEx bridge
-    --    and BattleLogicCalc fallback (ComBattle/BattleLayer.lua:78 uses synchronous CSCommon Lua logic when nil)
+    -- 6. Safe AssetsManagerEx / EventAssetsManagerEx / EventListenerAssetsManagerEx bridge,
+    --    BattleLogicCalc fallback (ComBattle/BattleLayer.lua:78), and Moqikaka `mq.*` combat actions
     if rawget(_G, "BattleLogicCalc") == nil then
         _G.BattleLogicCalc = { getInstance = function() return nil end }
+    end
+    do
+        _G.mq = _G.mq or {}
+        local function makeSafeMoveTo(duration, pt)
+            local dur = math.max(0.01, tonumber(duration) or 0.1)
+            local x, y = 0, 0
+            if type(pt) == "table" then
+                x = tonumber(pt.x) or 0
+                y = tonumber(pt.y) or 0
+            elseif pt ~= nil and type(pt.getPositionX) == "function" and type(pt.getPositionY) == "function" then
+                local okX, px = pcall(pt.getPositionX, pt)
+                local okY, py = pcall(pt.getPositionY, pt)
+                if okX and okY then
+                    x = tonumber(px) or 0
+                    y = tonumber(py) or 0
+                end
+            end
+            if _G.cc and _G.cc.MoveTo and type(_G.cc.MoveTo.create) == "function" then
+                return _G.cc.MoveTo:create(dur, { x = x, y = y })
+            end
+            return _G.cc.DelayTime:create(dur)
+        end
+        if type(_G.mq.TrackAction) ~= "table" then
+            _G.mq.TrackAction = {
+                create = function(_, duration, point)
+                    return makeSafeMoveTo(duration, point)
+                end,
+            }
+        end
+        if type(_G.mq.TrackAction2) ~= "table" then
+            _G.mq.TrackAction2 = {
+                create = function(_, duration, targetNode)
+                    local dur = math.max(0.01, tonumber(duration) or 0.1)
+                    if targetNode ~= nil and type(targetNode.getPositionX) == "function" then
+                        return makeSafeMoveTo(dur, targetNode)
+                    end
+                    return _G.cc.DelayTime:create(dur)
+                end,
+            }
+        end
+        if type(_G.mq.BezierAction) ~= "table" then
+            _G.mq.BezierAction = {
+                create = function(_, duration, bezier)
+                    local dur = math.max(0.01, tonumber(duration) or 0.1)
+                    if type(bezier) == "table" and bezier[1] and bezier[2] and bezier[3]
+                       and _G.cc and _G.cc.BezierTo and type(_G.cc.BezierTo.create) == "function" then
+                        local cfg = {
+                            { x = tonumber(bezier[1].x) or 0, y = tonumber(bezier[1].y) or 0 },
+                            { x = tonumber(bezier[2].x) or 0, y = tonumber(bezier[2].y) or 0 },
+                            { x = tonumber(bezier[3].x) or 0, y = tonumber(bezier[3].y) or 0 },
+                        }
+                        local okB, actB = pcall(_G.cc.BezierTo.create, _G.cc.BezierTo, dur, cfg)
+                        if okB and actB ~= nil then
+                            return actB
+                        end
+                    end
+                    if type(bezier) == "table" and bezier[3] then
+                        return makeSafeMoveTo(dur, bezier[3])
+                    end
+                    return _G.cc.DelayTime:create(dur)
+                end,
+            }
+        end
     end
     _G.cc.EventAssetsManagerEx = _G.cc.EventAssetsManagerEx or {}
     _G.cc.EventAssetsManagerEx.EventCode = _G.cc.EventAssetsManagerEx.EventCode or {
