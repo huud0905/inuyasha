@@ -2274,6 +2274,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
           }
         } else {
+          const unlimitedStep = temp_unlimited_config.is_unlimited();
           const mats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
           if (mats.length > 0) {
             const ph = mats.map(() => "?").join(",");
@@ -2289,24 +2290,33 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const step_cfg = hstep_rows[String(class_id * 1000 + old_step)] || {};
 
           let cost_gold = 20000;
-          let cost_stone = 100;
+          const req_props_step = new Map();
           const up_use = String(step_cfg.upUse || "");
 
           if (up_use) {
             cost_gold = 0;
-            cost_stone = 0;
             for (const part of up_use.split("||")) {
               const segs = part.split(",").map((s) => s.trim());
               if (segs.length >= 3) {
                 const rtype = Number(segs[0]);
-                const amt = Number(segs[2]);
+                const rmid = Number(segs[1]);
+                const amt = Math.max(0, Number(segs[2]));
+                if (amt <= 0) continue;
                 if (rtype === 1112) cost_gold += amt;
-                else if (rtype === 1605) cost_stone += amt;
+                else if (rtype === 1605 && rmid > 0) {
+                  req_props_step.set(rmid, (req_props_step.get(rmid) || 0) + amt);
+                }
               }
             }
+          } else {
+            req_props_step.set(16050001, 100);
           }
 
-          gold = Math.max(0, gold - cost_gold);
+          if (unlimitedStep) {
+            gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+          } else {
+            gold = Math.max(0, gold - cost_gold);
+          }
           runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
 
           const new_step = old_step + 1;
@@ -2340,9 +2350,35 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
           }
 
-          const stone_list = upsertPlayerGoods(conn, player_id, "props", 16050001, -cost_stone);
+          if (unlimitedStep) {
+            req_props_step.set(16050001, req_props_step.get(16050001) || 0);
+            req_props_step.set(16050090, req_props_step.get(16050090) || 0);
+          }
+          const goods_av = {};
+          for (const [mid, amt] of req_props_step.entries()) {
+            if (unlimitedStep) {
+              const curRow = queryOne(
+                conn,
+                "SELECT SUM(num) AS total_num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+                [player_id, mid]
+              );
+              const curQty = Math.max(0, Number(curRow?.total_num || 0));
+              const addDelta = Math.max(0, temp_unlimited_config.UNLIMITED_ITEM_FLOOR - curQty);
+              goods_av[mid] = upsertPlayerGoods(conn, player_id, "props", mid, addDelta);
+            } else {
+              goods_av[mid] = upsertPlayerGoods(conn, player_id, "props", mid, -amt);
+            }
+          }
+          if (unlimitedStep) {
+            const refilledTreasures = temp_unlimited_config.replenish_breakthrough_fodder_treasures(conn, player_id);
+            if (refilledTreasures.length > 0) {
+              avatar.TreasureInfo = refilledTreasures;
+            }
+          }
           avatar.Gold = gold;
-          avatar.GoodsInfo = { 16050001: stone_list };
+          if (Object.keys(goods_av).length > 0) {
+            avatar.GoodsInfo = goods_av;
+          }
         }
 
         if (lvUpBlockedResp) {
@@ -2723,26 +2759,27 @@ export function handleRpcRequest(conn, rawBodyStr) {
               }
             }
 
+            const unlimitedStepMax = temp_unlimited_config.is_unlimited();
             // Validate full step atomically BEFORE consuming anything
-            if (gold < step_gold && !temp_unlimited_config.is_unlimited()) {
+            if (gold < step_gold && !unlimitedStepMax) {
               stop_reason = "no_gold";
               break;
             }
             let ok_mats = true;
             if (clean_dup_heroes.length - dup_cursor < req_dups) ok_mats = false;
-            if (ok_mats && !temp_unlimited_config.is_unlimited()) {
+            if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_props.entries()) {
                 if ((prop_counts.get(mid) || 0) < amt) { ok_mats = false; break; }
               }
             }
-            if (ok_mats) {
+            if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_equips.entries()) {
                 const pool = clean_equips_by_mid.get(mid) || [];
                 const cur = equip_cursors.get(mid) || 0;
                 if (pool.length - cur < amt) { ok_mats = false; break; }
               }
             }
-            if (ok_mats) {
+            if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_treasures.entries()) {
                 const pool = clean_treasures_by_mid.get(mid) || [];
                 const cur = treasure_cursors.get(mid) || 0;
@@ -2755,7 +2792,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
 
             // Commit step in memory
-            if (!temp_unlimited_config.is_unlimited()) {
+            if (!unlimitedStepMax) {
               gold = Math.max(0, gold - step_gold);
               for (const [mid, amt] of req_props.entries()) {
                 prop_counts.set(mid, Math.max(0, (prop_counts.get(mid) || 0) - amt));
@@ -2767,17 +2804,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
             for (let c = 0; c < req_dups; c++) {
               consumed_hero_ids.push(clean_dup_heroes[dup_cursor++]);
             }
-            for (const [mid, amt] of req_equips.entries()) {
-              const pool = clean_equips_by_mid.get(mid);
-              let cur = equip_cursors.get(mid) || 0;
-              for (let c = 0; c < amt; c++) consumed_equip_ids.push(pool[cur++]);
-              equip_cursors.set(mid, cur);
-            }
-            for (const [mid, amt] of req_treasures.entries()) {
-              const pool = clean_treasures_by_mid.get(mid);
-              let cur = treasure_cursors.get(mid) || 0;
-              for (let c = 0; c < amt; c++) consumed_treasure_ids.push(pool[cur++]);
-              treasure_cursors.set(mid, cur);
+            if (!unlimitedStepMax) {
+              for (const [mid, amt] of req_equips.entries()) {
+                const pool = clean_equips_by_mid.get(mid);
+                let cur = equip_cursors.get(mid) || 0;
+                for (let c = 0; c < amt; c++) consumed_equip_ids.push(pool[cur++]);
+                equip_cursors.set(mid, cur);
+              }
+              for (const [mid, amt] of req_treasures.entries()) {
+                const pool = clean_treasures_by_mid.get(mid);
+                let cur = treasure_cursors.get(mid) || 0;
+                for (let c = 0; c < amt; c++) consumed_treasure_ids.push(pool[cur++]);
+                treasure_cursors.set(mid, cur);
+              }
             }
             cur_step += 1;
             steps_done += 1;
@@ -2809,15 +2848,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
               runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, [...consumed_treasure_ids, player_id]);
             }
 
-            if (temp_unlimited_config.is_unlimited()) {
+            const unlimitedCommit = temp_unlimited_config.is_unlimited();
+            if (unlimitedCommit) {
               gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+              spent_props.set(16050001, spent_props.get(16050001) || 0);
+              spent_props.set(16050090, spent_props.get(16050090) || 0);
             }
             runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
 
             const goods_avatar = {};
             for (const [mid, amt] of spent_props.entries()) {
-              const delta = temp_unlimited_config.is_unlimited() ? 0 : -amt;
-              goods_avatar[mid] = upsertPlayerGoods(conn, player_id, "props", mid, delta);
+              if (unlimitedCommit) {
+                const curQty = Math.max(0, Number(prop_counts.get(mid) || 0));
+                const addDelta = Math.max(0, temp_unlimited_config.UNLIMITED_ITEM_FLOOR - curQty);
+                goods_avatar[mid] = upsertPlayerGoods(conn, player_id, "props", mid, addDelta);
+              } else {
+                goods_avatar[mid] = upsertPlayerGoods(conn, player_id, "props", mid, -amt);
+              }
+            }
+            if (unlimitedCommit) {
+              const refilledTreasures = temp_unlimited_config.replenish_breakthrough_fodder_treasures(conn, player_id);
+              if (refilledTreasures.length > 0) {
+                avatar.TreasureInfo = refilledTreasures;
+              }
             }
             if (Object.keys(goods_avatar).length > 0) {
               avatar.GoodsInfo = goods_avatar;

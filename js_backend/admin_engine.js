@@ -325,8 +325,14 @@ export function getSystemConfig(conn) {
   return { ...cfg };
 }
 
+let _sysConfigVersion = 0;
+
 export function getCachedSystemConfig() {
   return _liveSysConfig;
+}
+
+export function getSystemConfigVersion() {
+  return _sysConfigVersion;
 }
 
 export function saveSystemConfig(conn, patch) {
@@ -354,6 +360,7 @@ export function saveSystemConfig(conn, patch) {
   };
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_system_config", next);
   _liveSysConfig = next;
+  _sysConfigVersion += 1;
   _adminReadCache.sysCfg = { key: _globalFeatureCacheKey("admin_system_config"), value: next };
   return next;
 }

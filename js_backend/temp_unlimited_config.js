@@ -96,7 +96,8 @@ export function clearUnlimitedEnsureCache(player_id = null) {
 
 export function ensure_player_unlimited(conn, player_id) {
   if (!is_unlimited() || !player_id) return;
-  const cacheKey = `${mp.getGlobalResetEpoch()}:${String(player_id)}`;
+  const sysVer = typeof admin_engine.getSystemConfigVersion === "function" ? admin_engine.getSystemConfigVersion() : 0;
+  const cacheKey = `${mp.getGlobalResetEpoch()}:${sysVer}:${String(player_id)}`;
   const nowMs = Date.now();
   const prevMs = _unlimitedEnsuredAt.get(cacheKey) || 0;
   if (nowMs - prevMs < UNLIMITED_ENSURE_TTL_MS) return;
@@ -298,7 +299,10 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
     [playerId],
   ).fetchall();
   const ownedDebris = new Map(
-    debrisRows.map((row) => [Number(row[0]), Math.trunc(Number(row[1] ?? 0))]),
+    debrisRows.map((row) => [
+      Number(row.goods_model_id ?? row[0]),
+      Math.trunc(Number(row.num ?? row[1] ?? 0)),
+    ]),
   );
 
   const debrisInserts = [];
@@ -315,13 +319,19 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
     );
   }
 
+  replenish_breakthrough_fodder_treasures(conn, playerId, true);
+}
+
+export function replenish_breakthrough_fodder_treasures(conn, playerId, includeExpFodder = false) {
+  if (!is_unlimited() || !playerId) return [];
+
   const equippedIds = new Set();
   const slots = conn.execute(
     "SELECT book_id, horse_id FROM player_slots WHERE player_id = ?",
     [playerId],
   ).fetchall();
   for (const slot of slots) {
-    for (const id of [slot[0], slot[1]]) {
+    for (const id of [slot.book_id ?? slot[0], slot.horse_id ?? slot[1]]) {
       if (id) equippedIds.add(String(id));
     }
   }
@@ -333,24 +343,33 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
   const unequippedCounts = new Map();
 
   for (const row of treasureRows) {
-    const id = String(row[0]);
-    const modelId = Number(row[1]);
-    const level = integerOrNull(row[2] || 0);
-    const step = integerOrNull(row[3] || 0);
-    if (!equippedIds.has(id) && level === 0 && step === 0) {
+    const id = String(row.id ?? row[0] ?? "");
+    const modelId = Number(row.treasure_model_id ?? row[1] ?? 0);
+    const level = integerOrNull(row.lv ?? row[2] ?? 0);
+    const step = integerOrNull(row.step ?? row[3] ?? 0);
+    if (id && !equippedIds.has(id) && level === 0 && step === 0) {
       unequippedCounts.set(modelId, (unequippedCounts.get(modelId) ?? 0) + 1);
     }
   }
 
+  const batches = [[BREAKTHROUGH_FODDER_TREASURES, 10]];
+  if (includeExpFodder) batches.push([EXP_FODDER_TREASURES, 1]);
+
   const treasureInserts = [];
-  for (const [modelIds, floor] of [
-    [BREAKTHROUGH_FODDER_TREASURES, 10],
-    [EXP_FODDER_TREASURES, 1],
-  ]) {
+  const addedTreasures = [];
+  for (const [modelIds, floor] of batches) {
     for (const modelId of modelIds) {
       const missing = Math.max(0, floor - (unequippedCounts.get(modelId) ?? 0));
       for (let index = 0; index < missing; index += 1) {
-        treasureInserts.push([nextSeqId(conn, "treasure"), playerId, modelId]);
+        const newId = nextSeqId(conn, "treasure");
+        treasureInserts.push([newId, playerId, modelId]);
+        addedTreasures.push({
+          Id: newId,
+          TreasureModelId: modelId,
+          Lv: 0,
+          Step: 0,
+          EXP: 0,
+        });
       }
     }
   }
@@ -360,6 +379,7 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
       treasureInserts
     );
   }
+  return addedTreasures;
 }
 
 function loadHeroModels() {
