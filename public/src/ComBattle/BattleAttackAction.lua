@@ -72,12 +72,22 @@ if totalCount - damageCount < 1e-5 then
 end
 end
 
+local movedBack = false
+local function ensureMoveBack()
+    if movedBack then return end
+    movedBack = true
+    if node and not (tolua and tolua.isnull and tolua.isnull(node)) and node.originalScale then
+        node:runAction(cc.ScaleTo:create(0.1, node.originalScale))
+    end
+    require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
+        require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
+    end})
+end
+
 if BattleData.battle and BattleData.battle.layer then
     performWithDelay(BattleData.battle.layer, function()
+        ensureMoveBack()
         if params.attackCallback then
-            require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
-                require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
-            end})
             local remPerTarget = totalCount > 0 and math.max(0, (totalCount - damageCount) / totalCount) or 0
             if remPerTarget > 1e-5 then
                 damage_handle_func(remPerTarget)
@@ -94,6 +104,7 @@ end
 local skill_config = BattleData:getAttackByPos(params.data.fromPos , params.data.skillId) or require("ComBattle.Config.config_jinzhan_danti_a")
 SkeletonAnimation.action({skeleton = node.figure , action = "pugong" , loop = false ,
 completeListener = function(p)
+ensureMoveBack()
 if params.finishCallback then
     params.finishCallback()
 end
@@ -122,19 +133,14 @@ if skill_config.excute then
     skill_config.excute({from = params.data.fromPos, to = params.data.affect, effectPos = params.effectPos, attackCallback = damage_handle_func})
 end
 elseif p.event.stringValue == "end" then
---移动回原地
-require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
-require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
-end})
+ensureMoveBack()
 elseif attack then
 if skill_config.attack then
     skill_config.attack({idx = attack , from = params.data.fromPos, to = params.data.affect, effectPos = params.effectPos, attackCallback = function(value , affect)
     damage_handle_func(value , affect)
     if attack == totalCount then
-        require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
-        require("ComBattle.BattleFigureNode").daiji({posId = params.data.fromPos})
-    end})
-end
+        ensureMoveBack()
+    end
 end})
 end
 end

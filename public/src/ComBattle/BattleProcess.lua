@@ -166,18 +166,29 @@ NULL
 ]]
 function BattleProcess:onMoveBack(params)
     local node = BattleData:findNodeByPos(params.idx)
+    if not node or (tolua and tolua.isnull and tolua.isnull(node)) then
+        if params.callback then params.callback() end
+        return
+    end
+    local target = bd.BattlePos[params.idx]
+    if not target then
+        if params.callback then params.callback() end
+        return
+    end
+    local cb = params.callback or function() end
     --BattleData:fixNodeState(node.config.idx , bd.BattleHeroState.eNormal)
     local posx ,posy = node:getPosition()
+    local spd = math.max(1, BattleData.game.speed or 1)
 
-    if posx == bd.BattlePos[params.idx].x and posy == bd.BattlePos[params.idx].y then
+    if math.abs(posx - target.x) < 1 and math.abs(posy - target.y) < 1 then
         node:runAction(cc.Sequence:create({
-        cc.DelayTime:create(0.2 / BattleData.game.speed),
-        cc.CallFunc:create(params.callback)
+        cc.DelayTime:create(0.2 / spd),
+        cc.CallFunc:create(cb)
         }))
     else
     node:runAction(cc.Sequence:create({
-    mq.TrackAction:create(0.2 / BattleData.game.speed , bd.BattlePos[params.idx]),
-    cc.CallFunc:create(params.callback)
+    mq.TrackAction:create(0.2 / spd , target),
+    cc.CallFunc:create(cb)
     }))
 end
 end

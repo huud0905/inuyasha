@@ -3310,26 +3310,12 @@ local function installMoqikakaAndAxmol2MethodShims()
         end
     end
 
-    -- 5. Spine 2.1 .event helpers + event/complete listener adapters + DrawNode + FileUtils + TextureCache / SpriteFrameCache
-    patchClassAndMt(_G.sp and _G.sp.SkeletonAnimation, nil, { "sp.SkeletonAnimation" }, {
-        loadEvent = function(self, path)
-            local peer = tolua.getpeer(self)
-            if not peer then peer = {}; tolua.setpeer(self, peer) end
-            peer.__inuEventPath = (type(path) == "string" and #path > 0) and path or nil
-            return peer.__inuEventPath ~= nil
-        end,
-        clearEvent = function(self)
-            local peer = tolua.getpeer(self)
-            if peer then peer.__inuEventPath = nil end
-        end,
-        eventLoaded = function(self)
-            local peer = tolua.getpeer(self)
-            return (peer and peer.__inuEventPath ~= nil) or false
-        end,
-    })
-
-    -- 5b. Normalize Spine21Binding event/complete payloads so ComBattle scripts reading
-    --     `p.event.stringValue` / `p.event.name` / `p.event.intValue` and `(trackIndex, loopCount)` work 100%.
+    -- 5 & 5b. Spine 2.1 external binary `.event` parser + timed event dispatcher +
+    --         non-looping End lifecycle + event/complete payload adapters.
+    --         ComBattle (`BattleFigureNode.lua:45-52`, `BattleDefine.lua:959-964`) calls
+    --         `clearEvent()` + `loadEvent(path)` on every hero and skill VFX to drive
+    --         `daji*`, `effect`, `audio`, `shake`, `herosound`, `attack*`, and `end` cues,
+    --         and relies on `endListener` to remove completed non-looping VFX (`endRelease`).
     do
         local spTargets = {}
         local spSeen = {}
@@ -3386,14 +3372,449 @@ local function installMoqikakaAndAxmol2MethodShims()
             return p
         end
 
+        -- Pure-Lua big-endian binary `.event` parser (100% parity with Web LuaHostExtensions.js:1256-1408)
+        local eventFileCache = {}
+
+        local function readU16BE(s, pos)
+            local b1, b2 = string.byte(s, pos, pos + 1)
+            if not b2 then return 0 end
+            return b1 * 256 + b2
+        end
+
+        local function readU32BE(s, pos)
+            local b1, b2, b3, b4 = string.byte(s, pos, pos + 3)
+            if not b4 then return 0 end
+            return ((b1 * 256 + b2) * 256 + b3) * 256 + b4
+        end
+
+        local function readI32BE(s, pos)
+            local u = readU32BE(s, pos)
+            if u >= 2147483648 then u = u - 4294967296 end
+            return u
+        end
+
+        local function readF32BE(s, pos)
+            local b1, b2, b3, b4 = string.byte(s, pos, pos + 3)
+            if not b4 then return 0 end
+            local sign = (b1 >= 128) and -1 or 1
+            local exp = (b1 % 128) * 2 + math.floor(b2 / 128)
+            local mant = ((b2 % 128) * 65536) + (b3 * 256) + b4
+            if exp == 0 then
+                if mant == 0 then return 0 end
+                return sign * mant * (2 ^ -149)
+            elseif exp == 255 then
+                return 0
+            end
+            return sign * (mant + 8388608) * (2 ^ (exp - 150))
+        end
+
+        local function parseSpineEventBinary(data)
+            if type(data) ~= "string" or #data < 12 then return nil end
+            local lenData = #data
+            local strTableOffset = readU32BE(data, 1)
+            if strTableOffset < 8 or strTableOffset + 4 > lenData then return nil end
+
+            local sp = strTableOffset + 1
+            local strCount = readU32BE(data, sp)
+            sp = sp + 4
+            local strings = {}
+            for i = 0, strCount - 1 do
+                if sp + 1 > lenData then return nil end
+                local slen = readU16BE(data, sp)
+                sp = sp + 2
+                if sp + slen - 1 > lenData then return nil end
+                strings[i] = slen > 0 and string.sub(data, sp, sp + slen - 1) or ""
+                sp = sp + slen + 1
+            end
+
+            local pos = 5
+            local eventDefCount = readU32BE(data, pos)
+            pos = pos + 4
+            local eventDefs = {}
+            for i = 0, eventDefCount - 1 do
+                if pos + 1 > strTableOffset then return nil end
+                local idx = readU16BE(data, pos)
+                pos = pos + 2
+                eventDefs[i] = strings[idx] or ""
+            end
+
+            if pos + 3 > strTableOffset then return nil end
+            local animCount = readU32BE(data, pos)
+            pos = pos + 4
+            local animMap = {}
+            for _ = 1, animCount do
+                if pos + 5 > strTableOffset then return nil end
+                local animIdx = readU16BE(data, pos)
+                pos = pos + 2
+                local evCount = readU32BE(data, pos)
+                pos = pos + 4
+                local animName = strings[animIdx] or ""
+                local list = {}
+                for _ = 1, evCount do
+                    if pos + 17 > strTableOffset then return nil end
+                    local evDefIdx = readU32BE(data, pos); pos = pos + 4
+                    local normTime = readF32BE(data, pos); pos = pos + 4
+                    local intVal   = readI32BE(data, pos); pos = pos + 4
+                    local floatVal = readF32BE(data, pos); pos = pos + 4
+                    local strIdx   = readU16BE(data, pos); pos = pos + 2
+                    if normTime ~= normTime then normTime = 0 end
+                    if normTime < 0 then normTime = 0 elseif normTime > 1 then normTime = 1 end
+                    if floatVal ~= floatVal then floatVal = 0 end
+                    list[#list + 1] = {
+                        normalizedTime = normTime,
+                        name = eventDefs[evDefIdx] or "",
+                        intValue = intVal,
+                        floatValue = floatVal,
+                        stringValue = strings[strIdx] or "",
+                    }
+                end
+                if #list > 1 then
+                    table.sort(list, function(a, b) return a.normalizedTime < b.normalizedTime end)
+                end
+                -- Normalize fractional `daji<weight>` sums to 1.0 (matches Web LuaHostExtensions.js:1389-1406)
+                if animName ~= "a" and animName ~= "b" then
+                    local dajiEvs = {}
+                    local isIndexedDaji = false
+                    for k = 1, #list do
+                        local sv = list[k].stringValue
+                        if type(sv) == "string" and string.sub(sv, 1, 4) == "daji" then
+                            dajiEvs[#dajiEvs + 1] = list[k]
+                            if string.match(sv, "^daji[1-9]%d*$") then
+                                isIndexedDaji = true
+                            end
+                        end
+                    end
+                    if #dajiEvs > 0 and not isIndexedDaji then
+                        local sum = 0
+                        for k = 1, #dajiEvs do
+                            local sv = dajiEvs[k].stringValue
+                            local v = (sv == "daji") and 1 or tonumber(string.sub(sv, 5))
+                            if v and v == v then sum = sum + v end
+                        end
+                        if sum > 0 and math.abs(sum - 1) > 1e-4 then
+                            for k = 1, #dajiEvs do
+                                local sv = dajiEvs[k].stringValue
+                                local v = (sv == "daji") and 1 or tonumber(string.sub(sv, 5))
+                                local norm = (v and v == v) and (v / sum) or (1 / #dajiEvs)
+                                if math.abs(norm - 1) < 1e-6 then
+                                    dajiEvs[k].stringValue = "daji"
+                                else
+                                    dajiEvs[k].stringValue = "daji" .. string.format("%.6f", norm):gsub("0+$", ""):gsub("%.$", "")
+                                end
+                            end
+                        end
+                    end
+                end
+                if animName ~= "" then
+                    animMap[animName] = list
+                end
+            end
+            return animMap
+        end
+
+        local preparsedEventMap = nil
+        local preparsedEventMapLoaded = false
+
+        local function getPreparsedEventMap()
+            if preparsedEventMapLoaded then return preparsedEventMap end
+            preparsedEventMapLoaded = true
+            local fu = _G.cc and _G.cc.FileUtils and _G.cc.FileUtils:getInstance()
+            local okCj, cj = pcall(require, "cjson")
+            local dec = (okCj and type(cj) == "table" and type(cj.decode) == "function") and cj.decode
+                or (type(_G.cjson) == "table" and type(_G.cjson.decode) == "function" and _G.cjson.decode)
+            if not fu or type(fu.getStringFromFile) ~= "function" or type(dec) ~= "function" then
+                return nil
+            end
+            local cands = {}
+            if type(fu.getWritablePath) == "function" then
+                local okW, wp = pcall(fu.getWritablePath, fu)
+                if okW and type(wp) == "string" and #wp > 0 then
+                    local base = wp:gsub("\\", "/"):gsub("/+$", "")
+                    cands[#cands + 1] = base .. "/ota_overlay/src_override/spine_events_map.json"
+                end
+            end
+            cands[#cands + 1] = "src_override/spine_events_map.json"
+            cands[#cands + 1] = "assets/src_override/spine_events_map.json"
+            for _, p in ipairs(cands) do
+                local okR, raw = pcall(fu.getStringFromFile, fu, p)
+                if okR and type(raw) == "string" and #raw > 10 then
+                    local okD, decoded = pcall(dec, raw)
+                    if okD and type(decoded) == "table" then
+                        preparsedEventMap = decoded
+                        logInfo("[Spine21Events] Loaded pre-parsed spine_events_map.json from " .. p)
+                        return preparsedEventMap
+                    end
+                end
+            end
+            return nil
+        end
+
+        local function readSpineEventFile(rawPath)
+            if type(rawPath) ~= "string" or #rawPath == 0 then return nil end
+            local cached = eventFileCache[rawPath]
+            if cached ~= nil then
+                return cached ~= false and cached or nil
+            end
+            -- Primary O(1) lookup via pre-parsed spine_events_map.json (immune to Android APK NUL-byte truncation)
+            local baseName = rawPath:gsub("\\", "/"):match("([^/]+)$") or rawPath
+            baseName = baseName:lower():gsub("%.event$", "")
+            local preMap = getPreparsedEventMap()
+            local preEntry = preMap and preMap[baseName]
+            if type(preEntry) == "table" then
+                local animMap = {}
+                for animName, arr in pairs(preEntry) do
+                    if type(arr) == "table" then
+                        local list = {}
+                        for i = 1, #arr do
+                            local item = arr[i]
+                            if type(item) == "table" then
+                                list[#list + 1] = {
+                                    normalizedTime = tonumber(item[1]) or 0,
+                                    name = tostring(item[2] or ""),
+                                    stringValue = tostring(item[3] or ""),
+                                    intValue = tonumber(item[4]) or 0,
+                                    floatValue = tonumber(item[5]) or 0,
+                                }
+                            end
+                        end
+                        animMap[animName] = list
+                    end
+                end
+                eventFileCache[rawPath] = animMap
+                return animMap
+            end
+
+            local fu = _G.cc and _G.cc.FileUtils and _G.cc.FileUtils:getInstance()
+            local data = nil
+            local candidates = { rawPath }
+            if not rawPath:lower():match("%.event$") then
+                candidates[#candidates + 1] = rawPath .. ".event"
+            end
+            for _, cand in ipairs(candidates) do
+                if fu and type(fu.getStringFromFile) == "function" then
+                    local okR, s = pcall(fu.getStringFromFile, fu, cand)
+                    if okR and type(s) == "string" and #s >= 12 then
+                        data = s
+                        break
+                    end
+                    if type(fu.fullPathForFilename) == "function" then
+                        local okF, fp = pcall(fu.fullPathForFilename, fu, cand)
+                        if okF and type(fp) == "string" and #fp > 0 and fp ~= cand then
+                            local okR2, s2 = pcall(fu.getStringFromFile, fu, fp)
+                            if okR2 and type(s2) == "string" and #s2 >= 12 then
+                                data = s2
+                                break
+                            end
+                        end
+                    end
+                end
+                local fh = io and io.open and io.open(cand, "rb")
+                if fh then
+                    local s3 = fh:read("*a")
+                    fh:close()
+                    if type(s3) == "string" and #s3 >= 12 then
+                        data = s3
+                        break
+                    end
+                end
+            end
+            local parsed = data and parseSpineEventBinary(data) or nil
+            eventFileCache[rawPath] = parsed or false
+            return parsed
+        end
+
+        local function getSpinePeer(self)
+            local peer = tolua.getpeer(self)
+            if not peer then
+                peer = {}
+                tolua.setpeer(self, peer)
+            end
+            return peer
+        end
+
+        local activeExtSpines = {}
+        local extSchedulerId = nil
+
+        local function buildTimedEvents(peer, animName, duration)
+            local evMap = peer.__inuEventMap
+            if type(evMap) ~= "table" then return nil end
+            local rawList = evMap[animName]
+            if type(rawList) ~= "table" or #rawList == 0 then return nil end
+            local out = {}
+            local dur = math.max(0.01, tonumber(duration) or 0.45)
+            for i = 1, #rawList do
+                local ev = rawList[i]
+                out[i] = {
+                    time = math.min(dur, math.max(0, (ev.normalizedTime or 0) * dur)),
+                    name = ev.name or "",
+                    intValue = ev.intValue or 0,
+                    floatValue = ev.floatValue or 0,
+                    stringValue = ev.stringValue or "",
+                }
+            end
+            return out
+        end
+
+        local function dispatchExtEvent(self, peer, trk, ev)
+            local evData = {
+                name = ev.name,
+                intValue = ev.intValue,
+                floatValue = ev.floatValue,
+                stringValue = ev.stringValue,
+            }
+            local payload = {
+                type = "event",
+                trackIndex = trk.trackIndex,
+                animation = trk.animationName,
+                animationName = trk.animationName,
+                name = ev.name,
+                intValue = ev.intValue,
+                floatValue = ev.floatValue,
+                stringValue = ev.stringValue,
+                event = evData,
+                eventData = evData,
+            }
+            local tFns = peer.__inuTrackEventFns
+            local tFn = tFns and trk.entryId and tFns[trk.entryId]
+            if type(tFn) == "function" then
+                runSafeSpineCb(tFn, payload)
+            end
+            local nFn = peer.__inuNodeEventFn
+            if type(nFn) == "function" then
+                runSafeSpineCb(nFn, payload)
+            end
+        end
+
+        local function flushTrackEventsUpTo(self, peer, trk, upToTime)
+            local evs = trk and trk.events
+            if not evs then return end
+            while trk.nextIdx <= #evs and evs[trk.nextIdx].time <= upToTime do
+                local ev = evs[trk.nextIdx]
+                trk.nextIdx = trk.nextIdx + 1
+                dispatchExtEvent(self, peer, trk, ev)
+                local tracks = peer.__inuExtTracks
+                local slot = tracks and tracks[trk.trackIndex]
+                if not slot or slot.current ~= trk then
+                    return
+                end
+            end
+        end
+
+        local function dispatchTrackEnd(self, peer, trk)
+            if trk.endFired then return end
+            trk.endFired = true
+            local tEndFns = peer.__inuTrackEndFns
+            local tFn = tEndFns and trk.entryId and tEndFns[trk.entryId]
+            if type(tFn) == "function" then
+                runSafeSpineCb(tFn, trk.trackIndex, 0)
+            end
+            local nFn = peer.__inuNodeEndFn
+            if type(nFn) == "function" then
+                runSafeSpineCb(nFn, trk.trackIndex, 0)
+            end
+        end
+
+        local function tickExternalSpineEvents(dt)
+            if not next(activeExtSpines) then return end
+            local safeDt = math.min(math.max(0, tonumber(dt) or 0), 0.1)
+            local snapshot = {}
+            for node in pairs(activeExtSpines) do
+                snapshot[#snapshot + 1] = node
+            end
+            for i = 1, #snapshot do
+                local node = snapshot[i]
+                if tolua.isnull(node) then
+                    activeExtSpines[node] = nil
+                else
+                    local peer = tolua.getpeer(node)
+                    local tracks = peer and peer.__inuExtTracks
+                    if not tracks or not next(tracks) then
+                        activeExtSpines[node] = nil
+                    elseif not peer.__inuPaused then
+                        local ts = tonumber(peer.__inuTimeScale)
+                        if ts == nil and type(node.getTimeScale) == "function" then
+                            local okTs, v = pcall(node.getTimeScale, node)
+                            ts = okTs and tonumber(v) or 1.0
+                        end
+                        local scaledDt = safeDt * (ts or 1.0)
+                        local tKeys = {}
+                        for k in pairs(tracks) do tKeys[#tKeys + 1] = k end
+                        for ki = 1, #tKeys do
+                            local tIdx = tKeys[ki]
+                            local slot = tracks[tIdx]
+                            local trk = slot and slot.current
+                            if trk then
+                                if trk.pendingEnd then
+                                    tracks[tIdx] = nil
+                                    dispatchTrackEnd(node, peer, trk)
+                                else
+                                    local remDt = scaledDt
+                                    if trk.delay > 0 then
+                                        if remDt < trk.delay then
+                                            trk.delay = trk.delay - remDt
+                                            remDt = 0
+                                        else
+                                            remDt = remDt - trk.delay
+                                            trk.delay = 0
+                                        end
+                                    end
+                                    if remDt > 0 then
+                                        trk.elapsed = trk.elapsed + remDt
+                                        flushTrackEventsUpTo(node, peer, trk, math.min(trk.elapsed, trk.duration))
+                                        if tracks[tIdx] == slot and slot.current == trk and trk.elapsed >= trk.duration then
+                                            if trk.loop and #slot.queue == 0 then
+                                                if trk.duration > 0 then
+                                                    trk.elapsed = trk.elapsed % trk.duration
+                                                else
+                                                    trk.elapsed = 0
+                                                end
+                                                trk.nextIdx = 1
+                                            else
+                                                flushTrackEventsUpTo(node, peer, trk, trk.duration)
+                                                if tracks[tIdx] == slot and slot.current == trk then
+                                                    local nextTrk = table.remove(slot.queue, 1)
+                                                    if nextTrk then
+                                                        slot.current = nextTrk
+                                                        dispatchTrackEnd(node, peer, trk)
+                                                    elseif not trk.loop then
+                                                        -- Wait briefly (or immediately if C++ Complete already fired) then emit End
+                                                        if trk.completeFired or trk.elapsed >= trk.duration + 0.05 then
+                                                            tracks[tIdx] = nil
+                                                            dispatchTrackEnd(node, peer, trk)
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        if not next(tracks) then
+                            activeExtSpines[node] = nil
+                        end
+                    end
+                end
+            end
+        end
+
+        local function ensureExtScheduler()
+            if extSchedulerId ~= nil then return end
+            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+            local sched = dir and dir:getScheduler()
+            if sched and type(sched.scheduleScriptFunc) == "function" then
+                extSchedulerId = sched:scheduleScriptFunc(tickExternalSpineEvents, 0, false)
+            end
+        end
+
         local function wrapSpineMethod(tbl, methodName, wrapperBuilder)
             local idxTbl = rawget(tbl, "__index")
             local orig = rawget(tbl, methodName)
             if type(orig) ~= "function" and type(idxTbl) == "table" then
                 orig = rawget(idxTbl, methodName)
             end
-            local guardKey = "__inuWrapped_" .. methodName
-            if type(orig) == "function" and not rawget(tbl, guardKey) then
+            local guardKey = "__inuWrappedV2_" .. methodName
+            if not rawget(tbl, guardKey) then
                 rawset(tbl, guardKey, true)
                 local wrapped = wrapperBuilder(orig)
                 rawset(tbl, methodName, wrapped)
@@ -3403,51 +3824,300 @@ local function installMoqikakaAndAxmol2MethodShims()
             end
         end
 
+        local function registerTrackForNode(self, peer, entry, trackIndex, animName, loop, delay, isAdd)
+            if type(entry) ~= "table" then return end
+            local tIdx = tonumber(trackIndex) or 0
+            local dur = tonumber(entry.endTime)
+            if not dur or dur <= 0 then dur = 0.45 end
+            local evs = buildTimedEvents(peer, tostring(animName or ""), dur)
+            local trk = {
+                entryId = entry.entryId,
+                trackIndex = tIdx,
+                animationName = tostring(animName or ""),
+                loop = not not loop,
+                duration = dur,
+                elapsed = 0,
+                delay = math.max(0, tonumber(delay) or 0),
+                events = evs,
+                nextIdx = 1,
+                endFired = false,
+                completeFired = false,
+                pendingEnd = false,
+            }
+            peer.__inuExtTracks = peer.__inuExtTracks or {}
+            if isAdd and peer.__inuExtTracks[tIdx] then
+                local q = peer.__inuExtTracks[tIdx].queue
+                q[#q + 1] = trk
+            else
+                peer.__inuExtTracks[tIdx] = { current = trk, queue = {} }
+            end
+            -- Only schedule when this track actually has `.event` cues or is non-looping (needs End lifecycle)
+            if (evs and #evs > 0) or (not trk.loop) or (isAdd and peer.__inuExtTracks[tIdx] and #peer.__inuExtTracks[tIdx].queue > 0) then
+                ensureExtScheduler()
+                activeExtSpines[self] = true
+            end
+        end
+
         for _, tbl in ipairs(spTargets) do
+            wrapSpineMethod(tbl, "loadEvent", function(orig)
+                return function(self, path)
+                    if type(orig) == "function" then pcall(orig, self, path) end
+                    local peer = getSpinePeer(self)
+                    local cleanPath = (type(path) == "string" and #path > 0) and path or nil
+                    peer.__inuEventPath = cleanPath
+                    peer.__inuEventMap = cleanPath and readSpineEventFile(cleanPath) or nil
+                    return peer.__inuEventMap ~= nil
+                end
+            end)
+            wrapSpineMethod(tbl, "clearEvent", function(orig)
+                return function(self)
+                    if type(orig) == "function" then pcall(orig, self) end
+                    local peer = getSpinePeer(self)
+                    peer.__inuEventCleared = true
+                    peer.__inuEventPath = nil
+                    peer.__inuEventMap = nil
+                end
+            end)
+            wrapSpineMethod(tbl, "eventLoaded", function()
+                return function(self)
+                    local peer = tolua.getpeer(self)
+                    return (peer and peer.__inuEventPath ~= nil) or false
+                end
+            end)
+            wrapSpineMethod(tbl, "setTimeScale", function(orig)
+                return function(self, s)
+                    local peer = getSpinePeer(self)
+                    peer.__inuTimeScale = tonumber(s) or 1.0
+                    if type(orig) == "function" then return orig(self, s) end
+                end
+            end)
+            wrapSpineMethod(tbl, "setPause", function(orig)
+                return function(self, paused)
+                    local peer = getSpinePeer(self)
+                    peer.__inuPaused = not not paused
+                    if type(orig) == "function" then return orig(self, paused) end
+                end
+            end)
+            wrapSpineMethod(tbl, "setAnimation", function(orig)
+                return function(self, trackIndex, animName, loop)
+                    local entry = type(orig) == "function" and orig(self, trackIndex, animName, loop) or nil
+                    if entry ~= nil then
+                        local peer = getSpinePeer(self)
+                        registerTrackForNode(self, peer, entry, trackIndex, animName, loop, 0, false)
+                    end
+                    return entry
+                end
+            end)
+            wrapSpineMethod(tbl, "addAnimation", function(orig)
+                return function(self, trackIndex, animName, loop, delay)
+                    local entry = type(orig) == "function" and orig(self, trackIndex, animName, loop, delay) or nil
+                    if entry ~= nil then
+                        local peer = getSpinePeer(self)
+                        registerTrackForNode(self, peer, entry, trackIndex, animName, loop, delay, true)
+                    end
+                    return entry
+                end
+            end)
+            wrapSpineMethod(tbl, "clearTrack", function(orig)
+                return function(self, trackIndex)
+                    local peer = tolua.getpeer(self)
+                    if peer and peer.__inuExtTracks then
+                        peer.__inuExtTracks[tonumber(trackIndex) or 0] = nil
+                        if not next(peer.__inuExtTracks) then
+                            activeExtSpines[self] = nil
+                        end
+                    end
+                    if type(orig) == "function" then return orig(self, trackIndex) end
+                end
+            end)
+            wrapSpineMethod(tbl, "clearTracks", function(orig)
+                return function(self)
+                    local peer = tolua.getpeer(self)
+                    if peer then
+                        peer.__inuExtTracks = nil
+                        peer.__inuTrackEventFns = nil
+                        peer.__inuTrackEndFns = nil
+                        peer.__inuTrackCompleteFns = nil
+                    end
+                    activeExtSpines[self] = nil
+                    if type(orig) == "function" then return orig(self) end
+                end
+            end)
             wrapSpineMethod(tbl, "setEventListener", function(orig)
                 return function(self, fn)
+                    local peer = getSpinePeer(self)
+                    peer.__inuNodeEventFn = (type(fn) == "function") and fn or nil
+                    if type(orig) ~= "function" then return end
                     if type(fn) ~= "function" then return orig(self, fn) end
                     return orig(self, function(p)
+                        if peer.__inuEventCleared then return end
                         runSafeSpineCb(fn, normalizeSpineEvent(p))
                     end)
                 end
             end)
             wrapSpineMethod(tbl, "setTrackEventListener", function(orig)
                 return function(self, entry, fn)
+                    local peer = getSpinePeer(self)
+                    local entryId = (type(entry) == "table" and entry.entryId) or tonumber(entry)
+                    if entryId then
+                        peer.__inuTrackEventFns = peer.__inuTrackEventFns or {}
+                        peer.__inuTrackEventFns[entryId] = (type(fn) == "function") and fn or nil
+                    end
+                    if type(orig) ~= "function" then return end
                     if type(fn) ~= "function" then return orig(self, entry, fn) end
                     return orig(self, entry, function(p)
+                        if peer.__inuEventCleared then return end
                         runSafeSpineCb(fn, normalizeSpineEvent(p))
                     end)
                 end
             end)
-            for _, mName in ipairs({ "setStartListener", "setEndListener", "setCompleteListener" }) do
-                wrapSpineMethod(tbl, mName, function(orig)
-                    return function(self, fn)
-                        if type(fn) ~= "function" then return orig(self, fn) end
-                        return orig(self, function(p, maybeLoop)
-                            if type(p) == "table" then
-                                runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
-                            else
-                                runSafeSpineCb(fn, p, maybeLoop)
-                            end
-                        end)
+            wrapSpineMethod(tbl, "setStartListener", function(orig)
+                return function(self, fn)
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, fn) end
+                    return orig(self, function(p, maybeLoop)
+                        if type(p) == "table" then
+                            runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
+                        else
+                            runSafeSpineCb(fn, p, maybeLoop)
+                        end
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "setTrackStartListener", function(orig)
+                return function(self, entry, fn)
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, entry, fn) end
+                    return orig(self, entry, function(p, maybeLoop)
+                        if type(p) == "table" then
+                            runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
+                        else
+                            runSafeSpineCb(fn, p, maybeLoop)
+                        end
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "setEndListener", function(orig)
+                return function(self, fn)
+                    local peer = getSpinePeer(self)
+                    peer.__inuNodeEndFn = (type(fn) == "function") and fn or nil
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, fn) end
+                    return orig(self, function(p, maybeLoop)
+                        local tIdx = type(p) == "table" and (tonumber(p.trackIndex) or 0) or (tonumber(p) or 0)
+                        local slot = peer.__inuExtTracks and peer.__inuExtTracks[tIdx]
+                        if slot and slot.current then
+                            if slot.current.endFired then return end
+                            slot.current.endFired = true
+                        end
+                        if type(p) == "table" then
+                            runSafeSpineCb(fn, tIdx, tonumber(p.loopCount) or 0)
+                        else
+                            runSafeSpineCb(fn, p, maybeLoop)
+                        end
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "setTrackEndListener", function(orig)
+                return function(self, entry, fn)
+                    local peer = getSpinePeer(self)
+                    local entryId = (type(entry) == "table" and entry.entryId) or tonumber(entry)
+                    if entryId then
+                        peer.__inuTrackEndFns = peer.__inuTrackEndFns or {}
+                        peer.__inuTrackEndFns[entryId] = (type(fn) == "function") and fn or nil
                     end
-                end)
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, entry, fn) end
+                    return orig(self, entry, function(p, maybeLoop)
+                        local tIdx = type(p) == "table" and (tonumber(p.trackIndex) or 0) or (tonumber(p) or 0)
+                        local slot = peer.__inuExtTracks and peer.__inuExtTracks[tIdx]
+                        if slot and slot.current and slot.current.entryId == entryId then
+                            if slot.current.endFired then return end
+                            slot.current.endFired = true
+                        end
+                        if type(p) == "table" then
+                            runSafeSpineCb(fn, tIdx, tonumber(p.loopCount) or 0)
+                        else
+                            runSafeSpineCb(fn, p, maybeLoop)
+                        end
+                    end)
+                end
+            end)
+            local function handleComplete(self, peer, fn, p, maybeLoop, matchEntryId)
+                local tIdx = type(p) == "table" and (tonumber(p.trackIndex) or 0) or (tonumber(p) or 0)
+                local loopCount = type(p) == "table" and (tonumber(p.loopCount) or 0) or (tonumber(maybeLoop) or 0)
+                local slot = peer.__inuExtTracks and peer.__inuExtTracks[tIdx]
+                local trk = slot and slot.current
+                if trk and (matchEntryId == nil or trk.entryId == matchEntryId) then
+                    flushTrackEventsUpTo(self, peer, trk, trk.duration)
+                    trk.completeFired = true
+                end
+                runSafeSpineCb(fn, tIdx, loopCount)
+                -- If non-looping track wasn't replaced during completeListener, mark pendingEnd for safe tick cleanup
+                local slotAfter = peer.__inuExtTracks and peer.__inuExtTracks[tIdx]
+                if trk and not trk.loop and not trk.endFired and slotAfter == slot and slotAfter.current == trk and #slotAfter.queue == 0 then
+                    trk.pendingEnd = true
+                    ensureExtScheduler()
+                    activeExtSpines[self] = true
+                end
             end
-            for _, mName in ipairs({ "setTrackStartListener", "setTrackEndListener", "setTrackCompleteListener" }) do
-                wrapSpineMethod(tbl, mName, function(orig)
-                    return function(self, entry, fn)
-                        if type(fn) ~= "function" then return orig(self, entry, fn) end
-                        return orig(self, entry, function(p, maybeLoop)
-                            if type(p) == "table" then
-                                runSafeSpineCb(fn, tonumber(p.trackIndex) or 0, tonumber(p.loopCount) or 0)
-                            else
-                                runSafeSpineCb(fn, p, maybeLoop)
-                            end
-                        end)
+            wrapSpineMethod(tbl, "setCompleteListener", function(orig)
+                return function(self, fn)
+                    local peer = getSpinePeer(self)
+                    peer.__inuNodeCompleteFn = (type(fn) == "function") and fn or nil
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, fn) end
+                    return orig(self, function(p, maybeLoop)
+                        handleComplete(self, peer, fn, p, maybeLoop, nil)
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "setTrackCompleteListener", function(orig)
+                return function(self, entry, fn)
+                    local peer = getSpinePeer(self)
+                    local entryId = (type(entry) == "table" and entry.entryId) or tonumber(entry)
+                    if entryId then
+                        peer.__inuTrackCompleteFns = peer.__inuTrackCompleteFns or {}
+                        peer.__inuTrackCompleteFns[entryId] = (type(fn) == "function") and fn or nil
                     end
-                end)
-            end
+                    if type(orig) ~= "function" then return end
+                    if type(fn) ~= "function" then return orig(self, entry, fn) end
+                    return orig(self, entry, function(p, maybeLoop)
+                        handleComplete(self, peer, fn, p, maybeLoop, entryId)
+                    end)
+                end
+            end)
+            wrapSpineMethod(tbl, "findEventTime", function(orig)
+                return function(self, animName, eventName, strVal)
+                    local peer = tolua.getpeer(self)
+                    local evList = peer and peer.__inuEventMap and peer.__inuEventMap[animName]
+                    if type(evList) == "table" then
+                        for i = 1, #evList do
+                            local ev = evList[i]
+                            if ev.name == eventName and (strVal == nil or strVal == "" or ev.stringValue == strVal) then
+                                return ev.normalizedTime
+                            end
+                        end
+                    end
+                    if type(orig) == "function" then return orig(self, animName, eventName, strVal) end
+                    return -1
+                end
+            end)
+            wrapSpineMethod(tbl, "getEventString", function(orig)
+                return function(self, animName, eventName)
+                    local peer = tolua.getpeer(self)
+                    local evList = peer and peer.__inuEventMap and peer.__inuEventMap[animName]
+                    if type(evList) == "table" then
+                        for i = 1, #evList do
+                            if evList[i].name == eventName then
+                                return evList[i].stringValue or ""
+                            end
+                        end
+                    end
+                    if type(orig) == "function" then return orig(self, animName, eventName) end
+                    return ""
+                end
+            end)
         end
     end
     patchClassAndMt(_G.cc and _G.cc.DrawNode, _G.ax and _G.ax.DrawNode, { "ax.DrawNode", "cc.DrawNode" }, {
