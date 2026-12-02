@@ -597,6 +597,8 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
   return combined;
 }
 
+const EMPTY_UUID = "00000000-0000-0000-0000-000000000000";
+
 export function _build_remote_formation(conn, player_id, target_id, ctx) {
   const target_str =
     target_id !== null && target_id !== undefined && String(target_id) !== ""
@@ -608,7 +610,90 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
   const db_row = cur.fetchone();
   if (db_row != null || target_str === String(player_id)) {
     const player = _fetch_player(conn, target_str);
-    const slots = typeof build_slot_info === "function" ? build_slot_info(conn, target_str) : [];
+    const rawSlots = typeof build_slot_info === "function" ? build_slot_info(conn, target_str) : [];
+
+    // Hydrate each slot with slot.Hero (required by PlayerFormationLayer.lua when mIsMyself == false:
+    // left hero list L895, center card L1066/1069, right hero detail L1547)
+    const heroRows = conn
+      .execute("SELECT * FROM player_heroes WHERE player_id = ?", [target_str])
+      .fetchall();
+    const heroById = new Map();
+    for (const h of heroRows) {
+      heroById.set(String(h.id), h);
+    }
+    const demonState = load_feature_state(conn, target_str, "v600_demon", () => ({})) || {};
+    const demonHeroes = demonState.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes : {};
+    const warfareState = load_feature_state(conn, target_str, "v600_warfare", () => ({})) || {};
+    const warfareHeroes = warfareState.Heroes && typeof warfareState.Heroes === "object" ? warfareState.Heroes : {};
+    const rebornState = load_feature_state(conn, target_str, "reborn", () => ({ heroes: {} })) || { heroes: {} };
+    const rebornHeroes = rebornState.heroes && typeof rebornState.heroes === "object" ? rebornState.heroes : {};
+    const pvpInterState = load_feature_state(conn, target_str, "pvp_inter", () => null);
+    const pvpInterLv = Math.max(0, _safe_int(pvpInterState?.PVPinterInfo?.Lv, 0));
+
+    const slots = rawSlots.map((slot) => {
+      const hid = String(slot?.HeroId || "");
+      const hmid = _safe_int(slot?.HeroModelId, 0);
+      if (!hid || hid === EMPTY_UUID || hmid <= 0) {
+        return slot;
+      }
+      const h = heroById.get(hid);
+      const dMeta = demonHeroes[hid] || {};
+      const wfMeta = warfareHeroes[hid] || {};
+      const rbMeta = rebornHeroes[hid] || null;
+      const rawSteps = Array.isArray(rbMeta?.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
+      const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
+        const f = rawSteps.find((s) => _safe_int(s?.Num, 0) === i + 1);
+        return { Num: i + 1, Status: _safe_int(f?.Status, 0) ? 1 : 0 };
+      });
+      let skills = [{ id: hmid * 10 + 1, level: 1 }];
+      if (h?.skills_json) {
+        try {
+          const parsed = JSON.parse(h.skills_json);
+          if (Array.isArray(parsed) && parsed.length > 0) skills = parsed;
+        } catch {
+          // keep default
+        }
+      }
+      const heroObj = {
+        Id: hid,
+        HeroModelId: hmid,
+        Lv: h ? _safe_int(h.lv, 1) : _safe_int(player.lv, 1),
+        Step: h ? _safe_int(h.step, 0) : 0,
+        LiantiLv: h ? _safe_int(h.lianti_lv, 0) : 0,
+        WarfareColorLv: Math.max(_safe_int(h?.warfare_color_lv, 0), _safe_int(wfMeta.WarfareColorLv, 0)),
+        WarfareLv: _safe_int(wfMeta.WarfareLv, 0),
+        RebornId: _safe_int(rbMeta?.RebornId, 0),
+        RebornStepInfo: rebornStepInfo,
+        DemonLv: _safe_int(dMeta.DemonLv, 0),
+        DemonBuffId: _safe_int(dMeta.DemonBuffId, 0),
+        DemonBuff: String(dMeta.DemonBuff || ""),
+        DemonFashion: String(dMeta.DemonFashion || EMPTY_UUID),
+        DemonFashionModelId: _safe_int(dMeta.DemonFashionModelId, 0),
+        HP: h ? _safe_int(h.hp, 1000) : _safe_int(slot?.Property?.HP, 1000),
+        AP: h ? _safe_int(h.ap, 200) : _safe_int(slot?.Property?.AP, 200),
+        DEF: h ? _safe_int(h.def, 100) : _safe_int(slot?.Property?.DEF, 100),
+        skills,
+      };
+      return {
+        ...slot,
+        Hero: heroObj,
+      };
+    });
+
+    // Hydrate MateInfos from mate_slots feature state
+    let mateInfos = [];
+    const rawMates = load_feature_state(conn, target_str, "mate_slots", () => null);
+    if (rawMates && typeof rawMates === "object" && !Array.isArray(rawMates)) {
+      mateInfos = Object.values(rawMates)
+        .filter((v) => v && typeof v === "object" && v.SlotId !== undefined && v.SlotId !== null)
+        .map((v) => ({
+          SlotId: _safe_int(v.SlotId, 0),
+          HeroId: String(v.HeroId || EMPTY_UUID),
+          HeroModelId: _safe_int(v.HeroModelId, 0),
+        }))
+        .sort((a, b) => a.SlotId - b.SlotId);
+    }
+
     const hero_models = _slot_hero_models(slots);
     return {
       PlayerInfo: {
@@ -618,12 +703,13 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
         FAP: _safe_int(player.fap, 10000),
         StarId: _safe_int(player.star_id, 0),
         FashionModelId: _safe_int(player.fashion_model_id, 0),
+        PVPInterLv: pvpInterLv,
         HeadImageId: _safe_int(
           player.head_image_id || (hero_models.length > 0 ? hero_models[0] : 12010001)
         ),
       },
       SlotInfos: slots,
-      MateInfos: [],
+      MateInfos: mateInfos,
       SkillInfos: [],
     };
   }
@@ -664,15 +750,45 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
       1000,
       Math.floor(_safe_int(fixture.FAP, 50000) / Math.max(1, models.length))
     );
-    slot_infos = models.map((mid, i) => ({
-      SlotId: i + 1,
-      HeroId: `${target_str}_h${i + 1}`,
-      ModelId: _slot_entry_model_id(mid),
-      Lv: lv,
-      Step: 5,
-      FAP: fap_per,
-      EquipInfos: [],
-    }));
+    slot_infos = models.map((mid, i) => {
+      const hmid = _slot_entry_model_id(mid);
+      const hid = `${target_str}_h${i + 1}`;
+      return {
+        SlotId: i + 1,
+        HeroId: hid,
+        HeroModelId: hmid,
+        ModelId: hmid,
+        Lv: lv,
+        Step: 5,
+        FAP: fap_per,
+        Hero: {
+          Id: hid,
+          HeroModelId: hmid,
+          Lv: lv,
+          Step: 5,
+          LiantiLv: 0,
+          WarfareColorLv: 0,
+          WarfareLv: 0,
+          RebornId: 0,
+          RebornStepInfo: [
+            { Num: 1, Status: 0 },
+            { Num: 2, Status: 0 },
+            { Num: 3, Status: 0 },
+            { Num: 4, Status: 0 },
+          ],
+          DemonLv: 0,
+          DemonBuffId: 0,
+          DemonBuff: "",
+          DemonFashion: EMPTY_UUID,
+          DemonFashionModelId: 0,
+          HP: fap_per * 10,
+          AP: fap_per * 2,
+          DEF: fap_per,
+          skills: [{ id: hmid * 10 + 1, level: 1 }],
+        },
+        EquipInfos: [],
+      };
+    });
   }
 
   return {
@@ -683,6 +799,7 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
       FAP: _safe_int(fixture.FAP, 50000),
       StarId: _safe_int(fixture.StarId, 0),
       FashionModelId: _safe_int(fixture.FashionModelId, 0),
+      PVPInterLv: 1,
       HeadImageId: _safe_int(fixture.HeadImageId, 12010001),
     },
     SlotInfos: slot_infos,
