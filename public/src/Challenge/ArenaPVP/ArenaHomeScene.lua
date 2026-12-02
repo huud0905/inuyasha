@@ -355,13 +355,8 @@ function ArenaHomeScene:createLayerLeft()
     })
     tempLabel:setAnchorPoint(cc.p(0.5, 1))
     self.mLeftNode:addChild(tempLabel)
-    --如果含有字符进行旋转90度
-    if nameWarrior:find("%a") then
-        tempLabel:setRotation(90)
-        tempLabel:setAnchorPoint(cc.p(0,0.5))
-    else
-        tempLabel:setMaxLineWidth(30 * Adapter.MinScale)
-    end
+    -- Hiển thị tên ngang (không xoay dọc 90 độ)
+    tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
 
     -- 玩家的等级
     self.mPlayerLvLabel = ui.newLabel({

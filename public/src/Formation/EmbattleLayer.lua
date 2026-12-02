@@ -207,8 +207,8 @@ function EmbattleLayer:init(parameters)
                 end
                
                 local nameLabel = self:createNameLabel(nameStr,GetColorByQuality(HeroModel.items[heroInfo.HeroModelId].quality,1,true) or ColorList.ccBlack)
-                nameLabel:setPosition(-80,200)            
-                heroAni:addChild(nameLabel)
+                nameLabel:setPosition(0, 190)            
+                heroAni:addChild(nameLabel, 10)
              end            
         else
                         
@@ -343,47 +343,29 @@ function EmbattleLayer:requestServer(method,callBack)
     end)   
 end
 
---创建名字面板的函数,斗舞大会，白灵悟道会用到
+--创建名字面板的函数,斗舞大会，白灵悟道会用到 (hiển thị ngang gọn đẹp trên cả Web/APK/Win/iOS)
 function EmbattleLayer:createNameLabel(str,color,size)
-    -- body
+    color = color or ColorList.ccWhite
     local needShadow = true
     if color.r == 0 and color.g == 0 and color.b == 0 then
         needShadow = false
     end
-    local node = cc.Sprite:create("bz_2.png")
-    node:setAnchorPoint(cc.p(0.5,1))
-    --如果含有字符
-    if str:find("%a") then
-        local label = ui.newLabel({
-                text = str,
-                color = color,
-                font = _FONT_PANGWA,
-                size = size or 26,
-                needOutLine = needShadow,
-            })
-        node:addChild(label)
-        label:setRotation(90)
-        label:setAnchorPoint(cc.p(0,0.5))
-        label:setPosition(node:getContentSize().width * 0.4,node:getContentSize().height * 0.9)
-    else
-        --如果是中文字符
-        local name = ""
-        for i = 1,str:utf8len() do
-            local letter = str:utf8sub(i,i)
-            name = name .. letter .. "\n"
-        end
-        local label = ui.newLabel({
-                text = name,
-                color = color,
-                font = _FONT_PANGWA,
-                size = size or 26,
-                needOutLine = needShadow,
-                align = cc.TEXT_ALIGNMENT_CENTER,
-            })
-        node:addChild(label)
-        label:setAnchorPoint(cc.p(0.5,1))
-        label:setPosition(node:getContentSize().width * 0.4,node:getContentSize().height * 0.9)
-    end
+    local label = ui.newLabel({
+        text        = tostring(str or ""),
+        color       = color,
+        font        = _FONT_PANGWA,
+        size        = size or 22,
+        needOutLine = needShadow,
+        align       = ui.TEXT_ALIGN_CENTER,
+    })
+    local lblSize = label:getContentSize()
+    local bgW = math.max(96, (lblSize and lblSize.width or 80) + 24)
+    local bgH = math.max(32, (lblSize and lblSize.height or 24) + 8)
+    local node = ui.newScale9Sprite("c_49.png", cc.size(bgW, bgH))
+    node:setAnchorPoint(cc.p(0.5, 0.5))
+    label:setAnchorPoint(cc.p(0.5, 0.5))
+    label:setPosition(bgW * 0.5, bgH * 0.5)
+    node:addChild(label)
     return node
 end 
 
