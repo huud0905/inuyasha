@@ -1544,52 +1544,74 @@ end
 		NULL
 ]]
 function BattleMap:HeroMoveAction_firstStage(params)
-	for i , v in pairs(BattleData.stage.nodeList) do
+	local teammates = {}
+	local enemies = {}
+	for i , v in pairs(BattleData.stage.nodeList or {}) do
 		v:setPosition(cc.p(2000*bd.AutoScaleX , 2000 * bd.AutoScaleY))
+		if v.config and v.config.standType == bd.StandType.eTeammate then
+			table.insert(teammates, v)
+		elseif v.config and v.config.standType == bd.StandType.eEnemy then
+			table.insert(enemies, v)
+		end
 	end
 
-	local total = table.nums(BattleData.stage.nodeList)
+	local finished = false
+	local function finishOnce()
+		if finished then return end
+		finished = true
+		for _, v in pairs(BattleData.stage.nodeList or {}) do
+			if v and not (tolua and tolua.isnull and tolua.isnull(v)) and v.config and bd.BattlePos and bd.BattlePos[v.config.idx] then
+				local px = v:getPositionX()
+				if px > bd.width + 500 or px < -500 then
+					v:setNodeVisible(true)
+					v:setPosition3D(bd.getBattlePos(v.config.idx))
+				end
+			end
+		end
+		if params and params.callback then
+			params.callback()
+		end
+	end
+
+	local total = #teammates + #enemies
+	if total == 0 then
+		finishOnce()
+		return
+	end
+
+	local spd = math.max(1, tonumber(BattleData.game.speed) or 1)
+	local function onOneDone()
+		total = total - 1
+		if total <= 0 then
+			finishOnce()
+		end
+	end
+
 	BattleData.battle.layer:runAction(cc.Sequence:create({
 		cc.CallFunc:create(function( ... )
-			for i , v in pairs(BattleData.stage.nodeList) do
-				if v.config.standType == bd.StandType.eTeammate then
-					require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpLeft]({
-			            isOut = false,
-			            node = v,
-			            time = 0.5 / BattleData.game.speed,
-			            callback = function( ... )
-			            	total = total - 1
-			            	if total == 0 then
-			            		params.callback()
-			            	end
-			            end
-					})
-				end
+			for _, v in ipairs(teammates) do
+				require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpLeft]({
+		            isOut = false,
+		            node = v,
+		            time = 0.5 / spd,
+		            callback = onOneDone,
+				})
 			end
 		end),
 		cc.DelayTime:create(1),
 		cc.CallFunc:create(function( ... )
-			for i , v in pairs(BattleData.stage.nodeList) do
-				if v.config.standType == bd.StandType.eEnemy then
-		    		require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpRight]({
-			            isOut = false,
-			            node = v,
-			            time = 0.5 / BattleData.game.speed,
-			            callback = function( ... )
-			            	total = total - 1
-			            	if total == 0 then
-			            		params.callback()
-			            	end
-			            end
-					})
-		        end
+			for _, v in ipairs(enemies) do
+	    		require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpRight]({
+		            isOut = false,
+		            node = v,
+		            time = 0.5 / spd,
+		            callback = onOneDone,
+				})
 			end
 		end),
-		-- cc.DelayTime:create(1),
-		-- cc.CallFunc:create(function( ... )
-		-- 	params.callback()
-		-- end)
 	}))
+
+	performWithDelay(BattleData.battle.layer, finishOnce, 2.2)
 end
 
 --人物第二关（及以后关卡）的入场动作
@@ -1600,23 +1622,44 @@ end
 		NULL
 ]]
 function BattleMap:HeroMoveAction_secondStage(params)
-	local idx = 0
-	for i , v in pairs(BattleData.stage.nodeList) do
-		if v.config.standType == bd.StandType.eEnemy then
-			idx = idx + 1
-			require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpRight]({
-	            isOut = false,
-	            node = v,
-	            time = 0.5 / BattleData.game.speed,
-	            callback = function( ... )
-	            	idx = idx - 1
-	            	if idx == 0 then
-	            		params.callback()
-	            	end
-	            end
-			})
+	local enemies = {}
+	for i , v in pairs(BattleData.stage.nodeList or {}) do
+		if v.config and v.config.standType == bd.StandType.eEnemy then
+			table.insert(enemies, v)
 		end
 	end
+
+	local finished = false
+	local function finishOnce()
+		if finished then return end
+		finished = true
+		if params and params.callback then
+			params.callback()
+		end
+	end
+
+	local idx = #enemies
+	if idx == 0 then
+		finishOnce()
+		return
+	end
+
+	local spd = math.max(1, tonumber(BattleData.game.speed) or 1)
+	for _, v in ipairs(enemies) do
+		require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpRight]({
+            isOut = false,
+            node = v,
+            time = 0.5 / spd,
+            callback = function( ... )
+            	idx = idx - 1
+            	if idx <= 0 then
+            		finishOnce()
+            	end
+            end
+		})
+	end
+
+	performWithDelay(BattleData.battle.layer, finishOnce, 1.5)
 end
 
 --敌人已入场 我方人物入场动作
@@ -1627,33 +1670,49 @@ end
 		NULL
 ]]
 function BattleMap:HeroMoveAction_thirdStage(params)
-	local total = 0
-	for i , v in pairs(BattleData.stage.nodeList) do
-		if v.config.standType == bd.StandType.eTeammate then
+	local teammates = {}
+	for i , v in pairs(BattleData.stage.nodeList or {}) do
+		if v.config and v.config.standType == bd.StandType.eTeammate then
 			v:setPosition(cc.p(2000*bd.AutoScaleX , 2000 * bd.AutoScaleY))
-			total = total + 1
+			table.insert(teammates, v)
 		end
 	end
 
+	local finished = false
+	local function finishOnce()
+		if finished then return end
+		finished = true
+		if params and params.callback then
+			params.callback()
+		end
+	end
+
+	local total = #teammates
+	if total == 0 then
+		finishOnce()
+		return
+	end
+
+	local spd = math.max(1, tonumber(BattleData.game.speed) or 1)
 	BattleData.battle.layer:runAction(cc.Sequence:create({
 		cc.CallFunc:create(function( ... )
-			for i , v in pairs(BattleData.stage.nodeList) do
-				if v.config.standType == bd.StandType.eTeammate then
-					require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpLeft]({
-			            isOut = false,
-			            node = v,
-			            time = 0.5 / BattleData.game.speed,
-			            callback = function( ... )
-			            	total = total - 1
-			            	if total == 0 then
-			            		params.callback()
-			            	end
-			            end
-					})
-				end
+			for _, v in ipairs(teammates) do
+				require("ComBattle.BattleFigureEntry").exec[bd.EntryType.eJumpLeft]({
+		            isOut = false,
+		            node = v,
+		            time = 0.5 / spd,
+		            callback = function( ... )
+		            	total = total - 1
+		            	if total <= 0 then
+		            		finishOnce()
+		            	end
+		            end
+				})
 			end
 		end)
 	}))
+
+	performWithDelay(BattleData.battle.layer, finishOnce, 1.5)
 end
 
 return BattleMap

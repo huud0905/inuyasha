@@ -3840,6 +3840,21 @@ local function installMoqikakaAndAxmol2MethodShims()
             end
         end
 
+        local function dispatchTrackComplete(self, peer, trk)
+            if trk.completeFired then return end
+            trk.completeFired = true
+            flushTrackEventsUpTo(self, peer, trk, trk.duration)
+            local tCompFns = peer.__inuTrackCompleteFns
+            local tFn = tCompFns and trk.entryId and tCompFns[trk.entryId]
+            if type(tFn) == "function" then
+                runSafeSpineCb(tFn, trk.trackIndex, 1)
+            end
+            local nFn = peer.__inuNodeCompleteFn
+            if type(nFn) == "function" then
+                runSafeSpineCb(nFn, trk.trackIndex, 1)
+            end
+        end
+
         local function tickExternalSpineEvents(dt)
             if not next(activeExtSpines) then return end
             local safeDt = math.min(math.max(0, tonumber(dt) or 0), 0.1)
@@ -3903,10 +3918,17 @@ local function installMoqikakaAndAxmol2MethodShims()
                                                         slot.current = nextTrk
                                                         dispatchTrackEnd(node, peer, trk)
                                                     elseif not trk.loop then
-                                                        -- Wait briefly (or immediately if C++ Complete already fired) then emit End
-                                                        if trk.completeFired or trk.elapsed >= trk.duration + 0.05 then
+                                                        -- Always ensure Complete fires before End so endRelease (removeFromParent)
+                                                        -- on a lag spike or zero-duration clip can never swallow completeListener.
+                                                        if trk.completeFired then
                                                             tracks[tIdx] = nil
                                                             dispatchTrackEnd(node, peer, trk)
+                                                        elseif trk.elapsed >= trk.duration + 0.15 then
+                                                            dispatchTrackComplete(node, peer, trk)
+                                                            local slotAfter = tracks[tIdx]
+                                                            if slotAfter == slot and slotAfter.current == trk and #slotAfter.queue == 0 then
+                                                                trk.pendingEnd = true
+                                                            end
                                                         end
                                                     end
                                                 end
@@ -4175,6 +4197,9 @@ local function installMoqikakaAndAxmol2MethodShims()
                 local slot = peer.__inuExtTracks and peer.__inuExtTracks[tIdx]
                 local trk = slot and slot.current
                 if trk and (matchEntryId == nil or trk.entryId == matchEntryId) then
+                    if not trk.loop and trk.completeFired then
+                        return
+                    end
                     flushTrackEventsUpTo(self, peer, trk, trk.duration)
                     trk.completeFired = true
                 end

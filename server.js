@@ -25,6 +25,7 @@ import {
   handleSdkRequest,
   handleSdkTursoRequest,
   handleServerlistRequest,
+  handleServerlistTursoRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
@@ -32,7 +33,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r170";
+const APP_VERSION = "r171";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1309,14 +1310,16 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
-          if (turso && !tursoHydrated) {
-            return sendJson(
-              res,
-              { Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
-              503
-            );
-          }
           const origin = resolveRequestOrigin(req, fallbackOrigin);
+          if (turso && !tursoHydrated) {
+            const { statusCode, data } = await handleServerlistTursoRequest(
+              turso,
+              bodyStr,
+              origin,
+              queryToDict(parsedUrl.searchParams)
+            );
+            return sendJson(res, data, statusCode);
+          }
           const { statusCode, data } = handleServerlistRequest(
             db,
             bodyStr,
@@ -1349,14 +1352,16 @@ async function main() {
           pathLower.endsWith("serverlist_client.ashx") ||
           pathLower.startsWith("/quicksdkserverlist")
         ) {
-          if (turso && !tursoHydrated) {
-            return sendJson(
-              res,
-              { Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử lại sau vài giây!" },
-              503
-            );
-          }
           const origin = resolveRequestOrigin(req, fallbackOrigin);
+          if (turso && !tursoHydrated) {
+            const { statusCode, data } = await handleServerlistTursoRequest(
+              turso,
+              "",
+              origin,
+              queryToDict(parsedUrl.searchParams)
+            );
+            return sendJson(res, data, statusCode);
+          }
           const { statusCode, data } = handleServerlistRequest(
             db,
             "",

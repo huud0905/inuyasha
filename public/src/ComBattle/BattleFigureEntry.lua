@@ -11,10 +11,19 @@ local BattleFigureEntry = {}
 -- params.animation
 local function jump_impl(params)
 local yanchengScale = 1
-local aniTime = params.time or 0.2
+local aniTime = math.max(0.05, tonumber(params.time) or 0.2)
 local node = params.node
 
 local jumpToPos = params.toPos
+
+local cbFired = false
+local function fireCb()
+    if cbFired then return end
+    cbFired = true
+    if params.callback then
+        params.callback()
+    end
+end
 
 -- if node.config.isBoss then
 --     yanchengScale = BattleData:getBossInfo(node.config.figurePic).shadowScale or 1
@@ -32,21 +41,25 @@ if params.isOut == false then
     local effPos = clone(jumpToPos)
     effPos.y = effPos.y - 20 * bd.MinScale
 
-    local effect = bd.addEffect({
+    local ok, effect = pcall(bd.addEffect, {
     parent = node:getParent(),
     effectName = params.animation or "effect_tongyi_qitiaoyanchen" ,
     rotationY = (node.config.type == bd.StandType.eEnemy),
     position3D = effPos,
     scale = yanchengScale,
     endRelease = true,
-    completeListener = function()
-    if params.callback then
-        params.callback()
-    end
-end
+    completeListener = fireCb,
+    endListener = fireCb,
 })
-effect:setLocalZOrder(-effPos.y + 1)
+    if ok and effect and not (tolua and tolua.isnull and tolua.isnull(effect)) then
+        effect:setLocalZOrder(-effPos.y + 1)
+        performWithDelay(node, fireCb, 0.7)
+    else
+        fireCb()
+    end
 end))
+else
+    table.insert(actionArray, cc.CallFunc:create(fireCb))
 end
 
 node:runAction(cc.Sequence:create(actionArray))
@@ -236,24 +249,41 @@ end
 end
 
 local pos = bd.getBattlePos(node.config.idx)
-local effect = bd.addEffect({
+local displayed = false
+local cbFired = false
+local function ensureDisplay()
+    if displayed then return end
+    displayed = true
+    setNodeDisappear(node, pos)
+end
+local function fireCb()
+    ensureDisplay()
+    if cbFired then return end
+    cbFired = true
+    if params.callback then
+        params.callback()
+    end
+end
+local ok, effect = pcall(bd.addEffect, {
 parent = node:getParent(),
 effectName = "effect_tongyi_zhandouchuxian",
 position = pos,
 scale = 1,
 eventListener = function(p)
-if p.event.stringValue == "display" then
-    setNodeDisappear(node, pos)
+if p and p.event and p.event.stringValue == "display" then
+    ensureDisplay()
 end
 end,
-completeListener = function()
-if params.callback then
-    params.callback()
-end
-end,
+completeListener = fireCb,
+endListener = fireCb,
 endRelease = true
 })
-effect:setLocalZOrder(node:getLocalZOrder() + 1)
+if ok and effect and not (tolua and tolua.isnull and tolua.isnull(effect)) then
+    effect:setLocalZOrder(node:getLocalZOrder() + 1)
+    performWithDelay(node, fireCb, 1.0)
+else
+    fireCb()
+end
 end,
 [bd.EntryType.eJumpForward] = function( params )
 local toPos = bd.getBattlePos(params.node.config.idx)
