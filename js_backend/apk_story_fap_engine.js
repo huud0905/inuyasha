@@ -2054,33 +2054,36 @@ export function recalc_player_slots_apk(
         apr_bp += Math.round(bonds.apr * (1.0 + rb_pr_apr_mult));
         defr_bp += Math.round(bonds.defr * (1.0 + rb_pr_defr_mult));
 
-        const base_hp_i = Math.trunc(base_hp);
-        const base_ap_i = Math.trunc(base_ap);
-        const base_df_i = Math.trunc(base_df);
-        const hp = Math.trunc(base_hp_i * (1.0 + hpr_bp / 10000.0)) + add_hp + Math.trunc(hero_hp * hp_hero_r / 10000.0);
-        const ap = Math.trunc(base_ap_i * (1.0 + apr_bp / 10000.0)) + add_ap + Math.trunc(hero_ap * ap_hero_r / 10000.0);
-        const df = Math.trunc(base_df_i * (1.0 + defr_bp / 10000.0)) + add_df + Math.trunc(hero_df * df_hero_r / 10000.0);
+        const safeFin = (v, fb = 0) => (Number.isFinite(v) ? v : fb);
+        const base_hp_i = Math.max(1, Math.trunc(safeFin(base_hp, 1)));
+        const base_ap_i = Math.max(1, Math.trunc(safeFin(base_ap, 1)));
+        const base_df_i = Math.max(0, Math.trunc(safeFin(base_df, 0)));
+        const hp = Math.max(1, Math.trunc(safeFin(base_hp_i * (1.0 + safeFin(hpr_bp) / 10000.0) + safeFin(add_hp) + (safeFin(hero_hp) * safeFin(hp_hero_r) / 10000.0), base_hp_i)));
+        const ap = Math.max(1, Math.trunc(safeFin(base_ap_i * (1.0 + safeFin(apr_bp) / 10000.0) + safeFin(add_ap) + (safeFin(hero_ap) * safeFin(ap_hero_r) / 10000.0), base_ap_i)));
+        const df = Math.max(0, Math.trunc(safeFin(base_df_i * (1.0 + safeFin(defr_bp) / 10000.0) + safeFin(add_df) + (safeFin(hero_df) * safeFin(df_hero_r) / 10000.0), base_df_i)));
 
         // Primary FAP (hp + ap*10 + df*10) + secondary stat FAP using official ZhenjueScoreRelation weights
         // (computed on excess over hero base so baseline FAP matches PetoutTargetAttribute.json, while secondary-only
         // Gems / Warfarespirit / Zhenjue / Lianti Dashi / Talents / UpRed visibly raise FAP)
-        const secondary_fap =
-            Math.max(0, hit - base_hit) * 40
-            + Math.max(0, dod - base_dod) * 50
-            + Math.max(0, cri - base_cri) * 50
-            + Math.max(0, ten - base_ten) * 40
-            + Math.max(0, blo - base_blo) * 50
-            + Math.max(0, bog - base_bog) * 40
-            + Math.max(0, crid - base_crid) * 40
-            + Math.max(0, tend - base_tend) * 40
-            + Math.max(0, damadd) * 10
-            + Math.max(0, damcut) * 10
-            + Math.max(0, damaddr + damcutr + pvpdamaddr + pvpdamcutr) * 50
-            + Math.max(0, fsp - fspInit) * 5;
-        const raw_slot_fap = hp + ap * 10 + df * 10 + secondary_fap;
-        const upred_mult = cur_slot_id === 1 && upred_fapr_total > 0 ? (1.0 + upred_fapr_total) : 1.0;
-        const slot_fap = Math.max(1, Math.trunc(raw_slot_fap * upred_mult));
-        total_fap += slot_fap;
+        const secondary_fap = safeFin(
+            Math.max(0, safeFin(hit) - safeFin(base_hit)) * 40
+            + Math.max(0, safeFin(dod) - safeFin(base_dod)) * 50
+            + Math.max(0, safeFin(cri) - safeFin(base_cri)) * 50
+            + Math.max(0, safeFin(ten) - safeFin(base_ten)) * 40
+            + Math.max(0, safeFin(blo) - safeFin(base_blo)) * 50
+            + Math.max(0, safeFin(bog) - safeFin(base_bog)) * 40
+            + Math.max(0, safeFin(crid) - safeFin(base_crid)) * 40
+            + Math.max(0, safeFin(tend) - safeFin(base_tend)) * 40
+            + Math.max(0, safeFin(damadd)) * 10
+            + Math.max(0, safeFin(damcut)) * 10
+            + Math.max(0, safeFin(damaddr) + safeFin(damcutr) + safeFin(pvpdamaddr) + safeFin(pvpdamcutr)) * 50
+            + Math.max(0, safeFin(fsp) - safeFin(fspInit)) * 5,
+            0
+        );
+        const raw_slot_fap = safeFin(hp + ap * 10 + df * 10 + secondary_fap, hp + ap * 10 + df * 10);
+        const upred_mult = cur_slot_id === 1 && Number.isFinite(upred_fapr_total) && upred_fapr_total > 0 ? (1.0 + upred_fapr_total) : 1.0;
+        const slot_fap = Math.min(9000000000000000, Math.max(1, Math.trunc(safeFin(raw_slot_fap * upred_mult, 1))));
+        total_fap = Math.min(9000000000000000, total_fap + slot_fap);
 
         const sid_str = String(slot.slot_id);
         slot_props_map[sid_str] = {
@@ -2144,7 +2147,11 @@ export function recalc_player_slots_apk(
         "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'slot_props', ?)",
         [player_id, JSON.stringify(slot_props_map)]
     );
-    if (total_fap !== prev_player_fap) {
+    // Never overwrite a valid positive player FAP with 0/NaN if slot_rows or hero lookup was transiently empty
+    if (!Number.isFinite(total_fap) || (total_fap <= 0 && prev_player_fap > 0)) {
+        total_fap = Math.max(0, Math.trunc(Number(prev_player_fap) || 0));
+    }
+    if (total_fap !== prev_player_fap && Number.isFinite(total_fap)) {
         conn.execute(
             "UPDATE players SET fap = ? WHERE player_id = ?",
             [total_fap, player_id]

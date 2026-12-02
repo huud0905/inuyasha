@@ -1013,6 +1013,8 @@ export function getPlayerFullInit(conn, playerId) {
   const slotPropsCached = slotPropsRaw ? safeParseJson(slotPropsRaw, {}) : {};
   const needSlotRecalc =
     protoChanged ||
+    !Number.isFinite(Number(pDict.fap)) ||
+    Number(pDict.fap || 0) <= 0 ||
     Math.trunc(Number(slotPropsCached?._v ?? 0)) !== apk_story_fap_engine.SLOT_PROPS_SCHEMA_VERSION;
   if (needSlotRecalc) {
     recalcPlayerSlots(conn, playerId);
@@ -1076,7 +1078,7 @@ export function getPlayerFullInit(conn, playerId) {
     VITMaxNum: !temp_unlimited_config.is_unlimited() && Number(pDict.vit_max || 0) >= 99999 ? 200 : pDict.vit_max,
     STA: pDict.sta,
     STAMaxNum: !temp_unlimited_config.is_unlimited() && Number(pDict.sta_max || 0) >= 99999 ? 20 : pDict.sta_max,
-    FAP: pDict.fap,
+    FAP: Math.max(0, Math.trunc(Number(pDict.fap) || 0)),
     HeroEXP: pDict.hero_exp,
     HeroCoin: pDict.hero_coin,
     PVPCoin: pDict.pvp_coin,
