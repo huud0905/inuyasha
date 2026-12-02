@@ -22,9 +22,11 @@ end)
 
 function BattleUILayer:ctor(params)
     local function changeSpeed()
+        local prefFast = (LocalData and type(LocalData.getBattleSpeed) == "function") and (tonumber(LocalData:getBattleSpeed()) or 2) or 2
+        if prefFast < 2 then prefFast = bd.BattleSpeedTuoguan end
         if BattleData.game.tuoguan ~= BattleTuoguanState.eNormal then
-            --托管状态下加速
-            BattleData.game.speed = bd.BattleSpeedTuoguan
+            --托管状态下加速 (tôn trọng mức x2/x3 đã chọn trong Cài Đặt)
+            BattleData.game.speed = prefFast
         else
             BattleData.game.speed = bd.BattleSpeedOriginal
         end

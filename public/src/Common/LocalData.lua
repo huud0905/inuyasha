@@ -343,8 +343,16 @@ local function getDefaultUserSetting()
         musicEnabled = true,    -- 是否打开背景音乐，默认为 true
         effectEnabled = true,   -- 是否打开音效，默认为 true
         pushEnabled = true,     -- 是否打开消息推送，默认为 true
-        musicVolume = 60,       -- 背景音乐音量，默认为 80
+        musicVolume = 60,       -- 背景音乐音量，默认为 60
         effectVolume = 80,      -- 音效音量，默认为 80
+        dayNightMode = "auto",  -- "auto" (19h-7h) | "day" | "night"
+        vfxMode = "full",       -- "full" | "lite" | "off"
+        uiIconScale = 1.0,      -- 0.85 | 1.0 | 1.12
+        displayRes = "auto",    -- "auto" | "0.75" | "1.0" | "1.25" | "1.5"
+        screenScale = "100",    -- "90" | "95" | "100"
+        battleSpeed = 2,        -- 1 | 2 | 3
+        battleAuto = true,      -- true | false
+        showDamageNum = true,   -- true | false
     }
     return default
 end
@@ -368,7 +376,26 @@ function LocalData:restoreSetting()
     self.mUserSetting.pushEnabled = true
     self.mUserSetting.musicVolume = 60
     self.mUserSetting.effectVolume = 80
+    self.mUserSetting.dayNightMode = "auto"
+    self.mUserSetting.vfxMode = "full"
+    self.mUserSetting.uiIconScale = 1.0
+    self.mUserSetting.displayRes = "auto"
+    self.mUserSetting.screenScale = "100"
+    self.mUserSetting.battleSpeed = 2
+    self.mUserSetting.battleAuto = true
+    self.mUserSetting.showDamageNum = true
     self:saveDataToFile(userSettingFile, self.mUserSetting)
+    if type(__host_set_vfx_level) == "function" then pcall(__host_set_vfx_level, "full") end
+    if type(__host_set_display_resolution) == "function" then pcall(__host_set_display_resolution, "auto") end
+    if type(__host_set_screen_scale) == "function" then pcall(__host_set_screen_scale, "100") end
+    if _G.currViewHomeObj then
+        if type(_G.currViewHomeObj.refreshDayNightNow) == "function" then
+            pcall(_G.currViewHomeObj.refreshDayNightNow, _G.currViewHomeObj)
+        end
+        if type(_G.currViewHomeObj.applyUiIconScale) == "function" then
+            pcall(_G.currViewHomeObj.applyUiIconScale, _G.currViewHomeObj)
+        end
+    end
 end
 
 -- 返回系统设置
@@ -519,6 +546,132 @@ function LocalData:takeEffectUserSetting()
 
     self:setMusicVolume(self.mUserSetting.musicVolume or 80)
     self:setEffectVolume(self.mUserSetting.effectVolume or 80)
+    _G.__INU_LUA_VFX_MODE__ = self:getVfxMode()
+    if type(__host_set_screen_scale) == "function" and self.mUserSetting.screenScale then
+        pcall(__host_set_screen_scale, tostring(self.mUserSetting.screenScale))
+    end
+end
+
+function LocalData:_ensureUserSetting()
+    if not self.mUserSetting then
+        self.mUserSetting = self:readFileData(userSettingFile, getDefaultUserSetting())
+    end
+    return self.mUserSetting
+end
+
+function LocalData:getDayNightMode()
+    local s = self:_ensureUserSetting()
+    local m = tostring(s.dayNightMode or "auto")
+    if m ~= "auto" and m ~= "day" and m ~= "night" then m = "auto" end
+    return m
+end
+
+function LocalData:setDayNightMode(mode)
+    local s = self:_ensureUserSetting()
+    local m = tostring(mode or "auto")
+    if m ~= "auto" and m ~= "day" and m ~= "night" then m = "auto" end
+    s.dayNightMode = m
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getVfxMode()
+    local s = self:_ensureUserSetting()
+    local m = string.lower(tostring(s.vfxMode or "full"))
+    if m ~= "full" and m ~= "lite" and m ~= "off" then m = "full" end
+    return m
+end
+
+function LocalData:setVfxMode(mode)
+    local s = self:_ensureUserSetting()
+    local m = string.lower(tostring(mode or "full"))
+    if m ~= "full" and m ~= "lite" and m ~= "off" then m = "full" end
+    s.vfxMode = m
+    _G.__INU_LUA_VFX_MODE__ = m
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getUiIconScale()
+    local s = self:_ensureUserSetting()
+    local sc = tonumber(s.uiIconScale) or 1.0
+    if sc < 0.75 or sc > 1.25 then sc = 1.0 end
+    return sc
+end
+
+function LocalData:setUiIconScale(scaleVal)
+    local s = self:_ensureUserSetting()
+    local sc = tonumber(scaleVal) or 1.0
+    if sc < 0.75 then sc = 0.75 elseif sc > 1.25 then sc = 1.25 end
+    s.uiIconScale = sc
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getDisplayRes()
+    local s = self:_ensureUserSetting()
+    local m = string.lower(tostring(s.displayRes or "auto"))
+    if m ~= "auto" and m ~= "0.75" and m ~= "1.0" and m ~= "1.25" and m ~= "1.5" then m = "auto" end
+    return m
+end
+
+function LocalData:setDisplayRes(mode)
+    local s = self:_ensureUserSetting()
+    local m = string.lower(tostring(mode or "auto"))
+    if m ~= "auto" and m ~= "0.75" and m ~= "1.0" and m ~= "1.25" and m ~= "1.5" then m = "auto" end
+    s.displayRes = m
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getScreenScale()
+    local s = self:_ensureUserSetting()
+    local m = tostring(s.screenScale or "100")
+    if m ~= "90" and m ~= "95" and m ~= "100" then m = "100" end
+    return m
+end
+
+function LocalData:setScreenScale(mode)
+    local s = self:_ensureUserSetting()
+    local m = tostring(mode or "100")
+    if m ~= "90" and m ~= "95" and m ~= "100" then m = "100" end
+    s.screenScale = m
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getBattleSpeed()
+    local s = self:_ensureUserSetting()
+    local sp = tonumber(s.battleSpeed) or 2
+    if sp ~= 1 and sp ~= 2 and sp ~= 3 then sp = 2 end
+    return sp
+end
+
+function LocalData:setBattleSpeed(sp)
+    local s = self:_ensureUserSetting()
+    local n = tonumber(sp) or 2
+    if n ~= 1 and n ~= 2 and n ~= 3 then n = 2 end
+    s.battleSpeed = n
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getBattleAuto()
+    local s = self:_ensureUserSetting()
+    if s.battleAuto == nil then return true end
+    return s.battleAuto and true or false
+end
+
+function LocalData:setBattleAuto(enable)
+    local s = self:_ensureUserSetting()
+    s.battleAuto = enable and true or false
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getShowDamageNum()
+    local s = self:_ensureUserSetting()
+    if s.showDamageNum == nil then return true end
+    return s.showDamageNum and true or false
+end
+
+function LocalData:setShowDamageNum(enable)
+    local s = self:_ensureUserSetting()
+    s.showDamageNum = enable and true or false
+    self:saveDataToFile(userSettingFile, s)
 end
 
 --- ================================ 新手引导纪录信息相关接口 ==========================

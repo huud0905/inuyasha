@@ -457,8 +457,16 @@ function NetworkResData:getServerData()
     return os.date("*t", self.mTimeTick or 0)
 end
 
--- 获取当前是否是夜间 (19:00 tối -> 07:00 sáng theo giờ Việt Nam UTC+7)
+-- 获取当前是否是夜间 (Hỗ trợ tùy chỉnh Ngày/Đêm trong Cài Đặt; mặc định Tự động 19:00 -> 07:00 giờ VN UTC+7)
 function NetworkResData:getTimeIsNight()
+    if LocalData and type(LocalData.getDayNightMode) == "function" then
+        local mode = LocalData:getDayNightMode()
+        if mode == "day" then
+            return false
+        elseif mode == "night" then
+            return true
+        end
+    end
     local ts = self.mTimeTick
     if not ts or ts <= 0 then
         ts = os.time()

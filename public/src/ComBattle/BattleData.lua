@@ -432,21 +432,31 @@ end
 		NULL
 ]]
 function BattleData:coreInit(params)
-	--传入状态才会修改记录，未传则沿用上一次的状态
+	local prefSpeed = (LocalData and type(LocalData.getBattleSpeed) == "function") and (tonumber(LocalData:getBattleSpeed()) or 2) or 2
+	local prefAuto = (LocalData and type(LocalData.getBattleAuto) == "function") and LocalData:getBattleAuto() or true
+	--传入状态才会修改记录，未传则沿用设置默认状态
 	if BattleData.battle.params.tuoguan.state ~= nil then
 		BattleData.game.tuoguan = BattleData.battle.params.tuoguan.state
+	else
+		if prefAuto then
+			BattleData.game.tuoguan = BattleTuoguanState.eJiasuTuoguan
+		elseif prefSpeed >= 2 then
+			BattleData.game.tuoguan = BattleTuoguanState.eJiasu
+		else
+			BattleData.game.tuoguan = BattleTuoguanState.eNormal
+		end
 	end
 	--默认加速托管
 	if BattleData.game.tuoguan == nil then
 		BattleData.game.tuoguan = BattleTuoguanState.eJiasuTuoguan
 	end
 	BattleData.game.tuoguan_backup = nil
-	--修改速度
+	--修改速度 (Hỗ trợ tốc độ mặc định x1 / x2 / x3 từ Cài Đặt)
 	if (BattleData.game.tuoguan == BattleTuoguanState.eJiasuTuoguan)
 		or (BattleData.game.tuoguan == BattleTuoguanState.eJiasu) then
-		BattleData.game.speed = bd.BattleSpeedTuoguan
+		BattleData.game.speed = math.max(1, prefSpeed)
 	else
-		BattleData.game.speed = bd.BattleSpeedOriginal
+		BattleData.game.speed = (prefSpeed == 1) and bd.BattleSpeedOriginal or prefSpeed
 	end
 
 	--初始化战宠信息

@@ -2106,7 +2106,7 @@ export function installHostExtensions(vm) {
   });
 
   register('__host_get_app_version', (state) => {
-    const ver = String(globalThis.__INU_APP_VERSION__ || 'r195');
+    const ver = String(globalThis.__INU_APP_VERSION__ || 'r196');
     pushString(state, ver);
     return 1;
   });

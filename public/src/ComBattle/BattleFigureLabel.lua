@@ -98,6 +98,9 @@ end
 --params.delta              生命变化
 --params.type               效果类型
 function BattleFigureLabel:lableAction(params)
+    if LocalData and type(LocalData.getShowDamageNum) == "function" and not LocalData:getShowDamageNum() then
+        return
+    end
     if not params.type and params.delta then
     	if params.delta > 0 then
     		params.type = bd.BattleEffectType.eHealth

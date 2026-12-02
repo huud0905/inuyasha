@@ -329,6 +329,7 @@ end
 
 function HomeScene:onEnterTransitionFinish()
     currViewHomeObj = self
+    _G.currViewHomeObj = self
 
     -- 创建定时刷新定时器
     self:createSchedule()
@@ -371,6 +372,9 @@ end
 function HomeScene:onExitTransitionStart()
     homeScenePos = cc.p(self.mParallaxNode:getPosition())
     currViewHomeObj = nil
+    if _G.currViewHomeObj == self then
+        _G.currViewHomeObj = nil
+    end
 end
 
 -- 布局初始化, 该函数中该对象生命周期内只能执行一次，所以需要标识是否已调用过了
@@ -2208,6 +2212,38 @@ function HomeScene:createBottomLayer()
         end
 
     end
+    self:applyUiIconScale()
+end
+
+-- Áp dụng tức thì tỷ lệ kích thước icon HUD (Nhỏ 85% / Chuẩn 100% / Lớn 112%)
+function HomeScene:applyUiIconScale()
+    local uiScale = 1.0
+    if LocalData and type(LocalData.getUiIconScale) == "function" then
+        uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
+    end
+    local lists = { self.mTopBtnList, self.mRightBtnList, self.mBottomBtnList }
+    for _, list in ipairs(lists) do
+        if type(list) == "table" then
+            for _, btn in ipairs(list) do
+                if btn and not tolua.isnull(btn) and type(btn.getScale) == "function" and type(btn.setScale) == "function" then
+                    if not btn._inuBaseUiScale then
+                        btn._inuBaseUiScale = btn:getScale()
+                    end
+                    btn:setScale(btn._inuBaseUiScale * uiScale)
+                end
+            end
+        end
+    end
+end
+
+-- Chuyển đổi giao diện Ngày / Đêm ngay lập tức khi đổi trong Cài Đặt
+function HomeScene:refreshDayNightNow()
+    local lastNightMode = self.mIsNightMode
+    self.mIsNightMode = NetworkResData:getTimeIsNight()
+    if self.mIsNightMode ~= lastNightMode then
+        self:refreshCacheTextureList()
+        self:createParallaxChild()
+    end
 end
 
 -- 创建右侧layer
@@ -3637,6 +3673,7 @@ function HomeScene:setTopBtnAttr()
             end
         end
     end
+    self:applyUiIconScale()
 end
 
 -- 创建玩家信息

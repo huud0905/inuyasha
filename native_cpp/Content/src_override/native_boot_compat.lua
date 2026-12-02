@@ -493,6 +493,154 @@ local function installLuaRuntimeShims()
         _G.__host_trigger_pwa_install = function() end
     end
 
+    -- Rich Settings host bridges for Native C++ (Windows / Android / iOS)
+    if type(_G.__host_get_app_version) ~= "function" then
+        _G.__host_get_app_version = function()
+            if type(_G.InuOta) == "table" and type(_G.InuOta.getProgress) == "function" then
+                local ok, p = pcall(_G.InuOta.getProgress)
+                if ok and type(p) == "table" then
+                    local v = tostring(p.remoteVersion or p.localVersion or "")
+                    if v ~= "" then return v end
+                end
+            end
+            return "r196"
+        end
+    end
+
+    if type(_G.__host_get_platform_name) ~= "function" then
+        _G.__host_get_platform_name = function()
+            local osName = ""
+            pcall(function()
+                if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+                    local inst = _G.IPlatform:getInstance()
+                    if inst and type(inst.getOSType) == "function" then
+                        osName = string.lower(tostring(inst:getOSType() or ""))
+                    end
+                end
+            end)
+            if osName == "windows" then return "Windows" end
+            if osName == "android" then return "Android" end
+            if osName == "ios" then return "iOS" end
+            return "Native"
+        end
+    end
+
+    if type(_G.__host_get_vfx_level) ~= "function" then
+        _G.__host_get_vfx_level = function()
+            if _G.LocalData and type(_G.LocalData.getVfxMode) == "function" then
+                return tostring(_G.LocalData:getVfxMode() or "full")
+            end
+            return tostring(_G.__INU_LUA_VFX_MODE__ or "full")
+        end
+    end
+    if type(_G.__host_set_vfx_level) ~= "function" then
+        _G.__host_set_vfx_level = function(mode)
+            local m = string.lower(tostring(mode or "full"))
+            if m ~= "full" and m ~= "lite" and m ~= "off" then m = "full" end
+            _G.__INU_LUA_VFX_MODE__ = m
+            if _G.LocalData and type(_G.LocalData.setVfxMode) == "function" then
+                pcall(_G.LocalData.setVfxMode, _G.LocalData, m)
+            end
+            return m
+        end
+    end
+
+    if type(_G.__host_get_display_resolution) ~= "function" then
+        _G.__host_get_display_resolution = function()
+            if _G.LocalData and type(_G.LocalData.getDisplayRes) == "function" then
+                return tostring(_G.LocalData:getDisplayRes() or "auto")
+            end
+            return "auto"
+        end
+    end
+    if type(_G.__host_set_display_resolution) ~= "function" then
+        _G.__host_set_display_resolution = function(mode)
+            local m = string.lower(tostring(mode or "auto"))
+            if m ~= "auto" and m ~= "0.75" and m ~= "1.0" and m ~= "1.25" and m ~= "1.5" then m = "auto" end
+            if _G.LocalData and type(_G.LocalData.setDisplayRes) == "function" then
+                pcall(_G.LocalData.setDisplayRes, _G.LocalData, m)
+            end
+            -- On native Axmol, adjust content scale safely only if supported without shifting logical coordinates
+            pcall(function()
+                if type(_G.__native_set_render_scale) == "function" then
+                    _G.__native_set_render_scale(m == "auto" and 1.0 or (tonumber(m) or 1.0))
+                end
+            end)
+            return m
+        end
+    end
+
+    local function _applyNativeSceneScale(mode)
+        local s = (mode == "90") and 0.90 or ((mode == "95") and 0.95 or 1.0)
+        pcall(function()
+            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+            local scene = dir and dir.getRunningScene and dir:getRunningScene()
+            if scene and scene.setScale then
+                local ws = dir:getWinSize()
+                scene:setAnchorPoint(_G.cc.p(0.5, 0.5))
+                if scene.ignoreAnchorPointForPosition then
+                    scene:ignoreAnchorPointForPosition(false)
+                end
+                scene:setPosition(ws.width * 0.5, ws.height * 0.5)
+                scene:setScale(s)
+            end
+        end)
+    end
+    if type(_G.__host_get_screen_scale) ~= "function" then
+        _G.__host_get_screen_scale = function()
+            if _G.LocalData and type(_G.LocalData.getScreenScale) == "function" then
+                return tostring(_G.LocalData:getScreenScale() or "100")
+            end
+            return "100"
+        end
+    end
+    if type(_G.__host_set_screen_scale) ~= "function" then
+        _G.__host_set_screen_scale = function(mode)
+            local m = tostring(mode or "100")
+            if m ~= "90" and m ~= "95" and m ~= "100" then m = "100" end
+            if _G.LocalData and type(_G.LocalData.setScreenScale) == "function" then
+                pcall(_G.LocalData.setScreenScale, _G.LocalData, m)
+            end
+            _applyNativeSceneScale(m)
+            return m
+        end
+    end
+
+    if type(_G.__host_is_fullscreen) ~= "function" then
+        _G.__host_is_fullscreen = function()
+            return false
+        end
+    end
+    if type(_G.__host_toggle_fullscreen) ~= "function" then
+        _G.__host_toggle_fullscreen = function()
+            if type(_G.__native_toggle_fullscreen) == "function" then
+                local ok, res = pcall(_G.__native_toggle_fullscreen)
+                return ok and res or false
+            end
+            return false
+        end
+    end
+
+    if type(_G.__host_check_update_now) ~= "function" then
+        _G.__host_check_update_now = function()
+            if type(_G.InuOta) == "table" and type(_G.InuOta.checkAndUpdateAsync) == "function" then
+                pcall(_G.InuOta.checkAndUpdateAsync)
+            end
+            return _G.__host_get_app_version()
+        end
+    end
+    if type(_G.__host_clear_cache_now) ~= "function" then
+        _G.__host_clear_cache_now = function()
+            pcall(function()
+                local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+                if dir and dir.purgeCachedData then
+                    dir:purgeCachedData()
+                end
+            end)
+            return true
+        end
+    end
+
     _G.launchStepInfo = _G.launchStepInfo or function(step, subStep, ext)
         if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
             local ok, inst = pcall(_G.IPlatform.getInstance, _G.IPlatform)
