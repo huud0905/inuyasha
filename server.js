@@ -23,6 +23,7 @@ import {
   initDbSchema,
   ensureFullPlayerLvRelation,
   handleSdkRequest,
+  handleSdkTursoRequest,
   handleServerlistRequest,
 } from "./js_backend/server_init_helpers.js";
 import { handleRpcRequest } from "./js_backend/server_core.js";
@@ -31,7 +32,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r156";
+const APP_VERSION = "r157";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -453,33 +454,65 @@ async function main() {
 
   let turso = null;
   let tursoHydrated = false;
+  let tursoLastError = null;
+  let tursoRehydrateInFlight = false;
+  let tursoRehydrateTimer = null;
+
+  async function tryHydrateFromTurso(label = "startup") {
+    if (!turso || tursoHydrated || tursoRehydrateInFlight) return tursoHydrated;
+    tursoRehydrateInFlight = true;
+    try {
+      const synced = await pullTursoToSqlite(db, turso);
+      const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
+      tursoHydrated = true;
+      tursoLastError = null;
+      if (tursoRehydrateTimer) {
+        clearInterval(tursoRehydrateTimer);
+        tursoRehydrateTimer = null;
+      }
+      console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso (${label}) into ${opts.db}`);
+      const postConn = db.getConnection();
+      try {
+        const rec = new TursoWriteRecorderConn(postConn);
+        ensureFullPlayerLvRelation(rec);
+        admin_engine.cleanupUnnamedAccounts(rec);
+        const writes = rec.drainWrites();
+        for (let i = 0; i < writes.length; i += 30) {
+          await turso.executeBatch(writes.slice(i, i + 30));
+        }
+      } catch (lvErr) {
+        console.warn("[InuYasha Web JS] Post-pull sync warning:", lvErr?.message || lvErr);
+      } finally {
+        postConn.close();
+      }
+      return true;
+    } catch (err) {
+      tursoLastError = String(err?.message || err || "Unknown Turso pull error");
+      console.warn(`[InuYasha Web JS] Turso pull (${label}) failed:`, tursoLastError);
+      return false;
+    } finally {
+      tursoRehydrateInFlight = false;
+    }
+  }
+
   if (!opts.noTurso) {
     const localCfg = loadLocalTursoConfig(WEB_ROOT);
     const tursoUrl = String(process.env.TURSO_DATABASE_URL || localCfg.url || "").trim();
     const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
     if (tursoUrl && tursoToken) {
       turso = new TursoHttpClient(tursoUrl, tursoToken);
-      try {
-        const synced = await pullTursoToSqlite(db, turso);
-        const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
-        tursoHydrated = true;
-        console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso into ${opts.db}`);
-        const postConn = db.getConnection();
-        try {
-          const rec = new TursoWriteRecorderConn(postConn);
-          ensureFullPlayerLvRelation(rec);
-          admin_engine.cleanupUnnamedAccounts(rec);
-          const writes = rec.drainWrites();
-          for (let i = 0; i < writes.length; i += 30) {
-            await turso.executeBatch(writes.slice(i, i + 30));
-          }
-        } catch (lvErr) {
-          console.warn("[InuYasha Web JS] Post-pull sync warning:", lvErr?.message || lvErr);
-        } finally {
-          postConn.close();
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        if (await tryHydrateFromTurso(`startup#${attempt}`)) break;
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, attempt * 1500));
         }
-      } catch (err) {
-        console.warn("[InuYasha Web JS] Startup Turso pull failed, using local SQLite:", err?.message || err);
+      }
+      if (!tursoHydrated) {
+        console.error("[InuYasha Web JS] Turso hydration deferred — scheduling automatic 10s background retry.");
+        tursoRehydrateTimer = setInterval(() => {
+          void tryHydrateFromTurso("bg-retry");
+        }, 10_000);
+        if (typeof tursoRehydrateTimer.unref === "function") tursoRehydrateTimer.unref();
       }
     }
   }
@@ -738,7 +771,7 @@ async function main() {
   }
 
   function makeRequestDb(baseConn) {
-    if (!turso) {
+    if (!turso || !tursoHydrated) {
       return {
         conn: baseConn,
         dbManager: db,
@@ -1171,6 +1204,15 @@ async function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
+          if (turso && !tursoHydrated) {
+            const { statusCode, data } = await handleSdkTursoRequest(
+              turso,
+              action,
+              queryToDict(parsedUrl.searchParams),
+              bodyStr
+            );
+            return sendJson(res, data, statusCode);
+          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const { statusCode, data } = await handleSdkRequest(
@@ -1213,7 +1255,9 @@ async function main() {
         if (pathLower === "/api/health") {
           return sendJson(res, {
             ok: true,
-            db: turso ? "sqlite+turso-sync" : "sqlite",
+            db: turso ? (tursoHydrated ? "sqlite+turso-sync" : "sqlite-hydrating") : "sqlite",
+            tursoHydrated: Boolean(!turso || tursoHydrated),
+            ...(tursoLastError ? { tursoError: tursoLastError } : {}),
             version: APP_VERSION,
           });
         }
@@ -1242,6 +1286,15 @@ async function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
+          if (turso && !tursoHydrated) {
+            const { statusCode, data } = await handleSdkTursoRequest(
+              turso,
+              action,
+              queryToDict(parsedUrl.searchParams),
+              ""
+            );
+            return sendJson(res, data, statusCode);
+          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const { statusCode, data } = await handleSdkRequest(

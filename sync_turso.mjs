@@ -70,10 +70,41 @@ export function loadLocalTursoConfig(webRoot) {
 }
 
 export async function pullTursoToSqlite(db, turso, opts = {}) {
-  const { backupPath = null, pageSize = 500 } = opts;
+  const { backupPath = null, pageSize = 400 } = opts;
+  const tablePageSizes = {
+    player_feature_state: 80,
+    players: 200,
+  };
 
   if (backupPath && fs.existsSync(backupPath)) {
     fs.copyFileSync(backupPath, `${backupPath}.bak`);
+  }
+
+  // Fetch all table data from Turso BEFORE mutating local SQLite so a transient
+  // network error never leaves a long-open transaction or partial state.
+  const fetchedTables = [];
+  for (const table of TURSO_TABLES) {
+    const tPageSize = tablePageSizes[table] || pageSize;
+    let offset = 0;
+    let cols = null;
+    const allRows = [];
+
+    while (true) {
+      const resList = await turso.executeBatch(
+        [{ sql: `SELECT * FROM "${table}" ORDER BY rowid LIMIT ? OFFSET ?`, params: [tPageSize, offset] }],
+        { timeoutMs: 30000, retries: 4 }
+      );
+      const tableData = resList[0] || { cols: [], rows: [] };
+      const rows = tableData.rows || [];
+      if (rows.length === 0) break;
+      if (!cols && tableData.cols?.length) {
+        cols = tableData.cols;
+      }
+      for (let i = 0; i < rows.length; i++) allRows.push(rows[i]);
+      offset += rows.length;
+      if (rows.length < tPageSize) break;
+    }
+    fetchedTables.push({ table, cols, rows: allRows });
   }
 
   const counts = {};
@@ -81,38 +112,18 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   try {
     createSchemaTables(conn);
     conn.exec("BEGIN");
-    for (const table of TURSO_TABLES) {
+    for (const { table, cols, rows } of fetchedTables) {
       conn.execute(`DELETE FROM "${table}"`);
-      let offset = 0;
-      let totalInserted = 0;
-      let cols = null;
-      let insertSql = null;
-
-      while (true) {
-        const resList = await turso.executeBatch([
-          { sql: `SELECT * FROM "${table}" ORDER BY rowid LIMIT ? OFFSET ?`, params: [pageSize, offset] },
-        ]);
-        const tableData = resList[0] || { cols: [], rows: [] };
-        const rows = tableData.rows || [];
-        if (rows.length === 0) break;
-
-        if (!cols && tableData.cols?.length) {
-          cols = tableData.cols;
-          const colList = cols.map((c) => `"${c}"`).join(", ");
-          const placeholders = cols.map(() => "?").join(", ");
-          insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-        }
-        if (insertSql && cols) {
-          conn.executemany(
-            insertSql,
-            rows.map((r) => cols.map((c) => r[c]))
-          );
-        }
-        totalInserted += rows.length;
-        offset += rows.length;
-        if (rows.length < pageSize) break;
+      if (cols && cols.length && rows.length > 0) {
+        const colList = cols.map((c) => `"${c}"`).join(", ");
+        const placeholders = cols.map(() => "?").join(", ");
+        const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+        conn.executemany(
+          insertSql,
+          rows.map((r) => cols.map((c) => r[c]))
+        );
       }
-      counts[table] = totalInserted;
+      counts[table] = rows.length;
     }
     conn.exec("COMMIT");
   } catch (err) {
