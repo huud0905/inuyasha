@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r152';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r152';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r166';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r166';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r149';
@@ -14,7 +14,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r152';
+} from './cocos_shim/SpineRenderer.js?v=20261202r166';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.

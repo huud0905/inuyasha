@@ -13,6 +13,115 @@ export function setResIndex(idx) {
   resIndex = idx || null;
 }
 
+const pendingDecodedBaseTextures = new Map();
+
+export async function loadDecodedBaseTexture(url, options = {}) {
+  const rawUrl = String(url || '');
+  if (!rawUrl) throw new Error('Empty texture URL');
+  const absUrl = typeof document !== 'undefined' ? new URL(rawUrl, document.baseURI).href : rawUrl;
+  const btCache = PIXI.utils?.BaseTextureCache || {};
+
+  let cachedBt = btCache[rawUrl] || btCache[absUrl];
+  if (cachedBt && cachedBt.destroyed) {
+    if (btCache[rawUrl] === cachedBt) delete btCache[rawUrl];
+    if (btCache[absUrl] === cachedBt) delete btCache[absUrl];
+    cachedBt = null;
+  }
+  if (cachedBt) {
+    if (!cachedBt.valid) {
+      await new Promise((resolve, reject) => {
+        const onLoaded = () => {
+          cachedBt.off('error', onError);
+          resolve();
+        };
+        const onError = () => {
+          cachedBt.off('loaded', onLoaded);
+          reject(new Error(`Could not load texture ${rawUrl}`));
+        };
+        cachedBt.once('loaded', onLoaded);
+        cachedBt.once('error', onError);
+      });
+    }
+    if (!cachedBt.destroyed && cachedBt.valid) return cachedBt;
+  }
+
+  const inflight = pendingDecodedBaseTextures.get(absUrl);
+  if (inflight) {
+    const shared = await inflight;
+    if (shared && !shared.destroyed && shared.valid) {
+      if (typeof PIXI.BaseTexture?.addToCache === 'function') {
+        if (!btCache[rawUrl]) PIXI.BaseTexture.addToCache(shared, rawUrl);
+        if (!btCache[absUrl]) PIXI.BaseTexture.addToCache(shared, absUrl);
+      } else {
+        btCache[rawUrl] = shared;
+        btCache[absUrl] = shared;
+      }
+      return shared;
+    }
+  }
+
+  const task = (async () => {
+    try {
+      const img = new Image();
+      img.crossOrigin = options.crossOrigin || 'anonymous';
+      img.decoding = 'async';
+      img.src = absUrl;
+
+      if (typeof img.decode === 'function') {
+        await img.decode();
+      } else {
+        await new Promise((resolve, reject) => {
+          if (img.complete && img.naturalWidth > 0) return resolve();
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error(`Could not load image ${rawUrl}`));
+        });
+      }
+      if (!(img.naturalWidth > 0)) {
+        throw new Error(`Decoded image has zero dimensions: ${rawUrl}`);
+      }
+
+      const bt = new PIXI.BaseTexture(img, {
+        alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
+        ...options,
+      });
+      if (bt.resource && !bt.resource.url) bt.resource.url = absUrl;
+      if (typeof PIXI.BaseTexture?.addToCache === 'function') {
+        PIXI.BaseTexture.addToCache(bt, rawUrl);
+        if (absUrl !== rawUrl) PIXI.BaseTexture.addToCache(bt, absUrl);
+      } else {
+        btCache[rawUrl] = bt;
+        btCache[absUrl] = bt;
+      }
+      return bt;
+    } catch {
+      const fallbackBt = PIXI.BaseTexture.from(rawUrl, {
+        alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
+        ...options,
+      });
+      if (!fallbackBt.valid) {
+        await new Promise((resolve, reject) => {
+          const onLoaded = () => {
+            fallbackBt.off('error', onError);
+            resolve();
+          };
+          const onError = () => {
+            fallbackBt.off('loaded', onLoaded);
+            reject(new Error(`Could not load fallback texture ${rawUrl}`));
+          };
+          fallbackBt.once('loaded', onLoaded);
+          fallbackBt.once('error', onError);
+        });
+      }
+      return fallbackBt;
+    } finally {
+      pendingDecodedBaseTextures.delete(absUrl);
+    }
+  })();
+
+  pendingDecodedBaseTextures.set(absUrl, task);
+  return task;
+}
+
 export function resolveResPath(rawPath) {
   if (!rawPath) return '';
   const clean = String(rawPath)
@@ -274,36 +383,27 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           const textureUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
           pageUrls.set(page, textureUrl);
           const cachedBt = PIXI.utils?.BaseTextureCache?.[textureUrl];
-          page.rendererObject = (cachedBt && !cachedBt.destroyed)
-            ? cachedBt
-            : PIXI.BaseTexture.from(textureUrl, {
-                alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
-              });
+          if (cachedBt && !cachedBt.destroyed && cachedBt.valid) {
+            page.rendererObject = cachedBt;
+          }
         },
         unload: function () {},
       });
 
-      for (const page of atlas.pages) {
-        const bt = page.rendererObject;
-        if (bt && !bt.valid) {
-          await new Promise((resolve, reject) => {
-            const loaded = () => {
-              bt.off('error', failed);
-              resolve();
-            };
-            const failed = () => {
-              bt.off('loaded', loaded);
-              reject(new Error(`Could not load atlas page ${pageUrls.get(page)}`));
-            };
-            bt.once('loaded', loaded);
-            bt.once('error', failed);
+      await Promise.all(atlas.pages.map(async (page) => {
+        const textureUrl = pageUrls.get(page);
+        let bt = page.rendererObject;
+        if (!bt || bt.destroyed || !bt.valid) {
+          bt = await loadDecodedBaseTexture(textureUrl, {
+            alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
           });
+          page.rendererObject = bt;
         }
-        if (!bt?.valid) throw new Error(`Invalid atlas page ${pageUrls.get(page)}`);
+        if (!bt?.valid) throw new Error(`Invalid atlas page ${textureUrl}`);
         page.width = bt.realWidth || bt.width || page.width;
         page.height = bt.realHeight || bt.height || page.height;
         atlas.updateUVs(page);
-      }
+      }));
 
       const attachmentLoader = new spine.AtlasAttachmentLoader(atlas);
       const binaryReader = new spine.SkeletonBinary(attachmentLoader);
@@ -340,7 +440,12 @@ const isMobileDevice =
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
 const getSpineMeshInterval = () => {
   const v = Number(globalThis.__INU_SPINE_INTERVAL__);
-  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+  const base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
+  const scale = Number(globalThis.__INU_SPINE_STEP_SCALE__);
+  if (Number.isFinite(scale) && scale > 1.01) {
+    return Math.min(1 / 24, base * scale);
+  }
+  return base;
 };
 const CULL_MARGIN = 420;
 const STAGE_W = 1136;

@@ -108,7 +108,7 @@ export function installHostExtensions(vm) {
   // Cache Lua strings: allocating and encoding these for every node is costly.
   const K = {};
   for (const key of [
-    '__host_running_scene', '__host_round27_occluded_children', '_nodeId', '__cname', '_className', '_x', '_y',
+    '__host_running_scene', '__host_round27_occluded_children', '_nodeId', '_dirtyRev', '__cname', '_className', '_x', '_y',
     '_w', '_h', '_sx', '_sy', '_r', '_o', '_v', '_z', '_orderOfArrival', '_ax', '_ay',
     '_ignoreAnchor', '_c', 'r', 'g', 'b', 'a', '_texture', '_bgImage',
     '_flipX', '_flipY', '_percent', '_text', '_titleText', '_fontSize',
@@ -191,7 +191,9 @@ export function installHostExtensions(vm) {
     throw new Error('Unsupported scene graph string value');
   };
   const graphClassFlags = new Map();
-  const graphReadNode = (index, depth, parallaxParentPos, omitted = false) => {
+  const graphSubtreeCache = new Map();
+  let cachedRootSceneId = 0;
+  const graphReadNode = (index, depth, parallaxParentPos, omitted = false, dynamicFlagOut = null) => {
     if (depth > 32 || lua.lua_type(L, index) !== lua.LUA_TTABLE) return null;
     if (!lua.lua_checkstack(L, 16)) throw new Error('Lua stack exhausted');
     const node = lua.lua_absindex(L, index);
@@ -237,12 +239,28 @@ export function installHostExtensions(vm) {
     graphPop();
 
     const nodeId = numberField('_nodeId', 0);
+    const dirtyRev = numberField('_dirtyRev', 0);
+    const isDynamicNode =
+      className === 'SliderTableView' ||
+      baseClass === 'cc.ParallaxNode' ||
+      parallaxParentPos !== null;
+    if (isDynamicNode && dynamicFlagOut) dynamicFlagOut.dynamic = true;
+    if (!omitted && depth >= 1 && !isDynamicNode && dirtyRev > 0 && nodeId > 0) {
+      const cached = graphSubtreeCache.get(nodeId);
+      if (cached && cached.rev === dirtyRev && cached.visible === visible && cached.omitted === false) {
+        return cached.item;
+      }
+    }
+
     const zOrder = numberField('_z', 0);
     const orderOfArrival = numberField('_orderOfArrival', 0);
     if (!visible || omitted) {
       const stub = { nodeId, className, baseClass, zOrder, localZOrder: zOrder,
         orderOfArrival, visible: false, subtreeOmitted: true, children: [] };
       optionalString(stub, 'skelPath', '_skelPath');
+      if (!omitted && depth >= 1 && !isDynamicNode && dirtyRev > 0 && nodeId > 0) {
+        graphSubtreeCache.set(nodeId, { rev: dirtyRev, visible, omitted: false, item: stub });
+      }
       return stub;
     }
 
@@ -708,6 +726,7 @@ export function installHostExtensions(vm) {
       }
     }
 
+    const subtreeState = { dynamic: false };
     if (item.clipping || flags.clipping) {
       graphRawGet(node, '_clipRect');
       if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
@@ -722,7 +741,7 @@ export function installHostExtensions(vm) {
       graphPop();
       graphRawGet(node, '_stencil');
       if (lua.lua_type(L, -1) === lua.LUA_TTABLE && !lua.lua_rawequal(L, node, -1)) {
-        const stencil = graphReadNode(-1, depth + 1, null);
+        const stencil = graphReadNode(-1, depth + 1, null, false, subtreeState);
         if (stencil !== null) item.stencil = stencil;
         const threshold = numberField('_alphaThreshold', null);
         if (threshold !== null) item.alphaThreshold = threshold;
@@ -784,7 +803,7 @@ export function installHostExtensions(vm) {
             omitChild = !!lua.lua_toboolean(L, -1);
             graphPop();
           }
-          const child = graphReadNode(-1, depth + 1, childParallaxPos, omitChild);
+          const child = graphReadNode(-1, depth + 1, childParallaxPos, omitChild, subtreeState);
           if (child !== null) item.children.push(child);
           graphPop();
         }
@@ -794,6 +813,11 @@ export function installHostExtensions(vm) {
     };
     appendChildren('_children');
     if (baseClass === 'ccui.RichText') appendChildren('_richRuns');
+    const anyDynamic = isDynamicNode || subtreeState.dynamic;
+    if (anyDynamic && dynamicFlagOut) dynamicFlagOut.dynamic = true;
+    if (!omitted && depth >= 1 && !anyDynamic && dirtyRev > 0 && nodeId > 0) {
+      graphSubtreeCache.set(nodeId, { rev: dirtyRev, visible, omitted: false, item });
+    }
     return item;
   };
 
@@ -804,7 +828,15 @@ export function installHostExtensions(vm) {
       if (!lua.lua_checkstack(L, 16)) throw new Error('Lua stack exhausted');
       lua.lua_getglobal(L, K.__host_running_scene);
       if (lua.lua_type(L, -1) !== lua.LUA_TTABLE) return {};
-      return graphReadNode(-1, 0, null);
+      const sceneIdx = lua.lua_absindex(L, -1);
+      graphRawGet(sceneIdx, '_nodeId');
+      const rootId = graphNumber(-1, 0);
+      graphPop();
+      if (rootId !== cachedRootSceneId || graphSubtreeCache.size > 4096) {
+        graphSubtreeCache.clear();
+        cachedRootSceneId = rootId;
+      }
+      return graphReadNode(sceneIdx, 0, null);
     } catch (error) {
       // Restore the stack before invoking the Lua serializer.
       lua.lua_settop(L, top);
@@ -3023,12 +3055,41 @@ end
 
 __next_node_id = 0
 __node_registry = {}
+local __graph_rev = 1
+
+local function mark_node_dirty(node)
+  if type(node) ~= "table" then return node end
+  __graph_rev = __graph_rev + 1
+  local cur = node
+  local depth = 0
+  while type(cur) == "table" and depth < 64 do
+    rawset(cur, "_dirtyRev", __graph_rev)
+    local host = rawget(cur, "_stencilHost")
+    if type(host) == "table" then
+      local hcur = host
+      local hdepth = 0
+      while type(hcur) == "table" and hdepth < 32 do
+        rawset(hcur, "_dirtyRev", __graph_rev)
+        hcur = rawget(hcur, "_parent")
+        hdepth = hdepth + 1
+      end
+    end
+    cur = rawget(cur, "_parent")
+    depth = depth + 1
+  end
+  return node
+end
+_G.__host_mark_node_dirty = mark_node_dirty
 
 local function register_node(inst)
   if type(inst) ~= "table" then return inst end
   if not rawget(inst, "_nodeId") then
     __next_node_id = __next_node_id + 1
     rawset(inst, "_nodeId", __next_node_id)
+  end
+  if not rawget(inst, "_dirtyRev") then
+    __graph_rev = __graph_rev + 1
+    rawset(inst, "_dirtyRev", __graph_rev)
   end
   __node_registry[rawget(inst, "_nodeId")] = inst
   return inst
@@ -3882,10 +3943,10 @@ function NodeMethods:setPosition(x, y)
   else
     self._x, self._y = tonumber(x) or 0, tonumber(y) or 0
   end
-  return self
+  return mark_node_dirty(self)
 end
-function NodeMethods:setPositionX(x) self._x = tonumber(x) or 0; return self end
-function NodeMethods:setPositionY(y) self._y = tonumber(y) or 0; return self end
+function NodeMethods:setPositionX(x) self._x = tonumber(x) or 0; return mark_node_dirty(self) end
+function NodeMethods:setPositionY(y) self._y = tonumber(y) or 0; return mark_node_dirty(self) end
 function NodeMethods:getPosition() return self._x or 0, self._y or 0 end
 function NodeMethods:getPositionX() return self._x or 0 end
 function NodeMethods:getPositionY() return self._y or 0 end
@@ -3893,10 +3954,10 @@ function NodeMethods:getPositionY() return self._y or 0 end
 function NodeMethods:setScale(sx, sy)
   if sy == nil then sy = sx end
   self._sx, self._sy = tonumber(sx) or 1, tonumber(sy) or 1
-  return self
+  return mark_node_dirty(self)
 end
-function NodeMethods:setScaleX(sx) self._sx = tonumber(sx) or 1; return self end
-function NodeMethods:setScaleY(sy) self._sy = tonumber(sy) or 1; return self end
+function NodeMethods:setScaleX(sx) self._sx = tonumber(sx) or 1; return mark_node_dirty(self) end
+function NodeMethods:setScaleY(sy) self._sy = tonumber(sy) or 1; return mark_node_dirty(self) end
 function NodeMethods:getScale() return self._sx or 1 end
 function NodeMethods:getScaleX() return self._sx or 1 end
 function NodeMethods:getScaleY() return self._sy or 1 end
@@ -3907,16 +3968,16 @@ function NodeMethods:setAnchorPoint(x, y)
   else
     self._ax, self._ay = tonumber(x) or 0.5, tonumber(y) or 0.5
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getAnchorPoint()
   return { x = (self._ax ~= nil) and self._ax or 0.5, y = (self._ay ~= nil) and self._ay or 0.5 }
 end
 
-function NodeMethods:setRotation(r) self._r = tonumber(r) or 0; return self end
+function NodeMethods:setRotation(r) self._r = tonumber(r) or 0; return mark_node_dirty(self) end
 function NodeMethods:getRotation() return self._r or 0 end
 
-function NodeMethods:setOpacity(o) self._o = tonumber(o) or 255; return self end
+function NodeMethods:setOpacity(o) self._o = tonumber(o) or 255; return mark_node_dirty(self) end
 function NodeMethods:getOpacity() return self._o or 255 end
 
 function ccui.ImageView:getVirtualRenderer()
@@ -3926,10 +3987,12 @@ function ccui.ImageView:getVirtualRenderer()
       setScale = function(renderer, x, y)
         owner._rendererScaleX = tonumber(x) or 1
         owner._rendererScaleY = tonumber(y == nil and x or y) or 1
+        mark_node_dirty(owner)
         return renderer
       end,
       setOpacity = function(renderer, opacity)
         owner._rendererOpacity = tonumber(opacity) or 255
+        mark_node_dirty(owner)
         return renderer
       end,
     }
@@ -3937,7 +4000,7 @@ function ccui.ImageView:getVirtualRenderer()
   return owner._imageRenderer
 end
 
-function NodeMethods:setVisible(v) self._v = (v ~= false and v ~= 0); return self end
+function NodeMethods:setVisible(v) self._v = (v ~= false and v ~= 0); return mark_node_dirty(self) end
 function NodeMethods:isVisible() return self._v ~= false end
 
 local __host_order_of_arrival = 0
@@ -3951,7 +4014,7 @@ function NodeMethods:getOrderOfArrival()
 end
 function NodeMethods:setOrderOfArrival(order)
   self._orderOfArrival = tonumber(order) or 0
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:reorderChild(child, zOrder)
   if type(child) ~= "table" then return self end
@@ -3967,7 +4030,8 @@ function NodeMethods:reorderChild(child, zOrder)
       end
     end
   end
-  return self
+  mark_node_dirty(child)
+  return mark_node_dirty(self)
 end
 function NodeMethods:setLocalZOrder(z)
   local newZ = tonumber(z) or 0
@@ -3976,7 +4040,7 @@ function NodeMethods:setLocalZOrder(z)
   if newZ ~= oldZ and type(self._parent) == "table" then
     NodeMethods.reorderChild(self._parent, self, newZ)
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getLocalZOrder() return self._z or 0 end
 function NodeMethods:setZOrder(z) return NodeMethods.setLocalZOrder(self, z) end
@@ -4019,7 +4083,8 @@ function NodeMethods:addChild(child, zOrder, tag, offset)
     register_node_tree(child, 0)
   end
   if rawget(self, "_isEntered") then enter_tree(child, 0) end
-  return self
+  mark_node_dirty(child)
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:cleanup()
@@ -4028,14 +4093,16 @@ function NodeMethods:cleanup()
 end
 
 function NodeMethods:removeFromParent(cleanup)
-  if self._parent and self._parent._children then
-    for i, c in ipairs(self._parent._children) do
+  local parent = self._parent
+  if parent and parent._children then
+    for i, c in ipairs(parent._children) do
       if c == self then
-        table.remove(self._parent._children, i)
+        table.remove(parent._children, i)
         break
       end
     end
     self._parent = nil
+    mark_node_dirty(parent)
     exit_tree(self, 0)
     if cleanup ~= false then
       cleanup_node_tree(self, 0)
@@ -4064,7 +4131,7 @@ function NodeMethods:removeAllChildren(cleanup)
       end
     end
   end
-  return self
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:removeFromParentAndCleanup(cleanup)
@@ -4097,7 +4164,7 @@ function NodeMethods:removeChild(child, cleanup)
       break
     end
   end
-  return self
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:removeChildByTag(tag, cleanup)
@@ -4128,7 +4195,7 @@ function NodeMethods:setContentSize(w, h)
     local ext = rawget(self, key)
     if ext and ext.setPosition then ext:setPosition((self._w or 0) / 2, (self._h or 0) / 2) end
   end
-  return self
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:getContentSize()
@@ -4160,7 +4227,7 @@ end
 
 function NodeMethods:ignoreAnchorPointForPosition(value)
   if value ~= nil then self._ignoreAnchor = value == true end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:isIgnoreAnchorPointForPosition() return self._ignoreAnchor == true end
 function NodeMethods:getTexture()
@@ -4184,6 +4251,7 @@ local function update_texture_size(self, refresh)
       if w and h and w > 0 and h > 0 then NodeMethods.setContentSize(self, w, h) end
     elseif w then
       self._w, self._h = w, h
+      mark_node_dirty(self)
     end
   end
 end
@@ -4200,16 +4268,16 @@ function NodeMethods:setTexture(tex)
     self._texture = path
     update_texture_size(self, refresh)
   end
-  return self
+  return mark_node_dirty(self)
 end
 NodeMethods.setSpriteFrame = NodeMethods.setTexture
 NodeMethods.setDisplayFrame = NodeMethods.setTexture
-function NodeMethods:initWithFile(path) self._texture = extract_tex(path); update_texture_size(self); return self end
-function NodeMethods:initWithTexture(tex) self._texture = extract_tex(tex); update_texture_size(self); return self end
-function NodeMethods:initWithSpriteFrame(frame) self._texture = extract_tex(frame); update_texture_size(self); return self end
-function NodeMethods:initWithSpriteFrameName(name) self._texture = extract_tex(name); update_texture_size(self); return self end
-function NodeMethods:loadTextureNormal(tex) self._texture = extract_tex(tex); update_texture_size(self); return self end
-function NodeMethods:setNormalImage(tex) self._texture = extract_tex(tex); return self end
+function NodeMethods:initWithFile(path) self._texture = extract_tex(path); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:initWithTexture(tex) self._texture = extract_tex(tex); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:initWithSpriteFrame(frame) self._texture = extract_tex(frame); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:initWithSpriteFrameName(name) self._texture = extract_tex(name); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:loadTextureNormal(tex) self._texture = extract_tex(tex); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:setNormalImage(tex) self._texture = extract_tex(tex); return mark_node_dirty(self) end
 function NodeMethods:getParent() return self._parent end
 function NodeMethods:getChildren() return self._children or {} end
 function NodeMethods:getChildrenCount()
@@ -4217,29 +4285,29 @@ function NodeMethods:getChildrenCount()
 end
 function NodeMethods:setTag(tag) self._tag = tag; return self end
 function NodeMethods:getTag() return self._tag or 0 end
-function NodeMethods:setName(name) self._name = name; return self end
+function NodeMethods:setName(name) self._name = name; return mark_node_dirty(self) end
 function NodeMethods:getName() return self._name or "" end
-function NodeMethods:setColor(color) if type(color) == "table" then self._c = color end; return self end
+function NodeMethods:setColor(color) if type(color) == "table" then self._c = color end; return mark_node_dirty(self) end
 function NodeMethods:getColor() return self._c or { r = 255, g = 255, b = 255 } end
 function NodeMethods:setPosVar(point)
   if type(point) == "table" then
     self._posVar = { x = tonumber(point.x) or 0, y = tonumber(point.y) or 0 }
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:setGravity(point)
   if type(point) == "table" then
     self._gravity = { x = tonumber(point.x) or 0, y = tonumber(point.y) or 0 }
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:setStartSize(size)
   self._startSize = tonumber(size) or 0
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:setEndSize(size)
   self._endSize = tonumber(size) or 0
-  return self
+  return mark_node_dirty(self)
 end
 local function update_label_size(self)
   if rawget(self, "_charMapFile") then
@@ -4282,7 +4350,7 @@ function NodeMethods:setString(text)
   end
   self._text = s
   if rawget(self, "_isLabelNode") then update_label_size(self) end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:setDimensions(w, h)
   if type(w) == "table" then w, h = w.width, w.height end
@@ -4293,7 +4361,7 @@ function NodeMethods:setDimensions(w, h)
   else
     self:setContentSize(self._dimW, self._dimH)
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getDimensions()
   return size_table(rawget(self, "_dimW") or 0, rawget(self, "_dimH") or 0)
@@ -4324,16 +4392,16 @@ function NodeMethods:setMaxLineWidth(w)
   end
   return self
 end
-function NodeMethods:setHorizontalAlignment(a) self._hAlign = tonumber(a); return self end
-function NodeMethods:setVerticalAlignment(a) self._vAlign = tonumber(a); return self end
+function NodeMethods:setHorizontalAlignment(a) self._hAlign = tonumber(a); return mark_node_dirty(self) end
+function NodeMethods:setVerticalAlignment(a) self._vAlign = tonumber(a); return mark_node_dirty(self) end
 function NodeMethods:setAlignment(h, v)
   if h ~= nil then self._hAlign = tonumber(h) end
   if v ~= nil then self._vAlign = tonumber(v) end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:setCascadeOpacityEnabled(b)
   self._cascadeOpacity = not not b
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:isCascadeOpacityEnabled()
   return rawget(self, "_cascadeOpacity") == true
@@ -4341,7 +4409,7 @@ end
 function NodeMethods:setSystemFontSize(sz)
   self._fontSize = tonumber(sz) or 22
   if rawget(self, "_isLabelNode") then update_label_size(self) end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getSystemFontSize() return rawget(self, "_fontSize") or 22 end
 function NodeMethods:setLineBreakWithoutSpace(b) self._lineBreakWithoutSpace = not not b; return self end
@@ -4352,7 +4420,7 @@ end
 function NodeMethods:setPosition3D(x, y, z)
   if type(x) == "table" then x, y, z = x.x, x.y, x.z end
   self._x, self._y, self._z3d = tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getString() return self._text or "" end
 function NodeMethods:setTitleText(text)
@@ -4367,7 +4435,7 @@ function NodeMethods:setTitleText(text)
   else
     self._titleText = s
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getTitleText() return self._titleText or "" end
 
@@ -4385,7 +4453,7 @@ function NodeMethods:unregisterScriptHandler()
   self._scriptHandler = nil
 end
 
-function NodeMethods:setGray(b) self._isGray = (b == true); return self end
+function NodeMethods:setGray(b) self._isGray = (b == true); return mark_node_dirty(self) end
 function NodeMethods:setEnabled(b) self._enabled = (b ~= false); return self end
 function NodeMethods:isEnabled() return self._enabled ~= false end
 function NodeMethods:setBright(b) self._bright = (b ~= false); return self end
@@ -4573,34 +4641,37 @@ end
 function NodeMethods:addTouchEventListener(fn)
   self._touchFn = fn
   if rawget(self, "_touchEnabled") ~= false then self._interactive = true end
+  mark_node_dirty(self)
 end
-function NodeMethods:addClickEventListener(fn) self._clickFn = fn; self._interactive = true end
-function NodeMethods:registerScriptTapHandler(fn) self._tapFn = fn; self._interactive = true end
+function NodeMethods:addClickEventListener(fn) self._clickFn = fn; self._interactive = true; mark_node_dirty(self) end
+function NodeMethods:registerScriptTapHandler(fn) self._tapFn = fn; self._interactive = true; mark_node_dirty(self) end
 function NodeMethods:registerScriptTouchHandler(fn, isMultiTouches, priority, swallowsTouches)
   self._scriptTouchFn = fn
   self._scriptTouchSwallow = (swallowsTouches == true)
   self._interactive = true
+  mark_node_dirty(self)
 end
 function NodeMethods:unregisterScriptTouchHandler()
   self._scriptTouchFn = nil
   self._scriptTouchSwallow = nil
+  mark_node_dirty(self)
 end
 
 -- UI & Layout Component Shims
 function NodeMethods:setBackGroundColorType(t) return self end
-function NodeMethods:setBackGroundColor(c) self._bgColor = c; return self end
-function NodeMethods:setBackGroundColorOpacity(o) self._bgOpacity = o; return self end
-function NodeMethods:setClippingEnabled(b) self._clipping = (b ~= false); return self end
+function NodeMethods:setBackGroundColor(c) self._bgColor = c; return mark_node_dirty(self) end
+function NodeMethods:setBackGroundColorOpacity(o) self._bgOpacity = o; return mark_node_dirty(self) end
+function NodeMethods:setClippingEnabled(b) self._clipping = (b ~= false); return mark_node_dirty(self) end
 function NodeMethods:setLayoutType(t) self._layoutType = t; return self end
 function NodeMethods:setBounceEnabled(b) return self end
-function NodeMethods:setDirection(d) self._direction = d; return self end
+function NodeMethods:setDirection(d) self._direction = d; return mark_node_dirty(self) end
 function NodeMethods:setTouchEnabled(b)
   local enabled = (b ~= false and b ~= nil)
   self._touchEnabled = enabled
   self._interactive = enabled
-  return self
+  return mark_node_dirty(self)
 end
-function NodeMethods:setBackGroundImage(img) self._bgImage = img; return self end
+function NodeMethods:setBackGroundImage(img) self._bgImage = img; return mark_node_dirty(self) end
 function NodeMethods:setBackGroundImageScale9Enabled(b) return self end
 function NodeMethods:setItemModel(model) self._itemModel = model; return self end
 function NodeMethods:setItemsMargin(m) self._itemsMargin = m; return self end
@@ -4637,13 +4708,17 @@ function NodeMethods:jumpToLeft() end
 function NodeMethods:jumpToTop() end
 function NodeMethods:jumpToPercentBothDirection(pt) end
 function NodeMethods:setPressedActionEnabled(b) return self end
-function NodeMethods:loadTexture(tex) self._texture = extract_tex(tex); update_texture_size(self); return self end
-function NodeMethods:loadTextures(n, s, d, cn, cd) self._texture = extract_tex(n); update_texture_size(self); return self end
+function NodeMethods:loadTexture(tex) self._texture = extract_tex(tex); update_texture_size(self); return mark_node_dirty(self) end
+function NodeMethods:loadTextures(n, s, d, cn, cd) self._texture = extract_tex(n); update_texture_size(self); return mark_node_dirty(self) end
 function NodeMethods:setScale9Enabled(b) return self end
-function NodeMethods:setAlphaThreshold(a) self._alphaThreshold = a; return self end
-function NodeMethods:setStencil(s) self._stencil = s; return self end
-function NodeMethods:setFlippedX(f) self._flipX = f; return self end
-function NodeMethods:setFlippedY(f) self._flipY = f; return self end
+function NodeMethods:setAlphaThreshold(a) self._alphaThreshold = a; return mark_node_dirty(self) end
+function NodeMethods:setStencil(s)
+  self._stencil = s
+  if type(s) == "table" then rawset(s, "_stencilHost", self) end
+  return mark_node_dirty(self)
+end
+function NodeMethods:setFlippedX(f) self._flipX = f; return mark_node_dirty(self) end
+function NodeMethods:setFlippedY(f) self._flipY = f; return mark_node_dirty(self) end
 function NodeMethods:setBlendFunc(src, dst)
   local s, d = src, dst
   if type(src) == "table" then
@@ -4666,7 +4741,7 @@ function NodeMethods:setBlendFunc(src, dst)
     self._blendMode = nil
     self._blendAdditive = false
   end
-  return self
+  return mark_node_dirty(self)
 end
 function NodeMethods:getBlendFunc()
   return rawget(self, "_blendFunc") or { src = 1, dst = 0x0303 }
@@ -4675,7 +4750,7 @@ function NodeMethods:setPercent(p)
   p = tonumber(p) or 0
   if p ~= p then p = 0 end
   self._percent = math.max(0, math.min(100, p))
-  return self
+  return mark_node_dirty(self)
 end
 NodeMethods.setPercentage = NodeMethods.setPercent
 function NodeMethods:getPercentage() return self:getPercent() end
@@ -4706,18 +4781,18 @@ local editbox_extra = {
     self._inputMode = 0
     self._texture = extract_tex(bgNormal)
   end,
-  setText = function(self, value) self._text = tostring(value or ""); return self end,
+  setText = function(self, value) self._text = tostring(value or ""); return mark_node_dirty(self) end,
   getText = function(self) return self._text or "" end,
-  setPlaceHolder = function(self, value) self._placeholder = tostring(value or ""); return self end,
-  setPlaceholderText = function(self, value) self._placeholder = tostring(value or ""); return self end,
+  setPlaceHolder = function(self, value) self._placeholder = tostring(value or ""); return mark_node_dirty(self) end,
+  setPlaceholderText = function(self, value) self._placeholder = tostring(value or ""); return mark_node_dirty(self) end,
   getPlaceHolder = function(self) return self._placeholder or "" end,
-  setInputFlag = function(self, value) self._inputFlag = value; return self end,
-  setInputMode = function(self, value) self._inputMode = value; return self end,
-  setFont = function(self, name, size) self._fontName = name; self._fontSize = size; return self end,
+  setInputFlag = function(self, value) self._inputFlag = value; return mark_node_dirty(self) end,
+  setInputMode = function(self, value) self._inputMode = value; return mark_node_dirty(self) end,
+  setFont = function(self, name, size) self._fontName = name; self._fontSize = size; return mark_node_dirty(self) end,
   setPlaceholderFont = function(self, name, size) self._placeholderFontName = name; self._placeholderFontSize = size; return self end,
-  setFontName = function(self, name) self._fontName = name; return self end,
-  setFontSize = function(self, size) self._fontSize = size; return self end,
-  setFontColor = function(self, color) self._fontColor = color; return self end,
+  setFontName = function(self, name) self._fontName = name; return mark_node_dirty(self) end,
+  setFontSize = function(self, size) self._fontSize = size; return mark_node_dirty(self) end,
+  setFontColor = function(self, color) self._fontColor = color; return mark_node_dirty(self) end,
   setPlaceholderFontName = function(self, name) self._placeholderFontName = name; return self end,
   setPlaceholderFontSize = function(self, size) self._placeholderFontSize = size; return self end,
   setPlaceholderFontColor = function(self, color) self._placeholderFontColor = color; return self end,
@@ -4749,7 +4824,7 @@ function NodeMethods:enableOutline(color, size)
   self._outlineColor = round25_color(color)
   self._outlineSize = self._outlineColor and math.max(0, tonumber(size) or 1) or 0
   if rawget(self, "_isLabelNode") then update_label_size(self) end
-  return self
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:enableShadow(color, offset, blur)
@@ -4758,7 +4833,7 @@ function NodeMethods:enableShadow(color, offset, blur)
   self._shadowOffset = { x = tonumber(offset.x or offset.width) or 2,
     y = tonumber(offset.y or offset.height) or -2 }
   self._shadowBlur = math.max(0, tonumber(blur) or 0)
-  return self
+  return mark_node_dirty(self)
 end
 
 function NodeMethods:getSprite() return self end
@@ -4778,6 +4853,7 @@ local dirty_richtexts = setmetatable({}, { __mode = "k" })
 local function mark_rich_dirty(self)
   self._richDirty = true
   dirty_richtexts[self] = true
+  mark_node_dirty(self)
 end
 
 function __flush_dirty_richtexts()
@@ -4786,7 +4862,10 @@ function __flush_dirty_richtexts()
   for rt in pairs(dirty_richtexts) do snapshot[#snapshot + 1] = rt end
   for _, rt in ipairs(snapshot) do dirty_richtexts[rt] = nil end
   for _, rt in ipairs(snapshot) do
-    if rt._richDirty and not tolua.isnull(rt) then rt:formatText() end
+    if rt._richDirty and not tolua.isnull(rt) then
+      rt:formatText()
+      mark_node_dirty(rt)
+    end
   end
 end
 
@@ -5179,8 +5258,8 @@ local scale9_extra = {
   end,
   setPreferredSize = function(self, w, h) self:setContentSize(w, h); return self end,
   getPreferredSize = function(self) return self:getContentSize() end,
-  setCapInsets = function(self, rect) self._capInsets = rect; return self end,
-  setBackGroundImageCapInsets = function(self, rect) self._capInsets = rect; return self end,
+  setCapInsets = function(self, rect) self._capInsets = rect; return mark_node_dirty(self) end,
+  setBackGroundImageCapInsets = function(self, rect) self._capInsets = rect; return mark_node_dirty(self) end,
   getCapInsets = function(self) return self._capInsets or { x = 0, y = 0, width = 0, height = 0 } end,
   setInsetLeft = function(self, value) self._insetLeft = tonumber(value) or 0; return self end,
   setInsetRight = function(self, value) self._insetRight = tonumber(value) or 0; return self end,
@@ -5199,7 +5278,7 @@ Scale9SpriteClass.createWithSpriteFrame = Scale9SpriteClass.create
 Scale9SpriteClass.createWithSpriteFrameName = Scale9SpriteClass.create
 Scale9SpriteClass.initWithFile = function(self, ...)
   scale9_extra._init(self, ...)
-  return self
+  return mark_node_dirty(self)
 end
 Scale9SpriteClass.initWithSpriteFrame = Scale9SpriteClass.initWithFile
 Scale9SpriteClass.initWithSpriteFrameName = Scale9SpriteClass.initWithFile
@@ -5898,7 +5977,7 @@ do
     setDirection = function(self, dir)
       self._scrollDirection = tonumber(dir) or cc.SCROLLVIEW_DIRECTION_VERTICAL
       self._direction = ({ [-1] = 0, [0] = 2, [1] = 1, [2] = 3 })[self._scrollDirection] or 1
-      return self
+      return mark_node_dirty(self)
     end,
     getDirection = function(self) return self._scrollDirection end,
     getContentOffset = function(self)
@@ -5944,9 +6023,9 @@ do
       self._clipRect = rect
       self._clippingEnabled = true
     end,
-    setClippingRegion = function(self, rect) self._clipRect = rect; return self end,
+    setClippingRegion = function(self, rect) self._clipRect = rect; return mark_node_dirty(self) end,
     getClippingRegion = function(self) return self._clipRect end,
-    setClippingEnabled = function(self, enabled) self._clippingEnabled = not not enabled; return self end,
+    setClippingEnabled = function(self, enabled) self._clippingEnabled = not not enabled; return mark_node_dirty(self) end,
   })
   rawset(cc, "ClippingRectangleNode", ClippingRectangleNodeClass)
 end
@@ -5969,7 +6048,8 @@ do
     inner._h = math.max(view_h, tonumber(h) or 0)
     local minX, minY = round25_bounds(self, inner)
     inner._x, inner._y = round25_clamp(inner._x, minX, 0), minY
-    return self
+    mark_node_dirty(inner)
+    return mark_node_dirty(self)
   end
 
   function scroll_methods:getInnerContainerSize()
@@ -6030,8 +6110,9 @@ do
       local minX, minY = round25_bounds(self, inner)
       inner._x = round25_clamp(inner._x, minX, 0)
       inner._y = round25_clamp(inner._y, minY, 0)
+      mark_node_dirty(inner)
     end
-    return self
+    return mark_node_dirty(self)
   end
 
   function scroll_methods:addChild(child, ...)
@@ -6538,7 +6619,7 @@ do
     if self._tracks then self._tracks[tonumber(track) or 0] = nil end
     return self
   end
-  function spine:setTimeScale(value) self._timeScale = tonumber(value) or 1; return self end
+  function spine:setTimeScale(value) self._timeScale = tonumber(value) or 1; return mark_node_dirty(self) end
   function spine:getTimeScale() return tonumber(rawget(self, "_timeScale")) or 1 end
   function spine:setPause(b) self._paused = (b == true); return self end
   function spine:isPaused() return rawget(self, "_paused") == true end
@@ -6588,7 +6669,7 @@ do
     self._attachmentTextures = rawget(self, "_attachmentTextures") or {}
     self._attachmentTextures[slotName] = resolved
     self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
-    return self
+    return mark_node_dirty(self)
   end
   local function setup_pose(node)
     local path = rawget(node, "_skelPath")
@@ -6666,9 +6747,9 @@ do
   function spine:setMix(from, to, duration)
     self._mixes = self._mixes or {}
     self._mixes[tostring(from) .. ":" .. tostring(to)] = tonumber(duration) or 0
-    return self
+    return mark_node_dirty(self)
   end
-  function spine:setSkin(skin) self._skin = skin; return self end
+  function spine:setSkin(skin) self._skin = skin; return mark_node_dirty(self) end
   function spine:setAnimation(track, anim, loop)
     local e = entry(track, anim, loop)
     self._tracks = self._tracks or {}
@@ -7579,7 +7660,7 @@ do
     self._rotSkewX = tonumber(angle) or 0
     local flip = math.abs((self._rotSkewX % 360) - 180) < 1
     self._sx = math.abs(self._sx or 1) * (flip and -1 or 1)
-    return self
+    return mark_node_dirty(self)
   end
   function NodeMethods:getRotationSkewX()
     local v = rawget(self, "_rotSkewX")
@@ -7590,16 +7671,16 @@ do
     self._rotSkewY = tonumber(angle) or 0
     local flip = math.abs((self._rotSkewY % 360) - 180) < 1
     self._sx = math.abs(self._sx or 1) * (flip and -1 or 1)
-    return self
+    return mark_node_dirty(self)
   end
   function NodeMethods:getRotationSkewY()
     local v = rawget(self, "_rotSkewY")
     if v ~= nil then return v end
     return rawget(self, "_flipY") == true and 180 or 0
   end
-  function NodeMethods:setInverted(b) self._inverted = (b == true); return self end
+  function NodeMethods:setInverted(b) self._inverted = (b == true); return mark_node_dirty(self) end
   function NodeMethods:isInverted() return self._inverted == true end
-  function NodeMethods:setTextColor(c) self._c = c; return self end
+  function NodeMethods:setTextColor(c) self._c = c; return mark_node_dirty(self) end
 
   cc.rect = cc.rect or function(x, y, w, h) return { x = tonumber(x) or 0, y = tonumber(y) or 0, width = tonumber(w) or 0, height = tonumber(h) or 0 } end
   cc.rectGetMinX = cc.rectGetMinX or function(r) return r and r.x or 0 end
@@ -7800,7 +7881,7 @@ do
       self._glProgram = DEFAULT_GL_PROGRAM
       self._shaderMode = nil
     end
-    return self
+    return mark_node_dirty(self)
   end
   function NodeMethods:setGLProgramState(state)
     if type(state) == "table" and type(state.getGLProgram) == "function" then
@@ -8726,7 +8807,7 @@ do
     node.setFontColor = function(self, color)
       if type(original) == "function" then original(self, color) end
       self._fontColor = color
-      return self
+      return mark_node_dirty(self)
     end
   end)
 
@@ -8843,6 +8924,7 @@ do
       node._animTime = 0
     end
     node._spineRevision = (rawget(node, "_spineRevision") or 0) + 1
+    mark_node_dirty(node)
     dispatch(node, entry, "start", "_startListener", entry.trackIndex)
   end
 
@@ -8896,6 +8978,7 @@ do
     local byIndex = tracks(self)
     local old = byIndex[index]
     byIndex[index] = nil
+    mark_node_dirty(self)
     if old then
       end_entry(self, old.current)
       for _, queued in ipairs(old.queue) do end_entry(self, queued) end
@@ -8927,20 +9010,20 @@ do
     self._spineSetupPoseMode = "all"
     self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
     self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
-    return self
+    return mark_node_dirty(self)
   end
   function methods:setSlotsToSetupPose()
     self._spineSetupPoseMode = "slots"
     self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
     self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
-    return self
+    return mark_node_dirty(self)
   end
   function methods:setBonesToSetupPose()
     self._combatSetupPose = nil
     self._spineSetupPoseMode = "bones"
     self._spineSetupPoseRev = (tonumber(rawget(self, "_spineSetupPoseRev")) or 0) + 1
     self._spineRevision = (tonumber(rawget(self, "_spineRevision")) or 0) + 1
-    return self
+    return mark_node_dirty(self)
   end
 
   function methods:getBoundingBox()
@@ -9048,6 +9131,7 @@ do
         node._curAnim = nil
         node._spineRevision = (rawget(node, "_spineRevision") or 0) + 1
       end
+      mark_node_dirty(node)
     end
     end_entry(node, entry)
     if nextEntry and byIndex[index] == track and track.current == nextEntry then
@@ -9208,6 +9292,7 @@ local function clear_node_listeners(target, recursive)
   target._eventListeners = nil
   target._hasTouchListener = false
   target._claimedTouchListeners = nil
+  mark_node_dirty(target)
   if recursive and type(target._children) == "table" then
     for _, child in ipairs(target._children) do
       clear_node_listeners(child, true)
@@ -9234,6 +9319,7 @@ function EventDispatcher:addEventListenerWithSceneGraphPriority(listener, node)
     table.insert(node._eventListeners, listener)
     node._hasTouchListener = true
     node._interactive = true
+    mark_node_dirty(node)
   end
   return listener
 end
@@ -9260,6 +9346,7 @@ function EventDispatcher:removeEventListener(listener)
       if #target._eventListeners == 0 then
         target._hasTouchListener = false
       end
+      mark_node_dirty(target)
     end
   end
 end
@@ -9510,6 +9597,7 @@ function EventDispatcher:addEventListenerWithSceneGraphPriority(listener, node)
     table.insert(node._eventListeners, listener)
     node._hasTouchListener = true
     node._interactive = true
+    mark_node_dirty(node)
   end
   return listener
 end
@@ -9536,6 +9624,7 @@ function EventDispatcher:removeEventListener(listener)
       if #target._eventListeners == 0 then
         target._hasTouchListener = false
       end
+      mark_node_dirty(target)
     end
   end
 end

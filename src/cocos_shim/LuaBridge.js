@@ -567,6 +567,7 @@ local function _push_draw_op(self, op)
   end
   ops[#ops + 1] = op
   rawset(self, "_drawRev", (tonumber(rawget(self, "_drawRev")) or 0) + 1)
+  if type(_G.__host_mark_node_dirty) == "function" then _G.__host_mark_node_dirty(self) end
   return self
 end
 
@@ -759,6 +760,7 @@ local _draw_node_methods = {
   clear = function(self)
     self._drawOps = { _isArray = true }
     self._drawRev = (tonumber(rawget(self, "_drawRev")) or 0) + 1
+    if type(_G.__host_mark_node_dirty) == "function" then _G.__host_mark_node_dirty(self) end
     return self
   end
 }
@@ -787,6 +789,7 @@ kCCPositionTypeGrouped = 2
 local function _make_particle_methods(preset)
   local function bump(self)
     self._particleRev = (tonumber(rawget(self, "_particleRev")) or 0) + 1
+    if type(_G.__host_mark_node_dirty) == "function" then _G.__host_mark_node_dirty(self) end
     return self
   end
   local function norm_pcolor(c)
