@@ -2425,7 +2425,7 @@ local function installNetworkCompat()
                     if type(tb) == "function" then
                         local okH, errH = xpcall(function() self._handler(evtName) end, tb)
                         if not okH then
-                            logWarn("[CompatXHR] handler error: " .. tostring(errH))
+                            safeLog("[CompatXHR] handler error: " .. tostring(errH))
                         end
                     else
                         self._handler(evtName)
@@ -3338,7 +3338,7 @@ local function installMoqikakaAndAxmol2MethodShims()
                 local n = select("#", ...)
                 local okS, errS = xpcall(function() return fn(table.unpack(args, 1, n)) end, tb)
                 if not okS then
-                    logWarn("[Spine21Cb] error: " .. tostring(errS))
+                    safeLog("[Spine21Cb] error: " .. tostring(errS))
                 end
             else
                 fn(...)
@@ -3541,7 +3541,7 @@ local function installMoqikakaAndAxmol2MethodShims()
                     local okD, decoded = pcall(dec, raw)
                     if okD and type(decoded) == "table" then
                         preparsedEventMap = decoded
-                        logInfo("[Spine21Events] Loaded pre-parsed spine_events_map.json from " .. p)
+                        safeLog("[Spine21Events] Loaded pre-parsed spine_events_map.json from " .. p)
                         return preparsedEventMap
                     end
                 end

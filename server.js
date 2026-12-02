@@ -31,7 +31,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r155";
+const APP_VERSION = "r156";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1152,11 +1152,17 @@ async function main() {
           pathLower === "/client.aspx" ||
           pathLower.endsWith("/client.aspx")
         ) {
-          const reqDb = makeRequestDb(db.getConnection());
+          const baseConn = db.getConnection();
+          const reqDb = makeRequestDb(baseConn);
           try {
+            if (typeof baseConn.begin === "function") baseConn.begin();
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
+            if (typeof baseConn.commit === "function") baseConn.commit();
             reqDb.flushWritesAsync();
             return sendJson(res, data, statusCode);
+          } catch (rpcErr) {
+            if (typeof baseConn.rollback === "function") baseConn.rollback();
+            throw rpcErr;
           } finally {
             reqDb.cleanup();
           }
