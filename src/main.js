@@ -1317,7 +1317,11 @@ const MAX_TEXT_POOL_SIZE = 96;
 
 function acquirePooledText(text = '', style) {
   let label = textObjectPool.pop();
-  while (label && label.destroyed) {
+  while (
+    label &&
+    (label.destroyed || !label.texture || label.texture.destroyed ||
+     !label.texture.baseTexture || label.texture.baseTexture.destroyed)
+  ) {
     label = textObjectPool.pop();
   }
   if (!label) {
@@ -1353,7 +1357,10 @@ function acquirePooledText(text = '', style) {
 }
 
 function releasePooledText(label) {
-  if (!label || label.destroyed) return false;
+  if (
+    !label || label.destroyed || !label.texture || label.texture.destroyed ||
+    !label.texture.baseTexture || label.texture.baseTexture.destroyed
+  ) return false;
   if (label.children && label.children.length > 0) return false;
   if (textObjectPool.length >= MAX_TEXT_POOL_SIZE) return false;
   try { label.removeAllListeners?.(); } catch { /* ignore */ }
@@ -1367,6 +1374,9 @@ function releasePooledText(label) {
   label._round25AccountShift = 0;
   label._liveTextSize = false;
   label._isPureText = false;
+  label._nativeTextLabel = null;
+  label._sceneNode = null;
+  label._cocosNodeId = null;
   textObjectPool.push(label);
   return true;
 }
@@ -3814,6 +3824,10 @@ async function start() {
           if (btCache && btKeys.length > maxBts) {
             const liveBts = collectLiveBaseTextures(stage);
             collectCachedSpineBaseTextures(liveBts);
+            for (const lbl of textObjectPool) {
+              const bt = lbl?.texture?.baseTexture;
+              if (bt && !bt.destroyed) liveBts.add(bt);
+            }
             for (const maskTex of alphaMaskTextureCache.values()) {
               if (maskTex?.baseTexture && !maskTex.baseTexture.destroyed) {
                 liveBts.add(maskTex.baseTexture);

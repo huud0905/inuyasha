@@ -1109,9 +1109,9 @@
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r152");
+      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r167");
     } else {
-      await import("./src/main.js?v=20261202r166");
+      await import("./src/main.js?v=20261202r167");
     }
   </script>
 </body>
