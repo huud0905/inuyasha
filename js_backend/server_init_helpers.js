@@ -1190,7 +1190,7 @@ export function getPlayerFullInit(conn, playerId) {
     StarCount: pDict.star_count,
     Gender: pDict.gender,
     HeadImageId: pDict.head_image_id,
-    FashionModelId: pDict.fashion_model_id,
+    FashionModelId: Math.trunc(Number(pDict.fashion_model_id || fashionState.DressModelId || fashionState.FashionModelId || 0)),
     IsNewPlayer: pDict.is_new_player,
     StepCountList: guides,
     Session: "",

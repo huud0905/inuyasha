@@ -120,7 +120,7 @@ const fighterStats = (
 
 export function _build_fighter_object(
     models, modelId, hp, ap, defense, speed, slotId, level,
-    { isEnemy = false, boss = false, step = 0, rebornStep = 0, prop = {}, npcName = null, heroId = null } = {},
+    { isEnemy = false, boss = false, step = 0, rebornStep = 0, prop = {}, npcName = null, heroId = null, fashionModelId = 0, demonFashionId = 0, demonLv = 0 } = {},
 ) {
     const safeHp = Math.max(1, _round32g_int(hp, 3000));
     const safeAp = Math.max(1, _round32g_int(ap, 200));
@@ -134,6 +134,36 @@ export function _build_fighter_object(
     const resolvedName = npcName !== null && npcName !== undefined
         ? String(npcName)
         : (isEnemy ? String(model.name || "") : "");
+
+    let largePic = model.largePic || "hero_beikongzhidecunminnan";
+    let naId = integer(model.NAID || 1001129);
+    let raId = integer(model.RAID || 1002129);
+    const safeDemonLv = Math.min(20, Math.max(0, _round32g_int(demonLv, 0)));
+    const safeDemonFashionId = Math.max(0, _round32g_int(demonFashionId, 0));
+    const safeFashionModelId = Math.max(0, _round32g_int(fashionModelId, 0));
+    const isProto =
+        integer(model.specialType || 0) === 255 ||
+        integer(model.ifLead || 0) === 1 ||
+        [12010001, 12010004, 12010009, 12010010, 12010014, 12010015].includes(mid);
+
+    if (safeDemonFashionId > 0) {
+        const dfModels = apk_config_engine._load_items("DemonFashionModel.json") || {};
+        const dfm = dfModels[safeDemonFashionId] || dfModels[String(safeDemonFashionId)] || null;
+        if (dfm) {
+            if (dfm.actionPic) largePic = String(dfm.actionPic);
+            if (dfm.NAID) naId = integer(dfm.NAID);
+            if (dfm.RAID) raId = integer(dfm.RAID);
+        }
+    } else if (isProto && safeFashionModelId > 0) {
+        const fModels = apk_config_engine._load_items("FashionModel.json") || {};
+        const fm = fModels[safeFashionModelId] || fModels[String(safeFashionModelId)] || null;
+        if (fm) {
+            if (fm.actionPic) largePic = String(fm.actionPic);
+            if (fm.NAID) naId = integer(fm.NAID);
+            if (fm.RAID) raId = integer(fm.RAID);
+        }
+    }
+
     return {
         ...(heroId ? { Id: String(heroId) } : {}),
         ...stats,
@@ -142,9 +172,9 @@ export function _build_fighter_object(
         CRId: _round32g_int(get(prop, "CRId", prop.CRID)),
         HeroModelId: mid,
         NpcName: resolvedName,
-        NAId: integer(model.NAID || 1001129),
-        RAId: integer(model.RAID || 1002129),
-        LargePic: model.largePic || "hero_beikongzhidecunminnan",
+        NAId: naId,
+        RAId: raId,
+        LargePic: largePic,
         Quality: integer(model.quality || 6),
         RaceId: integer(model.raceID || 1),
         Lv: safeLv,
@@ -161,6 +191,8 @@ export function _build_fighter_object(
         RebornStep: rebornStep,
         IsBoss: isBoss,
         BodyTypeR: isBoss ? 14000 : 10000,
+        DemonLv: safeDemonLv,
+        DemonFashionId: safeDemonFashionId,
     };
 }
 
@@ -175,7 +207,7 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
     let playerRow = null;
     try {
         playerRow = conn.execute(
-            "SELECT player_id, player_name, lv, fap, head_image_id FROM players WHERE player_id = ?",
+            "SELECT player_id, player_name, lv, fap, head_image_id, fashion_model_id FROM players WHERE player_id = ?",
             [pid],
         ).fetchone();
     } catch {
@@ -184,6 +216,13 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
     if (!playerRow) {
         return { slots6, fighters: [], fsp: 0, fap: 0, hasRealTeam: false, playerName: "" };
     }
+    const fashionState = load_feature_state(conn, pid, "fashion", emptyObject);
+    const equippedFashionModelId = Math.max(
+        0,
+        _round32g_int(playerRow.fashion_model_id || fashionState?.DressModelId || fashionState?.FashionModelId, 0),
+    );
+    const demonState = load_feature_state(conn, pid, "v600_demon", emptyObject);
+    const demonHeroes = isRecord(demonState?.Heroes) ? demonState.Heroes : {};
 
     const playerName = String(playerRow.player_name || "");
     const buildSlots = ctx?.build_slot_info;
@@ -256,6 +295,9 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
         const lv = _round32g_int(hasRow ? row.lv : slot.Lv, _round32g_int(playerRow.lv, 1));
         const step = _round32g_int(hasRow ? row.step : slot.Step, 0);
         const rebornStep = _round32g_int(hasRow ? row.reborn_step : slot.RebornStep, 0);
+        const dMeta = slot.HeroId ? (demonHeroes[String(slot.HeroId)] || {}) : {};
+        const heroDemonLv = Math.max(_round32g_int(hasRow ? row.demon_lv : 0, 0), _round32g_int(dMeta.DemonLv, 0));
+        const heroDemonFashionId = _round32g_int(dMeta.DemonFashionModelId || (hasRow ? row.demon_fashion_model_id : 0), 0);
         const fObj = _build_fighter_object(
             models, modelId,
             Math.max(1, _round32g_int(prop.HP, 5000)),
@@ -271,6 +313,9 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
                 prop,
                 npcName: isEnemy ? (isLead && playerName ? playerName : "") : "",
                 heroId: slot.HeroId || `${pid}_s${index}`,
+                fashionModelId: equippedFashionModelId,
+                demonFashionId: heroDemonFashionId,
+                demonLv: heroDemonLv,
             },
         );
         slots6[pos - 1] = fObj;

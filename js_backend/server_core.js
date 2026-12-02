@@ -880,21 +880,49 @@ export function handleRpcRequest(conn, rawBodyStr) {
         RCDAMCUTR: 0,
       };
 
-      function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null) {
+      const fashionModels = apk_config_engine._load_items("FashionModel.json") || {};
+      const demonFashionModels = apk_config_engine._load_items("DemonFashionModel.json") || {};
+
+      function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null, skin = null) {
         let resolvedHmid = Number(hmid) || 0;
         if (Number(step) >= 1) {
           if (resolvedHmid === 12010001) resolvedHmid = 12010009;
           else if (resolvedHmid === 12010004) resolvedHmid = 12010010;
         }
         const hm = HERO_MODELS[resolvedHmid] || {};
-        const large = hm.largePic || "hero_beikongzhidecunminnan";
+        let large = hm.largePic || "hero_beikongzhidecunminnan";
+        let naId = Number(hm.NAID || 1001129);
+        let raId = Number(hm.RAID || 1002129);
+        const demonLv = Math.min(20, Math.max(0, Number(skin?.demonLv || 0)));
+        const demonFashionId = Math.max(0, Number(skin?.demonFashionId || 0));
+        const fashionModelId = Math.max(0, Number(skin?.fashionModelId || 0));
+        const isProto =
+          apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(resolvedHmid) ||
+          Number(hm.specialType || 0) === 255;
+
+        if (demonFashionId > 0) {
+          const dfm = demonFashionModels[demonFashionId] || demonFashionModels[String(demonFashionId)] || null;
+          if (dfm) {
+            if (dfm.actionPic) large = String(dfm.actionPic);
+            if (dfm.NAID) naId = Number(dfm.NAID);
+            if (dfm.RAID) raId = Number(dfm.RAID);
+          }
+        } else if (isProto && fashionModelId > 0) {
+          const fm = fashionModels[fashionModelId] || fashionModels[String(fashionModelId)] || null;
+          if (fm) {
+            if (fm.actionPic) large = String(fm.actionPic);
+            if (fm.NAID) naId = Number(fm.NAID);
+            if (fm.RAID) raId = Number(fm.RAID);
+          }
+        }
+
         const p = prop && typeof prop === "object" ? prop : {};
         return {
           ...common,
           HeroModelId: resolvedHmid,
           NpcName: is_ally ? "" : (hm.name || ""),
-          NAId: Number(hm.NAID || 1001129),
-          RAId: Number(hm.RAID || 1002129),
+          NAId: naId,
+          RAId: raId,
           LargePic: large,
           Quality: Number(hm.quality || 6),
           RaceId: Number(hm.raceID || 1),
@@ -921,6 +949,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
           BodyTypeR: is_boss ? 14000 : 10000,
           Step: Number(step),
           RebornStep: 0,
+          DemonLv: demonLv,
+          DemonFashionId: demonFashionId,
         };
       }
 
@@ -973,6 +1003,34 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
       }
 
+      const p_fashion_row = queryOne(conn, "SELECT fashion_model_id FROM players WHERE player_id = ?", [player_id]);
+      const f_state_row = queryOne(
+        conn,
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'fashion'",
+        [player_id]
+      );
+      let fashionStateObj = {};
+      if (f_state_row && f_state_row.data_json) {
+        try { fashionStateObj = JSON.parse(f_state_row.data_json) || {}; } catch {}
+      }
+      const equippedFashionModelId = Math.max(
+        0,
+        Number(p_fashion_row?.fashion_model_id || fashionStateObj.DressModelId || fashionStateObj.FashionModelId || 0)
+      );
+
+      const dm_state_row = queryOne(
+        conn,
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_demon'",
+        [player_id]
+      );
+      let demonHeroesMap = {};
+      if (dm_state_row && dm_state_row.data_json) {
+        try {
+          const parsedDm = JSON.parse(dm_state_row.data_json);
+          if (parsedDm?.Heroes && typeof parsedDm.Heroes === "object") demonHeroesMap = parsedDm.Heroes;
+        } catch {}
+      }
+
       const heros = Array.from({ length: 12 }, () => ({}));
       let ally_fsp = 0;
       let ally_fap = 0;
@@ -991,12 +1049,20 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const eff_hp = Math.max(hp, sid > 1 ? 2500 : 2200);
           const eff_ap = Math.max(ap, sid > 1 ? 900 : 650);
           const pos = slot_to_pos[sid] || sid;
+          const dMeta = demonHeroesMap[String(hid)] || {};
+          const heroDemonLv = Math.max(Number(h_rec.demon_lv || 0), Number(dMeta.DemonLv || 0));
+          const heroDemonFashionId = Number(dMeta.DemonFashionModelId || h_rec.demon_fashion_model_id || 0);
 
           heros[pos - 1] = _fighter(
             hmid, eff_hp, eff_ap, df, 50, 1000,
             false, true, Number(h_rec.step || 0),
             Number(h_rec.lv || 1),
-            slot_props_map[String(sid)]
+            slot_props_map[String(sid)],
+            {
+              fashionModelId: equippedFashionModelId,
+              demonFashionId: heroDemonFashionId,
+              demonLv: heroDemonLv,
+            }
           );
           ally_fsp += Math.max(200, Number(s.fsp || 200));
           ally_fap += Math.max(1000, Number(s.fap || 1000));
