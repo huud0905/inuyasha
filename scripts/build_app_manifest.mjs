@@ -26,8 +26,16 @@ function readAppVersion() {
   return "r127";
 }
 
+const TEXT_EXT_RE = /\.(lua|js|mjs|cjs|json|html|htm|css|txt|md|atlas|plist|xml|fsh|vsh|frag|vert|mobileconfig)$/i;
+
 function hashFile(absPath) {
-  const buf = fs.readFileSync(absPath);
+  let buf = fs.readFileSync(absPath);
+  // Git index & Render Linux serve text files with LF (\n). Normalizing CRLF -> LF here
+  // guarantees Windows-generated app_manifest.json SHA-256 hashes match Render Linux 100%
+  // so native OtaUpdater never rejects valid Lua updates due to CRLF/LF mismatch.
+  if (TEXT_EXT_RE.test(absPath) && buf.includes(0x0d)) {
+    buf = Buffer.from(buf.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+  }
   const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
   return { hash, size: buf.length };
 }

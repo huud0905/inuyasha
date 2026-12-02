@@ -1506,9 +1506,10 @@ function BattleLayer:updateStatus(index)
 
     local chapterCount = table.maxn(self.mChapterList) + 1
     local lvWidth = math.min(910, 145 * chapterCount)
+    local lvHeight = _G.__INU_NATIVE_CPP__ and 175 or 155
     if lvWidth < Adapter.AutoWidth(910) then
         dump("reset ListView content size")
-        self.mListView:setContentSize(Adapter.AutoSize(lvWidth, 155))
+        self.mListView:setContentSize(Adapter.AutoSize(lvWidth, lvHeight))
     end
      if chapterCount > 6 then
         if self.mLeftArrows then
