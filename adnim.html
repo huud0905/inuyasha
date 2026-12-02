@@ -1905,6 +1905,7 @@
               </div>
               <div class="field">
                 <label>Người nhận</label>
+                <input type="text" id="rw-target-search" placeholder="Nhập tên nhân vật, ID hoặc email để lọc nhanh..." style="margin-bottom:6px;">
                 <select id="rw-target"></select>
               </div>
               <div class="field">
@@ -1936,6 +1937,7 @@
                 </div>
                 <div class="field">
                   <label>Người nhận</label>
+                  <input type="text" id="mail-target-search" placeholder="Nhập tên nhân vật, ID hoặc email để lọc nhanh..." style="margin-bottom:6px;">
                   <select id="mail-target"></select>
                 </div>
                 <div class="field">
@@ -4420,17 +4422,66 @@
         return list;
       }
 
-      function renderTargetSelectors() {
+      function buildTargetOptionsHtml(query = "") {
+        const q = String(query || "").trim().toLowerCase();
         const servers = getServerList();
-        const opts = [
-          `<option value="ALL">Toàn bộ người chơi (Tất cả Server)</option>`,
-          ...servers.map((sv) => `<option value="S${sv.id}">Server ${esc(sv.name || `S${sv.id}`)}</option>`),
-          ...(DASH.players || []).map(
-            (p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv})</option>`
-          ),
-        ].join("");
-        $("rw-target").innerHTML = opts;
-        $("mail-target").innerHTML = opts;
+        const players = DASH.players || [];
+        const matchedServers = q
+          ? servers.filter((sv) => (`s${sv.id} ${sv.name || ""}`).toLowerCase().includes(q))
+          : servers;
+        const matchedPlayers = q
+          ? players.filter((p) => {
+              const hay = `${p.player_name || ""} ${p.player_id || ""} ${p.account_key || ""} s${p.server_id || ""}`.toLowerCase();
+              return hay.includes(q);
+            })
+          : players;
+        const opts = [];
+        if (!q || "toàn bộ người chơi tất cả server all".includes(q)) {
+          opts.push(`<option value="ALL">Toàn bộ người chơi (Tất cả Server)</option>`);
+        }
+        for (const sv of matchedServers) {
+          opts.push(`<option value="S${sv.id}">Server ${esc(sv.name || `S${sv.id}`)}</option>`);
+        }
+        for (const p of matchedPlayers) {
+          opts.push(`<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • Lv.${p.lv} • ID:${esc(p.player_id)})</option>`);
+        }
+        if (opts.length === 0) {
+          opts.push(`<option value="" disabled>Không tìm thấy người chơi phù hợp</option>`);
+        }
+        return { html: opts.join(""), firstPlayerId: matchedPlayers[0]?.player_id || "" };
+      }
+
+      function bindTargetSearch(inputId, selectId) {
+        const inp = $(inputId);
+        const sel = $(selectId);
+        if (!inp || !sel || inp.dataset.bound === "1") return;
+        inp.dataset.bound = "1";
+        inp.addEventListener("input", () => {
+          const prev = sel.value;
+          const { html, firstPlayerId } = buildTargetOptionsHtml(inp.value);
+          sel.innerHTML = html;
+          if (inp.value.trim() && firstPlayerId) {
+            sel.value = firstPlayerId;
+          } else if (prev && [...sel.options].some((o) => o.value === prev)) {
+            sel.value = prev;
+          }
+        });
+      }
+
+      function renderTargetSelectors() {
+        bindTargetSearch("rw-target-search", "rw-target");
+        bindTargetSearch("mail-target-search", "mail-target");
+        for (const [inputId, selectId] of [["rw-target-search", "rw-target"], ["mail-target-search", "mail-target"]]) {
+          const sel = $(selectId);
+          const inp = $(inputId);
+          if (!sel) continue;
+          const prev = sel.value;
+          const { html } = buildTargetOptionsHtml(inp ? inp.value : "");
+          sel.innerHTML = html;
+          if (prev && [...sel.options].some((o) => o.value === prev)) {
+            sel.value = prev;
+          }
+        }
       }
 
       function renderRwCart() {
