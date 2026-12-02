@@ -1451,6 +1451,103 @@ function handleDemon(conn, playerId, method, data, ctx) {
     return ok({ HeroId: heroId, DemonLv: meta.DemonLv }, av);
   }
 
+  if (method === "demonlvupmax") {
+    const heroId = toStr(arg(data, 0, ""));
+    if (!heroId) return err("Thiếu ID tướng Yêu Hóa");
+    const heroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    if (!heroRow) return err("Không tìm thấy Tướng");
+    const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
+    let curDemonLv = Math.max(0, toInt(meta.DemonLv, 0));
+    const hModel = HERO_MODELS[heroRow.hero_model_id] || HERO_MODELS[String(heroRow.hero_model_id)] || {};
+    const valueLv = toInt(hModel.valueLv, 15);
+    const demonTbl = getLuaItems("DemonModel.lua");
+    const demonMap = demonTbl[String(valueLv)] || demonTbl["15"] || {};
+    const maxDemonLv = Object.keys(demonMap).reduce((m, k) => {
+      const n = Number(k);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 20);
+    if (curDemonLv >= maxDemonLv) {
+      meta.DemonLv = maxDemonLv;
+      demonState.Heroes[heroId] = meta;
+      save_feature_state(conn, playerId, "v600_demon", demonState);
+      return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
+    }
+
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    const heroStep = Math.max(0, toInt(heroRow.step, 0));
+    let dupePool = [];
+    if (!isUnlimited) {
+      const protectedHeroIds = new Set([heroId]);
+      for (const sr of conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [playerId]).fetchall() || []) {
+        if (sr.hero_id) protectedHeroIds.add(String(sr.hero_id));
+      }
+      const mateState = load_feature_state(conn, playerId, "mate_slots", () => []);
+      if (Array.isArray(mateState)) {
+        for (const m of mateState) {
+          if (m?.HeroId && String(m.HeroId) !== EMPTY_ENTITY_ID) protectedHeroIds.add(String(m.HeroId));
+        }
+      }
+      const sameModelRows = conn.execute(
+        "SELECT id FROM player_heroes WHERE player_id = ? AND hero_model_id = ? ORDER BY lv ASC, step ASC, id ASC",
+        [playerId, heroRow.hero_model_id]
+      ).fetchall() || [];
+      dupePool = sameModelRows.map((r) => String(r.id)).filter((id) => !protectedHeroIds.has(id));
+    }
+
+    let levelsDone = 0;
+    let stopReason = "";
+    let needStepVal = 0;
+    let totalSpendAv = {};
+    const consumedHeroIds = [];
+
+    while (curDemonLv < maxDemonLv) {
+      const nextLv = curDemonLv + 1;
+      const dRow = demonMap[String(nextLv)] || null;
+      if (!dRow) break;
+      const needHeroStep = Math.max(0, toInt(dRow.needHeroStep, 0));
+      if (heroStep < needHeroStep) {
+        stopReason = "need_step";
+        needStepVal = needHeroStep;
+        break;
+      }
+      const needDupes = Math.max(0, toInt(dRow.useNum, 0));
+      if (!isUnlimited && needDupes > 0 && dupePool.length < needDupes) {
+        stopReason = "no_dupes";
+        break;
+      }
+      const useLvStr = String(dRow.useLv || "1112,0,100000||1605,16050107,100");
+      const [okSpend, spendAv] = spend_resource_str(conn, playerId, useLvStr, ctx);
+      if (!okSpend) {
+        stopReason = "no_resource";
+        break;
+      }
+      totalSpendAv = mergeAvatarDiff(totalSpendAv, spendAv);
+      if (!isUnlimited && needDupes > 0) {
+        const picked = dupePool.splice(0, needDupes);
+        for (const cid of picked) {
+          conn.execute("DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]);
+          consumedHeroIds.push(cid);
+        }
+      }
+      curDemonLv = nextLv;
+      levelsDone += 1;
+    }
+
+    if (levelsDone === 0) {
+      if (stopReason === "need_step") return err(`Cần Đột Phá +${needStepVal} mới có thể Yêu Hóa tiếp`);
+      if (stopReason === "no_dupes") return err("Không đủ thẻ Tướng cùng loại để Yêu Hóa");
+      if (stopReason === "no_resource") return err("Không đủ nguyên liệu Yêu Hóa");
+      return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
+    }
+
+    meta.DemonLv = curDemonLv;
+    demonState.Heroes[heroId] = meta;
+    save_feature_state(conn, playerId, "v600_demon", demonState);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, totalSpendAv);
+    return ok({ HeroId: heroId, DemonLv: meta.DemonLv, ConsumedHeroIds: consumedHeroIds, LevelsDone: levelsDone }, av);
+  }
+
   if (method === "selectbuff") {
     const heroId = toStr(arg(data, 0, ""));
     const rawBuffs = arg(data, 1, "");
@@ -1884,6 +1981,104 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
     return ok(gw, av);
   }
 
+  if (method === "lvupmax") {
+    const equipExpTbl = getLuaItems("GodweaponEquipGetexp.lua");
+    const gwLvTbl = getLuaItems("GodweaponLvRelation.lua");
+    const maxGwLv = Object.keys(gwLvTbl).reduce((m, k) => {
+      const n = Number(k);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 300);
+    const prevLv = Math.max(0, toInt(gw.Lv, 0));
+    if (prevLv >= maxGwLv) {
+      return err("Thần Khí đã đạt cấp tối đa!");
+    }
+
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    const consumedIds = [];
+    let nextTotalExp = toInt(gw.TotalExp, 0);
+    let nextLv = prevLv;
+    let totalGoldNeed = 0;
+    let spendAv = {};
+
+    if (isUnlimited) {
+      const maxRow = gwLvTbl[String(maxGwLv)] || {};
+      nextLv = maxGwLv;
+      nextTotalExp = Math.max(nextTotalExp, toInt(maxRow.lvUpNeedExp, nextTotalExp + 1000));
+      gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, maxGwLv - prevLv);
+    } else {
+      const slotRows = conn.execute(
+        "SELECT weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?",
+        [playerId]
+      ).fetchall() || [];
+      const equippedEquipIds = new Set();
+      for (const s of slotRows) {
+        for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+          if (s[c]) equippedEquipIds.add(String(s[c]));
+        }
+      }
+      const unequippedEquips = (conn.execute(
+        "SELECT id, equip_model_id FROM player_equips WHERE player_id = ? ORDER BY lv ASC, step ASC, id ASC",
+        [playerId]
+      ).fetchall() || []).filter((r) => !equippedEquipIds.has(String(r.id)));
+      if (unequippedEquips.length === 0) {
+        return err("Không có trang bị dư để nâng cấp Thần Khí");
+      }
+
+      const maxNeedExp = toInt(gwLvTbl[String(maxGwLv)]?.lvUpNeedExp, 999999999);
+      const pRow = conn.execute("SELECT gold FROM players WHERE player_id = ?", [playerId]).fetchone();
+      const playerGold = Math.max(0, toInt(pRow?.gold, 0));
+      let simExp = nextTotalExp;
+      let simLv = prevLv;
+      let simGold = 0;
+
+      for (const eq of unequippedEquips) {
+        if (simLv >= maxGwLv || simExp >= maxNeedExp) break;
+        const em = equipExpTbl[String(eq.equip_model_id)] || {};
+        const addExp = Math.max(20, toInt(em.expMax ?? em.expMin, 30));
+        let tmpExp = simExp + addExp;
+        let tmpLv = simLv;
+        let stepGold = 0;
+        while (tmpLv < maxGwLv) {
+          const nextRow = gwLvTbl[String(tmpLv + 1)];
+          const needExp = toInt(nextRow?.lvUpNeedExp, (tmpLv + 1) * 30);
+          if (tmpExp < needExp) break;
+          tmpLv += 1;
+          stepGold += Math.max(0, toInt(nextRow?.lvNeedGold, 20000));
+        }
+        const addGold = stepGold > 0 ? stepGold : 10000;
+        if (simGold + addGold > playerGold) break;
+        simExp = tmpExp;
+        simLv = tmpLv;
+        simGold += addGold;
+        consumedIds.push(String(eq.id));
+      }
+
+      if (consumedIds.length === 0) {
+        return err("Vàng không đủ hoặc không có trang bị phù hợp để nâng cấp Thần Khí");
+      }
+      totalGoldNeed = Math.max(20000, simGold);
+      const [okSpend, sAv] = spend_currency(conn, playerId, "gold", totalGoldNeed);
+      if (!okSpend) return err("Vàng không đủ để nâng cấp Thần Khí");
+      spendAv = sAv;
+
+      for (const eid of consumedIds) {
+        conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]);
+      }
+      nextTotalExp = simExp;
+      nextLv = simLv;
+      gw.UpNum = toInt(gw.UpNum, 0) + consumedIds.length;
+    }
+
+    gw.IsActive = 1;
+    gw.TotalExp = nextTotalExp;
+    gw.Lv = Math.max(1, nextLv);
+    state.Slots[String(slotId)] = gw;
+    save_feature_state(conn, playerId, "v600_godweapon", state);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
+    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok({ ...gw, ConsumedEquipIds: consumedIds }, av);
+  }
+
   return null;
 }
 
@@ -1968,6 +2163,83 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
     const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok({ GodindiaBig: big }, av);
+  }
+
+  if (module === "godindiabig" && method === "lvupmax") {
+    const bigId = toStr(arg(data, 0, ""));
+    const clientCapLv = toInt(arg(data, 1, 60), 60);
+    let big = st.Big.find((b) => String(b.Id) === bigId);
+    if (!big && st.Big.length > 0) big = st.Big[0];
+    if (!big) return err("Không tìm thấy Đại Thần Ấn");
+
+    const giLvTbl = getLuaItems("GodindiaBigLvRelation.lua");
+    const tblMaxLv = Object.keys(giLvTbl).reduce((m, k) => {
+      const n = Number(k);
+      return Number.isFinite(n) && n > m ? n : m;
+    }, 60);
+    const capLv = Math.max(1, Math.min(tblMaxLv, clientCapLv > 0 ? clientCapLv : tblMaxLv));
+    const prevLv = Math.max(1, toInt(big.Lv, 1));
+    if (prevLv >= capLv) {
+      return err("Khắc Ấn đã đạt cấp tối đa hiện tại!");
+    }
+
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    const consumedSmallIds = [];
+    let spendAv = {};
+
+    if (isUnlimited) {
+      const capRow = giLvTbl[String(capLv)] || {};
+      big.Lv = capLv;
+      big.Exp = Math.max(toInt(big.Exp, 0), toInt(capRow.expTotal, toInt(big.Exp, 0)));
+    } else {
+      const equippedSmallIds = new Set(
+        Object.values(st.EquipSmall || {}).map((v) => String(v || "")).filter(Boolean)
+      );
+      const unequippedSmalls = st.Small.filter((s) => !equippedSmallIds.has(String(s.Id)));
+      if (unequippedSmalls.length === 0) {
+        return err("Không có Thần Văn dư để nâng cấp");
+      }
+      const capExp = toInt(giLvTbl[String(capLv)]?.expTotal, 999999999);
+      const pRow = conn.execute("SELECT gold FROM players WHERE player_id = ?", [playerId]).fetchone();
+      const playerGold = Math.max(0, toInt(pRow?.gold, 0));
+      let simExp = toInt(big.Exp, 0);
+      for (const sm of unequippedSmalls) {
+        if (simExp >= capExp) break;
+        const nextGold = (consumedSmallIds.length + 1) * 5000;
+        if (nextGold > playerGold) break;
+        simExp += 300;
+        consumedSmallIds.push(String(sm.Id));
+      }
+      if (consumedSmallIds.length === 0) {
+        return err("Vàng không đủ hoặc không có Thần Văn phù hợp");
+      }
+      const goldCost = Math.max(5000, consumedSmallIds.length * 5000);
+      const [okSpend, sAv] = spend_currency(conn, playerId, "gold", goldCost);
+      if (!okSpend) return err("Vàng không đủ để nâng cấp Đại Thần Ấn");
+      spendAv = sAv;
+
+      const delSet = new Set(consumedSmallIds);
+      st.Small = st.Small.filter((s) => !delSet.has(String(s.Id)));
+      big.Exp = simExp;
+      let nextLv = prevLv;
+      while (nextLv < capLv) {
+        const nextRow = giLvTbl[String(nextLv + 1)];
+        if (!nextRow || big.Exp < toInt(nextRow.expTotal, 999999999)) break;
+        nextLv += 1;
+      }
+      big.Lv = Math.max(prevLv, nextLv);
+    }
+
+    const curTals = String(big.TalIDStr || "").split(",").filter(Boolean);
+    const wantTals = Math.min(5, Math.max(1, Math.floor(big.Lv / 2) + 1));
+    while (curTals.length < wantTals) curTals.push(String(1001 + curTals.length));
+    big.TalIDStr = curTals.join(",");
+    save_feature_state(conn, playerId, "v600_godindia", st);
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+      ? ctx.recalc_player_slots(conn, playerId)
+      : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+    const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok({ GodindiaBig: big, ConsumedSmallIds: consumedSmallIds }, av);
   }
 
   if (module === "godindiabig" && method === "reset") {

@@ -91,7 +91,7 @@ function GodIndiaBigLvUpLayer:createUI()
     local lvUpBtn = ui.newButton({
         normalImage = "c_7.png",
         text = TR("升级"),
-        position = cc.p(780, 100),
+        position = cc.p(700, 100),
         clickAction = function()
             if self.mIsMaxLv then 
                 ui.showFlashView{text = TR("铭刻已满级")}
@@ -110,6 +110,25 @@ function GodIndiaBigLvUpLayer:createUI()
     })
     self.mBgSprite:addChild(lvUpBtn)
 
+    -- Thần Văn Tối Đa
+    local lvUpMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("Tối Đa"),
+        position = cc.p(860, 100),
+        clickAction = function()
+            if self.mIsMaxLv then
+                ui.showFlashView{text = TR("铭刻已满级")}
+                return
+            end
+            if self.mIsCurMaxLv then
+                ui.showFlashView{text = TR("铭刻已达当前最大等级")}
+                return
+            end
+            self:requestLvUpMax()
+        end
+    })
+    self.mBgSprite:addChild(lvUpMaxBtn)
+
     --暂无可选择神纹提示图
     self.mEmptyHintSprite =  ui.createLabelWithBg{
         bgFilename = "c_136.png",
@@ -125,6 +144,29 @@ function GodIndiaBigLvUpLayer:createUI()
     self.mBgSprite:addChild(self.mEmptyHintSprite)
 end
 
+function GodIndiaBigLvUpLayer:onLvUpSuccess(oldAtrrs, result, consumedSmallIds)
+    self.mGodIndiaBigInfo.Lv = result.Value.GodindiaBig.Lv
+    self.mGodIndiaBigInfo.TalIDStr = result.Value.GodindiaBig.TalIDStr
+    self.mGodIndiaBigInfo.Exp = result.Value.GodindiaBig.Exp
+
+    local deleteGodindiaSmallList = {}
+    for _, godIndiaSmallId in ipairs(consumedSmallIds or {}) do
+        table.insert(deleteGodindiaSmallList, {Id = godIndiaSmallId})
+    end
+    if #deleteGodindiaSmallList > 0 then
+        NetworkResData:deleteGodindiaSmall(deleteGodindiaSmallList)
+    end
+
+    NetworkResData:modifyGodindiaBigOfSlotItem(self.mSlotId, self.mGodIndiaBigInfo)
+    NetworkResData:modifyGodindiaBig(self.mGodIndiaBigInfo)
+
+    self:restInitData()
+    self:refreshLayer()
+
+    local attrChangeHintList = getAttrChangeHintList(oldAtrrs, getAttrOfSlotItem(self.mSlotId))
+    showAttrChangeEffect(attrChangeHintList)
+end
+
 --请求升级铭刻
 function GodIndiaBigLvUpLayer:requestLvUp()
     local oldAtrrs = getAttrOfSlotItem(self.mSlotId)
@@ -137,29 +179,21 @@ function GodIndiaBigLvUpLayer:requestLvUp()
     HttpRequest("GodindiaBig", "LvUp", {self.mGodIndiaBigInfo.Id, selectedGodIndiaSmallIds}, function(result)
         LoadingWait:ends()
         if result and result.Status == 0 then
-            --更新数据
-            self.mGodIndiaBigInfo.Lv = result.Value.GodindiaBig.Lv
-            self.mGodIndiaBigInfo.TalIDStr = result.Value.GodindiaBig.TalIDStr
-            self.mGodIndiaBigInfo.Exp = result.Value.GodindiaBig.Exp
-            
-            --删除已选择神纹
-            local deleteGodindiaSmallList = {}
-            for i, godIndiaSmallId in ipairs(selectedGodIndiaSmallIds) do
-                table.insert(deleteGodindiaSmallList, {Id = godIndiaSmallId})
-            end
-            NetworkResData:deleteGodindiaSmall(deleteGodindiaSmallList)
-
-            --修改缓存铭刻信息
-            NetworkResData:modifyGodindiaBigOfSlotItem(self.mSlotId, self.mGodIndiaBigInfo)
-            NetworkResData:modifyGodindiaBig(self.mGodIndiaBigInfo)
-
-            self:restInitData()
-            self:refreshLayer()
-
-            local attrChangeHintList = getAttrChangeHintList(oldAtrrs, getAttrOfSlotItem(self.mSlotId))
-            showAttrChangeEffect(attrChangeHintList)
+            self:onLvUpSuccess(oldAtrrs, result, selectedGodIndiaSmallIds)
         end
     end) 
+end
+
+-- Thần Văn Tối Đa
+function GodIndiaBigLvUpLayer:requestLvUpMax()
+    local oldAtrrs = getAttrOfSlotItem(self.mSlotId)
+    LoadingWait:begin(self)
+    HttpRequest("GodindiaBig", "LvUpMax", {self.mGodIndiaBigInfo.Id, self.mCurMaxLv}, function(result)
+        LoadingWait:ends()
+        if result and result.Status == 0 then
+            self:onLvUpSuccess(oldAtrrs, result, result.Value and result.Value.ConsumedSmallIds or {})
+        end
+    end)
 end
 
 --初始数据

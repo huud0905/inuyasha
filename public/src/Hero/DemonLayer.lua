@@ -140,8 +140,25 @@ function DemonLayer:createUI( ... )
             self:requestDemon()
         end
     })
-    self.mStartDemonBtn:setPosition(cc.p(568, 50))
+    self.mStartDemonBtn:setPosition(cc.p(468, 50))
     self:addChild(self.mStartDemonBtn)
+
+    self.mMaxDemonBtn = ui.newButton({
+        normalImage = "c_76.png",
+        text        = TR("Yêu Hóa Tối Đa"),
+        clickAction = function ( ... )
+            local demonMap = DemonModel and DemonModel.items and (DemonModel.items[self.mHeroModel.valueLv] or DemonModel.items[15])
+            local tempModel = demonMap and demonMap[(self.mHero.DemonLv or 0) + 1]
+            if tempModel and tempModel.needHeroStep > (self.mHero.Step or 0) then
+                ui.showFlashView({text = string.format(TR("突破+%d,才能继续妖化哦"), tempModel.needHeroStep)})
+                return
+            end
+            self:requestDemonMax()
+        end
+    })
+    self.mMaxDemonBtn:setPosition(cc.p(668, 50))
+    self.mMaxDemonBtn:setVisible(not self.mIsMaxDemon)
+    self:addChild(self.mMaxDemonBtn)
 end
 
 -- 创建妖化属性提升显示
@@ -335,6 +352,9 @@ function DemonLayer:refreshView(  )
 
     -- 是否到最大妖化等级
     self.mStartDemonBtn:setVisible(not self.mIsMaxDemon)
+    if self.mMaxDemonBtn then
+        self.mMaxDemonBtn:setVisible(not self.mIsMaxDemon)
+    end
 end
 
 -- 如果上阵获取战力,未上阵只组装rebornId
@@ -349,6 +369,45 @@ function DemonLayer:getHeroAttr(  )
         end
     end
     return heroAttr
+end
+
+function DemonLayer:onDemonLvUpSuccess(retVal, oldAttr, deleteIds)
+    self.mHero.Id = retVal.Value.HeroId
+    self.mHero.DemonLv = retVal.Value.DemonLv
+
+    NetworkResData:modifyHeroItem(self.mHero)
+
+    local deleteHeroList = {}
+    for _, v in ipairs(deleteIds or {}) do
+        table.insert(deleteHeroList, {Id = v})
+    end
+    if #deleteHeroList > 0 then
+        NetworkResData:deleteHeroItems(deleteHeroList)
+    end
+
+    local _ = self.mUpdateFunc and self.mUpdateFunc()
+
+    --播放音效
+    playEffect("sound_rw_tupo.mp3")
+
+    self:loadData()
+
+    self:refreshView()
+
+    local breakLayer
+    breakLayer = require("Hero.HeroBreakInforLayer").new({
+        type            = HeroEnhance.eDemon,
+        Id              = self.mHero.Id,
+        modelID         = self.mHero.HeroModelId,
+        hero            = self.mHero,
+        oldAttr         = oldAttr,
+        newAttr         = self:getHeroAttr(),
+        onCloseCallback = function( infoLayer )
+            breakLayer:removeFromParent()
+            self:showAttr(true)
+        end
+    })
+    display.getRunningScene():addChild(breakLayer)
 end
 
 -- 请求妖化
@@ -385,40 +444,24 @@ function DemonLayer:requestDemon(  )
         self.mRequesting = false
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self.mHero.Id = retVal.Value.HeroId
-            self.mHero.DemonLv = retVal.Value.DemonLv
+            self:onDemonLvUpSuccess(retVal, oldAttr, tempIdList)
+        end
+    end)
+end
 
-            NetworkResData:modifyHeroItem(self.mHero)
-
-            local deleteHeroList = {}
-            for i,v in ipairs(tempIdList) do
-                table.insert(deleteHeroList, {Id = v})
-            end
-            NetworkResData:deleteHeroItems(deleteHeroList)
-
-            local _ = self.mUpdateFunc and self.mUpdateFunc()
-
-            --播放音效
-            playEffect("sound_rw_tupo.mp3")
-
-            self:loadData()
-
-            self:refreshView()
-
-            local breakLayer
-            breakLayer = require("Hero.HeroBreakInforLayer").new({
-                type            = HeroEnhance.eDemon,
-                Id              = self.mHero.Id,
-                modelID         = self.mHero.HeroModelId,
-                hero            = self.mHero,
-                oldAttr         = oldAttr,
-                newAttr         = self:getHeroAttr(),
-                onCloseCallback = function( infoLayer )
-                    breakLayer:removeFromParent()
-                    self:showAttr(true)
-                end
-            })
-            display.getRunningScene():addChild(breakLayer)
+-- 请求一键妖化最大
+function DemonLayer:requestDemonMax()
+    if self.mIsMaxDemon or self.mRequesting then
+        return
+    end
+    local oldAttr = self:getHeroAttr()
+    self.mRequesting = true
+    LoadingWait:begin(self)
+    HttpRequest("Demon", "DemonLvUpMax", {self.mHero.Id}, function(retVal)
+        self.mRequesting = false
+        LoadingWait:ends()
+        if retVal and retVal.Status == 0 then
+            self:onDemonLvUpSuccess(retVal, oldAttr, retVal.Value and retVal.Value.ConsumedHeroIds or {})
         end
     end)
 end

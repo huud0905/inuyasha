@@ -656,12 +656,11 @@ function GodWeaponLayer:createLvUpView()
     self.mLvUpView:addChild(goldNeedLabel)
 
 	--自动放入按钮
-	local operatorBtnOffestX = 100
     local autoPlaceBtn = ui.newButton({
         normalImage = "c_7.png",
         text = TR("自动放入"),
         needOutLine = true,
-        position = cc.p(viewSize.width / 2 - operatorBtnOffestX, 70),
+        position = cc.p(78, 70),
         clickAction = function()
         	if isFullLevel then
                 ui.showFlashView{text = TR("已满级")} 
@@ -691,6 +690,7 @@ function GodWeaponLayer:createLvUpView()
       		self:refreshChidViews()
         end
     })
+    autoPlaceBtn:setScale(0.85)
     self.mLvUpView:addChild(autoPlaceBtn)
 
 	--升级按钮
@@ -698,7 +698,7 @@ function GodWeaponLayer:createLvUpView()
         normalImage = "c_7.png",
         text = TR("升级"),
         needOutLine = true,
-        position = cc.p(viewSize.width / 2 + operatorBtnOffestX, 70),
+        position = cc.p(viewSize.width / 2, 70),
         clickAction = function()
         	if isFullLevel then
                 ui.showFlashView{text = TR("已满级")} 
@@ -742,7 +742,25 @@ function GodWeaponLayer:createLvUpView()
             end
         end
     })
+    lvUpBtn:setScale(0.85)
     self.mLvUpView:addChild(lvUpBtn)
+
+	-- Thần Khí Tối Đa
+    local lvUpMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("Tối Đa"),
+        needOutLine = true,
+        position = cc.p(viewSize.width - 78, 70),
+        clickAction = function()
+            if isFullLevel then
+                ui.showFlashView{text = TR("已满级")}
+                return
+            end
+            self:requestLvUpMax(self:getSelectedSlodId())
+        end
+    })
+    lvUpMaxBtn:setScale(0.85)
+    self.mLvUpView:addChild(lvUpMaxBtn)
 
     --刷新
     self.mLvUpView.refreshView = function (exp, curLv, toLv)
@@ -870,6 +888,25 @@ function GodWeaponLayer:requestActive(slotId)
     end)
 end
 
+function GodWeaponLayer:onLvUpSuccess(oldLv, retVal, consumedIds)
+    if oldLv ~= retVal.Value.Lv then
+        self:playLvUpEffect()
+    end
+    local slotInfo = self:getSelectedSlotInfo()
+    slotInfo.Godweapon = retVal.Value
+    local equipItems = {}
+    for _, id in ipairs(consumedIds or {}) do
+        table.insert(equipItems, {Id = id})
+    end
+    if #equipItems > 0 then
+        NetworkResData:deleteEquipItems(equipItems)
+    end
+    self.mConsumeDatas = {}
+    self:removeChildViews()
+    self:createChildViews()
+    self.mParent:loadPlayerAttrs()
+end
+
 --请求升级
 function GodWeaponLayer:requestLvUp(slotId)
 	local consumeIds = {}	
@@ -881,23 +918,19 @@ function GodWeaponLayer:requestLvUp(slotId)
     HttpRequest("Godweapon", "LvUp", {slotId, consumeIds}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-        	--升级了播放特效
-        	if oldLv ~= retVal.Value.Lv then
-        		self:playLvUpEffect()
-        	end
-        	--更新数据
-        	local slotInfo = self:getSelectedSlotInfo()
-        	slotInfo.Godweapon = retVal.Value
-        	local equipItems = {}
-        	for i, id in ipairs(consumeIds) do
-        		table.insert(equipItems, {Id = id})
-        	end
-            NetworkResData:deleteEquipItems(equipItems)
-        	self.mConsumeDatas = {}
-        	--刷新界面
-        	self:removeChildViews()
-        	self:createChildViews()
-        	self.mParent:loadPlayerAttrs()
+            self:onLvUpSuccess(oldLv, retVal, consumeIds)
+        end
+    end)
+end
+
+-- Thần Khí Tối Đa
+function GodWeaponLayer:requestLvUpMax(slotId)
+	local oldLv = self:getSelectedSlotInfo().Godweapon.Lv
+	LoadingWait:begin()
+    HttpRequest("Godweapon", "LvUpMax", {slotId}, function(retVal)
+        LoadingWait:ends()
+        if retVal and retVal.Status == 0 then
+            self:onLvUpSuccess(oldLv, retVal, retVal.Value and retVal.Value.ConsumedEquipIds or {})
         end
     end)
 end
