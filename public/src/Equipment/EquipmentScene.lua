@@ -332,11 +332,24 @@ function EquipmentScene:loadEquipView(module, slotindex, itemindex, jumpToItem)
         if self._slotindex ~= slotindex or self._module ~= module then
             local emptyText = TR("该角色未穿戴装备")
             local dataset = slotinfo.dataset
-            -- Cap bag list view to top 120 sorted items so huge bags never freeze Fengari/PIXI UI
+            -- Cap bag list view to top 120 sorted items so huge bags never freeze UI,
+            -- while always keeping the explicitly requested entityId (opened from Bag) visible.
             if slotindex == self._bagindex and dataset and #dataset > 120 then
                 local capped = {}
+                local foundTarget = false
                 for i = 1, 120 do
                     capped[i] = dataset[i]
+                    if entityId and dataset[i] and dataset[i].Id == entityId then
+                        foundTarget = true
+                    end
+                end
+                if entityId and not foundTarget then
+                    for i = 121, #dataset do
+                        if dataset[i] and dataset[i].Id == entityId then
+                            table.insert(capped, 1, dataset[i])
+                            break
+                        end
+                    end
                 end
                 dataset = capped
             end

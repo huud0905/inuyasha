@@ -409,28 +409,32 @@ local function createTreasureInfoNodes(self, data)
         local xPos, xOffset = 65, stepSize.width + 3
         local yPos, yOffset = itemHeight - 40 - stepSize.height / 2, stepSize.height + 3
         
-        local bgBatchNode = cc.SpriteBatchNode:create("dz_8.png", model.maxStep)
-        item:addChild(bgBatchNode)
-        local stepBatchNode_1 = cc.SpriteBatchNode:create("db_50020.png", math.min(data.Step, 20))
-        item:addChild(stepBatchNode_1)
-        local stepBatchNode_2 = cc.SpriteBatchNode:create("db_50116.png", math.max(data.Step - 20, 0))
-        item:addChild(stepBatchNode_2)
+        local curStep = tonumber(data.Step) or 0
+        local maxStep = math.max(1, tonumber(model.maxStep) or 1)
+        local bgBatchNode = cc.SpriteBatchNode:create("dz_8.png", maxStep)
+        if bgBatchNode then item:addChild(bgBatchNode) end
+        local stepBatchNode_1 = cc.SpriteBatchNode:create("db_50020.png", math.max(1, math.min(curStep, 20)))
+        if stepBatchNode_1 then item:addChild(stepBatchNode_1) end
+        local stepBatchNode_2 = cc.SpriteBatchNode:create("db_50116.png", math.max(1, curStep - 20))
+        if stepBatchNode_2 then item:addChild(stepBatchNode_2) end
 
         local step = 1
         for row = 1, rowCnt do
             if row <= 2 then
-                for col = 1, math.min(model.maxStep - (row - 1) * 10, 10) do
+                for col = 1, math.min(maxStep - (row - 1) * 10, 10) do
                     local tempX = xPos + (col - 1) * xOffset
                     local tempY = yPos - (row - 1) * yOffset
 
                     -- step背景
-                    local stepBgSprite = cc.Sprite:createWithTexture(bgBatchNode:getTexture())
-                    stepBgSprite:setPosition(cc.p(tempX, tempY))
-                    bgBatchNode:addChild(stepBgSprite)
-                    stepBgSprite:setScale(stepScale)
+                    if bgBatchNode then
+                        local stepBgSprite = cc.Sprite:createWithTexture(bgBatchNode:getTexture())
+                        stepBgSprite:setPosition(cc.p(tempX, tempY))
+                        bgBatchNode:addChild(stepBgSprite)
+                        stepBgSprite:setScale(stepScale)
+                    end
 
                     -- step
-                    if (data.Step >= step) then
+                    if (curStep >= step) and stepBatchNode_1 then
                         local stepSprite = cc.Sprite:createWithTexture(stepBatchNode_1:getTexture())
                         stepSprite:setPosition(cc.p(tempX, tempY))
                         stepBatchNode_1:addChild(stepSprite)
@@ -440,12 +444,12 @@ local function createTreasureInfoNodes(self, data)
                 end
             else
                 -- 20级以后重叠在上面显示
-                for col = 1, math.min(model.maxStep - (row - 1) * 10, 10) do
+                for col = 1, math.min(maxStep - (row - 1) * 10, 10) do
                     local tempX = xPos + (col - 1) * xOffset
                     local tempY = yPos - (row - 3) * yOffset
     
                     -- step
-                    if (data.Step >= step) and stepBatchNode_2 then
+                    if (curStep >= step) and stepBatchNode_2 then
                         local stepSprite = cc.Sprite:createWithTexture(stepBatchNode_2:getTexture())
                         stepSprite:setPosition(cc.p(tempX, tempY))
                         stepBatchNode_2:addChild(stepSprite)
@@ -562,7 +566,7 @@ local function createTreasureInfoNodes(self, data)
                     font = _FONT_DEFAULT,
                     align = ui.TEXT_ALIGN_LEFT,
                     valign = ui.TEXT_VALIGN_CENTER,
-                    x = attrStartPosX + math.mod(tempCount, 4) * 130,
+                    x = attrStartPosX + (tempCount % 4) * 130,
                     y = parentPosY - 20 - math.floor(tempCount / 4) * 40,
                     dimensions = cc.size(150, 40),
                 })
@@ -611,9 +615,10 @@ local function getOptButtons(self, data, OptionBtnTag)
 
     if data.EquipModelId then
         -- 装备
-
         local equipModel = EquipModel.items[data.EquipModelId]
-        if equipModel.colorLV < QualityModel.items[#QualityModel.items].colorLV then    --排除最高颜色的装备
+        local maxQItem = QualityModel and QualityModel.items and QualityModel.items[#QualityModel.items]
+        local maxColorLv = (maxQItem and maxQItem.colorLV) or 7
+        if equipModel and (equipModel.colorLV or 0) < maxColorLv then    --排除最高颜色的装备
             table.insert(enableBtns, OptionBtnTag.eFuse)
         end
 
@@ -629,7 +634,9 @@ local function getOptButtons(self, data, OptionBtnTag)
 
         if isEnabled == true or openLevel > 0 then
             -- 判断主角装备是否升品
-            local gold_cost = EquipStepRelation.items[data.EquipModelId][data.Step].stepUpUseNum
+            local stepMap = EquipStepRelation and EquipStepRelation.items and EquipStepRelation.items[data.EquipModelId]
+            local stepRow = stepMap and stepMap[data.Step or 0]
+            local gold_cost = (stepRow and stepRow.stepUpUseNum) or 0
 
             if gold_cost ~= 0 then
                 -- 装备进阶
@@ -638,15 +645,14 @@ local function getOptButtons(self, data, OptionBtnTag)
         end
     else
         -- 宝物
-        local model = TreasureModel.items[data.TreasureModelId]
+        local model = TreasureModel and TreasureModel.items and TreasureModel.items[data.TreasureModelId]
 
-        if model.maxLV > 0 then
+        if model and (model.maxLV or 0) > 0 then
             -- 可以强化
             table.insert(enableBtns, OptionBtnTag.eLvUp)
         end
 
-        local model = TreasureModel.items[data.TreasureModelId]
-        if model.maxStep > 0 then
+        if model and (model.maxStep or 0) > 0 then
             -- 可以精炼
             table.insert(enableBtns, OptionBtnTag.eStepUp)
         end

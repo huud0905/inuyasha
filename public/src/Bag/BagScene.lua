@@ -238,7 +238,7 @@ function BagScene:loadEquipmentData()
         local quality1 = ConfigFunc:getTreasureQuality(a.TreasureModelId)
         local quality2 = ConfigFunc:getTreasureQuality(b.TreasureModelId)
 
-        if quality1 == quality1 then
+        if quality1 == quality2 then
             if a.Lv == b.Lv then
                 return a.TreasureModelId < b.TreasureModelId
             end
