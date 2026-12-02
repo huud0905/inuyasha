@@ -1453,13 +1453,31 @@ function handleDemon(conn, playerId, method, data, ctx) {
   if (method === "selectbuff") {
     const heroId = toStr(arg(data, 0, ""));
     const rawBuffs = arg(data, 1, "");
-    const buffStr = Array.isArray(rawBuffs) ? rawBuffs.map((x) => toStr(x)).filter(Boolean).join(",") : toStr(rawBuffs, "");
+    let buffIds = [];
+    if (Array.isArray(rawBuffs)) {
+      buffIds = rawBuffs;
+    } else if (rawBuffs && typeof rawBuffs === "object") {
+      buffIds = Object.values(rawBuffs);
+    } else if (typeof rawBuffs === "string") {
+      const trimmed = rawBuffs.trim();
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        const parsed = parseJsonMaybe(trimmed, []);
+        buffIds = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
+      } else if (trimmed) {
+        buffIds = trimmed.split(",");
+      }
+    } else if (typeof rawBuffs === "number" && Number.isFinite(rawBuffs) && rawBuffs > 0) {
+      buffIds = [rawBuffs];
+    }
+    const cleanIds = [...new Set(buffIds.map((x) => toInt(x, 0)).filter((n) => n > 0))];
+    const buffStr = cleanIds.join(",");
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
     meta.DemonBuff = buffStr;
-    meta.DemonBuffId = toInt(buffStr.split(",")[0], 0);
+    meta.DemonBuffId = cleanIds[0] || 0;
     demonState.Heroes[heroId] = meta;
     save_feature_state(conn, playerId, "v600_demon", demonState);
-    return ok({ BuffIds: buffStr });
+    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : null;
+    return ok({ BuffIds: buffStr }, slots ? { SlotInfo: slots } : null);
   }
 
   if (method === "fashion") {

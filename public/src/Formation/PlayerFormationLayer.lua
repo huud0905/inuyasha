@@ -1602,10 +1602,13 @@ function PlayerFormationLayer:createSlotHero(parent)
                                 LoadingWait:begin()
                                 HttpRequest("Demon", "SelectBuff", {hero.Id, buffIdList}, function ( retVal )
                                     LoadingWait:ends()
-                                    if retVal and retVal.Status == 0 then                    
-                                        hero.DemonBuff = retVal.Value.BuffIds
+                                    if retVal and retVal.Status == 0 then
+                                        local newBuffIds = (retVal.Value and retVal.Value.BuffIds) or ""
+                                        hero.DemonBuff = newBuffIds
+                                        if tempSlot and tempSlot.Hero then
+                                            tempSlot.Hero.DemonBuff = newBuffIds
+                                        end
                                         NetworkResData:modifyHeroItem(hero)
-
                                         self:createSlotHero(parent)
                                     end
                                 end)

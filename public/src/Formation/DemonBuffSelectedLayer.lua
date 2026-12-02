@@ -39,6 +39,9 @@ function DemonBuffSelectedLayer:ctor( heroInfo, callback )
 				table.insert(self.mBuffList, v)
 			end
 		end
+		table.sort(self.mBuffList, function(a, b)
+			return (tonumber(a and a.demonLv) or 0) < (tonumber(b and b.demonLv) or 0)
+		end)
 	end
 
 	-- 已经选择的列表
@@ -87,8 +90,8 @@ function DemonBuffSelectedLayer:ctor( heroInfo, callback )
     			table.insert(tempList, k)
     		end
 
-            if #tempList ~= self.mMaxSelecetedCnt then
-                ui.showFlashView({text = string.format(TR("必须要选择%d个妖化特效哦！"), self.mMaxSelecetedCnt)})
+            if #tempList > self.mMaxSelecetedCnt then
+                ui.showFlashView({parent = self, text = string.format(TR("最多只能装备%d个妖化特效哦！"), self.mMaxSelecetedCnt)})
                 return
             end
 
@@ -120,6 +123,17 @@ function DemonBuffSelectedLayer:loadListView( )
         tempLabel:setPosition(cc.p(self.cellSize.width * 0.4, self.cellSize.height * 0.5))
         tempLayout:addChild(tempLabel)
 
+        local function applyBtnVisual(btn, picked)
+            local img = picked and "c_78.png" or "c_8.png"
+            local txt = picked and TR("卸 下") or TR("装 备")
+            if btn.loadTextureNormal then btn:loadTextureNormal(img) end
+            if btn.loadTexturePressed then btn:loadTexturePressed(img) end
+            if btn.setTitleText then btn:setTitleText(txt) end
+            if btn.mTitleLabel and btn.mTitleLabel.setString then
+                btn.mTitleLabel:setString(txt)
+            end
+        end
+
         local tempCheckBtn = ui.newButton({
             normalImage = self.mPickList[data.buffID] and "c_78.png" or "c_8.png",
             size        = cc.size(116, 59),
@@ -127,20 +141,15 @@ function DemonBuffSelectedLayer:loadListView( )
             text        = self.mPickList[data.buffID] and TR("卸 下") or TR("装 备"),
             clickAction = function ( pSender )
                 if self.mPickList[data.buffID] then
-                    pSender:loadTextureNormal("c_8.png")
-                    pSender:setTitleText(TR("装 备"))
-                	
-                	self.mPickList[data.buffID] = nil
+                    self.mPickList[data.buffID] = nil
+                    applyBtnVisual(pSender, false)
                 else
-                	if table.nums(self.mPickList) >= self.mMaxSelecetedCnt then
-                		ui.showFlashView({text = string.format(TR("最多只能装备%d个妖化特效哦！"), self.mMaxSelecetedCnt)})
-                		return
-                	end
-
-                    pSender:loadTextureNormal("c_78.png")
-                    pSender:setTitleText(TR("卸 下"))
-                	
-                	self.mPickList[data.buffID] = 1
+                    if table.nums(self.mPickList) >= self.mMaxSelecetedCnt then
+                        ui.showFlashView({parent = self, text = string.format(TR("最多只能装备%d个妖化特效哦！"), self.mMaxSelecetedCnt)})
+                        return
+                    end
+                    self.mPickList[data.buffID] = 1
+                    applyBtnVisual(pSender, true)
                 end
             end
         })
