@@ -1,19 +1,20 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r148';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r151';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r152';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r152';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r149';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
+  loadDecodedBaseTexture,
   preloadSpine,
   pruneSpineCaches,
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r150';
+} from './cocos_shim/SpineRenderer.js?v=20261202r152';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -740,21 +741,12 @@ async function loadPlist(relativePath) {
     let baseTexture;
     let isFallback = false;
     try {
-      const cachedBt = PIXI.utils?.BaseTextureCache?.[textureUrl];
-      baseTexture = (cachedBt && !cachedBt.destroyed) ? cachedBt : PIXI.BaseTexture.from(textureUrl);
-      if (!baseTexture.valid) {
-        await new Promise((resolve) => {
-          baseTexture.once('loaded', resolve);
-          baseTexture.once('error', () => {
-            console.warn(`[LoadPlist] Không thể tải texture: ${textureUrl}, sử dụng fallback WHITE.`);
-            baseTexture = PIXI.Texture.WHITE.baseTexture;
-            isFallback = true;
-            resolve();
-          });
-        });
+      baseTexture = await loadDecodedBaseTexture(textureUrl);
+      if (!baseTexture || baseTexture.destroyed || !baseTexture.valid) {
+        throw new Error('Invalid decoded baseTexture');
       }
     } catch (err) {
-      console.warn(`[LoadPlist] Lỗi khởi tạo baseTexture cho ${textureUrl}:`, err);
+      console.warn(`[LoadPlist] Không thể tải texture: ${textureUrl}, sử dụng fallback WHITE.`, err);
       baseTexture = PIXI.Texture.WHITE.baseTexture;
       isFallback = true;
     }
@@ -839,7 +831,13 @@ function getOrCreateTextureFromUrl(assetUrl) {
     return tex;
   }
   try {
-    return PIXI.Texture.from(assetUrl);
+    const tex = PIXI.Texture.from(assetUrl);
+    const img = tex?.baseTexture?.resource?.source;
+    if (img && typeof img.decode === 'function' && !tex.baseTexture.valid) {
+      img.decoding = 'async';
+      img.decode().catch(() => {});
+    }
+    return tex;
   } catch {
     return null;
   }
@@ -971,6 +969,9 @@ function destroyOldDisplayTree(node) {
   node._buildParent = null;
   node._charMapHolder = null;
   node.hitArea = null;
+  if (PIXI.Text && node instanceof PIXI.Text && releasePooledText(node)) {
+    return;
+  }
   try {
     node.destroy({
       children: false,
@@ -1311,8 +1312,67 @@ function getSharedPixiTextStyle(key, style) {
   return cached;
 }
 
+const textObjectPool = [];
+const MAX_TEXT_POOL_SIZE = 96;
+
+function acquirePooledText(text = '', style) {
+  let label = textObjectPool.pop();
+  while (label && label.destroyed) {
+    label = textObjectPool.pop();
+  }
+  if (!label) {
+    return style ? new PIXI.Text(text, style) : new PIXI.Text(text);
+  }
+  label._textSig = null;
+  label._round25Style = null;
+  label._round25AccountShift = 0;
+  label._liveTextSize = false;
+  label._isPureText = false;
+  label._nativeTextLabel = null;
+  label._sceneNode = null;
+  label._cocosNodeId = null;
+  label.visible = true;
+  label.renderable = true;
+  label.alpha = 1;
+  label.tint = 0xffffff;
+  label.angle = 0;
+  label.filters = null;
+  label.mask = null;
+  label.eventMode = 'passive';
+  label.interactive = false;
+  label.hitArea = null;
+  label.cursor = null;
+  label.anchor.set(0, 0);
+  label.pivot.set(0, 0);
+  label.position.set(0, 0);
+  label.scale.set(1, 1);
+  if (style) label.style = style;
+  const nextStr = String(text ?? '');
+  if (label.text !== nextStr) label.text = nextStr;
+  return label;
+}
+
+function releasePooledText(label) {
+  if (!label || label.destroyed) return false;
+  if (label.children && label.children.length > 0) return false;
+  if (textObjectPool.length >= MAX_TEXT_POOL_SIZE) return false;
+  try { label.removeAllListeners?.(); } catch { /* ignore */ }
+  label.filters = null;
+  label.mask = null;
+  label.hitArea = null;
+  label.visible = false;
+  label.text = '';
+  label._textSig = null;
+  label._round25Style = null;
+  label._round25AccountShift = 0;
+  label._liveTextSize = false;
+  label._isPureText = false;
+  textObjectPool.push(label);
+  return true;
+}
+
 function createGameText(node, text, title, parent) {
-  const label = new PIXI.Text('');
+  const label = acquirePooledText('');
   updateGameText(label, node, text, title, parent);
   return label;
 }
@@ -1387,7 +1447,6 @@ function renderCharMapLabel(display, node) {
   const renderedKey = `${node.charMapFile}|${text}|${cw}|${ch}|${start}|${ax}|${ay}|${tint}|${ignoreAnchor}|${bt.uid}|${baseW}|${baseH}`;
   if (display._charMapRenderedKey === renderedKey) return;
 
-  holder.removeChildren();
   const cols = Math.max(1, Math.floor(baseW / cw));
   const glyphs = [];
   if (cw > 0 && ch > 0 && Number.isFinite(start)) {
@@ -1419,11 +1478,25 @@ function renderCharMapLabel(display, node) {
   const originX = ignoreAnchor ? 0 : -totalW * ax;
   const originY = ignoreAnchor ? -ch : -ch * (1 - ay);
   for (let i = 0; i < glyphs.length; i++) {
-    const sprite = new PIXI.Sprite(glyphs[i]);
-    sprite.anchor.set(0, 0);
+    let sprite = holder.children[i];
+    if (!sprite || sprite.destroyed || !(sprite instanceof PIXI.Sprite)) {
+      sprite = new PIXI.Sprite(glyphs[i]);
+      sprite.anchor.set(0, 0);
+      holder.addChild(sprite);
+    } else {
+      if (sprite.texture !== glyphs[i]) sprite.texture = glyphs[i];
+      sprite.visible = true;
+    }
     sprite.position.set(originX + i * cw, originY);
     sprite.tint = tint;
-    holder.addChild(sprite);
+  }
+  for (let i = glyphs.length; i < holder.children.length; i++) {
+    holder.children[i].visible = false;
+    holder.children[i].texture = PIXI.Texture.EMPTY;
+  }
+  while (holder.children.length > Math.max(12, glyphs.length)) {
+    const extra = holder.removeChildAt(holder.children.length - 1);
+    try { extra?.destroy?.({ children: false, texture: false, baseTexture: false }); } catch { /* ignore */ }
   }
   display._charMapRenderedKey = renderedKey;
 }
@@ -2302,7 +2375,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
     const text = 'CHUYỂN HÓA';
     const style = gameTextStyle({ fontSize: 32, outlineSize: 2 }, false);
     fitSingleLine(text, style, nodeW - 8);
-    const title = new PIXI.Text(text, style);
+    const title = acquirePooledText(text, getSharedPixiTextStyle(JSON.stringify(style), style));
     title.anchor.set(0.5);
     title.position.set(nodeW * (0.5 - (ignoreAnchor ? 0 : ax)),
       nodeH * ((ignoreAnchor ? 0 : ay) - 0.5));
@@ -3045,7 +3118,7 @@ function sameChildOrder(previous, next, current) {
 }
 
 const nextChildIdScratch = new Set();
-function reconcileSceneChildren(display, previousNode, node, depth, meta, state) {
+function reconcileSceneChildren(display, previousNode, node, depth, meta, state, parentLayoutDirty = false) {
   const previous = previousNode.children || noSceneChildren;
   const next = node.children || noSceneChildren;
   const current = display._cocosChildren;
@@ -3053,7 +3126,7 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
   if (sameChildOrder(previous, next, current)) {
     for (const child of next) {
       const existing = current?.get(child.nodeId);
-      current.set(child.nodeId, updatePixiTree(child, depth, meta, display, existing, state));
+      current.set(child.nodeId, updatePixiTree(child, depth, meta, display, existing, state, parentLayoutDirty));
     }
     return;
   }
@@ -3100,7 +3173,7 @@ function reconcileSceneChildren(display, previousNode, node, depth, meta, state)
     for (const child of group) {
       let existing = current?.get(child.nodeId);
       if (existing) {
-        existing = updatePixiTree(child, depth, meta, display, existing, state);
+        existing = updatePixiTree(child, depth, meta, display, existing, state, parentLayoutDirty);
         if (display.children[idx] !== existing) {
           display.setChildIndex(existing, Math.min(idx, Math.max(0, display.children.length - 1)));
         }
@@ -3179,9 +3252,12 @@ function invalidateRetainedSpineMeshes(display) {
   }
 }
 
-function updatePixiTree(node, depth, parentMeta, parent, display, state) {
+function updatePixiTree(node, depth, parentMeta, parent, display, state, parentLayoutDirty = false) {
   if (!display || display.destroyed || display.parent !== parent) {
     throw new Error('Pixi display tree is out of sync');
+  }
+  if (!parentLayoutDirty && !node.subtreeOmitted && display._sceneNode === node) {
+    return display;
   }
   if (node.subtreeOmitted === true) {
     if (!display._isOmittedSubtree) invalidateRetainedSpineMeshes(display);
@@ -3330,9 +3406,16 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state) {
       display.hitArea.height = height;
     }
   }
+  const childLayoutDirty = parentLayoutDirty ||
+    previous.w !== node.w || previous.h !== node.h ||
+    previous.width !== node.width || previous.height !== node.height ||
+    previous.anchorX !== node.anchorX || previous.anchorY !== node.anchorY ||
+    previous.ignoreAnchor !== node.ignoreAnchor ||
+    previous.className !== node.className || previous.baseClass !== node.baseClass ||
+    !sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields);
   applyRound27ChildLayout(display, node, parentMeta);
   display._sceneNode = node;
-  reconcileSceneChildren(display, previous, node, depth + 1, meta, state);
+  reconcileSceneChildren(display, previous, node, depth + 1, meta, state, childLayoutDirty);
   if (usesSceneStencil(node)) {
     const oldStencil = display._cocosStencil;
     if (!oldStencil || oldStencil._cocosNodeId !== node.stencil.nodeId) {
@@ -3528,34 +3611,17 @@ async function start() {
     'ui/c_71.png', 'ui/c_84.png', 'ui/dl_18.png', 'ui/dl_19.png',
     'ui/sy_44.png', 'ui/sy_29.png', 'ui/sy_50.png', 'ui/sy_51.png',
   ];
-  const essentialPngLoads = essentialPngs.map((p) => new Promise((resolve, reject) => {
-    const tex = getOrCreateTextureFromUrl('public/res/' + p);
-    const base = tex ? tex.baseTexture : PIXI.BaseTexture.from('public/res/' + p);
-    if (base.valid) {
-      resolve();
-      return;
-    }
-    const cleanup = () => {
-      base.off('loaded', onLoaded);
-      base.off('error', onError);
-    };
-    const onLoaded = () => {
-      cleanup();
-      resolve();
-    };
-    const onError = () => {
-      cleanup();
-      reject(new Error(`Could not preload ${p}`));
-    };
-    base.once('loaded', onLoaded);
-    base.once('error', onError);
-  }));
+  const essentialPngLoads = essentialPngs.map((p) =>
+    loadDecodedBaseTexture('public/res/' + p).catch((err) => {
+      throw new Error(`Could not preload ${p}: ${err?.message || err}`);
+    })
+  );
   const loginPlistsPromise = Promise.allSettled([...loginPlists.map(loadPlist), ...essentialPngLoads]);
   const remainingPlistsPromise = Promise.allSettled(remainingPlists.map(loadPlist));
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261201r142`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r165`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;
@@ -4054,6 +4120,7 @@ async function start() {
     });
 
     let emaFrameMs = isMobileDevice ? 30 : 16.6;
+    let spineStepScale = 1;
 
     ticker.add(() => {
       if (isWebglContextLost) return;
@@ -4061,9 +4128,17 @@ async function start() {
         const frameStart = performance.now();
         const frameGapMs = Math.min(120, Math.max(4, frameStart - lastRafPerfMs));
         emaFrameMs = emaFrameMs * 0.88 + frameGapMs * 0.12;
-        const heavyFrameThresholdMs = Math.max(24, (1000 / Math.max(15, targetFps)) * 1.45);
-        const isHeavyFrame = emaFrameMs > heavyFrameThresholdMs;
+        const frameBudgetMs = 1000 / Math.max(15, targetFps);
+        const spineHeavyThresholdMs = Math.max(22, frameBudgetMs * 1.25);
+        const severeHeavyThresholdMs = Math.max(32, frameBudgetMs * 1.85);
+        if (emaFrameMs > spineHeavyThresholdMs) {
+          spineStepScale = Math.min(1.75, spineStepScale + 0.06);
+        } else if (emaFrameMs < spineHeavyThresholdMs * 0.9) {
+          spineStepScale = Math.max(1, spineStepScale - 0.04);
+        }
+        const isHeavyFrame = emaFrameMs > severeHeavyThresholdMs;
         globalThis.__INU_HEAVY_FRAME__ = isHeavyFrame;
+        globalThis.__INU_SPINE_STEP_SCALE__ = spineStepScale;
         lastRafPerfMs = frameStart;
         const rawDt = Math.max(0, (frameStart - lastTickPerfMs) / 1000);
         const stepDt = Math.min(MAX_STEP_DT, rawDt);
@@ -4088,7 +4163,7 @@ async function start() {
           inActiveBattle || (now - lastInteractionMs) < 1500
             ? activeGraphSyncMs
             : idleGraphSyncMs;
-        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.6 : baseSyncMs;
+        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.25 : baseSyncMs;
         const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
         const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
         let didSyncGraph = false;

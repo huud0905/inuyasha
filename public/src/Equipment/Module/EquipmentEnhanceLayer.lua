@@ -268,7 +268,7 @@ function EquipmentEnhanceLayer:createActionNode(equipObj)
             doEnhanceEquip(1)
         end
     })
-    self.mEnhanceOnceBtn:setPosition(nodeSize.width/2 + 110, 50)
+    self.mEnhanceOnceBtn:setPosition(436, 50)
     container:addChild(self.mEnhanceOnceBtn)
 
     -- 强化十次按钮, 保存为成员变量是为了在新手引导中要使用
@@ -290,8 +290,21 @@ function EquipmentEnhanceLayer:createActionNode(equipObj)
             doEnhanceEquip(10)
         end
     })
-    self.mEnhanceTenBtn:setPosition(nodeSize.width/2 - 110, 50)
+    self.mEnhanceTenBtn:setPosition(264, 50)
     container:addChild(self.mEnhanceTenBtn)
+
+    -- Cường hóa tối đa (tối đa có thể theo cấp nhân vật & vàng hiện có)
+    self.mEnhanceMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("C.Hóa Tối Đa"),
+        fontSize = 21,
+        clickAction = function()
+            local remainLv = (equipObj.maxLV or 0) - (equipObj.Lv or 0)
+            doEnhanceEquip(math.max(1, remainLv))
+        end
+    })
+    self.mEnhanceMaxBtn:setPosition(92, 50)
+    container:addChild(self.mEnhanceMaxBtn)
 
     return container
 end
@@ -319,6 +332,10 @@ end
 function EquipmentEnhanceLayer:handleRequest(content)
     -- 播放动画前先刷新数据
     self:reloadData()
+    if type(content) ~= "table" or #content == 0 then
+        ui.showFlashView(TR("金币不足"))
+        return
+    end
     -- 播放音效
     playEffect("sound_zb_qianghua.mp3")
     -- 播放锤子动画

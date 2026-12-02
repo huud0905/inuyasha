@@ -1575,9 +1575,23 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const cap_lv = Math.max(1, player_lv * 2);
       const elv_tables = loadItems("EquipLvUpuseRelation.json") || [];
 
-      function _equip_lv_cost(color_lv, cur_lv) {
+      function _equip_lv_table(color_lv) {
         const idx = Math.max(0, Math.min(elv_tables.length - 1, Number(color_lv) - 1));
-        const tbl = elv_tables[idx] && typeof elv_tables[idx] === "object" ? elv_tables[idx] : {};
+        return elv_tables[idx] && typeof elv_tables[idx] === "object" ? elv_tables[idx] : {};
+      }
+
+      function _equip_lv_max_key(color_lv) {
+        const tbl = _equip_lv_table(color_lv);
+        let maxK = 0;
+        for (const k of Object.keys(tbl)) {
+          const n = Number(k);
+          if (Number.isFinite(n) && n > maxK) maxK = n;
+        }
+        return maxK;
+      }
+
+      function _equip_lv_cost(color_lv, cur_lv) {
+        const tbl = _equip_lv_table(color_lv);
         const row = tbl[String(cur_lv)] || {};
         return Math.max(0, Number(row.lvUpUseNum || 0));
       }
@@ -1595,11 +1609,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
           if (!er) continue;
           const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
           const color_lv = Number(em.colorLV || 1);
+          const max_tbl_lv = _equip_lv_max_key(color_lv);
           const old_lv = Number(er.lv);
           let cur_lv = old_lv;
           let spent = 0;
 
           while (cur_lv < cap_lv) {
+            if (cur_lv > max_tbl_lv) {
+              cur_lv = cap_lv;
+              break;
+            }
             const step_cost = _equip_lv_cost(color_lv, cur_lv);
             if (gold < step_cost) break;
             gold -= step_cost;
@@ -1653,12 +1672,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
         if (er) {
           const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
           const color_lv = Number(em.colorLV || 1);
+          const max_tbl_lv = _equip_lv_max_key(color_lv);
           const old_lv = Number(er.lv);
           let cur_lv = old_lv;
           let spent = 0;
           const target_lv = Math.min(cap_lv, old_lv + count);
 
           while (cur_lv < target_lv) {
+            if (cur_lv > max_tbl_lv) {
+              cur_lv = target_lv;
+              break;
+            }
             const step_cost = _equip_lv_cost(color_lv, cur_lv);
             if (gold < step_cost) break;
             gold -= step_cost;
@@ -1676,7 +1700,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
             runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
           }
 
-          lv_up_list = Array.from({ length: delta }, () => 1);
+          lv_up_list =
+            delta > 0
+              ? delta <= 10
+                ? Array.from({ length: delta }, () => 1)
+                : [delta]
+              : [];
           eq_dict = {
             Id: er.id,
             EquipModelId: Number(er.equip_model_id),

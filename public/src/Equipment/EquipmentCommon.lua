@@ -1124,18 +1124,28 @@ function Equipment.showEnhanceView(object, n, callback)
         end
 
         local textSprite
-        local countLabel = cc.LabelAtlas:_create(tostring(n), "dz_20.png", 42, 44, 49)
-
-        if n > 1 then
-            textSprite = ui.newSprite("dz_18.png")
-            countLabel:setPosition(280, 2)
+        if n > 9 then
+            textSprite = ui.newLabel({
+                text = string.format("C.Hóa +%d cấp", n),
+                size = 34,
+                color = cc.c3b(255, 224, 64),
+                font = _FONT_PANGWA,
+                needOutLine = true,
+            })
         else
-            textSprite = ui.newSprite("dz_19.png")
-            countLabel:setPosition(275, 2)
+            local countLabel = cc.LabelAtlas:_create(tostring(n), "dz_20.png", 42, 44, 49)
+
+            if n > 1 then
+                textSprite = ui.newSprite("dz_18.png")
+                countLabel:setPosition(280, 2)
+            else
+                textSprite = ui.newSprite("dz_19.png")
+                countLabel:setPosition(275, 2)
+            end
+            textSprite:addChild(countLabel)
         end
 
         textSprite:setVisible(false)
-        textSprite:addChild(countLabel)
         container:addChild(textSprite)
         table.insert(nodes, textSprite)
 

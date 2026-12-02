@@ -32,7 +32,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r163";
+const APP_VERSION = "r165";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
