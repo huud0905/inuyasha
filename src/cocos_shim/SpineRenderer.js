@@ -3,6 +3,111 @@ const dataCache = new Map();
 const instanceCache = new Map();
 const failedPaths = new Set();
 const activeSpineContainers = new Set();
+const spinePool = new Map(); // key = `${skelPath}|${atlasPath}` -> Array<PIXI.Container>
+let spinePoolTotal = 0;
+const MAX_POOL_PER_KEY = 4;
+const MAX_POOL_TOTAL = 36;
+
+// Web-only half-res WebP VFX manifest (leaves original PNGs 100% untouched for Native Win/APK/IPA)
+let vfxWebpManifest = null;
+let vfxWebpManifestPromise = null;
+const supportsWebP = (() => {
+  try {
+    if (typeof document === 'undefined') return false;
+    const c = document.createElement('canvas');
+    if (!c || typeof c.toDataURL !== 'function') return false;
+    return c.toDataURL('image/webp').startsWith('data:image/webp');
+  } catch {
+    return false;
+  }
+})();
+
+export function initVfxWebpManifest() {
+  if (!supportsWebP || vfxWebpManifest !== null) return Promise.resolve(vfxWebpManifest);
+  if (vfxWebpManifestPromise) return vfxWebpManifestPromise;
+  vfxWebpManifestPromise = fetch('public/res/vfx_webp/manifest.json?v=20261202v1')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((json) => {
+      vfxWebpManifest = (json && typeof json === 'object') ? json : {};
+      return vfxWebpManifest;
+    })
+    .catch(() => {
+      vfxWebpManifest = {};
+      return vfxWebpManifest;
+    });
+  return vfxWebpManifestPromise;
+}
+
+// Throttled background battle VFX preloader (max 3 concurrent)
+const preloadQueue = [];
+const preloadedBattleKeys = new Set();
+let preloadInFlight = 0;
+const MAX_PRELOAD_CONCURRENCY = 3;
+let commonBattleVfxQueued = false;
+
+function pumpPreloadQueue() {
+  while (preloadInFlight < MAX_PRELOAD_CONCURRENCY && preloadQueue.length > 0) {
+    const next = preloadQueue.shift();
+    if (!next) continue;
+    preloadInFlight++;
+    Promise.resolve(loadSpineData(next.skel, next.atlas || ''))
+      .catch(() => {})
+      .finally(() => {
+        preloadInFlight = Math.max(0, preloadInFlight - 1);
+        if (preloadQueue.length > 0) {
+          setTimeout(pumpPreloadQueue, 0);
+        }
+      });
+  }
+}
+
+function enqueueSpinePreload(skelPath, atlasPath = '') {
+  if (!skelPath) return;
+  const clean = resolveResPath(skelPath);
+  if (!clean || preloadedBattleKeys.has(clean)) return;
+  preloadedBattleKeys.add(clean);
+  preloadQueue.push({ skel: clean, atlas: atlasPath });
+  pumpPreloadQueue();
+}
+
+export function preloadBattleVfxForHero(heroSkelPath) {
+  if (!resIndex?.byName || !heroSkelPath) return;
+  const base = String(heroSkelPath).split('/').pop().toLowerCase();
+  const m = base.match(/^hero_(.+)\.skel$/);
+  if (!m) return;
+  const stem = m[1];
+  if (!stem || stem.length < 2) return;
+  const byName = resIndex.byName;
+  const prefixA = `effect_${stem}_`;
+  const prefixB = `effcet_${stem}_`;
+  const exactA = `effect_${stem}.skel`;
+  for (const name of Object.keys(byName)) {
+    if (!name.endsWith('.skel')) continue;
+    const low = name.toLowerCase();
+    if (low === exactA || low.startsWith(prefixA) || low.startsWith(prefixB)) {
+      enqueueSpinePreload(byName[name]);
+    }
+  }
+}
+
+export function preloadCommonBattleVfx() {
+  if (commonBattleVfxQueued || !resIndex?.byName) return;
+  commonBattleVfxQueued = true;
+  const commonNames = [
+    'effect_buff_tongyinujichufa.skel',
+    'effect_buff_tongyichufa.skel',
+    'effect_tongyi_qitiaoyanchen.skel',
+    'effect_tongyi_yanchen.skel',
+    'effect_tongyi_zhandouchuxian.skel',
+    'effect_tongyisiwang.skel',
+    'effect_ui_shifang.skel',
+    'effect_flashCamera.skel',
+  ];
+  for (const name of commonNames) {
+    const resolved = resIndex.byName[name] || resIndex.byName[name.toLowerCase()];
+    if (resolved) enqueueSpinePreload(resolved);
+  }
+}
 
 let resIndex = null;
 let tickerAdded = false;
@@ -12,6 +117,7 @@ const MAX_SPINE_DT = 0.08;
 
 export function setResIndex(idx) {
   resIndex = idx || null;
+  if (supportsWebP) void initVfxWebpManifest();
 }
 
 export function setGpuPrewarmHandler(fn) {
@@ -23,9 +129,14 @@ const spineBatchStats = {
   slots: 0,
   batches: 0,
   culledVfx: 0,
+  visibleBattleVfx: 0,
+  poolHits: 0,
+  poolSize: 0,
+  vfxWebpHits: 0,
+  skippedUvUploads: 0,
 };
 export function getSpineBatchStats() {
-  return { ...spineBatchStats };
+  return { ...spineBatchStats, poolSize: spinePoolTotal };
 }
 
 export function invalidateSpineVfxState() {
@@ -170,11 +281,18 @@ export function tickActiveSpines(dt, stage, schedulerTimeScale = 1) {
   const targetStage = stage || window.cc?.Director?.getInstance?.()?._app?.stage;
   spineBatchStats.culledVfx = 0;
   let visibleBattleVfxCount = 0;
+  const visibleBattlePositions = [];
   let totalSlots = 0;
   let totalBatches = 0;
   for (const container of activeSpineContainers) {
     if (!container.destroyed) {
-      visibleBattleVfxCount = updateSpineContainer(container, effectiveDt, targetStage, visibleBattleVfxCount);
+      visibleBattleVfxCount = updateSpineContainer(
+        container,
+        effectiveDt,
+        targetStage,
+        visibleBattleVfxCount,
+        visibleBattlePositions
+      );
       if (container._spineData && container._spineData.meshContainer?.visible) {
         totalSlots += container._lastSlotCount || 0;
         totalBatches += container._lastBatchCount || 0;
@@ -183,6 +301,8 @@ export function tickActiveSpines(dt, stage, schedulerTimeScale = 1) {
   }
   spineBatchStats.slots = totalSlots;
   spineBatchStats.batches = totalBatches;
+  spineBatchStats.visibleBattleVfx = visibleBattleVfxCount;
+  globalThis.__INU_VISIBLE_BATTLE_VFX__ = visibleBattleVfxCount;
 }
 
 function ensureTicker() {
@@ -390,19 +510,26 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       ensureSpine21BlendPatch(spine);
 
       const skelUrl = `public/res/${resolvedSkel}`;
-      const skelRes = await fetch(skelUrl);
-      if (!skelRes.ok) throw new Error(`HTTP ${skelRes.status} fetching ${skelUrl}`);
-      const arrayBuffer = await skelRes.arrayBuffer();
-
       const atlasUrl = `public/res/${resolvedAtlas}`;
-      const atlasRes = await fetch(atlasUrl);
+      // Fetch .skel, .atlas, and WebP manifest in parallel to eliminate sequential network RTTs
+      const [skelRes, atlasRes, webpMap] = await Promise.all([
+        fetch(skelUrl),
+        fetch(atlasUrl),
+        supportsWebP ? initVfxWebpManifest() : Promise.resolve(null),
+      ]);
+      if (!skelRes.ok) throw new Error(`HTTP ${skelRes.status} fetching ${skelUrl}`);
       if (!atlasRes.ok) throw new Error(`HTTP ${atlasRes.status} fetching ${atlasUrl}`);
-      const atlasText = await atlasRes.text();
+      const [arrayBuffer, atlasText] = await Promise.all([
+        skelRes.arrayBuffer(),
+        atlasRes.text(),
+      ]);
 
       const dir = resolvedAtlas.includes('/')
         ? resolvedAtlas.substring(0, resolvedAtlas.lastIndexOf('/') + 1)
         : '';
 
+      const pageOrigDims = new Map();
+      const pageFallbackUrls = new Map();
       const atlas = new spine.Atlas(atlasText, {
         load: function (page, line) {
           const pageName = line.trim().replace(/\\/g, '/');
@@ -415,7 +542,16 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           // aliases, which may identify a page belonging to another atlas.
           const resolvedPage = resIndex?.sizes?.[path] ? path : resolveResPath(path);
           const vfxCacheBust = /(?:^|\/)(?:effect_|effcet_)[^/]+\.png$/i.test(resolvedPage) ? '?v=20261130r124' : '';
-          const textureUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
+          const pngUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
+          const webpMeta = (webpMap && resolvedPage) ? (webpMap[resolvedPage] || webpMap[resolvedPage.toLowerCase()]) : null;
+          let textureUrl = pngUrl;
+          if (webpMeta && Array.isArray(webpMeta) && webpMeta.length >= 2) {
+            const webpRel = resolvedPage.replace(/\.png$/i, '.webp');
+            textureUrl = `public/res/vfx_webp/${webpRel}?v=20261202v1`;
+            pageOrigDims.set(page, webpMeta);
+            pageFallbackUrls.set(page, pngUrl);
+            spineBatchStats.vfxWebpHits++;
+          }
           pageUrls.set(page, textureUrl);
           const cachedBt = PIXI.utils?.BaseTextureCache?.[textureUrl];
           if (cachedBt && !cachedBt.destroyed && cachedBt.valid) {
@@ -426,18 +562,40 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       });
 
       await Promise.all(atlas.pages.map(async (page) => {
-        const textureUrl = pageUrls.get(page);
+        let textureUrl = pageUrls.get(page);
         let bt = page.rendererObject;
+        let usedWebp = pageOrigDims.has(page);
         if (!bt || bt.destroyed || !bt.valid) {
-          bt = await loadDecodedBaseTexture(textureUrl, {
-            alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
-          });
+          try {
+            bt = await loadDecodedBaseTexture(textureUrl, {
+              alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
+            });
+          } catch (webpErr) {
+            const fallbackUrl = pageFallbackUrls.get(page);
+            if (fallbackUrl && fallbackUrl !== textureUrl) {
+              usedWebp = false;
+              textureUrl = fallbackUrl;
+              bt = await loadDecodedBaseTexture(fallbackUrl, {
+                alphaMode: PIXI.ALPHA_MODES.PREMULTIPLY_ON_UPLOAD,
+              });
+            } else {
+              throw webpErr;
+            }
+          }
           page.rendererObject = bt;
         }
         if (!bt?.valid) throw new Error(`Invalid atlas page ${textureUrl}`);
         if (gpuPrewarmHandler) gpuPrewarmHandler(bt);
-        page.width = bt.realWidth || bt.width || page.width;
-        page.height = bt.realHeight || bt.height || page.height;
+        // CRITICAL: For downscaled WebP VFX textures, keep original atlas pixel dimensions
+        // so Spine's atlas.updateUVs(page) produces exact normalized [0..1] UVs.
+        const origDims = usedWebp ? pageOrigDims.get(page) : null;
+        if (origDims && origDims[0] > 0 && origDims[1] > 0) {
+          page.width = origDims[0];
+          page.height = origDims[1];
+        } else {
+          page.width = bt.realWidth || bt.width || page.width;
+          page.height = bt.realHeight || bt.height || page.height;
+        }
         atlas.updateUVs(page);
       }));
 
@@ -474,7 +632,10 @@ const isMobileDevice =
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
-const MAX_LITE_BATTLE_VFX = 6;
+const MAX_LITE_BATTLE_VFX = 5;
+const MAX_FULL_BATTLE_VFX = 10;
+const DUP_VFX_RADIUS_PX = 48;
+let nextAttachmentUid = 1;
 
 function classifySpineVfx(container) {
   if (!container) return null;
@@ -678,7 +839,7 @@ function isSpineInViewport(container) {
   );
 }
 
-function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0) {
+function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, visibleBattlePositions = null) {
   const data = container._spineData;
   if (!isSpineEffectivelyVisible(container, stage)) {
     container._meshAccum = 0;
@@ -701,8 +862,33 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0) {
       } else if (kind.isBattleEffect) {
         if (visibleBattleVfxCount >= MAX_LITE_BATTLE_VFX) {
           cullForVfxMode = true;
-        } else {
-          visibleBattleVfxCount++;
+        }
+      }
+    } else if (kind.isBattleEffect) {
+      if (visibleBattleVfxCount >= MAX_FULL_BATTLE_VFX) {
+        cullForVfxMode = true;
+      }
+    }
+
+    // Deduplicate overlapping identical battle VFX within 48px when multiple effects stack
+    if (!cullForVfxMode && kind.isBattleEffect) {
+      const wt = container.worldTransform;
+      const tx = wt ? wt.tx : 0;
+      const ty = wt ? wt.ty : 0;
+      if (visibleBattlePositions && (globalThis.__INU_HEAVY_FRAME__ || visibleBattleVfxCount >= 4)) {
+        const sp = container._spinePath;
+        for (let p = 0; p < visibleBattlePositions.length; p++) {
+          const other = visibleBattlePositions[p];
+          if (other.path === sp && Math.abs(other.tx - tx) < DUP_VFX_RADIUS_PX && Math.abs(other.ty - ty) < DUP_VFX_RADIUS_PX) {
+            cullForVfxMode = true;
+            break;
+          }
+        }
+      }
+      if (!cullForVfxMode) {
+        visibleBattleVfxCount++;
+        if (visibleBattlePositions) {
+          visibleBattlePositions.push({ path: container._spinePath, tx, ty });
         }
       }
     }
@@ -788,15 +974,32 @@ function updateSpineMeshes(container, data) {
   let curBlend = -1;
   let curVertCount = 0;
   let curIdxCount = 0;
+  let curTopoHash = 2166136261;
+  let curColHash = 2166136261;
+  let curResized = false;
 
   const flushBatch = () => {
     if (!curMesh) return;
     if (curIdxCount > 0) {
       curMesh.size = curIdxCount;
       curMesh._posBuf.update();
-      curMesh._uvBuf.update();
-      curMesh._colBuf.update();
-      curMesh._idxBuf.update();
+      // Skip GPU re-upload of UV & Index buffers when slot topology is unchanged (~95% of frames)
+      const topoKey = (curTopoHash ^ (curVertCount << 16) ^ curIdxCount) | 0;
+      if (curResized || curMesh._lastTopoKey !== topoKey || curMesh._lastVertCount !== curVertCount || curMesh._lastIdxCount !== curIdxCount) {
+        curMesh._uvBuf.update();
+        curMesh._idxBuf.update();
+        curMesh._lastTopoKey = topoKey;
+        curMesh._lastVertCount = curVertCount;
+        curMesh._lastIdxCount = curIdxCount;
+      } else {
+        spineBatchStats.skippedUvUploads++;
+      }
+      // Skip GPU re-upload of Color buffer when slot colors/alphas are unchanged
+      const colKey = (curColHash ^ curVertCount) | 0;
+      if (curResized || curMesh._lastColKey !== colKey) {
+        curMesh._colBuf.update();
+        curMesh._lastColKey = colKey;
+      }
       if (!curMesh.visible) curMesh.visible = true;
       activeBatchCount++;
     } else if (curMesh.visible) {
@@ -807,6 +1010,9 @@ function updateSpineMeshes(container, data) {
     curBlend = -1;
     curVertCount = 0;
     curIdxCount = 0;
+    curTopoHash = 2166136261;
+    curColHash = 2166136261;
+    curResized = false;
   };
 
   for (let i = 0; i < drawOrder.length; i++) {
@@ -907,7 +1113,15 @@ function updateSpineMeshes(container, data) {
       curIdxCount = 0;
     }
 
+    const prevVertCap = curMesh._vertCap;
+    const prevIdxCap = curMesh._idxCap;
     ensureBatchMeshCapacity(curMesh, curVertCount + numVertices, curIdxCount + numIndices);
+    if (curMesh._vertCap !== prevVertCap || curMesh._idxCap !== prevIdxCap) {
+      curResized = true;
+    }
+
+    if (!attachment._inuUid) attachment._inuUid = nextAttachmentUid++;
+    curTopoHash = Math.imul(curTopoHash ^ ((attachment._inuUid << 1) | (useFullUvs ? 1 : 0)), 16777619) | 0;
 
     const posData = curMesh._posBuf.data;
     const uvData = curMesh._uvBuf.data;
@@ -921,6 +1135,8 @@ function updateSpineMeshes(container, data) {
     const g = Math.max(0, Math.min(255, Math.round(slot.g * skeletonG * (attachment.g !== undefined ? attachment.g : 1) * 255)));
     const b = Math.max(0, Math.min(255, Math.round(slot.b * skeletonB * (attachment.b !== undefined ? attachment.b : 1) * 255)));
     const a = Math.max(0, Math.min(255, Math.round(slot.a * skeletonA * (attachment.a !== undefined ? attachment.a : 1) * 255)));
+    const packedRgba = (r | (g << 8) | (b << 16) | (a << 24)) | 0;
+    curColHash = Math.imul(curColHash ^ packedRgba, 16777619) | 0;
     let colOff = curVertCount * 4;
     for (let v = 0; v < numVertices; v++) {
       colData[colOff] = r;
@@ -1184,7 +1400,52 @@ export function getOrCreateSpineNode(node) {
     activeSpineContainers.add(existing);
     return existing;
   }
-  if (existing) destroySpineInstance(key, existing);
+  if (existing) releaseOrDestroySpineInstance(key, existing, false);
+
+  // Auto-preload matching skill VFX when a hero spawns during battle
+  if (globalThis.__INU_IN_BATTLE__ && /hero_/i.test(skelPath)) {
+    preloadBattleVfxForHero(skelPath);
+  }
+
+  const poolKey = `${skelPath}|${atlasPath}`;
+  const pooled = acquirePooledSpine(poolKey);
+  if (pooled) {
+    pooled._spineKey = key;
+    pooled._timeScale = Number.isFinite(timeScale) ? timeScale : 1;
+    pooled._requestedAnimTime = requestedAnimTime;
+    pooled._attachmentTextures = attachmentTextures ? { ...attachmentTextures } : null;
+    pooled._mixes = mixes ? { ...mixes } : null;
+    pooled._nodeBlendMode = nodeBlendMode;
+    pooled._requestedSkin = skin;
+    pooled._requestedRevision = revision;
+    pooled._requestedSetupPoseRev = setupPoseRev;
+    pooled._requestedSetupPoseMode = setupPoseMode;
+    pooled._requestedAnim = anim;
+    pooled._requestedLoop = loop;
+    pooled._meshAccum = 0;
+    pooled._stateAccum = 0;
+    pooled._needsMeshSync = true;
+    pooled._hasTransformedOnce = false;
+    pooled.position.set(0, 0);
+    pooled.scale.set(1, 1);
+    pooled.rotation = 0;
+    pooled.alpha = 1;
+    pooled.filters = null;
+    pooled.visible = node.visible !== false;
+    if (pooled._spineData) {
+      pooled._spineData.currentAnim = null;
+      pooled._spineData.currentLoop = null;
+      pooled._spineData.currentRevision = -1;
+      try { pooled._spineData.state?.clearTracks?.(); } catch { /* ignore */ }
+      try { pooled._spineData.skeleton?.setToSetupPose?.(); } catch { /* ignore */ }
+    }
+    instanceCache.set(key, pooled);
+    activeSpineContainers.add(pooled);
+    applySpineMixes(pooled);
+    applyRequestedAnimation(pooled);
+    spineBatchStats.poolHits++;
+    return pooled;
+  }
 
   const container = new PIXI.Container();
   container._spineKey = key;
@@ -1235,6 +1496,7 @@ export function getOrCreateSpineNode(node) {
       state,
       meshContainer,
       skeletonData,
+      atlas: spineData.atlas,
       currentAnim: null,
       currentLoop: null,
     };
@@ -1314,6 +1576,23 @@ function applyRequestedAnimation(container) {
   }
 }
 
+function acquirePooledSpine(poolKey) {
+  const bucket = spinePool.get(poolKey);
+  if (!bucket || bucket.length === 0) return null;
+  while (bucket.length > 0) {
+    const c = bucket.pop();
+    spinePoolTotal = Math.max(0, spinePoolTotal - 1);
+    if (!c || c.destroyed || !c._spineData?.skeleton || !c._spineData?.state) continue;
+    const pages = c._spineData.atlas?.pages;
+    if (Array.isArray(pages) && pages.some((p) => p?.rendererObject?.destroyed)) {
+      try { c.destroy({ children: true }); } catch { /* ignore */ }
+      continue;
+    }
+    return c;
+  }
+  return null;
+}
+
 function destroySpineInstance(key, container) {
   instanceCache.delete(key);
   activeSpineContainers.delete(container);
@@ -1324,13 +1603,46 @@ function destroySpineInstance(key, container) {
   if (!container.destroyed) container.destroy({ children: true });
 }
 
+function releaseOrDestroySpineInstance(key, container, forceDestroy = false) {
+  instanceCache.delete(key);
+  activeSpineContainers.delete(container);
+  if (!container || container.destroyed) return;
+  const canPool =
+    !forceDestroy &&
+    spinePoolTotal < MAX_POOL_TOTAL &&
+    Boolean(container._spineData?.skeleton && container._spineData?.state) &&
+    !container._attachmentTextures;
+  if (canPool) {
+    const poolKey = `${container._spinePath || ''}|${container._spineAtlas || ''}`;
+    let bucket = spinePool.get(poolKey);
+    if (!bucket) {
+      bucket = [];
+      spinePool.set(poolKey, bucket);
+    }
+    if (bucket.length < MAX_POOL_PER_KEY) {
+      container.visible = false;
+      if (container.parent) container.parent.removeChild(container);
+      try { container._spineData.state.clearTracks(); } catch { /* ignore */ }
+      container._pendingOverrideBts = null;
+      bucket.push(container);
+      spinePoolTotal++;
+      return;
+    }
+  }
+  container._spineData = null;
+  container._attachmentTextures = null;
+  container._mixes = null;
+  container._pendingOverrideBts = null;
+  container.destroy({ children: true });
+}
+
 export function syncActiveSpines(activeIds, forcePrune = false) {
   const activeSet = new Set(activeIds || []);
   const prune = forcePrune || instanceCache.size > 24;
   for (const [key, container] of instanceCache) {
     if (!activeSet.has(key)) {
       if (prune) {
-        destroySpineInstance(key, container);
+        releaseOrDestroySpineInstance(key, container, forcePrune);
       } else {
         container.visible = false;
         activeSpineContainers.delete(container);
@@ -1369,6 +1681,20 @@ export function collectCachedSpineBaseTextures(out = new Set()) {
 
 export function pruneSpineCaches(activeIds) {
   syncActiveSpines(activeIds, true);
+  // Trim pooled spines so VRAM can be reclaimed between scenes
+  if (spinePoolTotal > 12) {
+    for (const [poolKey, bucket] of spinePool) {
+      while (bucket.length > 0 && spinePoolTotal > 12) {
+        const c = bucket.shift();
+        spinePoolTotal = Math.max(0, spinePoolTotal - 1);
+        if (c && !c.destroyed) {
+          c._spineData = null;
+          try { c.destroy({ children: true }); } catch { /* ignore */ }
+        }
+      }
+      if (bucket.length === 0) spinePool.delete(poolKey);
+    }
+  }
   if (overrideTextureCache.size > 16) {
     for (const [key, tex] of overrideTextureCache) {
       if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > 16) {

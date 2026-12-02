@@ -50,6 +50,8 @@ function walkDir(relDir, out) {
     const rel = path.posix.join(relDir.replace(/\\/g, "/"), ent.name);
     const abs = path.join(absDir, ent.name);
     if (ent.isDirectory()) {
+      // Web-only half-res WebP VFX assets live on Cloudflare CDN; keep native OTA manifest lean
+      if (rel === "public/res/vfx_webp") continue;
       walkDir(rel, out);
     } else if (ent.isFile()) {
       out.push({ rel, abs });
