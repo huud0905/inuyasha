@@ -28,8 +28,31 @@ export const TURSO_TABLES = [
   "player_battle_nodes",
   "player_chapters",
   "player_feature_state",
-  "player_lv_relation",
 ];
+
+// Secondary indexes created directly on Turso Cloud so UPDATE/DELETE/SELECT
+// synced to Turso use O(log N) B-tree lookups instead of full-table scans
+// (in SQLite/Turso every scanned row in UPDATE/DELETE counts toward row reads).
+export const TURSO_INDEX_DDLS = [
+  "CREATE INDEX IF NOT EXISTS idx_player_heroes_pid ON player_heroes(player_id)",
+  "CREATE INDEX IF NOT EXISTS idx_player_equips_pid ON player_equips(player_id)",
+  "CREATE INDEX IF NOT EXISTS idx_player_treasures_pid ON player_treasures(player_id)",
+  "CREATE INDEX IF NOT EXISTS idx_sessions_pid ON sessions(player_id)",
+  "CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)",
+  "CREATE INDEX IF NOT EXISTS idx_players_account_id ON players(account_id)",
+  "CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)",
+  "CREATE INDEX IF NOT EXISTS idx_accounts_handoff ON accounts(handoff_token)",
+  "CREATE INDEX IF NOT EXISTS idx_accounts_key ON accounts(account_key COLLATE NOCASE)",
+];
+
+export async function ensureTursoIndexes(turso) {
+  if (!turso) return;
+  await turso.executeBatch(
+    TURSO_INDEX_DDLS.map((sql) => ({ sql, params: [] })),
+    { timeoutMs: 30000, retries: 2 }
+  );
+}
 
 function parseEnvFile(filePath) {
   const vars = {};
@@ -70,38 +93,50 @@ export function loadLocalTursoConfig(webRoot) {
 }
 
 export async function pullTursoToSqlite(db, turso, opts = {}) {
-  const { backupPath = null, pageSize = 400 } = opts;
+  const { backupPath = null, pageSize = 2000 } = opts;
   const tablePageSizes = {
-    player_feature_state: 80,
-    players: 200,
+    player_feature_state: 250,
+    players: 500,
   };
 
   if (backupPath && fs.existsSync(backupPath)) {
     fs.copyFileSync(backupPath, `${backupPath}.bak`);
   }
 
-  // Fetch all table data from Turso BEFORE mutating local SQLite so a transient
-  // network error never leaves a long-open transaction or partial state.
+  // Fetch all table data from Turso using O(N) keyset pagination (WHERE rowid > ?)
+  // instead of O(N^2) OFFSET pagination. In SQLite/Turso, OFFSET scans & bills every
+  // skipped row on every page; keyset pagination reads each row EXACTLY ONCE!
   const fetchedTables = [];
   for (const table of TURSO_TABLES) {
     const tPageSize = tablePageSizes[table] || pageSize;
-    let offset = 0;
+    let lastRowId = 0;
     let cols = null;
     const allRows = [];
 
     while (true) {
       const resList = await turso.executeBatch(
-        [{ sql: `SELECT * FROM "${table}" ORDER BY rowid LIMIT ? OFFSET ?`, params: [tPageSize, offset] }],
+        [
+          {
+            sql: `SELECT rowid AS "__sync_rowid", * FROM "${table}" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
+            params: [lastRowId, tPageSize],
+          },
+        ],
         { timeoutMs: 30000, retries: 4 }
       );
       const tableData = resList[0] || { cols: [], rows: [] };
       const rows = tableData.rows || [];
       if (rows.length === 0) break;
       if (!cols && tableData.cols?.length) {
-        cols = tableData.cols;
+        cols = tableData.cols.filter((c) => c !== "__sync_rowid");
       }
-      for (let i = 0; i < rows.length; i++) allRows.push(rows[i]);
-      offset += rows.length;
+      for (let i = 0; i < rows.length; i++) {
+        allRows.push(rows[i]);
+      }
+      const nextRowId = Number(rows[rows.length - 1]?.__sync_rowid);
+      if (!Number.isFinite(nextRowId) || nextRowId <= lastRowId) {
+        break;
+      }
+      lastRowId = nextRowId;
       if (rows.length < tPageSize) break;
     }
     fetchedTables.push({ table, cols, rows: allRows });

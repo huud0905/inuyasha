@@ -36,10 +36,10 @@ import {
 } from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
-import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
+import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r193";
+const APP_VERSION = "r194";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -470,10 +470,40 @@ async function main() {
   let turso = null;
   let tursoHydrated = false;
   let tursoLastError = null;
+  let tursoReadsBlocked = false;
   let tursoRehydrateInFlight = false;
   let tursoRehydrateTimer = null;
+  let tursoRehydrateAttempts = 0;
   const chatClients = new Map();
   let chatHistory = { world: [], guild: {}, private: {} };
+
+  function isTursoQuotaBlockedError(msg) {
+    const s = String(msg || "").toLowerCase();
+    return (
+      s.includes("reads are blocked") ||
+      s.includes("read operations are forbidden") ||
+      s.includes("upgrade your plan") ||
+      s.includes("quota")
+    );
+  }
+
+  function scheduleNextTursoHydrateRetry() {
+    if (!turso || tursoHydrated) return;
+    if (tursoRehydrateTimer) {
+      clearTimeout(tursoRehydrateTimer);
+      tursoRehydrateTimer = null;
+    }
+    // Back off to 5 minutes when Turso plan quota blocks reads (avoid hammering Turso);
+    // otherwise exponential backoff 10s -> 20s -> 40s -> 80s -> 120s.
+    const delayMs = tursoReadsBlocked
+      ? 300_000
+      : Math.min(120_000, 10_000 * Math.pow(2, Math.min(4, tursoRehydrateAttempts)));
+    tursoRehydrateTimer = setTimeout(() => {
+      tursoRehydrateTimer = null;
+      void tryHydrateFromTurso("bg-retry");
+    }, delayMs);
+    if (typeof tursoRehydrateTimer.unref === "function") tursoRehydrateTimer.unref();
+  }
 
   function warmRuntimeCachesFromDb(conn) {
     // Invalidate all RAM global read caches so any early request served before
@@ -504,20 +534,29 @@ async function main() {
       const synced = await pullTursoToSqlite(db, turso);
       const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
       tursoHydrated = true;
+      tursoReadsBlocked = false;
+      tursoRehydrateAttempts = 0;
       tursoLastError = null;
       if (tursoRehydrateTimer) {
-        clearInterval(tursoRehydrateTimer);
+        clearTimeout(tursoRehydrateTimer);
         tursoRehydrateTimer = null;
       }
-      console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso (${label}) into ${opts.db}`);
+      console.log(`[InuYasha Web JS] Pulled ${totalRows} rows from Turso (${label}) into ${opts.db} (keyset O(N))`);
+      // Ensure secondary indexes exist directly on Turso Cloud so UPDATE/DELETE never do full-table scans.
+      try {
+        await ensureTursoIndexes(turso);
+      } catch (idxErr) {
+        console.warn("[InuYasha Web JS] Ensure Turso indexes warning:", idxErr?.message || idxErr);
+      }
       const postConn = db.getConnection();
       try {
+        // Static config table & local views stay strictly in local RAM SQLite (0 Turso reads/writes).
+        ensureFullPlayerLvRelation(postConn);
+        createReadableViews(postConn);
         warmRuntimeCachesFromDb(postConn);
         const rec = new TursoWriteRecorderConn(postConn);
-        ensureFullPlayerLvRelation(rec);
         admin_engine.cleanupUnnamedAccounts(rec);
         const migRes = migrateDbIdsToCleanNumeric(rec);
-        createReadableViews(rec);
         const writes = rec.drainWrites();
         for (let i = 0; i < writes.length; i += 80) {
           await turso.executeBatch(writes.slice(i, i + 80));
@@ -536,7 +575,10 @@ async function main() {
       return true;
     } catch (err) {
       tursoLastError = String(err?.message || err || "Unknown Turso pull error");
+      tursoReadsBlocked = isTursoQuotaBlockedError(tursoLastError);
+      tursoRehydrateAttempts++;
       console.warn(`[InuYasha Web JS] Turso pull (${label}) failed:`, tursoLastError);
+      scheduleNextTursoHydrateRetry();
       return false;
     } finally {
       tursoRehydrateInFlight = false;
@@ -555,12 +597,9 @@ async function main() {
         tryHydrateFromTurso("startup"),
         new Promise((r) => setTimeout(r, 25_000)),
       ]);
-      if (!tursoHydrated) {
-        console.error("[InuYasha Web JS] Turso hydration still pending — scheduling automatic 10s background retry.");
-        tursoRehydrateTimer = setInterval(() => {
-          void tryHydrateFromTurso("bg-retry");
-        }, 10_000);
-        if (typeof tursoRehydrateTimer.unref === "function") tursoRehydrateTimer.unref();
+      if (!tursoHydrated && !tursoRehydrateTimer) {
+        console.error("[InuYasha Web JS] Turso hydration still pending — scheduling adaptive background retry.");
+        scheduleNextTursoHydrateRetry();
       }
     }
   }
@@ -761,7 +800,7 @@ async function main() {
       tursoFlushTimer = setTimeout(() => {
         tursoFlushTimer = null;
         void drainTursoQueue();
-      }, 4000);
+      }, 6000);
     }
   }
 
@@ -937,6 +976,7 @@ async function main() {
       const playerIds = playerRows.map((p) => p.player_id).filter(Boolean);
 
       const childTables = [
+        "sessions",
         "player_heroes",
         "player_slots",
         "player_equips",
@@ -995,6 +1035,47 @@ async function main() {
       }
     } catch (err) {
       console.warn("[Turso On-Demand] Lookup warning:", err?.message || err);
+      return false;
+    }
+  }
+
+  async function hydrateSessionFromTursoIfMissing(sessionId) {
+    const cleanSess = String(sessionId || "").trim();
+    if (!turso || !tursoHydrated || !cleanSess) return false;
+    const checkConn = db.getConnection();
+    try {
+      const hit = checkConn
+        .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [cleanSess])
+        .fetchone();
+      if (hit && hit.player_id) return false;
+    } finally {
+      checkConn.close();
+    }
+    try {
+      const [sessRes] = await turso.executeBatch(
+        [{ sql: "SELECT * FROM sessions WHERE session_id = ? LIMIT 1", params: [cleanSess] }],
+        { timeoutMs: 6000, retries: 1 }
+      );
+      const sessRow = sessRes?.rows?.[0];
+      if (!sessRow || !sessRow.account_id || !sessRow.player_id) return false;
+      await hydrateAccountFromTursoIfMissing([String(sessRow.account_id)]);
+      const wConn = db.getConnection();
+      try {
+        const cols = sessRes.cols?.length ? sessRes.cols : Object.keys(sessRow);
+        const colList = cols.map((c) => `"${c}"`).join(", ");
+        const ph = cols.map(() => "?").join(", ");
+        wConn.execute(
+          `INSERT OR REPLACE INTO "sessions" (${colList}) VALUES (${ph})`,
+          cols.map((c) => sessRow[c])
+        );
+        if (typeof wConn.commit === "function") wConn.commit();
+        console.log(`[Turso On-Demand] Hydrated session for player=${sessRow.player_id} into RAM SQLite`);
+        return true;
+      } finally {
+        wConn.close();
+      }
+    } catch (err) {
+      console.warn("[Turso On-Demand] Session lookup warning:", err?.message || err);
       return false;
     }
   }
@@ -1373,22 +1454,21 @@ async function main() {
 
       const handleSdkHttpRoute = async (action, queryDict, bodyStr) => {
         if (turso && !tursoHydrated) {
+          if (tursoReadsBlocked) {
+            return sendJson(res, { code: 503, status: -1, msg: "Cơ sở dữ liệu đang bảo trì, vui lòng thử lại sau!" }, 503);
+          }
           const { statusCode, data } = await handleSdkTursoRequest(turso, action, queryDict, bodyStr);
           return sendJson(res, data, statusCode);
         }
-        if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "register")) {
-          const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
-          if (accCand) {
-            await hydrateAccountFromTursoIfMissing([accCand]);
-          }
-        }
+        // Single-instance architecture: once tursoHydrated === true, RAM SQLite has 100% of Turso.
+        // Never query Turso on login/exists/register (eliminates unindexed full-table scans on Turso).
         const reqDb = makeRequestDb(db.getConnection());
         try {
           const { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, queryDict, bodyStr);
-          if (action === "login" || action === "exists") {
+          if (action === "exists") {
             reqDb.flushWritesAsync();
           } else {
-            await reqDb.flushWritesFast(1500);
+            await reqDb.flushWritesFast(2000);
           }
           return sendJson(res, data, statusCode);
         } finally {
@@ -1399,14 +1479,11 @@ async function main() {
       const handleServerlistHttpRoute = async (queryDict, bodyStr) => {
         const origin = resolveRequestOrigin(req, fallbackOrigin);
         if (turso && !tursoHydrated) {
+          if (tursoReadsBlocked) {
+            return sendJson(res, { Status: -1, Code: 503, Message: "Cơ sở dữ liệu đang bảo trì, vui lòng thử lại sau!" }, 503);
+          }
           const { statusCode, data } = await handleServerlistTursoRequest(turso, bodyStr, origin, queryDict);
           return sendJson(res, data, statusCode);
-        }
-        if (turso && tursoHydrated) {
-          const { cands } = extractServerlistCandidates(queryDict, bodyStr);
-          if (cands.length > 0) {
-            await hydrateAccountFromTursoIfMissing(cands);
-          }
         }
         const { statusCode, data } = handleServerlistRequest(db, bodyStr, origin, queryDict);
         return sendJson(res, data, statusCode);
@@ -1434,12 +1511,6 @@ async function main() {
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
               if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
                 isLoginRpc = true;
-                if (turso && tursoHydrated) {
-                  const { cands } = extractPlayerLoginCandidates(peek?.Data);
-                  if (cands.length > 0) {
-                    await hydrateAccountFromTursoIfMissing(cands);
-                  }
-                }
               }
             } catch {
               // ignore non-JSON body here; handleRpcRequest reports cleanly
@@ -1452,7 +1523,7 @@ async function main() {
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
             if (typeof baseConn.commit === "function") baseConn.commit();
             if (isLoginRpc) {
-              await reqDb.flushWritesFast(1500);
+              await reqDb.flushWritesFast(3000);
             } else {
               reqDb.flushWritesAsync();
             }
@@ -1552,6 +1623,7 @@ async function main() {
 
     const meta = {
       playerId: "",
+      sessionId: "",
       name: "Chiến Binh",
       unionId: "",
       serverId: 1,
@@ -1593,8 +1665,22 @@ async function main() {
           const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
           if (modLower === "player" && methLower === "login") {
             meta.isGodDomain = true;
+            const loginSess = String(packet.Session || packet.SessionId || params[1] || "").trim();
             const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
-            if (loginPid) meta.playerId = loginPid;
+            if (loginSess) {
+              const sConn = db.getConnection();
+              try {
+                const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [loginSess]).fetchone();
+                if (sRow && sRow.player_id) {
+                  meta.sessionId = loginSess;
+                  meta.playerId = String(sRow.player_id);
+                }
+              } finally {
+                sConn.close();
+              }
+            } else if (loginPid) {
+              meta.playerId = loginPid;
+            }
             wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
             continue;
           }
@@ -1608,7 +1694,7 @@ async function main() {
             const rpcOut = handleRpcRequest(reqDb.conn, {
               ModuleName: modName, MethodName: methName, Data: params,
               PlayerId: String(packet.PlayerId || meta.playerId || ""),
-              Session: String(packet.Session || packet.SessionId || ""),
+              Session: String(packet.Session || packet.SessionId || meta.sessionId || ""),
             });
             reqDb.flushWritesAsync();
             const rpcData = rpcOut?.data || { Status: 0, Value: {} };
