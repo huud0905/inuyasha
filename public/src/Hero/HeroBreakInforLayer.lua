@@ -339,10 +339,10 @@ function HeroBreakInforLayer:createInfor(oldAttr, newAttr, modelID, type)
         end
     end
 
-    local time, duration = 0.0, 2.0
+    local time, duration, stepAccum = 0.0, 0.7, 0.0
     lableList[1]:scheduleUpdateWithPriorityLua(function(delta)
         time = time + delta
-        if time > duration then
+        if time >= duration then
             for i ,v in pairs(lableList) do
                 v:setString(toList[i])
                 if i == #lableList then
@@ -351,6 +351,9 @@ function HeroBreakInforLayer:createInfor(oldAttr, newAttr, modelID, type)
                 v:stopAllActions()
             end
         else
+            stepAccum = stepAccum + delta
+            if stepAccum < 0.065 then return end
+            stepAccum = 0.0
             for i ,v in pairs(lableList) do
                 local tween = fromList[i] + (toList[i] - fromList[i]) * (time / duration)
                 v:setString(math.ceil(tween))
@@ -457,10 +460,10 @@ function HeroBreakInforLayer:createFightInfor(oldAttr, newAttr, modelID, type, o
         end
     end
 
-    local time, duration = 0.0, 2.0
+    local time, duration, stepAccum = 0.0, 0.7, 0.0
     lableList[1]:scheduleUpdateWithPriorityLua(function(delta)
         time = time + delta
-        if time > duration then
+        if time >= duration then
             for i ,v in pairs(lableList) do
                 v:setString(toList[i])
                 if i == #lableList then
@@ -469,6 +472,9 @@ function HeroBreakInforLayer:createFightInfor(oldAttr, newAttr, modelID, type, o
                 v:stopAllActions()
             end
         else
+            stepAccum = stepAccum + delta
+            if stepAccum < 0.065 then return end
+            stepAccum = 0.0
             for i ,v in pairs(lableList) do
                 local tween = fromList[i] + (toList[i] - fromList[i]) * (time / duration)
                 v:setString(math.ceil(tween))

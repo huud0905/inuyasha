@@ -1220,9 +1220,14 @@ function ui.setLabelNumberChangeEffect(label, fromNumber, toNumber, formatStr)
     end
     formatStr = formatStr or "%d"
 
-    -- 设置变化效果
-    local changeCount = math.min(math.abs(toNumber - fromNumber), 30)
-    local changeDelaytime = changeCount < 10 and 0.1 or  changeCount < 20 and 0.05 or 0.03
+    -- 设置变化效果 (capped to <=10 redraw steps so Web PIXI.Text never stutters during upgrades)
+    local diff = math.abs((tonumber(toNumber) or 0) - (tonumber(fromNumber) or 0))
+    if diff == 0 then
+        label:setString(string.format(formatStr, toNumber))
+        return
+    end
+    local changeCount = math.min(diff, 10)
+    local changeDelaytime = 0.045
     local changeIndex = 1
     label:stopAllActions()
     label:runAction(cc.Repeat:create(cc.Sequence:create({

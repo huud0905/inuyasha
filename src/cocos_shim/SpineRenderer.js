@@ -7,7 +7,7 @@ const activeSpineContainers = new Set();
 let resIndex = null;
 let tickerAdded = false;
 let externalClockActive = false;
-const MAX_SPINE_DT = 0.05;
+const MAX_SPINE_DT = 0.08;
 
 export function setResIndex(idx) {
   resIndex = idx || null;
@@ -337,11 +337,10 @@ const isMobileDevice =
   typeof window !== 'undefined' &&
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
-const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 20) : (1 / 30);
+const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
 const getSpineMeshInterval = () => {
   const v = Number(globalThis.__INU_SPINE_INTERVAL__);
-  const base = Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
-  return globalThis.__INU_HEAVY_FRAME__ ? base * 1.35 : base;
+  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SPINE_MESH_INTERVAL;
 };
 const CULL_MARGIN = 420;
 const STAGE_W = 1136;

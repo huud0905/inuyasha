@@ -13,7 +13,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r148';
+} from './cocos_shim/SpineRenderer.js?v=20261202r150';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -3662,9 +3662,9 @@ async function start() {
       /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const defaultGraphicsQuality = isMobileDevice ? 'low' : 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 1.0, activeSyncHz: 30, idleSyncHz: 10, spineHz: 30, ecoBg: true },
-      medium: { fps: 45, maxRes: 1.05, activeSyncHz: 45, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: 1.25, activeSyncHz: 60, idleSyncHz: 15, spineHz: 60, ecoBg: false },
+      low: { fps: 30, maxRes: 1.0, activeSyncHz: 20, idleSyncHz: 8, spineHz: 30, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.05, activeSyncHz: 24, idleSyncHz: 10, spineHz: 45, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.25, activeSyncHz: 30, idleSyncHz: 12, spineHz: 60, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -4088,7 +4088,7 @@ async function start() {
           inActiveBattle || (now - lastInteractionMs) < 1500
             ? activeGraphSyncMs
             : idleGraphSyncMs;
-        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.35 : baseSyncMs;
+        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.6 : baseSyncMs;
         const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
         const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
         let didSyncGraph = false;
