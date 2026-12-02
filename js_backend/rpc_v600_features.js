@@ -1829,8 +1829,19 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
     const consumeIds = parseIdList(arg(data, 1, []));
     const equipExpTbl = getLuaItems("GodweaponEquipGetexp.lua");
     const gwLvTbl = getLuaItems("GodweaponLvRelation.lua");
+    const slotRows = conn.execute(
+      "SELECT weapon_id, helmet_id, clothes_id, necklace_id FROM player_slots WHERE player_id = ?",
+      [playerId]
+    ).fetchall() || [];
+    const equippedEquipIds = new Set();
+    for (const s of slotRows) {
+      for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+        if (s[c]) equippedEquipIds.add(String(s[c]));
+      }
+    }
     const foundEquips = [];
     for (const eid of consumeIds) {
+      if (equippedEquipIds.has(String(eid))) continue;
       const row = conn.execute("SELECT id, equip_model_id FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]).fetchone();
       if (row) foundEquips.push(row);
     }

@@ -40,6 +40,45 @@ import { handle_events_activities_rpc } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
 import { grant_reward_list } from "./rpc_common.js";
 
+/** Collect all hero/equip/treasure IDs currently equipped in player_slots or mate_slots. */
+function getEquippedSlotEntityIds(conn, player_id) {
+  const heroIds = new Set();
+  const equipIds = new Set();
+  const treasureIds = new Set();
+  const slotRows = queryAll(
+    conn,
+    "SELECT hero_id, weapon_id, helmet_id, clothes_id, necklace_id, book_id, horse_id FROM player_slots WHERE player_id = ?",
+    [player_id]
+  );
+  for (const s of slotRows) {
+    if (s.hero_id) heroIds.add(String(s.hero_id));
+    for (const c of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+      if (s[c]) equipIds.add(String(s[c]));
+    }
+    for (const c of ["book_id", "horse_id"]) {
+      if (s[c]) treasureIds.add(String(s[c]));
+    }
+  }
+  const mateRow = queryOne(
+    conn,
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'mate_slots'",
+    [player_id]
+  );
+  if (mateRow?.data_json) {
+    try {
+      const mData = JSON.parse(mateRow.data_json);
+      if (Array.isArray(mData)) {
+        for (const m of mData) {
+          if (m?.HeroId && String(m.HeroId) !== "00000000-0000-0000-0000-000000000000") {
+            heroIds.add(String(m.HeroId));
+          }
+        }
+      }
+    } catch {}
+  }
+  return { heroIds, equipIds, treasureIds };
+}
+
 function buildRichHeroPayload(conn, player_id, row) {
   let skills = [];
   if (row.skills_json) {
@@ -1681,19 +1720,23 @@ export function handleRpcRequest(conn, rawBodyStr) {
       rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info });
     } else if (key === "equip.equipcompose") {
       const m_ids = data && Array.isArray(data[0]) ? data[0] : [];
+      const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
       const in_models = [];
 
       for (const mid of m_ids) {
+        const midStr = String(mid);
+        if (!midStr || equippedEquipIds.has(midStr)) continue;
         const r = queryOne(
           conn,
           "SELECT equip_model_id FROM player_equips WHERE id = ? AND player_id = ?",
-          [mid, player_id]
+          [midStr, player_id]
         );
-        if (r) in_models.push(Number(r.equip_model_id));
+        if (!r) continue;
+        in_models.push(Number(r.equip_model_id));
         runExec(
           conn,
           "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
-          [mid, player_id]
+          [midStr, player_id]
         );
       }
 
@@ -2015,56 +2058,67 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         const refund_list = [];
+        let matBlocked = false;
         if (mat_id) {
-          const mat_row = queryOne(
-            conn,
-            "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
-            [mat_id, player_id]
-          );
-          if (mat_row) {
-            const mat_gold = Math.max(0, Number(mat_row.gold || 0));
-            runExec(
+          const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
+          if (equippedEquipIds.has(String(mat_id))) {
+            matBlocked = true;
+          } else {
+            const mat_row = queryOne(
               conn,
-              "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
+              "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
               [mat_id, player_id]
             );
-            if (mat_gold > 0) {
-              gold += mat_gold;
-              refund_list.push({ ResourceTypeSub: 1112, ModelId: 0, Num: mat_gold });
+            if (mat_row) {
+              const mat_gold = Math.max(0, Number(mat_row.gold || 0));
+              runExec(
+                conn,
+                "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
+                [mat_id, player_id]
+              );
+              if (mat_gold > 0) {
+                gold += mat_gold;
+                refund_list.push({ ResourceTypeSub: 1112, ModelId: 0, Num: mat_gold });
+              }
             }
           }
         }
 
-        gold = Math.max(0, gold - cost_gold);
-        runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
-        runExec(
-          conn,
-          "UPDATE player_equips SET equip_model_id = ?, step = ? WHERE id = ? AND player_id = ?",
-          [new_emid, new_step, eq_id, player_id]
-        );
+        if (matBlocked) {
+          if (typeof conn.commit === "function") conn.commit();
+          rpcResponseObj = formatRpcResponse({}, {}, -1, "Trang bị đang mặc không thể dùng làm nguyên liệu");
+        } else {
+          gold = Math.max(0, gold - cost_gold);
+          runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
+          runExec(
+            conn,
+            "UPDATE player_equips SET equip_model_id = ?, step = ? WHERE id = ? AND player_id = ?",
+            [new_emid, new_step, eq_id, player_id]
+          );
 
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
-          onlyChanged: true,
-          targetEquipId: eq_id,
-        });
-        if (typeof conn.commit === "function") conn.commit();
+          const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+            onlyChanged: true,
+            targetEquipId: eq_id,
+          });
+          if (typeof conn.commit === "function") conn.commit();
 
-        const eq_dict = {
-          Id: er.id,
-          EquipModelId: new_emid,
-          Lv: Number(er.lv),
-          Step: new_step,
-          Gold: Number(er.gold),
-          APExtra: Number(er.ap_extra),
-          HPExtra: Number(er.hp_extra),
-          DEFExtra: Number(er.def_extra),
-        };
+          const eq_dict = {
+            Id: er.id,
+            EquipModelId: new_emid,
+            Lv: Number(er.lv),
+            Step: new_step,
+            Gold: Number(er.gold),
+            APExtra: Number(er.ap_extra),
+            HPExtra: Number(er.hp_extra),
+            DEFExtra: Number(er.def_extra),
+          };
 
-        const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
-        rpcResponseObj = formatRpcResponse(
-          { EquipInfo: eq_dict, BaseGetGameResourceList: refund_list },
-          { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
-        );
+          const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
+          rpcResponseObj = formatRpcResponse(
+            { EquipInfo: eq_dict, BaseGetGameResourceList: refund_list },
+            { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
+          );
+        }
       }
     } else if (key === "equip.equipstepupmax") {
       const eq_id = data.length > 0 ? String(data[0]) : "";
@@ -2335,13 +2389,24 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
         } else {
           const unlimitedStep = temp_unlimited_config.is_unlimited();
-          const mats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
-          if (mats.length > 0) {
-            const ph = mats.map(() => "?").join(",");
-            const params = [...mats, player_id];
-            runExec(conn, `DELETE FROM player_heroes WHERE id IN (${ph}) AND player_id = ?`, params);
-            runExec(conn, `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`, params);
-            runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, params);
+          const rawMats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
+          if (rawMats.length > 0) {
+            const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
+            const safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
+            const safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
+            const safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
+            if (safeHeroMats.length > 0) {
+              const ph = safeHeroMats.map(() => "?").join(",");
+              runExec(conn, `DELETE FROM player_heroes WHERE id IN (${ph}) AND player_id = ?`, [...safeHeroMats, player_id]);
+            }
+            if (safeEquipMats.length > 0) {
+              const ph = safeEquipMats.map(() => "?").join(",");
+              runExec(conn, `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`, [...safeEquipMats, player_id]);
+            }
+            if (safeTreasureMats.length > 0) {
+              const ph = safeTreasureMats.map(() => "?").join(",");
+              runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, [...safeTreasureMats, player_id]);
+            }
           }
 
           const old_step = Number(h_row.step);
