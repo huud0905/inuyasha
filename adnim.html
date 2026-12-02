@@ -3841,7 +3841,7 @@
         renderTargetSelectors();
         renderCampaigns();
         renderGiftcodes();
-        renderWorldChat(DASH.chatHistory || [], st.onlineChat ?? 0);
+        renderWorldChat(DASH.chatHistory || [], (DASH.stats && DASH.stats.onlineChat) ?? 0);
         renderNotices();
         renderChatModeration();
         renderModules();
