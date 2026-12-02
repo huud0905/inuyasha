@@ -566,6 +566,7 @@
     }
   </style>
 
+  <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
   <script src="https://inuyasha.pages.dev/public/libs/fengari-web.js"></script>
   <script src="https://inuyasha.pages.dev/public/libs/pixi.min.js"></script>
   <script src="https://inuyasha.pages.dev/public/libs/spine21.js?v=20261201r130"></script>
@@ -1032,6 +1033,8 @@
 
           var buildVer = "?v=20261201r130";
           var urls = [
+            location.origin + "/public/libs/wasmoon.js?v=20261202r172",
+            location.origin + "/public/libs/lua54.wasm?v=20261202r172",
             location.origin + "/public/libs/fengari-web.js",
             location.origin + "/public/libs/pixi.min.js",
             location.origin + "/public/libs/lua_polyfills.lua",
@@ -1132,9 +1135,9 @@
       await import(`${apiBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r171");
+      await import("https://inuyasha.pages.dev/src/main.js?v=20261202r172");
     } else {
-      await import("./src/main.js?v=20261202r171");
+      await import("./src/main.js?v=20261202r172");
     }
   </script>
 </body>

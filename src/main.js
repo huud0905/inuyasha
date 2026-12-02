@@ -2,6 +2,7 @@
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r166';
 import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r166';
+import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r149';
@@ -14,7 +15,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r166';
+} from './cocos_shim/SpineRenderer.js?v=20261202r172';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -3677,7 +3678,31 @@ function findNodeById(node, nodeId, requireVisible = false) {
 
 async function start() {
   if (!window.PIXI) throw new Error('Thiếu public/libs/pixi.min.js');
-  if (!window.fengari) throw new Error('Thiếu public/libs/fengari-web.js');
+
+  // Prefer Lua 5.4 WebAssembly (wasmoon) for ~5-25x faster Lua execution & zero JS-VM GC pauses.
+  // Supports ?vm=fengari or localStorage.inu_lua_vm="fengari" to opt out, with automatic fallback.
+  let wantFengari = false;
+  try {
+    wantFengari = /(?:[?&])vm=fengari(?:&|$)/i.test(location.search || '') ||
+      localStorage.getItem('inu_lua_vm') === 'fengari';
+  } catch { /* ignore */ }
+  if (!wantFengari && typeof WebAssembly === 'object' && window.wasmoon) {
+    try {
+      const wasmUrl = new URL('public/libs/lua54.wasm?v=20261202r172', document.baseURI).href;
+      const wasmAdapter = await initFengariWasm(wasmUrl);
+      window.__fengariFallback = window.fengari;
+      window.fengari = wasmAdapter;
+      globalThis.__INU_LUA_VM__ = 'wasm-lua5.4';
+      console.log('[LuaVM] Active engine: Lua 5.4 WebAssembly (wasmoon)');
+    } catch (wasmErr) {
+      globalThis.__INU_LUA_VM__ = 'fengari-fallback';
+      console.warn('[LuaVM] WASM init failed, falling back to Fengari JS:', wasmErr);
+    }
+  } else {
+    globalThis.__INU_LUA_VM__ = 'fengari';
+  }
+
+  if (!window.fengari) throw new Error('Thiếu Lua VM (wasmoon.js / fengari-web.js)');
 
   const canvas = document.getElementById('game-canvas');
   canvas.width = WIDTH;
@@ -4075,6 +4100,8 @@ async function start() {
         try { localStorage.setItem('inu_graphics_quality', key); } catch { /* ignore */ }
       }
       window.__INU_PERF__ = {
+        vm: globalThis.__INU_LUA_VM__ || 'fengari',
+        vfx: globalThis.__INU_VFX_MODE__ || 'full',
         quality: key,
         isMobileDevice,
         isEcoMobile,
