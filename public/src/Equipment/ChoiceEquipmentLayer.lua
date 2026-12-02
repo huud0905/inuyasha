@@ -401,7 +401,12 @@ function ChoiceEquipmentLayer:newEquipCell(infoObj)
         itemCard:setTreasure(infoObj, {CardShowAttr.eBorder})
 
         if self.mParams.choice == "enhance" then
-            nodeText1, nodeValue1 = TR("经验:"), infoObj.baseExp + infoObj.EXP
+            local totalExp = (tonumber(infoObj.baseExp) or 0) + (tonumber(infoObj.EXP) or 0)
+            local expVal = totalExp
+            if totalExp >= 1e12 then expVal = string.format("%.2fT", totalExp / 1e12)
+            elseif totalExp >= 1e9 then expVal = string.format("%.2fB", totalExp / 1e9)
+            elseif totalExp >= 1e6 then expVal = string.format("%.2fM", totalExp / 1e6) end
+            nodeText1, nodeValue1 = TR("经验:"), expVal
         end
 
         nodeText2, nodeValue2 = TR("等级:"), string.format("%d/%d", infoObj.Lv, infoObj.maxLV)

@@ -5,6 +5,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import {
+  check_bag_capacity_for_rewards,
   err,
   grant_reward_list,
   hydrate_reward_groups,
@@ -192,6 +193,10 @@ function _grant(conn, player_id, groups, ctx) {
 function _claim(conn, player_id, feature, state, resources, ctx, value = null) {
   const response = { ...(value ?? {}) };
   const grouped = _group_resources(resources);
+  const bagCheck = check_bag_capacity_for_rewards(conn, player_id, grouped);
+  if (!bagCheck.ok) {
+    return err(bagCheck.error);
+  }
   const avatar = _grant(conn, player_id, grouped, ctx);
   response.BaseGetGameResourceList = hydrate_reward_groups(grouped, avatar);
   save_feature_state(conn, player_id, feature, state);
@@ -968,7 +973,9 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     const resources = claimed.flatMap((row) => row.ResourceList ?? []);
     const state = remaining;
     const [status, value, avatar, message] = _claim(conn, player_id, feature, state, resources, ctx);
-    avatar.RedDotInfo = { "2400": state.length > 0 ? 1 : 0 };
+    if (status === 0) {
+      avatar.RedDotInfo = { "2400": state.length > 0 ? 1 : 0 };
+    }
     return [status, value, avatar, message];
   }
 

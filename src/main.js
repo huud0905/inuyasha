@@ -3820,7 +3820,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const resIndexPromise = loadResIndex();
-  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r173`);
+  const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=20261202r177`);
   await Promise.all([resIndexPromise, bundlePromise]);
   setSpineResIndex(resIndex);
   window.__preloadSpine = preloadSpine;
@@ -3840,7 +3840,7 @@ async function start() {
   await loginPlistsPromise;
 
   window.__startLuaChunks = () =>
-    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r165`);
+    vm.startRemainingLuaChunks(`${codePrefix}public/src/chunks/chunks_manifest.json?v=20261202r177`);
   window.__ensureAllLuaLoaded = async () => {
     await window.__startLuaChunks();
     await remainingPlistsPromise;

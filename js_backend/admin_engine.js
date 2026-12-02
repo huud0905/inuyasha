@@ -7,7 +7,7 @@
 
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
-import { grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
+import { check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "0") !== "0",
@@ -2002,6 +2002,10 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (!gc.rewards || gc.rewards.length === 0) return { ok: false, errCode: -8903, error: "Giftcode chưa cấu hình phần quà!" };
 
   const groups = toRewardGroups(gc.rewards);
+  const bagCheck = check_bag_capacity_for_rewards(conn, pid, groups);
+  if (!bagCheck.ok) {
+    return { ok: false, errCode: -1, error: bagCheck.error };
+  }
   const avatar = grant_reward_list(conn, pid, groups, ctx);
   const displayGroups = hydrate_reward_groups(groups, avatar);
   gc.usedCount += 1;

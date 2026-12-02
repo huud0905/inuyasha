@@ -1106,8 +1106,26 @@ function EquipmentScene:requestTreasureEnhance(entityId, materials)
 
         -- 把装备最新的信息更新到公共缓存中去
         NetworkResData:modifyTreasureItem(retVal.Value)
-        -- 从公共缓存中删除消耗的物品
-        self:deleteEquipmentInfoList(materials)
+        -- 同步部分消耗后剩余的经验宝物（堆叠EXP）
+        if type(retVal.Value.UpdatedTreasures) == "table" then
+            for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
+                if type(ut) == "table" and ut.Id then
+                    NetworkResData:modifyTreasureItem(ut)
+                end
+            end
+        end
+        -- 从公共缓存中删除真正消耗完的物品
+        if type(retVal.Value.ConsumedTreasureIds) == "table" then
+            if #retVal.Value.ConsumedTreasureIds > 0 then
+                local delList = {}
+                for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
+                    table.insert(delList, { Id = cid })
+                end
+                self:deleteEquipmentInfoList(delList)
+            end
+        else
+            self:deleteEquipmentInfoList(materials)
+        end
 
         -- 把装备最新的等级更新到当前显示到对象上
         self._target_object.Lv = retVal.Value.Lv
@@ -1150,7 +1168,10 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
 
         local consumed = retVal.Value.ConsumedTreasureIds
         local consumedCount = type(consumed) == "table" and #consumed or 0
-        if consumedCount <= 0 then
+        local displayConsumedCount = tonumber(retVal.Value.ConsumedCount) or consumedCount
+        local gainedLv = tonumber(retVal.Value.LevelsGained) or 0
+        local expGained = tonumber(retVal.Value.ExpGained) or 0
+        if consumedCount <= 0 and expGained <= 0 and gainedLv <= 0 then
             local reason = retVal.Value.Reason
             if reason == "no_gold" then
                 showGoldNotEnough()
@@ -1165,12 +1186,21 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
         end
 
         NetworkResData:modifyTreasureItem(retVal.Value)
-
-        local delList = {}
-        for _, cid in ipairs(consumed) do
-            table.insert(delList, { Id = cid })
+        if type(retVal.Value.UpdatedTreasures) == "table" then
+            for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
+                if type(ut) == "table" and ut.Id then
+                    NetworkResData:modifyTreasureItem(ut)
+                end
+            end
         end
-        self:deleteEquipmentInfoList(delList)
+
+        if consumedCount > 0 then
+            local delList = {}
+            for _, cid in ipairs(consumed) do
+                table.insert(delList, { Id = cid })
+            end
+            self:deleteEquipmentInfoList(delList)
+        end
 
         self._target_object.Lv = retVal.Value.Lv
         self._target_object.EXP = retVal.Value.EXP
@@ -1186,11 +1216,14 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
         self:loadPlayerAttrs()
         self.mRefreshData = true
 
-        local gainedLv = tonumber(retVal.Value.LevelsGained) or 0
         if gainedLv > 0 then
-            ui.showFlashView(string.format("C.Hóa tối đa +%d cấp (dùng %d bảo vật)!", gainedLv, consumedCount))
+            if displayConsumedCount > 0 then
+                ui.showFlashView(string.format("C.Hóa tối đa +%d cấp (dùng %d bảo vật)!", gainedLv, displayConsumedCount))
+            else
+                ui.showFlashView(string.format("C.Hóa tối đa +%d cấp!", gainedLv))
+            end
         else
-            ui.showFlashView(string.format("Đã cường hóa thêm EXP (dùng %d bảo vật)!", consumedCount))
+            ui.showFlashView(string.format("Đã cường hóa thêm EXP (dùng %d bảo vật)!", math.max(1, displayConsumedCount)))
         end
 
         if self._subview and self._subview.handleRequest then
@@ -1236,8 +1269,26 @@ function EquipmentScene:requestTreasureExtra(entityId, materials, ifSub, soltId)
 
         -- 把装备最新的信息更新到公共缓存中去
         NetworkResData:modifyTreasureItem(retVal.Value)
-        -- 从公共缓存中删除消耗的物品
-        self:deleteEquipmentInfoList(materials)
+        -- 同步部分消耗后剩余的经验宝物（堆叠EXP）
+        if type(retVal.Value.UpdatedTreasures) == "table" then
+            for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
+                if type(ut) == "table" and ut.Id then
+                    NetworkResData:modifyTreasureItem(ut)
+                end
+            end
+        end
+        -- 从公共缓存中删除真正消耗完的物品
+        if type(retVal.Value.ConsumedTreasureIds) == "table" then
+            if #retVal.Value.ConsumedTreasureIds > 0 then
+                local delList = {}
+                for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
+                    table.insert(delList, { Id = cid })
+                end
+                self:deleteEquipmentInfoList(delList)
+            end
+        else
+            self:deleteEquipmentInfoList(materials)
+        end
 
         local callfunc = function()
             self._jinjieLayer:refreshData()

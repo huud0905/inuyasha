@@ -350,6 +350,33 @@ local function createTreasureInfoNodes(self, data)
         }
         quilityLabel:setAnchorPoint(cc.p(0, 1))
         table.insert(labelNodes, 2, quilityLabel)
+    else
+        -- 经验宝物（显示累计EXP和等效数量）
+        local baseExp = math.max(1, tonumber(model.baseExp) or 1000)
+        local totalExp = baseExp + (tonumber(data.EXP) or 0)
+        local stackCount = math.max(1, math.floor(totalExp / baseExp))
+        local function fmtBig(n)
+            if n >= 1e12 then return string.format("%.2fT", n / 1e12)
+            elseif n >= 1e9 then return string.format("%.2fB", n / 1e9)
+            elseif n >= 1e6 then return string.format("%.2fM", n / 1e6)
+            elseif n >= 1e4 then return string.format("%.1fK", n / 1e3)
+            else return tostring(math.floor(n)) end
+        end
+        local expLabel = ui.newLabel{
+            text = string.format("%s:%s%s", TR("经验"), colorRedWine, fmtBig(totalExp)),
+            size = 24,
+            color = ColorList.ccBlack,
+        }
+        expLabel:setAnchorPoint(cc.p(0, 1))
+        table.insert(labelNodes, expLabel)
+
+        local cntLabel = ui.newLabel{
+            text = string.format("Số lượng:%s%s", colorRedWine, fmtBig(stackCount)),
+            size = 24,
+            color = ColorList.ccBlack,
+        }
+        cntLabel:setAnchorPoint(cc.p(0, 1))
+        table.insert(labelNodes, cntLabel)
     end
 
     -- 计算高度

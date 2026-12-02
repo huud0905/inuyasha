@@ -512,6 +512,141 @@ function goodsInteger(value) {
 const MAX_SAFE_GRANT_NUM = 9000000000000000; // 9e15 (safe up to 10^15 without IEEE-754 overflow)
 export const MAX_ENTITIES_PER_KIND = 500; // Total non-stackable entity rows per kind per RPC (supports opening 100-500 hero/equip boxes at once)
 
+// All 4 EXP Treasures (maxLV == 0 in TreasureModel.json): condensed O(1) into 1 stacked row per modelId
+export const EXP_TREASURE_BASE_EXP = Object.freeze({
+  14010803: 10000, // Sách Bạc EXP
+  14011304: 40000, // Sách Vàng EXP
+  14020803: 10000, // Ngựa Bạc EXP
+  14021304: 40000, // Ngựa Vàng EXP
+});
+
+export function isExpTreasureModel(modelId) {
+  const mid = goodsInteger(modelId);
+  return Object.prototype.hasOwnProperty.call(EXP_TREASURE_BASE_EXP, mid);
+}
+
+export const BAG_BASE_SIZES = Object.freeze({
+  1: 40,  // VP (Props)
+  2: 200, // Mảnh Tướng
+  3: 200, // Mảnh Trang Bị
+  4: 500, // Trang Bị & Bảo Vật
+  5: 500, // Tướng
+  6: 200, // Ngọc / Đá
+  7: 100, // Yêu Hồn / Trận Quyết
+  8: 100, // Mảnh Yêu Hồn
+  9: 200, // Sủng Vật
+});
+
+const BAG_DISPLAY_NAMES = Object.freeze({
+  4: "Trang Bị & Bảo Vật",
+  5: "Tướng",
+  6: "Ngọc",
+  7: "Yêu Hồn",
+  9: "Sủng Vật",
+});
+
+export function get_player_bag_limit(conn, player_id, bagModelId) {
+  if (temp_unlimited_config.is_unlimited()) {
+    return temp_unlimited_config.UNLIMITED_BAG_SIZE;
+  }
+  const bid = goodsInteger(bagModelId);
+  const baseSize = BAG_BASE_SIZES[bid] ?? 200;
+  let expandNum = 0;
+  try {
+    const bagState = load_feature_state(conn, player_id, "bag", () => ({}));
+    const rawExp = bagState?.Expands?.[String(bid)] ?? bagState?.Expands?.[bid] ?? 0;
+    expandNum = Math.max(0, goodsInteger(rawExp));
+  } catch {
+    expandNum = 0;
+  }
+  return baseSize + expandNum * 5;
+}
+
+/**
+ * Checks whether player's non-stackable bags have enough capacity for reward_groups.
+ * - When Unlimited Mode is ON: bags are infinite -> always returns { ok: true }.
+ * - When Unlimited Mode is OFF: checks Equip/Treasure (4), Hero (5), Gem (6), Zhenjue (7), Pet (9)
+ *   and rejects BEFORE claiming/consuming so the player never loses items.
+ */
+export function check_bag_capacity_for_rewards(conn, player_id, reward_groups) {
+  if (temp_unlimited_config.is_unlimited()) {
+    return { ok: true, error: "" };
+  }
+  if (!Array.isArray(reward_groups) || reward_groups.length === 0) {
+    return { ok: true, error: "" };
+  }
+
+  const incomingByBag = new Map();
+  const addIncoming = (bagId, count) => {
+    if (count <= 0) return;
+    const prev = incomingByBag.get(bagId) || 0;
+    incomingByBag.set(bagId, Math.min(MAX_SAFE_GRANT_NUM, prev + count));
+  };
+
+  for (const group of reward_groups) {
+    if (!group || typeof group !== "object") continue;
+    for (const [kind, entries] of Object.entries(group)) {
+      let bagId = 0;
+      if (kind === "Equip" || kind === "Treasure") bagId = 4;
+      else if (kind === "Hero") bagId = 5;
+      else if (kind === "Gem") bagId = 6;
+      else if (kind === "Zhenjue") bagId = 7;
+      else if (kind === "Pet") bagId = 9;
+      if (!bagId) continue;
+
+      const list = Array.isArray(entries) ? entries : (entries && typeof entries === "object" ? [entries] : []);
+      for (const entry of list) {
+        if (!entry || typeof entry !== "object") continue;
+        const rawNum = Number(entry.Num ?? entry.Count ?? 1);
+        if (!Number.isFinite(rawNum) || rawNum <= 0) continue;
+        addIncoming(bagId, Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(rawNum)));
+      }
+    }
+  }
+
+  if (incomingByBag.size === 0) {
+    return { ok: true, error: "" };
+  }
+
+  for (const [bagId, incoming] of incomingByBag.entries()) {
+    const limit = get_player_bag_limit(conn, player_id, bagId);
+    let used = 0;
+    if (bagId === 4) {
+      const eqRow = conn.execute("SELECT COUNT(*) AS cnt FROM player_equips WHERE player_id = ?", [player_id]).fetchone();
+      const trRow = conn.execute("SELECT COUNT(*) AS cnt FROM player_treasures WHERE player_id = ?", [player_id]).fetchone();
+      used = Math.max(0, goodsInteger(eqRow?.cnt ?? eqRow?.[0])) + Math.max(0, goodsInteger(trRow?.cnt ?? trRow?.[0]));
+    } else if (bagId === 5) {
+      const hRow = conn.execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ?", [player_id]).fetchone();
+      used = Math.max(0, goodsInteger(hRow?.cnt ?? hRow?.[0]));
+    } else if (bagId === 6) {
+      const st = load_feature_state(conn, player_id, "gems", () => ({ GemInfo: [] }));
+      used = Array.isArray(st?.GemInfo) ? st.GemInfo.length : 0;
+    } else if (bagId === 7) {
+      const st = load_feature_state(conn, player_id, "v600_zhenjue", () => ({ Items: [] }));
+      used = Array.isArray(st?.Items) ? st.Items.length : 0;
+    } else if (bagId === 9) {
+      const st = load_feature_state(conn, player_id, "pet", () => ({ Pets: [] }));
+      used = Array.isArray(st?.Pets) ? st.Pets.length : 0;
+    }
+
+    if (used + incoming > limit) {
+      const free = Math.max(0, limit - used);
+      const bagName = BAG_DISPLAY_NAMES[bagId] || "đồ";
+      return {
+        ok: false,
+        bagModelId: bagId,
+        used,
+        limit,
+        incoming,
+        free,
+        error: `Túi ${bagName} không đủ chỗ chứa (cần ${incoming.toLocaleString("en-US")} ô, còn trống ${free}/${limit} ô). Vui lòng dọn túi hoặc mở rộng trước khi nhận!`,
+      };
+    }
+  }
+
+  return { ok: true, error: "" };
+}
+
 export function hydrateGemObject(modelId, id = null) {
   const mid = goodsInteger(modelId) || 20001001;
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
@@ -561,6 +696,10 @@ export function maxNonStackableEntitiesInReward(reward) {
     const list = Array.isArray(entries) ? entries : (entries && typeof entries === "object" ? [entries] : []);
     let kindTotal = 0;
     for (const entry of list) {
+      if (kind === "Treasure" && isExpTreasureModel(entry?.TreasureModelId ?? entry?.ModelId)) {
+        // EXP Treasures condense O(1) into 1 stacked row per modelId, so they do not hit the 500-row cap
+        continue;
+      }
       const raw = Number(entry?.Num ?? entry?.Count ?? 1);
       if (Number.isFinite(raw) && raw > 0) kindTotal += Math.trunc(raw);
     }
@@ -811,6 +950,58 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Treasure": {
             const modelId = entry.TreasureModelId ?? entry.ModelId ?? null;
+            const mid = goodsInteger(modelId);
+            if (isExpTreasureModel(mid)) {
+              const baseExp = EXP_TREASURE_BASE_EXP[mid];
+              const addedExp = Math.min(MAX_SAFE_GRANT_NUM, num * baseExp);
+              const existingRow = conn.execute(
+                "SELECT id, exp FROM player_treasures WHERE player_id = ? AND treasure_model_id = ? ORDER BY exp DESC LIMIT 1",
+                [player_id, mid],
+              ).fetchone();
+              const trList = (avatar.TreasureInfo ??= []);
+              if (existingRow) {
+                const existingId = String(existingRow.id ?? existingRow[0]);
+                const existingExp = Math.max(0, goodsInteger(existingRow.exp ?? existingRow[1]));
+                const newExp = Math.min(MAX_SAFE_GRANT_NUM, existingExp + addedExp);
+                conn.execute(
+                  "UPDATE player_treasures SET exp = ? WHERE id = ? AND player_id = ?",
+                  [newExp, existingId, player_id],
+                );
+                const updatedObj = {
+                  Id: existingId,
+                  TreasureModelId: mid,
+                  Lv: 0,
+                  Step: 0,
+                  EXP: newExp,
+                };
+                const prevIdx = trList.findIndex((t) => t && String(t.Id) === existingId);
+                if (prevIdx >= 0) {
+                  trList[prevIdx] = updatedObj;
+                } else {
+                  trList.push(updatedObj);
+                }
+              } else {
+                const itemId = uuid4();
+                const initExp = Math.max(0, Math.min(MAX_SAFE_GRANT_NUM, addedExp - baseExp));
+                conn.execute(
+                  `
+                  INSERT INTO player_treasures (
+                      id, player_id, treasure_model_id, lv, step, exp
+                  )
+                  VALUES (?, ?, ?, 0, 0, ?)
+                  `,
+                  [itemId, player_id, mid, initExp],
+                );
+                trList.push({
+                  Id: itemId,
+                  TreasureModelId: mid,
+                  Lv: 0,
+                  Step: 0,
+                  EXP: initExp,
+                });
+              }
+              break;
+            }
             const safeNum = allocEntityCount("Treasure", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const itemId = uuid4();
@@ -1065,6 +1256,17 @@ export function hydrate_reward_groups(groups, avatar) {
   };
 
   const first = { ...(groups[0] || {}) };
+  // Preserve requested display counts for condensed EXP Treasures so reward popups show full quantity (e.g. 1B)
+  const expTreasureReqNum = new Map();
+  if (Array.isArray(first.Treasure)) {
+    for (const req of first.Treasure) {
+      const mid = goodsInteger(req?.TreasureModelId ?? req?.ModelId);
+      if (isExpTreasureModel(mid)) {
+        const rn = Math.max(1, goodsInteger(req?.Num ?? req?.Count ?? 1));
+        expTreasureReqNum.set(mid, Math.min(MAX_SAFE_GRANT_NUM, (expTreasureReqNum.get(mid) || 0) + rn));
+      }
+    }
+  }
   for (const [ek, ak] of [
     ["Hero", "HeroInfo"],
     ["Equip", "EquipInfo"],
@@ -1074,7 +1276,19 @@ export function hydrate_reward_groups(groups, avatar) {
     ["DemonFashion", "DemonFashion"],
   ]) {
     if (ek in first && Array.isArray(avatar[ak]) && avatar[ak].length > 0) {
-      first[ek] = summarizeDisplayEntities(avatar[ak]);
+      const hydrated = summarizeDisplayEntities(avatar[ak]);
+      if (ek === "Treasure" && expTreasureReqNum.size > 0) {
+        first[ek] = hydrated.map((item) => {
+          const mid = goodsInteger(item?.TreasureModelId ?? item?.ModelId);
+          const reqNum = expTreasureReqNum.get(mid);
+          if (reqNum && reqNum > 1) {
+            return { ...item, Num: reqNum, Count: reqNum };
+          }
+          return item;
+        });
+      } else {
+        first[ek] = hydrated;
+      }
     }
   }
   for (const [ek, ak] of [

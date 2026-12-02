@@ -1272,7 +1272,11 @@ end
 
 -- 显示背包容量
 function BagScene:setBagCapacity(used, total)
-    self.mBagCapacityLabel:setString(string.format(TR("容量:%d/%d"), used, total))
+    if total and total >= 999999 then
+        self.mBagCapacityLabel:setString(string.format("%s:%d/Vô hạn", TR("容量"), used))
+    else
+        self.mBagCapacityLabel:setString(string.format(TR("容量:%d/%d"), used, total))
+    end
 end
 
 -- 重新加载数据

@@ -298,6 +298,22 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
     nodeSize.height = nodeSize.height + frameSize.height + margin
 
 
+    local function capPreviewExp(rawExp)
+        local expVal = math.max(0, tonumber(rawExp) or 0)
+        local pLv = tonumber(NetworkResData:getPlayerAttr(ResourcetypeSub.eLv)) or (treasureObj.maxLV or 0)
+        local capLv = math.min(treasureObj.maxLV or 0, pLv)
+        if capLv > 0 then
+            local maxLvInfo = ConfigFunc:getTreasureLvItem(treasureObj.TreasureModelId, capLv)
+            if maxLvInfo and maxLvInfo.EXPTotal then
+                local needExp = math.max(0, maxLvInfo.EXPTotal - (treasureObj.EXP or 0))
+                if needExp > 0 and expVal > needExp then
+                    return needExp
+                end
+            end
+        end
+        return expVal
+    end
+
     -- 强化材料宝物
     local nodes = {}
     local choiceConfig = {
@@ -307,9 +323,10 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
         excludeList = {treasureObj.Id},
         selectedList = self.mEnhanceData.data,
         returnCallback = function(list, totalExp)
+            local cappedExp = capPreviewExp(totalExp)
             self.mEnhanceData.data = list
-            self.mEnhanceData.totalExp = totalExp
-            self.mEnhanceData.goldCostVal = totalExp * 1
+            self.mEnhanceData.totalExp = cappedExp
+            self.mEnhanceData.goldCostVal = cappedExp * 1
             self:reloadData(true)
         end,
     }
@@ -395,9 +412,10 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
             end
 
             if totalExp > 0 then
+                local cappedExp = capPreviewExp(totalExp)
                 self.mEnhanceData.data = explist
-                self.mEnhanceData.totalExp = totalExp
-                self.mEnhanceData.goldCostVal = totalExp * 1
+                self.mEnhanceData.totalExp = cappedExp
+                self.mEnhanceData.goldCostVal = cappedExp * 1
                 self:reloadData(true)
             else
                 ui.showFlashView(TR("没有可添加的强化材料"))

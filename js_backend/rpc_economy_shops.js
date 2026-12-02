@@ -10,6 +10,7 @@ import {
     hydrate_reward_groups,
     MAX_ENTITIES_PER_KIND,
     maxNonStackableEntitiesInReward,
+    check_bag_capacity_for_rewards,
     ok,
     err,
     R25_CONFIG,
@@ -1051,7 +1052,6 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         if (petsPossible < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
         const petsCreated = Math.min(petsPossible, MAX_ENTITIES_PER_KIND);
         const usedCount = safeMulCount(petsCreated, maxNum);
-        const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
         const reward = {
             Pet: [{
                 ResourceTypeSub: 2401,
@@ -1061,6 +1061,9 @@ function handleGoodsUse(conn, player_id, data, ctx) {
                 Count: petsCreated,
             }],
         };
+        const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
+        if (!bagCheck.ok) return err(bagCheck.error);
+        const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
         const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
         avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated };
         avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated };
@@ -1092,6 +1095,10 @@ function handleGoodsUse(conn, player_id, data, ctx) {
             usedCount = maxUsedCount;
         }
     }
+
+    const reward = apk_config_engine.resolve_goods_use_rewards(modelId, usedCount);
+    const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
+    if (!bagCheck.ok) return err(bagCheck.error);
 
     // Deduct companion required resource (e.g. chest keys in GoodsModel.useResource)
     const companionUpdates = {};
@@ -1126,7 +1133,6 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     }
 
     const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
-    const reward = apk_config_engine.resolve_goods_use_rewards(modelId, usedCount);
     const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
     avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...companionUpdates, [modelId]: updated };
     if (modelId >= 15010000 && modelId < 15020000) {

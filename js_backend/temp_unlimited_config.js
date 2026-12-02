@@ -8,7 +8,7 @@ export const RED_HERO_RECRUIT_ENABLED = getEnvVar("INU_RED_RECRUIT", "1") !== "0
 export const UNLIMITED_CURRENCY = 999_999_999;
 export const UNLIMITED_STAMINA = 99_999;
 export const UNLIMITED_ITEM_FLOOR = 99_999;
-export const UNLIMITED_BAG_SIZE = 9999;
+export const UNLIMITED_BAG_SIZE = 999_999_999;
 
 export const STARTER_UNLIMITED_GOODS = Object.freeze([
   16050003,
@@ -343,7 +343,7 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
   const treasureInserts = [];
   for (const [modelIds, floor] of [
     [BREAKTHROUGH_FODDER_TREASURES, 10],
-    [EXP_FODDER_TREASURES, 5],
+    [EXP_FODDER_TREASURES, 1],
   ]) {
     for (const modelId of modelIds) {
       const missing = Math.max(0, floor - (unequippedCounts.get(modelId) ?? 0));

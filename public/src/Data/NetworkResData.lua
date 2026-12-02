@@ -834,6 +834,28 @@ end
         end
     end
 
+    -- 增量合并宝物更新（包含堆叠经验宝物剩余EXP同步）
+    if avatar.TreasureInfo then
+        local treasureBatch = {}
+        for _, trItem in pairs(avatar.TreasureInfo) do
+            if type(trItem) == "table" and IdIsValid(trItem.Id) then
+                self:insertTreasureItem(trItem, true)
+                table.insert(treasureBatch, trItem)
+            end
+        end
+        if #treasureBatch > 0 then
+            self:refreshTreasureAssistCache()
+            if CalcPrefData and CalcPrefData.checkPreferableTreasure then
+                CalcPrefData:checkPreferableTreasure(treasureBatch)
+            end
+        end
+    end
+
+    -- 同步背包容量信息
+    if avatar.BagInfo then
+        self:updateAllBagInfo(avatar.BagInfo)
+    end
+
     -- 更新宝石（灵石）列表（增量 O(1) 合并，避免开 túi Đá Lv15 后无法立即选择/一键上阵）
     if avatar.GemInfo then
         local hasGem = false
