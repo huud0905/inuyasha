@@ -65,6 +65,7 @@ constexpr float kDesignHeight = 640.0f;
 constexpr float kDesktopWindowWidth = 1280.0f;
 constexpr float kDesktopWindowHeight = 720.0f;
 constexpr const char* kNativePumpKey = "__inuyasha_native_pump";
+constexpr const char* kOtaBootKey = "__inuyasha_ota_boot";
 
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
     (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
@@ -129,20 +130,27 @@ AppDelegate::AppDelegate() = default;
 
 AppDelegate::~AppDelegate() {
     auto* director = Director::getInstance();
-    if (m_nativePumpScheduled && director && director->getScheduler()) {
-        director->getScheduler()->unschedule(kNativePumpKey, this);
-        m_nativePumpScheduled = false;
+    if (director && director->getScheduler()) {
+        if (m_nativePumpScheduled) {
+            director->getScheduler()->unschedule(kNativePumpKey, this);
+            m_nativePumpScheduled = false;
+        }
+        if (m_otaBootScheduled) {
+            director->getScheduler()->unschedule(kOtaBootKey, this);
+            m_otaBootScheduled = false;
+        }
     }
 
     inuyasha::OtaUpdater::getInstance()->cancel();
+    inuyasha::OtaUpdater::destroyInstance();
     inuyasha::NativeNetBridge::getInstance()->shutdown();
+    inuyasha::flushAsyncFileWrites();
     inuyasha::shutdownLuaCompatBindings();
 
 #if INU_HAS_AUDIO_ENGINE
     AudioEngine::end();
 #endif
 
-    inuyasha::OtaUpdater::destroyInstance();
     inuyasha::NativeNetBridge::destroyInstance();
     inuyasha::IPlatform::destroyInstance();
 }
@@ -194,13 +202,20 @@ void AppDelegate::configureSearchPaths() {
     }
 
     // Configure differential OTA updater & immediately apply search path priority:
-    //   ota_overlay/{src_override,src,res,.} BEFORE bundled Content/{src_override,src,res,.}
+    //   ota_overlay/{src_override,src,res} (only when active) BEFORE bundled Content/{src_override,src,res}
     inuyasha::OtaConfig otaCfg;
     otaCfg.manifestUrl = platform->getBackendBaseUrl() + "/public/app_manifest.json";
-    otaCfg.assetBaseUrl = platform->getBackendBaseUrl() + "/";
+    otaCfg.assetBaseUrl = "https://inuyasha.onrender.com/";
+    otaCfg.codeBaseUrl = "https://inuyasha.onrender.com/";
+    otaCfg.resCdnBaseUrl = "https://inuyasha-web.huud09052009.workers.dev/";
     otaCfg.bundledContentDir = bundledRoot;
-    otaCfg.bundledManifestPath = bundledRoot + "app_manifest.json";
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_ANDROID)
+    otaCfg.bundledManifestPath = "assets/app_manifest.json";
+#else
+    otaCfg.bundledManifestPath = bundledRoot + "Content/app_manifest.json";
+#endif
     otaCfg.overlayRootDir = overlayRoot;
+    otaCfg.maxConcurrentDownloads = 2;
     otaCfg.onlyNativeAssets = true;
 
     auto* ota = inuyasha::OtaUpdater::getInstance();
@@ -367,16 +382,28 @@ bool AppDelegate::applicationDidFinishLaunching() {
     installNativeInputHandlers(director);
     startNativePump(director);
 
-    // 5. Kick off non-blocking background differential OTA update check
-    inuyasha::OtaUpdater::getInstance()->checkAndUpdateAsync(
-        nullptr,
-        [](bool updated, const inuyasha::OtaProgress& prog) {
-            if (updated) {
-                AXLOGI("[InuYashaNative] OTA overlay updated to version {} ({} files)",
-                       prog.remoteVersion, prog.completedFiles);
-                inuyasha::OtaUpdater::getInstance()->applySearchPaths();
-            }
-        });
+    // 5. Delay background differential OTA update check until 12s after boot
+    //    so OTA network/disk I/O NEVER contends with Login, ServerList, or GetInitData!
+    if (director->getScheduler() && !m_otaBootScheduled) {
+        m_otaBootScheduled = true;
+        director->getScheduler()->schedule(
+            [this](float) {
+                if (auto* dir = Director::getInstance(); dir && dir->getScheduler()) {
+                    dir->getScheduler()->unschedule(kOtaBootKey, this);
+                }
+                m_otaBootScheduled = false;
+                inuyasha::OtaUpdater::getInstance()->checkAndUpdateAsync(
+                    nullptr,
+                    [](bool updated, const inuyasha::OtaProgress& prog) {
+                        if (updated) {
+                            AXLOGI("[InuYashaNative] OTA overlay updated to version {} ({} files)",
+                                   prog.remoteVersion, prog.completedFiles);
+                            inuyasha::OtaUpdater::getInstance()->applySearchPaths();
+                        }
+                    });
+            },
+            this, 12.0f, 0u, 0.0f, false, kOtaBootKey);
+    }
 
     // 6. Boot Lua entry point (resolves `src_override/main.lua` -> `src/main.lua`)
     auto* fu = FileUtils::getInstance();
@@ -407,6 +434,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
 }
 
 void AppDelegate::applicationDidEnterBackground() {
+    inuyasha::flushAsyncFileWrites();
     Director::getInstance()->stopAnimation();
 #if INU_HAS_AUDIO_ENGINE
     AudioEngine::pauseAll();

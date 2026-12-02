@@ -372,13 +372,14 @@ self.mScheduleHandle = scheduler:scheduleScriptFunc(function(delay)
         end
 
         local started = __host_now_ms and __host_now_ms()
+        local frameBudgetMs = _G.__INU_NATIVE_CPP__ and 10.0 or 3.5
         local processed = 0
         while progIndex < total do
             if processed > 0 then
                 if not started or not __host_now_ms then
                     break
                 end
-                if __host_now_ms() - started >= 3.5 then
+                if __host_now_ms() - started >= frameBudgetMs then
                     break
                 end
             end
@@ -417,6 +418,8 @@ self.mScheduleHandle = scheduler:scheduleScriptFunc(function(delay)
                     error("image " .. tostring(tempFile) .. ": " .. tostring(loadErr))
                 end
             end
+        end
+        if processed > 0 then
             setPreloadProgress(40 + math.ceil(progIndex / total * 60))
         end
 

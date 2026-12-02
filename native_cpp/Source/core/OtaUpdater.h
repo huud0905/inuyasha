@@ -44,11 +44,13 @@ enum class OtaState : int {
  */
 struct OtaConfig {
     std::string manifestUrl = "https://inuyasha-server.onrender.com/public/app_manifest.json";
-    std::string assetBaseUrl = "https://inuyasha-server.onrender.com/";
+    std::string assetBaseUrl = "https://inuyasha.onrender.com/";
+    std::string codeBaseUrl = "https://inuyasha.onrender.com/";
+    std::string resCdnBaseUrl = "https://inuyasha-web.huud09052009.workers.dev/";
     std::string bundledContentDir;     // Bundled Content/ directory (empty -> Axmol default resource root)
     std::string bundledManifestPath;   // Bundled app_manifest.json path inside Content/
     std::string overlayRootDir;        // Writable ota_overlay/ directory (trailing '/')
-    int maxConcurrentDownloads = 6;
+    int maxConcurrentDownloads = 2;
     int connectTimeoutSec = 10;
     int requestTimeoutSec = 30;
     bool onlyNativeAssets = true;
@@ -114,6 +116,12 @@ public:
     OtaProgress getProgress() const;
     bool isRunning() const;
     std::string getCurrentVersion() const;
+
+    /** O(1) case-insensitive Lua module -> exact relative script path resolver built from app_manifest.json. */
+    std::string resolveLuaModulePath(const std::string& moduleName) const;
+
+    /** O(1) case-insensitive asset filename/subpath -> exact relative res/ path resolver. */
+    std::string resolveAssetPath(const std::string& assetName) const;
 
     /** Lowercase SHA-256 hex digest helpers (64 hex chars; prefix matches app_manifest.json). */
     static std::string sha256Hex(const uint8_t* data, size_t len);

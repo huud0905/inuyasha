@@ -322,13 +322,24 @@ function BattleLoadingLayer:initValue( ... )
 end
 
 function BattleLoadingLayer:loadingSpineRes(fileList , audioList , picList , callback)
+	local budgetMs = _G.__INU_NATIVE_CPP__ and 8.0 or 4.0
 	local function circle()
+		local started = _G.__host_now_ms and _G.__host_now_ms()
+		local processed = 0
+		local function overBudget()
+			if processed == 0 then return false end
+			if started and _G.__host_now_ms then
+				return (_G.__host_now_ms() - started) >= budgetMs
+			end
+			return processed >= 4
+		end
+
 		for i , v in pairs(fileList) do
-			local result = self:loadSpineRes(v)
+			self:loadSpineRes(v)
 			fileList[i] = nil
 			self.current = self.current + 1
-
-			if not result then
+			processed = processed + 1
+			if overBudget() then
 				self:updateProgress()
 				performWithDelay(self , function( ... )
 					circle()
@@ -341,24 +352,28 @@ function BattleLoadingLayer:loadingSpineRes(fileList , audioList , picList , cal
 			self:loadAudio(v)
 			audioList[i] = nil
 			self.current = self.current + 1
-
-			self:updateProgress()
-			performWithDelay(self , function( ... )
-				circle()
-			end , 0)
-			return
+			processed = processed + 1
+			if overBudget() then
+				self:updateProgress()
+				performWithDelay(self , function( ... )
+					circle()
+				end , 0)
+				return
+			end
 		end
 
 		for i ,v in pairs(picList) do
 			self:loadPic(v)
 			picList[i] = nil
 			self.current = self.current + 1
-
-			self:updateProgress()
-			performWithDelay(self , function( ... )
-				circle()
-			end , 0)
-			return
+			processed = processed + 1
+			if overBudget() then
+				self:updateProgress()
+				performWithDelay(self , function( ... )
+					circle()
+				end , 0)
+				return
+			end
 		end
 
 		self:updateProgress()

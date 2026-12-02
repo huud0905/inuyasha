@@ -70,11 +70,7 @@ end
 
 -- 检测是否需要计算的内容
 function CalcPrefData:beginCheck(immediateSave)
-    if immediateSave ~= false then
-        -- 设置状态后需要及时写入文件
-        self:saveDataToFile()
-    end
-
+    -- Skip redundant synchronous saveDataToFile() here; calcPrefFunc() persists once calculation finishes.
     self.openSlotCount = getSlotOpenCount()
     if self.scheduleHandle then
         return
@@ -86,12 +82,19 @@ function CalcPrefData:beginCheck(immediateSave)
         if self.playerIsInit then
             self:calcPrefFunc()
         end
-    end, 0.5, false)
+    end, 0.15, false)
 end
 
 -- 计算最优上阵缓存数据
 function CalcPrefData:calcPrefFunc()
     local tempCount = 0
+    local startedMs = (_G.__host_now_ms and _G.__host_now_ms()) or nil
+    local function overBudget()
+        if startedMs and _G.__host_now_ms then
+            return (_G.__host_now_ms() - startedMs) >= 2.0
+        end
+        return tempCount >= 2
+    end
     local slotInfos = NetworkResData:getFormationInfo().SlotInfos
     for slotId = 1, #slotInfos do
         if slotInfos[slotId] and IdIsValid(slotInfos[slotId].HeroId) then
@@ -100,11 +103,13 @@ function CalcPrefData:calcPrefFunc()
             if not tempItem.equipIsReady then
                 self:refreshPreferableEquip(slotId)
                 tempCount = tempCount + 1
+                if overBudget() then break end
             end
 
             if not tempItem.treasureIsReady then
                 self:refreshPreferableTreasure(slotId)
                 tempCount = tempCount + 1
+                if overBudget() then break end
             end
 
             if NetworkResData:modulePlayerIsOpen(ModuleSub.eGem) then
@@ -113,6 +118,7 @@ function CalcPrefData:calcPrefFunc()
                 if not tempItem.gemIsReady then
                     self:refreshPreferableGem(slotId,slotInfos[slotId])
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
@@ -121,6 +127,7 @@ function CalcPrefData:calcPrefFunc()
                 if not self.equipStepUse[slotId] or not self.equipStepUse[slotId].isReady then
                     self:refreshSlotEquipStepUse(slotId)
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
@@ -129,6 +136,7 @@ function CalcPrefData:calcPrefFunc()
                 if not self.heroStep[slotId] or not self.heroStep[slotId].isReady then
                     self:refreshSlotHeroStep(slotId)
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
@@ -138,6 +146,7 @@ function CalcPrefData:calcPrefFunc()
                 if not tempItem.zhenJueIsReady then
                     self:refreshPreferableZhenJue(slotId, slotInfos[slotId])
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
@@ -147,6 +156,7 @@ function CalcPrefData:calcPrefFunc()
                 if not tempItem.godIndiaSmallIsReady then
                     self:refreshPreferableGodIndiaSmall(slotId, slotInfos[slotId])
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
@@ -156,10 +166,11 @@ function CalcPrefData:calcPrefFunc()
                 if not tempItem.godIndiaBigIsReady then
                     self:refreshPreferableGodIndiaBig(slotId, slotInfos[slotId])
                     tempCount = tempCount + 1
+                    if overBudget() then break end
                 end
             end
 
-            if tempCount > 8 then
+            if tempCount > 8 or overBudget() then
                 break
             end
         end

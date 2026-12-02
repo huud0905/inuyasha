@@ -178,6 +178,31 @@ std::string normalizeDir(std::string path) {
     return path;
 }
 
+std::string toLowerAsciiCopy(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return s;
+}
+
+std::string resolveDownloadUrl4Layer(const std::string& key, const OtaConfig& cfg) {
+    if (key.rfind("public/res/", 0) == 0) {
+        const std::string cdnBase = normalizeDir(
+            cfg.resCdnBaseUrl.empty() ? "https://inuyasha-web.huud09052009.workers.dev/" : cfg.resCdnBaseUrl);
+        return cdnBase + key;
+    }
+    if (key.rfind("public/src/", 0) == 0 ||
+        key.rfind("public/src_override/", 0) == 0 ||
+        key.rfind("native_cpp/Content/src_override/", 0) == 0) {
+        const std::string codeBase = normalizeDir(
+            cfg.codeBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.codeBaseUrl);
+        return codeBase + key;
+    }
+    const std::string fallback = normalizeDir(
+        cfg.assetBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.assetBaseUrl);
+    return fallback + key;
+}
+
 bool isNativeAssetFiltered(const std::string& key, bool onlyNativeAssets) {
     if (!onlyNativeAssets) return false;
 
@@ -370,6 +395,108 @@ struct OtaUpdater::Impl {
     std::vector<std::function<void()>> mainThreadQueue;
     std::thread workerThread;
 
+    std::string cachedBundledManifestJson;
+    std::string bundledVersion;
+    std::unordered_map<std::string, std::string> bundledHashes;
+    std::unordered_map<std::string, std::string> activeOverlayHashes;
+    bool hasOverlaySrcOverride = false;
+    bool hasOverlaySrc = false;
+    bool hasOverlayRes = false;
+
+    // O(1) case-insensitive module & asset path lookup tables (protected by stateMutex)
+    std::unordered_map<std::string, std::string> luaModuleIndex;
+    std::unordered_map<std::string, std::string> assetPathIndex;
+
+    void rebuildFastIndicesLocked() {
+        luaModuleIndex.clear();
+        assetPathIndex.clear();
+        hasOverlaySrcOverride = false;
+        hasOverlaySrc = false;
+        hasOverlayRes = false;
+
+        for (const auto& [ovKey, _] : activeOverlayHashes) {
+            if (ovKey.rfind("public/src_override/", 0) == 0 ||
+                ovKey.rfind("native_cpp/Content/src_override/", 0) == 0) {
+                hasOverlaySrcOverride = true;
+            } else if (ovKey.rfind("public/src/", 0) == 0) {
+                hasOverlaySrc = true;
+            } else if (ovKey.rfind("public/res/", 0) == 0) {
+                hasOverlayRes = true;
+            }
+        }
+
+        luaModuleIndex.reserve(bundledHashes.size() / 4 + 64);
+        assetPathIndex.reserve(bundledHashes.size() + 64);
+
+        auto indexEntry = [this](const std::string& key, bool isOverridePriority) {
+            if (isNativeAssetFiltered(key, true)) return;
+
+            if (key.rfind("public/src/", 0) == 0 && key.size() > 15) {
+                const std::string sub = key.substr(11); // e.g. "login/StartGameScene.lua"
+                if (sub.size() > 4 && toLowerAsciiCopy(sub.substr(sub.size() - 4)) == ".lua") {
+                    std::string mod = toLowerAsciiCopy(sub.substr(0, sub.size() - 4));
+                    std::replace(mod.begin(), mod.end(), '/', '.');
+                    if (isOverridePriority || luaModuleIndex.find(mod) == luaModuleIndex.end()) {
+                        luaModuleIndex[mod] = "src/" + sub;
+                    }
+                    if (mod.size() > 5 && mod.substr(mod.size() - 5) == ".init") {
+                        std::string pkgMod = mod.substr(0, mod.size() - 5);
+                        if (isOverridePriority || luaModuleIndex.find(pkgMod) == luaModuleIndex.end()) {
+                            luaModuleIndex[pkgMod] = "src/" + sub;
+                        }
+                    }
+                }
+            } else if ((key.rfind("public/src_override/", 0) == 0 ||
+                        key.rfind("native_cpp/Content/src_override/", 0) == 0)) {
+                const size_t prefixLen = (key.rfind("public/src_override/", 0) == 0) ? 20 : 32;
+                if (key.size() > prefixLen + 4) {
+                    const std::string sub = key.substr(prefixLen);
+                    if (toLowerAsciiCopy(sub.substr(sub.size() - 4)) == ".lua") {
+                        std::string mod = toLowerAsciiCopy(sub.substr(0, sub.size() - 4));
+                        std::replace(mod.begin(), mod.end(), '/', '.');
+                        luaModuleIndex[mod] = "src_override/" + sub;
+                        if (mod.size() > 5 && mod.substr(mod.size() - 5) == ".init") {
+                            luaModuleIndex[mod.substr(0, mod.size() - 5)] = "src_override/" + sub;
+                        }
+                    }
+                }
+            } else if (key.rfind("public/res/", 0) == 0 && key.size() > 11) {
+                const std::string sub = key.substr(11); // e.g. "ui/c_7.png"
+                const std::string fullRel = "res/" + sub;
+                const std::string lowerSub = toLowerAsciiCopy(sub);
+                const std::string lowerFull = "res/" + lowerSub;
+                assetPathIndex[lowerFull] = fullRel;
+                assetPathIndex[lowerSub] = fullRel;
+                const size_t slash = lowerSub.find_last_of('/');
+                if (slash != std::string::npos && slash + 1 < lowerSub.size()) {
+                    const std::string baseName = lowerSub.substr(slash + 1);
+                    if (isOverridePriority || assetPathIndex.find(baseName) == assetPathIndex.end()) {
+                        assetPathIndex[baseName] = fullRel;
+                    }
+                }
+            }
+        };
+
+        // 1. Seed all bundled entries first (public/src & public/res)
+        for (const auto& [k, _] : bundledHashes) {
+            if (k.rfind("public/src_override/", 0) != 0 &&
+                k.rfind("native_cpp/Content/src_override/", 0) != 0) {
+                indexEntry(k, false);
+            }
+        }
+        // 2. Apply src_override entries with higher priority over src/
+        for (const auto& [k, _] : bundledHashes) {
+            if (k.rfind("public/src_override/", 0) == 0 ||
+                k.rfind("native_cpp/Content/src_override/", 0) == 0) {
+                indexEntry(k, true);
+            }
+        }
+        // 3. Apply active OTA overlay entries on top
+        for (const auto& [k, _] : activeOverlayHashes) {
+            indexEntry(k, true);
+        }
+    }
+
     Impl() {
         if (auto* platform = IPlatform::getInstance()) {
             config.overlayRootDir = normalizeDir(platform->getOtaOverlayPath());
@@ -428,31 +555,107 @@ void OtaUpdater::configure(const OtaConfig& config) {
         m_impl->config.bundledContentDir = normalizeDir(m_impl->config.bundledContentDir);
     }
 
-    // Seed local version from overlay ota_manifest.json or bundled app_manifest.json if available
-    if (m_impl->progress.localVersion.empty()) {
-        std::string ver;
-        std::unordered_map<std::string, std::string> dummy;
-        const std::string overlayManifest = m_impl->config.overlayRootDir + "ota_manifest.json";
-        std::error_code ec;
-        if (!m_impl->config.overlayRootDir.empty() && std::filesystem::exists(overlayManifest, ec)) {
-            std::ifstream f(overlayManifest, std::ios::binary);
-            if (f.is_open()) {
-                std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-                if (parseManifestJson(content, ver, dummy) && !ver.empty()) {
-                    m_impl->progress.localVersion = ver;
-                }
-            }
+    // 1. Locate & parse bundled app_manifest.json (checks Content/app_manifest.json, assets/app_manifest.json, etc.)
+    m_impl->cachedBundledManifestJson.clear();
+    m_impl->bundledVersion.clear();
+    m_impl->bundledHashes.clear();
+    if (auto* fu = ax::FileUtils::getInstance()) {
+        std::vector<std::string> candidates;
+        if (!m_impl->config.bundledManifestPath.empty()) {
+            candidates.push_back(m_impl->config.bundledManifestPath);
         }
-        if (m_impl->progress.localVersion.empty() && !m_impl->config.bundledManifestPath.empty()) {
-            auto* fu = ax::FileUtils::getInstance();
-            if (fu && fu->isFileExist(m_impl->config.bundledManifestPath)) {
-                std::string content = fu->getStringFromFile(m_impl->config.bundledManifestPath);
-                if (parseManifestJson(content, ver, dummy) && !ver.empty()) {
-                    m_impl->progress.localVersion = ver;
+        if (!m_impl->config.bundledContentDir.empty()) {
+            candidates.push_back(m_impl->config.bundledContentDir + "Content/app_manifest.json");
+            candidates.push_back(m_impl->config.bundledContentDir + "app_manifest.json");
+            candidates.push_back(m_impl->config.bundledContentDir + "Resources/Content/app_manifest.json");
+        }
+        candidates.emplace_back("Content/app_manifest.json");
+        candidates.emplace_back("assets/app_manifest.json");
+        candidates.emplace_back("app_manifest.json");
+
+        for (const auto& cand : candidates) {
+            if (!cand.empty() && fu->isFileExist(cand)) {
+                std::string content = fu->getStringFromFile(cand);
+                std::string bVer;
+                std::unordered_map<std::string, std::string> bHashes;
+                if (!content.empty() && parseManifestJson(content, bVer, bHashes) && !bHashes.empty()) {
+                    m_impl->config.bundledManifestPath = cand;
+                    m_impl->cachedBundledManifestJson = std::move(content);
+                    m_impl->bundledVersion = bVer;
+                    m_impl->bundledHashes = std::move(bHashes);
+                    break;
                 }
             }
         }
     }
+
+    // 2. Inspect overlay ota_manifest.json; immediately purge corrupt/partial "r0" overlays or stale files
+    //    that duplicate bundled hashes so older OTA downloads NEVER shadow newer bundled files!
+    m_impl->activeOverlayHashes.clear();
+    std::string overlayVer;
+    const std::string overlayDir = m_impl->config.overlayRootDir;
+    const std::string overlayManifest = overlayDir + "ota_manifest.json";
+    std::error_code ec;
+
+    auto purgeOverlayAll = [&overlayDir]() {
+        if (overlayDir.empty()) return;
+        std::error_code rmEc;
+        for (const char* sub : {"src_override", "src", "res"}) {
+            std::filesystem::remove_all(std::filesystem::u8path(overlayDir + sub), rmEc);
+            std::filesystem::create_directories(std::filesystem::u8path(overlayDir + sub), rmEc);
+        }
+        std::filesystem::remove(std::filesystem::u8path(overlayDir + "ota_manifest.json"), rmEc);
+    };
+
+    if (!overlayDir.empty() && std::filesystem::exists(std::filesystem::u8path(overlayManifest), ec)) {
+        std::ifstream f(std::filesystem::u8path(overlayManifest), std::ios::binary);
+        std::string content;
+        if (f.is_open()) {
+            content.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        }
+        std::unordered_map<std::string, std::string> parsedOv;
+        if (!parseManifestJson(content, overlayVer, parsedOv) || overlayVer.empty() || overlayVer == "r0") {
+            purgeOverlayAll();
+            overlayVer.clear();
+        } else {
+            bool dirty = false;
+            for (auto it = parsedOv.begin(); it != parsedOv.end();) {
+                const std::string dstPath = mapKeyToOverlayPath(it->first, overlayDir);
+                const auto bIt = m_impl->bundledHashes.find(it->first);
+                if (bIt != m_impl->bundledHashes.end() && bIt->second == it->second) {
+                    std::error_code rmEc;
+                    std::filesystem::remove(std::filesystem::u8path(dstPath), rmEc);
+                    it = parsedOv.erase(it);
+                    dirty = true;
+                } else if (!std::filesystem::exists(std::filesystem::u8path(dstPath), ec)) {
+                    it = parsedOv.erase(it);
+                    dirty = true;
+                } else {
+                    ++it;
+                }
+            }
+            m_impl->activeOverlayHashes = std::move(parsedOv);
+            if (dirty) {
+                writeManifestFile(overlayManifest, overlayVer, m_impl->activeOverlayHashes);
+            }
+        }
+    } else if (!overlayDir.empty()) {
+        // Ensure no untracked orphan files remain if ota_manifest.json is absent
+        bool hasOrphans = false;
+        for (const char* sub : {"src_override", "src", "res"}) {
+            const auto p = std::filesystem::u8path(overlayDir + sub);
+            if (std::filesystem::exists(p, ec) && !std::filesystem::is_empty(p, ec)) {
+                hasOrphans = true;
+                break;
+            }
+        }
+        if (hasOrphans) {
+            purgeOverlayAll();
+        }
+    }
+
+    m_impl->progress.localVersion = !overlayVer.empty() ? overlayVer : m_impl->bundledVersion;
+    m_impl->rebuildFastIndicesLocked();
 }
 
 const OtaConfig& OtaUpdater::getConfig() const {
@@ -486,10 +689,16 @@ std::string OtaUpdater::sha256FileHex(const std::string& filePath) {
 void OtaUpdater::applySearchPaths() {
     std::string overlayDir;
     std::string bundledDir;
+    bool ovSrcOverride = false;
+    bool ovSrc = false;
+    bool ovRes = false;
     {
         std::lock_guard<std::mutex> lock(m_impl->stateMutex);
         overlayDir = normalizeDir(m_impl->config.overlayRootDir);
         bundledDir = normalizeDir(m_impl->config.bundledContentDir);
+        ovSrcOverride = m_impl->hasOverlaySrcOverride;
+        ovSrc = m_impl->hasOverlaySrc;
+        ovRes = m_impl->hasOverlayRes;
     }
 
     auto* fileUtils = ax::FileUtils::getInstance();
@@ -499,27 +708,44 @@ void OtaUpdater::applySearchPaths() {
         bundledDir = normalizeDir(fileUtils->getDefaultResourceRootPath());
     }
 
-    // Strict priority: ALL src_override dirs BEFORE ANY src dirs, then res dirs, then roots
-    std::vector<std::string> rawPriority;
-    if (!overlayDir.empty()) {
-        rawPriority.push_back(overlayDir + "src_override/");
-    }
-    if (!bundledDir.empty()) {
-        rawPriority.push_back(bundledDir + "src_override/");
-        rawPriority.push_back(bundledDir + "Content/src_override/");
-        rawPriority.push_back(bundledDir + "Resources/Content/src_override/");
-    }
-    rawPriority.push_back("src_override/");
+    const bool isAndroidAssets = (bundledDir == "assets/" || bundledDir.rfind("assets/", 0) == 0);
 
-    if (!overlayDir.empty()) {
-        rawPriority.push_back(overlayDir + "src/");
+    // Keep FileUtils searchPaths compact: only mount overlay subtrees that actually hold active OTA files,
+    // and filter desktop/iOS paths through isDirectoryExist so asset lookups never waste stat() syscalls!
+    std::vector<std::string> rawPriority;
+    auto pushDirIfPresent = [&rawPriority, fileUtils](const std::string& dir, bool checkExists) {
+        if (dir.empty()) return;
+        if (checkExists && !fileUtils->isDirectoryExist(dir)) return;
+        rawPriority.push_back(dir);
+    };
+
+    if (!overlayDir.empty() && ovSrcOverride) {
+        pushDirIfPresent(overlayDir + "src_override/", true);
     }
     if (!bundledDir.empty()) {
-        rawPriority.push_back(bundledDir + "src/");
-        rawPriority.push_back(bundledDir + "Content/src/");
-        rawPriority.push_back(bundledDir + "Resources/Content/src/");
+        pushDirIfPresent(bundledDir + "src_override/", !isAndroidAssets);
+        if (!isAndroidAssets) {
+            pushDirIfPresent(bundledDir + "Content/src_override/", true);
+            pushDirIfPresent(bundledDir + "Resources/Content/src_override/", true);
+        }
     }
-    rawPriority.push_back("src/");
+    if (isAndroidAssets) {
+        rawPriority.emplace_back("src_override/");
+    }
+
+    if (!overlayDir.empty() && ovSrc) {
+        pushDirIfPresent(overlayDir + "src/", true);
+    }
+    if (!bundledDir.empty()) {
+        pushDirIfPresent(bundledDir + "src/", !isAndroidAssets);
+        if (!isAndroidAssets) {
+            pushDirIfPresent(bundledDir + "Content/src/", true);
+            pushDirIfPresent(bundledDir + "Resources/Content/src/", true);
+        }
+    }
+    if (isAndroidAssets) {
+        rawPriority.emplace_back("src/");
+    }
 
     static constexpr const char* kResSubdirs[] = {
         "ui/", "animation/", "map/", "music/", "resManual/"
@@ -537,31 +763,36 @@ void OtaUpdater::applySearchPaths() {
         }
     };
 
-    if (!overlayDir.empty()) {
+    if (!overlayDir.empty() && ovRes) {
         pushResWithSubdirs(overlayDir + "res/", true);
     }
     if (!bundledDir.empty()) {
-        const bool isAndroidAssets = (bundledDir == "assets/" || bundledDir.rfind("assets/", 0) == 0);
         pushResWithSubdirs(bundledDir + "res/", !isAndroidAssets);
         if (!isAndroidAssets) {
             pushResWithSubdirs(bundledDir + "Content/res/", true);
             pushResWithSubdirs(bundledDir + "Resources/Content/res/", true);
         }
     }
-    pushResWithSubdirs("res/", false);
+    if (isAndroidAssets) {
+        pushResWithSubdirs("res/", false);
+    }
 
-    if (!overlayDir.empty()) {
-        rawPriority.push_back(overlayDir);
+    if (!overlayDir.empty() && (ovSrcOverride || ovSrc || ovRes)) {
+        pushDirIfPresent(overlayDir, true);
     }
     if (!bundledDir.empty()) {
-        rawPriority.push_back(bundledDir);
+        pushDirIfPresent(bundledDir, !isAndroidAssets);
+        if (!isAndroidAssets) {
+            pushDirIfPresent(bundledDir + "Content/", true);
+        }
     }
 
     std::vector<std::string> finalPaths;
+    finalPaths.reserve(rawPriority.size());
     for (const auto& path : rawPriority) {
         std::string norm = normalizeDir(path);
         if (!norm.empty() && std::find(finalPaths.begin(), finalPaths.end(), norm) == finalPaths.end()) {
-            finalPaths.push_back(norm);
+            finalPaths.push_back(std::move(norm));
         }
     }
 
@@ -582,18 +813,18 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
 
     m_impl->cancelled.store(false);
 
-    // Snapshot config and read bundled manifest on the main thread (FileUtils is main-thread safe,
-    // including Android APK assets/ bundled manifest).
+    // Snapshot config and cached bundled manifest on the main thread
     OtaConfig cfg;
+    std::string bundledManifestJson;
     {
         std::lock_guard<std::mutex> lock(m_impl->stateMutex);
         cfg = m_impl->config;
+        bundledManifestJson = m_impl->cachedBundledManifestJson;
         m_impl->progress = OtaProgress();
         m_impl->progress.state = OtaState::CheckingManifest;
     }
 
-    std::string bundledManifestJson;
-    if (!cfg.bundledManifestPath.empty()) {
+    if (bundledManifestJson.empty() && !cfg.bundledManifestPath.empty()) {
         auto* fu = ax::FileUtils::getInstance();
         if (fu && fu->isFileExist(cfg.bundledManifestPath)) {
             bundledManifestJson = fu->getStringFromFile(cfg.bundledManifestPath);
@@ -653,29 +884,28 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 return;
             }
 
-            // 2. Build baseline hashes: bundled app_manifest.json + overlay ota_manifest.json
-            std::string localVersion = "r0";
+            // 2. Build separate bundled baseline hashes vs overlay hashes (NEVER merge overlay into baseline!)
+            std::string bundledVer = "r0";
             std::unordered_map<std::string, std::string> baselineHashes;
             if (!bundledManifestJson.empty()) {
-                parseManifestJson(bundledManifestJson, localVersion, baselineHashes);
+                parseManifestJson(bundledManifestJson, bundledVer, baselineHashes);
             }
+            std::string localVersion = bundledVer;
 
             std::unordered_map<std::string, std::string> overlayHashes;
             const std::string overlayDir = normalizeDir(cfg.overlayRootDir);
             const std::string overlayManifestPath = overlayDir + "ota_manifest.json";
             std::error_code ec;
-            if (!overlayDir.empty() && std::filesystem::exists(overlayManifestPath, ec)) {
-                std::ifstream f(overlayManifestPath, std::ios::binary);
+            if (!overlayDir.empty() && std::filesystem::exists(std::filesystem::u8path(overlayManifestPath), ec)) {
+                std::ifstream f(std::filesystem::u8path(overlayManifestPath), std::ios::binary);
                 if (f.is_open()) {
                     std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
                     std::string overlayVer;
-                    if (parseManifestJson(content, overlayVer, overlayHashes)) {
-                        if (!overlayVer.empty()) {
-                            localVersion = overlayVer;
-                        }
-                        for (const auto& [k, v] : overlayHashes) {
-                            baselineHashes[k] = v;
-                        }
+                    if (parseManifestJson(content, overlayVer, overlayHashes) &&
+                        !overlayVer.empty() && overlayVer != "r0") {
+                        localVersion = overlayVer;
+                    } else {
+                        overlayHashes.clear();
                     }
                 }
             }
@@ -688,7 +918,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
             }
             m_impl->postProgress(onProgress);
 
-            // 3. Diff remote manifest against baseline + physical overlay files
+            // 3. Diff remote manifest against bundled baseline + physical overlay files
             struct DownloadTask {
                 std::string key;
                 std::string expectedHash;
@@ -698,7 +928,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
 
             std::vector<DownloadTask> downloadTasks;
             std::unordered_map<std::string, std::string> updatedOverlayHashes = overlayHashes;
-            const std::string baseUrl = normalizeDir(cfg.assetBaseUrl);
+            bool overlayChanged = false;
 
             for (const auto& [key, remoteHash] : remoteHashes) {
                 if (isNativeAssetFiltered(key, cfg.onlyNativeAssets)) {
@@ -706,31 +936,41 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 }
 
                 const std::string dstPath = mapKeyToOverlayPath(key, overlayDir);
+                const auto dstFs = std::filesystem::u8path(dstPath);
+
+                // If bundled Content/ already matches remoteHash, remove any stale overlay file shadowing it!
+                auto baseIt = baselineHashes.find(key);
+                if (baseIt != baselineHashes.end() && baseIt->second == remoteHash) {
+                    if (std::filesystem::exists(dstFs, ec)) {
+                        std::error_code rmEc;
+                        if (std::filesystem::remove(dstFs, rmEc)) {
+                            overlayChanged = true;
+                        }
+                    }
+                    if (updatedOverlayHashes.erase(key) > 0) {
+                        overlayChanged = true;
+                    }
+                    continue;
+                }
 
                 // If overlay manifest already has this exact hash and file exists on disk, skip
                 auto ovIt = overlayHashes.find(key);
                 if (ovIt != overlayHashes.end() && ovIt->second == remoteHash &&
-                    std::filesystem::exists(dstPath, ec)) {
-                    continue;
-                }
-
-                // If bundled manifest already has this exact hash and no stale overlay file shadows it, skip
-                auto baseIt = baselineHashes.find(key);
-                if (baseIt != baselineHashes.end() && baseIt->second == remoteHash &&
-                    ovIt == overlayHashes.end() && !std::filesystem::exists(dstPath, ec)) {
+                    std::filesystem::exists(dstFs, ec)) {
                     continue;
                 }
 
                 // If physical file already exists in overlay with matching SHA-256 prefix, record & skip
-                if (std::filesystem::exists(dstPath, ec)) {
+                if (std::filesystem::exists(dstFs, ec)) {
                     const std::string diskHash = sha256FileHex(dstPath);
                     if (!diskHash.empty() && diskHash.rfind(remoteHash, 0) == 0) {
                         updatedOverlayHashes[key] = remoteHash;
+                        overlayChanged = true;
                         continue;
                     }
                 }
 
-                downloadTasks.push_back({key, remoteHash, dstPath, baseUrl + key});
+                downloadTasks.push_back({key, remoteHash, dstPath, resolveDownloadUrl4Layer(key, cfg)});
             }
 
             {
@@ -742,15 +982,19 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
             m_impl->postProgress(onProgress);
 
             if (downloadTasks.empty()) {
-                if (!overlayDir.empty() && remoteVersion != localVersion) {
+                if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
                     writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
                 }
-                m_impl->enqueueCallback([this]() { applySearchPaths(); });
                 {
                     std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
                     m_impl->progress.localVersion = remoteVersion;
+                    m_impl->rebuildFastIndicesLocked();
                 }
-                finish(false, OtaState::UpToDate, "");
+                if (overlayChanged) {
+                    m_impl->enqueueCallback([this]() { applySearchPaths(); });
+                }
+                finish(overlayChanged, OtaState::UpToDate, "");
                 return;
             }
 
@@ -847,16 +1091,26 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 if (!overlayDir.empty()) {
                     writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
                 }
-                m_impl->enqueueCallback([this]() { applySearchPaths(); });
                 {
                     std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
                     m_impl->progress.localVersion = remoteVersion;
+                    m_impl->rebuildFastIndicesLocked();
                 }
-                finish(completedCount > 0, OtaState::Completed, "");
+                m_impl->enqueueCallback([this]() { applySearchPaths(); });
+                finish(completedCount > 0 || overlayChanged, OtaState::Completed, "");
             } else {
-                // Persist partial progress hashes so next retry skips already-verified files
-                if (!overlayDir.empty() && completedCount > 0) {
+                // Persist partial progress hashes WITH valid non-r0 version only if already valid
+                if (!overlayDir.empty() && completedCount > 0 && !localVersion.empty() && localVersion != "r0") {
                     writeManifestFile(overlayManifestPath, localVersion, updatedOverlayHashes);
+                }
+                {
+                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
+                    m_impl->rebuildFastIndicesLocked();
+                }
+                if (completedCount > 0 || overlayChanged) {
+                    m_impl->enqueueCallback([this]() { applySearchPaths(); });
                 }
                 finish(false, OtaState::Failed,
                        m_impl->cancelled.load()
@@ -895,8 +1149,73 @@ std::string OtaUpdater::getCurrentVersion() const {
     return m_impl->progress.localVersion.empty() ? "1.0.0" : m_impl->progress.localVersion;
 }
 
+std::string OtaUpdater::resolveLuaModulePath(const std::string& moduleName) const {
+    if (moduleName.empty()) return {};
+    std::string norm = toLowerAsciiCopy(moduleName);
+    std::replace(norm.begin(), norm.end(), '/', '.');
+    std::replace(norm.begin(), norm.end(), '\\', '.');
+    if (norm.size() > 4 && norm.substr(norm.size() - 4) == ".lua") {
+        norm.resize(norm.size() - 4);
+    }
+    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+    auto it = m_impl->luaModuleIndex.find(norm);
+    return (it != m_impl->luaModuleIndex.end()) ? it->second : std::string{};
+}
+
+std::string OtaUpdater::resolveAssetPath(const std::string& assetName) const {
+    if (assetName.empty()) return {};
+    std::string norm = toLowerAsciiCopy(assetName);
+    std::replace(norm.begin(), norm.end(), '\\', '/');
+    while (!norm.empty() && norm.front() == '/') {
+        norm.erase(norm.begin());
+    }
+    if (norm.rfind("public/res/", 0) == 0) {
+        norm = "res/" + norm.substr(11);
+    }
+    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+    auto it = m_impl->assetPathIndex.find(norm);
+    return (it != m_impl->assetPathIndex.end()) ? it->second : std::string{};
+}
+
 int registerOtaUpdaterLua(lua_State* L) {
     if (!L) return 0;
+
+    lua_CFunction l_resolveLuaModule = [](lua_State* L) -> int {
+        size_t len = 0;
+        const char* mod = luaL_optlstring(L, 1, "", &len);
+        if (!mod || len == 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const std::string rel = OtaUpdater::getInstance()->resolveLuaModulePath(std::string(mod, len));
+        if (rel.empty()) {
+            lua_pushnil(L);
+        } else {
+            lua_pushlstring(L, rel.data(), rel.size());
+        }
+        return 1;
+    };
+
+    lua_CFunction l_resolveAsset = [](lua_State* L) -> int {
+        size_t len = 0;
+        const char* name = luaL_optlstring(L, 1, "", &len);
+        if (!name || len == 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const std::string rel = OtaUpdater::getInstance()->resolveAssetPath(std::string(name, len));
+        if (rel.empty()) {
+            lua_pushnil(L);
+        } else {
+            lua_pushlstring(L, rel.data(), rel.size());
+        }
+        return 1;
+    };
+
+    lua_pushcfunction(L, l_resolveLuaModule);
+    lua_setglobal(L, "__native_resolve_lua_module");
+    lua_pushcfunction(L, l_resolveAsset);
+    lua_setglobal(L, "__native_resolve_asset");
 
     lua_newtable(L);
 
@@ -995,6 +1314,14 @@ int registerOtaUpdaterLua(lua_State* L) {
     lua_pushcfunction(L, l_applySearchPaths);
     lua_setfield(L, -2, "applySearchPaths");
 
+    lua_pushcfunction(L, l_resolveLuaModule);
+    lua_setfield(L, -2, "resolveLuaModule");
+
+    lua_pushcfunction(L, l_resolveAsset);
+    lua_setfield(L, -2, "resolveAsset");
+
+    lua_pushvalue(L, -1);
+    lua_setglobal(L, "InuOta");
     lua_setglobal(L, "OtaUpdater");
     return 0;
 }

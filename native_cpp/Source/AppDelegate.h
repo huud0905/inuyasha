@@ -34,4 +34,5 @@ private:
     void startNativePump(ax::Director* director);
 
     bool m_nativePumpScheduled = false;
+    bool m_otaBootScheduled = false;
 };

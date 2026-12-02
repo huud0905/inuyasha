@@ -2347,25 +2347,29 @@ function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
   const userIdParam = params.UserID || "";
   const loginInfoParam = params.LoginInfo || "";
 
-  let handoffToken = userIdParam;
+  let handoffToken = typeof userIdParam === "string" ? userIdParam : String(userIdParam || "");
   if (loginInfoParam) {
     const infoJson = safeParseJson(loginInfoParam, null);
     if (infoJson && typeof infoJson === "object" && !Array.isArray(infoJson)) {
-      if ("sessionId" in infoJson) {
-        handoffToken = infoJson.sessionId || handoffToken;
-      } else if (infoJson.uid) {
+      if (typeof infoJson.sessionId === "string" || typeof infoJson.sessionId === "number") {
+        handoffToken = String(infoJson.sessionId) || handoffToken;
+      } else if (infoJson.sessionId && typeof infoJson.sessionId === "object") {
+        const nested = infoJson.sessionId.Session || infoJson.sessionId.Token || infoJson.sessionId.sessionId || "";
+        if (typeof nested === "string" && nested) handoffToken = nested;
+      } else if (typeof infoJson.uid === "string" || typeof infoJson.uid === "number") {
         handoffToken = String(infoJson.uid);
-      } else {
+      } else if (typeof loginInfoParam === "string") {
         handoffToken = loginInfoParam;
       }
-    } else {
-      handoffToken = loginInfoParam;
+    } else if (typeof loginInfoParam === "string" || typeof loginInfoParam === "number") {
+      handoffToken = String(loginInfoParam);
     }
   }
+  const cleanUid = typeof userIdParam === "string" ? userIdParam : String(userIdParam || "");
   return {
     handoffToken,
-    userIdParam,
-    cands: [handoffToken, userIdParam].filter(Boolean),
+    userIdParam: cleanUid,
+    cands: [...new Set([handoffToken, cleanUid].map((v) => String(v || "").trim()).filter(Boolean))],
   };
 }
 

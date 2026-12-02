@@ -4,6 +4,7 @@
 #include "axmol.h"
 #include "network/HttpClient.h"
 #include "network/WebSocket.h"
+#include "zlib.h"
 
 extern "C" {
 #include "lua.h"
@@ -94,6 +95,93 @@ void copyResponseHeaders(const ax::network::HttpResponse::ResponseHeaderMap& raw
     for (const auto& [key, val] : rawHeaders) {
         outHeaders[key] = val;
     }
+}
+
+bool hasHeaderCaseInsensitive(const std::unordered_map<std::string, std::string>& headers,
+                              std::string_view keyLower) {
+    for (const auto& [k, _] : headers) {
+        if (k.size() == keyLower.size() && toLowerAscii(k) == keyLower) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string getHeaderValueCaseInsensitive(const std::unordered_map<std::string, std::string>& headers,
+                                          std::string_view keyLower) {
+    for (const auto& [k, v] : headers) {
+        if (k.size() == keyLower.size() && toLowerAscii(k) == keyLower) {
+            return v;
+        }
+    }
+    return {};
+}
+
+bool looksLikeJsonBody(std::string_view body) noexcept {
+    for (char ch : body) {
+        if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') continue;
+        return (ch == '{' || ch == '[');
+    }
+    return false;
+}
+
+bool isGzipPayload(const char* data, size_t len) noexcept {
+    if (!data || len < 18) return false;
+    const auto* bytes = reinterpret_cast<const unsigned char*>(data);
+    return bytes[0] == 0x1f && bytes[1] == 0x8b && bytes[2] == 0x08;
+}
+
+bool gunzipSafe(const std::string& compressed, std::string& outDecompressed, std::string& outError) {
+    if (!isGzipPayload(compressed.data(), compressed.size())) {
+        outError = "Invalid gzip header";
+        return false;
+    }
+
+    z_stream zs{};
+    if (inflateInit2(&zs, 16 + MAX_WBITS) != Z_OK) {
+        outError = "zlib inflateInit2 failed";
+        return false;
+    }
+
+    struct ZStreamGuard {
+        z_stream* s;
+        ~ZStreamGuard() { inflateEnd(s); }
+    } guard{&zs};
+
+    zs.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(compressed.data()));
+    zs.avail_in = static_cast<uInt>(compressed.size());
+
+    constexpr size_t kMaxInflatedBytes = 32u * 1024u * 1024u;
+    constexpr size_t kChunkSize = 16384;
+    char outBuf[kChunkSize];
+
+    outDecompressed.clear();
+    outDecompressed.reserve(std::min(kMaxInflatedBytes, compressed.size() * 4u));
+
+    int ret = Z_OK;
+    do {
+        zs.next_out = reinterpret_cast<Bytef*>(outBuf);
+        zs.avail_out = static_cast<uInt>(kChunkSize);
+
+        ret = inflate(&zs, Z_NO_FLUSH);
+        if (ret != Z_OK && ret != Z_STREAM_END) {
+            outError = "zlib inflate failed (code=" + std::to_string(ret) + ")";
+            outDecompressed.clear();
+            return false;
+        }
+
+        const size_t produced = kChunkSize - static_cast<size_t>(zs.avail_out);
+        if (produced > 0) {
+            if (outDecompressed.size() + produced > kMaxInflatedBytes) {
+                outError = "gzip response exceeded max inflated size";
+                outDecompressed.clear();
+                return false;
+            }
+            outDecompressed.append(outBuf, produced);
+        }
+    } while (ret != Z_STREAM_END);
+
+    return true;
 }
 
 }  // namespace
@@ -312,19 +400,35 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
     }
 
     std::vector<std::string> headers;
-    headers.reserve(options.headers.size());
+    headers.reserve(options.headers.size() + 4);
     for (const auto& [k, v] : options.headers) {
         headers.push_back(k + ": " + v);
+    }
+
+    if (!hasHeaderCaseInsensitive(options.headers, "user-agent")) {
+        headers.emplace_back("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) InuYasha/1.3");
+    }
+    if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
+        headers.emplace_back("Accept-Encoding: gzip");
+    }
+    if ((method == "POST" || method == "PUT") && !options.body.empty() &&
+        !hasHeaderCaseInsensitive(options.headers, "content-type")) {
+        if (looksLikeJsonBody(options.body)) {
+            headers.emplace_back("Content-Type: application/json");
+        } else {
+            headers.emplace_back("Content-Type: application/x-www-form-urlencoded;charset=UTF-8");
+        }
     }
     if (!headers.empty()) {
         req->setHeaders(headers);
     }
 
     auto* client = ax::network::HttpClient::getInstance();
-    if (options.timeoutSec > 0) {
-        client->setTimeoutForConnect(std::min(options.timeoutSec, 15));
-        client->setTimeoutForRead(options.timeoutSec);
-    }
+    static std::once_flag s_httpTimeoutInitFlag;
+    std::call_once(s_httpTimeoutInitFlag, [client]() {
+        client->setTimeoutForConnect(15);
+        client->setTimeoutForRead(30);
+    });
 
     req->setResponseCallback([this, callback = std::move(callback)](
                                  ax::network::HttpClient* /*httpClient*/,
@@ -341,10 +445,26 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
                 data.errorMessage = "HTTP error (status=" + std::to_string(data.statusCode) +
                                     ", internal=" + std::to_string(response->getInternalCode()) + ")";
             }
+            copyResponseHeaders(response->getResponseHeaders(), data.headers);
             if (auto* buffer = response->getResponseData(); buffer && !buffer->empty()) {
                 data.body.assign(buffer->data(), buffer->size());
+
+                const std::string contentEncoding =
+                    toLowerAscii(getHeaderValueCaseInsensitive(data.headers, "content-encoding"));
+                const bool headerSaysGzip = (contentEncoding.find("gzip") != std::string::npos);
+                const bool magicIsGzip = isGzipPayload(data.body.data(), data.body.size());
+
+                if (magicIsGzip && (headerSaysGzip || contentEncoding.empty())) {
+                    std::string inflated;
+                    std::string gzErr;
+                    if (gunzipSafe(data.body, inflated, gzErr)) {
+                        data.body = std::move(inflated);
+                    } else if (headerSaysGzip) {
+                        data.succeeded = false;
+                        data.errorMessage = "Gzip decompression error: " + gzErr;
+                    }
+                }
             }
-            copyResponseHeaders(response->getResponseHeaders(), data.headers);
         }
 
         m_impl->enqueueCallback([callback, data = std::move(data)]() {
@@ -376,7 +496,7 @@ void NativeNetBridge::postSdk(const std::string& endpointPath, const std::string
 
 void NativeNetBridge::fetchServerList(const std::string& queryOrBody, HttpCallback callback) {
     HttpRequestOptions opts;
-    if (!queryOrBody.empty() && queryOrBody.front() == '{') {
+    if (!queryOrBody.empty() && looksLikeJsonBody(queryOrBody)) {
         opts.method = "POST";
         opts.url = "/api/serverlist";
         opts.body = queryOrBody;

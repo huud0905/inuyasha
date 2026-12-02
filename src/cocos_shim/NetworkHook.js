@@ -532,6 +532,7 @@ export class NetworkHook {
     this.useBackend = null;
     this.activeSession = '';
     this.activePlayerId = '';
+    this.activeServerId = 1;
     this.resetMockState();
   }
 
@@ -658,6 +659,7 @@ export class NetworkHook {
 
     if (!request.Session && this.activeSession) request.Session = this.activeSession;
     if (!request.PlayerId && this.activePlayerId) request.PlayerId = this.activePlayerId;
+    if (!request.ServerId && this.activeServerId) request.ServerId = this.activeServerId;
 
     const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
       method: 'POST',
@@ -1622,6 +1624,7 @@ export class NetworkHook {
           const body = { ModuleName: moduleName, MethodName: methodName, Data: parsedData, ExtensionString: {} };
           if (!body.Session && this.activeSession) body.Session = this.activeSession;
           if (!body.PlayerId && this.activePlayerId) body.PlayerId = this.activePlayerId;
+          if (!body.ServerId && this.activeServerId) body.ServerId = this.activeServerId;
           const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1716,6 +1719,10 @@ export class NetworkHook {
       console.log('[NetworkHook] __network_request', moduleName, methodName);
       const ref = retainCallback(state, 4);
       const dValue = argString(state, 3);
+      const srvRaw = Number(argString(state, 5));
+      if (Number.isFinite(srvRaw) && srvRaw >= 1) {
+        self.activeServerId = Math.floor(srvRaw);
+      }
       deliverAsync(ref, async () => {
         const useApi = await self.probeBackend();
         if (useApi) {
@@ -1723,7 +1730,13 @@ export class NetworkHook {
           if (typeof dValue === 'string') {
             try { parsedData = JSON.parse(dValue); } catch {}
           }
-          const body = { ModuleName: moduleName, MethodName: methodName, Data: parsedData, ExtensionString: {} };
+          const body = {
+            ModuleName: moduleName,
+            MethodName: methodName,
+            Data: parsedData,
+            ServerId: self.activeServerId || 1,
+            ExtensionString: {},
+          };
           if (!body.Session && self.activeSession) body.Session = self.activeSession;
           if (!body.PlayerId && self.activePlayerId) body.PlayerId = self.activePlayerId;
           const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
@@ -1828,6 +1841,13 @@ export class NetworkHook {
 
       local function dispatch(moduleName, methodName, data, callback)
         if type(data) == "table" then data = cjson.encode(data) end
+        local serverIdStr = ""
+        if LocalData and type(LocalData.getLoginServer) == "function" then
+          local okSrv, srv = pcall(LocalData.getLoginServer, LocalData)
+          if okSrv and type(srv) == "table" and srv.ServerID ~= nil then
+            serverIdStr = tostring(srv.ServerID)
+          end
+        end
         return request(moduleName, methodName, data, function(jsonStr)
           local ok, decoded = pcall(cjson.decode, jsonStr)
           if not ok or type(decoded) ~= "table" then decoded = {} end
@@ -1835,32 +1855,37 @@ export class NetworkHook {
             local seenIds = {}
             local avatar = decoded.Avatar
             if type(avatar) == "table" and next(avatar) ~= nil then
+              local origBeginCheck = CalcPrefData and CalcPrefData.beginCheck
+              local needBeginCheck = false
+              if type(origBeginCheck) == "function" then
+                CalcPrefData.beginCheck = function() needBeginCheck = true end
+              end
               NetworkResData:updateAvatar(avatar)
-              if type(avatar.EquipInfo) == "table" and type(NetworkResData.insertEquipItem) == "function" then
-                pcall(require, "Config.EquipModel")
-                for _, eq in ipairs(normalize_list(avatar.EquipInfo)) do
-                  if type(eq) == "table" and eq.Id and eq.EquipModelId then
-                    seenIds[eq.Id] = true
-                    pcall(NetworkResData.insertEquipItem, NetworkResData, eq)
+              local avSpec = {
+                { field = "EquipInfo", mod = "Config.EquipModel", key = "EquipModelId", fn = NetworkResData.insertEquipItem },
+                { field = "TreasureInfo", mod = "Config.TreasureModel", key = "TreasureModelId", fn = NetworkResData.insertTreasureItem },
+                { field = "HeroInfo", mod = "Config.HeroModel", key = "HeroModelId", fn = NetworkResData.insertHero },
+                { field = "GemInfo", mod = "Config.GemModel", key = "ModelId", fn = NetworkResData.insertGemItem },
+                { field = "ZhenjueInfo", mod = "Config.ZhenjueModel", key = "ModelId", fn = NetworkResData.modifyZhenJueInfo },
+                { field = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId", fn = NetworkResData.insertWarfarespirits },
+                { field = "FashionInfo", mod = "Config.FashionModel", key = "ModelId", fn = NetworkResData.insertHeroFashion },
+              }
+              for _, entry in ipairs(avSpec) do
+                local raw = avatar[entry.field]
+                if type(raw) == "table" and type(entry.fn) == "function" then
+                  pcall(require, entry.mod)
+                  for _, item in ipairs(normalize_list(raw)) do
+                    if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then
+                      seenIds[item.Id] = true
+                      pcall(entry.fn, NetworkResData, item)
+                    end
                   end
                 end
               end
-              if type(avatar.TreasureInfo) == "table" and type(NetworkResData.insertTreasureItem) == "function" then
-                pcall(require, "Config.TreasureModel")
-                for _, tr in ipairs(normalize_list(avatar.TreasureInfo)) do
-                  if type(tr) == "table" and tr.Id and tr.TreasureModelId then
-                    seenIds[tr.Id] = true
-                    pcall(NetworkResData.insertTreasureItem, NetworkResData, tr)
-                  end
-                end
-              end
-              if type(avatar.HeroInfo) == "table" and type(NetworkResData.insertHero) == "function" then
-                pcall(require, "Config.HeroModel")
-                for _, hr in ipairs(normalize_list(avatar.HeroInfo)) do
-                  if type(hr) == "table" and hr.Id and hr.HeroModelId then
-                    seenIds[hr.Id] = true
-                    pcall(NetworkResData.insertHero, NetworkResData, hr)
-                  end
+              if type(origBeginCheck) == "function" then
+                CalcPrefData.beginCheck = origBeginCheck
+                if needBeginCheck then
+                  pcall(origBeginCheck, CalcPrefData)
                 end
               end
             end
@@ -1903,7 +1928,7 @@ export class NetworkHook {
           end
           if type(callback) == "function" then callback(decoded) end
           dismiss_empty_announcement(moduleName, methodName, decoded)
-        end)
+        end, serverIdStr)
       end
 
       NetworkHook = { handleRequest = dispatch }

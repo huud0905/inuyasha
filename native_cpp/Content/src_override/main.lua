@@ -12,6 +12,8 @@
       6. <Content>/res/            <-- Original textures, Spine 2.1 .skel/.atlas, UTMCAFETA.ttf, audio
 --]]
 
+_G.__INU_NATIVE_CPP__ = true
+
 -- Helper: append diagnostic boot log to writablePath/inuyasha_boot.log
 local function writeBootLog(line)
     local msg = "[InuBoot] " .. tostring(line)
@@ -121,9 +123,11 @@ end
 
 local function main()
     collectgarbage("collect")
-    -- Avoid memory leak / smooth GC pacing
-    collectgarbage("setpause", 100)
-    collectgarbage("setstepmul", 5000)
+    -- Lua 5.4 generational GC prevents full-heap mark-and-sweep frame stalls on 80MB+ Config/Avatar heaps
+    if not pcall(collectgarbage, "generational", 20, 100) then
+        collectgarbage("setpause", 200)
+        collectgarbage("setstepmul", 150)
+    end
 
     math.randomseed(os.time())
 

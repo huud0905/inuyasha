@@ -297,6 +297,11 @@ struct SkeletonData {
     std::vector<EventData> events;
     std::vector<AnimationData> animations;
 
+    std::unordered_map<std::string, int> boneIndexMap;
+    std::unordered_map<std::string, int> slotIndexMap;
+    std::unordered_map<std::string, int> animIndexMap;
+
+    void buildLookupIndices();
     int findBoneIndex(const std::string& boneName) const;
     int findSlotIndex(const std::string& slotName) const;
     int findSkinIndex(const std::string& skinName) const;
@@ -559,8 +564,20 @@ private:
                              std::vector<float>& outXY) const;
     void emitEvent(const TrackEntry& entry, const SpineEventPayload& payload);
     float getMixDuration(const std::string& fromAnim, const std::string& toAnim) const;
-    void captureGhostSnapshot(const ax::Mat4& transform, size_t activeBatches);
+    void captureGhostSnapshot(const ax::Mat4& transform, size_t batchStart, size_t batchEnd);
     void drawDebugOverlay();
+
+    struct CachedProgramState {
+        ProgramStateType* ps = nullptr;
+        ax::Texture2D* texture = nullptr;
+#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
+        ax::rhi::UniformLocation mvpLoc{};
+#else
+        ax::backend::UniformLocation mvpLoc{};
+#endif
+        ax::Mat4 lastProjMat{};
+        bool hasProj = false;
+    };
 
     std::shared_ptr<SkeletonData> m_data;
     int m_skinIndex = 0;
@@ -593,10 +610,15 @@ private:
     int m_ghostFrameCounter = 0;
     std::array<uint8_t, 4> m_ghostColor = {128, 180, 255, 140};
     std::vector<std::unique_ptr<GhostSnapshot>> m_ghostSnapshots;
+    std::vector<std::unique_ptr<GhostSnapshot>> m_retiredGhostSnapshots;
 
     std::vector<BindingNodeEntry> m_bindingNodes;
     std::vector<std::unique_ptr<SlotRenderBatch>> m_renderBatches;
-    std::unordered_map<void*, ProgramStateType*> m_programStates;
+    std::vector<CachedProgramState> m_programStates;
+    mutable std::vector<float> m_scratchWorldXY;
+    std::vector<EventKeyframe> m_scratchFiredEvents;
+    uint32_t m_lastDrawFrame = 0;
+    size_t m_frameBatchCursor = 0;
     std::string m_eventPath;
 
     std::array<EventCallback, 4> m_nodeCallbacks;

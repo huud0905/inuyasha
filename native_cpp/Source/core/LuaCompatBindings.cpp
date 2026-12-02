@@ -7,16 +7,24 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <limits>
+#include <locale>
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -58,6 +66,129 @@ lua_State* g_cachedLuaState = nullptr;
 std::unordered_map<std::string, int> g_lifecycleHandlerRefs;
 
 int g_nextWebViewId = 1;
+std::atomic<int> g_graphicsQualityTier{2}; // 0 = low (30 FPS), 1 = medium (45 FPS), 2 = high (60 FPS)
+
+class AsyncFileWriteQueue {
+public:
+    static AsyncFileWriteQueue& instance() {
+        static AsyncFileWriteQueue q;
+        return q;
+    }
+
+    void enqueue(std::string path, std::string content) {
+        if (path.empty()) return;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (!m_workerStarted) {
+                m_stop = false;
+                m_workerStarted = true;
+                m_worker = std::thread([this]() { workerLoop(); });
+            }
+            m_pending[std::move(path)] = std::move(content);
+        }
+        m_cv.notify_one();
+    }
+
+    void flushSync() {
+        std::unordered_map<std::string, std::string> batch;
+        {
+            std::unique_lock<std::mutex> lock(m_mutex);
+            m_doneCv.wait_for(lock, std::chrono::milliseconds(1500),
+                              [this]() { return m_pending.empty() && !m_writing; });
+            batch.swap(m_pending);
+        }
+        for (const auto& [path, data] : batch) {
+            writeAtomic(path, data);
+        }
+    }
+
+    void shutdown() {
+        std::thread workerToJoin;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (!m_workerStarted) return;
+            m_stop = true;
+            workerToJoin = std::move(m_worker);
+            m_workerStarted = false;
+        }
+        m_cv.notify_all();
+        if (workerToJoin.joinable()) {
+            workerToJoin.join();
+        }
+    }
+
+    ~AsyncFileWriteQueue() {
+        shutdown();
+    }
+
+private:
+    AsyncFileWriteQueue() = default;
+
+    static void writeAtomic(const std::string& targetPath, const std::string& data) {
+        std::error_code ec;
+        const auto dst = std::filesystem::u8path(targetPath);
+        const auto parent = dst.parent_path();
+        if (!parent.empty()) {
+            std::filesystem::create_directories(parent, ec);
+        }
+        const auto tmp = std::filesystem::u8path(targetPath + ".tmp");
+        {
+            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+            if (!out.is_open()) return;
+            if (!data.empty()) {
+                out.write(data.data(), static_cast<std::streamsize>(data.size()));
+            }
+            out.flush();
+            if (!out.good()) {
+                out.close();
+                std::filesystem::remove(tmp, ec);
+                return;
+            }
+        }
+        std::filesystem::rename(tmp, dst, ec);
+        if (ec) {
+            std::error_code rmEc;
+            std::filesystem::remove(dst, rmEc);
+            ec.clear();
+            std::filesystem::rename(tmp, dst, ec);
+            if (ec) {
+                std::filesystem::remove(tmp, rmEc);
+            }
+        }
+    }
+
+    void workerLoop() {
+        while (true) {
+            std::unordered_map<std::string, std::string> batch;
+            {
+                std::unique_lock<std::mutex> lock(m_mutex);
+                m_cv.wait(lock, [this]() { return m_stop || !m_pending.empty(); });
+                if (m_stop && m_pending.empty()) {
+                    break;
+                }
+                batch.swap(m_pending);
+                m_writing = true;
+            }
+            for (const auto& [path, data] : batch) {
+                writeAtomic(path, data);
+            }
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_writing = false;
+            }
+            m_doneCv.notify_all();
+        }
+    }
+
+    std::mutex m_mutex;
+    std::condition_variable m_cv;
+    std::condition_variable m_doneCv;
+    std::unordered_map<std::string, std::string> m_pending;
+    std::thread m_worker;
+    bool m_workerStarted = false;
+    bool m_stop = false;
+    bool m_writing = false;
+};
 
 void logNative(const std::string& msg) {
 #if INU_HAS_AXMOL
@@ -395,20 +526,41 @@ private:
     bool parseNumber() {
         const size_t start = m_pos;
         if (m_data[m_pos] == '-') ++m_pos;
+        if (m_pos >= m_len || m_data[m_pos] < '0' || m_data[m_pos] > '9') {
+            m_error = "Invalid number";
+            return false;
+        }
         while (m_pos < m_len && m_data[m_pos] >= '0' && m_data[m_pos] <= '9') ++m_pos;
+
+        bool isIntegerToken = true;
         if (m_pos < m_len && m_data[m_pos] == '.') {
+            isIntegerToken = false;
             ++m_pos;
             while (m_pos < m_len && m_data[m_pos] >= '0' && m_data[m_pos] <= '9') ++m_pos;
         }
         if (m_pos < m_len && (m_data[m_pos] == 'e' || m_data[m_pos] == 'E')) {
+            isIntegerToken = false;
             ++m_pos;
             if (m_pos < m_len && (m_data[m_pos] == '+' || m_data[m_pos] == '-')) ++m_pos;
             while (m_pos < m_len && m_data[m_pos] >= '0' && m_data[m_pos] <= '9') ++m_pos;
         }
+
         std::string token(m_data + start, m_pos - start);
+        if (isIntegerToken) {
+            char* endInt = nullptr;
+            errno = 0;
+            const long long iv = std::strtoll(token.c_str(), &endInt, 10);
+            if (errno == 0 && endInt == token.c_str() + token.size() &&
+                iv >= static_cast<long long>((std::numeric_limits<lua_Integer>::min)()) &&
+                iv <= static_cast<long long>((std::numeric_limits<lua_Integer>::max)())) {
+                lua_pushinteger(m_L, static_cast<lua_Integer>(iv));
+                return true;
+            }
+        }
+
         char* endPtr = nullptr;
         const double val = std::strtod(token.c_str(), &endPtr);
-        if (endPtr == token.c_str()) {
+        if (endPtr == token.c_str() || !std::isfinite(val)) {
             m_error = "Invalid number";
             return false;
         }
@@ -541,6 +693,12 @@ void luaEncodeJsonValue(lua_State* L, int idx, std::string& out, int depth) {
             out += lua_toboolean(L, idx) ? "true" : "false";
             return;
         case LUA_TNUMBER: {
+            if (lua_isinteger(L, idx)) {
+                char ibuf[64];
+                std::snprintf(ibuf, sizeof(ibuf), "%lld", static_cast<long long>(lua_tointeger(L, idx)));
+                out += ibuf;
+                return;
+            }
             const double num = static_cast<double>(lua_tonumber(L, idx));
             if (!std::isfinite(num)) {
                 out += "null";
@@ -611,11 +769,15 @@ void luaEncodeJsonValue(lua_State* L, int idx, std::string& out, int depth) {
                             jsonEscapeString(out, ks ? ks : "", klen);
                         } else {
                             char kbuf[64];
-                            const double kn = static_cast<double>(lua_tonumber(L, -2));
-                            if (std::floor(kn) == kn) {
-                                std::snprintf(kbuf, sizeof(kbuf), "%.0f", kn);
+                            if (lua_isinteger(L, -2)) {
+                                std::snprintf(kbuf, sizeof(kbuf), "%lld", static_cast<long long>(lua_tointeger(L, -2)));
                             } else {
-                                std::snprintf(kbuf, sizeof(kbuf), "%.14g", kn);
+                                const double kn = static_cast<double>(lua_tonumber(L, -2));
+                                if (std::floor(kn) == kn && std::fabs(kn) < 9007199254740992.0) {
+                                    std::snprintf(kbuf, sizeof(kbuf), "%.0f", kn);
+                                } else {
+                                    std::snprintf(kbuf, sizeof(kbuf), "%.14g", kn);
+                                }
                             }
                             jsonEscapeString(out, kbuf, std::strlen(kbuf));
                         }
@@ -653,11 +815,15 @@ int l_cjson_decode(lua_State* L) {
         lua_pushnil(L);
         return 1;
     }
-    LuaJsonParser parser(L, str, len);
-    if (!parser.parse()) {
-        return luaL_error(L, "cjson.decode failed: %s", parser.error().c_str());
+    std::string errCopy;
+    {
+        LuaJsonParser parser(L, str, len);
+        if (parser.parse()) {
+            return 1;
+        }
+        errCopy = parser.error();
     }
-    return 1;
+    return luaL_error(L, "cjson.decode failed: %s", errCopy.c_str());
 }
 
 // ============================================================================
@@ -1281,6 +1447,68 @@ int l_native_director_set_stats_display(lua_State* L) {
     return 0;
 }
 
+int l_host_get_graphics_quality(lua_State* L) {
+    const int tier = g_graphicsQualityTier.load(std::memory_order_relaxed);
+    if (tier == 0) {
+        lua_pushliteral(L, "low");
+    } else if (tier == 1) {
+        lua_pushliteral(L, "medium");
+    } else {
+        lua_pushliteral(L, "high");
+    }
+    return 1;
+}
+
+int l_host_set_graphics_quality(lua_State* L) {
+    const char* raw = luaL_optstring(L, 1, "high");
+    std::string mode(raw ? raw : "high");
+    std::transform(mode.begin(), mode.end(), mode.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+
+    int tier = 2;
+    double fps = 60.0;
+    const char* norm = "high";
+    if (mode == "low" || mode == "30" || mode == "0") {
+        tier = 0;
+        fps = 30.0;
+        norm = "low";
+    } else if (mode == "medium" || mode == "mid" || mode == "45" || mode == "1") {
+        tier = 1;
+        fps = 45.0;
+        norm = "medium";
+    } else {
+        tier = 2;
+        fps = 60.0;
+        norm = "high";
+    }
+
+    g_graphicsQualityTier.store(tier, std::memory_order_relaxed);
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        dir->setAnimationInterval(1.0f / static_cast<float>(fps));
+    }
+#else
+    (void)fps;
+#endif
+    lua_pushstring(L, norm);
+    return 1;
+}
+
+int l_native_write_file_async(lua_State* L) {
+    size_t pathLen = 0;
+    const char* path = luaL_checklstring(L, 1, &pathLen);
+    size_t dataLen = 0;
+    const char* data = luaL_optlstring(L, 2, "", &dataLen);
+    if (!path || pathLen == 0) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    AsyncFileWriteQueue::instance().enqueue(std::string(path, pathLen), std::string(data, dataLen));
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 // ============================================================================
 // Lua bootstrap snippet installed after C functions are registered
 // Wires: cc.GLProgram / cc.GLProgramCache greyscale compat, Node:setGray,
@@ -1289,11 +1517,11 @@ int l_native_director_set_stats_display(lua_State* L) {
 // ============================================================================
 constexpr const char* kLuaCompatBootstrap = R"LUA(
 do
-  -- Ensure global json table aliases cjson cleanly
+  -- Ensure global json table always uses 64-bit-integer-aware cjson
   if type(cjson) == "table" then
     _G.json = _G.json or {}
-    if type(_G.json.encode) ~= "function" then _G.json.encode = cjson.encode end
-    if type(_G.json.decode) ~= "function" then _G.json.decode = cjson.decode end
+    _G.json.encode = cjson.encode
+    _G.json.decode = cjson.decode
   end
 
   -- CommunicationDataEncodeClass compat (used by AccountManageEx / Login)
@@ -1771,7 +1999,17 @@ void dispatchLifecycleEvent(const std::string& eventName) {
     dispatchLifecycleEvent(L, eventName);
 }
 
+void flushAsyncFileWrites() {
+    AsyncFileWriteQueue::instance().flushSync();
+}
+
+int getNativeGraphicsQualityTier() {
+    return g_graphicsQualityTier.load(std::memory_order_relaxed);
+}
+
 void shutdownLuaCompatBindings() {
+    AsyncFileWriteQueue::instance().flushSync();
+    AsyncFileWriteQueue::instance().shutdown();
     std::lock_guard<std::mutex> lk(g_lifecycleMutex);
     if (g_cachedLuaState) {
         for (const auto& kv : g_lifecycleHandlerRefs) {
@@ -1802,42 +2040,41 @@ void registerPackageModule(lua_State* L, const char* modName, int tableIdx) {
 }
 
 void ensureCjson(lua_State* L) {
-    // Try existing cjson from Axmol / LuaJIT first
+    // Reuse existing table if preloaded by Axmol, otherwise create a new one,
+    // and ALWAYS install our 64-bit-integer-aware RFC 8259 encode/decode so
+    // Lua 5.4 never turns integer DB IDs into "1.0" floats or loses 64-bit Gold precision.
     lua_getglobal(L, "cjson");
-    if (lua_istable(L, -1)) {
-        lua_getfield(L, -1, "decode");
-        const bool hasDecode = lua_isfunction(L, -1);
+    if (!lua_istable(L, -1)) {
         lua_pop(L, 1);
-        if (hasDecode) {
-            registerPackageModule(L, "cjson", -1);
+        lua_getglobal(L, "require");
+        bool gotTable = false;
+        if (lua_isfunction(L, -1)) {
+            lua_pushliteral(L, "cjson");
+            if (lua_pcall(L, 1, 1, 0) == 0 && lua_istable(L, -1)) {
+                gotTable = true;
+            } else {
+                lua_pop(L, 1);
+            }
+        } else {
             lua_pop(L, 1);
-            return;
+        }
+        if (!gotTable) {
+            lua_newtable(L);
         }
     }
-    lua_pop(L, 1);
 
-    // Try require("cjson") if preloaded by Axmol's axlua
-    lua_getglobal(L, "require");
-    if (lua_isfunction(L, -1)) {
-        lua_pushliteral(L, "cjson");
-        if (lua_pcall(L, 1, 1, 0) == 0 && lua_istable(L, -1)) {
-            lua_pushvalue(L, -1);
-            lua_setglobal(L, "cjson");
-            registerPackageModule(L, "cjson", -1);
-            lua_pop(L, 1);
-            return;
-        }
-    }
-    lua_pop(L, 1);
-
-    // Install native C++17 RFC 8259 cjson implementation
-    lua_newtable(L);
     lua_pushcfunction(L, l_cjson_encode);
     lua_setfield(L, -2, "encode");
     lua_pushcfunction(L, l_cjson_decode);
     lua_setfield(L, -2, "decode");
-    lua_pushlightuserdata(L, nullptr);
-    lua_setfield(L, -2, "null");
+    lua_getfield(L, -1, "null");
+    if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        lua_pushlightuserdata(L, nullptr);
+        lua_setfield(L, -2, "null");
+    } else {
+        lua_pop(L, 1);
+    }
     registerPackageModule(L, "cjson", -1);
     lua_setglobal(L, "cjson");
 }
@@ -1925,6 +2162,12 @@ int registerLuaCompatBindings(lua_State* L) {
     lua_setglobal(L, "__native_rv_get_scale");
     lua_pushcfunction(L, l_native_director_set_stats_display);
     lua_setglobal(L, "__native_dir_set_stats");
+    lua_pushcfunction(L, l_host_get_graphics_quality);
+    lua_setglobal(L, "__host_get_graphics_quality");
+    lua_pushcfunction(L, l_host_set_graphics_quality);
+    lua_setglobal(L, "__host_set_graphics_quality");
+    lua_pushcfunction(L, l_native_write_file_async);
+    lua_setglobal(L, "__native_write_file_async");
 
     // 2. MD5 / md5Core / crypto
     lua_newtable(L);

@@ -1,4 +1,6 @@
 #include "spine21/Spine21Loader.h"
+#include "core/LuaCompatBindings.h"
+#include "core/OtaUpdater.h"
 #include "core/Spine21Binding.h"
 
 #include "axmol.h"
@@ -6,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <mutex>
@@ -21,8 +24,39 @@ constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDegToRad = kPi / 180.0f;
 constexpr float kRadToDeg = 180.0f / kPi;
 
+struct SkeletonCacheEntry {
+    std::string skelPath;
+    std::shared_ptr<SkeletonData> data;
+    bool isMissing = false;
+};
+
+uint32_t floatToKeyBits(float v) noexcept {
+    if (v == 0.0f) v = 0.0f;
+    uint32_t bits = 0;
+    static_assert(sizeof(bits) == sizeof(v), "float size mismatch");
+    std::memcpy(&bits, &v, sizeof(bits));
+    return bits;
+}
+
+std::string makeSkeletonCacheKey(const std::string& skelPath,
+                                 const std::string& atlasPath,
+                                 float scale) {
+    char buf[16];
+    std::snprintf(buf, sizeof(buf), "%08x", floatToKeyBits(scale));
+    std::string key;
+    key.reserve(skelPath.size() + atlasPath.size() + 12);
+    key.append(skelPath);
+    key.push_back('\x1f');
+    key.append(atlasPath);
+    key.push_back('\x1f');
+    key.append(buf);
+    return key;
+}
+
 std::mutex g_skeletonCacheMutex;
-std::unordered_map<std::string, std::shared_ptr<SkeletonData>> g_skeletonCache;
+std::unordered_map<std::string, SkeletonCacheEntry> g_skeletonCache;
+std::mutex g_atlasCacheMutex;
+std::unordered_map<std::string, std::shared_ptr<Atlas>> g_atlasCache;
 
 std::string trimString(const std::string& s) {
     size_t start = s.find_first_not_of(" \t\r\n");
@@ -467,12 +501,28 @@ std::shared_ptr<Atlas> Atlas::loadFromFile(const std::string& atlasPath) {
     auto* fileUtils = ax::FileUtils::getInstance();
     if (!fileUtils || atlasPath.empty()) return nullptr;
 
-    std::string text = fileUtils->getStringFromFile(atlasPath);
+    {
+        std::lock_guard<std::mutex> lock(g_atlasCacheMutex);
+        auto it = g_atlasCache.find(atlasPath);
+        if (it != g_atlasCache.end()) {
+            return it->second;
+        }
+    }
+
+    std::string resolvedAtlasPath = atlasPath;
+    std::string text = fileUtils->getStringFromFile(resolvedAtlasPath);
+    if (text.empty()) {
+        std::string fast = OtaUpdater::getInstance()->resolveAssetPath(atlasPath);
+        if (!fast.empty() && fast != atlasPath) {
+            resolvedAtlasPath = std::move(fast);
+            text = fileUtils->getStringFromFile(resolvedAtlasPath);
+        }
+    }
     if (text.empty()) return nullptr;
 
     auto atlas = std::make_shared<Atlas>();
-    atlas->atlasPath = atlasPath;
-    const std::string dir = getDirName(atlasPath);
+    atlas->atlasPath = resolvedAtlasPath;
+    const std::string dir = getDirName(resolvedAtlasPath);
 
     std::istringstream iss(text);
     std::string rawLine;
@@ -583,6 +633,10 @@ std::shared_ptr<Atlas> Atlas::loadFromFile(const std::string& atlasPath) {
         }
     }
 
+    {
+        std::lock_guard<std::mutex> lock(g_atlasCacheMutex);
+        g_atlasCache[atlasPath] = atlas;
+    }
     return atlas;
 }
 
@@ -693,7 +747,35 @@ std::string AnimationData::getEventString(const std::string& eventName) const {
     return "";
 }
 
+void SkeletonData::buildLookupIndices() {
+    boneIndexMap.clear();
+    slotIndexMap.clear();
+    animIndexMap.clear();
+    boneIndexMap.reserve(bones.size());
+    slotIndexMap.reserve(slots.size());
+    animIndexMap.reserve(animations.size());
+    for (size_t i = 0; i < bones.size(); ++i) {
+        if (!bones[i].name.empty()) {
+            boneIndexMap.emplace(bones[i].name, static_cast<int>(i));
+        }
+    }
+    for (size_t i = 0; i < slots.size(); ++i) {
+        if (!slots[i].name.empty()) {
+            slotIndexMap.emplace(slots[i].name, static_cast<int>(i));
+        }
+    }
+    for (size_t i = 0; i < animations.size(); ++i) {
+        if (!animations[i].name.empty()) {
+            animIndexMap.emplace(animations[i].name, static_cast<int>(i));
+        }
+    }
+}
+
 int SkeletonData::findBoneIndex(const std::string& boneName) const {
+    if (!boneIndexMap.empty()) {
+        auto it = boneIndexMap.find(boneName);
+        return (it != boneIndexMap.end()) ? it->second : -1;
+    }
     for (size_t i = 0; i < bones.size(); ++i) {
         if (bones[i].name == boneName) return static_cast<int>(i);
     }
@@ -701,6 +783,10 @@ int SkeletonData::findBoneIndex(const std::string& boneName) const {
 }
 
 int SkeletonData::findSlotIndex(const std::string& slotName) const {
+    if (!slotIndexMap.empty()) {
+        auto it = slotIndexMap.find(slotName);
+        return (it != slotIndexMap.end()) ? it->second : -1;
+    }
     for (size_t i = 0; i < slots.size(); ++i) {
         if (slots[i].name == slotName) return static_cast<int>(i);
     }
@@ -715,6 +801,14 @@ int SkeletonData::findSkinIndex(const std::string& skinName) const {
 }
 
 const AnimationData* SkeletonData::findAnimation(const std::string& animName) const {
+    if (!animIndexMap.empty()) {
+        auto it = animIndexMap.find(animName);
+        if (it != animIndexMap.end() && it->second >= 0 &&
+            static_cast<size_t>(it->second) < animations.size()) {
+            return &animations[static_cast<size_t>(it->second)];
+        }
+        return nullptr;
+    }
     for (const auto& anim : animations) {
         if (anim.name == animName) return &anim;
     }
@@ -746,6 +840,12 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadBinary(const std::string& skel
     if (!fileUtils) return nullptr;
 
     ax::Data raw = fileUtils->getDataFromFile(skelPath);
+    if (raw.isNull() || raw.getSize() <= 0) {
+        std::string fast = OtaUpdater::getInstance()->resolveAssetPath(skelPath);
+        if (!fast.empty() && fast != skelPath) {
+            raw = fileUtils->getDataFromFile(fast);
+        }
+    }
     if (raw.isNull() || raw.getSize() <= 0) {
         return nullptr;
     }
@@ -1210,7 +1310,9 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadBinary(const std::string& skel
         skel->animations.push_back(std::move(anim));
     }
 
-    return r.ok() ? skel : nullptr;
+    if (!r.ok()) return nullptr;
+    skel->buildLookupIndices();
+    return skel;
 }
 
 std::shared_ptr<SkeletonData> SkeletonLoader::loadJson(const std::string& jsonPath,
@@ -1220,6 +1322,12 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadJson(const std::string& jsonPa
     if (!fileUtils) return nullptr;
 
     std::string content = fileUtils->getStringFromFile(jsonPath);
+    if (content.empty()) {
+        std::string fast = OtaUpdater::getInstance()->resolveAssetPath(jsonPath);
+        if (!fast.empty() && fast != jsonPath) {
+            content = fileUtils->getStringFromFile(fast);
+        }
+    }
     if (content.empty()) return nullptr;
 
     rapidjson::Document doc;
@@ -1474,6 +1582,7 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadJson(const std::string& jsonPa
         }
     }
 
+    skel->buildLookupIndices();
     return skel;
 }
 
@@ -1481,8 +1590,13 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadAuto(const std::string& skelPa
                                                        const std::string& atlasPath,
                                                        float scale,
                                                        int fileType) {
-    if (auto cached = getCached(skelPath)) {
-        return cached;
+    const std::string cacheKey = makeSkeletonCacheKey(skelPath, atlasPath, scale);
+    {
+        std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
+        auto it = g_skeletonCache.find(cacheKey);
+        if (it != g_skeletonCache.end()) {
+            return it->second.isMissing ? nullptr : it->second.data;
+        }
     }
 
     const bool isJson =
@@ -1493,20 +1607,33 @@ std::shared_ptr<SkeletonData> SkeletonLoader::loadAuto(const std::string& skelPa
     auto data = isJson ? loadJson(skelPath, atlasPath, scale)
                        : loadBinary(skelPath, atlasPath, scale);
     if (!data && !isJson) {
-        // Graceful fallback if a .json file was passed with default Binary fileType
         data = loadJson(skelPath, atlasPath, scale);
     }
-    if (data) {
+
+    {
         std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
-        g_skeletonCache[skelPath] = data;
+        SkeletonCacheEntry entry;
+        entry.skelPath = skelPath;
+        entry.data = data;
+        entry.isMissing = (data == nullptr);
+        g_skeletonCache[cacheKey] = std::move(entry);
     }
     return data;
 }
 
 std::shared_ptr<SkeletonData> SkeletonLoader::getCached(const std::string& skelPath) {
     std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
-    auto it = g_skeletonCache.find(skelPath);
-    return (it != g_skeletonCache.end()) ? it->second : nullptr;
+    for (const auto& [_, entry] : g_skeletonCache) {
+        if (entry.skelPath == skelPath && !entry.isMissing && entry.data && entry.data->scale == 1.0f) {
+            return entry.data;
+        }
+    }
+    for (const auto& [_, entry] : g_skeletonCache) {
+        if (entry.skelPath == skelPath && !entry.isMissing) {
+            return entry.data;
+        }
+    }
+    return nullptr;
 }
 
 bool SkeletonLoader::cacheInsert(const std::string& skelPath,
@@ -1518,12 +1645,24 @@ bool SkeletonLoader::cacheInsert(const std::string& skelPath,
 
 void SkeletonLoader::cacheDelete(const std::string& skelPath) {
     std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
-    g_skeletonCache.erase(skelPath);
+    for (auto it = g_skeletonCache.begin(); it != g_skeletonCache.end();) {
+        if (it->second.skelPath == skelPath) {
+            it = g_skeletonCache.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 void SkeletonLoader::cacheClear() {
-    std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
-    g_skeletonCache.clear();
+    {
+        std::lock_guard<std::mutex> lock(g_skeletonCacheMutex);
+        g_skeletonCache.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_atlasCacheMutex);
+        g_atlasCache.clear();
+    }
 }
 
 // ============================================================================
@@ -1628,8 +1767,10 @@ Spine21Node::~Spine21Node() {
     m_trackCallbacks.clear();
     m_renderBatches.clear();
     m_ghostSnapshots.clear();
-    for (auto& kv : m_programStates) {
-        AX_SAFE_RELEASE(kv.second);
+    m_retiredGhostSnapshots.clear();
+    for (auto& entry : m_programStates) {
+        AX_SAFE_RELEASE(entry.ps);
+        AX_SAFE_RELEASE(entry.texture);
     }
     m_programStates.clear();
 }
@@ -1638,12 +1779,17 @@ Spine21Node::ProgramStateType* Spine21Node::getOrCreateBatchProgramState(
     ax::Texture2D* texture,
     const ax::Mat4& projMat) {
     if (!texture || !texture->getBackendTexture()) return nullptr;
-    void* key = static_cast<void*>(texture->getBackendTexture());
-    ProgramStateType* ps = nullptr;
-    auto it = m_programStates.find(key);
-    if (it != m_programStates.end()) {
-        ps = it->second;
-    } else {
+
+    CachedProgramState* found = nullptr;
+    for (auto& entry : m_programStates) {
+        if (entry.texture == texture &&
+            (!entry.hasProj || std::memcmp(entry.lastProjMat.m, projMat.m, sizeof(projMat.m)) == 0)) {
+            found = &entry;
+            break;
+        }
+    }
+
+    if (!found) {
         auto* pm = ax::ProgramManager::getInstance();
         if (!pm) return nullptr;
 #if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
@@ -1652,26 +1798,32 @@ Spine21Node::ProgramStateType* Spine21Node::getOrCreateBatchProgramState(
         auto* program = pm->getBuiltinProgram(ax::backend::ProgramType::POSITION_TEXTURE_COLOR);
 #endif
         if (!program) return nullptr;
-        ps = new ProgramStateType(program);
+        auto* ps = new ProgramStateType(program);
 #if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
         ps->validateSharedVertexLayout(ax::rhi::VertexLayoutKind::Sprite);
+        auto mvpLoc = ps->getUniformLocation(ax::rhi::Uniform::MVP_MATRIX);
 #else
         ps->validateSharedVertexLayout(ax::backend::VertexLayoutType::Sprite);
+        auto mvpLoc = ps->getUniformLocation(ax::backend::Uniform::MVP_MATRIX);
 #endif
         ps->setTexture(texture->getBackendTexture());
-        m_programStates.emplace(key, ps);
+        AX_SAFE_RETAIN(texture);
+
+        CachedProgramState entry;
+        entry.ps = ps;
+        entry.texture = texture;
+        entry.mvpLoc = mvpLoc;
+        m_programStates.push_back(entry);
+        found = &m_programStates.back();
     }
 
-#if __has_include("rhi/ProgramState.h") || __has_include("axmol/rhi/ProgramState.h")
-    const auto mvpLoc = ps->getUniformLocation(ax::rhi::Uniform::MVP_MATRIX);
-#else
-    const auto mvpLoc = ps->getUniformLocation(ax::backend::Uniform::MVP_MATRIX);
-#endif
-    if (mvpLoc) {
-        ps->setUniform(mvpLoc, projMat.m, sizeof(projMat.m));
+    if (found->mvpLoc &&
+        (!found->hasProj || std::memcmp(found->lastProjMat.m, projMat.m, sizeof(projMat.m)) != 0)) {
+        found->ps->setUniform(found->mvpLoc, projMat.m, sizeof(projMat.m));
+        found->lastProjMat = projMat;
+        found->hasProj = true;
     }
-    ps->setTexture(texture->getBackendTexture());
-    return ps;
+    return found->ps;
 }
 
 bool Spine21Node::initWithData(std::shared_ptr<SkeletonData> data) {
@@ -1719,8 +1871,6 @@ void Spine21Node::updateAnimationState(float dt) {
     for (size_t i = 0; i < m_drawOrder.size(); ++i) {
         m_drawOrder[i] = static_cast<int>(i);
     }
-
-    std::vector<EventKeyframe> firedEvents;
 
     for (size_t t = 0; t < m_tracks.size(); ++t) {
         auto& entryPtr = m_tracks[t];
@@ -1787,15 +1937,15 @@ void Spine21Node::updateAnimationState(float dt) {
         }
 
         if (current->animation) {
-            firedEvents.clear();
+            m_scratchFiredEvents.clear();
             applyAnimation(*current->animation,
                            current->lastTime,
                            current->time,
                            current->loop,
                            alpha,
-                           &firedEvents);
+                           &m_scratchFiredEvents);
 
-            for (const auto& ev : firedEvents) {
+            for (const auto& ev : m_scratchFiredEvents) {
                 SpineEventPayload payload;
                 payload.type = SpineEventType::Event;
                 payload.trackIndex = current->trackIndex;
@@ -1806,6 +1956,12 @@ void Spine21Node::updateAnimationState(float dt) {
                 payload.floatValue = ev.floatValue;
                 payload.stringValue = ev.stringValue;
                 emitEvent(*current, payload);
+                if (t >= m_tracks.size() || m_tracks[t].get() != current) {
+                    break;
+                }
+            }
+            if (t >= m_tracks.size() || m_tracks[t].get() != current) {
+                continue;
             }
 
             if (current->endTime > 0.0f) {
@@ -2162,6 +2318,9 @@ void Spine21Node::computeSlotVertices(const Slot& slot,
             outXY[i + 1] = vx * bone.c + vy * bone.d + bone.worldY;
         }
     } else if (att.type == AttachmentType::SkinnedMesh) {
+        if (att.worldVerticesLength > 0) {
+            outXY.reserve(static_cast<size_t>(att.worldVerticesLength));
+        }
         const bool hasFfd = !slot.attachmentVertices.empty();
         size_t v = 0;
         size_t b = 0;
@@ -2198,6 +2357,16 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
     auto* director = ax::Director::getInstance();
     if (!director) return;
     const auto& projMat = director->getMatrix(ax::MATRIX_STACK_TYPE::MATRIX_STACK_PROJECTION);
+    const uint32_t frameId = director->getTotalFrames();
+    if (frameId != m_lastDrawFrame) {
+        m_lastDrawFrame = frameId;
+        m_frameBatchCursor = 0;
+        m_retiredGhostSnapshots.clear();
+    }
+
+    const int gfxTier = inuyasha::getNativeGraphicsQualityTier();
+    const bool allowGhost = m_ghostEnabled && (gfxTier > 0);
+    const int effectiveMaxGhostFrames = (gfxTier == 1) ? std::min(m_maxGhostFrames, 2) : m_maxGhostFrames;
 
     const auto dispColor = getDisplayedColor();
     const float nodeR = static_cast<float>(dispColor.r) / 255.0f;
@@ -2206,15 +2375,16 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
     const float nodeA = static_cast<float>(getDisplayedOpacity()) / 255.0f;
     const bool skipAdditive = isUnlockEffectPath(m_data->skelPath);
 
-    // Evict expired ghost snapshots BEFORE queuing commands so deferred Renderer never sees freed commands
-    if (m_ghostEnabled && !m_ghostSnapshots.empty()) {
-        while (static_cast<int>(m_ghostSnapshots.size()) > std::max(1, m_maxGhostFrames)) {
+    // Retire expired ghost snapshots into m_retiredGhostSnapshots so deferred Renderer never sees freed commands
+    if (allowGhost && !m_ghostSnapshots.empty()) {
+        while (static_cast<int>(m_ghostSnapshots.size()) > std::max(1, effectiveMaxGhostFrames)) {
+            m_retiredGhostSnapshots.push_back(std::move(m_ghostSnapshots.front()));
             m_ghostSnapshots.erase(m_ghostSnapshots.begin());
         }
     }
 
     // Draw ghost trail behind active skeleton
-    if (m_ghostEnabled && !m_ghostSnapshots.empty()) {
+    if (allowGhost && !m_ghostSnapshots.empty() && m_frameBatchCursor == 0) {
         const size_t ghostCount = m_ghostSnapshots.size();
         for (size_t gi = 0; gi < ghostCount; ++gi) {
             auto& snap = m_ghostSnapshots[gi];
@@ -2241,8 +2411,8 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
         }
     }
 
-    size_t activeBatches = 0;
-    std::vector<float> worldXY;
+    const size_t batchStart = m_frameBatchCursor;
+    size_t batchEnd = batchStart;
 
     for (int slotIdx : m_drawOrder) {
         if (slotIdx < 0 || static_cast<size_t>(slotIdx) >= m_slots.size()) continue;
@@ -2258,8 +2428,8 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
         }
         if (!tex) continue;
 
-        computeSlotVertices(slot, att, worldXY);
-        const size_t vertCount = worldXY.size() / 2;
+        computeSlotVertices(slot, att, m_scratchWorldXY);
+        const size_t vertCount = m_scratchWorldXY.size() / 2;
         if (vertCount == 0) continue;
 
         const float a = std::clamp(nodeA * slot.color.a * att.color.a, 0.0f, 1.0f);
@@ -2286,16 +2456,16 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             bf = ax::BlendFunc::ADDITIVE;
         }
 
-        // Batch adjacent slots sharing identical texture & blendFunc (reuse pooled batches across frames)
+        // Batch adjacent slots sharing identical texture & blendFunc (reuse pooled batches safely per-pass)
         SlotRenderBatch* batch = nullptr;
-        if (activeBatches > 0 &&
-            m_renderBatches[activeBatches - 1]->texture == tex &&
-            m_renderBatches[activeBatches - 1]->blendFunc == bf &&
-            m_renderBatches[activeBatches - 1]->vertices.size() + vertCount < 65000) {
-            batch = m_renderBatches[activeBatches - 1].get();
+        if (batchEnd > batchStart &&
+            m_renderBatches[batchEnd - 1]->texture == tex &&
+            m_renderBatches[batchEnd - 1]->blendFunc == bf &&
+            m_renderBatches[batchEnd - 1]->vertices.size() + vertCount < 65000) {
+            batch = m_renderBatches[batchEnd - 1].get();
         } else {
-            if (activeBatches < m_renderBatches.size()) {
-                batch = m_renderBatches[activeBatches].get();
+            if (batchEnd < m_renderBatches.size()) {
+                batch = m_renderBatches[batchEnd].get();
                 batch->vertices.clear();
                 batch->indices.clear();
             } else {
@@ -2305,7 +2475,7 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             }
             batch->texture = tex;
             batch->blendFunc = bf;
-            ++activeBatches;
+            ++batchEnd;
         }
 
         const uint16_t baseVert = static_cast<uint16_t>(batch->vertices.size());
@@ -2316,7 +2486,7 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             const float* uvs = useFullUV ? kFullUV : att.regionUVs.data();
             for (size_t i = 0; i < 4; ++i) {
                 VertexType v{};
-                v.vertices = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
+                v.vertices = ax::Vec3(m_scratchWorldXY[i * 2], m_scratchWorldXY[i * 2 + 1], 0.0f);
                 v.texCoords = ax::Tex2F(uvs[i * 2], uvs[i * 2 + 1]);
                 v.colors.r = cr;
                 v.colors.g = cg;
@@ -2332,7 +2502,7 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             const auto& uvs = useFullUV ? att.regionMeshUVs : att.uvs;
             for (size_t i = 0; i < vertCount; ++i) {
                 VertexType v{};
-                v.vertices = ax::Vec3(worldXY[i * 2], worldXY[i * 2 + 1], 0.0f);
+                v.vertices = ax::Vec3(m_scratchWorldXY[i * 2], m_scratchWorldXY[i * 2 + 1], 0.0f);
                 float u = (i * 2 + 1 < uvs.size()) ? uvs[i * 2] : 0.0f;
                 float tv = (i * 2 + 1 < uvs.size()) ? uvs[i * 2 + 1] : 0.0f;
                 v.texCoords = ax::Tex2F(u, tv);
@@ -2350,7 +2520,9 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
         }
     }
 
-    for (size_t bi = 0; bi < activeBatches; ++bi) {
+    m_frameBatchCursor = batchEnd;
+
+    for (size_t bi = batchStart; bi < batchEnd; ++bi) {
         auto& batch = *m_renderBatches[bi];
         if (!batch.texture || batch.vertices.empty() || batch.indices.empty()) continue;
         auto* ps = getOrCreateBatchProgramState(batch.texture, projMat);
@@ -2364,8 +2536,8 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
         renderer->addCommand(&batch.command);
     }
 
-    if (m_ghostEnabled) {
-        captureGhostSnapshot(transform, activeBatches);
+    if (allowGhost && batchStart == 0) {
+        captureGhostSnapshot(transform, batchStart, batchEnd);
     }
 
     if (m_debugBones || m_debugSlots || m_debugBBox) {
@@ -2373,15 +2545,16 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
     }
 }
 
-void Spine21Node::captureGhostSnapshot(const ax::Mat4& transform, size_t activeBatches) {
+void Spine21Node::captureGhostSnapshot(const ax::Mat4& transform, size_t batchStart, size_t batchEnd) {
     ++m_ghostFrameCounter;
     if (m_ghostFrameCounter < std::max(1, m_ghostStepFrames)) return;
     m_ghostFrameCounter = 0;
+    if (batchEnd <= batchStart) return;
 
     auto snap = std::make_unique<GhostSnapshot>();
     snap->modelTransform = transform;
-    snap->batches.reserve(activeBatches);
-    for (size_t bi = 0; bi < activeBatches; ++bi) {
+    snap->batches.reserve(batchEnd - batchStart);
+    for (size_t bi = batchStart; bi < batchEnd; ++bi) {
         const auto& src = m_renderBatches[bi];
         GhostSnapshot::Batch b;
         b.texture = src->texture;
@@ -2424,16 +2597,15 @@ ax::Rect Spine21Node::getBoundingBox() const {
     float maxY = std::numeric_limits<float>::lowest();
     bool any = false;
 
-    std::vector<float> xy;
     for (const auto& slot : m_slots) {
         if (!slot.attachment) continue;
         if (slot.attachment->type == AttachmentType::BoundingBox) continue;
-        computeSlotVertices(slot, *slot.attachment, xy);
-        for (size_t i = 0; i + 1 < xy.size(); i += 2) {
-            minX = std::min(minX, xy[i]);
-            minY = std::min(minY, xy[i + 1]);
-            maxX = std::max(maxX, xy[i]);
-            maxY = std::max(maxY, xy[i + 1]);
+        computeSlotVertices(slot, *slot.attachment, m_scratchWorldXY);
+        for (size_t i = 0; i + 1 < m_scratchWorldXY.size(); i += 2) {
+            minX = std::min(minX, m_scratchWorldXY[i]);
+            minY = std::min(minY, m_scratchWorldXY[i + 1]);
+            maxX = std::max(maxX, m_scratchWorldXY[i]);
+            maxY = std::max(maxY, m_scratchWorldXY[i + 1]);
             any = true;
         }
     }
@@ -2624,6 +2796,9 @@ void Spine21Node::enableGhost(int maxGhostFrame, int stepFrame) {
 
 void Spine21Node::disableGhost() {
     m_ghostEnabled = false;
+    for (auto& snap : m_ghostSnapshots) {
+        m_retiredGhostSnapshots.push_back(std::move(snap));
+    }
     m_ghostSnapshots.clear();
 }
 

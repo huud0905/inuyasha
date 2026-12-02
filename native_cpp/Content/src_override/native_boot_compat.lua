@@ -1758,12 +1758,33 @@ local function installAudioCompat()
         effectVol = 1.0,
         musicPaused = false,
         effects = {},
+        lastSfxMs = {},
+        sfxRing = {},
+        sfxRingCursor = 0,
+        pathCache = {},
     }
+    local MAX_ACTIVE_SFX = 8
+    local SFX_COOLDOWN_MS = 55
+
+    local function resolveAudioPath(file)
+        if type(file) ~= "string" or file == "" then return file end
+        local cached = state.pathCache[file]
+        if cached ~= nil then return cached end
+        local out = file
+        if type(_G.__native_resolve_asset) == "function" then
+            local okR, rel = pcall(_G.__native_resolve_asset, file)
+            if okR and type(rel) == "string" and #rel > 0 then
+                out = rel
+            end
+        end
+        state.pathCache[file] = out
+        return out
+    end
 
     local sae = {}
     function sae:preloadMusic(file)
         if engine and type(engine.preload) == "function" and file then
-            pcall(engine.preload, engine, file)
+            pcall(engine.preload, engine, resolveAudioPath(file))
         end
     end
     function sae:playMusic(file, isLoop)
@@ -1771,9 +1792,13 @@ local function installAudioCompat()
         if state.musicId and state.musicId >= 0 and type(engine.stop) == "function" then
             pcall(engine.stop, engine, state.musicId)
         end
+        local resolved = resolveAudioPath(file)
         state.musicFile = file
         state.musicPaused = false
-        local ok, id = pcall(engine.play2d, engine, file, isLoop ~= false, state.musicVol)
+        local ok, id = pcall(engine.play2d, engine, resolved, isLoop ~= false, state.musicVol)
+        if (not ok or type(id) ~= "number" or id < 0) and resolved ~= file then
+            ok, id = pcall(engine.play2d, engine, file, isLoop ~= false, state.musicVol)
+        end
         state.musicId = (ok and type(id) == "number") and id or -1
     end
     function sae:stopMusic()
@@ -1817,19 +1842,46 @@ local function installAudioCompat()
     end
     function sae:preloadEffect(file)
         if engine and type(engine.preload) == "function" and file then
-            pcall(engine.preload, engine, file)
+            pcall(engine.preload, engine, resolveAudioPath(file))
         end
     end
     function sae:unloadEffect(file)
         if engine and type(engine.uncache) == "function" and file then
-            pcall(engine.uncache, engine, file)
+            pcall(engine.uncache, engine, resolveAudioPath(file))
         end
     end
     function sae:playEffect(file, isLoop)
         if not engine or not file or file == "" then return -1 end
-        local ok, id = pcall(engine.play2d, engine, file, isLoop == true, state.effectVol)
+        if state.effectVol <= 0.001 then return -1 end
+        local looping = (isLoop == true)
+        if not looping and type(_G.__host_now_ms) == "function" then
+            local nowMs = _G.__host_now_ms()
+            local prevMs = state.lastSfxMs[file]
+            if prevMs and (nowMs - prevMs) < SFX_COOLDOWN_MS then
+                return -1
+            end
+            state.lastSfxMs[file] = nowMs
+        end
+        if not looping then
+            state.sfxRingCursor = (state.sfxRingCursor % MAX_ACTIVE_SFX) + 1
+            local oldId = state.sfxRing[state.sfxRingCursor]
+            if oldId and oldId >= 0 and state.effects[oldId] then
+                if type(engine.stop) == "function" then
+                    pcall(engine.stop, engine, oldId)
+                end
+                state.effects[oldId] = nil
+            end
+        end
+        local resolved = resolveAudioPath(file)
+        local ok, id = pcall(engine.play2d, engine, resolved, looping, state.effectVol)
+        if (not ok or type(id) ~= "number" or id < 0) and resolved ~= file then
+            ok, id = pcall(engine.play2d, engine, file, looping, state.effectVol)
+        end
         if ok and type(id) == "number" and id >= 0 then
             state.effects[id] = true
+            if not looping then
+                state.sfxRing[state.sfxRingCursor] = id
+            end
             return id
         end
         return -1
@@ -1895,29 +1947,38 @@ end
 -- 6. Vietnamese Font (`UTMCAFETA.ttf`) & Moqikaka `ccui.RichText` / `EditBox` Compat
 -- ============================================================================
 
+local fontResolveCache = {}
+
 local function resolveVietnameseFont(fontName)
-    local f = tostring(fontName or "")
+    local key = tostring(fontName or "")
+    local cached = fontResolveCache[key]
+    if cached ~= nil then
+        return cached
+    end
+    local f = key
     if f == "" or f == "Helvetica" or f == "Arial" or f == "sans-serif" or f:lower():find("fz") then
         f = DEFAULT_FONT_FILE
     end
     if not f:lower():match("%.ttf$") and not f:lower():match("%.otf$") then
         f = DEFAULT_FONT_FILE
     end
+    local resolved = DEFAULT_FONT_FILE
     if _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function" then
         local ok, fu = pcall(_G.cc.FileUtils.getInstance, _G.cc.FileUtils)
         if ok and fu and type(fu.isFileExist) == "function" then
             if fu:isFileExist(f) then
-                return f
+                resolved = f
             elseif fu:isFileExist("res/" .. f) then
-                return "res/" .. f
+                resolved = "res/" .. f
             elseif fu:isFileExist(DEFAULT_FONT_FILE) then
-                return DEFAULT_FONT_FILE
+                resolved = DEFAULT_FONT_FILE
             elseif fu:isFileExist("res/" .. DEFAULT_FONT_FILE) then
-                return "res/" .. DEFAULT_FONT_FILE
+                resolved = "res/" .. DEFAULT_FONT_FILE
             end
+            fontResolveCache[key] = resolved
         end
     end
-    return DEFAULT_FONT_FILE
+    return resolved
 end
 
 local function installFontAndUiCompat()
@@ -2634,21 +2695,25 @@ local function expandResSearchPaths(paths)
         end
     end
 
+    local hasConcreteResRoot = false
     for _, raw in ipairs(paths or {}) do
         local p = tostring(raw or ""):gsub("\\", "/")
         if #p > 0 then
             if p:sub(-1) ~= "/" then p = p .. "/" end
             push(p)
             if p:match("/res/$") or p == "res/" then
+                hasConcreteResRoot = true
                 for _, sub in ipairs(RES_SUBDIRS) do
                     push(p .. sub .. "/")
                 end
             end
         end
     end
-    push("res/")
-    for _, sub in ipairs(RES_SUBDIRS) do
-        push("res/" .. sub .. "/")
+    if not hasConcreteResRoot then
+        push("res/")
+        for _, sub in ipairs(RES_SUBDIRS) do
+            push("res/" .. sub .. "/")
+        end
     end
     return out
 end
@@ -3081,16 +3146,258 @@ local function installNativeCocosLoader()
     end
 end
 
+local function installFastModuleSearcher()
+    if _G.__INU_FAST_SEARCHER_INSTALLED__ then return end
+    local searchers = package and (package.searchers or package.loaders)
+    if type(searchers) ~= "table" then return end
+    _G.__INU_FAST_SEARCHER_INSTALLED__ = true
+
+    local function fastManifestSearcher(modName)
+        if type(modName) ~= "string" or modName == "" then
+            return nil
+        end
+        if type(_G.__native_resolve_lua_module) ~= "function" then
+            return nil
+        end
+        local okRes, relPath = pcall(_G.__native_resolve_lua_module, modName)
+        if not okRes or type(relPath) ~= "string" or relPath == "" then
+            return nil
+        end
+        local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+            and _G.cc.FileUtils:getInstance()
+        if not fu or type(fu.getStringFromFile) ~= "function" then
+            return nil
+        end
+        local subPath = relPath:gsub("^src_override/", ""):gsub("^src/", "")
+        local src = fu:getStringFromFile(subPath)
+        if type(src) ~= "string" or #src == 0 then
+            src = fu:getStringFromFile(relPath)
+        end
+        if type(src) ~= "string" or #src == 0 then
+            return nil
+        end
+        local chunk, err = load(src, "@" .. relPath, "bt", _G)
+        if not chunk then
+            return "\n\t[fastSearcher compile error in " .. relPath .. "]: " .. tostring(err)
+        end
+        return chunk, relPath
+    end
+
+    table.insert(searchers, 2, fastManifestSearcher)
+end
+
+local function installAsyncWritableIoCompat()
+    if _G.__INU_ASYNC_IO_INSTALLED__ then return end
+    _G.__INU_ASYNC_IO_INSTALLED__ = true
+
+    local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+        and _G.cc.FileUtils:getInstance()
+    local writableRoot = (fu and type(fu.getWritablePath) == "function" and fu:getWritablePath()) or ""
+    writableRoot = tostring(writableRoot or ""):gsub("\\", "/")
+    if #writableRoot > 0 and writableRoot:sub(-1) ~= "/" then
+        writableRoot = writableRoot .. "/"
+    end
+    local writableLower = string.lower(writableRoot)
+
+    local memFileCache = {}
+    local function normWritableKey(path)
+        if type(path) ~= "string" or path == "" or writableRoot == "" then
+            return nil
+        end
+        local norm = path:gsub("\\", "/")
+        if string.sub(string.lower(norm), 1, #writableLower) == writableLower then
+            return norm
+        end
+        return nil
+    end
+
+    if type(_G.io) == "table" then
+        local origExists = _G.io.exists
+        local origReadfile = _G.io.readfile
+        local origWritefile = _G.io.writefile
+
+        if type(origExists) == "function" then
+            _G.io.exists = function(path)
+                local k = normWritableKey(path)
+                if k and memFileCache[k] ~= nil then
+                    return true
+                end
+                return origExists(path)
+            end
+        end
+
+        if type(origReadfile) == "function" then
+            _G.io.readfile = function(path)
+                local k = normWritableKey(path)
+                if k and memFileCache[k] ~= nil then
+                    return memFileCache[k]
+                end
+                local content = origReadfile(path)
+                if k and type(content) == "string" then
+                    memFileCache[k] = content
+                end
+                return content
+            end
+        end
+
+        if type(origWritefile) == "function" then
+            _G.io.writefile = function(path, content, mode)
+                local k = normWritableKey(path)
+                local isAppend = (type(mode) == "string" and string.find(mode, "a", 1, true) ~= nil)
+                if k and not isAppend and type(_G.__native_write_file_async) == "function" then
+                    local dataStr = tostring(content or "")
+                    if memFileCache[k] == dataStr then
+                        return true
+                    end
+                    memFileCache[k] = dataStr
+                    local okAsync, queued = pcall(_G.__native_write_file_async, path, dataStr)
+                    if okAsync and queued then
+                        return true
+                    end
+                end
+                return origWritefile(path, content, mode)
+            end
+        end
+    end
+
+    -- Persist & restore Graphics Quality (30 / 45 / 60 FPS) in UserSetting.txt
+    if type(_G.__host_set_graphics_quality) == "function" and not _G.__INU_GFX_PERSIST_WRAPPED__ then
+        _G.__INU_GFX_PERSIST_WRAPPED__ = true
+        local rawSetGfx = _G.__host_set_graphics_quality
+        local gfxSettingPath = (writableRoot ~= "" and (writableRoot .. "GfxQuality.txt")) or nil
+
+        if gfxSettingPath and type(_G.io) == "table" and type(_G.io.exists) == "function" and _G.io.exists(gfxSettingPath) then
+            local saved = tostring(_G.io.readfile(gfxSettingPath) or ""):match("^%s*(%S+)%s*$")
+            if saved == "low" or saved == "medium" or saved == "high" then
+                pcall(rawSetGfx, saved)
+            end
+        end
+
+        _G.__host_set_graphics_quality = function(mode)
+            local okSet, applied = pcall(rawSetGfx, mode)
+            local norm = (okSet and type(applied) == "string" and applied ~= "") and applied or tostring(mode or "high")
+            if gfxSettingPath and type(_G.io) == "table" and type(_G.io.writefile) == "function" then
+                pcall(_G.io.writefile, gfxSettingPath, norm)
+            end
+            return norm
+        end
+    end
+end
+
+local function installLiveAdminSync()
+    if _G.__INU_LIVE_SYNC_INSTALLED__ then return end
+    _G.__INU_LIVE_SYNC_INSTALLED__ = true
+
+    _G.__host_on_live_sync = function(jsonStr)
+        if type(jsonStr) ~= "string" or jsonStr == "" then return end
+        local dec = (_G.cjson and _G.cjson.decode) or (_G.json and _G.json.decode)
+        if type(dec) ~= "function" then return end
+        local okDec, data = pcall(dec, jsonStr)
+        if not okDec or type(data) ~= "table" then return end
+
+        local nrd = _G.NetworkResData
+        if type(nrd) == "table" then
+            if type(data.TimedActivityOpenInfo) == "table" and type(nrd.updateTimedActivityOpenInfo) == "function" then
+                pcall(nrd.updateTimedActivityOpenInfo, nrd, data.TimedActivityOpenInfo)
+            end
+            if type(data.ModulesInfo) == "table" and type(nrd.updateModuleInfo) == "function" then
+                pcall(nrd.updateModuleInfo, nrd, data.ModulesInfo)
+            end
+            if (data.Reason == "reward" or data.Reason == "email") and type(nrd.setRedDotInfo) == "function" then
+                pcall(function()
+                    local ms = _G.ModuleSub
+                    if data.Reason == "reward" and ms and ms.eRewardCenter then
+                        nrd:setRedDotInfo({ [tostring(ms.eRewardCenter)] = 1 })
+                    elseif data.Reason == "email" and ms and ms.eEmail then
+                        nrd:setRedDotInfo({ [tostring(ms.eEmail)] = 1 })
+                    end
+                end)
+            end
+        end
+        if _G.Notification and type(_G.Notification.postNotification) == "function" then
+            pcall(_G.Notification.postNotification, _G.Notification, "EVENT_LIVE_ADMIN_SYNC", data)
+        end
+        if data.Reason and data.Reason ~= "poll" and _G.ui and type(_G.ui.showFlashView) == "function" then
+            pcall(function()
+                if data.Reason == "events" then
+                    _G.ui.showFlashView("Sự kiện mới vừa được cập nhật!")
+                elseif data.Reason == "modules" then
+                    _G.ui.showFlashView("Tính năng hệ thống vừa được cập nhật!")
+                elseif data.Reason == "reward" then
+                    _G.ui.showFlashView("Bạn vừa nhận được thư phần thưởng mới!")
+                elseif data.Reason == "email" then
+                    _G.ui.showFlashView("Bạn có thư hệ thống mới!")
+                end
+            end)
+        end
+    end
+
+    if _G.cc and _G.cc.Director and type(_G.cc.Director.getInstance) == "function"
+       and type(_G.NativeNet) == "table" and type(_G.NativeNet.httpRequest) == "function" then
+        local okDir, dir = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+        local sched = okDir and dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+        if sched and type(sched.scheduleScriptFunc) == "function" then
+            local lastSig = ""
+            local inFlight = false
+            sched:scheduleScriptFunc(function()
+                if inFlight then return end
+                local nrd = _G.NetworkResData
+                if type(nrd) ~= "table" or type(nrd.getPlayerInfo) ~= "function" then return end
+                local okP, pInfo = pcall(nrd.getPlayerInfo, nrd, false)
+                if not okP or type(pInfo) ~= "table" or not pInfo.PlayerId or pInfo.PlayerId == "" then
+                    return
+                end
+                inFlight = true
+                local okCall = pcall(_G.NativeNet.httpRequest, {
+                    method = "GET",
+                    url = getBackendOrigin() .. "/api/live-sync",
+                    timeout = 10,
+                }, function(resp)
+                    inFlight = false
+                    if type(resp) ~= "table" or tonumber(resp.statusCode or resp.status) ~= 200 then return end
+                    local body = tostring(resp.body or resp.response or "")
+                    if body == "" then return end
+                    local dec = (_G.cjson and _G.cjson.decode) or (_G.json and _G.json.decode)
+                    if type(dec) ~= "function" then return end
+                    local okJ, parsed = pcall(dec, body)
+                    if not okJ or type(parsed) ~= "table" or not parsed.ok then return end
+                    local enc = (_G.cjson and _G.cjson.encode) or (_G.json and _G.json.encode)
+                    local sig = body
+                    if type(enc) == "function" then
+                        local okS, s = pcall(enc, {
+                            t = parsed.TimedActivityOpenInfo,
+                            m = parsed.ModulesInfo,
+                            s = parsed.SystemConfig,
+                        })
+                        if okS and type(s) == "string" then sig = s end
+                    end
+                    if lastSig == "" then
+                        lastSig = sig
+                        return
+                    end
+                    if sig ~= lastSig then
+                        lastSig = sig
+                        pcall(_G.__host_on_live_sync, body)
+                    end
+                end)
+                if not okCall then inFlight = false end
+            end, 20.0, false)
+        end
+    end
+end
+
 function M.installPreInit()
     if _G.__INU_NATIVE_BOOT_COMPAT_PRE__ then
         return
     end
     _G.__INU_NATIVE_BOOT_COMPAT_PRE__ = true
+    _G.__INU_NATIVE_CPP__ = true
 
     installLuaRuntimeShims()
     installCryptoAndJsonShims()
     installAxmolAliases()
     installResSubdirSearchPaths()
+    installFastModuleSearcher()
     installGlAndShaderCompat()
     installMoqikakaAndAxmol2MethodShims()
     installAudioCompat()
@@ -3104,10 +3411,12 @@ function M.installPostInit()
         return
     end
     _G.__INU_NATIVE_BOOT_COMPAT_POST__ = true
+    _G.__INU_NATIVE_CPP__ = true
 
     -- Re-sync aliases & json/cjson after `cocos.init` runs (cocos.init loads JSON4Lua into `json`)
     installAxmolAliases()
     installResSubdirSearchPaths()
+    installFastModuleSearcher()
     -- Axmol 2.x renamed Director:getOpenGLView() -> getRenderView(); Display.lua:41 calls getOpenGLView()
     if type(_G.cc) == "table" and _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
         local okDir, dir = pcall(function() return _G.cc.Director:getInstance() end)
@@ -3140,6 +3449,9 @@ function M.installPostInit()
         _G.json.decode = _G.cjson.decode
         _G.json.encode = _G.cjson.encode or _G.json.encode
     end
+
+    installAsyncWritableIoCompat()
+    installLiveAdminSync()
 
     -- Ensure `_FONT_DEFAULT` and all Vietnamese font constants resolve to UTMCAFETA.ttf
     local resolvedFont = resolveVietnameseFont(DEFAULT_FONT_FILE)

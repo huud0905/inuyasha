@@ -39,8 +39,10 @@ int registerAllNativeLuaBindings(lua_State* L);
 void dispatchLifecycleEvent(const std::string& eventName);
 void dispatchLifecycleEvent(lua_State* L, const std::string& eventName);
 
-/** Cleans up cached Lua state references before VM teardown. */
+/** Cleans up cached Lua state references and flushes pending async file writes before VM teardown. */
 void shutdownLuaCompatBindings();
+void flushAsyncFileWrites();
+int getNativeGraphicsQualityTier(); // 0 = low (30fps), 1 = medium (45fps), 2 = high (60fps)
 
 // Pure C++ cryptographic & encoding helpers shared across core modules
 std::string md5Raw(const uint8_t* data, size_t len);
