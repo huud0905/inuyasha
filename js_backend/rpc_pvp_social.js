@@ -20,6 +20,7 @@ import {
   rank_fixtures,
   save_feature_state,
   spend_currency,
+  spend_goods,
   MOCK_GUILD,
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
@@ -502,6 +503,293 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     save_feature_state(conn, player_id, "reborn", state);
     const av = _reborn_recalc_avatar(conn, player_id, ctx);
     return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
+  }
+
+  if (key === "reborninfo.rebornmax") {
+    const baseId = _base_reborn_id_for_hero(conn, player_id, hero_id);
+    let curId = _safe_int(hero_reborn.RebornId, baseId);
+    if (curId < 1000) curId = baseId;
+
+    const rbModels = apk_config_engine._load_items("RebornLvModel.json") || {};
+    const rbSlots = apk_config_engine._load_items("RebornSlotRelation.json") || {};
+
+    const heroRow = conn
+      .execute("SELECT lv, hero_model_id FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, hero_id])
+      .fetchone();
+    const heroLv = _safe_int(heroRow?.lv ?? heroRow?.[0], 1);
+    const heroMid = _safe_int(heroRow?.hero_model_id ?? heroRow?.[1], 0);
+    const hm = heroMid > 0 ? HERO_MODELS[heroMid] : null;
+    const isMainHero = _safe_int(hm?.specialType, 0) === 255;
+    const unlimited = temp_unlimited_config.is_unlimited();
+
+    const pRow = conn.execute("SELECT gold FROM players WHERE id = ?", [player_id]).fetchone();
+    let gold = Math.max(0, Number(pRow?.gold ?? pRow?.[0] ?? 0));
+
+    const propCounts = new Map();
+    const rebornGoodsCounts = new Map();
+    if (!unlimited) {
+      for (const gr of conn
+        .execute(
+          "SELECT category, goods_model_id, SUM(num) AS total_num FROM player_goods WHERE player_id = ? AND category IN ('props', 'reborn_goods') GROUP BY category, goods_model_id",
+          [player_id]
+        )
+        .fetchall()) {
+        const cat = String(gr.category ?? gr[0] ?? "");
+        const mid = _safe_int(gr.goods_model_id ?? gr[1], 0);
+        const total = Math.max(0, Number(gr.total_num ?? gr[2] ?? 0));
+        if (mid <= 0) continue;
+        if (cat === "reborn_goods") {
+          rebornGoodsCounts.set(mid, (rebornGoodsCounts.get(mid) || 0) + total);
+        } else {
+          propCounts.set(mid, (propCounts.get(mid) || 0) + total);
+        }
+      }
+    }
+
+    // Collect protected hero IDs (deployed slots + mate slots + self)
+    const protectedHeroes = new Set([String(hero_id)]);
+    for (const dr of conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [player_id]).fetchall()) {
+      const dhid = dr.hero_id !== undefined ? dr.hero_id : dr[0];
+      if (dhid) protectedHeroes.add(String(dhid));
+    }
+    const mateRow = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'mate_slots'", [player_id])
+      .fetchone();
+    const mateJson = mateRow?.data_json ?? mateRow?.[0];
+    if (mateJson) {
+      try {
+        const mateObj = JSON.parse(mateJson);
+        for (const mv of Object.values(mateObj || {})) {
+          const mhid = mv?.HeroId ?? mv?.hero_id;
+          if (mhid) protectedHeroes.add(String(mhid));
+        }
+      } catch (_) {}
+    }
+
+    // Collect clean duplicate hero cards (matches Lua checkHeroIsClean)
+    const cleanDupHeroes = [];
+    if (!isMainHero && heroMid > 0) {
+      for (const hr of conn
+        .execute(
+          "SELECT id, lv, step, lianti_lv, warfare_lv, demon_lv, reborn_id FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
+          [player_id, heroMid, hero_id]
+        )
+        .fetchall()) {
+        const rid = String(hr.id ?? hr[0] ?? "");
+        if (!rid || protectedHeroes.has(rid)) continue;
+        const rLv = _safe_int(hr.lv ?? hr[1], 1);
+        const rStep = _safe_int(hr.step ?? hr[2], 0);
+        const rLianti = _safe_int(hr.lianti_lv ?? hr[3], 0);
+        const rWarfare = _safe_int(hr.warfare_lv ?? hr[4], 0);
+        const rDemon = _safe_int(hr.demon_lv ?? hr[5], 0);
+        const rReborn = _safe_int(hr.reborn_id ?? hr[6], 0);
+        if (rLv <= 1 && rStep === 0 && rLianti === 0 && rWarfare === 0 && rDemon === 0 && rReborn === 0) {
+          cleanDupHeroes.push(rid);
+        }
+      }
+    }
+
+    const getSlotListForId = (rbId) => {
+      const raw = rbSlots[String(rbId)] || rbSlots[rbId];
+      if (!raw) return [];
+      return Array.isArray(raw) ? raw : Object.values(raw);
+    };
+
+    let dupCursor = 0;
+    let totalSpentGold = 0;
+    const spentProps = new Map();
+    const spentRebornGoods = new Map();
+    const consumedHeroIds = [];
+    let stepsDone = 0;
+    let activatedSlots = 0;
+    let stopReason = "max";
+    let needLv = 0;
+
+    // Normalize current step statuses
+    const curSteps = Array.from({ length: 4 }, (_, i) => {
+      const found = (hero_reborn.RebornStepInfo || []).find((s) => _safe_int(s?.Num) === i + 1);
+      return { Num: i + 1, Status: _safe_int(found?.Status, 0) ? 1 : 0 };
+    });
+
+    for (let guard = 0; guard < 120; guard++) {
+      const nextId = curId + 1;
+      const curCfg = rbModels[String(curId)] || rbModels[curId];
+      const nextCfg = rbModels[String(nextId)] || rbModels[nextId];
+      if (!curCfg || !nextCfg) {
+        stopReason = "max";
+        break;
+      }
+
+      const reqLv = Math.max(0, _safe_int(curCfg.needLv, 0));
+      if (heroLv < reqLv) {
+        stopReason = "need_lv";
+        needLv = reqLv;
+        break;
+      }
+
+      // 1) Required reborn_goods for any unactivated doll slots on curId
+      const reqRebornGoods = new Map();
+      const slotsCfg = getSlotListForId(curId);
+      for (const st of curSteps) {
+        if (st.Status === 1) continue;
+        const sc = slotsCfg.find((x) => _safe_int(x?.num) === st.Num);
+        const useMid = _safe_int(sc?.useModelID, 0);
+        if (useMid > 0) {
+          reqRebornGoods.set(useMid, (reqRebornGoods.get(useMid) || 0) + 1);
+        }
+      }
+
+      // 2) Required Gold + props from curCfg.useStr
+      let stepGold = 0;
+      const reqProps = new Map();
+      const useStr = String(curCfg.useStr || "");
+      for (const part of useStr.split("||")) {
+        const segs = part.split(",").map((s) => s.trim());
+        if (segs.length < 3) continue;
+        const rtype = _safe_int(segs[0], 0);
+        const rmid = _safe_int(segs[1], 0);
+        const amt = Math.max(0, _safe_int(segs[2], 0));
+        if (amt <= 0) continue;
+        if (rtype === 1112) {
+          stepGold += amt;
+        } else if (rmid > 0) {
+          reqProps.set(rmid, (reqProps.get(rmid) || 0) + amt);
+        }
+      }
+
+      // 3) Required clean duplicate heroes (ignored for main hero)
+      const reqDups = isMainHero ? 0 : Math.max(0, _safe_int(curCfg.useSameHeroNum, 0));
+
+      // Validate atomically before committing
+      if (!unlimited && gold < stepGold) {
+        stopReason = "no_gold";
+        break;
+      }
+      let okGoods = true;
+      if (!unlimited) {
+        for (const [mid, amt] of reqRebornGoods.entries()) {
+          if ((rebornGoodsCounts.get(mid) || 0) < amt) {
+            okGoods = false;
+            break;
+          }
+        }
+      }
+      if (!okGoods) {
+        stopReason = "no_reborn_goods";
+        break;
+      }
+      let okProps = true;
+      if (!unlimited) {
+        for (const [mid, amt] of reqProps.entries()) {
+          if ((propCounts.get(mid) || 0) < amt) {
+            okProps = false;
+            break;
+          }
+        }
+      }
+      if (!okProps) {
+        stopReason = "no_material";
+        break;
+      }
+      if (cleanDupHeroes.length - dupCursor < reqDups) {
+        stopReason = "no_same_hero";
+        break;
+      }
+
+      // Commit step in memory
+      if (!unlimited) {
+        gold = Math.max(0, gold - stepGold);
+        totalSpentGold += stepGold;
+        for (const [mid, amt] of reqRebornGoods.entries()) {
+          rebornGoodsCounts.set(mid, Math.max(0, (rebornGoodsCounts.get(mid) || 0) - amt));
+          spentRebornGoods.set(mid, (spentRebornGoods.get(mid) || 0) + amt);
+        }
+        for (const [mid, amt] of reqProps.entries()) {
+          propCounts.set(mid, Math.max(0, (propCounts.get(mid) || 0) - amt));
+          spentProps.set(mid, (spentProps.get(mid) || 0) + amt);
+        }
+      }
+      for (let d = 0; d < reqDups; d++) {
+        consumedHeroIds.push(cleanDupHeroes[dupCursor++]);
+      }
+
+      curId = nextId;
+      for (const st of curSteps) {
+        st.Status = 0;
+      }
+      stepsDone++;
+    }
+
+    // Also activate any affordable unactivated doll slots on the final tier
+    const finalSlotsCfg = getSlotListForId(curId);
+    for (const st of curSteps) {
+      if (st.Status === 1) continue;
+      const sc = finalSlotsCfg.find((x) => _safe_int(x?.num) === st.Num);
+      const useMid = _safe_int(sc?.useModelID, 0);
+      if (unlimited || useMid <= 0 || (rebornGoodsCounts.get(useMid) || 0) >= 1) {
+        if (!unlimited && useMid > 0) {
+          rebornGoodsCounts.set(useMid, Math.max(0, (rebornGoodsCounts.get(useMid) || 0) - 1));
+          spentRebornGoods.set(useMid, (spentRebornGoods.get(useMid) || 0) + 1);
+        }
+        st.Status = 1;
+        activatedSlots++;
+      }
+    }
+
+    if (stepsDone === 0 && activatedSlots === 0) {
+      return ok({
+        ...JSON.parse(JSON.stringify(hero_reborn)),
+        StepsDone: 0,
+        ActivatedSlots: 0,
+        ConsumedHeroIds: [],
+        Reason: stopReason,
+        NeedLv: needLv,
+      });
+    }
+
+    hero_reborn.RebornId = curId;
+    hero_reborn.RebornStepInfo = curSteps;
+    save_feature_state(conn, player_id, "reborn", state);
+
+    const av = {};
+    if (!unlimited && totalSpentGold > 0) {
+      const [goldOk, newGold] = spend_currency(conn, player_id, "gold", totalSpentGold);
+      if (goldOk && newGold !== undefined) {
+        av.Gold = newGold;
+      }
+    }
+    if (!unlimited) {
+      for (const [mid, amt] of spentProps.entries()) {
+        const [, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 1605);
+        if (gAv?.GoodsInfo) {
+          av.GoodsInfo = { ...(av.GoodsInfo || {}), ...gAv.GoodsInfo };
+        }
+      }
+      for (const [mid, amt] of spentRebornGoods.entries()) {
+        const [, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 2701);
+        if (gAv?.RebornGoodsList) {
+          av.RebornGoodsList = { ...(av.RebornGoodsList || {}), ...gAv.RebornGoodsList };
+        }
+      }
+    }
+    for (const cid of consumedHeroIds) {
+      conn.execute("DELETE FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, cid]);
+    }
+
+    const slotAv = _reborn_recalc_avatar(conn, player_id, ctx);
+    Object.assign(av, slotAv);
+
+    return ok(
+      {
+        ...JSON.parse(JSON.stringify(hero_reborn)),
+        StepsDone: stepsDone,
+        ActivatedSlots: activatedSlots,
+        ConsumedHeroIds: consumedHeroIds,
+        Reason: stopReason,
+        NeedLv: needLv,
+      },
+      av
+    );
   }
 
   return null;

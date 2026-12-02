@@ -234,12 +234,12 @@ function RebirthLayer:getAttrAddition( rebirthId,stepInfo )
 end
 
 function RebirthLayer:createStepOrReborn( ... )
-	local listSize = cc.size(400,120)
-	local cellSize = cc.size(120,120)
+	local listSize = cc.size(340,120)
+	local cellSize = cc.size(110,120)
 
 	local tempListView = ccui.ListView:create()
     tempListView:setContentSize(listSize)
-    tempListView:setPosition(cc.p(450, 30))
+    tempListView:setPosition(cc.p(415, 30))
     tempListView:setDirection(ccui.ScrollViewDir.horizontal)
     tempListView:setTouchEnabled(true)
     tempListView:setVisible(not self.mIsMaxReborn)
@@ -299,8 +299,21 @@ function RebirthLayer:createStepOrReborn( ... )
 		end
 	})
 	stepOrRebornBtn:setVisible(not self.mIsMaxReborn)
-	stepOrRebornBtn:setPosition(cc.p(950,90))
+	stepOrRebornBtn:setPosition(cc.p(855,90))
 	self:addChild(stepOrRebornBtn)
+
+	-- Cường hóa Chuyển Sinh tối đa trong 1 lần bấm
+	local rebornMaxBtn = ui.newButton({
+		normalImage = "c_76.png",
+		text		= "C.Hóa Tối Đa",
+		fontSize	= 18,
+		clickAction = function ( ... )
+			self:requestRebornMax()
+		end
+	})
+	rebornMaxBtn:setVisible(not self.mIsMaxReborn)
+	rebornMaxBtn:setPosition(cc.p(1015,90))
+	self:addChild(rebornMaxBtn)
 
 	local function _refresh_step_rebirth( ... )
 		-- 重新设置下按钮的文本
@@ -997,6 +1010,76 @@ function RebirthLayer:requestRebirth( IdList )
             self:reCreateThisLayer()
         end
     end)
+end
+
+-- Cường hóa Chuyển Sinh tối đa trong 1 lần bấm
+function RebirthLayer:requestRebornMax()
+	if self.mWaitRebornMax then
+		return
+	end
+	self.mWaitRebornMax = true
+	LoadingWait:begin(self)
+	HttpRequest("RebornInfo", "RebornMax", {self.mHero.Id}, function(event)
+		LoadingWait:ends()
+		self.mWaitRebornMax = false
+		if not event or event.Status ~= 0 or type(event.Value) ~= "table" then
+			return
+		end
+
+		local stepsDone = tonumber(event.Value.StepsDone) or 0
+		local activatedSlots = tonumber(event.Value.ActivatedSlots) or 0
+		if stepsDone <= 0 and activatedSlots <= 0 then
+			local reason = event.Value.Reason
+			if reason == "need_lv" and event.Value.NeedLv then
+				ui.showFlashView({text = string.format(TR("%d级才能%s哦~"), tonumber(event.Value.NeedLv) or 0, TR("转生"))})
+			elseif reason == "no_gold" then
+				showGoldNotEnough()
+			elseif reason == "no_same_hero" then
+				local heroName = (self.mHeroModel and self.mHeroModel.name) or ""
+				ui.showFlashView({text = string.format(TR("你还没有可以消耗的同名卡:%s"), heroName)})
+			elseif reason == "max" then
+				ui.showFlashView({text = TR("已达最大转生等级!")})
+			else
+				ui.showFlashView({text = TR("材料不足")})
+			end
+			return
+		end
+
+		local oldBornId = tonumber(self.mHero.RebornId) or 0
+		self.mHero.Id = event.Value.HeroId or self.mHero.Id
+		self.mHero.RebornId = event.Value.RebornId or self.mHero.RebornId
+		self.mHero.RebornStepInfo = event.Value.RebornStepInfo or self.mHero.RebornStepInfo
+		NetworkResData:modifyHeroItem(self.mHero)
+
+		if math.floor(oldBornId / 10) ~= math.floor((tonumber(self.mHero.RebornId) or 0) / 10) then
+			NetworkResData:computeDashiInfo()
+		end
+
+		if type(event.Value.ConsumedHeroIds) == "table" and #event.Value.ConsumedHeroIds > 0 then
+			local deleteHeroList = {}
+			for _, cid in ipairs(event.Value.ConsumedHeroIds) do
+				table.insert(deleteHeroList, {Id = cid})
+			end
+			NetworkResData:deleteHeroItems(deleteHeroList)
+		end
+
+		if self.mUpdateFunc then
+			self.mUpdateFunc()
+		end
+
+		playEffect("sound_rw_tupo.mp3")
+
+		local rbModel = RebornLvModel and RebornLvModel.items and RebornLvModel.items[self.mHero.RebornId]
+		if stepsDone > 0 and rbModel then
+			ui.showFlashView({
+				text = string.format("Chuyển sinh tối đa: %d chuyển %d bậc (+%d bậc)!", rbModel.rebornNum or 0, rbModel.step or 0, stepsDone)
+			})
+		elseif activatedSlots > 0 then
+			ui.showFlashView({text = TR("一键激活成功!")})
+		end
+
+		self:reCreateThisLayer()
+	end)
 end
 
 return RebirthLayer
