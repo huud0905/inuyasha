@@ -2488,24 +2488,25 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
   const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
   if (action === "register") {
-    if (!account || !pwd) {
+    const normAccount = account.toLowerCase();
+    if (!normAccount || !pwd) {
       return { statusCode: 200, data: { State: -1110007, Message: "Account or password empty" } };
     }
     const [existing] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", params: [account, account] },
+      { sql: "SELECT account_id FROM accounts WHERE LOWER(account_key) = ?", params: [normAccount] },
     ]);
     if (existing?.rows?.length) {
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
     }
     const accId = await nextAccountIdTurso(turso);
     const [salt, pwhash] = await hashPwFastAsync(pwd);
-    const token = nextNumericSecret(16);
+    const token = nextNumericSecret(20);
     const now = nowTs();
     await turso.executeBatch([
       {
         sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        params: [accId, account, salt, pwhash, params.phone || "", token, udid, now, now],
+        params: [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now],
       },
     ]);
     return {
@@ -2616,7 +2617,8 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
   try {
     const cursor = conn.cursor();
     if (action === "register") {
-      if (!account || !pwd) {
+      const normAccount = account.toLowerCase();
+      if (!normAccount || !pwd) {
         return {
           statusCode: 200,
           data: { State: -1110007, Message: "Account or password empty" },
@@ -2624,7 +2626,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       }
       if (
         cursor
-          .execute("SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", [account, account])
+          .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = ?", [normAccount])
           .fetchone()
       ) {
         return {
@@ -2634,12 +2636,12 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       }
       const accId = nextSeqId(conn, "account");
       const [salt, pwhash] = await hashPwFastAsync(pwd);
-      const token = nextNumericSecret(16);
+      const token = nextNumericSecret(20);
       const now = nowTs();
       cursor.execute(
         `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [accId, account, salt, pwhash, params.phone || "", token, udid, now, now]
+        [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now]
       );
       conn.commit();
       return {
