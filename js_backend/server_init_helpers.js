@@ -1453,7 +1453,116 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     EXP: t.exp,
   }));
 
-  const slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows });
+  // Auto-heal orphan player_slots rows whose hero_id is missing from player_heroes
+  // (prevents NetworkResData.lua:6484 nil-hero crash on login & blank Formation slot cards)
+  const slotRows = cur
+    .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
+    .fetchall();
+  const heroIdSet = new Set(heroes.map((h) => String(h.Id)));
+  const usedHeroIds = new Set();
+  for (const s of slotRows) {
+    const shid = String(s.hero_id || "");
+    if (shid && shid !== EMPTY_ENTITY_ID && heroIdSet.has(shid)) {
+      usedHeroIds.add(shid);
+    }
+  }
+  let healedSlotsOrHeroes = false;
+  for (const s of slotRows) {
+    const shid = String(s.hero_id || "");
+    const smid = Math.trunc(Number(s.hero_model_id || 0)) || 0;
+    const hasHeroId = shid !== "" && shid !== EMPTY_ENTITY_ID;
+    const isOrphan = (hasHeroId && !heroIdSet.has(shid)) || (s.slot_id === 1 && !hasHeroId);
+    if (!isOrphan) continue;
+
+    // 1) Try to re-link to an existing unslotted hero of the same model (or protagonist for slot 1)
+    let matched = heroes.find((h) => !usedHeroIds.has(String(h.Id)) && smid > 0 && Number(h.HeroModelId) === smid);
+    if (!matched && s.slot_id === 1) {
+      matched = heroes.find(
+        (h) =>
+          !usedHeroIds.has(String(h.Id)) &&
+          (Math.trunc(Number(HERO_MODELS[Number(h.HeroModelId)]?.specialType ?? 0)) === 255 ||
+            apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(Number(h.HeroModelId)))
+      );
+    }
+    if (matched) {
+      s.hero_id = String(matched.Id);
+      s.hero_model_id = Number(matched.HeroModelId);
+      usedHeroIds.add(s.hero_id);
+      cur.execute(
+        "UPDATE player_slots SET hero_id = ?, hero_model_id = ? WHERE player_id = ? AND slot_id = ?",
+        [s.hero_id, s.hero_model_id, playerId, s.slot_id]
+      );
+      healedSlotsOrHeroes = true;
+    } else if (s.slot_id === 1) {
+      // Slot 1 MUST always have a protagonist hero row in player_heroes
+      const fallbackMid =
+        smid > 0 && HERO_MODELS[smid]
+          ? smid
+          : Number(pDict.gender || 0) === 1
+            ? 12010004
+            : 12010001;
+      const newHid = hasHeroId ? shid : uuid4();
+      const protoLv = Math.max(1, Math.trunc(Number(pDict.lv || 1)));
+      const [hp, ap, def] = apk_story_fap_engine.compute_hero_base_stats(fallbackMid, protoLv, 0, HERO_MODELS);
+      const hmCfg = HERO_MODELS[fallbackMid] || {};
+      const rebornId = normalizeHeroRebornId(hmCfg, 0);
+      cur.execute(
+        `INSERT OR IGNORE INTO player_heroes
+         (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
+         VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?, ?, '[]')`,
+        [newHid, playerId, fallbackMid, protoLv, hp, ap, def]
+      );
+      s.hero_id = newHid;
+      s.hero_model_id = fallbackMid;
+      cur.execute(
+        "UPDATE player_slots SET hero_id = ?, hero_model_id = ? WHERE player_id = ? AND slot_id = ?",
+        [newHid, fallbackMid, playerId, s.slot_id]
+      );
+      heroIdSet.add(newHid);
+      usedHeroIds.add(newHid);
+      heroes.unshift({
+        Id: newHid,
+        HeroModelId: fallbackMid,
+        Lv: protoLv,
+        Step: 0,
+        LiantiLv: 0,
+        WarfareColorLv: 0,
+        WarfareLv: 0,
+        UpRedStep: Math.trunc(Number(upRedState.Step ?? 0)),
+        RebornId: rebornId,
+        RebornStepInfo: [
+          { Num: 1, Status: 0 },
+          { Num: 2, Status: 0 },
+          { Num: 3, Status: 0 },
+          { Num: 4, Status: 0 },
+        ],
+        DemonLv: 0,
+        DemonBuffId: 0,
+        DemonBuff: "",
+        DemonFashion: EMPTY_ENTITY_ID,
+        DemonFashionModelId: 0,
+        HP: hp,
+        AP: ap,
+        DEF: def,
+        skills: [],
+      });
+      healedSlotsOrHeroes = true;
+    } else {
+      // Non-main slot pointing to a deleted/missing hero: clear dead hero_id so client never crashes on nil hero
+      s.hero_id = "";
+      s.hero_model_id = 0;
+      cur.execute(
+        "UPDATE player_slots SET hero_id = '', hero_model_id = 0 WHERE player_id = ? AND slot_id = ?",
+        [playerId, s.slot_id]
+      );
+      healedSlotsOrHeroes = true;
+    }
+  }
+  if (healedSlotsOrHeroes && typeof conn.commit === "function") {
+    try { conn.commit(); } catch (_) {}
+  }
+
+  const slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows, slotRows });
 
   const canonicalDebrisCategory = (gidNum) => {
     if (gidNum >= 15010000 && gidNum < 15020000) return "hero_debris";

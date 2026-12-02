@@ -6481,7 +6481,7 @@ function NetworkResData:computeDashiInfo()
         if IdIsValid(v.HeroId) then
             local hero = self:getHero(v.HeroId)
             local step = 0
-            if not hero.RebornId then
+            if not hero or not hero.RebornId then
                 step = 0
             else
                 local rebornModel = RebornLvModel.items[hero.RebornId]
@@ -6503,6 +6503,7 @@ function NetworkResData:computeDashiInfo()
     if #self:getFormationInfo(true).SlotInfos < 6 then
         self.mRebornDashiLv = 0
     end
+    self.mRebornDashiLv = tonumber(self.mRebornDashiLv) or 0
     
     self.mRebornAttr = {
         AP = 0,
@@ -6510,13 +6511,14 @@ function NetworkResData:computeDashiInfo()
         HP = 0,
     }
     for i = 1, self.mRebornDashiLv do
-        local attr = RebornLvActiveModel.items[i].PRType
+        local activeItem = RebornLvActiveModel and RebornLvActiveModel.items and RebornLvActiveModel.items[i]
+        local attr = activeItem and activeItem.PRType
         if attr == "APR" then
-            self.mRebornAttr.AP = self.mRebornAttr.AP + RebornLvActiveModel.items[i].PRRatio
+            self.mRebornAttr.AP = self.mRebornAttr.AP + (activeItem.PRRatio or 0)
         elseif attr == "DEFR" then
-            self.mRebornAttr.DEF = self.mRebornAttr.DEF + RebornLvActiveModel.items[i].PRRatio
+            self.mRebornAttr.DEF = self.mRebornAttr.DEF + (activeItem.PRRatio or 0)
         elseif attr == "HPR" then
-            self.mRebornAttr.HP = self.mRebornAttr.HP + RebornLvActiveModel.items[i].PRRatio
+            self.mRebornAttr.HP = self.mRebornAttr.HP + (activeItem.PRRatio or 0)
         end
     end
 end

@@ -1058,6 +1058,14 @@ function PlayerFormationLayer:createBigHeroView()
 
                     if self.mIsMyself then
                         local tempHero = NetworkResData:getHero(self.mFormationInfo.SlotInfos[tempIndex].HeroId)
+                        if not tempHero and tempSlot and tempSlot.HeroModelId and tempSlot.HeroModelId > 0 then
+                            tempHero = tempSlot.Hero or {
+                                Id = tempSlot.HeroId,
+                                HeroModelId = tempSlot.HeroModelId,
+                                Lv = (tempIndex == 1 and self.mFormationInfo.PlayerInfo and self.mFormationInfo.PlayerInfo.Lv) or 1,
+                                Step = 0,
+                            }
+                        end
                         if tempIndex == 1 then  -- 主角卡槽
                             local tempInfo = self.mFormationInfo.PlayerInfo
                             cardAttrControl = tempHeroNode:setHero(tempHero, tempList, true, tempInfo.Name, tempInfo.FashionModelId)
