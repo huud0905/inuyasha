@@ -405,7 +405,7 @@ function HomeScene:showFAPChangeEffect()
 
     local currFAP = NetworkResData:getPlayerInfo().FAP -- 玩家最新的战力值
     if not playerLastFAP or (playerLastFAP == currFAP) then -- 如果玩家切换账号后第一次进入，则直接显示，不需要变化效果
-        self.mFAPLabel:setString(string.format("%d",currFAP))
+        self.mFAPLabel:setString(NumberToBigUnit(currFAP))
         playerLastFAP = currFAP
         if self.mStrongButton then
             self.mStrongButton:setPosition(cc.p(150 + self.mFAPLabel:getContentSize().width, 25))
@@ -418,8 +418,9 @@ function HomeScene:showFAPChangeEffect()
     playerLastFAP = currFAP
 
     -- 战斗力
+    local fapDelta = (currFAP or 0) - (oldFAP or 0)
     local tempLabel = ui.newLabel({
-        text = string.format("%+d", currFAP - oldFAP),
+        text = (fapDelta >= 0 and "+" or "-") .. string.formatNumberThousands(math.abs(fapDelta)),
         font = _FONT_TITLE,
         size = 60 * Adapter.MinScale,
         color = currFAP - oldFAP > 0 and ColorList.ccGreen or ColorList.ccRed,
@@ -3624,7 +3625,7 @@ function HomeScene:createPlayerInfo()
 
     -- 战斗力
     self.mFAPLabel = ui.newLabel({
-        text        = string.format("%d", playerLastFAP or player.FAP),
+        text        = NumberToBigUnit(playerLastFAP or player.FAP),
         font        = _FONT_TITLE,
         size        = 26,
         color       = ColorList.ccGold,

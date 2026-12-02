@@ -304,7 +304,12 @@ function GoodsCountInputLayer:createPriceItem(priceType)
     end
 
     function priceNode:setValue(value)
-        priceLabel:setString(tostring(value))
+        local n = tonumber(value)
+        if n then
+            priceLabel:setString(string.formatNumberThousands(n))
+        else
+            priceLabel:setString(tostring(value))
+        end
     end
 
     return priceNode

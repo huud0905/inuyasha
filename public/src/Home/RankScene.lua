@@ -251,10 +251,10 @@ function RankScene:createSkeletonListView( ... )
 		end
 
 		if self.mRankType == RankType.eRedBag then
-			FAPLab:setString(string.format(TR("已发红包:%d"),data.TotalFund or 0))
+			FAPLab:setString(string.gsub(TR("已发红包:%d"), "%%d", NumberToBigUnit(data.TotalFund or 0)))
 		else
 			-- 显示战力
-			FAPLab:setString(string.format(TR("战力:%d"),data.FAP or 0))
+			FAPLab:setString(string.format(TR("战力:%s"), NumberToBigUnit(data.FAP or 0)))
 		end
 		goodTimesLab:setString(":"..tostring(data.PraiseNum or "0"))
 	end

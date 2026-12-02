@@ -4587,28 +4587,28 @@ function PlayerFormationLayer:refreshSlotAttr()
     local tempSlot = haveHero and self.mFormationInfo.SlotInfos[self.mSelectedIndex] or nil
 
     local tempFAP = tempSlot and tempSlot.Property and tempSlot.Property.FAP or 0
-    self.mFAPLabel:setString(string.format(TR("战力:%d"), tempFAP))
+    self.mFAPLabel:setString(string.format(TR("战力:%s"), NumberToBigUnit(tempFAP)))
 
     local property = tempSlot and tempSlot.Property or nil
     if property then
         -- 先手值
-        self.mSlotFAPLabel:setString(tostring(property.FSP))
+        self.mSlotFAPLabel:setString(string.formatNumberThousands(property.FSP))
 
         -- 攻 AP = AP1 * (APR1 / 10000) + AP2 * (APR2 / 10000 + 1) + APAdd
         local APValue = property.AP1 * (property.APR1 / 10000) + property.AP2 * (property.APR2 / 10000 + 1) + property.APAdd
         APValue = APValue + property.APHero * (property.APHeroR / 10000)
-        self.mSlotAPLabel:setString(string.format("%d", APValue))
+        self.mSlotAPLabel:setString(string.formatNumberThousands(APValue))
 
         -- 防御 DEF = DEF1 * (DEFR1 / 10000) + DEF2 * (DEFR2 / 10000 + 1) + DEFAdd
         local DEFValue = property.DEF1 * (property.DEFR1 / 10000) + property.DEF2 * (property.DEFR2 / 10000 + 1) + property.DEFAdd
         DEFValue = DEFValue + property.DEFHero * (property.DEFHeroR / 10000)
-        self.mSlotDEFLabel:setString(string.format("%d", DEFValue))
+        self.mSlotDEFLabel:setString(string.formatNumberThousands(DEFValue))
 
         -- 血 HP = HP1 * (HPR1 / 10000) + HP2 * (HPR2 / 10000 + 1) + HPAdd
         local HPValue = property.HP1 * (property.HPR1 / 10000) + property.HP2 * (property.HPR2 / 10000 + 1) + property.HPAdd
         HPValue = HPValue + property.HPHero * (property.HPHeroR / 10000)
         HPValue = HPValue + APValue * (property.APToHPHeroR / 10000)
-        self.mSlotHPLabel:setString(string.format("%d", HPValue))
+        self.mSlotHPLabel:setString(string.formatNumberThousands(HPValue))
 
     else
         self.mSlotFAPLabel:setString("") -- 战

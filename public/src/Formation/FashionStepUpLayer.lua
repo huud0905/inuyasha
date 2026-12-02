@@ -288,8 +288,8 @@ function FashionStepUpLayer:createStepUpView()
         if num < needNum then 
             isEnough = false
         end
-        local numText =  num > 10000 and string.format("%d%s",num / 10000, "w") or tostring(num)
-        local needNumText = needNum > 10000 and string.format("%d%s",needNum / 10000, "w") or tostring(needNum)
+        local numText = NumberToBigUnit(num)
+        local needNumText = NumberToBigUnit(needNum)
         local text 
         if self.mGoodsConsumeData[index].resourceTypeSub == ResourcetypeSub.eDiamond or self.mGoodsConsumeData[index].resourceTypeSub == ResourcetypeSub.eGold then 
             text = string.format("%s", needNumText)

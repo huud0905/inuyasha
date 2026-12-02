@@ -146,16 +146,103 @@ end
 
 
 --[[
--- 货币格式化
+-- 货币格式化 (dấu chấm phân cách hàng nghìn: 1.000.000.000)
 --]]
 function string.formatNumberThousands(num)
-    local formatted = tostring(tonumber(num))
+    local n = tonumber(num)
+    if not n or n ~= n then
+        return tostring(num or "0")
+    end
+    local sign = ""
+    if n < 0 then
+        sign = "-"
+        n = -n
+    end
+    local intStr = string.format("%.0f", math.floor(n))
+    local formatted = intStr
     local k
     while true do
-        formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", '%1,%2')
+        formatted, k = string.gsub(formatted, "^(%d+)(%d%d%d)", "%1.%2")
         if k == 0 then break end
     end
-    return formatted
+    return sign .. formatted
+end
+
+-- Tự động chèn dấu chấm phân cách cho mọi số nguyên lớn (>= 10.000) còn ở dạng raw (vd: 1000000000 -> 1.000.000.000)
+-- Bỏ qua tag màu/ảnh {...}, mã màu #RRGGBB, URL và tên file ảnh.
+function FormatLargeNumbersWithDots(str)
+    if type(str) ~= "string" then
+        return str
+    end
+    if not string.find(str, "%d%d%d%d%d") then
+        return str
+    end
+    if string.find(str, "https?://") then
+        return str
+    end
+
+    local function formatPlainSegment(seg)
+        if not string.find(seg, "%d%d%d%d%d") then
+            return seg
+        end
+        local out = {}
+        local pos = 1
+        local len = #seg
+        while pos <= len do
+            local s, e = string.find(seg, "%d%d%d%d%d+", pos)
+            if not s then
+                table.insert(out, string.sub(seg, pos))
+                break
+            end
+            if s > pos then
+                table.insert(out, string.sub(seg, pos, s - 1))
+            end
+            local prevCh = s > 1 and string.sub(seg, s - 1, s - 1) or ""
+            local nextCh = e < len and string.sub(seg, e + 1, e + 1) or ""
+            local digits = string.sub(seg, s, e)
+            local skip = (prevCh ~= "" and string.match(prevCh, "[%w_#%.]"))
+                or (nextCh ~= "" and string.match(nextCh, "[%w_%.]"))
+            if skip then
+                table.insert(out, digits)
+            else
+                local formatted = digits
+                local k
+                while true do
+                    formatted, k = string.gsub(formatted, "^(%d+)(%d%d%d)", "%1.%2")
+                    if k == 0 then break end
+                end
+                table.insert(out, formatted)
+            end
+            pos = e + 1
+        end
+        return table.concat(out)
+    end
+
+    local parts = {}
+    local pos = 1
+    local len = #str
+    while pos <= len do
+        local bs, be = string.find(str, "{[^}]+}", pos)
+        local hs, he = string.find(str, "#%x%x%x%x%x%x", pos)
+        local ts, te
+        if bs and hs then
+            if bs < hs then ts, te = bs, be else ts, te = hs, he end
+        elseif bs then
+            ts, te = bs, be
+        elseif hs then
+            ts, te = hs, he
+        end
+        if not ts then
+            table.insert(parts, formatPlainSegment(string.sub(str, pos)))
+            break
+        end
+        if ts > pos then
+            table.insert(parts, formatPlainSegment(string.sub(str, pos, ts - 1)))
+        end
+        table.insert(parts, string.sub(str, ts, te))
+        pos = te + 1
+    end
+    return table.concat(parts)
 end
 
 
@@ -674,23 +761,67 @@ function CheckFileExist(fileName)
     end
 end
 
--- 数字超过一定数量后，采用以万为单位显示
---[[
--- 参数
-    num: 需要处理的字符串
-    decimals: 需要保留的小数位数
- ]]
+-- Thống nhất hiển thị tiền tệ / số lớn:
+-- < 10.000        -> thêm dấu chấm phân cách (1.000 .. 9.999)
+-- 10^4  .. < 10^6 -> K   (10K, 100K, 999K)
+-- 10^6  .. < 10^9 -> M   (1M .. 999M)
+-- 10^9  .. <10^12 -> B   (1B .. 999B)
+-- 10^12 .. <10^15 -> T   (1T .. 999T)
+-- 10^15 .. <10^18 -> Q   (1Q .. 999Q)
+-- 10^18 .. <10^21 -> Qi  (1Qi .. 999Qi)
+-- 10^21 .. <10^24 -> Sx  (1Sx .. 999Sx)
+-- >= 10^24        -> Sp  (1Sp ...)
+local _BIG_UNIT_TIERS = {
+    { threshold = 1e24, divisor = 1e24, suffix = "Sp" },
+    { threshold = 1e21, divisor = 1e21, suffix = "Sx" },
+    { threshold = 1e18, divisor = 1e18, suffix = "Qi" },
+    { threshold = 1e15, divisor = 1e15, suffix = "Q"  },
+    { threshold = 1e12, divisor = 1e12, suffix = "T"  },
+    { threshold = 1e9,  divisor = 1e9,  suffix = "B"  },
+    { threshold = 1e6,  divisor = 1e6,  suffix = "M"  },
+    { threshold = 1e4,  divisor = 1e3,  suffix = "K"  },
+}
+
 function NumberToBigUnit(num, decimals)
-    if num >= 100000 then
-        if decimals and decimals > 0 then
-            local tempStr = "%." .. tostring(decimals) .. TR("f万")
-            return string.format(tempStr, num / 10000)
-        else
-            return string.format(TR("%d万"), math.floor(num / 10000))
-        end
-    else
-        return tostring(num)
+    local n = tonumber(num)
+    if not n or n ~= n then
+        return tostring(num or "0")
     end
+    local sign = ""
+    if n < 0 then
+        sign = "-"
+        n = -n
+    end
+    for i = 1, #_BIG_UNIT_TIERS do
+        local tier = _BIG_UNIT_TIERS[i]
+        if n >= tier.threshold then
+            local val = n / tier.divisor
+            local prec = decimals
+            if prec == nil then
+                if val >= 100 then
+                    prec = 0
+                elseif val >= 10 then
+                    prec = 1
+                else
+                    prec = 2
+                end
+            end
+            if prec <= 0 then
+                local iv = math.floor(val + 1e-11)
+                local ivStr = iv >= 10000 and string.formatNumberThousands(iv) or string.format("%.0f", iv)
+                return sign .. ivStr .. tier.suffix
+            end
+            local factor = 10 ^ prec
+            local truncVal = math.floor(val * factor + 1e-11) / factor
+            local s = string.format("%." .. tostring(prec) .. "f", truncVal)
+            if string.find(s, ".", 1, true) then
+                s = string.gsub(s, "0+$", "")
+                s = string.gsub(s, "%.$", "")
+            end
+            return sign .. s .. tier.suffix
+        end
+    end
+    return sign .. string.formatNumberThousands(n)
 end
 
 -- 是否为神将
@@ -1800,7 +1931,7 @@ function showStaOrVitNotEnough(resourcetypeSub, onEnd)
     --拥有体力丹或者耐力丹
     local count = NetworkResData:getGoodsCountByModelId(modelIdTemp)
     local haveGood = ui.newLabel({
-        text = string.format(ColorList.gold..TR("拥有:").."%s%d",ColorList.green,count),-- 显示的内容
+        text = string.format(ColorList.gold..TR("拥有:").."%s%s",ColorList.green,string.formatNumberThousands(count)),-- 显示的内容
         size = 26,
         font = _FONT_PANGWA,
         needOutLine = true,
@@ -1835,8 +1966,8 @@ function showStaOrVitNotEnough(resourcetypeSub, onEnd)
                     LoadingWait:ends()
                     if event and event.Status == 0 then
                         count = NetworkResData:getGoodsCountByModelId(modelIdTemp)
-                        haveGood:setString(string.format(ColorList.gold..TR("拥有:").."%s%d",ColorList.green,count))
-                        priceLable:setString(event.Value.CurrPrice)
+                        haveGood:setString(string.format(ColorList.gold..TR("拥有:").."%s%s",ColorList.green,string.formatNumberThousands(count)))
+                        priceLable:setString(string.formatNumberThousands(event.Value.CurrPrice))
                         currentNUm = event.Value.Num
                         ui.showFlashView({parent = layer, text = TR("购买成功")})
                     end
@@ -1859,7 +1990,7 @@ function showStaOrVitNotEnough(resourcetypeSub, onEnd)
                         LoadingWait:ends()
                         if event and event.Status == 0 then
                             count = NetworkResData:getGoodsCountByModelId(modelIdTemp)
-                            haveGood:setString(string.format(ColorList.gold..TR("拥有:").."%s%d",ColorList.green, count))
+                            haveGood:setString(string.format(ColorList.gold..TR("拥有:").."%s%s",ColorList.green, string.formatNumberThousands(count)))
                             ui.showFlashView({parent = cc.Director:getInstance():getRunningScene(), text = TR("使用成功"),})
                             --onEnd
                             if onEnd then
@@ -1884,7 +2015,7 @@ function showStaOrVitNotEnough(resourcetypeSub, onEnd)
             price = event.Value[1].CurrPrice
             currentNUm = event.Value[1].Num
             if not tolua.isnull(priceLable) then
-                priceLable:setString(string.format("%d", price))
+                priceLable:setString(string.formatNumberThousands(price))
             end
         end
     end)

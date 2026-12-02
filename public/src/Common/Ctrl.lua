@@ -1621,14 +1621,7 @@ function Ctrl.newCountNode(params, player)
     -- 货币格式化
     local carry = params.carry or 99999
     local function formatNumber(num)
-        local base
-        if num > carry then
-            num = num / 10000
-            base = TR("万")
-        else
-            base = ""
-        end
-        return string.formatNumberThousands(math.floor(num))..base
+        return NumberToBigUnit(num)
     end
 
     local item = {

@@ -61,7 +61,7 @@ function RoleInforLayer:ctor(alterInforCallBack)
 
     --战斗力
     self.mFAPLabel = ui.newLabel({
-        text = string.format(" %d", roleInforData.FAP),
+        text = " " .. NumberToBigUnit(roleInforData.FAP),
         font = _FONT_TITLE,
         size = 28,
         color = ColorList.ccWhite,
@@ -423,7 +423,7 @@ function RoleInforLayer:createSTAInfor()
     self.mStaNode:addChild(lineSprite)
     --创建钻石金币
     local tempLable = ui.newLabel({
-        text = string.format("{db_1111.png}%d    {db_1112.png}%d    {db_1117.png}%d",roleInforData.Diamond,roleInforData.Gold,roleInforData.HeroEXP),
+        text = string.format("{db_1111.png}%s    {db_1112.png}%s    {db_1117.png}%s", NumberToBigUnit(roleInforData.Diamond), NumberToBigUnit(roleInforData.Gold), NumberToBigUnit(roleInforData.HeroEXP)),
         font = _FONT_DEFAULT,
         size = 23,
         color = ColorList.ccBlack

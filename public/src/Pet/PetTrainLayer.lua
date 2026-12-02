@@ -400,15 +400,7 @@ function PetTrainLayer:refreshLvUpTabInfo()
 
         -- 数量转换
         local function formatValue(value)
-            local nCount = value or 0
-            local strCount = tostring(nCount)
-            if (nCount >= 100000) then
-                strCount = math.floor(nCount / 10000) .. TR("万")
-            end
-            if nCount > 1000000000 then
-                strCount = math.floor(nCount / 100000000) .. TR("亿")
-            end
-            return strCount
+            return NumberToBigUnit(value or 0)
         end
 
         self.mCostLabel:setString(string.format(TR("消耗：{%s}%s%s       {%s}%s%s"),
@@ -1017,12 +1009,7 @@ function PetTrainLayer:showActiveLayer(params)
 
                 local needNum = tempList1[index +1].count
                 local numberWithUnit = function(number)
-                    local countText = tostring(number)
-                    if (number >= 100000) then
-                        countText = math.floor(number / 10000) .. TR("万")
-                    end
-
-                    return countText
+                    return NumberToBigUnit(number or 0)
                 end
 
                 header.mShowAttrControl[CardShowAttr.eNum].label:setString(string.format("%s%s%s/%s",
@@ -1310,12 +1297,7 @@ function PetTrainLayer:showLevelUpLayer(params)
 
                 local needNum = tempList1[index +1].count
                 local numberWithUnit = function(number)
-                    local countText = tostring(number)
-                    if (number >= 100000) then
-                        countText = math.floor(number / 10000) .. TR("万")
-                    end
-
-                    return countText
+                    return NumberToBigUnit(number or 0)
                 end
                 header.mShowAttrControl[CardShowAttr.eNum].label:setString(string.format("%s%s%s/%s",
                     haveNum < needNum and ColorList.red or "#00FFFC",

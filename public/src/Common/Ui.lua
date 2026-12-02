@@ -854,6 +854,9 @@ function ui.newLabel(params)
     if not params then params = NULL end
 
     local text       = tostring(params.text) or ""
+    if not params.noAutoFormat and type(FormatLargeNumbersWithDots) == "function" then
+        text = FormatLargeNumbersWithDots(text)
+    end
     local font       = params.font or _FONT_DEFAULT
     local size       = params.size or ui.DEFAULT_FONT_SIZE
     local textAlign  = params.align or ui.TEXT_ALIGN_LEFT
@@ -1096,6 +1099,15 @@ function ui.newLabel(params)
     end
     if params.anchorPoint then
         label:setAnchorPoint(cc.p(params.anchorPoint))
+    end
+    if not params.noAutoFormat and type(label) == "table" and type(label.setString) == "function" and type(FormatLargeNumbersWithDots) == "function" then
+        local _origSetString = label.setString
+        label.setString = function(selfNode, newStr, ...)
+            if newStr ~= nil then
+                newStr = FormatLargeNumbersWithDots(tostring(newStr))
+            end
+            return _origSetString(selfNode, newStr, ...)
+        end
     end
 
 --    if label.isRichText then
