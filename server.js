@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r207";
+const APP_VERSION = "r208";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -756,19 +756,23 @@ async function main() {
               await turso.executeBatch(batch);
             } catch (err2) {
               console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
-              // Re-queue failed batch for delayed retry (bounded to prevent OOM) so admin/player writes aren't dropped on transient blips.
+              // Re-queue failed batch at the FRONT (unshift, NOT push!) so an older retry NEVER overwrites newer queued state (e.g. DemonLv 20 -> 1).
               if (tursoWriteQueue.length + batch.length <= 5000) {
+                const retryItems = [];
                 for (const item of batch) {
                   const tries = (item._retryCount || 0) + 1;
                   if (tries <= 5) {
-                    tursoWriteQueue.push({ sql: item.sql, params: item.params, _retryCount: tries });
+                    retryItems.push({ sql: item.sql, params: item.params, _retryCount: tries });
                   }
+                }
+                if (retryItems.length > 0) {
+                  tursoWriteQueue.unshift(...retryItems);
                 }
                 if (!tursoFlushTimer && tursoWriteQueue.length > 0) {
                   tursoFlushTimer = setTimeout(() => {
                     tursoFlushTimer = null;
                     void drainTursoQueue();
-                  }, 5000);
+                  }, 2500);
                   if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
                 }
               }
@@ -788,7 +792,7 @@ async function main() {
   function scheduleTursoFlush(writes, immediate = false) {
     if (!turso || !Array.isArray(writes) || writes.length === 0) return;
     for (const w of writes) tursoWriteQueue.push(w);
-    if (immediate || tursoWriteQueue.length >= 250) {
+    if (immediate || tursoWriteQueue.length >= 100) {
       if (tursoFlushTimer) {
         clearTimeout(tursoFlushTimer);
         tursoFlushTimer = null;
@@ -800,7 +804,7 @@ async function main() {
       tursoFlushTimer = setTimeout(() => {
         tursoFlushTimer = null;
         void drainTursoQueue();
-      }, 6000);
+      }, 1500);
     }
   }
 
@@ -1115,6 +1119,93 @@ async function main() {
       console.warn("[Turso On-Demand] Session lookup warning:", err?.message || err);
       return false;
     }
+  }
+
+  // Post-deploy 90s catch-up guard: Render zero-downtime deploy starts the new instance
+  // BEFORE sending SIGTERM to the old instance. The old instance's final Turso flush lands
+  // a few seconds AFTER this instance finished initial pullFromTurso(). Refreshing each
+  // reconnecting player ONCE from Turso on their first RPC within 90s of boot prevents
+  // losing their last DemonLv / Equipment upgrades made right before the deploy!
+  const serverBootMs = Date.now();
+  const POST_DEPLOY_REFRESH_WINDOW_MS = 90_000;
+  const mutatedPlayersSinceBoot = new Set();
+  const bootRefreshedPlayers = new Set();
+  const bootRefreshInFlight = new Map();
+
+  async function refreshPlayerFromTursoOnceOnBoot(playerId) {
+    const pid = String(playerId || "").trim();
+    if (!turso || !tursoHydrated || !pid) return false;
+    if (Date.now() - serverBootMs >= POST_DEPLOY_REFRESH_WINDOW_MS) return false;
+    if (mutatedPlayersSinceBoot.has(pid) || bootRefreshedPlayers.has(pid)) return false;
+    if (bootRefreshInFlight.has(pid)) return bootRefreshInFlight.get(pid);
+
+    const p = (async () => {
+      try {
+        const tables = [
+          "players",
+          "player_heroes",
+          "player_slots",
+          "player_equips",
+          "player_treasures",
+          "player_goods",
+          "player_feature_state",
+        ];
+        const resBatch = await turso.executeBatch(
+          tables.map((tbl) => ({
+            sql: `SELECT * FROM "${tbl}" WHERE player_id = ?`,
+            params: [pid],
+          })),
+          { timeoutMs: 8000, retries: 1 }
+        );
+        const plRes = resBatch?.[0];
+        if (!plRes?.rows?.length) {
+          bootRefreshedPlayers.add(pid);
+          return false;
+        }
+        // Re-check mutatedPlayersSinceBoot after await so we never overwrite a write that already happened on this instance
+        if (mutatedPlayersSinceBoot.has(pid)) {
+          bootRefreshedPlayers.add(pid);
+          return false;
+        }
+        const wConn = db.getConnection();
+        try {
+          if (typeof wConn.begin === "function") wConn.begin();
+          for (let i = 0; i < tables.length; i++) {
+            const tbl = tables[i];
+            const tblRes = resBatch?.[i];
+            const rows = tblRes?.rows || [];
+            if (tbl !== "players") {
+              wConn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+            }
+            if (rows.length > 0) {
+              const cols = tblRes.cols?.length ? tblRes.cols : Object.keys(rows[0]);
+              const colList = cols.map((c) => `"${c}"`).join(", ");
+              const ph = cols.map(() => "?").join(", ");
+              wConn.executemany(
+                `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`,
+                rows.map((r) => cols.map((c) => r[c]))
+              );
+            }
+          }
+          if (typeof wConn.commit === "function") wConn.commit();
+          bootRefreshedPlayers.add(pid);
+          console.log(`[Turso Boot Catchup] Refreshed player=${pid} latest state after deploy`);
+          return true;
+        } catch (wErr) {
+          try { if (typeof wConn.rollback === "function") wConn.rollback(); } catch {}
+          throw wErr;
+        } finally {
+          wConn.close();
+        }
+      } catch (err) {
+        console.warn(`[Turso Boot Catchup] Warning for player=${pid}:`, err?.message || err);
+        return false;
+      } finally {
+        bootRefreshInFlight.delete(pid);
+      }
+    })();
+    bootRefreshInFlight.set(pid, p);
+    return p;
   }
 
   if (opts.initOnly) {
@@ -1569,10 +1660,12 @@ async function main() {
             );
           }
           let isLoginRpc = false;
+          let peekPlayerId = "";
           if (bodyStr) {
             try {
               const peek = JSON.parse(bodyStr);
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
+              peekPlayerId = String(peek?.PlayerId || "").trim();
               if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
                 isLoginRpc = true;
                 if (turso && tursoHydrated) {
@@ -1580,10 +1673,59 @@ async function main() {
                   if (cands.length > 0) {
                     await hydrateAccountFromTursoIfMissing(cands);
                   }
+                  if (Date.now() - serverBootMs < POST_DEPLOY_REFRESH_WINDOW_MS) {
+                    let loginPid = peekPlayerId;
+                    if (!loginPid && cands.length > 0) {
+                      const lConn = db.getConnection();
+                      try {
+                        for (const cand of cands) {
+                          const acc = lConn.execute(
+                            "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+                            [cand, cand, cand]
+                          ).fetchone();
+                          if (acc?.account_id) {
+                            const srvId = Number(peek?.ServerId || 1) || 1;
+                            const pRow = lConn.execute(
+                              "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+                              [acc.account_id, srvId]
+                            ).fetchone();
+                            if (pRow?.player_id) {
+                              loginPid = String(pRow.player_id);
+                              break;
+                            }
+                          }
+                        }
+                      } finally {
+                        lConn.close();
+                      }
+                    }
+                    if (loginPid) {
+                      peekPlayerId = loginPid;
+                      await refreshPlayerFromTursoOnceOnBoot(loginPid);
+                    }
+                  }
                 }
-              } else if (turso && tursoHydrated && peek?.Session) {
-                // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
-                await hydrateSessionFromTursoIfMissing(peek.Session);
+              } else if (turso && tursoHydrated) {
+                if (peek?.Session) {
+                  // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
+                  await hydrateSessionFromTursoIfMissing(peek.Session);
+                }
+                if (Date.now() - serverBootMs < POST_DEPLOY_REFRESH_WINDOW_MS) {
+                  let refreshPid = peekPlayerId;
+                  if (!refreshPid && peek?.Session) {
+                    const sConn = db.getConnection();
+                    try {
+                      const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(peek.Session)]).fetchone();
+                      if (sRow?.player_id) refreshPid = String(sRow.player_id);
+                    } finally {
+                      sConn.close();
+                    }
+                  }
+                  if (refreshPid) {
+                    peekPlayerId = refreshPid;
+                    await refreshPlayerFromTursoOnceOnBoot(refreshPid);
+                  }
+                }
               }
             } catch {
               // ignore non-JSON body here; handleRpcRequest reports cleanly
@@ -1595,6 +1737,7 @@ async function main() {
             if (typeof baseConn.begin === "function") baseConn.begin();
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
             if (typeof baseConn.commit === "function") baseConn.commit();
+            if (peekPlayerId) mutatedPlayersSinceBoot.add(peekPlayerId);
             if (isLoginRpc) {
               await reqDb.flushWritesFast(3000);
             } else {

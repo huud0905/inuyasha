@@ -1,4 +1,4 @@
-import { HERO_MODELS, EQUIP_MODELS, hashPw, loadItems, nowTs, uuid4 } from "./runtime_env.js";
+import { HERO_MODELS, EQUIP_MODELS, hashPw, loadItems, normalizeHeroRebornId, nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -39,6 +39,66 @@ import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
 import { grant_reward_list } from "./rpc_common.js";
+
+function buildRichHeroPayload(conn, player_id, row) {
+  let skills = [];
+  if (row.skills_json) {
+    try { skills = JSON.parse(row.skills_json); } catch {}
+  }
+  const hid = String(row.id);
+  const hmid = Number(row.hero_model_id);
+  const hmCfg = HERO_MODELS[hmid] || {};
+  const readFeat = (feat) => {
+    try {
+      const fr = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [player_id, feat]);
+      return fr && fr.data_json ? JSON.parse(fr.data_json) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const demonState = readFeat("v600_demon");
+  const dMeta = (demonState?.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes[hid] : null) || {};
+  const warfareState = readFeat("v600_warfare");
+  const wfMeta = (warfareState?.Heroes && typeof warfareState.Heroes === "object" ? warfareState.Heroes[hid] : null) || {};
+  const rebornState = readFeat("reborn");
+  const rbMeta = (rebornState?.heroes && typeof rebornState.heroes === "object" ? rebornState.heroes[hid] : null) || {};
+
+  const rebornId = normalizeHeroRebornId(hmCfg, Math.trunc(Number(rbMeta.RebornId ?? 0)) || 0);
+  const rawSteps = Array.isArray(rbMeta.RebornStepInfo) ? rbMeta.RebornStepInfo : [];
+  const rebornStepInfo = Array.from({ length: 4 }, (_, i) => {
+    const f = rawSteps.find((s) => Math.trunc(Number(s?.Num ?? 0)) === i + 1);
+    return { Num: i + 1, Status: Math.trunc(Number(f?.Status ?? 0)) ? 1 : 0 };
+  });
+
+  let upRedStepVal = 0;
+  if (Number(hmCfg?.specialType || 0) === 255) {
+    const urState = readFeat("v600_upred");
+    upRedStepVal = Math.max(0, Math.trunc(Number(urState?.Step ?? 0)) || 0);
+  }
+
+  return {
+    Id: row.id,
+    HeroModelId: hmid,
+    Lv: Number(row.lv),
+    Step: Number(row.step),
+    LiantiLv: Number(row.lianti_lv || 0),
+    WarfareLv: Math.trunc(Number(wfMeta.WarfareLv ?? 0)) || 0,
+    WarfareColorLv: Math.max(Math.trunc(Number(row.warfare_color_lv || 0)), Math.trunc(Number(wfMeta.WarfareColorLv ?? 0)) || 0),
+    UpRedStep: upRedStepVal,
+    DemonLv: Math.min(20, Math.max(0, Math.trunc(Number(dMeta.DemonLv ?? 0)) || 0)),
+    DemonBuffId: Math.trunc(Number(dMeta.DemonBuffId ?? 0)) || 0,
+    DemonBuff: Array.isArray(dMeta.DemonBuff) ? dMeta.DemonBuff.join(",") : String(dMeta.DemonBuff || ""),
+    DemonFashion: String(dMeta.DemonFashion || "00000000-0000-0000-0000-000000000000"),
+    DemonFashionModelId: Math.trunc(Number(dMeta.DemonFashionModelId ?? 0)) || 0,
+    RebornId: rebornId,
+    RebornStepInfo: rebornStepInfo,
+    HP: Number(row.hp),
+    AP: Number(row.ap),
+    DEF: Number(row.def),
+    skills,
+  };
+}
 
 function safeInt(val, fallback = 0) {
   if (val === null || val === undefined || val === "") return fallback;
@@ -2398,60 +2458,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           if (!updated_h) {
             rpcResponseObj = formatRpcResponse({}, avatar);
           } else {
-            let skills = [];
-            if (updated_h.skills_json) {
-              try {
-                skills = JSON.parse(updated_h.skills_json);
-              } catch (e) {
-                skills = [];
-              }
-            }
-
-            let rebornStepInfo = [];
-            try {
-              if (updated_h.reborn_step_info_json) rebornStepInfo = JSON.parse(updated_h.reborn_step_info_json);
-            } catch {}
-            let demonBuff = "";
-            try {
-              if (updated_h.demon_buff_json) {
-                const parsed = JSON.parse(updated_h.demon_buff_json);
-                demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
-              }
-            } catch {}
-            let petInfo = [];
-            try {
-              if (updated_h.pet_info_json) petInfo = JSON.parse(updated_h.pet_info_json);
-            } catch {}
-
-            let upRedStepVal = 0;
-            if (Number(HERO_MODELS[Number(updated_h.hero_model_id)]?.specialType || 0) === 255) {
-              try {
-                const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
-                if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
-              } catch {}
-            }
-
-            const ret_hero = {
-              Id: updated_h.id,
-              HeroModelId: Number(updated_h.hero_model_id),
-              Lv: Number(updated_h.lv),
-              Step: Number(updated_h.step),
-              LiantiLv: Number(updated_h.lianti_lv || 0),
-              WarfareLv: Number(updated_h.warfare_lv || 0),
-              WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
-              UpRedStep: upRedStepVal,
-              DemonLv: Math.min(20, Math.max(0, Number(updated_h.demon_lv || 0))),
-              DemonBuff: demonBuff,
-              DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
-              RebornId: Number(updated_h.reborn_id || 0),
-              RebornStepInfo: rebornStepInfo,
-              PetInfo: petInfo,
-              HP: Number(updated_h.hp),
-              AP: Number(updated_h.ap),
-              DEF: Number(updated_h.def),
-              skills: skills,
-            };
-
+            const ret_hero = buildRichHeroPayload(conn, player_id, updated_h);
             rpcResponseObj = formatRpcResponse(ret_hero, avatar);
           }
         }
@@ -2475,48 +2482,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       } else {
         const hm = HERO_MODELS[Number(h_row.hero_model_id)] || {};
         const avatar = {};
-        const buildRetHero = (row) => {
-          let skills = [];
-          try { if (row.skills_json) skills = JSON.parse(row.skills_json); } catch {}
-          let rebornStepInfo = [];
-          try { if (row.reborn_step_info_json) rebornStepInfo = JSON.parse(row.reborn_step_info_json); } catch {}
-          let demonBuff = "";
-          try {
-            if (row.demon_buff_json) {
-              const parsed = JSON.parse(row.demon_buff_json);
-              demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
-            }
-          } catch {}
-          let petInfo = [];
-          try { if (row.pet_info_json) petInfo = JSON.parse(row.pet_info_json); } catch {}
-          let upRedStepVal = 0;
-          if (Number(HERO_MODELS[Number(row.hero_model_id)]?.specialType || 0) === 255) {
-            try {
-              const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
-              if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
-            } catch {}
-          }
-          return {
-            Id: row.id,
-            HeroModelId: Number(row.hero_model_id),
-            Lv: Number(row.lv),
-            Step: Number(row.step),
-            LiantiLv: Number(row.lianti_lv || 0),
-            WarfareLv: Number(row.warfare_lv || 0),
-            WarfareColorLv: Number(row.warfare_color_lv || 0),
-            UpRedStep: upRedStepVal,
-            DemonLv: Math.min(20, Math.max(0, Number(row.demon_lv || 0))),
-            DemonBuff: demonBuff,
-            DemonFashionModelId: Number(row.demon_fashion_model_id || 0),
-            RebornId: Number(row.reborn_id || 0),
-            RebornStepInfo: rebornStepInfo,
-            PetInfo: petInfo,
-            HP: Number(row.hp),
-            AP: Number(row.ap),
-            DEF: Number(row.def),
-            skills,
-          };
-        };
+        const buildRetHero = (row) => buildRichHeroPayload(conn, player_id, row);
 
         if (key === "hero.herolvupmax") {
           const MAX_HERO_LV = 999999;
