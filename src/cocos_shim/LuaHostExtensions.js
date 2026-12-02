@@ -3639,6 +3639,10 @@ local function enter_tree(node, depth)
   end
 end
 
+local __cleanup_actions_sched_hook = nil
+local __cleanup_spine_hook = nil
+local __cleanup_dispatcher_hook = nil
+
 local function exit_tree(node, depth)
   depth = depth or 0
   if type(node) ~= "table" or depth > 24 then return end
@@ -3665,6 +3669,67 @@ local function exit_tree(node, depth)
   end
 end
 
+local function cleanup_node_tree(node, depth)
+  depth = depth or 0
+  if type(node) ~= "table" or depth > 24 then return end
+  local kids = rawget(node, "_children")
+  if type(kids) == "table" then
+    local snap = {}
+    for i = 1, #kids do snap[i] = kids[i] end
+    for i = 1, #snap do cleanup_node_tree(snap[i], depth + 1) end
+  end
+  if rawget(node, "_isCleanedUp") then
+    unregister_node_tree(node, 0)
+    return
+  end
+  rawset(node, "_isCleanedUp", true)
+  rawset(node, "_isEntered", false)
+
+  -- Stop actions & scheduled update / callbacks bound to this node
+  if type(__cleanup_actions_sched_hook) == "function" then
+    pcall(__cleanup_actions_sched_hook, node)
+  else
+    if type(node.stopAllActions) == "function" then pcall(node.stopAllActions, node) end
+    if type(node.unscheduleUpdate) == "function" then pcall(node.unscheduleUpdate, node) end
+  end
+  rawset(node, "_updateFn", nil)
+
+  -- Stop Spine animation tracks & listeners on this node
+  if type(__cleanup_spine_hook) == "function" then
+    pcall(__cleanup_spine_hook, node)
+  end
+
+  -- Remove scene-graph, fixed-priority, and custom event listeners targeting this node
+  if type(__cleanup_dispatcher_hook) == "function" then
+    pcall(__cleanup_dispatcher_hook, node)
+  end
+  rawset(node, "_eventListeners", nil)
+  rawset(node, "_hasTouchListener", false)
+  rawset(node, "_claimedTouchListeners", nil)
+
+  -- Dispatch Cocos "cleanup" lifecycle event BEFORE clearing script handlers
+  local sh = rawget(node, "_scriptHandler")
+  if type(sh) == "function" then
+    pcall(sh, "cleanup")
+  elseif type(node.onCleanup) == "function" then
+    pcall(node.onCleanup, node)
+  end
+
+  -- Break Lua <-> Host cross-references (widget callbacks, script handlers, registry)
+  rawset(node, "_scriptHandler", nil)
+  rawset(node, "_scriptHandlersByType", nil)
+  rawset(node, "_touchFn", nil)
+  rawset(node, "_clickFn", nil)
+  rawset(node, "_tapFn", nil)
+  rawset(node, "_scriptTouchFn", nil)
+  rawset(node, "_scrollFn", nil)
+  rawset(node, "_pageViewFn", nil)
+  rawset(node, "_textFieldFn", nil)
+  rawset(node, "_editBoxFn", nil)
+  rawset(node, "_sliderFn", nil)
+  unregister_node_tree(node, 0)
+end
+
 local _sceneStack = {}
 local round27_transition_depth = 0
 
@@ -3687,13 +3752,19 @@ local function activate_scene(self, scene)
       end
     end
     if not in_stack then
-      unregister_node_tree(old_scene, 0)
+      for _, s in ipairs(_sceneStack) do
+        if s == old_scene then in_stack = true break end
+      end
+    end
+    if not in_stack then
+      cleanup_node_tree(old_scene, 0)
       if type(collectgarbage) == "function" then
-        collectgarbage("step", 200)
+        collectgarbage("collect")
       end
     end
   end
   if type(scene) == "table" then
+    rawset(scene, "_isCleanedUp", false)
     local sid = rawget(scene, "_nodeId")
     if not sid or __node_registry[sid] ~= scene then
       register_node_tree(scene, 0)
@@ -3777,7 +3848,17 @@ end
 function director_inst:popToRootScene()
   if #_sceneStack <= 1 then return self end
   local root = _sceneStack[1]
+  local popped = {}
+  for i = 2, #_sceneStack do
+    if _sceneStack[i] and _sceneStack[i] ~= running_scene and _sceneStack[i] ~= root then
+      popped[#popped + 1] = _sceneStack[i]
+    end
+  end
   _sceneStack = { root }
+  for i = 1, #popped do
+    exit_tree(popped[i], 0)
+    cleanup_node_tree(popped[i], 0)
+  end
   round27_transition_depth = round27_transition_depth + 1
   local ok, result = pcall(activate_scene, self, root)
   round27_transition_depth = round27_transition_depth - 1
@@ -3932,6 +4013,7 @@ function NodeMethods:addChild(child, zOrder, tag, offset)
     self._children = self._children or {}
     table.insert(self._children, child)
   end
+  rawset(child, "_isCleanedUp", false)
   local cid = rawget(child, "_nodeId")
   if not cid or __node_registry[cid] ~= child then
     register_node_tree(child, 0)
@@ -3940,7 +4022,12 @@ function NodeMethods:addChild(child, zOrder, tag, offset)
   return self
 end
 
-function NodeMethods:removeFromParent()
+function NodeMethods:cleanup()
+  cleanup_node_tree(self, 0)
+  return self
+end
+
+function NodeMethods:removeFromParent(cleanup)
   if self._parent and self._parent._children then
     for i, c in ipairs(self._parent._children) do
       if c == self then
@@ -3950,12 +4037,18 @@ function NodeMethods:removeFromParent()
     end
     self._parent = nil
     exit_tree(self, 0)
-    unregister_node_tree(self, 0)
+    if cleanup ~= false then
+      cleanup_node_tree(self, 0)
+    else
+      unregister_node_tree(self, 0)
+    end
+  elseif cleanup ~= false then
+    cleanup_node_tree(self, 0)
   end
   return self
 end
 
-function NodeMethods:removeAllChildren()
+function NodeMethods:removeAllChildren(cleanup)
   local removed = self._children
   if removed then
     self._children = {}
@@ -3963,7 +4056,11 @@ function NodeMethods:removeAllChildren()
     for _, c in ipairs(removed) do
       if rawget(c, "_parent") == nil then
         exit_tree(c, 0)
-        unregister_node_tree(c, 0)
+        if cleanup ~= false then
+          cleanup_node_tree(c, 0)
+        else
+          unregister_node_tree(c, 0)
+        end
       end
     end
   end
@@ -3971,11 +4068,11 @@ function NodeMethods:removeAllChildren()
 end
 
 function NodeMethods:removeFromParentAndCleanup(cleanup)
-  return self:removeFromParent()
+  return self:removeFromParent(cleanup)
 end
 
 function NodeMethods:removeAllChildrenWithCleanup(cleanup)
-  return self:removeAllChildren()
+  return self:removeAllChildren(cleanup)
 end
 
 function NodeMethods:getChildByTag(tag)
@@ -3992,6 +4089,11 @@ function NodeMethods:removeChild(child, cleanup)
       table.remove(self._children, i)
       child._parent = nil
       exit_tree(child, 0)
+      if cleanup ~= false then
+        cleanup_node_tree(child, 0)
+      else
+        unregister_node_tree(child, 0)
+      end
       break
     end
   end
@@ -4515,7 +4617,12 @@ end
 function NodeMethods:getItems() return self._children or {} end
 function NodeMethods:removeItem(idx)
   if self._children and self._children[idx + 1] then
-    table.remove(self._children, idx + 1)
+    local child = table.remove(self._children, idx + 1)
+    if type(child) == "table" then
+      child._parent = nil
+      exit_tree(child, 0)
+      cleanup_node_tree(child, 0)
+    end
   end
 end
 function NodeMethods:getCurSelectedIndex() return tonumber(rawget(self, "_curSelectedIndex")) or 0 end
@@ -7805,8 +7912,18 @@ function NodeMethods:stopAction(actionOrId)
 end
 function NodeMethods:stopAllActions()
   for id, entry in pairs(actions) do
-    if entry.node == self then actions[id] = nil end
+    if entry.node == self then
+      if type(entry.action) == "table" then
+        rawset(entry.action, "_target", nil)
+        rawset(entry.action, "_actionId", nil)
+      end
+      actions[id] = nil
+    end
   end
+end
+__cleanup_actions_sched_hook = function(node)
+  NodeMethods.stopAllActions(node)
+  NodeMethods.unscheduleUpdate(node)
 end
 function NodeMethods:stopActionByTag(tag)
   if tag == nil then return end
@@ -8789,6 +8906,20 @@ do
     local indexes = {}
     for index in pairs(tracks(self)) do indexes[#indexes + 1] = index end
     for _, index in ipairs(indexes) do methods.clearTrack(self, index) end
+    __active_spines[self] = nil
+  end
+  __cleanup_spine_hook = function(node)
+    if rawget(node, "_round22Tracks") ~= nil then
+      rawset(node, "_round22Tracks", nil)
+    end
+    __active_spines[node] = nil
+    rawset(node, "_hasSpineListeners", nil)
+    rawset(node, "_spineHandlers", nil)
+    rawset(node, "_startListener", nil)
+    rawset(node, "_endListener", nil)
+    rawset(node, "_completeListener", nil)
+    rawset(node, "_eventListener", nil)
+    rawset(node, "_disposeListener", nil)
   end
 
   function methods:setToSetupPose()
@@ -9482,6 +9613,13 @@ function EventDispatcher:setEnabled(b) self._enabled = (b ~= false) end
 function EventDispatcher:isEnabled() return self._enabled ~= false end
 
 local __singleton_event_dispatcher = setmetatable({}, EventDispatcher)
+__cleanup_dispatcher_hook = function(node)
+  __singleton_event_dispatcher:removeEventListenersForTarget(node, false)
+  local prev = director_inst._eventDispatcher
+  if prev and prev ~= __singleton_event_dispatcher and type(prev.removeEventListenersForTarget) == "function" then
+    prev:removeEventListenersForTarget(node, false)
+  end
+end
 local function get_singleton_dispatcher(self)
   local d = type(self) == "table" and rawget(self, "_eventDispatcher") or nil
   if not d then

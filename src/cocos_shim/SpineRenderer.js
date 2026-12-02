@@ -141,7 +141,9 @@ function createVietnameseSkillTexture(rawText) {
   ctx.shadowBlur = 0;
   ctx.fillStyle = grad;
   ctx.fillText(label, 492, 100);
-  return PIXI.Texture.from(canvas);
+  const tex = PIXI.Texture.from(canvas);
+  tex._isOwnedCanvasTex = true;
+  return tex;
 }
 
 function getAttachmentOverrideTexture(spec, container) {
@@ -743,6 +745,10 @@ function applyRequestedAnimation(container) {
 function destroySpineInstance(key, container) {
   instanceCache.delete(key);
   activeSpineContainers.delete(container);
+  container._spineData = null;
+  container._attachmentTextures = null;
+  container._mixes = null;
+  container._pendingOverrideBts = null;
   if (!container.destroyed) container.destroy({ children: true });
 }
 
@@ -768,7 +774,7 @@ export function pruneSpineCaches(activeIds) {
       if (!tex || tex.destroyed || overrideTextureCache.size > 16) {
         overrideTextureCache.delete(key);
         try {
-          if (tex && !tex.destroyed) tex.destroy(true);
+          if (tex && !tex.destroyed) tex.destroy(Boolean(tex._isOwnedCanvasTex));
         } catch { /* ignore */ }
       }
     }

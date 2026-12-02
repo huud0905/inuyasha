@@ -1,8 +1,8 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261201r130';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261201r135';
-import './cocos_shim/CocosCoreShim.js?v=20261201r130';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r146';
+import './cocos_shim/CocosCoreShim.js?v=20261202r146';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261201r130';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r145';
 import {
@@ -12,7 +12,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261201r135';
+} from './cocos_shim/SpineRenderer.js?v=20261202r146';
 
 // Disable GPU mipmap generation for 2D UI/Spine textures: saves ~33% VRAM
 // and eliminates WebGL texture-upload frame spikes on mobile & desktop.
@@ -892,11 +892,29 @@ function parseNodeColor(color, fallback = 0xffffff) {
   return fallback;
 }
 
+function trackPendingBtListener(bt, eventName, fn, display) {
+  if (!bt || typeof bt.once !== 'function' || !fn || !display) return;
+  bt.once(eventName, fn);
+  if (!display._pendingBtListeners) display._pendingBtListeners = [];
+  display._pendingBtListeners.push([bt, eventName, fn]);
+}
+
 function destroyOldDisplayTree(node) {
   if (!node) return;
   cleanupRtMask(node);
+  if (Array.isArray(node._pendingBtListeners)) {
+    for (const [bt, ev, fn] of node._pendingBtListeners) {
+      try { bt?.off?.(ev, fn); } catch { /* ignore */ }
+    }
+    node._pendingBtListeners = null;
+  }
   if (node._particleState) {
-    activeParticleSystems.delete(node._particleState);
+    const ps = node._particleState;
+    activeParticleSystems.delete(ps);
+    if (Array.isArray(ps.pool)) ps.pool.length = 0;
+    if (Array.isArray(ps.active)) ps.active.length = 0;
+    ps.texture = null;
+    ps.layer = null;
     node._particleState = null;
   }
   if (node._cocosNodeId && displayById.get(node._cocosNodeId) === node) {
@@ -917,6 +935,26 @@ function destroyOldDisplayTree(node) {
   const isTextOrGraphic =
     (PIXI.Text && node instanceof PIXI.Text) ||
     (PIXI.Graphics && node instanceof PIXI.Graphics);
+  node._sceneNode = null;
+  node._omittedStub = null;
+  node._cocosChildren = null;
+  node._ownVisuals = null;
+  node._nativeTextLabel = null;
+  node._simpleSprite = null;
+  node._nineSlicePlane = null;
+  node._cocosStencil = null;
+  node._progressSprite = null;
+  node._progressMask = null;
+  node._progressNode = null;
+  node._drawGraphics = null;
+  node._sceneSpine = null;
+  node._alphaMaskSprite = null;
+  node._tintTarget = null;
+  node._opacityFill = null;
+  node._invertedCutout = null;
+  node._buildParent = null;
+  node._charMapHolder = null;
+  node.hitArea = null;
   try {
     node.destroy({
       children: false,
@@ -2318,7 +2356,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
         if (texture.valid) {
           mountNineSlice();
         } else {
-          texture.baseTexture?.once('loaded', mountNineSlice);
+          trackPendingBtListener(texture.baseTexture, 'loaded', mountNineSlice, display);
         }
       } else {
         const sprite = new PIXI.Sprite(texture);
@@ -2377,7 +2415,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
         if (texture.valid) applyDimensions();
         else {
           if (isProgress) applyProgressMask(display, node, texture);
-          if (texture.baseTexture) texture.baseTexture.once('loaded', applyDimensions);
+          if (texture.baseTexture) trackPendingBtListener(texture.baseTexture, 'loaded', applyDimensions, display);
         }
       }
     } else {
@@ -2417,7 +2455,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
         }
       };
       if (texture.valid) applyDimensions();
-      else if (texture.baseTexture) texture.baseTexture.once('loaded', applyDimensions);
+      else if (texture.baseTexture) trackPendingBtListener(texture.baseTexture, 'loaded', applyDimensions, container);
       container.addChild(sprite);
     }
     display = container;
@@ -3085,7 +3123,7 @@ function syncSceneTexture(display, node) {
       sizeSpriteVisual(sprite, node, display._targetW, display._targetH);
     };
     if (nextTex.valid) applySize();
-    else nextTex.baseTexture?.once('loaded', applySize);
+    else trackPendingBtListener(nextTex.baseTexture, 'loaded', applySize, display);
   }
   return true;
 }
@@ -3646,11 +3684,11 @@ async function start() {
         } catch { /* ignore */ }
         try {
           if (typeof assets?.pruneImages === 'function') {
-            assets.pruneImages(isMobileDevice ? 80 : 140);
+            assets.pruneImages(isMobileDevice ? 48 : 96);
           }
         } catch { /* ignore */ }
       }
-      if (alphaMaskTextureCache.size > (forceGc ? 16 : 48)) {
+      if (alphaMaskTextureCache.size > (forceGc ? 12 : 48)) {
         const liveBts = collectLiveBaseTextures(stage);
         for (const [key, tex] of alphaMaskTextureCache.entries()) {
           if (!tex || tex.destroyed || !liveBts.has(tex.baseTexture)) {
@@ -3663,7 +3701,7 @@ async function start() {
         try {
           const btCache = PIXI.utils?.BaseTextureCache;
           const texCache = PIXI.utils?.TextureCache;
-          const maxBts = isMobileDevice ? 96 : 180;
+          const maxBts = isMobileDevice ? 48 : 96;
           if (btCache && Object.keys(btCache).length > maxBts) {
             const liveBts = collectLiveBaseTextures(stage);
             const frames = window.cc?.SpriteFrameCache?.getInstance?.()?._frames;

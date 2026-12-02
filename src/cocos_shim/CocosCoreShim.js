@@ -956,7 +956,7 @@
             // Dùng chung PIXI ticker thay vì tạo vòng lặp rAF thứ 2 chạy ngầm
             this._app.ticker.add(() => {
                 const hasWork =
-                    (this._scheduler?._schedules?.length > 0) ||
+                    (this._scheduler?._callbacks?.length > 0) ||
                     (this._actionManager?._actions?.length > 0);
                 if (!hasWork) return;
                 const rawDt = (this._app.ticker.deltaMS || 16.66) / 1000;
@@ -987,11 +987,24 @@
         }
 
         replaceScene(scene) {
-            if (this._runningScene) {
-                this._app.stage.removeChild(this._runningScene.container);
+            if (this._runningScene && this._runningScene !== scene) {
+                const oldScene = this._runningScene;
+                const oldContainer = oldScene.container;
+                if (typeof oldScene.stopAllActions === 'function') oldScene.stopAllActions();
+                if (typeof oldScene.unscheduleUpdate === 'function') oldScene.unscheduleUpdate();
+                if (oldContainer) {
+                    this._app?.stage?.removeChild(oldContainer);
+                    if (!this._sceneStack.includes(oldScene) && !oldContainer.destroyed) {
+                        try {
+                            oldContainer.destroy({ children: true, texture: false, baseTexture: false });
+                        } catch { /* ignore */ }
+                    }
+                }
             }
             this._runningScene = scene;
-            this._app.stage.addChild(scene.container);
+            if (scene?.container && this._app?.stage) {
+                this._app.stage.addChild(scene.container);
+            }
         }
 
         pushScene(scene) {
