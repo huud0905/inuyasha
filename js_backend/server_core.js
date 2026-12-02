@@ -2160,35 +2160,94 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const hm = HERO_MODELS[Number(h_row.hero_model_id)] || {};
         const avatar = {};
 
+        let lvUpBlockedResp = null;
+
         if (key === "hero.herolvup") {
+          const MAX_HERO_LV = 999999;
           const count = Math.max(1, Math.min(1000, data.length > 1 ? safeInt(data[1], 1) : 1));
           const old_lv = Math.max(1, Number(h_row.lv) || 1);
-          // Unlimited hero level (no 120 / 140 / player_lv cap)
-          const new_lv = Math.min(999999, old_lv + count);
+          const cap_lv = Math.max(1, Math.min(MAX_HERO_LV, Math.max(1, player_lv)));
           const val_lv = Number(hm.valueLv || 3);
-          const old_exp = apk_config_engine.get_hero_exp_total(val_lv, old_lv);
-          const new_exp = apk_config_engine.get_hero_exp_total(val_lv, new_lv);
-          let cost_hexp = Math.max(0, new_exp - old_exp);
-          if (temp_unlimited_config.is_unlimited()) {
-            hero_exp = Math.max(hero_exp, temp_unlimited_config.UNLIMITED_CURRENCY);
-            gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+          const hero_cfg = apk_config_engine._load_items("HeroConfig.json");
+          const gold_r = Array.isArray(hero_cfg) && hero_cfg.length > 0
+            ? Math.max(0, Number(hero_cfg[0].LVUpUseGoldR ?? 10000))
+            : 10000;
+
+          if (old_lv >= cap_lv) {
+            lvUpBlockedResp = {
+              Id: h_row.id,
+              HeroModelId: Number(h_row.hero_model_id),
+              Lv: old_lv,
+              Step: Number(h_row.step),
+              HP: Number(h_row.hp),
+              AP: Number(h_row.ap),
+              DEF: Number(h_row.def),
+              LevelsGained: 0,
+              OldLv: old_lv,
+              Reason: old_lv >= MAX_HERO_LV ? "max" : "player_lv",
+            };
           } else {
-            cost_hexp = Math.min(hero_exp, cost_hexp);
-            hero_exp -= cost_hexp;
+            const target_lv = Math.min(cap_lv, old_lv + count);
+            const old_exp = apk_config_engine.get_hero_exp_total(val_lv, old_lv);
+            let new_lv = old_lv;
+            let cost_hexp = 0;
+            let cost_gold = 0;
+
+            if (temp_unlimited_config.is_unlimited()) {
+              new_lv = target_lv;
+              hero_exp = Math.max(hero_exp, temp_unlimited_config.UNLIMITED_CURRENCY);
+              gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+            } else {
+              let lo = old_lv;
+              let hi = target_lv;
+              while (lo < hi) {
+                const mid = Math.floor((lo + hi + 1) / 2);
+                const d_exp = Math.max(0, apk_config_engine.get_hero_exp_total(val_lv, mid) - old_exp);
+                const d_gold = Math.round((d_exp * gold_r) / 10000);
+                if (d_exp <= hero_exp && d_gold <= gold) {
+                  lo = mid;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              new_lv = lo;
+              cost_hexp = Math.max(0, apk_config_engine.get_hero_exp_total(val_lv, new_lv) - old_exp);
+              cost_gold = Math.round((cost_hexp * gold_r) / 10000);
+            }
+
+            if (new_lv <= old_lv) {
+              const next_exp = Math.max(0, apk_config_engine.get_hero_exp_total(val_lv, old_lv + 1) - old_exp);
+              lvUpBlockedResp = {
+                Id: h_row.id,
+                HeroModelId: Number(h_row.hero_model_id),
+                Lv: old_lv,
+                Step: Number(h_row.step),
+                HP: Number(h_row.hp),
+                AP: Number(h_row.ap),
+                DEF: Number(h_row.def),
+                LevelsGained: 0,
+                OldLv: old_lv,
+                Reason: hero_exp < next_exp ? "no_exp" : "no_gold",
+              };
+            } else {
+              if (!temp_unlimited_config.is_unlimited()) {
+                hero_exp = Math.max(0, hero_exp - cost_hexp);
+                gold = Math.max(0, gold - cost_gold);
+              }
+              const [new_hp, new_ap, new_def] = apk_story_fap_engine.compute_hero_base_stats(
+                Number(h_row.hero_model_id), new_lv, Number(h_row.step), HERO_MODELS
+              );
+
+              runExec(
+                conn,
+                "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
+                [new_lv, new_hp, new_ap, new_def, hid]
+              );
+              runExec(conn, "UPDATE players SET hero_exp = ?, gold = ? WHERE player_id = ?", [hero_exp, gold, player_id]);
+              avatar.HeroEXP = hero_exp;
+              avatar.Gold = gold;
+            }
           }
-
-          const [new_hp, new_ap, new_def] = apk_story_fap_engine.compute_hero_base_stats(
-            Number(h_row.hero_model_id), new_lv, Number(h_row.step), HERO_MODELS
-          );
-
-          runExec(
-            conn,
-            "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
-            [new_lv, new_hp, new_ap, new_def, hid]
-          );
-          runExec(conn, "UPDATE players SET hero_exp = ?, gold = ? WHERE player_id = ?", [hero_exp, gold, player_id]);
-          avatar.HeroEXP = hero_exp;
-          avatar.Gold = gold;
         } else {
           const mats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
           if (mats.length > 0) {
@@ -2261,74 +2320,79 @@ export function handleRpcRequest(conn, rawBodyStr) {
           avatar.GoodsInfo = { 16050001: stone_list };
         }
 
-        const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
-          onlyChanged: true,
-          targetHeroId: hid,
-        });
-        avatar.SlotInfo = slots;
-        avatar.FAP = total_fap;
-
-        const updated_h = queryOne(conn, "SELECT * FROM player_heroes WHERE id = ?", [hid]);
-        if (typeof conn.commit === "function") conn.commit();
-
-        if (!updated_h) {
-          rpcResponseObj = formatRpcResponse({}, avatar);
+        if (lvUpBlockedResp) {
+          if (typeof conn.commit === "function") conn.commit();
+          rpcResponseObj = formatRpcResponse(lvUpBlockedResp);
         } else {
-          let skills = [];
-          if (updated_h.skills_json) {
-            try {
-              skills = JSON.parse(updated_h.skills_json);
-            } catch (e) {
-              skills = [];
-            }
-          }
+          const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
+            onlyChanged: true,
+            targetHeroId: hid,
+          });
+          avatar.SlotInfo = slots;
+          avatar.FAP = total_fap;
 
-          let rebornStepInfo = [];
-          try {
-            if (updated_h.reborn_step_info_json) rebornStepInfo = JSON.parse(updated_h.reborn_step_info_json);
-          } catch {}
-          let demonBuff = "";
-          try {
-            if (updated_h.demon_buff_json) {
-              const parsed = JSON.parse(updated_h.demon_buff_json);
-              demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
-            }
-          } catch {}
-          let petInfo = [];
-          try {
-            if (updated_h.pet_info_json) petInfo = JSON.parse(updated_h.pet_info_json);
-          } catch {}
+          const updated_h = queryOne(conn, "SELECT * FROM player_heroes WHERE id = ?", [hid]);
+          if (typeof conn.commit === "function") conn.commit();
 
-          let upRedStepVal = 0;
-          if (Number(HERO_MODELS[Number(updated_h.hero_model_id)]?.specialType || 0) === 255) {
+          if (!updated_h) {
+            rpcResponseObj = formatRpcResponse({}, avatar);
+          } else {
+            let skills = [];
+            if (updated_h.skills_json) {
+              try {
+                skills = JSON.parse(updated_h.skills_json);
+              } catch (e) {
+                skills = [];
+              }
+            }
+
+            let rebornStepInfo = [];
             try {
-              const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
-              if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
+              if (updated_h.reborn_step_info_json) rebornStepInfo = JSON.parse(updated_h.reborn_step_info_json);
             } catch {}
+            let demonBuff = "";
+            try {
+              if (updated_h.demon_buff_json) {
+                const parsed = JSON.parse(updated_h.demon_buff_json);
+                demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
+              }
+            } catch {}
+            let petInfo = [];
+            try {
+              if (updated_h.pet_info_json) petInfo = JSON.parse(updated_h.pet_info_json);
+            } catch {}
+
+            let upRedStepVal = 0;
+            if (Number(HERO_MODELS[Number(updated_h.hero_model_id)]?.specialType || 0) === 255) {
+              try {
+                const urRow = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_upred'", [player_id]);
+                if (urRow && urRow.data_json) upRedStepVal = Math.max(0, Number(JSON.parse(urRow.data_json)?.Step || 0));
+              } catch {}
+            }
+
+            const ret_hero = {
+              Id: updated_h.id,
+              HeroModelId: Number(updated_h.hero_model_id),
+              Lv: Number(updated_h.lv),
+              Step: Number(updated_h.step),
+              LiantiLv: Number(updated_h.lianti_lv || 0),
+              WarfareLv: Number(updated_h.warfare_lv || 0),
+              WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
+              UpRedStep: upRedStepVal,
+              DemonLv: Math.min(20, Math.max(0, Number(updated_h.demon_lv || 0))),
+              DemonBuff: demonBuff,
+              DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
+              RebornId: Number(updated_h.reborn_id || 0),
+              RebornStepInfo: rebornStepInfo,
+              PetInfo: petInfo,
+              HP: Number(updated_h.hp),
+              AP: Number(updated_h.ap),
+              DEF: Number(updated_h.def),
+              skills: skills,
+            };
+
+            rpcResponseObj = formatRpcResponse(ret_hero, avatar);
           }
-
-          const ret_hero = {
-            Id: updated_h.id,
-            HeroModelId: Number(updated_h.hero_model_id),
-            Lv: Number(updated_h.lv),
-            Step: Number(updated_h.step),
-            LiantiLv: Number(updated_h.lianti_lv || 0),
-            WarfareLv: Number(updated_h.warfare_lv || 0),
-            WarfareColorLv: Number(updated_h.warfare_color_lv || 0),
-            UpRedStep: upRedStepVal,
-            DemonLv: Math.min(20, Math.max(0, Number(updated_h.demon_lv || 0))),
-            DemonBuff: demonBuff,
-            DemonFashionModelId: Number(updated_h.demon_fashion_model_id || 0),
-            RebornId: Number(updated_h.reborn_id || 0),
-            RebornStepInfo: rebornStepInfo,
-            PetInfo: petInfo,
-            HP: Number(updated_h.hp),
-            AP: Number(updated_h.ap),
-            DEF: Number(updated_h.def),
-            skills: skills,
-          };
-
-          rpcResponseObj = formatRpcResponse(ret_hero, avatar);
         }
       }
     } else if (["hero.herolvupmax", "hero.herostepupmax"].includes(key)) {

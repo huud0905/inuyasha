@@ -1255,13 +1255,17 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
 end
 
 function HeroUpdateScene:HeroUpdateButoonClicked(selecState)
-    if selecState == HeroupdateSelect.eMax then
-        local playerInfo = NetworkResData:getPlayerInfo()
-        local playerLv = playerInfo and tonumber(playerInfo.Lv) or 0
-        if playerLv > 0 and (tonumber(self.mHero.Lv) or 1) >= playerLv then
-            ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa theo cấp nhân vật!"})
-            return
-        end
+    local playerInfo = NetworkResData:getPlayerInfo()
+    local playerLv = playerInfo and tonumber(playerInfo.Lv) or 0
+    local curHeroLv = tonumber(self.mHero and self.mHero.Lv) or 1
+    local heroMaxLv = tonumber(ConfigFunc:getHeroMaxLv(self.mHero.HeroModelId)) or 999999
+    if curHeroLv >= heroMaxLv then
+        ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa!"})
+        return
+    end
+    if playerLv > 0 and curHeroLv >= playerLv then
+        ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa theo cấp nhân vật!"})
+        return
     end
 
     --判断资源是否足够
@@ -1309,11 +1313,21 @@ function HeroUpdateScene:HeroUpdateButoonClicked(selecState)
         return
     end
 
-    local count
+    local count = 1
     if selecState == HeroupdateSelect.eOne then
         count = 1
     elseif selecState == HeroupdateSelect.eTen then
         count = 10
+    end
+    if playerLv > 0 then
+        local remain = math.max(0, math.min(heroMaxLv, playerLv) - curHeroLv)
+        if remain <= 0 then
+            ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa theo cấp nhân vật!"})
+            return
+        end
+        if count > remain then
+            count = remain
+        end
     end
     self:requestHeroLvUp(self.mHero.Id, count)
 
