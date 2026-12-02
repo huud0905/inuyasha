@@ -2396,19 +2396,20 @@ export function handleRpcRequest(conn, rawBodyStr) {
         if (key === "hero.herolvupmax") {
           const MAX_HERO_LV = 999999;
           const old_lv = Math.max(1, Number(h_row.lv) || 1);
+          const cap_lv = Math.max(1, Math.min(MAX_HERO_LV, Math.max(1, player_lv)));
           const val_lv = Number(hm.valueLv || 3);
           const hero_cfg = apk_config_engine._load_items("HeroConfig.json");
           const gold_r = Array.isArray(hero_cfg) && hero_cfg.length > 0
             ? Math.max(0, Number(hero_cfg[0].LVUpUseGoldR ?? 10000))
             : 10000;
 
-          if (old_lv >= MAX_HERO_LV) {
+          if (old_lv >= cap_lv) {
             if (typeof conn.commit === "function") conn.commit();
             rpcResponseObj = formatRpcResponse({
               ...buildRetHero(h_row),
               LevelsGained: 0,
               OldLv: old_lv,
-              Reason: "max",
+              Reason: old_lv >= MAX_HERO_LV ? "max" : "player_lv",
             });
           } else {
             const old_exp = apk_config_engine.get_hero_exp_total(val_lv, old_lv);
@@ -2417,14 +2418,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
             let cost_gold = 0;
 
             if (temp_unlimited_config.is_unlimited()) {
-              const target = Math.min(MAX_HERO_LV, Math.max(old_lv + 100, player_lv));
-              new_lv = target;
+              new_lv = cap_lv;
               hero_exp = Math.max(hero_exp, temp_unlimited_config.UNLIMITED_CURRENCY);
               gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
             } else {
-              // O(log N) binary search over monotonic [old_lv, MAX_HERO_LV]
+              // O(log N) binary search over monotonic [old_lv, cap_lv]
               let lo = old_lv;
-              let hi = MAX_HERO_LV;
+              let hi = cap_lv;
               while (lo < hi) {
                 const mid = Math.floor((lo + hi + 1) / 2);
                 const d_exp = Math.max(0, apk_config_engine.get_hero_exp_total(val_lv, mid) - old_exp);

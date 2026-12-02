@@ -1255,6 +1255,15 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
 end
 
 function HeroUpdateScene:HeroUpdateButoonClicked(selecState)
+    if selecState == HeroupdateSelect.eMax then
+        local playerInfo = NetworkResData:getPlayerInfo()
+        local playerLv = playerInfo and tonumber(playerInfo.Lv) or 0
+        if playerLv > 0 and (tonumber(self.mHero.Lv) or 1) >= playerLv then
+            ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa theo cấp nhân vật!"})
+            return
+        end
+    end
+
     --判断资源是否足够
     local soulCharge = ConfigFunc:getHeroEXPTotal(self.mHero.HeroModelId, self.mHero.Lv + 1) - ConfigFunc:getHeroEXPTotal(self.mHero.HeroModelId, self.mHero.Lv)
     local goldCharge = soulCharge * HeroConfig.items[1].LVUpUseGoldR / 10000
@@ -2101,6 +2110,8 @@ function HeroUpdateScene:responseHeroLvUp(event)
                 showGoldNotEnough()
             elseif updatedHero.Reason == "no_exp" then
                 ui.showFlashView({parent = self, text = TR("魂晶不足！")})
+            elseif updatedHero.Reason == "player_lv" then
+                ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa theo cấp nhân vật!"})
             else
                 ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa!"})
             end
