@@ -3466,7 +3466,8 @@ function HomeScene:setTopBtnAttr()
                     end
                     needVisible = tempCount == -1 or tempCount > 0
                 elseif btnInfo.muduleId == ModuleSub.eFirstRecharge then -- 首冲按钮
-                    local tempCount = NetworkResData:getPlayerInfo().IsZhiZunFirstCharge -- 是否有小红点
+                    local pInfo = NetworkResData:getPlayerInfo()
+                    local tempCount = pInfo and pInfo.IsZhiZunFirstCharge -- 是否有小红点
                 elseif btnInfo.muduleId == ModuleSub.eCelebrate then   --普天同庆信息
                      local celebrateInfo = NetworkResData:getCelebrateInfor()
                      needVisible = (#celebrateInfo > 0)

@@ -42,7 +42,8 @@ function StartGameScene:ctor(loginInfo, thridChannel, name, debugPid, debugUserI
         self.mLoginInfo = loginInfo
     end
 else
-self.mLoginInfo = loginInfo
+    local cachedUserInfo = NetworkResData:getUserLoginInfo()
+    self.mLoginInfo = (cachedUserInfo and cachedUserInfo.LoginInfo and cachedUserInfo.LoginInfo ~= "") and cachedUserInfo.LoginInfo or loginInfo
 end
 self.mIsThridChannel = thridChannel
 self.mServerInfoList = {}
@@ -509,13 +510,20 @@ function StartGameScene:getManageCenterPostData()
     if not gameVersion then
         gameVersion = IPlatform:getInstance():getConfigItem("Version")
     end
-    local userID, loginInfoStr = ""
+    local userID, loginInfoStr = "", ""
     local userInfo = NetworkResData:getUserLoginInfo()
     if userInfo then
-        userID = NetworkResData:getUserLoginInfo().UserID
+        userID = userInfo.UserID or ""
     end
-    local loginInfo = self.mLoginInfo and type(self.mLoginInfo) == "table" and json.encode(self.mLoginInfo) or self.mLoginInfo
-    loginInfoStr = self.mIsThridChannel and loginInfo or json.encode({sessionId = self.mLoginInfo})
+    local effectiveLogin = self.mLoginInfo or (userInfo and userInfo.LoginInfo) or nil
+    local loginInfo = effectiveLogin and type(effectiveLogin) == "table" and json.encode(effectiveLogin) or effectiveLogin
+    if self.mIsThridChannel then
+        loginInfoStr = loginInfo or ""
+    elseif effectiveLogin and effectiveLogin ~= "" then
+        loginInfoStr = json.encode({sessionId = effectiveLogin})
+    else
+        loginInfoStr = ""
+    end
 
     local encryptStr = MD5.sumhexa(tempPartnerID..gameVersion..
     tostring(randNum)..IPlatform:getInstance():getConfigItem("LoginKey"))

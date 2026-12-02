@@ -486,28 +486,37 @@ export function handleRpcRequest(conn, rawBodyStr) {
     let rpcResponseObj = null;
 
     if (["player.login", "player.login_fortest", "player.login_for_test"].includes(key)) {
-      const login_info = data.length > 4 ? String(data[4]) : "";
-      const user_id_in = data.length > 5 ? String(data[5]) : "";
+      const isValidTok = (v) => {
+        const s = String(v || "").trim();
+        return Boolean(s && s !== "{}" && s !== "[]" && s !== "null" && s !== "undefined" && s !== "[object Object]");
+      };
+      const rawLoginInfo = data.length > 4 ? String(data[4]).trim() : "";
+      const rawUserId = data.length > 5 ? String(data[5]).trim() : "";
+      const login_info = isValidTok(rawLoginInfo) ? rawLoginInfo : "";
+      const user_id_in = isValidTok(rawUserId) ? rawUserId : "";
 
       let token = user_id_in;
       if (login_info) {
         try {
           const lj = JSON.parse(login_info);
-          if (lj && typeof lj === "object" && lj.sessionId) {
-            token = lj.sessionId;
-          } else {
+          if (lj && typeof lj === "object" && !Array.isArray(lj)) {
+            const extracted = lj.sessionId || lj.uid || lj.token || "";
+            if (isValidTok(extracted)) {
+              token = String(extracted).trim();
+            }
+          } else if (isValidTok(login_info)) {
             token = login_info;
           }
         } catch (e) {
-          token = login_info;
+          if (isValidTok(login_info)) token = login_info;
         }
       }
 
-      if (data.length === 1 && !login_info && !user_id_in) {
-        token = String(data[0]);
+      if (data.length === 1 && !login_info && !user_id_in && isValidTok(data[0])) {
+        token = String(data[0]).trim();
       }
 
-      const cands = [token, user_id_in, login_info].filter(Boolean);
+      const cands = [...new Set([token, user_id_in, login_info].filter(isValidTok))];
       let acc_row = null;
       for (const cand of cands) {
         acc_row = queryOne(
@@ -524,13 +533,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
       } else {
         const looksLikeUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user_id_in);
         acc_id = looksLikeUuid ? user_id_in : uuid4();
+        const safeToken = isValidTok(token) ? token : acc_id;
         const [salt, rawPwHash] = hashPw("guest", null, 10000);
         const pwhash = `v2:${rawPwHash}`;
         const now = nowTs();
         runExec(
           conn,
           "INSERT OR IGNORE INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
-          [acc_id, token || user_id_in || acc_id, salt, pwhash, token, now, now]
+          [acc_id, safeToken || user_id_in || acc_id, salt, pwhash, safeToken, now, now]
         );
       }
 

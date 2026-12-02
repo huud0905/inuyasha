@@ -37,7 +37,11 @@ function GuideMng:initGuidMng()
         end
     end
 
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     -- 等级对应的引导Id表
     if not self.mLevelGuideIdMap then
         self.mLevelGuideIdMap = {}
@@ -347,7 +351,11 @@ function GuideMng:correctOtherGuideOrdinal()
     end
 
     -- 如果玩家等级超过了引导的等级，那么就直接跳过该引导的所有步骤
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     if self.mLevelGuideIdMap then
         for lv, guideId in pairs(self.mLevelGuideIdMap) do
             if playerLv > lv then
@@ -1077,7 +1085,11 @@ end
 -- 返回值：如果为nil，表示当前没有非主引导需要执行，否则返回需要执行引导的Id
  ]]
 function GuideMng:getOtherGuideId()
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     if self.mLevelGuideIdMap then
         local tempGuideId = self.mLevelGuideIdMap[playerLv]
         if tempGuideId and tempGuideId ~= self.mainGuideId then
@@ -1089,7 +1101,11 @@ end
 
 -- 获取追加引导
 function GuideMng:getAppendGuideInfo()
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     if self.mAppendGuideIdMap then
         for lv, guideID in pairs(self.mAppendGuideIdMap) do
             if playerLv >= lv then
@@ -1111,7 +1127,11 @@ function GuideMng:haveGuide()
         return
     end
 
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     if playerLv <= 6 then
         -- 判断主引导
         local maxOrdinal = #GuideRelation.items[GuideMng.mainGuideId]
@@ -1170,7 +1190,11 @@ end
 function GuideMng:checkActivity()
     ---- 判断限时赏金和限时秒杀活动
     local guideStep = NetworkResData:getGuideInfo()
-    local playerLv = NetworkResData:getPlayerInfo().Lv
+    local pInfo = NetworkResData:getPlayerInfo()
+    if not pInfo or not pInfo.Lv then
+        return
+    end
+    local playerLv = pInfo.Lv
     -- 限时赏金
     local curBountyLv = NetworkResData:getLimitedBountyTriggerLv()
     if curBountyLv == playerLv
