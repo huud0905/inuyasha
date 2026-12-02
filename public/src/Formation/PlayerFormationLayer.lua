@@ -1722,9 +1722,13 @@ function PlayerFormationLayer:createSlotHero(parent)
                 createSkillInfo(AttackModel.items[NAID], "c_97.png")
             elseif self.mSelectedIndex ~= 1 and hero.WarfareColorLv > 0 then
                 local wfModel = WarfareModel.items[heroModel.warfareID]
-                local _,color = colorLV2Text(hero.WarfareColorLv)
-                local skillName = string.format("%s({%s}%s%s)",TR("攻击"), color, wfModel.name, ColorList.black)
-                createSkillInfo({name = skillName, intro = heroModel.warfareDes}, "c_97.png")
+                if wfModel then
+                    local _,color = colorLV2Text(hero.WarfareColorLv)
+                    local skillName = string.format("%s({%s}%s%s)",TR("攻击"), color, wfModel.name, ColorList.black)
+                    createSkillInfo({name = skillName, intro = heroModel.warfareDes}, "c_97.png")
+                else
+                    createSkillInfo(AttackModel.items[NAID], "c_97.png")
+                end
             end
 
             -- 技能攻击

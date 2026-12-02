@@ -872,8 +872,8 @@ HeroModel = {
             TEND = 0,
             UAID = 0,
             valueLv = 15,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010015,
             zhenjueSlotMax = 6
         },
         [12010019] = {
@@ -918,8 +918,8 @@ HeroModel = {
             TEND = 0,
             UAID = 0,
             valueLv = 15,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010015,
             zhenjueSlotMax = 6
         },
         [12010050] = {
@@ -6346,8 +6346,8 @@ HeroModel = {
             TEND = 0,
             UAID = 0,
             valueLv = 15,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010001,
             zhenjueSlotMax = 4
         },
         [12013012] = {
@@ -6806,8 +6806,8 @@ HeroModel = {
             TEND = 0,
             UAID = 0,
             valueLv = 15,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010003,
             zhenjueSlotMax = 4
         },
         [12013022] = {
@@ -9474,8 +9474,8 @@ HeroModel = {
             TEND = 0,
             UAID = 1003010,
             valueLv = 16,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010002,
             zhenjueSlotMax = 6
         },
         [12015023] = {
@@ -9520,8 +9520,8 @@ HeroModel = {
             TEND = 0,
             UAID = 1003011,
             valueLv = 16,
-            warfareDes = "",
-            warfareID = 0,
+            warfareDes = "Khi đánh thường, tăng 10% sát thương cộng thêm; khi hồi máu, tăng 10% lượng trị liệu",
+            warfareID = 25010003,
             zhenjueSlotMax = 6
         }
     }

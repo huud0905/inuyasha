@@ -45,8 +45,10 @@ end
 
 --加载数据
 function WarfareInfoLayer:loadData()
-    self.mWarfareName = WarfareModel.items[HeroModel.items[self.mHeroModelId].warfareID].name
-    self.mWarfareDes = HeroModel.items[self.mHeroModelId].warfareDes
+    local heroCfg = HeroModel.items[self.mHeroModelId]
+    local wfModel = heroCfg and heroCfg.warfareID and WarfareModel.items[heroCfg.warfareID]
+    self.mWarfareName = (wfModel and wfModel.name) or TR("结界技能")
+    self.mWarfareDes = (heroCfg and heroCfg.warfareDes) or ""
 end
 
 --创建界面
