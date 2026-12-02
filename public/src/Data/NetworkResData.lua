@@ -457,10 +457,14 @@ function NetworkResData:getServerData()
     return os.date("*t", self.mTimeTick or 0)
 end
 
--- 获取当前是否是夜间
+-- 获取当前是否是夜间 (19:00 tối -> 07:00 sáng theo giờ Việt Nam UTC+7)
 function NetworkResData:getTimeIsNight()
-    local tempHour = self:getServerData().hour or 0
-    return tempHour < 6 or tempHour >= 20
+    local ts = self.mTimeTick
+    if not ts or ts <= 0 then
+        ts = os.time()
+    end
+    local vnHour = math.floor(((math.floor(ts) + 7 * 3600) % 86400) / 3600)
+    return vnHour < 7 or vnHour >= 19
 end
 
 --- 提供一个卸载定时器的方法，可选使用

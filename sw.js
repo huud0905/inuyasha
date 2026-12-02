@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v241";
+const CODE_CACHE = "inu-code-v242";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -233,6 +233,10 @@ async function runPrecache(urls, client) {
 self.addEventListener("message", (event) => {
   const msg = event.data;
   if (!msg || typeof msg !== "object") return;
+  if (msg.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (msg.type === "PRECACHE_URLS" && Array.isArray(msg.urls)) {
     event.waitUntil(runPrecache(msg.urls, event.source));
   }

@@ -91,6 +91,8 @@ function HomeScene:ctor()
     CCLog("self.mBgSize.width = %d, height = %d", self.mBgSize.width, self.mBgSize.height)
     -- 是否是夜晚模式场景
     self.mIsNightMode = NetworkResData:getTimeIsNight()
+    -- 跟踪直接挂在场景上的天空/月亮节点，切换日夜时清理避免残影
+    self.mBgSkyNodes = {}
 
 
     -- 是否显示新年主题
@@ -521,6 +523,8 @@ function HomeScene:createSchedule()
     local refreshOneTime = 0
     -- 20秒 定时刷新
     local refreshPageTime = 0
+    -- 5秒 检查日夜切换（19:00 切换夜间，07:00 恢复白天）
+    local checkNightTime = 0
     -- 加载动画的间隔时间
     local refreshOnlineTime = 0
     -- 刷新组队副本的时间
@@ -536,25 +540,33 @@ function HomeScene:createSchedule()
             end
 
             refreshPageTime = refreshPageTime + delay
+            checkNightTime = checkNightTime + delay
             refreshOneTime = refreshOneTime + delay
             if refreshOneTime > 1 and refreshOneTime < 5 then
                 refreshOneTime = refreshOneTime + 5
                 self:refreshPage()
             end
 
-            if refreshPageTime > 20 then
-                refreshPageTime = 0
-
+            if checkNightTime > 5 then
+                checkNightTime = 0
                 -- 判断是否需要切换夜间模式和白天模式
                 local lastNightMode = self.mIsNightMode
+                local lastNewyearMode = self.mIsNewyearMode
+                local lastChristmasMode = self.mIsChristmasMode
+                self.mIsNightMode = NetworkResData:getTimeIsNight()
                 self.mIsNewyearMode = self:checkNewYearMode()
                 self.mIsChristmasMode = self:checkoutChristmas()
 
-                if self.mIsNightMode ~= lastNightMode then
+                if self.mIsNightMode ~= lastNightMode
+                    or self.mIsNewyearMode ~= lastNewyearMode
+                    or self.mIsChristmasMode ~= lastChristmasMode then
                     self:refreshCacheTextureList()
                     self:createParallaxChild()
                 end
+            end
 
+            if refreshPageTime > 20 then
+                refreshPageTime = 0
                 self:refreshPage()
             end
 
@@ -578,7 +590,8 @@ function HomeScene:createSchedule()
             -- 延迟创建动画效果，是为了能快速加载页面
             while createEffectIndex <= #self.mEffectInfoList do
                 local tempItem = self.mEffectInfoList[createEffectIndex]
-                if not tempItem.hadCreate and tempItem.createFunc and tempItem.parent then
+                if not tempItem.hadCreate and tempItem.createFunc and tempItem.parent
+                    and (not tolua or not tolua.isnull(tempItem.parent)) then
                     tempItem.createFunc(tempItem.parent)
                     tempItem.hadCreate = true
                     createEffectIndex = createEffectIndex + 1
@@ -632,14 +645,16 @@ function HomeScene:refreshCacheTextureList()
 
 
         local plistTexture = shareTextureCache:addImage(pngFileName)
-        if item.plistTexture == nil then
-            item.plistTexture = plistTexture
-            plistTexture:retain()
-            -- 移除上一次的图片缓存
-        elseif item.plistTexture ~= plistTexture then
-            item.plistTexture:release()
-            item.plistTexture = plistTexture
-            plistTexture:retain()
+        if plistTexture then
+            if item.plistTexture == nil then
+                item.plistTexture = plistTexture
+                plistTexture:retain()
+                -- 移除上一次的图片缓存
+            elseif item.plistTexture ~= plistTexture then
+                item.plistTexture:release()
+                item.plistTexture = plistTexture
+                plistTexture:retain()
+            end
         end
     end
 end
@@ -687,6 +702,9 @@ function HomeScene:addLiuxingEffect()
     if self.mIsNightMode then
         local t = math.random(3, 40)
         performWithDelay(self, function()
+            if not self.mIsNightMode then
+                return
+            end
             local posx = math.random(display.cx, display.width)
             local effect = ui.newEffect({
                 parent = self,
@@ -701,13 +719,28 @@ function HomeScene:addLiuxingEffect()
                 end
             })
 
-            effect:setLocalZOrder(-2)
+            if effect then
+                effect:setLocalZOrder(-2)
+            end
         end, t)
     end
 end
 
 --- 创建背景图层
 function HomeScene:createBgLayer()
+    -- 清理上一次日夜模式直接添加到场景上的天空和月亮节点
+    if self.mBgSkyNodes then
+        for _, node in ipairs(self.mBgSkyNodes) do
+            if node and (not tolua or not tolua.isnull(node)) then
+                pcall(function() node:removeFromParent() end)
+            end
+        end
+    end
+    self.mBgSkyNodes = {}
+    if not self.mIsNightMode then
+        self.hasLiuxingCreated = nil
+    end
+
     local tempWidth, tempHeight = self.mBgSize.width * Adapter.HeightScale, self.mBgSize.height * Adapter.HeightScale
 
     local homePlist = "home_plist_day.plist"
@@ -744,6 +777,7 @@ function HomeScene:createBgLayer()
         tempSprite:setAnchorPoint(cc.p(0, 1))
 
         self:addChild(tempSprite, -3)
+        table.insert(self.mBgSkyNodes, tempSprite)
         if math.mod(i, 2) ~= 0 then
             tempSprite:setFlippedX(true)
         end
@@ -770,6 +804,7 @@ function HomeScene:createBgLayer()
         tempSprite:setScale(Adapter.HeightScale)
         tempSprite:setPosition(cc.p(700, 520))
         self:addChild(tempSprite, -1)
+        table.insert(self.mBgSkyNodes, tempSprite)
     end
 
     -- 第一层 显示云彩
