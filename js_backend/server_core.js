@@ -637,7 +637,15 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       if (!acc_row) {
         const c0 = cands[0] ? String(cands[0]) : "";
-        const s3Tag = `S3:n=${cands.length},len=${c0.length},eq=${c0 && c0 === user_id_in ? 1 : 0}`;
+        let hitKind = "none";
+        if (c0) {
+          if (queryOne(conn, "SELECT 1 FROM accounts WHERE account_id = ? LIMIT 1", [c0])) hitKind = "acc_id";
+          else if (queryOne(conn, "SELECT 1 FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [c0])) hitKind = "acc_key";
+          else if (resolveLegacyAccountId(conn, c0)) hitKind = "legacy";
+          else if (queryOne(conn, "SELECT 1 FROM sessions WHERE session_id = ? LIMIT 1", [c0])) hitKind = "sess";
+        }
+        const pfx = c0.slice(0, 6).replace(/[^a-zA-Z0-9_@.-]/g, "?");
+        const s3Tag = `S3:len=${c0.length},eq=${c0 && c0 === user_id_in ? 1 : 0},hit=${hitKind},p=${pfx}`;
         console.warn(`[AUTH GUARD] -1101 (${s3Tag}) on ${reqKeyLower}: uid=${user_id_in}`);
         return {
           statusCode: 200,
