@@ -635,7 +635,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (module === "treasure" && [
-    "givetreasure", "treasurecompose", "treasurelvup", "treasurestepup", "equipcompose",
+    "givetreasure", "treasurecompose", "treasurelvup", "treasurestepup", "treasurestepupmax", "equipcompose",
   ].includes(method)) {
     const value = arg(data, 0, {});
     const item = _dict(value);
@@ -731,6 +731,192 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         ? Math.max(current_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
         : Math.max(0, current_gold - gained_exp);
       conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+    } else if (method === "treasurestepupmax") {
+      const use_dup_card = Boolean(_int(arg(data, 1, 0)));
+      const max_step = _int(model.maxStep || 0);
+      const old_step = step;
+      const value_level = _int(model.valueLv || 1);
+      const relations = _dict(apk_config_engine._load_items("TreasureStepRelation.json"));
+
+      const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
+      let cur_gold = _int(player?.gold);
+
+      // Protect equipped treasures from ever being consumed
+      const equipped_ids = new Set();
+      for (const srow of conn.execute(
+        "SELECT book_id, horse_id FROM player_slots WHERE player_id=?",
+        [player_id],
+      ).fetchall()) {
+        if (srow?.book_id) equipped_ids.add(String(srow.book_id));
+        if (srow?.horse_id) equipped_ids.add(String(srow.horse_id));
+      }
+
+      // Pool of clean unequipped duplicate treasures (lv == 0, step == 0, exp == 0)
+      const dup_pool = [];
+      if (use_dup_card) {
+        for (const tr of conn.execute(
+          "SELECT id, lv, step, exp FROM player_treasures WHERE player_id=? AND treasure_model_id=? AND id != ? ORDER BY lv ASC, step ASC, exp ASC, id ASC",
+          [player_id, model_id, treasure_id],
+        ).fetchall()) {
+          const tid = String(tr.id);
+          if (!equipped_ids.has(tid) && _int(tr.step) === 0 && _int(tr.lv) === 0 && _int(tr.exp) === 0) {
+            dup_pool.push(tid);
+          }
+        }
+      }
+
+      // Map of available prop counts in player_goods (e.g., Tinh Hoa Stone 16050020)
+      const prop_counts = new Map();
+      if (!use_dup_card) {
+        for (const gr of conn.execute(
+          "SELECT goods_model_id, SUM(num) AS total_num FROM player_goods WHERE player_id=? AND category='props' GROUP BY goods_model_id",
+          [player_id],
+        ).fetchall()) {
+          prop_counts.set(_int(gr.goods_model_id), _int(gr.total_num));
+        }
+      }
+
+      let dup_cursor = 0;
+      const consumed_treasure_ids = [];
+      const spent_props = new Map();
+      let steps_done = 0;
+      let stop_reason = "max";
+      let need_lv = 0;
+
+      while (max_step > 0 && step < max_step) {
+        const relation = get(relations, String(value_level * 1000 + step), null);
+        if (!relation) {
+          stop_reason = "max";
+          break;
+        }
+        const req_lv = _int(relation.needLv ?? relation.needLV ?? 0);
+        if (level < req_lv) {
+          stop_reason = "need_lv";
+          need_lv = req_lv;
+          break;
+        }
+
+        let step_gold = 0;
+        for (const part of asString(relation.upUseExtraStr || "").split("||")) {
+          const fields = part.split(",").map((field) => field.trim());
+          if (fields.length >= 3 && fields[0] === "1112") {
+            step_gold += Math.max(0, _int(fields[2]));
+          }
+        }
+
+        if (cur_gold < step_gold && !temp_unlimited_config.is_unlimited()) {
+          stop_reason = "no_gold";
+          break;
+        }
+
+        if (use_dup_card) {
+          const req_cards = Math.max(0, _int(relation.upUseBaseCardNum || 0));
+          if (dup_pool.length - dup_cursor < req_cards) {
+            stop_reason = "no_material";
+            break;
+          }
+          for (let c = 0; c < req_cards; c++) {
+            consumed_treasure_ids.push(dup_pool[dup_cursor++]);
+          }
+        } else {
+          const req_props = new Map();
+          for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
+            const fields = part.split(",").map((field) => field.trim());
+            if (fields.length >= 3) {
+              const mid = _int(fields[1]);
+              const amt = Math.max(0, _int(fields[2]));
+              if (mid > 0 && amt > 0) {
+                req_props.set(mid, (req_props.get(mid) || 0) + amt);
+              }
+            }
+          }
+          let ok_props = true;
+          for (const [mid, amt] of req_props.entries()) {
+            if ((prop_counts.get(mid) || 0) < amt && !temp_unlimited_config.is_unlimited()) {
+              ok_props = false;
+              break;
+            }
+          }
+          if (!ok_props) {
+            stop_reason = "no_material";
+            break;
+          }
+          for (const [mid, amt] of req_props.entries()) {
+            if (!temp_unlimited_config.is_unlimited()) {
+              prop_counts.set(mid, Math.max(0, (prop_counts.get(mid) || 0) - amt));
+            }
+            spent_props.set(mid, (spent_props.get(mid) || 0) + amt);
+          }
+        }
+
+        if (!temp_unlimited_config.is_unlimited()) {
+          cur_gold = Math.max(0, cur_gold - step_gold);
+        }
+        step += 1;
+        steps_done += 1;
+      }
+
+      if (steps_done <= 0) {
+        return ok({
+          Id: treasure_id,
+          TreasureModelId: model_id,
+          Lv: level,
+          Step: step,
+          EXP: exp,
+          StepsDone: 0,
+          OldStep: old_step,
+          Reason: stop_reason,
+          NeedLv: need_lv,
+          ConsumedTreasureIds: [],
+        }, avatar);
+      }
+
+      if (consumed_treasure_ids.length > 0) {
+        const ph = consumed_treasure_ids.map(() => "?").join(",");
+        conn.execute(
+          `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id=?`,
+          [...consumed_treasure_ids, player_id],
+        );
+      }
+
+      gold = temp_unlimited_config.is_unlimited()
+        ? Math.max(cur_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
+        : cur_gold;
+      conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
+
+      if (spent_props.size > 0 && typeof ctx?.upsert_player_goods === "function") {
+        const goods_avatar = {};
+        for (const [mid, amt] of spent_props.entries()) {
+          const delta = temp_unlimited_config.is_unlimited() ? 0 : -amt;
+          goods_avatar[mid] = ctx.upsert_player_goods(conn, player_id, "props", mid, delta);
+        }
+        avatar.GoodsInfo = goods_avatar;
+      }
+
+      if (hasColumns(columns, "step", "id", "player_id")) {
+        conn.execute(
+          "UPDATE player_treasures SET step=? WHERE id=? AND player_id=?",
+          [step, treasure_id, player_id],
+        );
+      }
+
+      const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
+        conn, player_id, hero_models, equip_models, build_slot_info,
+        { onlyChanged: true, targetTreasureId: treasure_id },
+      );
+      avatar.Gold = gold;
+      avatar.SlotInfo = slots;
+      avatar.FAP = fap;
+      return ok({
+        Id: treasure_id,
+        TreasureModelId: model_id,
+        Lv: level,
+        Step: step,
+        EXP: exp,
+        StepsDone: steps_done,
+        OldStep: old_step,
+        ConsumedTreasureIds: consumed_treasure_ids,
+      }, avatar);
     } else {
       for (const id of material_ids) delete_material(id);
 

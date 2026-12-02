@@ -21,6 +21,7 @@ HeroEnhance = {
 local HeroupdateSelect = {
     eOne = 1,   -- 强化一次
     eTen = 2,   -- 强化10次
+    eMax = 3,   -- Tăng tối đa
 }
 
 local HeroUpdateScene = class ("HeroUpdateScene",function()
@@ -534,20 +535,26 @@ function HeroUpdateScene:createHeroUpdate()
             clickAction = function()
                 self:HeroUpdateButoonClicked(HeroupdateSelect.eOne)
             end,
-        }
+        },
+        {
+            button      = nil,
+            normalImage = "c_76.png",
+            text        = "Tăng Tối Đa",
+            fontSize    = 21,
+            clickAction = function()
+                self:HeroUpdateButoonClicked(HeroupdateSelect.eMax)
+            end,
+        },
 
     }
-    local posXStart = 670
+    local btnPosX = {610, 785, 960}
     for index, btnInfo in ipairs(self.mUpdateBtnInfos) do -- table.foreach 和 pairs 遍历 table都是随机遍历；要求顺序遍历的地方应该使用 iparis
-        local btnWidth = ui.getImageSize(btnInfo.normalImage).width
-        btnInfo.position = cc.p(posXStart, 100)
+        btnInfo.position = cc.p(btnPosX[index] or (610 + (index - 1) * 175), 100)
 
         local tempBtn = ui.newButton(btnInfo)
         tempBtn:setVisible(false)
         self.node:addChild(tempBtn)
         table.insert(self.mUpButton, tempBtn)
-
-        posXStart = posXStart + btnWidth + 100
 
         -- 缓存按钮对象，用于新手引导
         btnInfo.button = tempBtn
@@ -1038,8 +1045,29 @@ function HeroUpdateScene:createHeroBreakthrough(step)
             self:requestHeroStepUp(self.mHero.Id)
         end
     })
-    self.mBreakThroughBtn:setPosition(cc.p(size.width * 0.5, size.height * 0.25))
+    self.mBreakThroughBtn:setPosition(cc.p(size.width * 0.27, size.height * 0.25))
     materialBgSprite:addChild(self.mBreakThroughBtn)
+
+    -- Đột phá tối đa
+    self.mBreakThroughMaxBtn = ui.newButton({
+        normalImage = "c_76.png",
+        text        = "Đột Phá Tối Đa",
+        fontSize    = 18,
+        clickAction = function()
+            if not ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step + 1) then
+                ui.showFlashView({parent = self, text = TR("人物突破达到上限！")})
+                return
+            end
+            local needLV = ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step).needLV
+            if self.mHero.Lv < needLV then
+                ui.showFlashView({parent = self, text = string.format(TR("进阶到下一级需要等级%d"), needLV)})
+                return
+            end
+            self:requestHeroStepUpMax(self.mHero.Id)
+        end
+    })
+    self.mBreakThroughMaxBtn:setPosition(cc.p(size.width * 0.73, size.height * 0.25))
+    materialBgSprite:addChild(self.mBreakThroughMaxBtn)
 
     -- 当前拥有的金币和将魂
     self.bgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eHeroExp, ResourcetypeSub.eGold})
@@ -1256,6 +1284,11 @@ function HeroUpdateScene:HeroUpdateButoonClicked(selecState)
     end
     if goldCharge > NetworkResData:getPlayerAttr(ResourcetypeSub.eGold) then
         showGoldNotEnough()
+        return
+    end
+
+    if selecState == HeroupdateSelect.eMax then
+        self:requestHeroLvUpMax(self.mHero.Id)
         return
     end
 
@@ -2046,10 +2079,26 @@ function HeroUpdateScene:requestHeroLvUp(heroId, count)
     HttpRequest("Hero","HeroLvUp", {heroId, count}, handler(self, self.responseHeroLvUp))
 end
 
+function HeroUpdateScene:requestHeroLvUpMax(heroId)
+    LoadingWait:begin(self)
+    HttpRequest("Hero","HeroLvUpMax", {heroId}, handler(self, self.responseHeroLvUp))
+end
+
 function HeroUpdateScene:responseHeroLvUp(event)
     LoadingWait:ends()
     if event and event.Status == 0 and type(event.Value) == "table" then
         local updatedHero = event.Value
+        if updatedHero.LevelsGained ~= nil and updatedHero.LevelsGained <= 0 then
+            if updatedHero.Reason == "no_gold" then
+                showGoldNotEnough()
+            elseif updatedHero.Reason == "no_exp" then
+                ui.showFlashView({parent = self, text = TR("魂晶不足！")})
+            else
+                ui.showFlashView({parent = self, text = "Đã đạt cấp tối đa!"})
+            end
+            return
+        end
+        local gainedLv = updatedHero.LevelsGained
         if type(self.mHero) == "table" then
             for k, v in pairs(self.mHero) do
                 if updatedHero[k] == nil then
@@ -2061,6 +2110,9 @@ function HeroUpdateScene:responseHeroLvUp(event)
         self.mHero = updatedHero
         --播放音效
         playEffect("sound_rw_shengji.mp3")
+        if gainedLv and gainedLv > 0 then
+            ui.showFlashView({parent = self, text = string.format("Tăng tối đa +%d cấp!", gainedLv)})
+        end
 
         local effect = ui.newEffect({
             parent = self.pageView,
@@ -2161,6 +2213,154 @@ function HeroUpdateScene:requestHeroStepUp(heroId)
 
     LoadingWait:begin(self)
     HttpRequest("Hero","HeroStepUp", {heroId, materialEntity}, handler(self, self.responseHeroStepUp))
+end
+
+function HeroUpdateScene:requestHeroStepUpMax(heroId)
+    if self.mCanBreak == 1 then
+        showGoldNotEnough()
+        return
+    elseif self.mCanBreak == 2 then
+        ui.showFlashView({parent = self, text = TR("突破材料不足！")})
+        return
+    end
+
+    self.mOldFAP = 0
+    local formationInfo = NetworkResData:getFormationInfo().SlotInfos
+    for i, v1 in pairs(formationInfo) do
+        if v1.HeroId == self.mHero.Id then
+            self.mOldFAP = v1.FAP
+            break
+        end
+    end
+
+    if self.mBreakThroughBtn and not tolua.isnull(self.mBreakThroughBtn) then
+        self.mBreakThroughBtn:setTouchEnabled(false)
+    end
+    if self.mBreakThroughMaxBtn and not tolua.isnull(self.mBreakThroughMaxBtn) then
+        self.mBreakThroughMaxBtn:setTouchEnabled(false)
+    end
+
+    LoadingWait:begin(self)
+    HttpRequest("Hero", "HeroStepUpMax", {heroId}, handler(self, self.responseHeroStepUpMax))
+end
+
+function HeroUpdateScene:responseHeroStepUpMax(event)
+    LoadingWait:ends()
+    local function restoreStepBtns()
+        if self.mBreakThroughBtn and not tolua.isnull(self.mBreakThroughBtn) then
+            self.mBreakThroughBtn:setTouchEnabled(true)
+        end
+        if self.mBreakThroughMaxBtn and not tolua.isnull(self.mBreakThroughMaxBtn) then
+            self.mBreakThroughMaxBtn:setTouchEnabled(true)
+        end
+    end
+
+    if not event or event.Status ~= 0 or type(event.Value) ~= "table" then
+        restoreStepBtns()
+        return
+    end
+
+    local updatedHero = event.Value
+    local stepsDone = tonumber(updatedHero.StepsDone) or 0
+    if stepsDone <= 0 then
+        restoreStepBtns()
+        if updatedHero.Reason == "no_gold" then
+            showGoldNotEnough()
+        elseif updatedHero.Reason == "need_lv" and updatedHero.NeedLv then
+            ui.showFlashView({parent = self, text = string.format(TR("进阶到下一级需要等级%d"), updatedHero.NeedLv)})
+        elseif updatedHero.Reason == "max" then
+            ui.showFlashView({parent = self, text = TR("人物突破达到上限！")})
+        else
+            ui.showFlashView({parent = self, text = TR("突破材料不足！")})
+        end
+        return
+    end
+
+    -- Xóa đúng danh sách tướng/trang bị/bảo vật server đã tiêu hao
+    if type(updatedHero.ConsumedHeroIds) == "table" and #updatedHero.ConsumedHeroIds > 0 then
+        local delList = {}
+        for _, id in ipairs(updatedHero.ConsumedHeroIds) do
+            table.insert(delList, { Id = id })
+        end
+        NetworkResData:deleteHeroItems(delList)
+    end
+    if type(updatedHero.ConsumedEquipIds) == "table" and #updatedHero.ConsumedEquipIds > 0 then
+        local delList = {}
+        for _, id in ipairs(updatedHero.ConsumedEquipIds) do
+            table.insert(delList, { Id = id })
+        end
+        NetworkResData:deleteEquipItems(delList)
+    end
+    if type(updatedHero.ConsumedTreasureIds) == "table" and #updatedHero.ConsumedTreasureIds > 0 then
+        local delList = {}
+        for _, id in ipairs(updatedHero.ConsumedTreasureIds) do
+            table.insert(delList, { Id = id })
+        end
+        NetworkResData:deleteTreasureItems(delList)
+    end
+
+    local oldStep = tonumber(updatedHero.OldStep) or math.max(0, (updatedHero.Step or 1) - stepsDone)
+    if type(self.mHero) == "table" then
+        for k, v in pairs(self.mHero) do
+            if updatedHero[k] == nil then
+                updatedHero[k] = v
+            end
+        end
+    end
+
+    NetworkResData:modifyHeroItem(updatedHero)
+    if self.mbattleHeroList and self.mPageIndex and self.mbattleHeroList[self.mPageIndex] then
+        self.mbattleHeroList[self.mPageIndex].Step = updatedHero.Step
+    end
+
+    playEffect("sound_rw_tupo.mp3")
+    ui.showFlashView({parent = self, text = string.format("Đột phá tối đa +%d bậc!", stepsDone)})
+
+    local callFucCalled = false
+    local callFuc = function()
+        if callFucCalled or tolua.isnull(self) then return end
+        callFucCalled = true
+        restoreStepBtns()
+        self.mHero = updatedHero
+        self:createHeroBreakthrough(updatedHero.Step)
+
+        local lastHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, oldStep, self.mHero.DemonLv)
+        lastHeroLvInfor.Lv = oldStep
+
+        local currentHeroLvinfor = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, self.mHero.Step, self.mHero.DemonLv)
+        currentHeroLvinfor.Lv = updatedHero.Step
+
+        local breakLayer
+        breakLayer = require("Hero.HeroBreakInforLayer").new({
+            type            = HeroEnhance.eBreakthrough,
+            oldAttr         = lastHeroLvInfor,
+            newAttr         = currentHeroLvinfor,
+            modelID         = updatedHero.HeroModelId,
+            hero            = updatedHero,
+            Id              = updatedHero.Id,
+            oldFAP          = self.mOldFAP,
+            onCloseCallback = function()
+                if breakLayer and not tolua.isnull(breakLayer) then
+                    breakLayer:removeFromParent()
+                end
+            end
+        })
+        local runningScene = cc.Director:getInstance():getRunningScene()
+        if runningScene and breakLayer then
+            runningScene:addChild(breakLayer, 255)
+        end
+    end
+
+    ui.newEffect({
+        parent          = self.mBreakthroughNode1,
+        effectName      = "effect_ui_renwutupo",
+        animation       = "bao",
+        position        = cc.p(self.mBreakthroughNode1:getContentSize().width * 0.5, -170),
+        loop            = false,
+        endRelease      = true,
+        completeListener = callFuc,
+        endListener     = callFuc,
+    })
 end
 
 function HeroUpdateScene:responseHeroStepUp(event)

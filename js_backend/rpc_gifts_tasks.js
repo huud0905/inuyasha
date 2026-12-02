@@ -622,9 +622,11 @@ export function record_daily_task_progress(
     key === "equip.equiplvupforcount" ||
     key === "equip.onekeyequiplvup" ||
     key === "equip.equipstepup" ||
+    key === "equip.equipstepupmax" ||
     key === "equip.equipcolorleadup" ||
     key === "treasure.treasurelvup" ||
     key === "treasure.treasurestepup" ||
+    key === "treasure.treasurestepupmax" ||
     key === "treasure.onekeytreasurelvup"
   ) {
     add(27, 1);
@@ -633,7 +635,9 @@ export function record_daily_task_progress(
   // ID 28: 1 lần tăng LV Tướng
   if (
     key === "hero.herolvup" ||
+    key === "hero.herolvupmax" ||
     key === "hero.herostepup" ||
+    key === "hero.herostepupmax" ||
     key === "newwraith.lvup"
   ) {
     add(28, 1);

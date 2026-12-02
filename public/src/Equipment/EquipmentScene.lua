@@ -977,6 +977,85 @@ function EquipmentScene:requestEquipExtra(ifLead, entityId, materials,soltId)
     end)
 end
 
+--- Cường hóa (nâng bậc) trang bị tối đa trong 1 lần gửi
+function EquipmentScene:requestEquipExtraMax(entityId, soltId)
+    if self.mWaitRequest then
+        return
+    end
+    self.mWaitRequest = true
+
+    LoadingWait:begin(self)
+    HttpRequest("Equip", "EquipStepUpMax", {entityId}, function(retVal)
+        LoadingWait:ends()
+        self.mWaitRequest = false
+        if not retVal or retVal.Status ~= 0 or type(retVal.Value) ~= "table" then
+            return
+        end
+
+        local stepsDone = tonumber(retVal.Value.StepsDone) or 0
+        if stepsDone <= 0 then
+            local reason = retVal.Value.Reason
+            if reason == "no_gold" then
+                showGoldNotEnough()
+            elseif reason == "need_lv" and retVal.Value.NeedLv then
+                ui.showFlashView(string.format(TR("装备强化到%s才能进阶"), retVal.Value.NeedLv))
+            elseif reason == "max" then
+                ui.showFlashView(TR("已达最高等级"))
+            else
+                ui.showFlashView(TR("材料不足"))
+            end
+            return
+        end
+
+        if retVal.Value.EquipInfo then
+            NetworkResData:modifyEquipItem(retVal.Value.EquipInfo)
+        end
+
+        if type(retVal.Value.ConsumedEquipIds) == "table" and #retVal.Value.ConsumedEquipIds > 0 then
+            local delList = {}
+            for _, cid in ipairs(retVal.Value.ConsumedEquipIds) do
+                table.insert(delList, { Id = cid })
+            end
+            self:deleteEquipmentInfoList(delList)
+        end
+
+        self:loadPlayerAttrs()
+        ui.showFlashView(string.format("Cường hóa tối đa +%d bậc!", stepsDone))
+
+        local callfunc = function()
+            if tolua.isnull(self) or not self._jinjieLayer then return end
+            self._jinjieLayer:refreshData()
+            self._jinjieLayer.mEntityId = retVal.Value.EquipInfo.Id
+            self._jinjieLayer:createEquipment(self._shenqiId, true)
+        end
+
+        self._slotlist = Equip.getSlotList()
+
+        local tempObj = {}
+        local tempData = self._slotlist[soltId] and self._slotlist[soltId].dataset or {}
+        for _, v in pairs(tempData) do
+            if v.Id == retVal.Value.EquipInfo.Id then
+                tempObj = v
+                break
+            end
+        end
+
+        if self._subview and self._subview.handleRequest then
+            self._subview:handleRequest(tempObj, callfunc)
+        end
+
+        if retVal.Value.BaseGetGameResourceList and #retVal.Value.BaseGetGameResourceList > 0 then
+            local layer = require("Common.MessageBoxLayer").new({
+                bgImage = "c_43.png",
+                title = TR("进阶成功"),
+                middleBtnTitle = TR("确定"),
+            })
+            layer:showGetGameResoureList(retVal.Value.BaseGetGameResourceList, TR("返还材料装备的所有强化消耗"))
+            self:addChild(layer)
+        end
+    end)
+end
+
 --- 宝物强化数据请求
 --[[
 -- 参数
@@ -1103,6 +1182,74 @@ function EquipmentScene:requestTreasureExtra(entityId, materials, ifSub, soltId)
         -- 刷新Title栏中的玩家熟悉显示
         self:loadPlayerAttrs()
         --
+    end)
+end
+
+--- Thăng cấp (nâng bậc) bảo vật tối đa trong 1 lần gửi
+function EquipmentScene:requestTreasureExtraMax(entityId, useDupCard, soltId)
+    if self.mWaitRequest then
+        return
+    end
+    self.mWaitRequest = true
+
+    LoadingWait:begin(self)
+    HttpRequest("Treasure", "TreasureStepUpMax", {entityId, useDupCard}, function(retVal)
+        LoadingWait:ends()
+        self.mWaitRequest = false
+        if not retVal or retVal.Status ~= 0 or type(retVal.Value) ~= "table" then
+            return
+        end
+
+        local stepsDone = tonumber(retVal.Value.StepsDone) or 0
+        if stepsDone <= 0 then
+            local reason = retVal.Value.Reason
+            if reason == "no_gold" then
+                showGoldNotEnough()
+            elseif reason == "need_lv" and retVal.Value.NeedLv then
+                ui.showFlashView(string.format(TR("%d级才可进阶"), retVal.Value.NeedLv))
+            elseif reason == "max" then
+                ui.showFlashView(TR("已达最高等级"))
+            else
+                ui.showFlashView(TR("材料不足"))
+            end
+            return
+        end
+
+        NetworkResData:modifyTreasureItem(retVal.Value)
+
+        if type(retVal.Value.ConsumedTreasureIds) == "table" and #retVal.Value.ConsumedTreasureIds > 0 then
+            local delList = {}
+            for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
+                table.insert(delList, { Id = cid })
+            end
+            self:deleteEquipmentInfoList(delList)
+        end
+
+        ui.showFlashView(string.format("Thăng cấp tối đa +%d bậc!", stepsDone))
+
+        local callfunc = function()
+            if tolua.isnull(self) or not self._jinjieLayer then return end
+            self._jinjieLayer:refreshData()
+            self._jinjieLayer.mEntityId = retVal.Value.Id
+            self._jinjieLayer:createEquipment(self._shenqiId, true)
+        end
+
+        self._slotlist = Equip.getSlotList()
+
+        local tempObj = {}
+        local tempData = self._slotlist[soltId] and self._slotlist[soltId].dataset or {}
+        for _, v in pairs(tempData) do
+            if v.Id == retVal.Value.Id then
+                tempObj = v
+                break
+            end
+        end
+
+        if self._subview and self._subview.handleRequest then
+            self._subview:handleRequest(tempObj, callfunc)
+        end
+
+        self:loadPlayerAttrs()
     end)
 end
 

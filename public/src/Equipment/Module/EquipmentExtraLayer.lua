@@ -404,7 +404,8 @@ function EquipmentExtraLayer:createActionNode(equipObj)
                 self:oneKeyPick()
             end,
         })
-        pickBtn:setPosition(780, 60)
+        pickBtn:setScale(0.82)
+        pickBtn:setPosition(735, 60)
         self:addChild(pickBtn)
 
         local materials = self:getMaterialList()
@@ -455,8 +456,36 @@ function EquipmentExtraLayer:createActionNode(equipObj)
             clickAction = clickHandler,
         })
         stepBtn:getProtectedChildByTag(1):getSprite():setColor(btn_color)
-        stepBtn:setPosition(960, 60)
+        stepBtn:setScale(0.82)
+        stepBtn:setPosition(875, 60)
         self:addChild(stepBtn)
+
+        -- Cường hóa (nâng bậc) tối đa
+        local stepMaxBtn = ui.newButton({
+            normalImage = "c_7.png",
+            text = "C.Hóa Tối Đa",
+            fontSize = 22,
+            clickAction = function()
+                local dataset = equipObj:getStepRelation()
+                local step = equipObj.Step
+                local nextinfo = dataset and dataset[step]
+                if not dataset or not nextinfo then
+                    ui.showFlashView(TR("装备不能进阶"))
+                    return
+                end
+                if equipObj.Lv < nextinfo.needLV then
+                    ui.showFlashView(string.format(TR("装备强化到%s才能进阶"), nextinfo.needLV))
+                    return
+                end
+                if not Ctrl.isItemEnough({type = ResourcetypeSub.eGold, value = gold_cost}) then
+                    return
+                end
+                self:requestExtraMax(equipObj.Id)
+            end,
+        })
+        stepMaxBtn:setScale(0.82)
+        stepMaxBtn:setPosition(1015, 60)
+        self:addChild(stepMaxBtn)
     end
 end
 
@@ -660,6 +689,10 @@ end
 
 function EquipmentExtraLayer:requestExtra(entityId, material)
     self.parent:requestEquipExtra(self.ifLead, entityId, {material},self.slotId)
+end
+
+function EquipmentExtraLayer:requestExtraMax(entityId)
+    self.parent:requestEquipExtraMax(entityId, self.slotId)
 end
 
 

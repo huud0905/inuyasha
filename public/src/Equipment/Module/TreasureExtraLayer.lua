@@ -332,8 +332,52 @@ function TreasureExtraLayer:createActionNode(treasureObj)
             end
         end
     })
-    refineBtn:setPosition(860, 60)
+    refineBtn:setPosition(785, 60)
     self:addChild(refineBtn)
+
+    -- Thăng cấp (nâng bậc) tối đa
+    local refineMaxBtn = ui.newButton({
+        normalImage = "c_7.png",
+        text = "Thăng Cấp Tối Đa",
+        fontSize = 18,
+        clickAction = function()
+            local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eTreasureStepUp)
+            if not isOpen then
+                ui.showFlashView({text = retInfo.openMessage,})
+                return
+            end
+
+            local tag = selectedSprite:getTag()
+            local index, limit
+            local useDupCard = 0
+            if materials[4] and tag == 2 then
+                index, limit = 3, 4
+                useDupCard = 1
+            else
+                index, limit = 1, 2
+                useDupCard = 0
+            end
+
+            for i = index, limit do
+                local v = materials[i]
+                if v and v.have < v.count then
+                    local name = Ctrl.getItemName({type = v.resourcetypeSub, id = v.modelId})
+                    ui.showFlashView(string.format("%s%s", name, TR("不足")))
+                    return
+                end
+            end
+
+            local stepinfo = ConfigFunc:getTreasureStepItem(treasureObj.TreasureModelId, treasureObj.Step + 1)
+            if stepinfo and treasureObj.Lv < stepinfo.needLV then
+                ui.showFlashView(string.format(TR("%d级才可进阶"), stepinfo.needLV))
+            else
+                self.model.tag = tag
+                self:requestStepUpTreasureMax(treasureObj["Id"], useDupCard, self.slotId)
+            end
+        end
+    })
+    refineMaxBtn:setPosition(975, 60)
+    self:addChild(refineMaxBtn)
 end
 
 
@@ -413,6 +457,10 @@ end
 
 function TreasureExtraLayer:requestStepUpTreasure(entityId, materials, ifSub, slotId)
     self.parent:requestTreasureExtra(entityId, materials, ifSub, slotId)
+end
+
+function TreasureExtraLayer:requestStepUpTreasureMax(entityId, useDupCard, slotId)
+    self.parent:requestTreasureExtraMax(entityId, useDupCard, slotId)
 end
 
 

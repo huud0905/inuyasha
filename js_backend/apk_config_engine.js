@@ -1395,10 +1395,6 @@ export function get_hero_exp_total(value_lv, lv) {
   const safeLv = Math.max(1, Math.trunc(Number(lv) || 1));
   const valLv = Math.trunc(Number(value_lv) || 3);
   const rows = _cfg_rows("HeroLvRelation.json") || {};
-  const exact = rows[String(valLv * 1000 + safeLv)];
-  if (exact && exact.EXPTotal !== undefined) {
-    return Math.max(0, Math.trunc(Number(exact.EXPTotal) || 0));
-  }
   if (safeLv > 120) {
     const base120 = rows[String(valLv * 1000 + 120)];
     const base119 = rows[String(valLv * 1000 + 119)];
@@ -1408,6 +1404,10 @@ export function get_hero_exp_total(value_lv, lv) {
         ? Math.max(10000, exp120 - Math.trunc(Number(base119.EXPTotal) || 0))
         : 200000;
     return Math.min(9000000000000000, exp120 + (safeLv - 120) * baseDelta);
+  }
+  const exact = rows[String(valLv * 1000 + safeLv)];
+  if (exact && exact.EXPTotal !== undefined) {
+    return Math.max(0, Math.trunc(Number(exact.EXPTotal) || 0));
   }
   return 0;
 }
