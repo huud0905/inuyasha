@@ -43,7 +43,7 @@ enum class OtaState : int {
  * `<overlayRootDir>/src/...` and `<overlayRootDir>/res/...`.
  */
 struct OtaConfig {
-    std::string manifestUrl = "https://inuyasha-server.onrender.com/public/app_manifest.json";
+    std::string manifestUrl = "https://inuyasha-game.pages.dev/public/app_manifest.json";
     std::string assetBaseUrl = "https://inuyasha.onrender.com/";
     std::string codeBaseUrl = "https://inuyasha.onrender.com/";
     std::string resCdnBaseUrl = "https://inuyasha-web.huud09052009.workers.dev/";

@@ -92,7 +92,7 @@ async function runDesktopOtaSync(bundledDir) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 5000);
   try {
-    const res = await fetch(`${REMOTE_API_BASE}/public/app_manifest.json?t=${Date.now()}`, {
+    const res = await fetch(`https://inuyasha-game.pages.dev/public/app_manifest.json?t=${Date.now()}`, {
       cache: "no-store",
       signal: ac.signal,
     });

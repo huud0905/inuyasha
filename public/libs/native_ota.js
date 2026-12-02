@@ -197,7 +197,7 @@
       const timer = ac ? setTimeout(() => ac.abort(), 8000) : null;
       let remoteManifest = null;
       try {
-        const res = await fetch(API_BASE + "/public/app_manifest.json?t=" + Date.now(), {
+        const res = await fetch("https://inuyasha-game.pages.dev/public/app_manifest.json?t=" + Date.now(), {
           cache: "no-store",
           ...(ac ? { signal: ac.signal } : {}),
         });
