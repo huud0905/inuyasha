@@ -1796,6 +1796,7 @@
         <button class="nav-btn" data-tab="guilds-rank"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Công Hội & Đua Top</button>
         <button class="nav-btn" data-tab="charges"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Đối Soát Nạp & VIP</button>
         <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
+        <button class="nav-btn" data-tab="db-inspector"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Soi Database</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
         <div class="sidebar-mobile-foot">
           <div class="row-flex" style="justify-content:space-between;">
@@ -2565,6 +2566,84 @@
                 <tbody id="audit-tbody"></tbody>
               </table>
             </div>
+          </div>
+        </section>
+
+        <!-- TAB: DATABASE INSPECTOR (READ-ONLY VIETNAMESE LAYER) -->
+        <section class="tab-pane" id="tab-db-inspector">
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Soi Database Dễ Đọc (Quy Ước ID Số & SQL Views)</h2>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btn-db-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+              </div>
+            </div>
+            <p style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5;">
+              Tất cả ID trong DB đã chuẩn hóa sang <strong>chuỗi số thuần gọn gàng</strong> (không còn UUID hex chữ cái rối mắt) và được gắn kèm <strong>7 SQL View Tiếng Việt</strong>. Tab này chỉ đọc (Read-only), an toàn tuyệt đối cho tiến trình người chơi.
+            </p>
+            <div id="db-migration-badge" style="margin-bottom:12px;font-size:12.5px;color:var(--gold);"></div>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:140px;">Đầu Số ID</th>
+                    <th style="width:240px;">Áp Dụng Cho Bảng / Cột</th>
+                    <th>Ý Nghĩa</th>
+                  </tr>
+                </thead>
+                <tbody id="db-id-rules-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bản Đồ 13 Bảng Vật Lý & 7 View Tiếng Việt</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:185px;">Tên Bảng / View</th>
+                    <th style="width:85px;">Loại</th>
+                    <th style="width:180px;">Tên Tiếng Việt</th>
+                    <th style="width:155px;">Quy Ước ID / Khóa</th>
+                    <th style="width:85px;">Số Dòng</th>
+                    <th>Công Dụng</th>
+                  </tr>
+                </thead>
+                <tbody id="db-schema-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Tra Cứu Hồ Sơ & Toàn Bộ Kho Từ View Tiếng Việt</h2>
+              <div class="row-flex">
+                <input type="text" id="db-inspect-query" placeholder="Nhập ID (vd: 00000001) hoặc Tên nhân vật / Tài khoản..." style="width:300px;">
+                <button class="btn btn-primary btn-sm" id="btn-db-inspect">Soi Người Chơi</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã NV (`player_id`)</th>
+                    <th>Mã TK (`account_id`)</th>
+                    <th>Tài Khoản</th>
+                    <th>Server</th>
+                    <th>Tên Nhân Vật</th>
+                    <th>Cấp / VIP</th>
+                    <th>Lực Chiến</th>
+                    <th>Vàng / KC</th>
+                    <th>Hoạt Động Cuối</th>
+                  </tr>
+                </thead>
+                <tbody id="db-players-tbody"></tbody>
+              </table>
+            </div>
+            <div id="db-inspected-detail" style="display:none;"></div>
           </div>
         </section>
       </main>
@@ -3764,6 +3843,9 @@
         }
         if (ADMIN_KEY && tabName === "audit-backup") {
           refreshAuditLogs(true);
+        }
+        if (ADMIN_KEY && tabName === "db-inspector") {
+          loadDbInspector();
         }
         if (ADMIN_KEY && tabName === "notices") {
           renderChatModeration();
@@ -6705,6 +6787,109 @@
           toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
         }, { errPrefix: "Lỗi nạp bù: " });
+      });
+
+      // === Soi Database (Read-only Inspector) ===
+      async function loadDbInspector(queryStr = "") {
+        const q = String(queryStr || $("db-inspect-query")?.value || "").trim();
+        try {
+          const data = await api("db-inspector" + (q ? `?q=${encodeURIComponent(q)}` : ""));
+          const ins = data.inspector || {};
+          const mig = ins.migrationMeta;
+          if ($("db-migration-badge")) {
+            $("db-migration-badge").innerHTML = mig
+              ? `✅ Đã chuyển đổi ID số thuần lúc <strong>${esc(mig.completedAtIso || (mig.migratedAt ? new Date(mig.migratedAt * 1000).toLocaleString("vi-VN") : ""))}</strong> (Bản đồ giữ tương thích client cũ: <strong>${fmtNum(ins.legacyMapCount || 0)}</strong> tài khoản).`
+              : "ℹ️ Database đang chạy chuẩn ID số sạch.";
+          }
+          if ($("db-id-rules-tbody")) {
+            $("db-id-rules-tbody").innerHTML = (ins.idConventions || []).map((c) => `
+              <tr>
+                <td><code>${esc(c.prefix)}</code></td>
+                <td><code>${esc(c.target)}</code></td>
+                <td>${esc(c.meaning)}</td>
+              </tr>
+            `).join("");
+          }
+          if ($("db-schema-tbody")) {
+            $("db-schema-tbody").innerHTML = (ins.schemaStats || []).map((s) => `
+              <tr>
+                <td><code>${esc(s.name)}</code></td>
+                <td><span class="badge ${s.kind === "view" ? "badge-gold" : "badge-muted"}">${s.kind === "view" ? "VIEW" : "TABLE"}</span></td>
+                <td><strong>${esc(s.viName)}</strong></td>
+                <td style="font-size:12px;"><code>${esc(s.idRule)}</code><br><span style="color:var(--muted);">PK: ${esc(s.pk)}</span></td>
+                <td><strong>${s.available ? fmtNum(s.rowCount) : "—"}</strong></td>
+                <td style="font-size:12.5px;color:var(--muted);">${esc(s.desc)}</td>
+              </tr>
+            `).join("");
+          }
+          if ($("db-players-tbody")) {
+            const list = ins.samplePlayers || [];
+            $("db-players-tbody").innerHTML = list.length ? list.map((p) => `
+              <tr style="cursor:pointer;" onclick="window.__inspectDbPlayer && window.__inspectDbPlayer('${esc(p.ma_nguoi_choi)}')">
+                <td><code>${esc(p.ma_nguoi_choi)}</code></td>
+                <td><code>${esc(p.ma_tai_khoan)}</code></td>
+                <td>${esc(p.tai_khoan || "")}</td>
+                <td>S${esc(p.may_chu)}</td>
+                <td><strong style="color:var(--gold);">${esc(p.ten_nhan_vat || "(Chưa đặt tên)")}</strong></td>
+                <td>Lv.${fmtNum(p.cap_do)} / VIP ${fmtNum(p.cap_vip)}</td>
+                <td>${fmtNum(p.luc_chien)}</td>
+                <td>${fmtNum(p.vang)} / ${fmtNum(p.kim_cuong)}</td>
+                <td style="font-size:12px;color:var(--muted);">${esc(p.hoat_dong_cuoi || "")}</td>
+              </tr>
+            `).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--muted);">Chưa có người chơi thật nào.</td></tr>`;
+          }
+          const det = $("db-inspected-detail");
+          if (det) {
+            if (q && !ins.inspected) {
+              det.style.display = "block";
+              det.innerHTML = `<div class="card-sub" style="color:var(--danger);">Không tìm thấy người chơi nào khớp với "${esc(q)}".</div>`;
+            } else if (ins.inspected) {
+              const { profile, slots = [], heroes = [], items = [], chapters = [], features = [] } = ins.inspected;
+              det.style.display = "block";
+              det.innerHTML = `
+                <div class="card-sub">
+                  <h3 style="margin:0 0 8px;color:var(--gold);">📌 Chi Tiết Từ Views: ${esc(profile.ten_nhan_vat || profile.tai_khoan)} (Mã NV: <code>${esc(profile.ma_nguoi_choi)}</code> | Mã TK: <code>${esc(profile.ma_tai_khoan)}</code>)</h3>
+                  <div style="font-size:13px;margin-bottom:10px;">
+                    Server: <strong>S${esc(profile.may_chu)}</strong> · Cấp: <strong>${fmtNum(profile.cap_do)}</strong> · VIP: <strong>${fmtNum(profile.cap_vip)}</strong> · Lực Chiến: <strong>${fmtNum(profile.luc_chien)}</strong> · Vàng: <strong>${fmtNum(profile.vang)}</strong> · KC: <strong>${fmtNum(profile.kim_cuong)}</strong>
+                  </div>
+                  <div style="font-weight:700;margin:8px 0 4px;">🛡️ Đội Hình 6 Ô (<code>v_doi_hinh_ra_tran</code>):</div>
+                  <div class="table-wrap" style="margin-bottom:10px;">
+                    <table><thead><tr><th>Ô</th><th>Mã Tướng</th><th>Model Tướng</th><th>LC Ô</th><th>Vũ Khí</th><th>Mũ</th><th>Áo</th><th>Dây Chuyền</th><th>Sách</th><th>Thú Cưỡi</th></tr></thead>
+                    <tbody>${slots.map((s) => `<tr><td>${s.vi_tri}</td><td><code>${esc(s.ma_tuong || "—")}</code></td><td>${s.model_tuong || 0}</td><td>${fmtNum(s.luc_chien_o)}</td><td><code>${esc(s.vu_khi_id || "—")}</code></td><td><code>${esc(s.mu_id || "—")}</code></td><td><code>${esc(s.ao_id || "—")}</code></td><td><code>${esc(s.day_chuyen_id || "—")}</code></td><td><code>${esc(s.sach_id || "—")}</code></td><td><code>${esc(s.thu_cuoi_id || "—")}</code></td></tr>`).join("")}</tbody></table>
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <div style="font-weight:700;margin:8px 0 4px;">🦸 Tướng (${heroes.length} từ <code>v_tuong_nguoi_choi</code>):</div>
+                      <div class="table-wrap" style="max-height:240px;overflow:auto;"><table><thead><tr><th>Mã Tướng</th><th>Model</th><th>Cấp</th><th>Bậc</th><th>HP/Công/Thủ</th></tr></thead><tbody>${heroes.map((h) => `<tr><td><code>${esc(h.ma_tuong)}</code></td><td>${h.model_tuong}</td><td>${h.cap}</td><td>+${h.bac_dot_pha}</td><td>${fmtNum(h.mau)} / ${fmtNum(h.cong)} / ${fmtNum(h.thu)}</td></tr>`).join("")}</tbody></table></div>
+                    </div>
+                    <div>
+                      <div style="font-weight:700;margin:8px 0 4px;">🎒 Túi Đồ (${items.length} từ <code>v_tui_do_nguoi_choi</code>):</div>
+                      <div class="table-wrap" style="max-height:240px;overflow:auto;"><table><thead><tr><th>Nhóm</th><th>Mã Vật Phẩm</th><th>Model</th><th>Cấp / SL</th></tr></thead><tbody>${items.map((it) => `<tr><td>${esc(it.nhom_do)}</td><td><code>${esc(it.ma_vat_pham)}</code></td><td>${it.ma_mau}</td><td>Lv.${it.cap_do} · x${fmtNum(it.so_luong)}</td></tr>`).join("")}</tbody></table></div>
+                    </div>
+                  </div>
+                  <div style="font-weight:700;margin:10px 0 4px;">⚙️ Tính Năng JSON (${features.length} mục từ <code>v_tinh_nang_nguoi_choi</code>) · 🗺️ Chương đã mở: ${chapters.length}</div>
+                  <div style="max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px;">
+                    ${features.map((f) => `<details style="background:var(--bg-sub);padding:6px 10px;border-radius:8px;border:1px solid var(--border);"><summary style="cursor:pointer;font-weight:600;"><code>${esc(f.tinh_nang)}</code> (${fmtNum(f.kich_thuoc_bytes)} bytes)</summary><pre style="margin:6px 0 0;font-size:11.5px;white-space:pre-wrap;word-break:break-all;">${esc(JSON.stringify(f.preview, null, 2))}</pre></details>`).join("")}
+                  </div>
+                </div>
+              `;
+            } else {
+              det.style.display = "none";
+              det.innerHTML = "";
+            }
+          }
+        } catch (err) {
+          toast("Lỗi tải Soi Database: " + (err?.message || err), "err");
+        }
+      }
+      window.__inspectDbPlayer = (pid) => {
+        if ($("db-inspect-query")) $("db-inspect-query").value = pid;
+        loadDbInspector(pid);
+      };
+      $("btn-db-refresh")?.addEventListener("click", () => loadDbInspector());
+      $("btn-db-inspect")?.addEventListener("click", () => loadDbInspector());
+      $("db-inspect-query")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") loadDbInspector();
       });
 
       // Auto-login if key already in sessionStorage

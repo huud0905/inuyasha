@@ -5,6 +5,7 @@
 import * as part1 from "./rpc_progression_part1.js";
 import { handle_progression_part1 } from "./rpc_progression_part1.js";
 import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -1303,11 +1304,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritsell"].includes(method)) {
     const state = _state(conn, player_id, "warfarespirit", emptyState);
     let spirits = _list(state.Items).map((entry) =>
-      hydrateWarfarespiritObject(entry?.ModelId ?? entry?.WarfarespiritModelId, entry, entry?.Id || uuid4()),
+      hydrateWarfarespiritObject(entry?.ModelId ?? entry?.WarfarespiritModelId, entry, entry?.Id || nextNumericEntityId("8")),
     );
     const value = arg(data, 0, {});
     const item = _dict(value);
-    const raw_id = typeof value === "string" && value.length > 0 ? value : get(item, "Id", uuid4());
+    const raw_id = typeof value === "string" && value.length > 0 ? value : get(item, "Id", nextNumericEntityId("8"));
     const spirit_id = asString(raw_id);
     let spirit = spirits.find((entry) => asString(entry.Id) === spirit_id);
 

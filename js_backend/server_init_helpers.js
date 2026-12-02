@@ -21,6 +21,14 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
+import {
+  nextSeqId,
+  nextAccountIdTurso,
+  nextNumericSecret,
+  nextNumericEntityId,
+  isCleanNumericId,
+  resolveLegacyAccountId,
+} from "./seq_id.js";
 
 export const PLAYER_LV_RELATION_DATA = [
   [1, 0, 6, 10, 0, 10, 5, 0, 0, "", 0, 1],
@@ -122,7 +130,7 @@ export function migratePlayerPetsV2(conn, playerId) {
       legacyBackup.push({ ...p });
     }
     const rawId = String(p.Id || "").trim();
-    const id = rawId && rawId !== EMPTY_ENTITY_ID && rawId.length >= 8 ? rawId : uuid4();
+    const id = rawId && rawId !== EMPTY_ENTITY_ID && (isCleanNumericId(rawId) || rawId.length >= 8) ? rawId : nextNumericEntityId("6");
     if (id !== rawId) changed = true;
     const oldMid = p.ModelId ?? p.PetModelId ?? 24010101;
     const modelId = mapLegacyPetModelIdToV2(oldMid, p.Color ?? 1);
@@ -402,6 +410,119 @@ export function createSchemaTables(conn) {
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_pid ON sessions(player_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)");
+}
+
+export function createReadableViews(conn) {
+  const cursor = typeof conn?.cursor === "function" ? conn.cursor() : conn;
+  const views = [
+    [
+      "v_tai_khoan",
+      `SELECT
+        account_id AS ma_tai_khoan,
+        account_key AS ten_dang_nhap,
+        phone AS so_dien_thoai,
+        udid AS thiet_bi,
+        datetime(created_at, 'unixepoch', '+7 hours') AS ngay_tao,
+        datetime(last_login_at, 'unixepoch', '+7 hours') AS dang_nhap_cuoi
+      FROM accounts`,
+    ],
+    [
+      "v_ho_so_nguoi_choi",
+      `SELECT
+        p.player_id AS ma_nguoi_choi,
+        p.account_id AS ma_tai_khoan,
+        a.account_key AS tai_khoan,
+        p.server_id AS may_chu,
+        p.player_name AS ten_nhan_vat,
+        p.lv AS cap_do,
+        p.vip AS cap_vip,
+        p.gold AS vang,
+        p.diamond AS kim_cuong,
+        p.fap AS luc_chien,
+        p.vit AS the_luc,
+        p.sta AS tinh_luc,
+        p.hero_exp AS exp_tuong,
+        datetime(p.last_login_time, 'unixepoch', '+7 hours') AS hoat_dong_cuoi
+      FROM players p
+      LEFT JOIN accounts a ON a.account_id = p.account_id`,
+    ],
+    [
+      "v_doi_hinh_ra_tran",
+      `SELECT
+        s.player_id AS ma_nguoi_choi,
+        COALESCE(p.player_name, '') AS ten_nhan_vat,
+        s.slot_id AS vi_tri,
+        s.hero_id AS ma_tuong,
+        s.hero_model_id AS model_tuong,
+        s.fap AS luc_chien_o,
+        s.hp AS mau,
+        s.ap AS cong,
+        s.def AS thu,
+        s.weapon_id AS vu_khi_id,
+        s.helmet_id AS mu_id,
+        s.clothes_id AS ao_id,
+        s.necklace_id AS day_chuyen_id,
+        s.book_id AS sach_id,
+        s.horse_id AS thu_cuoi_id
+      FROM player_slots s
+      LEFT JOIN players p ON p.player_id = s.player_id`,
+    ],
+    [
+      "v_tuong_nguoi_choi",
+      `SELECT
+        h.id AS ma_tuong,
+        h.player_id AS ma_nguoi_choi,
+        COALESCE(p.player_name, '') AS ten_nhan_vat,
+        h.hero_model_id AS model_tuong,
+        h.lv AS cap,
+        h.step AS bac_dot_pha,
+        h.lianti_lv AS luyen_the,
+        h.warfare_color_lv AS sac_chien_hon,
+        h.hp AS mau,
+        h.ap AS cong,
+        h.def AS thu
+      FROM player_heroes h
+      LEFT JOIN players p ON p.player_id = h.player_id`,
+    ],
+    [
+      "v_tui_do_nguoi_choi",
+      `SELECT 'trang_bi' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, equip_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, 1 AS so_luong
+      FROM player_equips
+      UNION ALL
+      SELECT 'bao_vat' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, treasure_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, 1 AS so_luong
+      FROM player_treasures
+      UNION ALL
+      SELECT category AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, goods_model_id AS ma_mau, 1 AS cap_do, 0 AS dot_pha, num AS so_luong
+      FROM player_goods`,
+    ],
+    [
+      "v_tien_do_ai",
+      `SELECT
+        c.player_id AS ma_nguoi_choi,
+        COALESCE(p.player_name, '') AS ten_nhan_vat,
+        c.chapter_id AS ma_chuong,
+        c.star_count AS tong_sao,
+        c.if_pass AS da_vuot
+      FROM player_chapters c
+      LEFT JOIN players p ON p.player_id = c.player_id`,
+    ],
+    [
+      "v_tinh_nang_nguoi_choi",
+      `SELECT
+        f.player_id AS ma_nguoi_choi,
+        COALESCE(p.player_name, CASE WHEN f.player_id = '__global__' THEN '[TOAN HE THONG]' ELSE '' END) AS ten_nhan_vat,
+        f.feature AS tinh_nang,
+        LENGTH(f.data_json) AS kich_thuoc_bytes,
+        f.data_json AS du_lieu_json
+      FROM player_feature_state f
+      LEFT JOIN players p ON p.player_id = f.player_id`,
+    ],
+  ];
+  for (const [name, selectSql] of views) {
+    cursor.execute(`DROP VIEW IF EXISTS ${name}`);
+    cursor.execute(`CREATE VIEW ${name} AS ${selectSql}`);
+  }
 }
 
 export function ensureFullPlayerLvRelation(conn) {
@@ -495,8 +616,8 @@ export function initDbSchema(conn) {
 }
 
 export function seedTestAccount(cursor) {
-  const accId = "acc-test-000000000001";
-  const pid = "00000000-0000-4000-8000-000000010001";
+  const accId = "90000000";
+  const pid = "90000000";
   const now = nowTs();
 
   // MD5("123456") = "e10adc3949ba59abbe56e057f20f883e"
@@ -524,12 +645,12 @@ export function seedTestAccount(cursor) {
   );
 
   const heroesData = [
-    ["00000000-0000-0000-0000-000000000001", 12010001, 35, 3, 5000, 1200, 400],
-    ["00000000-0000-0000-0000-000000000002", 12011005, 35, 3, 5000, 1200, 400],
-    ["00000000-0000-0000-0000-000000000003", 12012005, 35, 3, 5000, 1200, 400],
-    ["00000000-0000-0000-0000-000000000004", 12011003, 35, 3, 5000, 1200, 400],
-    ["00000000-0000-0000-0000-000000000005", 12013005, 35, 3, 5000, 1200, 400],
-    ["00000000-0000-0000-0000-000000000006", 12011002, 1, 0, 5000, 1200, 400],
+    ["19000001", 12010001, 35, 3, 5000, 1200, 400],
+    ["19000002", 12011005, 35, 3, 5000, 1200, 400],
+    ["19000003", 12012005, 35, 3, 5000, 1200, 400],
+    ["19000004", 12011003, 35, 3, 5000, 1200, 400],
+    ["19000005", 12013005, 35, 3, 5000, 1200, 400],
+    ["19000006", 12011002, 1, 0, 5000, 1200, 400],
   ];
   for (const [hid, tpid, lv, step, hp, ap, df] of heroesData) {
     const skills = JSON.stringify([{ id: tpid * 10 + 1, level: 1 }]);
@@ -545,33 +666,33 @@ export function seedTestAccount(cursor) {
   cursor.execute(
     `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
      VALUES (?, ?, 13010701, 10, 0, 0, 50, 100, 20)`,
-    ["00000000-0000-0000-0002-000000000001", pid]
+    ["29000001", pid]
   );
   cursor.execute(
     `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
      VALUES (?, ?, 13020701, 10, 0, 0, 50, 100, 20)`,
-    ["00000000-0000-0000-0002-000000000002", pid]
+    ["29000002", pid]
   );
 
   cursor.execute(
     `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp)
      VALUES (?, ?, 14010501, 1, 0, 0)`,
-    ["25000000-0000-0000-0004-000000000001", pid]
+    ["39000001", pid]
   );
   cursor.execute(
     `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp)
      VALUES (?, ?, 14020501, 1, 0, 0)`,
-    ["25000000-0000-0000-0004-000000000002", pid]
+    ["39000002", pid]
   );
 
   const goods = [
-    ["props", "00000000-0000-0000-0001-000000000001", 16050001, 99],
-    ["props", "00000000-0000-0000-0001-000000000002", 16050002, 50],
-    ["props", "25000000-0000-0000-0001-000000000010", 16050010, 15],
-    ["props", "25000000-0000-0000-0001-000000000011", 16050011, 50],
-    ["props", "25000000-0000-0000-0001-000000000013", 16050013, 5],
-    ["hero_debris", "00000000-0000-0000-0003-000000000001", 15010004, 10],
-    ["hero_debris", "00000000-0000-0000-0003-000000000002", 15010011, 15],
+    ["props", "49000001", 16050001, 99],
+    ["props", "49000002", 16050002, 50],
+    ["props", "49000003", 16050010, 15],
+    ["props", "49000004", 16050011, 50],
+    ["props", "49000005", 16050013, 5],
+    ["hero_debris", "49000006", 15010004, 10],
+    ["hero_debris", "49000007", 15010011, 15],
   ];
   for (const [cat, gid, gmid, num] of goods) {
     cursor.execute(
@@ -588,8 +709,8 @@ export function seedTestAccount(cursor) {
     const ap = idx <= 5 ? 1200 : 0;
     const df = idx <= 5 ? 400 : 0;
     const hp = idx <= 5 ? 5000 : 0;
-    const wId = idx === 1 ? "00000000-0000-0000-0002-000000000001" : "";
-    const hId = idx === 1 ? "00000000-0000-0000-0002-000000000002" : "";
+    const wId = idx === 1 ? "29000001" : "";
+    const hId = idx === 1 ? "29000002" : "";
     cursor.execute(
       `INSERT INTO player_slots (player_id, slot_id, hero_id, hero_model_id, fap, fsp, ap, def, hp, weapon_id, helmet_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1442,7 +1563,7 @@ export function getPlayerFullInit(conn, playerId) {
       const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 1;
       const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 1;
       return {
-        Id: String(g?.Id || uuid4()),
+        Id: String(g?.Id || nextNumericEntityId("5")),
         ModelId: mid,
         Lv: Math.trunc(Number(g?.Lv ?? gLv)),
         Limit: Math.trunc(Number(g?.Limit ?? gType)),
@@ -1458,7 +1579,7 @@ export function getPlayerFullInit(conn, playerId) {
         const gLv = ((mid % 100) + 100) % 100 || 1;
         const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
         for (let i = 0; i < cnt; i++) {
-          gemInfo.push({ Id: uuid4(), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType });
+          gemInfo.push({ Id: nextNumericEntityId("5"), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType });
         }
       }
       conn.execute(
@@ -1481,7 +1602,7 @@ export function getPlayerFullInit(conn, playerId) {
       const mid = Math.trunc(Number(sp?.ModelId ?? sp?.WarfarespiritModelId ?? 25020001)) || 25020001;
       const expVal = Math.max(0, Math.trunc(Number(sp?.Exp ?? sp?.EXP ?? 0)));
       return {
-        Id: String(sp?.Id || uuid4()),
+        Id: String(sp?.Id || nextNumericEntityId("8")),
         WarfarespiritModelId: mid,
         ModelId: mid,
         Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
@@ -1496,7 +1617,7 @@ export function getPlayerFullInit(conn, playerId) {
         const mid = Math.trunc(Number(mw.goods_model_id ?? mw[1] ?? 0));
         const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
         for (let i = 0; i < cnt; i++) {
-          warfarespiritInfo.push({ Id: uuid4(), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0 });
+          warfarespiritInfo.push({ Id: nextNumericEntityId("8"), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0 });
         }
       }
       conn.execute(
@@ -1965,7 +2086,7 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
     return [{ Id: row.id, GoodsModelId: goodsModelId, Num: newNum }];
   }
   if (safeDelta <= 0) return [];
-  const gid = uuid4();
+  const gid = nextSeqId(cur, "goods");
   cur.execute(
     "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, ?, ?, ?)",
     [playerId, gid, category, goodsModelId, safeDelta]
@@ -1985,7 +2106,7 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
     ap = Math.trunc(Number(hm.APBase ?? 100) + Number(hm.APUp ?? 10) * Math.max(0, lv - 1));
     df = Math.trunc(Number(hm.DEFBase ?? 33) + Number(hm.DEFUp ?? 3) * Math.max(0, lv - 1));
   }
-  const hid = uuid4();
+  const hid = nextSeqId(cur, "hero");
   const skills = [{ id: hmid * 10 + 1, level: 1 }];
   cur.execute(
     `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, hp, ap, def, skills_json)
@@ -2215,7 +2336,7 @@ const SHARED_PLACEHOLDER_UDIDS = new Set([
 function makeSafeGuestKey(udid) {
   const clean = String(udid || "").trim();
   if (!clean || clean.length < 8 || SHARED_PLACEHOLDER_UDIDS.has(clean.toLowerCase())) {
-    return `guest_${uuid4().replace(/-/g, "").slice(0, 16)}`;
+    return `guest_${nextNumericSecret(12)}`;
   }
   return `guest_${clean}`;
 }
@@ -2233,9 +2354,9 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     if (existing?.rows?.length) {
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
     }
-    const accId = uuid4();
+    const accId = await nextAccountIdTurso(turso);
     const [salt, pwhash] = await hashPwFastAsync(pwd);
-    const token = uuid4();
+    const token = nextNumericSecret(16);
     const now = nowTs();
     await turso.executeBatch([
       {
@@ -2265,7 +2386,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
       return { statusCode: 200, data: { State: -1110005, Message: "Password incorrect" } };
     }
-    const token = String(row.handoff_token || "").trim() || uuid4();
+    const token = String(row.handoff_token || "").trim() || nextNumericSecret(16);
     const now = nowTs();
     if (!String(row.pw_hash || "").startsWith("v2m:")) {
       const [, fastHash] = await hashPwFastAsync(pwd, row.pw_salt);
@@ -2309,7 +2430,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [guestKey] },
     ]);
     const row = res?.rows?.[0];
-    const token = (row && String(row.handoff_token || "").trim()) || uuid4();
+    const token = (row && String(row.handoff_token || "").trim()) || nextNumericSecret(16);
     const now = nowTs();
     let accId = "";
     if (row) {
@@ -2321,7 +2442,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
         },
       ]);
     } else {
-      accId = uuid4();
+      accId = await nextAccountIdTurso(turso);
       const [salt, pwhash] = await hashPwFastAsync("guest");
       await turso.executeBatch([
         {
@@ -2367,9 +2488,9 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           data: { State: -1110006, Message: "Account already exists" },
         };
       }
-      const accId = uuid4();
+      const accId = nextSeqId(conn, "account");
       const [salt, pwhash] = await hashPwFastAsync(pwd);
-      const token = uuid4();
+      const token = nextNumericSecret(16);
       const now = nowTs();
       cursor.execute(
         `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
@@ -2403,7 +2524,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           data: { State: -1110005, Message: "Password incorrect" },
         };
       }
-      const token = String(row.handoff_token || "").trim() || uuid4();
+      const token = String(row.handoff_token || "").trim() || nextNumericSecret(16);
       const now = nowTs();
       // Transparently upgrade legacy 100k-iter PBKDF2 hashes to fast v2m: (10k-iter) on login
       if (!String(row.pw_hash || "").startsWith("v2m:")) {
@@ -2451,7 +2572,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       const row = cursor
         .execute("SELECT * FROM accounts WHERE account_key = ?", [guestKey])
         .fetchone();
-      const token = (row && String(row.handoff_token || "").trim()) || uuid4();
+      const token = (row && String(row.handoff_token || "").trim()) || nextNumericSecret(16);
       const now = nowTs();
       let accId = "";
       if (row) {
@@ -2461,7 +2582,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           [token, now, accId]
         );
       } else {
-        accId = uuid4();
+        accId = nextSeqId(conn, "account");
         const [salt, pwhash] = await hashPwFastAsync("guest");
         cursor.execute(
           `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
@@ -2585,6 +2706,10 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'admin_servers'",
       params: [mp.GLOBAL_SCOPE],
     },
+    {
+      sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'legacy_account_id_map'",
+      params: [mp.GLOBAL_SCOPE],
+    },
     ...cands.map((cand) => ({
       sql: `SELECT a.account_id, a.handoff_token, p.server_id
             FROM accounts a
@@ -2603,9 +2728,31 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       clientServers = admin_engine.formatServersForClient(parsed);
     }
   }
+  const legacyMap = safeParseJson(resList?.[1]?.rows?.[0]?.data_json, {});
 
   if (cands.length > 0) {
-    const matchedRows = resList.slice(1).find((r) => r?.rows?.length)?.rows || [];
+    let matchedRows = resList.slice(2).find((r) => r?.rows?.length)?.rows || [];
+    if (!matchedRows.length && legacyMap && typeof legacyMap === "object") {
+      for (const cand of cands) {
+        const mappedAccId = legacyMap[cand];
+        if (mappedAccId) {
+          const [mappedRes] = await turso.executeBatch([
+            {
+              sql: `SELECT a.account_id, a.handoff_token, p.server_id
+                    FROM accounts a
+                    LEFT JOIN players p ON p.account_id = a.account_id
+                    WHERE a.account_id = ?
+                    ORDER BY CASE WHEN p.is_new_player = 0 THEN 0 ELSE 1 END ASC, p.last_login_time DESC`,
+              params: [mappedAccId],
+            },
+          ]);
+          if (mappedRes?.rows?.length) {
+            matchedRows = mappedRes.rows;
+            break;
+          }
+        }
+      }
+    }
     if (matchedRows.length > 0) {
       accountId = matchedRows[0].account_id;
       if (isNonTrivialAuthToken(String(matchedRows[0].handoff_token || ""))) {
@@ -2644,6 +2791,17 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
         )
         .fetchone();
       if (accRow) break;
+    }
+    if (!accRow) {
+      for (const cand of cands) {
+        const mappedAccId = resolveLegacyAccountId(conn, cand);
+        if (mappedAccId) {
+          accRow = cur
+            .execute("SELECT account_id, handoff_token FROM accounts WHERE account_id = ? LIMIT 1", [mappedAccId])
+            .fetchone();
+          if (accRow) break;
+        }
+      }
     }
     if (accRow) {
       accountId = accRow.account_id;

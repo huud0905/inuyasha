@@ -8,6 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import { check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
+import { nextNumericEntityId } from "./seq_id.js";
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "0") !== "0",
@@ -1060,7 +1061,7 @@ export function sendRewardMail(conn, payload) {
     throw new Error("Vui lòng thêm ít nhất 1 phần thưởng!");
   }
   const now = nowTs();
-  const giftId = uuid4();
+  const giftId = nextNumericEntityId("88");
   const entry = {
     Id: giftId,
     Title: title,
@@ -1121,7 +1122,7 @@ export function sendSystemEmail(conn, payload) {
   if (!content) throw new Error("Nội dung thư không được để trống!");
 
   const now = nowTs();
-  const mailId = uuid4();
+  const mailId = nextNumericEntityId("88");
   const mailObj = {
     Id: mailId,
     Type: mailType,
@@ -2215,7 +2216,7 @@ export function appendAuditLog(conn, payload = {}) {
     }
   }
   const entry = {
-    id: uuid4(),
+    id: nextNumericEntityId("88"),
     ts: now,
     timeStr: formatVietnamTime(now),
     action: String(payload?.action || "admin.action").trim().slice(0, 80) || "admin.action",
@@ -2924,7 +2925,7 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
         .replace(/\{name\}/gi, p.playerName)
         .replace(/\{score\}/gi, String(p.score));
     const entry = {
-      Id: uuid4(),
+      Id: nextNumericEntityId("88"),
       Title: replaceVars(rawTitle || defaultTitle).slice(0, 100),
       Content: replaceVars(rawContent || defaultContent).slice(0, 1000),
       SendTime: now,
@@ -3437,5 +3438,169 @@ export function importAdminBackup(conn, data) {
     schemaVersion: 1,
     restoredSections,
     syncVersion,
+  };
+}
+
+const DB_TABLE_DOCS = [
+  { name: "accounts", kind: "table", viName: "Tài khoản đăng nhập", pk: "account_id", idRule: "00000001+ (8 số tăng dần)", desc: "Lưu tên đăng nhập, mật khẩu băm, token đăng nhập nhanh và ngày tạo." },
+  { name: "sessions", kind: "table", viName: "Phiên đăng nhập", pk: "session_id", idRule: "16 chữ số ngẫu nhiên", desc: "Phiên kết nối hiện tại của người chơi (hết hạn sau 7 ngày)." },
+  { name: "players", kind: "table", viName: "Hồ sơ nhân vật", pk: "player_id", idRule: "00000001+ (8 số tăng dần)", desc: "Cấp độ, VIP, Vàng, Kim Cương, Lực Chiến, Thể Lực, Tinh Lực theo từng Server." },
+  { name: "player_slots", kind: "table", viName: "Đội hình 6 ô ra trận", pk: "(player_id, slot_id)", idRule: "slot 1..6 + FK mã số", desc: "6 vị trí ra trận và ID Tướng / 4 món Trang bị / 2 Bảo vật đang mặc." },
+  { name: "player_heroes", kind: "table", viName: "Kho Tướng sở hữu", pk: "id", idRule: "10000001+ (đầu số 1)", desc: "Danh sách từng Tướng của người chơi (cấp, bậc, luyện thể, chỉ số)." },
+  { name: "player_equips", kind: "table", viName: "Kho Trang bị", pk: "id", idRule: "20000001+ (đầu số 2)", desc: "Vũ khí, Mũ, Áo, Dây chuyền (mỗi món 1 dòng riêng để nâng cấp/tẩy luyện)." },
+  { name: "player_treasures", kind: "table", viName: "Kho Bảo vật", pk: "id", idRule: "30000001+ (đầu số 3)", desc: "Sách và Thú cưỡi của từng người chơi." },
+  { name: "player_goods", kind: "table", viName: "Túi đồ xếp chồng", pk: "(player_id, category, goods_model_id)", idRule: "id: 40000001+ (đầu số 4)", desc: "Đạo cụ, Mảnh tướng, Mảnh trang bị, Mảnh bảo vật, Nguyên liệu chuyển sinh." },
+  { name: "player_chapters", kind: "table", viName: "Tiến độ Chương ải", pk: "(player_id, chapter_id)", idRule: "chapter_id số nguyên", desc: "Số sao đạt được và trạng thái nhận rương của mỗi chương cốt truyện." },
+  { name: "player_battle_nodes", kind: "table", viName: "Chi tiết từng Ải", pk: "(player_id, mode, chapter_id, node_id)", idRule: "node_id số nguyên", desc: "Trạng thái mở/vượt ải, số sao và lượt đánh trong ngày." },
+  { name: "player_guides", kind: "table", viName: "Hướng dẫn tân thủ", pk: "(player_id, guide_id)", idRule: "guide_id số nguyên", desc: "Đánh dấu các bước hướng dẫn tân thủ đã hoàn thành." },
+  { name: "player_feature_state", kind: "table", viName: "Dữ liệu tính năng (JSON)", pk: "(player_id, feature)", idRule: "Đá 5x, Pet 6x, Mệnh 7x, Chiến Hồn 8x", desc: "Kho phụ dạng JSON (Đá, Pet, Chuyển sinh, Thần Binh, Bang Hội, Config Admin __global__)." },
+  { name: "player_lv_relation", kind: "table", viName: "Bảng EXP & mốc cấp", pk: "lv", idRule: "lv 1..120+", desc: "Bảng cấu hình EXP lên cấp và giới hạn ô trang bị/đá theo cấp." },
+  { name: "v_tai_khoan", kind: "view", viName: "View: Tài khoản dễ đọc", pk: "ma_tai_khoan", idRule: "View SQL Tiếng Việt", desc: "Xem nhanh Tài khoản với cột Tiếng Việt và thời gian giờ VN (+7)." },
+  { name: "v_ho_so_nguoi_choi", kind: "view", viName: "View: Hồ sơ Người chơi", pk: "ma_nguoi_choi", idRule: "View SQL Tiếng Việt", desc: "Nối accounts + players thành 1 bảng dễ đọc (Vàng, K.Cương, Lực Chiến)." },
+  { name: "v_doi_hinh_ra_tran", kind: "view", viName: "View: Đội hình 6 ô", pk: "(ma_nguoi_choi, vi_tri)", idRule: "View SQL Tiếng Việt", desc: "Xem Tướng và Trang bị/Bảo vật đang mặc ở từng ô 1..6." },
+  { name: "v_tuong_nguoi_choi", kind: "view", viName: "View: Tướng sở hữu", pk: "ma_tuong", idRule: "View SQL Tiếng Việt", desc: "Danh sách tướng kèm tên nhân vật chủ sở hữu." },
+  { name: "v_tui_do_nguoi_choi", kind: "view", viName: "View: Túi đồ hợp nhất", pk: "ma_vat_pham", idRule: "View SQL Tiếng Việt", desc: "Gộp Trang bị + Bảo vật + Vật phẩm xếp chồng vào 1 góc nhìn chung." },
+  { name: "v_tien_do_ai", kind: "view", viName: "View: Tiến độ Ải", pk: "(ma_nguoi_choi, ma_chuong)", idRule: "View SQL Tiếng Việt", desc: "Xem nhanh chương đã mở và tổng sao theo tên nhân vật." },
+  { name: "v_tinh_nang_nguoi_choi", kind: "view", viName: "View: Tính năng JSON", pk: "(ma_nguoi_choi, tinh_nang)", idRule: "View SQL Tiếng Việt", desc: "Theo dõi kích thước và nội dung JSON của từng tính năng & __global__." },
+];
+
+export function getDbOverviewAndPlayerInspector(conn, targetQuery = "") {
+  const cur = typeof conn?.cursor === "function" ? conn.cursor() : conn;
+  const schemaStats = [];
+  for (const item of DB_TABLE_DOCS) {
+    let rowCount = 0;
+    let available = true;
+    try {
+      const r = cur.execute(`SELECT COUNT(*) AS cnt FROM ${item.name}`).fetchone();
+      rowCount = Number(r?.cnt ?? r?.[0] ?? 0);
+    } catch {
+      available = false;
+    }
+    schemaStats.push({ ...item, rowCount, available });
+  }
+
+  let migrationMeta = null;
+  let legacyMapCount = 0;
+  try {
+    const mRow = cur
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = '__global__' AND feature = 'db_clean_id_v1'")
+      .fetchone();
+    if (mRow?.data_json) migrationMeta = JSON.parse(mRow.data_json);
+  } catch {
+    migrationMeta = null;
+  }
+  try {
+    const lRow = cur
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = '__global__' AND feature = 'legacy_account_id_map'")
+      .fetchone();
+    if (lRow?.data_json) {
+      const parsed = JSON.parse(lRow.data_json);
+      legacyMapCount = parsed && typeof parsed === "object" ? Object.keys(parsed).length : 0;
+    }
+  } catch {
+    legacyMapCount = 0;
+  }
+
+  let samplePlayers = [];
+  try {
+    samplePlayers = cur
+      .execute(
+        `SELECT ma_nguoi_choi, ma_tai_khoan, tai_khoan, may_chu, ten_nhan_vat, cap_do, cap_vip, vang, kim_cuong, luc_chien, hoat_dong_cuoi
+         FROM v_ho_so_nguoi_choi
+         WHERE NOT ((ma_nguoi_choi GLOB '9*' AND LENGTH(ma_nguoi_choi) = 8) OR ma_nguoi_choi LIKE 'bot-%')
+         ORDER BY luc_chien DESC, cap_do DESC LIMIT 25`
+      )
+      .fetchall();
+  } catch {
+    samplePlayers = [];
+  }
+
+  let inspected = null;
+  const q = String(targetQuery || "").trim();
+  if (q) {
+    let profile = null;
+    try {
+      profile = cur
+        .execute(
+          `SELECT * FROM v_ho_so_nguoi_choi
+           WHERE ma_nguoi_choi = ? OR ma_tai_khoan = ? OR LOWER(ten_nhan_vat) = LOWER(?) OR LOWER(tai_khoan) = LOWER(?)
+           LIMIT 1`,
+          [q, q, q, q]
+        )
+        .fetchone();
+      if (!profile) {
+        profile = cur
+          .execute(
+            `SELECT * FROM v_ho_so_nguoi_choi
+             WHERE ten_nhan_vat LIKE ? OR tai_khoan LIKE ?
+             ORDER BY luc_chien DESC LIMIT 1`,
+            [`%${q}%`, `%${q}%`]
+          )
+          .fetchone();
+      }
+    } catch {
+      profile = null;
+    }
+    if (profile) {
+      const pid = String(profile.ma_nguoi_choi);
+      const safeAll = (sql, params) => {
+        try {
+          return cur.execute(sql, params).fetchall();
+        } catch {
+          return [];
+        }
+      };
+      const slots = safeAll(
+        "SELECT vi_tri, ma_tuong, model_tuong, luc_chien_o, mau, cong, thu, vu_khi_id, mu_id, ao_id, day_chuyen_id, sach_id, thu_cuoi_id FROM v_doi_hinh_ra_tran WHERE ma_nguoi_choi = ? ORDER BY vi_tri ASC",
+        [pid]
+      );
+      const heroes = safeAll(
+        "SELECT ma_tuong, model_tuong, cap, bac_dot_pha, luyen_the, sac_chien_hon, mau, cong, thu FROM v_tuong_nguoi_choi WHERE ma_nguoi_choi = ? ORDER BY cap DESC LIMIT 60",
+        [pid]
+      );
+      const items = safeAll(
+        "SELECT nhom_do, ma_vat_pham, ma_mau, cap_do, dot_pha, so_luong FROM v_tui_do_nguoi_choi WHERE ma_nguoi_choi = ? LIMIT 120",
+        [pid]
+      );
+      const chapters = safeAll(
+        "SELECT ma_chuong, tong_sao, da_vuot FROM v_tien_do_ai WHERE ma_nguoi_choi = ? ORDER BY ma_chuong ASC",
+        [pid]
+      );
+      const features = safeAll(
+        "SELECT tinh_nang, kich_thuoc_bytes, du_lieu_json FROM v_tinh_nang_nguoi_choi WHERE ma_nguoi_choi = ? ORDER BY tinh_nang ASC",
+        [pid]
+      ).map((f) => {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(String(f.du_lieu_json || "{}"));
+        } catch {
+          parsed = String(f.du_lieu_json || "");
+        }
+        return {
+          tinh_nang: f.tinh_nang,
+          kich_thuoc_bytes: Number(f.kich_thuoc_bytes || 0),
+          preview: parsed,
+        };
+      });
+      inspected = { profile, slots, heroes, items, chapters, features };
+    }
+  }
+
+  return {
+    idConventions: [
+      { prefix: "00000001+", target: "accounts.account_id & players.player_id", meaning: "Tài khoản & Nhân vật thật (8 chữ số tăng dần)" },
+      { prefix: "10000001+", target: "player_heroes.id", meaning: "Tướng sở hữu (đầu số 1)" },
+      { prefix: "20000001+", target: "player_equips.id", meaning: "Trang bị Vũ khí / Mũ / Áo / Dây chuyền (đầu số 2)" },
+      { prefix: "30000001+", target: "player_treasures.id", meaning: "Bảo vật Sách / Thú cưỡi (đầu số 3)" },
+      { prefix: "40000001+", target: "player_goods.id", meaning: "Vật phẩm túi đồ & Mảnh (đầu số 4)" },
+      { prefix: "5x / 6x / 7x / 8x", target: "player_feature_state JSON", meaning: "Đá (5), Pet (6), Thần Mệnh (7), Chiến Hồn (8), Khác (85-89)" },
+      { prefix: "90000000+", target: "Bot / Test", meaning: "Tài khoản Test (90000000) & 12 Bot Đấu Trường (90000001..90000012)" },
+      { prefix: "16 chữ số", target: "sessions.session_id", meaning: "Token phiên đăng nhập thuần số bảo mật" },
+    ],
+    migrationMeta,
+    legacyMapCount,
+    schemaStats,
+    samplePlayers,
+    inspected,
   };
 }

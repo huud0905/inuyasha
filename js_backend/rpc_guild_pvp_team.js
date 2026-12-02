@@ -1,5 +1,6 @@
 import * as part1 from "./rpc_guild_pvp_team_part1.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
@@ -209,7 +210,7 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
         const count = Math.max(1, _int_arg(args, 1, 5));
         const msg = _str_arg(args, 2, "Chúc mừng!");
         const entry = {
-            Id: uuid4(),
+            Id: nextNumericEntityId("88"),
             SenderId: String(player_id),
             SenderName: player.Name,
             TotalDiamond: amount,
@@ -408,7 +409,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
 
     if (method === "herohold") {
         const hold_id = _int_arg(args, 0, 1111);
-        const hero_id = _str_arg(args, 1, uuid4());
+        const hero_id = _str_arg(args, 1, nextNumericEntityId("1"));
         let hero_model_id = _int_arg(args, 2, 0);
         if (hero_model_id <= 0 && hero_id.length > 0) {
             const row = conn.execute(
@@ -696,7 +697,7 @@ function _handle_teambattle_shop(conn, player_id, method, args, ctx) {
         const gem_list = gems_state.GemInfo;
         const new_gems = [];
         for (let index = 0; index < count; index += 1) {
-            const gem = { Id: uuid4(), ModelId: chosen.ModelId };
+            const gem = { Id: nextNumericEntityId("5"), ModelId: chosen.ModelId };
             gem_list.push(gem);
             new_gems.push(gem);
         }
@@ -763,7 +764,7 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
             state.TeamsInfo = [leader];
             sharedTeams.rooms = (sharedTeams.rooms || []).filter((r) => String(r.LeaderId) !== String(player_id));
             sharedTeams.rooms.unshift({
-                RoomId: uuid4(),
+                RoomId: nextNumericEntityId("89"),
                 LeaderId: String(player_id),
                 NodeId: copy_id,
                 Members: [leader],
@@ -1346,7 +1347,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         shared.rooms = shared.rooms.filter((r) => String(r.LeaderId) !== pidStr);
         const me = makeMember(player, 1, 1);
         const room = {
-            RoomId: uuid4(),
+            RoomId: nextNumericEntityId("89"),
             LeaderId: pidStr,
             Members: [me],
             LastFight: null,
@@ -1367,7 +1368,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         ) || shared.rooms.find((r) => (r.Members || []).length < 3 && String(r.LeaderId) !== pidStr);
         if (!room) {
             const me = makeMember(player, 1, 1);
-            room = { RoomId: uuid4(), LeaderId: pidStr, Members: [me], LastFight: null, CreatedAt: nowTs() };
+            room = { RoomId: nextNumericEntityId("89"), LeaderId: pidStr, Members: [me], LastFight: null, CreatedAt: nowTs() };
             shared.rooms.unshift(room);
         } else if (!room.Members.some((m) => String(m.PlayerId) === pidStr)) {
             room.Members.push(makeMember(player, room.Members.length + 1, 0));
@@ -1519,7 +1520,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         }
         let myRoom = findMyRoom();
         if (!myRoom) {
-            myRoom = { RoomId: uuid4(), LeaderId: pidStr, Members: [makeMember(player, 1, 1)], LastFight: null, CreatedAt: nowTs() };
+            myRoom = { RoomId: nextNumericEntityId("89"), LeaderId: pidStr, Members: [makeMember(player, 1, 1)], LastFight: null, CreatedAt: nowTs() };
             shared.rooms.unshift(myRoom);
         }
         const realPeers = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: player_id, limit: 5 });

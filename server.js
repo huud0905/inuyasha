@@ -21,6 +21,7 @@ import {
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
+  createReadableViews,
   ensureFullPlayerLvRelation,
   handleSdkRequest,
   handleSdkTursoRequest,
@@ -28,6 +29,7 @@ import {
   handleServerlistTursoRequest,
   extractServerlistCandidates,
 } from "./js_backend/server_init_helpers.js";
+import { migrateDbIdsToCleanNumeric } from "./js_backend/seq_id.js";
 import {
   handleRpcRequest,
   extractPlayerLoginCandidates,
@@ -37,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r187";
+const APP_VERSION = "r188";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -458,6 +460,8 @@ async function main() {
   const initConn = db.getConnection();
   try {
     initDbSchema(initConn);
+    migrateDbIdsToCleanNumeric(initConn);
+    createReadableViews(initConn);
     initConn.commit();
   } finally {
     initConn.close();
@@ -512,9 +516,17 @@ async function main() {
         const rec = new TursoWriteRecorderConn(postConn);
         ensureFullPlayerLvRelation(rec);
         admin_engine.cleanupUnnamedAccounts(rec);
+        const migRes = migrateDbIdsToCleanNumeric(rec);
+        createReadableViews(rec);
         const writes = rec.drainWrites();
-        for (let i = 0; i < writes.length; i += 30) {
-          await turso.executeBatch(writes.slice(i, i + 30));
+        for (let i = 0; i < writes.length; i += 80) {
+          await turso.executeBatch(writes.slice(i, i + 80));
+        }
+        if (migRes && !migRes.skipped) {
+          console.log(`[InuYasha Web JS] Clean ID migration applied & synced to Turso:`, JSON.stringify(migRes.stats || {}));
+        }
+        if (writes.length > 0) {
+          warmRuntimeCachesFromDb(postConn);
         }
       } catch (lvErr) {
         console.warn("[InuYasha Web JS] Post-pull sync warning:", lvErr?.message || lvErr);
@@ -1143,6 +1155,10 @@ async function main() {
             }
             if (sub === "players" && req.method === "GET") {
               return { status: 200, data: { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") } };
+            }
+            if (sub === "db-inspector" && req.method === "GET") {
+              const q = parsedUrl.searchParams.get("q") || parsedUrl.searchParams.get("player_id") || "";
+              return { status: 200, data: { ok: true, inspector: admin_engine.getDbOverviewAndPlayerInspector(conn, q) } };
             }
             if (sub === "player/summary" && req.method === "GET") {
               const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";

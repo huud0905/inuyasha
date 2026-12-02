@@ -1,6 +1,7 @@
 /** Persistent bot accounts and treasure-loot helpers for InuYasha Web. */
 
 import { hashPw, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
+import { nextSeqId, isCleanNumericId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -60,11 +61,12 @@ export const _BOT_TEAMS = Object.freeze([
 export const BOT_ROSTER = Object.freeze(
   Array.from({ length: 12 }, (_, idx) => {
     const i = idx + 1;
+    const botNum = String(90_000_000 + i);
     return Object.freeze({
       index: i,
-      account_id: `acc-bot-${String(i).padStart(4, "0")}`,
+      account_id: botNum,
       account_key: `bot${String(i).padStart(2, "0")}@npc.inuyasha.vn`,
-      player_id: `bot-0000-0000-0000-${String(i).padStart(12, "0")}`,
+      player_id: botNum,
       player_name: BOT_NAMES[i - 1],
       lv: BOT_LEVELS[i - 1],
       vip: BOT_VIPS[i - 1],
@@ -356,22 +358,22 @@ export function _debris_model_ids() {
 }
 
 export function ensure_bot_players(conn) {
-  const rosterIds = BOT_ROSTER.map((entry) => entry.player_id);
-  if (rosterIds.length === 0) {
+  const rosterKeys = BOT_ROSTER.map((entry) => entry.account_key);
+  if (rosterKeys.length === 0) {
     return;
   }
 
-  const placeholders = rosterIds.map(() => "?").join(",");
+  const placeholders = rosterKeys.map(() => "?").join(",");
   let count = 0;
   try {
     const row = conn
-      .execute(`SELECT COUNT(*) FROM players WHERE player_id IN (${placeholders})`, rosterIds)
+      .execute(`SELECT COUNT(*) FROM accounts WHERE account_key IN (${placeholders})`, rosterKeys)
       .fetchone();
     count = Number(row ? (row[0] !== undefined ? row[0] : Object.values(row)[0]) : 0);
   } catch (_) {
     return;
   }
-  if (count === rosterIds.length) {
+  if (count === rosterKeys.length) {
     return;
   }
 
@@ -431,7 +433,7 @@ export function ensure_bot_players(conn) {
       const hp = _model_value(model, "HPBase") + _model_value(model, "HPUp") * Math.max(0, level - 1);
       const ap = _model_value(model, "APBase") + _model_value(model, "APUp") * Math.max(0, level - 1);
       const defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
-      const heroId = `bot-hero-${String(index).padStart(2, "0")}-${slot}`;
+      const heroId = `91${String(index).padStart(2, "0")}${String(slot).padStart(4, "0")}`;
       const skills = model.SkillList !== undefined ? model.SkillList : (model.Skills !== undefined ? model.Skills : []);
       let skillsJson = "[]";
       try {
@@ -499,10 +501,10 @@ export function _debris_entity_uuid(seedOrPlayerId, modelId) {
 
 export function _ensure_valid_debris_uuid(rawId, playerId, modelId) {
   const text = String(rawId || "");
-  if (text.length === 36 && text !== "00000000-0000-0000-0000-000000000000") {
+  if (isCleanNumericId(text) || (text.length === 36 && text !== "00000000-0000-0000-0000-000000000000")) {
     return text;
   }
-  return _debris_entity_uuid(`debris-${playerId}-${modelId}`);
+  return nextSeqId(null, "goods");
 }
 
 export function get_treasure_debris_list(conn, playerId) {
@@ -1184,7 +1186,7 @@ export function _grant_loot_bonus_goods(conn, playerId, modelId, delta, ctx) {
     if (newNum > 0) {
       conn.execute(
         "INSERT INTO player_goods (id, player_id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
-        [String(uuid4()), playerId, mid, newNum],
+        [nextSeqId(conn, "goods"), playerId, mid, newNum],
       );
     }
   } else {
@@ -1209,7 +1211,7 @@ export function _grant_loot_bonus_goods(conn, playerId, modelId, delta, ctx) {
 }
 
 export function _grant_loot_treasure(conn, playerId, treasureModelId) {
-  const tid = String(uuid4());
+  const tid = nextSeqId(conn, "treasure");
   const tmid = Math.trunc(Number(treasureModelId));
   conn.execute(
     "INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp) VALUES (?, ?, ?, 0, 0, 0)",

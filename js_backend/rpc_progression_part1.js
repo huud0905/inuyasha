@@ -1,4 +1,5 @@
 import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS } from "./runtime_env.js";
+import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -272,7 +273,7 @@ export function _treasure_grant(conn, playerId, modelId, count = 1) {
   const av = { TreasureInfo: [] };
   const loopCount = Math.max(0, count);
   for (let i = 0; i < loopCount; i++) {
-    const itemId = String(uuid4());
+    const itemId = nextSeqId(conn, "treasure");
     conn.execute(
       `
       INSERT INTO player_treasures
@@ -335,7 +336,7 @@ export function _call_equip_models(ctx) {
 }
 
 export function _make_equip(conn, playerId, modelId) {
-  const itemId = String(uuid4());
+  const itemId = nextSeqId(conn, "equip");
   conn.execute(
     `
     INSERT INTO player_equips (
@@ -571,7 +572,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           consumeList.push(matId);
         }
 
-        const newEqId = String(uuid4());
+        const newEqId = nextSeqId(conn, "equip");
         conn.execute(
           "INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra) " +
           "VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)",
@@ -664,7 +665,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     if (key.endsWith("getfashionfortest")) {
       if (modelId > 0 && !targetObj) {
-        targetObj = { Id: String(uuid4()), ModelId: modelId, FashionModelId: modelId, Step: 0 };
+        targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
         owned.push(targetObj);
       }
       state.FashionInfo = owned;
@@ -675,7 +676,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       } else {
         state.DressModelId = modelId;
         if (modelId > 0 && !targetObj) {
-          targetObj = { Id: String(uuid4()), ModelId: modelId, FashionModelId: modelId, Step: 0 };
+          targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
           owned.push(targetObj);
         }
       }
@@ -846,7 +847,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       gemList = gemList.filter((g) => !consumeIds.has(String((g ?? {}).Id)));
       const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
       const nextLv = ((nextMid % 100) + 100) % 100 || 1;
-      const newGem = { Id: String(uuid4()), ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
+      const newGem = { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
       gemList.push(newGem);
       gemsState.GemInfo = gemList;
       _save(conn, playerId, "gems", gemsState);
@@ -905,7 +906,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         const nextM = mid + 1;
         const nextT = ((Math.floor(nextM / 1000) % 10) + 10) % 10 || 1;
         const nextL = ((nextM % 100) + 100) % 100 || 1;
-        createdGems.push({ Id: String(uuid4()), ModelId: nextM, Lv: nextL, Limit: nextT, GemType: nextT });
+        createdGems.push({ Id: nextNumericEntityId("5"), ModelId: nextM, Lv: nextL, Limit: nextT, GemType: nextT });
       }
     }
 

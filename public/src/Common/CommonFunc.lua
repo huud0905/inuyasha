@@ -703,8 +703,11 @@ function IdIsValid(entityId)
     if (not entityId) then
         return false
     end
-    -- 如果是字符串类型，字符串长度为36等guid
-    if (type(entityId) == "string" and string.len(entityId) == string.len(EMPTY_ENTITY_ID) and entityId ~= EMPTY_ENTITY_ID) then
+    -- Chấp nhận cả UUID 36 ký tự cũ lẫn ID số tuần tự gọn mới ("00000001", "10000001", ...)
+    if type(entityId) == "string" then
+        if entityId == "" or entityId == "0" or entityId == EMPTY_ENTITY_ID then
+            return false
+        end
         return true
     end
     if (type(entityId) == "number" and entityId > 0) then

@@ -1,4 +1,5 @@
 import { nowTs, uuid4 } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
@@ -196,7 +197,7 @@ function _deliver_reward_center_mail(conn, targetPlayerId, title, content, resou
   const rows = mp.loadSharedState(conn, String(targetPlayerId), "reward_center", () => []);
   const arr = Array.isArray(rows) ? rows : [];
   arr.unshift({
-    Id: uuid4(),
+    Id: nextNumericEntityId("88"),
     Title: title,
     Content: content,
     SendTime: _now(),
@@ -804,7 +805,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     if (gid && reg.guilds[gid]) {
       return err("Bạn đã gia nhập một Công Hội rồi");
     }
-    const newId = uuid4();
+    const newId = nextNumericEntityId("89");
     const newGuild = _ensure_guild_structure({
       Id: newId,
       GuildId: newId,
@@ -1338,7 +1339,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     } catch {
       // fallback to snapshot
     }
-    const shareId = uuid4();
+    const shareId = nextNumericEntityId("89");
     const now = _now();
     guild.Shares = guild.Shares.filter((s) => String(s.PlayerId) !== pidStr);
     const shareEntry = {
@@ -2019,7 +2020,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     mp.recordEnemyAttack(conn, player_id, target.PlayerId, "pvp_inter");
 
     const logEntry = {
-      Id: uuid4(),
+      Id: nextNumericEntityId("88"),
       TargetId: target.PlayerId,
       TargetName: target.Name,
       TargetHeadImageId: integer(target.HeadImageId ?? 12011005),

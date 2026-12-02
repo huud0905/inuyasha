@@ -6,6 +6,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
+import { nextSeqId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
 import {
   saveGuideInfo,
   getPlayerFullInit,
@@ -597,21 +598,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
         );
         if (acc_row) break;
       }
+      if (!acc_row) {
+        for (const cand of cands) {
+          const mappedAccId = resolveLegacyAccountId(conn, cand);
+          if (mappedAccId) {
+            acc_row = queryOne(conn, "SELECT account_id FROM accounts WHERE account_id = ? LIMIT 1", [mappedAccId]);
+            if (acc_row) break;
+          }
+        }
+      }
 
       let acc_id = "";
       if (acc_row) {
         acc_id = acc_row.account_id;
       } else {
-        const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        acc_id = uuidRe.test(user_id_in) ? user_id_in : uuidRe.test(token) ? token : uuid4();
-        const safeToken = isValidTok(token) ? token : acc_id;
+        acc_id = nextSeqId(conn, "account");
+        const safeToken = isValidTok(token) ? token : nextNumericSecret(16);
         const [salt, rawPwHash] = hashPw("guest", null, 10000);
         const pwhash = `v2:${rawPwHash}`;
         const now = nowTs();
         runExec(
           conn,
           "INSERT OR IGNORE INTO accounts VALUES (?, ?, ?, ?, '', ?, '', ?, ?)",
-          [acc_id, safeToken || user_id_in || acc_id, salt, pwhash, safeToken, now, now]
+          [acc_id, user_id_in || safeToken || acc_id, salt, pwhash, safeToken, now, now]
         );
       }
 
@@ -624,7 +633,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const now = nowTs();
 
       if (!p_row) {
-        const p_id = uuid4();
+        const p_id = nextSeqId(conn, "player");
         runExec(
           conn,
           `INSERT INTO players (player_id, account_id, server_id, is_new_player, last_login_time)
@@ -643,7 +652,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
       }
 
-      const new_sess = uuid4();
+      const new_sess = nextNumericSecret(16);
       runExec(
         conn,
         "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
@@ -682,7 +691,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       } else {
         const head_img = gender === 0 ? 12010001 : 12010004;
         const hero_model_id = head_img;
-        const starter_hero_id = uuid4();
+        const starter_hero_id = nextSeqId(conn, "hero");
 
         runExec(
           conn,
@@ -719,14 +728,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
           conn,
           `INSERT OR REPLACE INTO player_goods (player_id, id, category, goods_model_id, num)
            VALUES (?, ?, 'props', 16050001, 100)`,
-          [player_id, uuid4()]
+          [player_id, nextSeqId(conn, "goods")]
         );
 
         runExec(
           conn,
           `INSERT OR REPLACE INTO player_goods (player_id, id, category, goods_model_id, num)
            VALUES (?, ?, 'props', 16050003, 1)`,
-          [player_id, uuid4()]
+          [player_id, nextSeqId(conn, "goods")]
         );
 
         runExec(
@@ -1640,7 +1649,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
 
-      const new_eq_id = uuid4();
+      const new_eq_id = nextSeqId(conn, "equip");
       runExec(
         conn,
         `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)

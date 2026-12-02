@@ -121,6 +121,7 @@ export function isBotPlayerId(playerId) {
   const s = String(playerId || "");
   return (
     !s ||
+    /^9\d{7}$/.test(s) ||
     s === "00000000-0000-4000-8000-000000010001" ||
     s.startsWith("npc_") ||
     s.startsWith("gddh_npc_") ||
@@ -250,7 +251,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
         .execute(
           `SELECT * FROM players
            WHERE is_new_player = 0 AND server_id = ?
-           ORDER BY CASE WHEN player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+           ORDER BY CASE WHEN (player_id GLOB '9*' AND LENGTH(player_id) = 8) OR player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
           [safeInt(serverId, 1), safeInt(limit, 50)]
         )
         .fetchall();
@@ -259,7 +260,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
         .execute(
           `SELECT * FROM players
            WHERE is_new_player = 0
-           ORDER BY CASE WHEN player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
+           ORDER BY CASE WHEN (player_id GLOB '9*' AND LENGTH(player_id) = 8) OR player_id = '00000000-0000-4000-8000-000000010001' OR player_id LIKE 'bot-%' OR player_id LIKE '25000000-0000-0000-0000-%' THEN 1 ELSE 0 END ASC, fap DESC, lv DESC LIMIT ?`,
           [safeInt(limit, 50)]
         )
         .fetchall();

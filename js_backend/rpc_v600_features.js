@@ -16,6 +16,7 @@
  */
 
 import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
@@ -475,7 +476,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const createdList = [];
     for (let i = 0; i < count; i++) {
       lastPet = {
-        Id: uuid4(),
+        Id: nextNumericEntityId("6"),
         ModelId: modelId,
         Lv: 1,
         Layer: 0,
@@ -1222,7 +1223,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     let created = null;
     const createdList = [];
     for (let i = 0; i < count; i++) {
-      created = { Id: uuid4(), ModelId: modelId, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
+      created = { Id: nextNumericEntityId("7"), ModelId: modelId, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(created);
       createdList.push(created);
     }
@@ -1235,7 +1236,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const consumeIds = new Set(parseIdList(arg(data, 2, [])));
     let target = st.Items.find((z) => String(z.Id) === entityId);
     if (!target) {
-      target = { Id: entityId || uuid4(), ModelId: 18010101, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
+      target = { Id: entityId || nextNumericEntityId("7"), ModelId: 18010101, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(target);
     }
     const nextStep = toInt(target.Step, 0) + 1;
@@ -1312,7 +1313,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const entityId = toStr(arg(data, 0, ""));
     let target = st.Items.find((z) => String(z.Id) === entityId);
     if (!target) {
-      target = { Id: entityId || uuid4(), ModelId: 18010101, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
+      target = { Id: entityId || nextNumericEntityId("7"), ModelId: 18010101, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
       st.Items.push(target);
     }
     if (!target.UpAttrData || typeof target.UpAttrData !== "object") target.UpAttrData = {};
@@ -1831,7 +1832,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     let created = null;
     for (let i = 0; i < count; i++) {
-      created = { Id: uuid4(), ModelId: modelId, Lv: 1, Exp: 0, TalIDStr: "1001" };
+      created = { Id: nextNumericEntityId("86"), ModelId: modelId, Lv: 1, Exp: 0, TalIDStr: "1001" };
       st.Big.push(created);
     }
     save_feature_state(conn, playerId, "v600_godindia", st);
@@ -1843,7 +1844,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const count = Math.max(1, Math.min(20, toInt(arg(data, 1, 1), 1)));
     let created = null;
     for (let i = 0; i < count; i++) {
-      created = { Id: uuid4(), ModelId: modelId, UpAttrR: 10000 };
+      created = { Id: nextNumericEntityId("86"), ModelId: modelId, UpAttrR: 10000 };
       st.Small.push(created);
     }
     save_feature_state(conn, playerId, "v600_godindia", st);
@@ -2908,7 +2909,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const fpCfg = getLuaSingleCfg("FairpvpConfig.lua");
       const winPts = Math.max(10, toInt(fpCfg.personalWinPoint, 35));
       st.State = 2;
-      const fightId = uuid4();
+      const fightId = nextNumericEntityId("88");
       const { list: sharedList } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
       const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[0];
       st.WinNum = toInt(st.WinNum, 0) + 1;
@@ -3144,7 +3145,7 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       st.Info.Status = 1;
       st.Info.WinNum = toInt(st.Info.WinNum, 0) + 1;
       st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 100;
-      const reportId = uuid4();
+      const reportId = nextNumericEntityId("88");
       const { list: sharedList } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
       const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[1];
       st.Reports.unshift({
@@ -3222,7 +3223,7 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
         pt.ProtectEndTime = now + protectSec;
       }
       st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 50;
-      const reportId = uuid4();
+      const reportId = nextNumericEntityId("88");
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
       upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
       save_feature_state(conn, playerId, "v600_uncharted", st);
@@ -3364,7 +3365,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
       let created = null;
       for (let i = 0; i < count; i++) {
-        created = { ChipId: uuid4(), ChipModelId: modelId, ChipLv: 1, Lv: 1, ChipExp: 0, MountModelId: 0 };
+        created = { ChipId: nextNumericEntityId("85"), ChipModelId: modelId, ChipLv: 1, Lv: 1, ChipExp: 0, MountModelId: 0 };
         chipState.Chips.push(created);
       }
       save_feature_state(conn, playerId, "v600_chips", chipState);
@@ -3438,7 +3439,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
   }
 
   if (module === "goddomainteam") {
-    const mkTeam = (tid = uuid4()) => {
+    const mkTeam = (tid = nextNumericEntityId("89")) => {
       const m = [makeTeamHuntMember(conn, playerId, 1, 1)];
       return {
         TeamId: tid,
@@ -3471,7 +3472,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     if (method === "enterteam") {
       st.State = 1;
       if (!st.TeamInfo) {
-        st.TeamInfo = mkTeam(toStr(arg(data, 0, uuid4())));
+        st.TeamInfo = mkTeam(toStr(arg(data, 0, nextNumericEntityId("89"))));
       }
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });

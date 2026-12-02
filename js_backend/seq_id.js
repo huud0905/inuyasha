@@ -1,0 +1,514 @@
+/**
+ * Clean Sequential Numeric ID Generator & Safe Non-Destructive ID Migration.
+ *
+ * ID Conventions (pure digits, zero confusing hex/letters, zero cross-table collisions):
+ *   - Real accounts (`accounts.account_id`):       "00000001", "00000002", ...
+ *   - Real players  (`players.player_id`):         "00000001", "00000002", ...
+ *   - Bot accounts & players:                      "90000001" .. "90009999"
+ *   - Heroes        (`player_heroes.id`):          "10000001", "10000002", ...
+ *   - Equips        (`player_equips.id`):          "20000001", "20000002", ...
+ *   - Treasures     (`player_treasures.id`):       "30000001", "30000002", ...
+ *   - Goods         (`player_goods.id`):           "40000001", "40000002", ...
+ *   - Gems          (JSON `gems.GemInfo[].Id`):    "50000001", ...
+ *   - Pets          (JSON `pet.Pets[].Id`):        "60000001", ...
+ *   - Zhenjue       (JSON `v600_zhenjue`):         "70000001", ...
+ *   - Warfarespirit (JSON `warfarespirit`):        "80000001", ...
+ *   - Misc entities (Chip/Fashion/Mail/Guild):     "85000001", ...
+ *   - Sessions      (`sessions.session_id`):       16-digit pure-numeric cryptographic token
+ */
+
+import * as mp from "./multiplayer_store.js";
+
+const SEQ_SPECS = Object.freeze({
+  account:  { table: "accounts",         col: "account_id", base: 0,          pad: 8, maxReal: 89_999_999 },
+  player:   { table: "players",          col: "player_id",  base: 0,          pad: 8, maxReal: 89_999_999 },
+  hero:     { table: "player_heroes",    col: "id",         base: 10_000_000, pad: 8, maxReal: 18_999_999 },
+  equip:    { table: "player_equips",    col: "id",         base: 20_000_000, pad: 8, maxReal: 28_999_999 },
+  treasure: { table: "player_treasures", col: "id",         base: 30_000_000, pad: 8, maxReal: 38_999_999 },
+  goods:    { table: "player_goods",     col: "id",         base: 40_000_000, pad: 8, maxReal: 48_999_999 },
+});
+
+// JSON entity namespaces share an in-process monotonic counter seeded smoothly
+const JSON_ENTITY_BASE = Object.freeze({
+  gem:      50_000_000,
+  pet:      60_000_000,
+  zhenjue:  70_000_000,
+  warfare:  80_000_000,
+  misc:     85_000_000,
+});
+
+const _dbCounters = new WeakMap();
+let _fallbackJsonCounter = 0;
+
+function _getCounterMap(conn) {
+  const key = conn && typeof conn === "object" ? (conn._conn || conn) : null;
+  if (!key || typeof key !== "object") return null;
+  let m = _dbCounters.get(key);
+  if (!m) {
+    m = new Map();
+    _dbCounters.set(key, m);
+  }
+  return m;
+}
+
+export function resetSeqCountersForConn(conn) {
+  if (conn && typeof conn === "object") {
+    _dbCounters.delete(conn._conn || conn);
+    _dbCounters.delete(conn);
+  }
+}
+
+export function isCleanNumericId(val) {
+  return typeof val === "string" && /^\d{6,20}$/.test(val);
+}
+
+export function formatSeqId(num, pad = 8) {
+  const n = Math.max(1, Math.trunc(Number(num) || 1));
+  return String(n).padStart(pad, "0");
+}
+
+/**
+ * Generates a pure-digit cryptographically random token (no confusing letters)
+ * for `sessions.session_id` so auth stays unguessable.
+ */
+export function nextNumericSecret(digits = 16) {
+  const bytes = new Uint8Array(digits);
+  globalThis.crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < digits; i += 1) {
+    out += String(bytes[i] % 10);
+  }
+  // Never allow leading zero + all zeros or "0"
+  if (out[0] === "0") out = "7" + out.slice(1);
+  return out;
+}
+
+/**
+ * Monotonic O(1) pure-digit ID for JSON objects created without `conn` (gems/pets/mail/etc.).
+ * Encodes prefixDigit + low epoch-seconds + per-second seq so it's 100% digits, readable & collision-free.
+ */
+let _lastSec = 0;
+let _secSeq = 0;
+export function nextNumericEntityId(prefixDigit = "8") {
+  const sec = Math.floor(Date.now() / 1000) % 1_000_000;
+  if (sec !== _lastSec) {
+    _lastSec = sec;
+    _secSeq = 0;
+  }
+  _secSeq += 1;
+  _fallbackJsonCounter = (_fallbackJsonCounter + 1) % 1000;
+  const pfx = String(prefixDigit || "8").replace(/\D/g, "").slice(0, 2) || "8";
+  return `${pfx}${String(sec).padStart(6, "0")}${String(_secSeq % 10000).padStart(4, "0")}`;
+}
+
+export function nextSeqId(conn, kind = "misc") {
+  const spec = SEQ_SPECS[kind];
+  if (!spec) {
+    const jsonBase = JSON_ENTITY_BASE[kind];
+    if (jsonBase !== undefined) {
+      return nextNumericEntityId(String(Math.floor(jsonBase / 1_000_000)));
+    }
+    return nextNumericEntityId("8");
+  }
+
+  if (!conn || typeof conn.execute !== "function") {
+    return nextNumericEntityId(spec.base > 0 ? String(Math.floor(spec.base / 10_000_000)) : "9");
+  }
+
+  const map = _getCounterMap(conn);
+  let cur = map ? map.get(kind) : undefined;
+  if (cur === undefined) {
+    const minVal = spec.base;
+    const maxVal = spec.maxReal;
+    let dbMax = minVal;
+    try {
+      const row = conn
+        .execute(
+          `SELECT COALESCE(MAX(CAST(${spec.col} AS INTEGER)), ?) AS mx
+           FROM "${spec.table}"
+           WHERE ${spec.col} GLOB '[0-9]*'
+             AND LENGTH(${spec.col}) BETWEEN 6 AND 12
+             AND CAST(${spec.col} AS INTEGER) >= ?
+             AND CAST(${spec.col} AS INTEGER) <= ?`,
+          [minVal, minVal, maxVal]
+        )
+        .fetchone();
+      const parsed = Number(row?.mx ?? row?.[0] ?? minVal);
+      if (Number.isFinite(parsed) && parsed > dbMax) dbMax = Math.trunc(parsed);
+    } catch {
+      dbMax = minVal;
+    }
+    cur = dbMax;
+  }
+
+  cur += 1;
+  if (cur > spec.maxReal && spec.base === 0) {
+    // Overflow past 89,999,999 skips bot band (90,000,000..99,999,999) into 100,000,000+
+    if (cur < 100_000_000) cur = 100_000_000;
+  }
+  if (map) map.set(kind, cur);
+  return formatSeqId(cur, spec.pad);
+}
+
+/**
+ * Async version for direct Turso HTTP registration before RAM DB lookup.
+ */
+export async function nextAccountIdTurso(turso) {
+  try {
+    const [res] = await turso.executeBatch([
+      {
+        sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+              FROM accounts
+              WHERE account_id GLOB '[0-9]*'
+                AND LENGTH(account_id) BETWEEN 6 AND 12
+                AND CAST(account_id AS INTEGER) < 90000000`,
+        params: [],
+      },
+    ]);
+    const mx = Number(res?.rows?.[0]?.mx ?? 0);
+    return formatSeqId((Number.isFinite(mx) ? Math.trunc(mx) : 0) + 1, 8);
+  } catch {
+    return nextNumericEntityId("9");
+  }
+}
+
+const UUID_OR_HEX_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isLegacyAccountOrPlayerId(id, { includeBots = false } = {}) {
+  const s = String(id || "").trim();
+  if (!s) return true;
+  if (isCleanNumericId(s)) return false;
+  if (!includeBots && mp.isBotPlayerId(s)) return true;
+  return true;
+}
+
+function remapJsonDeep(node, idMap) {
+  if (node === null || node === undefined) return { value: node, changed: false };
+  if (typeof node === "string") {
+    const mapped = idMap.get(node);
+    return mapped ? { value: mapped, changed: true } : { value: node, changed: false };
+  }
+  if (Array.isArray(node)) {
+    let changed = false;
+    const out = new Array(node.length);
+    for (let i = 0; i < node.length; i += 1) {
+      const res = remapJsonDeep(node[i], idMap);
+      out[i] = res.value;
+      if (res.changed) changed = true;
+    }
+    return { value: changed ? out : node, changed };
+  }
+  if (typeof node === "object") {
+    let changed = false;
+    const out = {};
+    for (const [k, v] of Object.entries(node)) {
+      const nk = idMap.get(k) || k;
+      if (nk !== k) changed = true;
+      const res = remapJsonDeep(v, idMap);
+      out[nk] = res.value;
+      if (res.changed) changed = true;
+    }
+    return { value: changed ? out : node, changed };
+  }
+  return { value: node, changed: false };
+}
+
+/**
+ * Safely migrates legacy UUID/letter IDs in accounts, players, sessions, heroes,
+ * equips, treasures, goods, and player_feature_state JSON blobs to clean sequential
+ * numeric IDs WITHOUT losing any player progress or cached client logins.
+ *
+ * Idempotent: records `__global__ / db_clean_id_v1` once completed, and preserves
+ * `legacy_account_id_map` + `handoff_token` so logged-in clients seamlessly resolve.
+ */
+export function migrateDbIdsToCleanNumeric(conn) {
+  if (!conn || typeof conn.execute !== "function") return { skipped: true, reason: "no_conn" };
+
+  const flag = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "db_clean_id_v1", () => null);
+  if (flag && flag.done === true) {
+    return { skipped: true, reason: "already_migrated", stats: flag.stats || {} };
+  }
+
+  const stats = { accounts: 0, players: 0, sessions: 0, heroes: 0, equips: 0, treasures: 0, goods: 0, features: 0 };
+
+  // 1. Collect legacy -> clean account_id mapping
+  const accRows = conn
+    .execute("SELECT account_id, account_key, handoff_token, created_at FROM accounts ORDER BY created_at ASC, rowid ASC")
+    .fetchall();
+  const accMap = new Map();
+  let nextRealAcc = 0;
+  let nextBotAcc = 90_000_000;
+  for (const r of accRows) {
+    const oldId = String(r.account_id || "");
+    if (isCleanNumericId(oldId)) {
+      const n = Number(oldId);
+      if (n < 90_000_000 && n > nextRealAcc) nextRealAcc = n;
+      if (n >= 90_000_000 && n < 90_010_000 && n > nextBotAcc) nextBotAcc = n;
+    }
+  }
+  for (const r of accRows) {
+    const oldId = String(r.account_id || "");
+    if (isCleanNumericId(oldId)) continue;
+    const key = String(r.account_key || "");
+    const isBot =
+      oldId === "acc-test-000000000001" ||
+      key === "test@inuyasha.vn" ||
+      oldId.startsWith("acc-bot-") ||
+      /^bot\d+@npc\.inuyasha\.vn$/i.test(key);
+    const newId = isBot ? formatSeqId(++nextBotAcc, 8) : formatSeqId(++nextRealAcc, 8);
+    accMap.set(oldId, newId);
+  }
+
+  // Save oldAccId -> newAccId lookup before mutating accounts so old cached clients still resolve!
+  if (accMap.size > 0) {
+    const legacyMap = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "legacy_account_id_map", () => ({}));
+    for (const [oldAcc, newAcc] of accMap.entries()) {
+      legacyMap[oldAcc] = newAcc;
+      conn.execute("UPDATE accounts SET account_id = ? WHERE account_id = ?", [newAcc, oldAcc]);
+      conn.execute("UPDATE players SET account_id = ? WHERE account_id = ?", [newAcc, oldAcc]);
+      conn.execute("UPDATE sessions SET account_id = ? WHERE account_id = ?", [newAcc, oldAcc]);
+      stats.accounts += 1;
+    }
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "legacy_account_id_map", legacyMap);
+  }
+
+  // 2. Collect legacy -> clean player_id mapping
+  const plRows = conn
+    .execute("SELECT player_id, account_id, is_new_player, last_login_time FROM players ORDER BY is_new_player ASC, rowid ASC")
+    .fetchall();
+  const pidMap = new Map();
+  let nextRealPid = 0;
+  let nextBotPid = 90_000_000;
+  for (const r of plRows) {
+    const oldPid = String(r.player_id || "");
+    if (isCleanNumericId(oldPid)) {
+      const n = Number(oldPid);
+      if (n < 90_000_000 && n > nextRealPid) nextRealPid = n;
+      if (n >= 90_000_000 && n < 90_010_000 && n > nextBotPid) nextBotPid = n;
+    }
+  }
+  for (const r of plRows) {
+    const oldPid = String(r.player_id || "");
+    if (isCleanNumericId(oldPid)) continue;
+    const isBot = mp.isBotPlayerId(oldPid);
+    const newPid = isBot ? formatSeqId(++nextBotPid, 8) : formatSeqId(++nextRealPid, 8);
+    pidMap.set(oldPid, newPid);
+  }
+
+  // Remap player_id across all relational tables
+  if (pidMap.size > 0) {
+    for (const [oldPid, newPid] of pidMap.entries()) {
+      conn.execute("UPDATE players SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE sessions SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_heroes SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_slots SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_equips SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_treasures SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_goods SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_guides SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_battle_nodes SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_chapters SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute("UPDATE player_feature_state SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+      conn.execute(
+        "UPDATE player_feature_state SET player_id = ? WHERE player_id = ?",
+        [mp.inboxScope(newPid), mp.inboxScope(oldPid)]
+      );
+      stats.players += 1;
+    }
+  }
+
+  // 3. Delete expired sessions and issue pure-digit session_id tokens on new logins
+  //    (Keep non-expired active session_id tokens intact during migration so live players are never kicked mid-battle)
+  const nowSec = Math.floor(Date.now() / 1000);
+  conn.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
+
+  // 4. Remap entity row IDs (heroes 10M+, equips 20M+, treasures 30M+, goods 40M+)
+  const remapTableEntityIds = (table, base, maxReal, counterKey, onMap) => {
+    const selectCols = table === "player_goods"
+      ? "id, player_id, category, goods_model_id"
+      : "id, player_id";
+    const rows = conn.execute(`SELECT ${selectCols} FROM "${table}" ORDER BY rowid ASC`).fetchall();
+    let maxN = base;
+    for (const r of rows) {
+      const id = String(r.id || "");
+      if (isCleanNumericId(id)) {
+        const n = Number(id);
+        if (n >= base && n <= maxReal && n > maxN) maxN = n;
+      }
+    }
+    const perPlayerEntityMap = new Map();
+    let count = 0;
+    for (const r of rows) {
+      const oldId = String(r.id || "");
+      if (isCleanNumericId(oldId)) continue;
+      const newId = formatSeqId(++maxN, 8);
+      if (table === "player_goods") {
+        conn.execute(
+          "UPDATE player_goods SET id = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+          [newId, r.player_id, r.category, r.goods_model_id]
+        );
+      } else {
+        conn.execute(`UPDATE "${table}" SET id = ? WHERE id = ?`, [newId, oldId]);
+      }
+      const pid = String(r.player_id || "");
+      let pm = perPlayerEntityMap.get(pid);
+      if (!pm) {
+        pm = new Map();
+        perPlayerEntityMap.set(pid, pm);
+      }
+      pm.set(oldId, newId);
+      count += 1;
+    }
+    if (typeof onMap === "function") onMap(perPlayerEntityMap);
+    stats[counterKey] = count;
+  };
+
+  const slotCols = ["hero_id", "weapon_id", "helmet_id", "clothes_id", "necklace_id", "book_id", "horse_id"];
+  const allEntityMapsByPlayer = new Map();
+  const mergePlayerEntityMap = (subMap) => {
+    for (const [pid, pm] of subMap.entries()) {
+      let target = allEntityMapsByPlayer.get(pid);
+      if (!target) {
+        target = new Map();
+        allEntityMapsByPlayer.set(pid, target);
+      }
+      for (const [k, v] of pm.entries()) target.set(k, v);
+    }
+  };
+
+  remapTableEntityIds("player_heroes", 10_000_000, 18_999_999, "heroes", (sub) => {
+    mergePlayerEntityMap(sub);
+    for (const [pid, pm] of sub.entries()) {
+      for (const [oldId, newId] of pm.entries()) {
+        conn.execute("UPDATE player_slots SET hero_id = ? WHERE player_id = ? AND hero_id = ?", [newId, pid, oldId]);
+      }
+    }
+  });
+
+  remapTableEntityIds("player_equips", 20_000_000, 28_999_999, "equips", (sub) => {
+    mergePlayerEntityMap(sub);
+    for (const [pid, pm] of sub.entries()) {
+      for (const [oldId, newId] of pm.entries()) {
+        for (const col of ["weapon_id", "helmet_id", "clothes_id", "necklace_id"]) {
+          conn.execute(`UPDATE player_slots SET ${col} = ? WHERE player_id = ? AND ${col} = ?`, [newId, pid, oldId]);
+        }
+      }
+    }
+  });
+
+  remapTableEntityIds("player_treasures", 30_000_000, 38_999_999, "treasures", (sub) => {
+    mergePlayerEntityMap(sub);
+    for (const [pid, pm] of sub.entries()) {
+      for (const [oldId, newId] of pm.entries()) {
+        for (const col of ["book_id", "horse_id"]) {
+          conn.execute(`UPDATE player_slots SET ${col} = ? WHERE player_id = ? AND ${col} = ?`, [newId, pid, oldId]);
+        }
+      }
+    }
+  });
+
+  remapTableEntityIds("player_goods", 40_000_000, 48_999_999, "goods", null);
+
+  // 5. Remap JSON entity IDs inside gems / pet / v600_zhenjue / warfarespirit / v600_chips / v600_godindia / fashion
+  //    AND apply pidMap + entityMap across ALL player_feature_state rows!
+  const jsonPrefixes = {
+    gems: 50_000_000,
+    pet: 60_000_000,
+    v600_zhenjue: 70_000_000,
+    warfarespirit: 80_000_000,
+    v600_warfarespirit: 80_000_000,
+    v600_chips: 85_000_000,
+    v600_godindia: 86_000_000,
+    fashion: 87_000_000,
+  };
+  const jsonSeqs = new Map(Object.entries(jsonPrefixes));
+
+  const featRows = conn.execute("SELECT player_id, feature, data_json FROM player_feature_state").fetchall();
+  // First pass: assign clean IDs to JSON-owned items (GemInfo, Pets, Zhenjue, Warfarespirit, Chips, Fashion, Godindia)
+  for (const fr of featRows) {
+    const pid = String(fr.player_id || "");
+    const feat = String(fr.feature || "");
+    if (!(feat in jsonPrefixes)) continue;
+    let parsed;
+    try { parsed = JSON.parse(String(fr.data_json || "null")); } catch { continue; }
+    if (!parsed || typeof parsed !== "object") continue;
+
+    let seq = jsonSeqs.get(feat);
+    const collectItemArr = (arr) => {
+      if (!Array.isArray(arr)) return;
+      for (const item of arr) {
+        if (!item || typeof item !== "object") continue;
+        for (const keyName of ["Id", "ChipId", "FashionId"]) {
+          const oldVal = item[keyName];
+          if (typeof oldVal === "string" && UUID_OR_HEX_RE.test(oldVal) && oldVal !== "00000000-0000-0000-0000-000000000000") {
+            let pm = allEntityMapsByPlayer.get(pid);
+            if (!pm) { pm = new Map(); allEntityMapsByPlayer.set(pid, pm); }
+            let newVal = pm.get(oldVal);
+            if (!newVal) {
+              newVal = formatSeqId(++seq, 8);
+              pm.set(oldVal, newVal);
+            }
+          }
+        }
+      }
+    };
+    collectItemArr(parsed.GemInfo);
+    collectItemArr(parsed.Pets);
+    collectItemArr(parsed.Items);
+    collectItemArr(parsed.Chips);
+    collectItemArr(parsed.FashionInfo);
+    collectItemArr(parsed.Big);
+    collectItemArr(parsed.Small);
+    jsonSeqs.set(feat, seq);
+  }
+
+  // Second pass: deep-remap pidMap + that player's entityMap across ALL feature JSON rows
+  for (const fr of featRows) {
+    const pid = String(fr.player_id || "");
+    const feat = String(fr.feature || "");
+    if (feat === "db_clean_id_v1" || feat === "legacy_account_id_map") continue;
+    let parsed;
+    try { parsed = JSON.parse(String(fr.data_json || "null")); } catch { continue; }
+    if (!parsed || typeof parsed !== "object") continue;
+
+    let combinedMap = pidMap;
+    const playerEntities = allEntityMapsByPlayer.get(pid);
+    if (playerEntities && playerEntities.size > 0) {
+      combinedMap = new Map(pidMap);
+      for (const [k, v] of playerEntities.entries()) combinedMap.set(k, v);
+    }
+    if (combinedMap.size === 0) continue;
+
+    const { value: remapped, changed } = remapJsonDeep(parsed, combinedMap);
+    if (changed) {
+      conn.execute(
+        "UPDATE player_feature_state SET data_json = ? WHERE player_id = ? AND feature = ?",
+        [JSON.stringify(remapped), pid, feat]
+      );
+      stats.features += 1;
+    }
+  }
+
+  resetSeqCountersForConn(conn);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "db_clean_id_v1", {
+    done: true,
+    migratedAt: Math.floor(Date.now() / 1000),
+    stats,
+  });
+  return { skipped: false, stats };
+}
+
+export function resolveLegacyAccountId(conn, candidate) {
+  if (!conn || !candidate) return "";
+  const key = String(candidate).trim();
+  if (!key) return "";
+  try {
+    const mapObj = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "legacy_account_id_map", () => null);
+    if (mapObj && typeof mapObj === "object" && typeof mapObj[key] === "string") {
+      return mapObj[key];
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}

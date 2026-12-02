@@ -1,4 +1,5 @@
 import { getEnvVar, loadItems, uuid4 } from "./runtime_env.js";
+import { nextSeqId } from "./seq_id.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 
@@ -174,7 +175,7 @@ export function ensure_player_unlimited(conn, player_id) {
   const propsUpdates = [];
   for (const modelId of STARTER_UNLIMITED_GOODS) {
     if (!goods.has(modelId)) {
-      propsInserts.push([player_id, uuid4(), modelId, UNLIMITED_ITEM_FLOOR]);
+      propsInserts.push([player_id, nextSeqId(conn, "goods"), modelId, UNLIMITED_ITEM_FLOOR]);
     } else if (goods.get(modelId) < UNLIMITED_ITEM_FLOOR) {
       propsUpdates.push([UNLIMITED_ITEM_FLOOR, player_id, modelId]);
     }
@@ -211,7 +212,7 @@ export function ensure_player_unlimited(conn, player_id) {
   const rebornUpdates = [];
   for (const modelId of STARTER_UNLIMITED_REBORN_GOODS) {
     if (!rebornGoods.has(modelId)) {
-      rebornInserts.push([player_id, uuid4(), modelId, UNLIMITED_ITEM_FLOOR]);
+      rebornInserts.push([player_id, nextSeqId(conn, "goods"), modelId, UNLIMITED_ITEM_FLOOR]);
     } else if (rebornGoods.get(modelId) < UNLIMITED_ITEM_FLOOR) {
       rebornUpdates.push([UNLIMITED_ITEM_FLOOR, player_id, modelId]);
     }
@@ -304,7 +305,7 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
   for (const shardId of starterTreasureShards()) {
     if (shardId === 15040102 || shardId === 15040103) continue;
     if ((ownedDebris.get(shardId) ?? 0) <= 0) {
-      debrisInserts.push([playerId, uuid4(), shardId]);
+      debrisInserts.push([playerId, nextSeqId(conn, "goods"), shardId]);
     }
   }
   if (debrisInserts.length > 0) {
@@ -349,7 +350,7 @@ function seedUnlimitedTreasuresAndDebris(conn, playerId, isNewPlayerVal = null) 
     for (const modelId of modelIds) {
       const missing = Math.max(0, floor - (unequippedCounts.get(modelId) ?? 0));
       for (let index = 0; index < missing; index += 1) {
-        treasureInserts.push([uuid4(), playerId, modelId]);
+        treasureInserts.push([nextSeqId(conn, "treasure"), playerId, modelId]);
       }
     }
   }

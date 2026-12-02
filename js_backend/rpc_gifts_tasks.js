@@ -89,7 +89,7 @@ function _welcome_mail(now) {
     IsFriend: 0,
     HeadImageId: 12011005,
     FashionModelId: 0,
-    SendPlayerId: "00000000-0000-4000-8000-000000010001",
+    SendPlayerId: "90000000",
     SendPlayerName: "Hệ Thống",
     Subject: "Chào mừng tân thủ",
     Content: "Chúc bạn chơi game vui vẻ!",

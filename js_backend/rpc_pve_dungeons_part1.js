@@ -1,6 +1,7 @@
 /** Shared PvE helpers and RPC handlers for battle chat, BddInfo, and CrusadeInfo. */
 
 import { nowTs, uuid4 } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -251,7 +252,7 @@ export function _build_fight_info(
     }));
     const seed = (_now_ts() ^ stage_id ^ enemy_model_id) & 0x7fffffff;
     return {
-        BattleId: String(uuid4()),
+        BattleId: nextNumericEntityId("88"),
         BattleType: battle_type,
         FightType: battle_type,
         StageId: stage_id,

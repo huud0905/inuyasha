@@ -1,4 +1,5 @@
 import { getR25Config, uuid4 } from "./runtime_env.js";
+import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
@@ -652,7 +653,7 @@ export function hydrateGemObject(modelId, id = null) {
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
   const lv = ((mid % 100) + 100) % 100 || 1;
   return {
-    Id: id ? String(id) : uuid4(),
+    Id: id ? String(id) : nextNumericEntityId("5"),
     ModelId: mid,
     Lv: lv,
     Limit: gemType,
@@ -665,7 +666,7 @@ export function hydrateWarfarespiritObject(modelId, entry = null, id = null) {
   const lv = Math.max(0, goodsInteger(entry?.Lv ?? 0));
   const expVal = Math.max(0, goodsInteger(entry?.Exp ?? entry?.EXP ?? 0));
   return {
-    Id: id ? String(id) : uuid4(),
+    Id: id ? String(id) : nextNumericEntityId("8"),
     WarfarespiritModelId: mid,
     ModelId: mid,
     Lv: lv,
@@ -923,7 +924,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const modelId = entry.EquipModelId ?? entry.ModelId ?? null;
             const safeNum = allocEntityCount("Equip", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
-              const itemId = uuid4();
+              const itemId = nextSeqId(conn, "equip");
               conn.execute(
                 `
                 INSERT INTO player_equips (
@@ -981,7 +982,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                   trList.push(updatedObj);
                 }
               } else {
-                const itemId = uuid4();
+                const itemId = nextSeqId(conn, "treasure");
                 const initExp = Math.max(0, Math.min(MAX_SAFE_GRANT_NUM, addedExp - baseExp));
                 conn.execute(
                   `
@@ -1004,7 +1005,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             }
             const safeNum = allocEntityCount("Treasure", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
-              const itemId = uuid4();
+              const itemId = nextSeqId(conn, "treasure");
               conn.execute(
                 `
                 INSERT INTO player_treasures (
@@ -1046,7 +1047,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("Pet", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
             for (let index = 0; index < safeNum; index += 1) {
               const petObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("6"),
                 ModelId: modelId,
                 Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
                 Layer: goodsInteger(entry.Layer ?? 0),
@@ -1099,7 +1100,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("Zhenjue", num, rewardEntries.length, maxPerEntry);
             for (let index = 0; index < safeNum; index += 1) {
               const zjObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("7"),
                 ModelId: modelId,
                 Step: goodsInteger(entry.Step ?? 0),
                 UpAttrRecord: goodsInteger(entry.UpAttrRecord ?? 0),
@@ -1122,7 +1123,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             }
             if (!fashionModelSet.has(modelId)) {
               const fObj = {
-                Id: entry.Id || uuid4(),
+                Id: entry.Id || nextNumericEntityId("87"),
                 ModelId: modelId,
                 FashionModelId: modelId,
                 ResourceTypeSub: 1901,
@@ -1144,7 +1145,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("Chip", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const chipObj = {
-                ChipId: (safeNum === 1 && (entry.ChipId || entry.Id)) ? (entry.ChipId || entry.Id) : uuid4(),
+                ChipId: (safeNum === 1 && (entry.ChipId || entry.Id)) ? (entry.ChipId || entry.Id) : nextNumericEntityId("85"),
                 ChipModelId: modelId,
                 ChipLv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
                 Lv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
@@ -1165,7 +1166,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("DemonFashion", num, rewardEntries.length, 10);
             for (let index = 0; index < safeNum; index += 1) {
               const dfObj = {
-                FashionId: (safeNum === 1 && (entry.FashionId || entry.Id)) ? (entry.FashionId || entry.Id) : uuid4(),
+                FashionId: (safeNum === 1 && (entry.FashionId || entry.Id)) ? (entry.FashionId || entry.Id) : nextNumericEntityId("87"),
                 ModelId: modelId,
               };
               dfState.Items.push(dfObj);
@@ -1182,7 +1183,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("GodindiaBig", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const bigObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("86"),
                 ModelId: modelId,
                 Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
                 Exp: goodsInteger(entry.Exp ?? 0),
@@ -1204,7 +1205,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             const safeNum = allocEntityCount("GodindiaSmall", num, rewardEntries.length);
             for (let index = 0; index < safeNum; index += 1) {
               const smallObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : uuid4(),
+                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("86"),
                 ModelId: modelId,
                 UpAttrR: goodsInteger(entry.UpAttrR ?? 10000),
               };
