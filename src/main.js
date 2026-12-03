@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r236';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r237';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
@@ -20,7 +20,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261202r204';
+} from './cocos_shim/SpineRenderer.js?v=20261204r237';
 
 const IS_IOS_WEBKIT =
   typeof navigator !== 'undefined' &&
@@ -5142,8 +5142,9 @@ async function start() {
       if (isWebglContextLost) return;
       try {
         const frameStart = performance.now();
-        const frameGapMs = Math.min(120, Math.max(4, frameStart - lastRafPerfMs));
-        emaFrameMs = emaFrameMs * 0.88 + frameGapMs * 0.12;
+        const rawFrameGapMs = Math.max(4, frameStart - lastRafPerfMs);
+        const frameGapMs = Math.min(120, rawFrameGapMs);
+        emaFrameMs = emaFrameMs * 0.88 + rawFrameGapMs * 0.12;
         const frameBudgetMs = 1000 / Math.max(15, targetFps);
         const spineHeavyThresholdMs = Math.max(22, frameBudgetMs * 1.25);
         const severeHeavyThresholdMs = Math.max(32, frameBudgetMs * 1.85);
@@ -5263,12 +5264,15 @@ async function start() {
                    !sameDisplayStructure(root, sceneGraph))) {
                 window.cc.renderSceneGraph(sceneGraph, stage, vm);
                 syncState.spinesDirty = true;
+                syncState.fullRebuilds = (syncState.fullRebuilds || 0) + 1;
               } else {
                 try {
                   updatePixiTree(sceneGraph, 0, null, stage, root, syncState);
                 } catch (error) {
                   window.cc.renderSceneGraph(sceneGraph, stage, vm);
                   syncState.spinesDirty = true;
+                  syncState.errorRebuilds = (syncState.errorRebuilds || 0) + 1;
+                  syncState.lastRebuildError = String(error?.message || error);
                   if (!loggedRenderError) {
                     loggedRenderError = true;
                     console.warn('[RenderSceneGraph] Recovered display tree:', error);
@@ -5325,6 +5329,9 @@ async function start() {
           window.__INU_PERF__.syncMs = +emaSyncMs.toFixed(2);
           window.__INU_PERF__.spineMs = +emaSpineMs.toFixed(2);
           window.__INU_PERF__.particleMs = +emaParticleMs.toFixed(2);
+          window.__INU_PERF__.fullRebuilds = syncState.fullRebuilds || 0;
+          window.__INU_PERF__.errorRebuilds = syncState.errorRebuilds || 0;
+          if (syncState.lastRebuildError) window.__INU_PERF__.lastRebuildError = syncState.lastRebuildError;
         }
         if (perfHudEl && (afterParticles - lastPerfHudUpdateMs) >= 350) {
           lastPerfHudUpdateMs = afterParticles;

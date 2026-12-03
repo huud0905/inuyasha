@@ -85,6 +85,7 @@ function SliderTableView:ctor(params)
     self.mSelItemOnMiddle = params.selItemOnMiddle
     self.mNeedInertia = params.needInertia ~= false
     self.mNeedRefreshSelectChangedItem = params.needRefreshSelectChangedItem ~= false
+    self.mDisablePreload = (params.preloadItems == false)
 
     -- 获取列表每屏显示的最大item数
     self.mViewBeginIndex = 0
@@ -275,8 +276,18 @@ function SliderTableView:setViewItem(containerNewPos)
         return
     end
 
+    for index = 1, #self.mItemInfos do
+        local info = self.mItemInfos[index]
+        if info and info.itemNode and not tolua.isnull(info.itemNode) then
+            local inRange = (index >= self.mViewBeginIndex and index <= self.mViewEndIndex)
+                or (not self.mDisablePreload and index >= self.mViewBeginIndex - 1 and index <= self.mViewEndIndex + 1)
+            info.itemNode:setVisible(inRange)
+        end
+    end
+
     for index = self.mViewBeginIndex, self.mViewEndIndex do
         local tempNode = self:getItemNode(index - 1)
+        tempNode:setVisible(true)
         if tempNode:getChildrenCount() == 0 then
             self.sliderItemAtIndex(self, tempNode, index - 1, index == self.mSelectIndex)
         end
@@ -285,6 +296,10 @@ end
 
 --- 设置与加载Item的内容
 function SliderTableView:setPreViewItem()
+    if self.mDisablePreload then
+        self.mPreIndexList = {}
+        return
+    end
     if self.mViewBeginIndex < 1 or self.mViewEndIndex > #self.mItemInfos then
         print("SliderTableView:setPreViewItem invalid view index, so return", self.mViewBeginIndex, self.mViewEndIndex, #self.mItemInfos)
         return
@@ -323,6 +338,10 @@ function SliderTableView:createPreViewItem()
     end
     self.mIsCreating = true
 
+    if self.mDisablePreload or not self.mPreIndexList or #self.mPreIndexList == 0 then
+        self.mIsCreating = false
+        return
+    end
     if self.mTouchEnd and self.mPreIndexList then
         local createCount = self.mViewEndIndex - self.mViewBeginIndex + 1
         local listCount = #self.mPreIndexList

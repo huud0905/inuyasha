@@ -1063,6 +1063,7 @@ function PlayerFormationLayer:createBigHeroView()
         selItemOnMiddle     = true,
         disableOutsideClick = true,
         needInertia         = false,
+        preloadItems        = false,
         itemCountOfSlider   = function(sliderView)
             return self.mFormationInfo.slotCount
         end,

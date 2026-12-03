@@ -841,7 +841,7 @@ export function installHostExtensions(vm) {
       const rootDirtyRev = graphNumber(-1, 0);
       graphPop();
       if (rootId === cachedRootSceneId && rootDirtyRev > 0 && rootDirtyRev === cachedRootDirtyRev &&
-          !cachedRootDynamic && cachedRootItem && cachedRootItem.className !== 'HomeScene') {
+          !cachedRootDynamic && cachedRootItem) {
         return cachedRootItem;
       }
       if (rootId !== cachedRootSceneId || graphSubtreeCache.size > 4096) {
@@ -10802,9 +10802,17 @@ do
     return false
   end
 
+  local last_occluded_scene = nil
+  local last_occluded_rev = -1
+  local last_occluded_result = nil
+
   function round27_occluded_children(scene)
     if class_of(scene) ~= "HomeScene" or round27_transition_depth ~= 0
         or rawget(scene, "_parent") then return nil end
+    local current_rev = rawget(scene, "_dirtyRev") or 0
+    if last_occluded_scene == scene and last_occluded_rev == current_rev and last_occluded_result ~= nil then
+      return last_occluded_result
+    end
     local kids = rawget(scene, "_children")
     if type(kids) ~= "table" then return nil end
     local root, moving, occluderIndex, occluderZ
@@ -10831,7 +10839,12 @@ do
         end
       end
     end
-    if not occluderIndex then return nil end
+    if not occluderIndex then
+      last_occluded_scene = scene
+      last_occluded_rev = current_rev
+      last_occluded_result = nil
+      return nil
+    end
 
     local omitted = {}
     for index, child in ipairs(kids) do
@@ -10840,6 +10853,9 @@ do
         omitted[index] = true
       end
     end
+    last_occluded_scene = scene
+    last_occluded_rev = current_rev
+    last_occluded_result = omitted
     return omitted
   end
 end

@@ -307,24 +307,29 @@ export function tickActiveSpines(dt, stage, schedulerTimeScale = 1) {
   const scale = Number.isFinite(schedulerTimeScale) && schedulerTimeScale >= 0 ? schedulerTimeScale : 1;
   const effectiveDt = safeDt * scale;
   const targetStage = stage || window.cc?.Director?.getInstance?.()?._app?.stage;
+  if (targetStage && !targetStage.destroyed && activeSpineContainers.size > 0) {
+    try { targetStage.updateTransform(); } catch {}
+  }
   spineBatchStats.culledVfx = 0;
   let visibleBattleVfxCount = 0;
   const visibleBattlePositions = [];
   let totalSlots = 0;
   let totalBatches = 0;
   for (const container of activeSpineContainers) {
-    if (!container.destroyed) {
-      visibleBattleVfxCount = updateSpineContainer(
-        container,
-        effectiveDt,
-        targetStage,
-        visibleBattleVfxCount,
-        visibleBattlePositions
-      );
-      if (container._spineData && container._spineData.meshContainer?.visible) {
-        totalSlots += container._lastSlotCount || 0;
-        totalBatches += container._lastBatchCount || 0;
-      }
+    if (container.destroyed) {
+      activeSpineContainers.delete(container);
+      continue;
+    }
+    visibleBattleVfxCount = updateSpineContainer(
+      container,
+      effectiveDt,
+      targetStage,
+      visibleBattleVfxCount,
+      visibleBattlePositions
+    );
+    if (container._spineData && container._spineData.meshContainer?.visible) {
+      totalSlots += container._lastSlotCount || 0;
+      totalBatches += container._lastBatchCount || 0;
     }
   }
   spineBatchStats.slots = totalSlots;
@@ -889,9 +894,6 @@ function isSpineInViewport(container) {
   const tx = wt.tx;
   const ty = wt.ty;
   if (!Number.isFinite(tx) || !Number.isFinite(ty)) return true;
-  // Never cull before first transform pass (default identity at 0,0)
-  if (tx === 0 && ty === 0 && !container._hasTransformedOnce) return true;
-  container._hasTransformedOnce = true;
   return (
     tx >= -CULL_MARGIN &&
     tx <= STAGE_W + CULL_MARGIN &&
