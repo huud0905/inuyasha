@@ -48,6 +48,10 @@ end
 
 local textList = {}
 table.insert(textList, string.format(TR("等级:%s%s"), colorRedWine, gemModel.LV))
+local stackCount = tonumber(data._stackCount or data.Num) or 1
+if stackCount > 1 then
+    table.insert(textList, string.format("Số lượng:%s%d", colorRedWine, stackCount))
+end
 for _, item in pairs(AnalysisStrAttrList(gemModel.attrStr)) do
     table.insert(textList, string.format("%s:%s%s", FightattrName[tonumber(item.fightattr)], colorRedWine, item.value))
 end
@@ -77,7 +81,8 @@ end
 -- 创建cardnode
 local function createItem(self, data)
 local showAttr = {CardShowAttr.eBorder,}
-if ConfigFunc:gemIsStack(data.ModelId) then
+local stackCount = tonumber(data._stackCount or data.Num) or 1
+if stackCount > 1 or ConfigFunc:gemIsStack(data.ModelId) then
     table.insert(showAttr, CardShowAttr.eNum)
 else
 table.insert(showAttr, CardShowAttr.eLevel)

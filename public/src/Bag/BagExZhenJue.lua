@@ -34,6 +34,10 @@ local function createZhenJueNodes(self, data)
     -- 洗练属性
     local totalAttrs = calcZhenJueTotalAttr(data, zhenJueModel)
     local textList = {}
+    local stackCount = tonumber(data._stackCount or data.Num) or 1
+    if stackCount > 1 then
+        table.insert(textList, string.format("Số lượng:%s%d", colorRedWine, stackCount))
+    end
     for i,v in ipairs(totalAttrs) do
         table.insert(textList, string.format("%s:%s%d", FightattrName[tonumber(v.fightattr)], colorRedWine, v.value))
     end
@@ -62,7 +66,8 @@ end
 -- 创建cardnode
 local function createItem(self, data)
     local showAttr = {CardShowAttr.eBorder, CardShowAttr.eScore, CardShowAttr.eZhenJueType, CardShowAttr.eZhenJueStep}
-    if ConfigFunc:gemIsStack(data.ModelId) then
+    local stackCount = tonumber(data._stackCount or data.Num) or 1
+    if stackCount > 1 or ConfigFunc:gemIsStack(data.ModelId) then
         table.insert(showAttr, CardShowAttr.eNum)
     end
     return "setZhenJue", showAttr, false

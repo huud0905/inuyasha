@@ -159,7 +159,34 @@ end
 -- 加载妖灵数据
 function BagScene:loadGemData()
     -- 未上阵宝石
-    local gemData = clone( NetworkResData:getGemList({unbattle = true,}) )
+    local rawGems = clone(NetworkResData:getGemList({unbattle = true,})) or {}
+    local totalCount = 0
+    local gemData = {}
+    local gemStacks = {}
+    for _, v in ipairs(rawGems) do
+        local qty = math.max(1, tonumber(v.Num) or 1)
+        totalCount = totalCount + qty
+        local key = string.format("%d_%d", tonumber(v.ModelId) or 0, tonumber(v.Lv) or 0)
+        local existing = gemStacks[key]
+        if existing then
+            existing.Num = (existing.Num or 1) + qty
+            existing._stackCount = (existing._stackCount or 1) + qty
+            if v.Id then
+                existing._stackIds[#existing._stackIds + 1] = v.Id
+            end
+        else
+            local copy = {}
+            for k, val in pairs(v) do
+                copy[k] = val
+            end
+            copy.Num = qty
+            copy._stackCount = qty
+            copy._stackIds = v.Id and { v.Id } or {}
+            gemStacks[key] = copy
+            gemData[#gemData + 1] = copy
+        end
+    end
+    self.mGemTotalCount = totalCount
 
     -- 排序宝石
     require("Config.GemModel")
@@ -626,10 +653,55 @@ end
 
 -- 加载阵决数据
 function BagScene:loadZhenJueData( ... )
-    local goodsData = NetworkResData:getZhenJueList(true, true)
-    
+    local rawList = NetworkResData:getZhenJueList(true, true) or {}
+    local totalCount = 0
+    local goodsData = {}
+    local zjStacks = {}
+
+    local function buildZhenJueKey(v)
+        local upParts = {}
+        if type(v.UpAttrData) == "table" then
+            for fk, fv in pairs(v.UpAttrData) do
+                upParts[#upParts + 1] = tostring(fk) .. "=" .. tostring(fv)
+            end
+            table.sort(upParts)
+        end
+        return string.format("%d_%d_%s",
+            tonumber(v.ModelId) or 0,
+            tonumber(v.Step) or 0,
+            table.concat(upParts, ","))
+    end
+
+    for _, v in ipairs(rawList) do
+        local qty = math.max(1, tonumber(v.Num) or 1)
+        totalCount = totalCount + qty
+        local key = buildZhenJueKey(v)
+        local existing = zjStacks[key]
+        if existing then
+            existing.Num = (existing.Num or 1) + qty
+            existing._stackCount = (existing._stackCount or 1) + qty
+            if v.Id then
+                existing._stackIds[#existing._stackIds + 1] = v.Id
+            end
+        else
+            local copy = {}
+            for k, val in pairs(v) do
+                copy[k] = val
+            end
+            copy.Num = qty
+            copy._stackCount = qty
+            copy._stackIds = v.Id and { v.Id } or {}
+            zjStacks[key] = copy
+            goodsData[#goodsData + 1] = copy
+        end
+    end
+    self.mZhenJueTotalCount = totalCount
+
     localTableSort(goodsData, function ( l, r )
-        return l.ModelId > r.ModelId
+        if l.ModelId ~= r.ModelId then
+            return l.ModelId > r.ModelId
+        end
+        return (l.Step or 0) > (r.Step or 0)
     end)
 
     return goodsData
@@ -637,7 +709,36 @@ end
 
 -- 加载阵决碎片数据
 function BagScene:loadZhenJueDebris( ... )
-    local goodsData = NetworkResData:getZhenJueDebrisList(true)
+    local rawList = NetworkResData:getZhenJueDebrisList(true) or {}
+    local totalCount = 0
+    local goodsData = {}
+    local debrisStacks = {}
+    for _, v in ipairs(rawList) do
+        local qty = math.max(1, tonumber(v.Num) or 1)
+        totalCount = totalCount + qty
+        local mid = tonumber(v.GoodsModelId) or 0
+        local existing = mid > 0 and debrisStacks[mid] or nil
+        if existing then
+            existing.Num = (existing.Num or 1) + qty
+            existing._stackCount = (existing._stackCount or 1) + qty
+            if v.Id then
+                existing._stackIds[#existing._stackIds + 1] = v.Id
+            end
+        else
+            local copy = {}
+            for k, val in pairs(v) do
+                copy[k] = val
+            end
+            copy.Num = qty
+            copy._stackCount = qty
+            copy._stackIds = v.Id and { v.Id } or {}
+            if mid > 0 then
+                debrisStacks[mid] = copy
+            end
+            goodsData[#goodsData + 1] = copy
+        end
+    end
+    self.mZhenJueDebrisTotalCount = totalCount
 
     localTableSort(goodsData, function ( l, r )
         return l.GoodsModelId > r.GoodsModelId
@@ -909,6 +1010,9 @@ function BagScene:createTabView(viewSize)
             self.mBagCapacityLabel:setVisible(true)
             local usedCount = (toIdx == BagSceneTab.eHero and self.mHeroTotalCount)
                 or (toIdx == BagSceneTab.eEquipment and self.mEquipTotalCount)
+                or (toIdx == BagSceneTab.eGem and self.mGemTotalCount)
+                or (toIdx == BagSceneTab.eZhenJue and self.mZhenJueTotalCount)
+                or (toIdx == BagSceneTab.eZhenJueDebris and self.mZhenJueDebrisTotalCount)
                 or #(self.mGoodsData[toIdx] or {})
             self:setBagCapacity(usedCount, self.mBagData[bagModelID].Size)
         else
@@ -1556,6 +1660,9 @@ function BagScene:refreshView()
     if curBagId and self.mBagData and self.mBagData[curBagId] then
         local usedCount = (self.mCurTab == BagSceneTab.eHero and self.mHeroTotalCount)
             or (self.mCurTab == BagSceneTab.eEquipment and self.mEquipTotalCount)
+            or (self.mCurTab == BagSceneTab.eGem and self.mGemTotalCount)
+            or (self.mCurTab == BagSceneTab.eZhenJue and self.mZhenJueTotalCount)
+            or (self.mCurTab == BagSceneTab.eZhenJueDebris and self.mZhenJueDebrisTotalCount)
             or #(self.mGoodsData[self.mCurTab] or {})
         self:setBagCapacity(usedCount, self.mBagData[curBagId].Size)
     end
