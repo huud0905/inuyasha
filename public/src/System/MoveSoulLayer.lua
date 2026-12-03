@@ -694,10 +694,33 @@ function MoveSoulLayer:setMoveSoulCost( ... )
 
     local tempStr = ""
     if self.mSelectedIdx == PageIdx.eHero then
-        local rebornCount = RebornLvModel.items[goodsInfo.RebornId].rebornNum
-        tempStr = HeroChangeRelation.items[modelInfo.quality][goodsInfo.Step][rebornCount].use
+        local rebornRow = goodsInfo.RebornId and RebornLvModel and RebornLvModel.items and RebornLvModel.items[goodsInfo.RebornId]
+        local rebornCount = (rebornRow and rebornRow.rebornNum) or 0
+        local qTbl = HeroChangeRelation and HeroChangeRelation.items and (HeroChangeRelation.items[modelInfo.quality] or HeroChangeRelation.items[18] or HeroChangeRelation.items[13])
+        if qTbl then
+            local stepKey = tonumber(goodsInfo.Step) or 0
+            local maxStepKey = table.max(qTbl) or 20
+            local sTbl = qTbl[stepKey] or qTbl[math.min(stepKey, maxStepKey)] or qTbl[maxStepKey] or qTbl[0]
+            if sTbl then
+                local maxRebornKey = table.max(sTbl) or 9
+                local rRow = sTbl[rebornCount] or sTbl[math.min(rebornCount, maxRebornKey)] or sTbl[maxRebornKey] or sTbl[0]
+                tempStr = (rRow and rRow.use) or "1111,0,6000"
+            end
+        end
+        if tempStr == "" then
+            tempStr = "1111,0,6000"
+        end
     elseif self.mSelectedIdx == PageIdx.eTreasure then
-        tempStr = TreasureChangeRelation.items[modelInfo.quality][goodsInfo.Step].use
+        local qTbl = TreasureChangeRelation and TreasureChangeRelation.items and (TreasureChangeRelation.items[modelInfo.quality] or TreasureChangeRelation.items[11])
+        if qTbl then
+            local stepKey = tonumber(goodsInfo.Step) or 0
+            local maxStepKey = table.max(qTbl) or 20
+            local tRow = qTbl[stepKey] or qTbl[math.min(stepKey, maxStepKey)] or qTbl[maxStepKey] or qTbl[0]
+            tempStr = (tRow and tRow.use) or "1111,0,300"
+        end
+        if tempStr == "" then
+            tempStr = "1111,0,300"
+        end
     end
 
     self.mMoveSoulCost = AnalysisStrResList(tempStr)

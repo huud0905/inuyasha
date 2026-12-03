@@ -2540,11 +2540,29 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const hm = HERO_MODELS[h.hero_model_id] || HERO_MODELS[String(h.hero_model_id)] || {};
     const quality = toInt(hm.quality, 13);
     const stepNum = Math.max(0, toInt(h.step, 0));
-    const rebornNum = Math.max(0, toInt(h.lianti_lv, 0));
+    let rebornNum = Math.max(0, toInt(h.lianti_lv, 0));
+    const rebornId = toInt(h.reborn_id, 0);
+    if (rebornId > 0) {
+      const rbTbl = getLuaItems("RebornLvModel.lua");
+      const rbRow = rbTbl[String(rebornId)] || null;
+      if (rbRow && rbRow.rebornNum !== undefined) {
+        rebornNum = Math.max(0, toInt(rbRow.rebornNum, rebornNum));
+      }
+    }
     const hcTbl = getLuaItems("HeroChangeRelation.lua");
+    const qTbl = hcTbl[String(quality)] || hcTbl["18"] || hcTbl["13"] || {};
+    const qStepKeys = Object.keys(qTbl).map(Number).filter(Number.isFinite);
+    const maxStepKey = qStepKeys.length > 0 ? Math.max(...qStepKeys) : 20;
+    const clampedStep = Math.min(stepNum, maxStepKey);
+    const sTbl = qTbl[String(stepNum)] || qTbl[String(clampedStep)] || qTbl[String(maxStepKey)] || qTbl["0"] || {};
+    const rKeys = Object.keys(sTbl).map(Number).filter(Number.isFinite);
+    const maxRebornKey = rKeys.length > 0 ? Math.max(...rKeys) : 9;
+    const clampedReborn = Math.min(rebornNum, maxRebornKey);
     const hcRow =
-      hcTbl[String(quality)]?.[String(stepNum)]?.[String(rebornNum)] ||
-      hcTbl[String(quality)]?.[String(stepNum)]?.["0"] ||
+      sTbl[String(rebornNum)] ||
+      sTbl[String(clampedReborn)] ||
+      sTbl[String(maxRebornKey)] ||
+      sTbl["0"] ||
       hcTbl["13"]?.["0"]?.["0"] ||
       null;
     const useStr = String(hcRow?.use || "1111,0,6000");
@@ -2554,13 +2572,31 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     conn.execute("UPDATE player_heroes SET hero_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
     conn.execute("UPDATE player_slots SET hero_model_id = ? WHERE hero_id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
+    let rebornStepInfo = [];
+    try { if (h.reborn_step_info_json) rebornStepInfo = JSON.parse(h.reborn_step_info_json); } catch {}
+    let demonBuff = "";
+    try {
+      if (h.demon_buff_json) {
+        const parsed = JSON.parse(h.demon_buff_json);
+        demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
+      }
+    } catch {}
+    let petInfo = [];
+    try { if (h.pet_info_json) petInfo = JSON.parse(h.pet_info_json); } catch {}
     const updated = {
       Id: h.id,
       HeroModelId: targetModelId,
       Lv: toInt(h.lv, 1),
       Step: toInt(h.step, 0),
       LiantiLv: toInt(h.lianti_lv, 0),
+      WarfareLv: toInt(h.warfare_lv, 0),
       WarfareColorLv: toInt(h.warfare_color_lv, 0),
+      DemonLv: Math.min(20, Math.max(0, toInt(h.demon_lv, 0))),
+      DemonBuff: demonBuff,
+      DemonFashionModelId: toInt(h.demon_fashion_model_id, 0),
+      RebornId: rebornId,
+      RebornStepInfo: rebornStepInfo,
+      PetInfo: petInfo,
       HP: toInt(h.hp, 5000),
       AP: toInt(h.ap, 1200),
       DEF: toInt(h.def, 400),
