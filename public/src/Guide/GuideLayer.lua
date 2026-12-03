@@ -71,8 +71,15 @@ function GuideLayer:ctor(params)
 
     local function touchBegin(touch, event)
         if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) and self.mSkipBtn:isVisible() then
+            local loc = touch:getLocation()
+            local localPt = self.mSkipBtn:convertToNodeSpace(loc)
+            local sz = self.mSkipBtn:getContentSize()
+            if localPt and sz and localPt.x >= -12 and localPt.y >= -12
+                and localPt.x <= (sz.width + 12) and localPt.y <= (sz.height + 12) then
+                return false
+            end
             local skipRect = getControlWorldSpaceRect(self.mSkipBtn)
-            if skipRect and cc.rectContainsPoint(skipRect, touch:getLocation()) then
+            if skipRect and cc.rectContainsPoint(skipRect, loc) then
                 return false
             end
         end
@@ -130,25 +137,49 @@ function GuideLayer:ctor(params)
         position    = cc.p(display.width - 80 * Adapter.MinScale, display.height - 40 * Adapter.MinScale),
         clickAction = function()
             pcall(function()
-                if GuideMng then
+                if GuideMng and GuideMng.skipAllGuides then
+                    GuideMng:skipAllGuides()
+                elseif GuideMng then
                     GuideMng:setGuideOrdinal(GuideMng.mainGuideId, 999)
-                    local otherId = GuideMng:getOtherGuideId()
-                    if otherId then
-                        GuideMng:setGuideOrdinal(otherId, 999)
-                    end
+                end
+                if GuideMng and GuideMng.talkLayer_ and not tolua.isnull(GuideMng.talkLayer_) then
+                    GuideMng.talkLayer_:removeFromParent()
+                    GuideMng.talkLayer_ = nil
                 end
             end)
             local p = self:getParent()
+            self.mHasGuideParams = false
             self:setVisible(false, false)
-            if p and p.mGuideLayer == self then
-                p.mGuideLayer = nil
+            if p then
+                if p.mGuideLayer == self then
+                    p.mGuideLayer = nil
+                end
                 p.mNeedGuide = false
+                if p.mBattleShowzhiNode and not tolua.isnull(p.mBattleShowzhiNode) then
+                    p.mBattleShowzhiNode:setVisible(false)
+                end
+                if p.mChatLayer and not tolua.isnull(p.mChatLayer) then
+                    p.mChatLayer:setVisible(true)
+                end
             end
+            local runningScene = sharedDirector and sharedDirector:getRunningScene()
+            local isHomeScene = runningScene and runningScene.__cname == "HomeScene"
+            local isFirstBattleOrCutscene = runningScene and (
+                runningScene.__cname == "BattleScene"
+                or runningScene.__cname == "CgScene"
+                or (p and (p.__cname == "BattleLayer" or p.__cname == "BattleWinHintLayer" or p.__cname == "BattleDropLayer"))
+            )
             self:removeFromParent()
+            if (not isHomeScene) and isFirstBattleOrCutscene then
+                pcall(function()
+                    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
+                end)
+            end
         end,
     })
     if skipBtn then
         skipBtn:setScale(Adapter.MinScale)
+        skipBtn:setVisible(self.mHasGuideParams == true)
         self:addChild(skipBtn, 999)
         self.mSkipBtn = skipBtn
     end
@@ -167,8 +198,16 @@ end
     }
  ]]
 function GuideLayer:setGuideInfo(params)
-    if not params then
+    if not params or not params.eventID or params.eventID == 0 then
+        self.mHasGuideParams = false
+        if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
+            self.mSkipBtn:setVisible(false)
+        end
         return
+    end
+    self.mHasGuideParams = true
+    if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
+        self.mSkipBtn:setVisible(true)
     end
     self.mIsMute = params.mute
     self:setVisible(true, false)
@@ -197,6 +236,9 @@ end
 -- 设置
 function GuideLayer:setVisible(visible, allowSound)
     self.mParentNode:setVisible(visible)
+    if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
+        self.mSkipBtn:setVisible(visible == true and self.mHasGuideParams == true)
+    end
 
     self.mAllowSound = visible and allowSound == nil or allowSound
     if self.mAllowSound then

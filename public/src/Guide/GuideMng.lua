@@ -100,6 +100,49 @@ function GuideMng:initGuidMng()
             tempItem.ordinal = math.max(tempItem.ordinal, ordinal)
         end
     end
+
+    local mainEntry = self.mGuideData[self.mainGuideId]
+    self.mAllSkipped = (GUIDEOFF == true) or (mainEntry and (tonumber(mainEntry.ordinal) or 0) >= 999) or false
+end
+
+function GuideMng:isAllSkipped()
+    if GUIDEOFF == true or self.mAllSkipped then
+        return true
+    end
+    local mainEntry = self.mGuideData and self.mGuideData[self.mainGuideId]
+    if mainEntry and (tonumber(mainEntry.ordinal) or 0) >= 999 then
+        self.mAllSkipped = true
+        return true
+    end
+    return false
+end
+
+function GuideMng:skipAllGuides()
+    self.mAllSkipped = true
+    self.mGuideData = self.mGuideData or {}
+    local pInfo = NetworkResData and NetworkResData:getPlayerInfo()
+    local playerId = pInfo and pInfo.PlayerId
+
+    local function markDone(gid)
+        if not gid then return end
+        self.mGuideData[gid] = { guideId = gid, ordinal = 999 }
+        if playerId and LocalData and LocalData.saveGuideData then
+            LocalData:saveGuideData(playerId, gid, 999)
+        end
+    end
+
+    markDone(self.mainGuideId)
+    markDone(self.statisticsGuideId)
+    if GuideRelation and GuideRelation.items then
+        for gid, _ in pairs(GuideRelation.items) do
+            markDone(gid)
+        end
+    end
+
+    if playerId then
+        AddCommitGuideData(self.mainGuideId, 999)
+        HttpRequest("Player", "AlterPlayerStepCount", {self.mainGuideId, 999}, function() end)
+    end
 end
 
 -- 引导步骤移到下一步
@@ -953,6 +996,9 @@ end
     ordinal: 事件序号，如果为nil，则使用该引导的当前序号
  ]]
 function GuideMng:getGuideEventID(guideId, ordinal)
+    if self:isAllSkipped() then
+        return 0
+    end
     if guideId == self.mainGuideId then
         if NetworkResData:getPlayerInfo().Lv >= 7 then
             GuideMng:setGuideOrdinal(1, 919)   -- Todo
@@ -1096,6 +1142,9 @@ end
 -- 返回值：如果为nil，表示当前没有非主引导需要执行，否则返回需要执行引导的Id
  ]]
 function GuideMng:getOtherGuideId()
+    if self:isAllSkipped() then
+        return
+    end
     local pInfo = NetworkResData:getPlayerInfo()
     if not pInfo or not pInfo.Lv then
         return
@@ -1112,6 +1161,9 @@ end
 
 -- 获取追加引导
 function GuideMng:getAppendGuideInfo()
+    if self:isAllSkipped() then
+        return
+    end
     local pInfo = NetworkResData:getPlayerInfo()
     if not pInfo or not pInfo.Lv then
         return
@@ -1178,6 +1230,9 @@ end
 -- 获取正在进行的特殊引导
 -- 存在引导返回引导ID和步骤ID,否则nil
 function GuideMng:getSpecialGuide()
+    if self:isAllSkipped() then
+        return
+    end
     for _, guideId in ipairs(self.mSpecialGuideMap) do
         if self.mGuideData[guideId] then
             local curOrdinal = self:getGuideOrdinal(guideId)

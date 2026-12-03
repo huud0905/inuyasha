@@ -1792,7 +1792,7 @@ function HomeScene:createBottomLayer()
                     endRelease = true
                 })
 
-                if playerInfo.Lv < 20 then
+                if playerInfo.Lv < 20 and not (GuideMng and GuideMng.isAllSkipped and GuideMng:isAllSkipped()) then
                     self.mBattleShowzhiNode = cc.Node:create()
                     button:getExtendNode2():addChild(self.mBattleShowzhiNode)
 
@@ -4489,7 +4489,7 @@ function HomeScene:executeGuide()
     end
     -- 判断冒险按钮的手指是否需要显示
     if self.mBattleShowzhiNode then
-        self.mBattleShowzhiNode:setVisible(true)
+        self.mBattleShowzhiNode:setVisible(not (GuideMng and GuideMng.isAllSkipped and GuideMng:isAllSkipped()))
     end
     if self.mChatLayer then
         self.mChatLayer:setVisible(true)
