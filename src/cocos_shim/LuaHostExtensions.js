@@ -859,6 +859,10 @@ export function installHostExtensions(vm) {
     } catch (error) {
       // Restore the stack before invoking the Lua serializer.
       lua.lua_settop(L, top);
+      if (window.__INU_PERF__) {
+        window.__INU_PERF__.slowGraphFallbacks = (window.__INU_PERF__.slowGraphFallbacks || 0) + 1;
+        window.__INU_PERF__.lastGraphErr = String(error?.message || error);
+      }
       return slowGetSceneGraph();
     } finally {
       lua.lua_settop(L, top);

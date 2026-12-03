@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r237';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r239';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
@@ -3666,6 +3666,32 @@ function invalidateRetainedSpineMeshes(display) {
   }
 }
 
+function diagnoseStructureMismatch(display, node) {
+  if (display._omittedPlaceholder) return 'omittedPlaceholder';
+  if (display._simpleSprite?.texture?.baseTexture?.destroyed) return 'simpleSpriteBtDestroyed';
+  if (display._nineSlicePlane?.texture?.baseTexture?.destroyed) return 'nineSliceBtDestroyed';
+  const previous = display._sceneNode;
+  if (!previous) return 'noPrev';
+  for (const field of ownSceneFields) {
+    if (previous[field] !== node[field]) return `field:${field}(${previous[field]}->${node[field]})`;
+  }
+  if (!node.charMapFile && hasSceneText(previous) !== hasSceneText(node)) return 'hasSceneText';
+  if (Boolean(previous.stencil) !== Boolean(node.stencil)) return 'stencil';
+  if (!display._liveTextSize && !display._isCharMapLabel &&
+      (previous.w !== node.w || previous.h !== node.h ||
+       previous.width !== node.width || previous.height !== node.height)) {
+    return `size(${previous.w}x${previous.h}->${node.w}x${node.h})`;
+  }
+  if (!(display._isCharMapLabel || (display._tintTarget && canTintSceneTexture(node)) || sameGraphRecord(previous.color, node.color, colorFields))) return 'color';
+  if (!sameGraphRecord(previous.fontColor, node.fontColor, colorFields)) return 'fontColor';
+  if (!sameGraphRecord(previous.titleColor, node.titleColor, colorFields)) return 'titleColor';
+  if (!sameGraphRecord(previous.clipRect, node.clipRect, rectFields)) return 'clipRect';
+  if (!sameGraphRecord(previous.capInsets, node.capInsets, rectFields)) return 'capInsets';
+  if (!sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields)) return 'anchorPoint';
+  if (previous.texture !== node.texture) return `texture(${previous.texture}->${node.texture})`;
+  return 'unknown';
+}
+
 function updatePixiTree(node, depth, parentMeta, parent, display, state, parentLayoutDirty = false) {
   if (!display || display.destroyed || display.parent !== parent) {
     throw new Error('Pixi display tree is out of sync');
@@ -3684,6 +3710,8 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
     if (depth === 0 && !display._omittedPlaceholder) {
       throw new Error('Root display structure changed');
     }
+    state.subtreeRebuilds = (state.subtreeRebuilds || 0) + 1;
+    state.lastRebuildNode = `${node.className || node.baseClass || 'Node'}#${node.nodeId}:${diagnoseStructureMismatch(display, node)}`;
     const index = parent.getChildIndex(display);
     destroyOldDisplayTree(display);
     const replacement = buildPixiNode(node, depth, parentMeta, state.vm);
@@ -4631,6 +4659,7 @@ async function start() {
           } catch { /* ignore */ }
         }
       }
+      lastPrunedBtCount = Object.keys(btCache || {}).length;
     }
     globalThis.__INU_FORCE_PURGE_CACHE__ = () => pruneUnusedGpuMemory(director._app?.stage, true, false);
 
@@ -5237,7 +5266,14 @@ async function start() {
           lastGraphSync = now;
           didSyncGraph = true;
 
+          const tGraph0 = performance.now();
           const sceneGraph = vm.getSceneGraph();
+          const tGraph1 = performance.now();
+          let tTreeMs = 0;
+          let tSpineSyncMs = 0;
+          let tEditBoxMs = 0;
+          let tPruneMs = 0;
+          syncState.subtreeRebuilds = 0;
           if (sceneGraph && sceneGraph.nodeId) {
             const sceneName = String(sceneGraph.name || sceneGraph.className || '');
             const prevInBattle = inActiveBattle;
@@ -5258,6 +5294,7 @@ async function start() {
             }
             const root = displayById.get(sceneGraph.nodeId);
             if (sceneGraph !== lastAppliedSceneGraph || !root || root.destroyed || root.parent !== stage) {
+              const tTree0 = performance.now();
               syncState.spinesDirty = false;
               if (!root || root.destroyed || root.parent !== stage ||
                   (sceneGraph.subtreeOmitted !== true && !root._omittedPlaceholder &&
@@ -5279,10 +5316,16 @@ async function start() {
                   }
                 }
               }
+              const tTree1 = performance.now();
+              tTreeMs = tTree1 - tTree0;
               lastAppliedSceneGraph = sceneGraph;
               if (syncState.spinesDirty) syncActiveSpines(collectInstalledSpineKeys(stage));
+              const tSp1 = performance.now();
+              tSpineSyncMs = tSp1 - tTree1;
               syncEditBoxOverlay(sceneGraph, vm);
+              tEditBoxMs = performance.now() - tSp1;
             }
+            const tPr0 = performance.now();
             if (sceneChanged) {
               pruneUnusedGpuMemory(stage, true, false);
             } else {
@@ -5292,6 +5335,17 @@ async function start() {
               if (btJump >= (isIOSDevice ? 22 : 45) || (now - lastGpuPruneMs) >= pruneIntervalMs) {
                 pruneUnusedGpuMemory(stage, btJump >= (isIOSDevice ? 30 : 60), false);
               }
+            }
+            tPruneMs = performance.now() - tPr0;
+            if (window.__INU_PERF__) {
+              window.__INU_PERF__.getGraphMs = +(tGraph1 - tGraph0).toFixed(2);
+              window.__INU_PERF__.updateTreeMs = +tTreeMs.toFixed(2);
+              window.__INU_PERF__.spineSyncMs = +tSpineSyncMs.toFixed(2);
+              window.__INU_PERF__.editBoxMs = +tEditBoxMs.toFixed(2);
+              window.__INU_PERF__.pruneMs = +tPruneMs.toFixed(2);
+              window.__INU_PERF__.subtreeRebuilds = syncState.subtreeRebuilds || 0;
+              window.__INU_PERF__.displayCount = displayById.size;
+              if (syncState.lastRebuildNode) window.__INU_PERF__.lastRebuildNode = syncState.lastRebuildNode;
             }
             if (scrollPresses.size > 0 || wheelRelease.size > 0) {
               cancelHiddenScrollPresses(vm, stage);
