@@ -327,7 +327,12 @@ function BattleCalc:fightATimes(param)
 
     --战斗最大回合数检测 (mMaxRoundCount == -1 chỉ dùng cho Quyết đấu & Liên server: không giới hạn 30 hiệp, trần an toàn 5000 hiệp)
     local isUnlimited = (self.mMaxRoundCount == -1)
-    local hitRoundLimit = isUnlimited and (self.mCurRoundCount > 5000) or (self.mCurRoundCount > self.mMaxRoundCount)
+    local hitRoundLimit = false
+    if isUnlimited then
+        hitRoundLimit = (self.mCurRoundCount > 5000)
+    elseif type(self.mMaxRoundCount) == "number" and self.mMaxRoundCount > 0 then
+        hitRoundLimit = (self.mCurRoundCount > self.mMaxRoundCount)
+    end
     if hitRoundLimit then
         --已经达到最大战斗回合数，并且还没有结果
         local isWinMaxRoundCount = false --默认初始化为战斗失败
