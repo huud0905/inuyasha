@@ -417,7 +417,7 @@ function HeroInforLayer:ctor(heroInfor)
                 color = cc.c3b(0x58, 0x50, 0x45),
             })
             nameLable:setAnchorPoint(cc.p(0, 1))
-            nameLable:setPosition(cc.p(20, parentPosY))
+            nameLable:setPosition(cc.p(14, parentPosY))
             scrollviewNode:addChild(nameLable)
 
             local tempTal = TalModel.items[v.TALModelID]
@@ -430,8 +430,8 @@ function HeroInforLayer:ctor(heroInfor)
                 align = ui.TEXT_ALIGN_LEFT,
                 valign = ui.TEXT_VALIGN_TOP ,
             })
-            describLable:setMaxLineWidth(430)
-            describLable:setPosition(cc.p(140, parentPosY))
+            describLable:setMaxLineWidth(415)
+            describLable:setPosition(cc.p(158, parentPosY))
             describLable:setAnchorPoint(cc.p(0, 1))
             scrollviewNode:addChild(describLable)
 
