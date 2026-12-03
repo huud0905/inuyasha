@@ -327,7 +327,6 @@ function RoleCreateScene:createOperateLayer(parentLayer)
     })
     self.mRoleNameEditBox:setAnchorPoint(0, 0)
     self.mRoleNameEditBox:setText("")
-    self.mRoleNameEditBox:setMaxLength(8)
     bkgEditBox:addChild(self.mRoleNameEditBox)
     
     local size1 = bkgEditBox:getContentSize()
@@ -358,11 +357,18 @@ function RoleCreateScene:createOperateLayer(parentLayer)
         position = cc.p(568, 40),
         textColor = ColorList.ccWhite,
         clickAction = function()
-            local nameStr = self.mRoleNameEditBox:getText()
-            if string.utf8len(nameStr) > 6 then
-                ui.showFlashView({parent = self, image = nil,text = TR("名字不能超过6个字符")})
+            local rawName = tostring(self.mRoleNameEditBox:getText() or "")
+            local nameStr = string.trim and string.trim(rawName) or rawName:match("^%s*(.-)%s*$")
+            local nameLen = (string.utf8len and string.utf8len(nameStr)) or #nameStr
+            if nameLen <= 0 then
+                ui.showFlashView({parent = self, image = nil, text = "Vui lòng nhập tên nhân vật!"})
                 return
             end
+            if nameLen > 16 then
+                ui.showFlashView({parent = self, image = nil, text = "Tên nhân vật tối đa 16 ký tự!"})
+                return
+            end
+            self.mRoleNameEditBox:setText(nameStr)
             launchStepInfo(8, 1, "click enter game: role")
             self:requesetCreatePlayer()
         end
@@ -378,7 +384,7 @@ end
 
 function RoleCreateScene:responseCreatePlayer(response)
     launchStepInfo(8, 2, "responseCreatePlayer")
-    if response.Status == 0 or response.Status == -1114 then
+    if response and (response.Status == 0 or response.Status == -1114) then
         -- 给平台设置角色名称变化的统计信息
         local nameTable = {Type = "UserNameChanged",
             IsCreate = "1",
@@ -434,15 +440,27 @@ function RoleCreateScene:responseGameInitData(response)
 end
 
 function RoleCreateScene:getRandomName()
-    local firstName = ""
-    local lastName = ""
+    local function pick(list)
+        if not list or #list == 0 then
+            return ""
+        end
+        local entry = list[Random(#list)]
+        return entry and type(entry.value) == "string" and entry.value or ""
+    end
 
-    local findex = Random(table.maxn(self.mFirstNameList))
-    firstName = self.mFirstNameList[findex].value
-    lindex = Random(table.maxn(self.mLastNameList))
-    lastName = self.mLastNameList[lindex].value
-
-    return firstName..lastName
+    for _ = 1, 8 do
+        local full = (pick(self.mFirstNameList) .. pick(self.mLastNameList)):match("^%s*(.-)%s*$")
+        local len = (string.utf8len and string.utf8len(full)) or #full
+        if len > 0 and len <= 16 then
+            return full
+        end
+    end
+    local shortFirst = pick(self.mFirstNameList):match("^%s*(.-)%s*$")
+    local len = (string.utf8len and string.utf8len(shortFirst)) or #shortFirst
+    if len > 0 and len <= 16 then
+        return shortFirst
+    end
+    return "HànhGiả" .. tostring(Random(999))
 end
 
 return RoleCreateScene

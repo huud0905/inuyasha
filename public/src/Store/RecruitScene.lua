@@ -57,6 +57,7 @@ end)
 
 function RecruitScene:ctor(recruitType, onCloseClicked)
     self.mFirstZi = false
+    self.mOutBestCount = 10
     self.mEnterEquipLayer = false
     self.mGoodFreeTime = 0
     self.mExcellentFreeTime = 0
@@ -566,7 +567,7 @@ function RecruitScene:createListView()
                     callback     = handler(self, self.requestRecruit),
                     oneceConsume = isFreeOnce and TR("本次免费") or singleCnt,
                     tenConsume   = tenCnt,
-                    outBestCount = self.mOutBestCount,
+                    outBestCount = tonumber(self.mOutBestCount) or 10,
                     firstZi      = self.mFirstZi,
                     typeOnce     = RecruitEnum.excellent,
                     typeTen      = RecruitEnum.excellentEx,
@@ -909,7 +910,8 @@ function RecruitScene:createConsumeItem(i, lvItem)
         --end
 --
         --if self.mHigAlreadyUseResource == true then
-            if self.mOutBestCount == 0 then
+            local outBest = tonumber(self.mOutBestCount) or 10
+            if outBest == 0 then
                 local recruitHintImg  = cc.Sprite:create("zhh_16.png")
                 recruitHintImg:setPosition(cc.p(155, 130))
                 lvItem:addChild(recruitHintImg)
@@ -919,7 +921,7 @@ function RecruitScene:createConsumeItem(i, lvItem)
                 lvItem:addChild(recruitHintImg)
 
                 local recruitCountLabel = ui.newLabel({
-                    text        = tostring(self.mOutBestCount),
+                    text        = tostring(outBest),
                     x           = 115,
                     y           = 128,
                     size        = 30,
@@ -1118,9 +1120,9 @@ end
 
 function RecruitScene:responseRecruitInfo(response)
     LoadingWait:ends()
-    if response and response.Status == 0 then
-        self.mOutBestCount = response.Value.OutZiCount
-        self.mRecruitCooled = clone(response.Value.CooledInfo)
+    if response and response.Status == 0 and type(response.Value) == "table" then
+        self.mOutBestCount = tonumber(response.Value.OutZiCount) or self.mOutBestCount or 10
+        self.mRecruitCooled = clone(response.Value.CooledInfo or {})
         self.mMidAlreadyUseResource = response.Value.MidAlreadyUseResource
         self.mHigAlreadyUseResource = response.Value.HigAlreadyUseResource
         for _, v in pairs(self.mRecruitCooled) do
@@ -1199,7 +1201,7 @@ function RecruitScene:responseRecruit(response)
             -- 缓存
             TimeTick:setTick("RecruitScene.mExcellentFreeTime", self.mExcellentFreeTime)
 
-            self.mOutBestCount = response.Value.OutZiCount
+            self.mOutBestCount = tonumber(response.Value.OutZiCount) or self.mOutBestCount or 10
             if self.mHigAlreadyUseResource == false and self.mFirstZi == true then
                 self.mFirstZi = false
             end

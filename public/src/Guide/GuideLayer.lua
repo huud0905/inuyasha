@@ -136,44 +136,74 @@ function GuideLayer:ctor(params)
         fontSize    = 20,
         position    = cc.p(display.width - 80 * Adapter.MinScale, display.height - 40 * Adapter.MinScale),
         clickAction = function()
-            pcall(function()
-                if GuideMng and GuideMng.skipAllGuides then
-                    GuideMng:skipAllGuides()
-                elseif GuideMng then
-                    GuideMng:setGuideOrdinal(GuideMng.mainGuideId, 999)
-                end
-                if GuideMng and GuideMng.talkLayer_ and not tolua.isnull(GuideMng.talkLayer_) then
-                    GuideMng.talkLayer_:removeFromParent()
-                    GuideMng.talkLayer_ = nil
-                end
-            end)
-            local p = self:getParent()
+            local function alive(node)
+                return node ~= nil and not (tolua and tolua.isnull and tolua.isnull(node))
+            end
+
+            if not alive(self) then
+                return
+            end
             self.mHasGuideParams = false
-            self:setVisible(false, false)
-            if p then
+
+            local director = sharedDirector
+            local scene = alive(director) and director:getRunningScene()
+            local p = self:getParent()
+            local parentName = alive(p) and p.__cname
+            local goHome = scene and alive(scene) and scene.__cname ~= "HomeScene" and (
+                scene.__cname == nil
+                or scene.__cname == "BattleScene"
+                or scene.__cname == "CgScene"
+                or parentName == "BattleLayer"
+                or parentName == "BattleWinHintLayer"
+                or parentName == "BattleDropLayer"
+                or parentName == "CgScene"
+            )
+
+            local guide = GuideMng
+            if guide then
+                pcall(function()
+                    if type(guide.skipAllGuides) == "function" then
+                        guide:skipAllGuides()
+                    elseif type(guide.setGuideOrdinal) == "function" and guide.mainGuideId then
+                        guide:setGuideOrdinal(guide.mainGuideId, 999)
+                    end
+                end)
+                local talk = guide.talkLayer_
+                guide.talkLayer_ = nil
+                if alive(talk) then
+                    talk:removeFromParent()
+                end
+            end
+
+            if alive(p) then
                 if p.mGuideLayer == self then
                     p.mGuideLayer = nil
                 end
                 p.mNeedGuide = false
-                if p.mBattleShowzhiNode and not tolua.isnull(p.mBattleShowzhiNode) then
+                if alive(p.mBattleShowzhiNode) then
                     p.mBattleShowzhiNode:setVisible(false)
                 end
-                if p.mChatLayer and not tolua.isnull(p.mChatLayer) then
+                if alive(p.mChatLayer) then
                     p.mChatLayer:setVisible(true)
                 end
             end
-            local runningScene = sharedDirector and sharedDirector:getRunningScene()
-            local isHomeScene = runningScene and runningScene.__cname == "HomeScene"
-            local isFirstBattleOrCutscene = runningScene and (
-                runningScene.__cname == "BattleScene"
-                or runningScene.__cname == "CgScene"
-                or (p and (p.__cname == "BattleLayer" or p.__cname == "BattleWinHintLayer" or p.__cname == "BattleDropLayer"))
-            )
-            self:removeFromParent()
-            if (not isHomeScene) and isFirstBattleOrCutscene then
-                pcall(function()
-                    game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
-                end)
+            if alive(self) then
+                self:setVisible(false, false)
+                self:removeFromParent()
+            end
+
+            if goHome and alive(director) then
+                local sched = director:getScheduler()
+                local entry
+                entry = sched:scheduleScriptFunc(function()
+                    sched:unscheduleScriptEntry(entry)
+                    local current = director:getRunningScene()
+                    if not alive(current) or current.__cname ~= "HomeScene" then
+                        pcall(function()
+                            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
+                        end)
+                    end
+                end, 0.05, false)
             end
         end,
     })

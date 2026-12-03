@@ -8,8 +8,11 @@ local NightmareDataCache = {}
 
 --- 战役基本信息的读取和写入
 function NightmareDataCache:init()
-    local currentDay =  NetworkResData:getServerData()
-    if (not self.mServerDay) or (self.mServerDay and currentDay.yday ~= self.mServerDay.yday) then
+    local currentDay = NetworkResData:getServerData()
+    if (not self.mServerDay)
+        or (self.mServerDay and currentDay.yday ~= self.mServerDay.yday)
+        or (not self.mChapterList)
+        or (table.maxn(self.mChapterList) == 0) then
         self.mServerDay = currentDay
         self.mBattleInfo = {}
         self.mChapterList = {}

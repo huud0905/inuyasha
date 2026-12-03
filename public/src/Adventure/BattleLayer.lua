@@ -153,9 +153,11 @@ function BattleLayer:ctor(titleBkg, parentLayer, battleInfo, chapter, nodeModelI
     -- 创建功能性按钮事件
     --self:createEventButton()
     -- 新手引导遮罩对象(防止在新手引导过程中玩家操作过快中断引导)
-    self.mGuideLayer = require("Guide.GuideLayer").new()
-    self.mGuideLayer:setPosition(cc.p(0, 0))
-    self.mParentLayer:addChild(self.mGuideLayer,20)
+    if not (GuideMng and GuideMng.isAllSkipped and GuideMng:isAllSkipped()) then
+        self.mGuideLayer = require("Guide.GuideLayer").new()
+        self.mGuideLayer:setPosition(cc.p(0, 0))
+        self.mParentLayer:addChild(self.mGuideLayer, 20)
+    end
 end
 
 function BattleLayer:onEnterTransitionFinish()
@@ -1978,8 +1980,8 @@ function BattleLayer:requestGetBattleInfo()
             self:bindChapterModelData()
             self.mChapter = self:getCurrentChapter()
             self:requestNodeList(true)
+            return
         end
-        return
     end
     LoadingWait:begin(self.mParentLayer)
     dump("request BattleInfo from server")
@@ -2003,9 +2005,10 @@ function BattleLayer:responseGetBattleInfo(response)
         self.mChapter = self:getCurrentChapter()
         self:requestNodeList()
     else
-        if not tolua.isnull(self.mGuideLayer) then
+        if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
             self.mGuideLayer:removeFromParent()
         end
+        self.mGuideLayer = nil
         LoadingWait:ends()
     end
 end

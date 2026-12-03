@@ -102,7 +102,7 @@ function SettingLayer:ctor()
     local playerInfo = NetworkResData and NetworkResData.getPlayerInfo and NetworkResData:getPlayerInfo() or {}
     local serverInfo = NetworkResData and NetworkResData.getServerInfo and NetworkResData:getServerInfo(true) or {}
     local playerId = tostring(playerInfo.PlayerId or "N/A")
-    local playerName = tostring(playerInfo.Name or "Người chơi")
+    local playerName = tostring(playerInfo.PlayerName or playerInfo.Name or "Người chơi")
     local playerLv = tostring(playerInfo.Lv or 1)
     local serverName = tostring(serverInfo.ServerName or "Máy chủ")
 
@@ -362,11 +362,12 @@ function SettingLayer:ctor()
     -- Nút Đổi Tài Khoản / Đăng Xuất
     local switchAccBtn = ui.newButton({
         normalImage = "c_7.png",
-        text = "Đổi Tài Khoản / Đăng Xuất",
+        text = "Đổi TK / Đăng Xuất",
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 22,
+        fontSize = 18,
+        size = cc.size(210, 52),
         position = cc.p(w * 0.50, 142),
         clickAction = function()
             local okLayer, AccLayer = pcall(require, "System.AccountSwitchLayer")
@@ -379,7 +380,7 @@ function SettingLayer:ctor()
             end
         end,
     })
-    switchAccBtn:setScale(1.12)
+    switchAccBtn:setScale(1.0)
     t1:addChild(switchAccBtn)
 
     -- =========================================================================
