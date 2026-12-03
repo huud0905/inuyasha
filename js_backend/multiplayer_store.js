@@ -449,7 +449,7 @@ export function buildRealOpponentFightInfo(
     enemyFap = totalFap;
   }
 
-function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap) {
+function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds = false } = {}) {
   const mkUnit = (h, side, idx) => {
     if (!h || Object.keys(h).length === 0) return null;
     const hp = Math.max(1, safeInt(h.HP, 1000));
@@ -487,7 +487,10 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
     }
   };
 
-  for (let round = 0; round < 15; round++) {
+  const maxRounds = unlimitedRounds ? 500 : 15;
+  let staleRounds = 0;
+  let lastTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
+  for (let round = 0; round < maxRounds; round++) {
     for (let slot = 0; slot < 6; slot++) {
       for (const side of firstSide === 0 ? [0, 1] : [1, 0]) {
         const atk = (side === 0 ? teamA : teamB).find((u) => u.idx === slot && u.hp > 0);
@@ -497,6 +500,16 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
         if (!teamA.some((u) => u.hp > 0)) return false;
       }
     }
+    if (unlimitedRounds) {
+      const curTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
+      if (curTotalHp === lastTotalHp) {
+        staleRounds += 1;
+        if (staleRounds >= 15) break;
+      } else {
+        staleRounds = 0;
+        lastTotalHp = curTotalHp;
+      }
+    }
   }
   const hpRatioA = teamA.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamA.reduce((s, u) => s + u.maxHp, 0));
   const hpRatioB = teamB.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamB.reduce((s, u) => s + u.maxHp, 0));
@@ -504,8 +517,9 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
   return myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
 }
 
+  const unlimitedRounds = mode === "pvp" || mode === "pvp_inter" || mode === "pvp_inter_top";
   const heroes12 = [...mySlots6, ...enemySlots6];
-  const isWin = simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap);
+  const isWin = simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
   const winInt = isWin ? 1 : 0;
 
   return {
@@ -523,6 +537,7 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
           { Fsp: myFsp, Fap: myFap },
           { Fsp: enemyFsp, Fap: enemyFap },
         ],
+        CombatRounds: unlimitedRounds ? -1 : 30,
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
         Pets: conn ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId) : [],

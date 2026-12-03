@@ -1016,9 +1016,17 @@ function ArenaHomeScene:playFight()
 
     if IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) and LastArenaData.mCurrPvpFightData.FightInfo then
         local preFightRankList = clone(LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.RankList or {})
+        local fightData = LastArenaData.mCurrPvpFightData.FightInfo
+        if fightData and type(fightData.FightObjs) == "table" then
+            for _, obj in pairs(fightData.FightObjs) do
+                if type(obj) == "table" then
+                    obj.CombatRounds = -1
+                end
+            end
+        end
         local display = getBattleDisplayInfo(BattleType.eArena)
         require("ComBattle.BattleEntry"):startBattle({
-            data = LastArenaData.mCurrPvpFightData.FightInfo,
+            data = fightData,
             --nameLeft = NetworkResData:getPlayerInfo().PlayerName,	--左侧名字（默认为玩家名）
             --nameRight =	LastArenaData.mCurrPvpRankItem.Name, --右侧名字(默认为enemy)
             skip = display.skip,

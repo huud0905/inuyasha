@@ -1464,17 +1464,27 @@ bd.convertNameFromServer = function(nodeList)
 end
 
 bd.getBattleRoundMax = function( ... )
-    local fightobjs = BattleData.battle.params.data.FightObjs
+    local fightobjs = BattleData and BattleData.battle and BattleData.battle.params and BattleData.battle.params.data and BattleData.battle.params.data.FightObjs
     if not fightobjs or not next(fightobjs) then
         return bd.BattleRoundMax
     end
 
-    local r = fightobjs[BattleData.battle.stageIdx].CombatRounds
-    if (type(r) == "number") and (r ~= 0) then
+    local stageObj = fightobjs[BattleData.battle.stageIdx]
+    local r = stageObj and stageObj.CombatRounds
+    if (type(r) == "number") and (r == -1 or r > 0) then
         return r
     else
         return bd.BattleRoundMax
     end
+end
+
+bd.formatRoundText = function(curRound, maxRound)
+    local cur = tonumber(curRound) or 1
+    local maxR = tonumber(maxRound) or bd.BattleRoundMax
+    if maxR == -1 then
+        return string.format("%d/Vô Hạn Hiệp", cur)
+    end
+    return string.format("%d/%d Hiệp", cur, maxR)
 end
 
 bd.audio_playMusic = function( ... )

@@ -1411,9 +1411,17 @@ end
 function CrossServerBattleScene:startBattle( ... )
     -- body
     local isLookCSBSecond = self.mIsCanLookCSBSecond
+    local fightData = selfData.mCurPvpBattleInfo.FightInfo
+    if fightData and type(fightData.FightObjs) == "table" then
+        for _, obj in pairs(fightData.FightObjs) do
+            if type(obj) == "table" then
+                obj.CombatRounds = -1
+            end
+        end
+    end
     local display = getBattleDisplayInfo(BattleType.eCrossServer)  
     require("ComBattle.BattleEntry"):startBattle({
-        data        = selfData.mCurPvpBattleInfo.FightInfo,
+        data        = fightData,
         mapId       = ConfigFunc:getBattleNodeBgList(),
         skip        = display.skip,
         tuoguan     = display.tuoguan,

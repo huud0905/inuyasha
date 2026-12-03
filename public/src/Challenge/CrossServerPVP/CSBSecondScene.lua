@@ -1728,6 +1728,13 @@ function CSBSecondScene:startBattle( data,playerData )
 
     -- 缓存数据，不清理
     selfData.needClear = false
+    if type(data) == "table" and type(data.FightObjs) == "table" then
+        for _, obj in pairs(data.FightObjs) do
+            if type(obj) == "table" then
+                obj.CombatRounds = -1
+            end
+        end
+    end
     local display = getBattleDisplayInfo(BattleType.eCheckBattle)
     require("ComBattle.BattleEntry"):startBattle({
         data = data,

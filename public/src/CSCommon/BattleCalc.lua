@@ -163,7 +163,7 @@ function BattleCalc:init(heros, teamData, petsData, maxRoundCount, randomKey, bP
 
     --参数检查
     maxRoundCount = maxRoundCount or 1
-    if not mTypeDetect:isInteger(maxRoundCount, 1) then
+    if maxRoundCount ~= -1 and not mTypeDetect:isInteger(maxRoundCount, 1) then
         return false
     end
 
@@ -325,8 +325,10 @@ function BattleCalc:fightATimes(param)
     --调整返回结构
     self.mFightRetData.isWin = self.mFightFinished
 
-    --战斗最大回合数检测
-    if self.mCurRoundCount > self.mMaxRoundCount then
+    --战斗最大回合数检测 (mMaxRoundCount == -1 chỉ dùng cho Quyết đấu & Liên server: không giới hạn 30 hiệp, trần an toàn 5000 hiệp)
+    local isUnlimited = (self.mMaxRoundCount == -1)
+    local hitRoundLimit = isUnlimited and (self.mCurRoundCount > 5000) or (self.mCurRoundCount > self.mMaxRoundCount)
+    if hitRoundLimit then
         --已经达到最大战斗回合数，并且还没有结果
         local isWinMaxRoundCount = false --默认初始化为战斗失败
 
@@ -343,7 +345,7 @@ function BattleCalc:fightATimes(param)
         --修改返回结果
         self.mFightRetData.isWin = isWinMaxRoundCount --是否胜利(true:胜利; false:失败; nil:战役未结束)
         self.mFightRetData.resultType = FightRetData_ResultType.eResultTimeout --战役结果类型[FightRetData_ResultType](如：正常、超时、双方同时阵亡等)[只在战役结果时返回此值;其它情况下返回nil]
-        self.mFightRetData.roundCount = self.mMaxRoundCount --当前回合数
+        self.mFightRetData.roundCount = isUnlimited and 5000 or self.mMaxRoundCount --当前回合数
         self.mFightRetData.fightCount = self.mCurFightCount - 1 --每个回合内的战斗次数
 
         --[[
