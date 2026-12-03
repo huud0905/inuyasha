@@ -293,7 +293,7 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
       return m._lua_rawgeti(L, idx, toSafeBigInt(n));
     },
     lua_rawlen(L, idx) {
-      return m._lua_rawlen(L, idx) >>> 0;
+      return Number(m._lua_rawlen(L, idx)) >>> 0;
     },
     lua_rawset(L, idx) {
       m._lua_rawset(L, idx);

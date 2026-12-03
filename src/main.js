@@ -2,7 +2,7 @@
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
 import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r239';
-import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
+import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261202r186';
