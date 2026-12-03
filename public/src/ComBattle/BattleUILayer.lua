@@ -119,8 +119,16 @@ function BattleUILayer:ctor(params)
                 if not BattleData.battle.params.data.guider then
                     local func = BattleData.battle.params.skip.tips
                     if (not func) or (func and func(BattleData.stage.round or 1)) then
-                        require("ComBattle.BattleProcess"):onSkipBattle()
                         pSender:setVisible(false)
+                        if type(pSender.setTouchEnabled) == "function" then
+                            pSender:setTouchEnabled(false)
+                        end
+                        -- Defer skip 1 tick so C++ axui::Button::releaseUpEvent finishes before uiLayer:removeFromParent()
+                        local hostNode = (BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer))
+                            and BattleData.battle.layer or self
+                        performWithDelay(hostNode, function()
+                            require("ComBattle.BattleProcess"):onSkipBattle()
+                        end, 0.01)
                     end
                 else
                     ui.showFlashView(TR("剧情关卡，无法跳过!") , 3)

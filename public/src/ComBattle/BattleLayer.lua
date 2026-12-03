@@ -124,17 +124,25 @@ function BattleLayer:forceSkipDisplay( ... )
         position = bd.MinPos(1080 , 580),
         normalImage = "zd_18.png",
         clickAction = function (pSender)
-            pSender:removeFromParent()
-            if BattleData.battle.guider_messageLayer then
-                BattleData.battle.guider_messageLayer:removeFromParent()
+            pSender:setVisible(false)
+            if type(pSender.setTouchEnabled) == "function" then
+                pSender:setTouchEnabled(false)
             end
-            BattleData.battle.guider_messageLayer = nil
-            if self.onFinishBattle then
-                self:onFinishBattle({
-                    isSkip = true,
-                    value = true,
-                })
-            end
+            performWithDelay(self, function()
+                if not tolua.isnull(pSender) then
+                    pSender:removeFromParent()
+                end
+                if BattleData.battle.guider_messageLayer then
+                    BattleData.battle.guider_messageLayer:removeFromParent()
+                end
+                BattleData.battle.guider_messageLayer = nil
+                if self.onFinishBattle then
+                    self:onFinishBattle({
+                        isSkip = true,
+                        value = true,
+                    })
+                end
+            end, 0.01)
         end,
         scale = bd.MinScale,
     })
@@ -415,7 +423,7 @@ function BattleLayer:onFinishBattle(params)
     local leftHero = 0
     if params.value then
         --获取我方存活人数
-        for i ,v in pairs(BattleData.stage.nodeList) do
+        for i ,v in pairs((BattleData.stage and BattleData.stage.nodeList) or {}) do
             if v.config.standType == bd.StandType.eTeammate and v.config.cHP > 0 then
                 leftHero = leftHero + 1
             end

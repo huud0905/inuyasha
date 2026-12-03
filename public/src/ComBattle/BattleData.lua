@@ -318,7 +318,7 @@ function BattleData:recordStepData(data)
     if not BattleData.battle.records[BattleData.battle.stageIdx] then
         BattleData.battle.records[BattleData.battle.stageIdx] = {}
     end
-    data.step = BattleData.stage.recordIdx,
+    data.step = BattleData.stage.recordIdx
     table.insert(BattleData.battle.records[BattleData.battle.stageIdx] , data)
 end
 

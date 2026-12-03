@@ -487,14 +487,34 @@ end
 
 --跳过战斗
 function BattleProcess:onSkipBattle()
-    if BattleData.stage.skipFlag then
+    if not BattleData.stage or not BattleData.battle or BattleData.stage.skipFlag then
         return
     end
     BattleData.stage.skipFlag = true
 
     BattleData.stage.isPause = true
+    BattleData.stage.logicValve = BattleData.stage.logicValve or {}
 
-    if BattleData.battle.params.data and
+    -- Watchdog: if an in-flight attack/Spine animation fails to drain logicValve on skip, finish cleanly
+    local battleLayer = BattleData.battle.layer
+    if battleLayer and not tolua.isnull(battleLayer) then
+        local targetStage = BattleData.stage
+        performWithDelay(battleLayer, function()
+            if BattleData.stage == targetStage and not targetStage.isCallFinish then
+                targetStage.logicValve = {}
+                targetStage.skillIndex = {}
+                targetStage.maskLayerList = {}
+                if battleLayer.maskLayer and not tolua.isnull(battleLayer.maskLayer) then
+                    battleLayer.maskLayer:stopAllActions()
+                    battleLayer.maskLayer:removeFromParent()
+                    battleLayer.maskLayer = nil
+                end
+                BattleProcess:onFinishStage()
+            end
+        end, 0.6)
+    end
+
+    if BattleData.battle.params and BattleData.battle.params.data and
         type(BattleData.battle.params.data.TargetCsHp) == "table" and
         #(BattleData.battle.params.data.TargetCsHp) ~= 0 then
 
@@ -632,6 +652,9 @@ end
 
 --每一个步骤结束的回调
 function BattleProcess:onStepOver(finishTagId)
+    if not BattleData.battle or not BattleData.battle.layer or not BattleData.stage then
+        return
+    end
     if BattleData.battle.layer.uiLayer then
         --刷新回合数
         BattleData.battle.layer.uiLayer:refreshRoundLabel()
@@ -641,7 +664,7 @@ function BattleProcess:onStepOver(finishTagId)
         BattleData.battle.layer.uiLayer:displayCoinReward()
     end
     --判断是否能跳过
-    if BattleData.battle.params.skip.display and BattleData.battle.params.skip.func then
+    if BattleData.battle.params and BattleData.battle.params.skip and BattleData.battle.params.skip.display and BattleData.battle.params.skip.func then
         local value = BattleData.battle.params.skip.func(BattleData.stage.round or 1)
         if BattleData.battle.layer.uiLayer then
             BattleData.battle.layer.uiLayer:setSkipButtonEnable(value)
@@ -651,6 +674,7 @@ function BattleProcess:onStepOver(finishTagId)
     --判断缓存列表是否执行完成
     self:checkSkillPrevFinish()
 
+    BattleData.stage.logicValve = BattleData.stage.logicValve or {}
     --串行普攻和主动使用技能的流程 减去计数
     if finishTagId then
         local findData = false
@@ -685,10 +709,13 @@ end
 
 --关卡结束
 function BattleProcess:onFinishStage( ... )
+    if not BattleData.stage or not BattleData.battle then
+        return
+    end
     --这里先不清理数据，因为战斗结束回调时，动作不一定结束。BattleData中的函数会出错
     --BattleData:clearStage()
     --更新技能状态
-    for i , v in pairs(BattleData.stage.nodeList) do
+    for i , v in pairs(BattleData.stage.nodeList or {}) do
         v:refreshTouchEnable()
     end
 
