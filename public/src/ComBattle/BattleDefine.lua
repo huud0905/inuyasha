@@ -1445,13 +1445,19 @@ bd.getHeroDeadId = function(heroId)
 end
 
 --转换服务器端传回的中文名字
+-- Backend always sends plain UTF-8 NpcName (never Base64); running DecryptDataWithBase64
+-- on 4/8/12-char ASCII player names like "Penn" corrupts them into invalid UTF-8 bytes
+-- and makes the enemy main hero's name vanish above their HP bar in battle.
 bd.convertNameFromServer = function(nodeList)
-    local base64Encoder = CommunicationDataEncodeClass:new_local()
-    base64Encoder:SetKey("")
-    for i , v in pairs(nodeList) do
-        for p , q in pairs(v.heros) do
-            if q.displayName then
-                q.displayName = base64Encoder:DecryptDataWithBase64(q.displayName)
+    if type(nodeList) ~= "table" then
+        return
+    end
+    for _, v in pairs(nodeList) do
+        if type(v) == "table" and type(v.heros) == "table" then
+            for _, q in pairs(v.heros) do
+                if type(q) == "table" and type(q.displayName) == "string" then
+                    q.displayName = q.displayName
+                end
             end
         end
     end

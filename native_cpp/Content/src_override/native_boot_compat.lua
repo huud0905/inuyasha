@@ -1017,13 +1017,41 @@ local function installCryptoAndJsonShims()
             if type(s) ~= "string" then return false end
             local n = #s
             if n < 4 or (n % 4) ~= 0 then return false end
-            return s:match("^[A-Za-z0-9+/]+=?=?$") ~= nil
+            if s:match("^[A-Za-z0-9+/]+=?=?$") == nil then return false end
+            -- Short bare alphanumeric tokens (e.g. 4-char names "Penn", "HuuD") are plain text, not Base64
+            if n < 8 and not s:find("[+/=]") then return false end
+            return true
         end
         local function isPrintableUtf8(s)
             if type(s) ~= "string" or #s == 0 then return false end
-            for i = 1, #s do
-                local b = string.byte(s, i)
-                if b < 32 and b ~= 9 and b ~= 10 and b ~= 13 then
+            local i, n = 1, #s
+            while i <= n do
+                local b1 = string.byte(s, i)
+                if b1 <= 0x7F then
+                    if (b1 < 32 and b1 ~= 9 and b1 ~= 10 and b1 ~= 13) or b1 == 0x7F then
+                        return false
+                    end
+                    i = i + 1
+                elseif b1 >= 0xC2 and b1 <= 0xDF then
+                    if i + 1 > n then return false end
+                    local b2 = string.byte(s, i + 1)
+                    if b2 < 0x80 or b2 > 0xBF then return false end
+                    i = i + 2
+                elseif b1 >= 0xE0 and b1 <= 0xEF then
+                    if i + 2 > n then return false end
+                    local b2, b3 = string.byte(s, i + 1, i + 2)
+                    if b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF then return false end
+                    if b1 == 0xE0 and b2 < 0xA0 then return false end
+                    if b1 == 0xED and b2 >= 0xA0 then return false end
+                    i = i + 3
+                elseif b1 >= 0xF0 and b1 <= 0xF4 then
+                    if i + 3 > n then return false end
+                    local b2, b3, b4 = string.byte(s, i + 1, i + 3)
+                    if b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF or b4 < 0x80 or b4 > 0xBF then return false end
+                    if b1 == 0xF0 and b2 < 0x90 then return false end
+                    if b1 == 0xF4 and b2 > 0x8F then return false end
+                    i = i + 4
+                else
                     return false
                 end
             end
@@ -1052,13 +1080,40 @@ local function installCryptoAndJsonShims()
                 if type(s) ~= "string" then return false end
                 local n = #s
                 if n < 4 or (n % 4) ~= 0 then return false end
-                return s:match("^[A-Za-z0-9+/]+=?=?$") ~= nil
+                if s:match("^[A-Za-z0-9+/]+=?=?$") == nil then return false end
+                if n < 8 and not s:find("[+/=]") then return false end
+                return true
             end
             local function isPrintableUtf8Wrap(s)
                 if type(s) ~= "string" or #s == 0 then return false end
-                for i = 1, #s do
-                    local b = string.byte(s, i)
-                    if b < 32 and b ~= 9 and b ~= 10 and b ~= 13 then
+                local i, n = 1, #s
+                while i <= n do
+                    local b1 = string.byte(s, i)
+                    if b1 <= 0x7F then
+                        if (b1 < 32 and b1 ~= 9 and b1 ~= 10 and b1 ~= 13) or b1 == 0x7F then
+                            return false
+                        end
+                        i = i + 1
+                    elseif b1 >= 0xC2 and b1 <= 0xDF then
+                        if i + 1 > n then return false end
+                        local b2 = string.byte(s, i + 1)
+                        if b2 < 0x80 or b2 > 0xBF then return false end
+                        i = i + 2
+                    elseif b1 >= 0xE0 and b1 <= 0xEF then
+                        if i + 2 > n then return false end
+                        local b2, b3 = string.byte(s, i + 1, i + 2)
+                        if b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF then return false end
+                        if b1 == 0xE0 and b2 < 0xA0 then return false end
+                        if b1 == 0xED and b2 >= 0xA0 then return false end
+                        i = i + 3
+                    elseif b1 >= 0xF0 and b1 <= 0xF4 then
+                        if i + 3 > n then return false end
+                        local b2, b3, b4 = string.byte(s, i + 1, i + 3)
+                        if b2 < 0x80 or b2 > 0xBF or b3 < 0x80 or b3 > 0xBF or b4 < 0x80 or b4 > 0xBF then return false end
+                        if b1 == 0xF0 and b2 < 0x90 then return false end
+                        if b1 == 0xF4 and b2 > 0x8F then return false end
+                        i = i + 4
+                    else
                         return false
                     end
                 end

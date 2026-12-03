@@ -1,6 +1,7 @@
 import { nowTs, uuid4, getR25Config, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import {
     load_feature_state,
@@ -260,9 +261,23 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
     }
 
     const heroById = new Map();
+    const heroByModel = new Map();
     try {
         const rows = conn.execute("SELECT * FROM player_heroes WHERE player_id = ?", [pid]).fetchall();
-        for (const row of rows) heroById.set(row.id, row);
+        for (const row of rows) {
+            heroById.set(String(row.id), row);
+            const midKey = _round32g_int(row.hero_model_id, 0);
+            if (midKey > 0) {
+                const prev = heroByModel.get(midKey);
+                if (
+                    !prev ||
+                    _round32g_int(row.step, 0) > _round32g_int(prev.step, 0) ||
+                    (_round32g_int(row.step, 0) === _round32g_int(prev.step, 0) && _round32g_int(row.lv, 0) > _round32g_int(prev.lv, 0))
+                ) {
+                    heroByModel.set(midKey, row);
+                }
+            }
+        }
     } catch {
         // Fallback to slot data if hero rows unavailable.
     }
@@ -284,7 +299,7 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
         const index = _round32g_int(slot.SlotId);
         const modelId = _round32g_int(slot.HeroModelId || slot.ModelId);
         if (index < 1 || index > 6 || modelId <= 0) continue;
-        const row = heroById.get(slot.HeroId);
+        const row = heroById.get(String(slot.HeroId || "")) || heroByModel.get(modelId) || null;
         const hasRow = row != null && Object.keys(row).length > 0;
         const override = isRecord(slotProps) ? (slotProps[index] ?? slotProps[String(index)]) : null;
         const prop = { ...(isRecord(slot.Property) ? slot.Property : {}), ...(isRecord(override) ? override : {}) };
@@ -293,7 +308,13 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
         const model = models[modelId] ?? models[String(modelId)] ?? {};
         const isLead = index === 1 || integer(model.ifLead || 0) === 1;
         const lv = _round32g_int(hasRow ? row.lv : slot.Lv, _round32g_int(playerRow.lv, 1));
-        const step = _round32g_int(hasRow ? row.step : slot.Step, 0);
+        let step = _round32g_int(hasRow ? row.step : slot.Step, 0);
+        if (step <= 0) {
+            const slotFsp = _round32g_int(prop.FSP, 0);
+            if (slotFsp > 0) {
+                step = apk_story_fap_engine.infer_hero_step_from_slot_fsp(modelId, slotFsp, models);
+            }
+        }
         const rebornStep = _round32g_int(hasRow ? row.reborn_step : slot.RebornStep, 0);
         const dMeta = slot.HeroId ? (demonHeroes[String(slot.HeroId)] || {}) : {};
         const heroDemonLv = Math.max(_round32g_int(hasRow ? row.demon_lv : 0, 0), _round32g_int(dMeta.DemonLv, 0));

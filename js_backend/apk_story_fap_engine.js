@@ -1041,6 +1041,29 @@ export function compute_hero_base_stats(hmid, lv, step, hero_models) {
     return _compute_hero_base_stats_from_row(hmid, lv, step, _getModel(hero_models, _int(hmid)));
 }
 
+export function infer_hero_step_from_slot_fsp(hmid, slot_fsp, hero_models) {
+    const fspVal = _int(slot_fsp, 0);
+    const mid = _int(hmid, 0);
+    if (fspVal <= 0 || mid <= 0) return 0;
+    const resolvedModels = _isPlainObject(hero_models) ? hero_models : _load_items("HeroModel.json");
+    const hm = _getModel(resolvedModels, mid);
+    if (!_isPlainObject(hm)) return 0;
+    const baseFsp = _int(_orFallback(_fieldD(hm, ["FSP"], 200), 200));
+    const delta = fspVal - baseFsp;
+    if (delta <= 0) return 0;
+    const stepRel = _rows("HeroStepRelation.json");
+    const stepClass = _int(_orFallback(_fieldD(hm, ["stepUpClassID"], 15), 15));
+    for (let s = 1; s <= 25; s++) {
+        const sRow = stepRel[String(stepClass * 1000 + s)];
+        if (!sRow) continue;
+        const stepFsp = _int(_orFallback(_fieldD(sRow, ["FSP"], 0), 0));
+        if (stepFsp > 0 && stepFsp === delta) {
+            return s;
+        }
+    }
+    return 0;
+}
+
 export function recalc_player_slots_apk(
     conn,
     player_id,

@@ -1503,14 +1503,15 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
             : 12010001;
       const newHid = hasHeroId ? shid : uuid4();
       const protoLv = Math.max(1, Math.trunc(Number(pDict.lv || 1)));
-      const [hp, ap, def] = apk_story_fap_engine.compute_hero_base_stats(fallbackMid, protoLv, 0, HERO_MODELS);
+      const recoveredStep = apk_story_fap_engine.infer_hero_step_from_slot_fsp(fallbackMid, s.fsp, HERO_MODELS);
+      const [hp, ap, def] = apk_story_fap_engine.compute_hero_base_stats(fallbackMid, protoLv, recoveredStep, HERO_MODELS);
       const hmCfg = HERO_MODELS[fallbackMid] || {};
       const rebornId = normalizeHeroRebornId(hmCfg, 0);
       cur.execute(
         `INSERT OR IGNORE INTO player_heroes
          (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
-         VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?, ?, '[]')`,
-        [newHid, playerId, fallbackMid, protoLv, hp, ap, def]
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, '[]')`,
+        [newHid, playerId, fallbackMid, protoLv, recoveredStep, hp, ap, def]
       );
       s.hero_id = newHid;
       s.hero_model_id = fallbackMid;
@@ -1524,7 +1525,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         Id: newHid,
         HeroModelId: fallbackMid,
         Lv: protoLv,
-        Step: 0,
+        Step: recoveredStep,
         LiantiLv: 0,
         WarfareColorLv: 0,
         WarfareLv: 0,

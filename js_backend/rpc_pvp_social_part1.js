@@ -747,8 +747,20 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
       .execute("SELECT * FROM player_heroes WHERE player_id = ?", [target_str])
       .fetchall();
     const heroById = new Map();
+    const heroByModel = new Map();
     for (const h of heroRows) {
       heroById.set(String(h.id), h);
+      const midKey = _safe_int(h.hero_model_id, 0);
+      if (midKey > 0) {
+        const prev = heroByModel.get(midKey);
+        if (
+          !prev ||
+          _safe_int(h.step, 0) > _safe_int(prev.step, 0) ||
+          (_safe_int(h.step, 0) === _safe_int(prev.step, 0) && _safe_int(h.lv, 0) > _safe_int(prev.lv, 0))
+        ) {
+          heroByModel.set(midKey, h);
+        }
+      }
     }
     const demonState = load_feature_state(conn, target_str, "v600_demon", () => ({})) || {};
     const demonHeroes = demonState.Heroes && typeof demonState.Heroes === "object" ? demonState.Heroes : {};
@@ -768,7 +780,7 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
       }
       occupiedCount += 1;
       const slotId = _safe_int(slot?.SlotId, idx + 1);
-      const h = heroById.get(hid);
+      const h = heroById.get(hid) || heroByModel.get(hmid) || null;
       const dMeta = demonHeroes[hid] || {};
       const wfMeta = warfareHeroes[hid] || {};
       const rbMeta = rebornHeroes[hid] || null;
@@ -790,7 +802,13 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
       const heroLv = slotId === 1
         ? Math.max(1, rawHeroLv, playerLv)
         : Math.max(1, rawHeroLv > 0 ? rawHeroLv : playerLv);
-      const heroStep = h ? Math.max(0, _safe_int(h.step, 0)) : 0;
+      let heroStep = h ? Math.max(0, _safe_int(h.step, 0)) : 0;
+      if (heroStep <= 0) {
+        const slotFsp = _safe_int(slot?.Property?.FSP ?? slot?.FSP, 0);
+        if (slotFsp > 0) {
+          heroStep = apk_story_fap_engine.infer_hero_step_from_slot_fsp(hmid, slotFsp, ctx?.HERO_MODELS);
+        }
+      }
       const heroObj = {
         Id: hid,
         HeroModelId: hmid,
