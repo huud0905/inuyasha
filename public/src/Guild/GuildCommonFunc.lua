@@ -16,6 +16,7 @@ Guild.postIds = {34001001, 34001002, 34001003, 34001004}
 -- 格式化离线时间
 --]]
 function Guild.outtimeFormat(time)
+    time = tonumber(time) or 0
     local oneMinute = 60
     local oneHour = 60 * oneMinute
     local oneDay = 24 * oneHour
@@ -49,9 +50,10 @@ end
 -- }
 --]]
 function Guild.newPost(postId)
-    local model = copyTable(GuildPostModel.items[postId])
+    local rawModel = GuildPostModel.items[postId] or GuildPostModel.items[34001004]
+    local model = copyTable(rawModel)
 
-    local authList = string.split(model.authIDList, ",")
+    local authList = string.split(model.authIDList or "", ",")
     for i=1, #authList do
         authList[i] = tonumber(authList[i])
     end

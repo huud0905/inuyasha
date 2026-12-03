@@ -420,7 +420,7 @@ function GuildApplyMgrLayer:responseApplyList(result)
 
         -- 排序(早申请排名后)
         table.sort(result.Value["ApplyListInfo"], function(a, b)
-            return a["Crdate"] > b["Crdate"]
+            return (tonumber(a["Crdate"]) or 0) > (tonumber(b["Crdate"]) or 0)
         end)
 
         -- 是否显示 "暂无申请"
@@ -442,7 +442,8 @@ function GuildApplyMgrLayer:requestAlterAutoApply(isAuto)
         function(res)
             LoadingWait:ends()
             if res and res.Status == 0 then
-                self.mCheckBox:setSelectedState(res.Value == 1)
+                local autoVal = type(res.Value) == "table" and res.Value.IsAutoApply or res.Value
+                self.mCheckBox:setSelectedState(tonumber(autoVal) == 1)
             end
         end)
 end
@@ -471,7 +472,8 @@ function GuildApplyMgrLayer:requestModifyFAPLimit(fap, callback)
             LoadingWait:ends()
             if res and res.Status == 0 then
                 local guildInfo = NetworkResData:getGuildInfo(false)
-                guildInfo.GuildInfo.FapLimit = res.Value
+                local limitVal = type(res.Value) == "table" and res.Value.FapLimit or res.Value
+                guildInfo.GuildInfo.FapLimit = tonumber(limitVal) or 0
 
                 self:refreshFAPLimit()
                 local _ = callback and callback()

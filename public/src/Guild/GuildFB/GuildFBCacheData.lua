@@ -128,21 +128,21 @@ function GuildFBCacheData:setFBNodeInfo( nodeInfo )
     local totalPercent = 0
     local nodeCount = 0
 
-    for k, v in pairs(nodeInfo.NodeInfo) do
+    for k, v in pairs(nodeInfo.NodeInfo or {}) do
         local totalHP = calcNodeTotalHp(tonumber(k))
         local residueHp = calcNodeResidueHp(v)
 
         -- 保存到每一个节点信息中
-        local percent = 1 - residueHp / totalHP
-        v.percent = percent
+        local percent = (totalHP > 0) and (1 - residueHp / totalHP) or (tonumber(v.percent) or 0)
+        v.percent = math.max(0, math.min(1, percent))
 
-        totalPercent = totalPercent + percent
+        totalPercent = totalPercent + v.percent
 
         nodeCount = nodeCount + 1
     end
 
     -- 保存到当前的章节信息当中
-    nodeInfo.percent = totalPercent / nodeCount
+    nodeInfo.percent = (nodeCount > 0) and (totalPercent / nodeCount) or (tonumber(nodeInfo.percent) or 0)
 
     -- 缓存到当前对象中
     self.mFBNodeInfo = nodeInfo

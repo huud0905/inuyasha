@@ -132,11 +132,14 @@ end
 -- 判断自己的公会是否在参战的公会列表中
 function GuildPvpCacheData:isGuildInBattle( round )
     local tempRoundInfo = self.mTotalInfo[round or self.mCurrRound]
-    if tempRoundInfo and tempRoundInfo.GuildInBattle ~= nil then
+    if not tempRoundInfo then
+        return false
+    end
+    if tempRoundInfo.GuildInBattle ~= nil then
         return tempRoundInfo.GuildInBattle
     end
 
-    local battleGuildList = tempRoundInfo.TotalGuildInfo
+    local battleGuildList = tempRoundInfo.TotalGuildInfo or {}
     local myGuildId = NetworkResData:getPlayerInfo().GuildId
 
     local ret = false
@@ -195,11 +198,11 @@ function GuildPvpCacheData:requestBattleDetail( fightRound, battleId )
 end
 
 -- 获取某个公会的布阵信息
-function GuildPvpCacheData:requestGetTeamInfo( battleId, fightRound )
+function GuildPvpCacheData:requestGetTeamInfo( battleId, fightRound, callback )
 	LoadingWait:begin()
     HttpRequest("GlobalGuildWarfareRank", "GetTeamInfo", {battleId, fightRound}, function ( response )
         LoadingWait:ends()
-        if response.Status == 0 then
+        if response and response.Status == 0 then
             local _ = callback and callback(response.Value)
         end
     end)
@@ -216,7 +219,7 @@ function GuildPvpCacheData:requestGetBetInfo( callback )
     LoadingWait:begin()
     HttpRequest("GuildWarfareBet", "GetBetInfo", {}, function ( response )
         LoadingWait:ends()
-        if response.Status == 0 then
+        if response and response.Status == 0 then
             self.mBetInfo = response.Value
 
             local _ = callback and callback(self.mBetInfo)
@@ -229,12 +232,14 @@ function GuildPvpCacheData:requestBet( round, guildId, callback )
     LoadingWait:begin()
     HttpRequest("GuildWarfareBet", "Bet", {round, guildId}, function ( response )
         LoadingWait:ends()
-        if response.Status == 0 then
+        if response and response.Status == 0 then
             self.mBetInfo.BattleBetInfo = response.Value.BattleBetInfo
-            self.mBetInfo.TotalMoney = self.mBetInfo.TotalMoney or 0
+            self.mBetInfo.TotalMoney = response.Value.TotalMoney or self.mBetInfo.TotalMoney or 0
 
             -- 修改当前是否已经竞猜
-            self.mTotalInfo[round].IsBet = true
+            if self.mTotalInfo[round] then
+                self.mTotalInfo[round].IsBet = true
+            end
             
             local _ = callback and callback()
         end
@@ -246,7 +251,8 @@ function GuildPvpCacheData:requestGetBetNumInfo( guildId1, guildId2, callback )
     LoadingWait:begin()
     HttpRequest("GuildWarfareBet", "GetBetNumInfo", {guildId1, guildId2}, function ( response )
         LoadingWait:ends()
-        if response.Status == 0 then
+        if response and response.Status == 0 then
+            local _ = callback and callback(response.Value)
         end
     end)
 end

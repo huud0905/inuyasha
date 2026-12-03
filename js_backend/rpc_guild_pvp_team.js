@@ -9,6 +9,7 @@ import {
     grant_reward_list,
     load_feature_state,
     ok,
+    parse_resource_str_to_reward,
     rank_fixtures,
     save_feature_state,
     spend_currency,
@@ -827,48 +828,117 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
 
 const _TEAMHUNT_PET_IDS = [24010601, 24010602, 24010603, 24010604, 24010605, 24010606, 24010607, 24010501];
 
+// Exact GuildFbShopRelation.lua catalog (16 items: IDs 1..12, 15..18)
 const _GUILDFB_SHOP_ITEMS = [
-    { Id: 1, GoodsModelId: 15053101, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 2, GoodsModelId: 15053102, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 3, GoodsModelId: 15053201, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 4, GoodsModelId: 15053202, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 5, GoodsModelId: 15053301, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 6, GoodsModelId: 15053302, ResourceTypeSub: 1505, Num: 0, MaxNum: 10, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 7, GoodsModelId: 15054101, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 8, GoodsModelId: 15054102, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 9, GoodsModelId: 15054201, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 10, GoodsModelId: 15054202, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 11, GoodsModelId: 15054301, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 12, GoodsModelId: 15054302, ResourceTypeSub: 1505, Num: 0, MaxNum: 30, Price: 20, NeedGuildLv: 3, UseModelId: 16050095 },
-    { Id: 13, GoodsModelId: 16050001, ResourceTypeSub: 1605, Num: 0, MaxNum: 20, Price: 10, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 14, GoodsModelId: 16050002, ResourceTypeSub: 1605, Num: 0, MaxNum: 10, Price: 15, NeedGuildLv: 1, UseModelId: 16050095 },
-    { Id: 15, GoodsModelId: 15070601, ResourceTypeSub: 1507, Num: 0, MaxNum: 5, Price: 30, NeedGuildLv: 1, UseModelId: 16050095 },
+    { Id: 1, OutResource: "1505,15053101,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 2, OutResource: "1505,15053102,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 3, OutResource: "1505,15053201,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 4, OutResource: "1505,15053202,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 5, OutResource: "1505,15053301,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 6, OutResource: "1505,15053302,1", Use: "1605,16050095,10", NeedGuildLv: 1, DailyNum: 10 },
+    { Id: 7, OutResource: "1505,15054101,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 8, OutResource: "1505,15054102,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 9, OutResource: "1505,15054201,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 10, OutResource: "1505,15054202,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 11, OutResource: "1505,15054301,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 12, OutResource: "1505,15054302,1", Use: "1605,16050095,20", NeedGuildLv: 3, DailyNum: 30 },
+    { Id: 15, OutResource: "1505,15055201,1", Use: "1605,16050095,50", NeedGuildLv: 5, DailyNum: 60 },
+    { Id: 16, OutResource: "1505,15055202,1", Use: "1605,16050095,50", NeedGuildLv: 5, DailyNum: 60 },
+    { Id: 17, OutResource: "1505,15055301,1", Use: "1605,16050095,50", NeedGuildLv: 5, DailyNum: 60 },
+    { Id: 18, OutResource: "1505,15055302,1", Use: "1605,16050095,50", NeedGuildLv: 5, DailyNum: 60 },
 ];
+
+const GUILD_FB_CHAPTERS = {
+    1: { needGuildLv: 1, firstReward: "1605,16050034,360||1605,16050095,120||1112,0,150000||1111,0,60", clearanceReward: "1605,16050034,120||1605,16050095,40||1112,0,50000||1111,0,20" },
+    2: { needGuildLv: 2, firstReward: "1605,16050034,360||1605,16050095,120||1112,0,150000||1111,0,60", clearanceReward: "1605,16050034,120||1605,16050095,40||1112,0,50000||1111,0,20" },
+    3: { needGuildLv: 3, firstReward: "1605,16050034,540||1605,16050095,180||1112,0,225000||1111,0,90", clearanceReward: "1605,16050034,180||1605,16050095,60||1112,0,75000||1111,0,30" },
+    4: { needGuildLv: 4, firstReward: "1605,16050034,540||1605,16050095,180||1112,0,225000||1111,0,90", clearanceReward: "1605,16050034,180||1605,16050095,60||1112,0,75000||1111,0,30" },
+    5: { needGuildLv: 5, firstReward: "1605,16050034,540||1605,16050095,180||1112,0,225000||1111,0,90", clearanceReward: "1605,16050034,180||1605,16050095,60||1112,0,75000||1111,0,30" },
+    6: { needGuildLv: 6, firstReward: "1605,16050034,720||1605,16050095,240||1112,0,300000||1111,0,120", clearanceReward: "1605,16050034,240||1605,16050095,80||1112,0,100000||1111,0,40" },
+    7: { needGuildLv: 7, firstReward: "1605,16050034,720||1605,16050095,240||1112,0,300000||1111,0,120", clearanceReward: "1605,16050034,240||1605,16050095,80||1112,0,100000||1111,0,40" },
+    8: { needGuildLv: 8, firstReward: "1605,16050034,720||1605,16050095,240||1112,0,300000||1111,0,120", clearanceReward: "1605,16050034,240||1605,16050095,80||1112,0,100000||1111,0,40" },
+    9: { needGuildLv: 9, firstReward: "1605,16050034,720||1605,16050095,240||1112,0,300000||1111,0,120", clearanceReward: "1605,16050034,240||1605,16050095,80||1112,0,100000||1111,0,40" },
+    10: { needGuildLv: 10, firstReward: "1605,16050034,1080||1605,16050095,360||1112,0,450000||1111,0,180", clearanceReward: "1605,16050034,360||1605,16050095,120||1112,0,150000||1111,0,60" },
+};
+
+const GUILD_FB_NODE_TOTAL_HP = {
+    11: 827997, 12: 1345500, 13: 1655997, 14: 2213750, 15: 2925600,
+    21: 4523331, 22: 7187500, 23: 9659997, 24: 10924998, 25: 11960000,
+    31: 8338914, 32: 14059000, 33: 17918330, 34: 18607500, 35: 22825200,
+    41: 12410997, 42: 18788875, 43: 25051831, 44: 29303750, 45: 41370000,
+    51: 18198000, 52: 29571750, 53: 36396000, 54: 63187500, 55: 62176500,
+    61: 24813000, 62: 39287250, 63: 54221000, 64: 66340312, 65: 76093200,
+    71: 47864581, 72: 72371250, 73: 92665830, 74: 91900000, 75: 132680625,
+    81: 83322663, 82: 107523000, 83: 132335997, 84: 180124000, 85: 248130000,
+    91: 98562747, 92: 136471500, 93: 190386164, 94: 268520312, 95: 295688250,
+    101: 130957500, 102: 210221250, 103: 298675000, 104: 275700000, 105: 406657500,
+};
+
+const GUILD_FB_NODES_BY_CHAPTER = {
+    1: [{ nodeId: 11, npc: 12013015, points: 2, dekaronReward: "1113,0,250" }, { nodeId: 12, npc: 12012007, points: 3, dekaronReward: "1113,0,380" }, { nodeId: 13, npc: 12013006, points: 4, dekaronReward: "1113,0,500" }, { nodeId: 14, npc: 12012012, points: 5, dekaronReward: "1113,0,630" }, { nodeId: 15, npc: 12011019, points: 6, dekaronReward: "1113,0,760" }],
+    2: [{ nodeId: 21, npc: 12012009, points: 2, dekaronReward: "1113,0,280" }, { nodeId: 22, npc: 12012014, points: 3, dekaronReward: "1113,0,410" }, { nodeId: 23, npc: 12013007, points: 4, dekaronReward: "1113,0,550" }, { nodeId: 24, npc: 12013008, points: 5, dekaronReward: "1113,0,690" }, { nodeId: 25, npc: 12012014, points: 6, dekaronReward: "1113,0,830" }],
+    3: [{ nodeId: 31, npc: 12013006, points: 2, dekaronReward: "1113,0,310" }, { nodeId: 32, npc: 12012022, points: 3, dekaronReward: "1113,0,460" }, { nodeId: 33, npc: 12013006, points: 4, dekaronReward: "1113,0,610" }, { nodeId: 34, npc: 12015022, points: 5, dekaronReward: "1113,0,770" }, { nodeId: 35, npc: 12011011, points: 6, dekaronReward: "1113,0,920" }],
+    4: [{ nodeId: 41, npc: 12012017, points: 2, dekaronReward: "1113,0,340" }, { nodeId: 42, npc: 12012023, points: 3, dekaronReward: "1113,0,500" }, { nodeId: 43, npc: 12013017, points: 4, dekaronReward: "1113,0,670" }, { nodeId: 44, npc: 12012022, points: 5, dekaronReward: "1113,0,840" }, { nodeId: 45, npc: 12011009, points: 6, dekaronReward: "1113,0,1010" }],
+    5: [{ nodeId: 51, npc: 12013015, points: 2, dekaronReward: "1113,0,370" }, { nodeId: 52, npc: 12012007, points: 3, dekaronReward: "1113,0,560" }, { nodeId: 53, npc: 12013006, points: 4, dekaronReward: "1113,0,740" }, { nodeId: 54, npc: 12011006, points: 5, dekaronReward: "1113,0,930" }, { nodeId: 55, npc: 12012004, points: 6, dekaronReward: "1113,0,1120" }],
+    6: [{ nodeId: 61, npc: 12013010, points: 2, dekaronReward: "1113,0,410" }, { nodeId: 62, npc: 12012013, points: 3, dekaronReward: "1113,0,610" }, { nodeId: 63, npc: 12012009, points: 4, dekaronReward: "1113,0,820" }, { nodeId: 64, npc: 12011017, points: 5, dekaronReward: "1113,0,1020" }, { nodeId: 65, npc: 12011017, points: 6, dekaronReward: "1113,0,1220" }],
+    7: [{ nodeId: 71, npc: 12012014, points: 2, dekaronReward: "1113,0,450" }, { nodeId: 72, npc: 12013007, points: 3, dekaronReward: "1113,0,680" }, { nodeId: 73, npc: 12013006, points: 4, dekaronReward: "1113,0,900" }, { nodeId: 74, npc: 12012023, points: 5, dekaronReward: "1113,0,1130" }, { nodeId: 75, npc: 12013017, points: 6, dekaronReward: "1113,0,1350" }],
+    8: [{ nodeId: 81, npc: 12012022, points: 2, dekaronReward: "1113,0,500" }, { nodeId: 82, npc: 12013007, points: 3, dekaronReward: "1113,0,750" }, { nodeId: 83, npc: 12013015, points: 4, dekaronReward: "1113,0,1000" }, { nodeId: 84, npc: 12011022, points: 5, dekaronReward: "1113,0,1250" }, { nodeId: 85, npc: 12013021, points: 6, dekaronReward: "1113,0,1490" }],
+    9: [{ nodeId: 91, npc: 12012007, points: 2, dekaronReward: "1113,0,550" }, { nodeId: 92, npc: 12013006, points: 3, dekaronReward: "1113,0,820" }, { nodeId: 93, npc: 12011006, points: 4, dekaronReward: "1113,0,1090" }, { nodeId: 94, npc: 12013004, points: 5, dekaronReward: "1113,0,1370" }, { nodeId: 95, npc: 12011003, points: 6, dekaronReward: "1113,0,1640" }],
+    10: [{ nodeId: 101, npc: 12012005, points: 2, dekaronReward: "1113,0,600" }, { nodeId: 102, npc: 12012009, points: 3, dekaronReward: "1113,0,900" }, { nodeId: 103, npc: 12012014, points: 4, dekaronReward: "1113,0,1200" }, { nodeId: 104, npc: 12013014, points: 5, dekaronReward: "1113,0,1500" }, { nodeId: 105, npc: 12013005, points: 6, dekaronReward: "1113,0,1800" }],
+};
+
+const GUILD_FB_POINTS_MILESTONES = new Set([25, 50, 75, 100, 125, 150, 175, 200]);
+
+function _parse_res_entry(resStr) {
+    const [rts, mid, cnt] = String(resStr || "").split(",").map((x) => Number(x || 0));
+    return { ResourceTypeSub: rts || 1605, ModelId: mid || 0, Count: Math.max(1, cnt || 1) };
+}
+
+function _build_guild_fb_shop_row(spec, boughtCount) {
+    return {
+        Id: spec.Id,
+        NeedGuildLv: spec.NeedGuildLv,
+        DailyNum: spec.DailyNum,
+        BuyNum: Math.max(0, Number(boughtCount || 0)),
+        GetGameResourceInfo: [_parse_res_entry(spec.OutResource)],
+        ConsumeGameResourceList: [_parse_res_entry(spec.Use)],
+    };
+}
+
+function _make_fb_chapter_nodes(ch) {
+    const safeCh = Math.max(1, Math.min(10, Number(ch || 1)));
+    const specs = GUILD_FB_NODES_BY_CHAPTER[safeCh] || GUILD_FB_NODES_BY_CHAPTER[1];
+    return specs.map((s) => ({ NodeId: s.nodeId, HpPercent: 100, IsPass: 0 }));
+}
 
 function _ensure_guild_fb_shared(guild) {
     if (!guild.GuildFb || typeof guild.GuildFb !== "object") {
         guild.GuildFb = {
             ChapterId: 1,
             Score: 0,
-            NodeList: [
-                { NodeId: 101, HpPercent: 100, IsPass: 0 },
-                { NodeId: 102, HpPercent: 100, IsPass: 0 },
-                { NodeId: 103, HpPercent: 100, IsPass: 0 },
-            ],
+            NodeList: _make_fb_chapter_nodes(1),
             DamageByPlayer: {},
         };
     }
     const gfb = guild.GuildFb;
-    if (!Array.isArray(gfb.NodeList) || gfb.NodeList.length === 0) {
-        const ch = Math.max(1, Number(gfb.ChapterId || 1));
-        gfb.NodeList = [1, 2, 3].map((i) => ({ NodeId: ch * 100 + i, HpPercent: 100, IsPass: 0 }));
+    gfb.ChapterId = Math.max(1, Math.min(10, Number(gfb.ChapterId || 1)));
+    const validIds = new Set((GUILD_FB_NODES_BY_CHAPTER[gfb.ChapterId] || []).map((s) => s.nodeId));
+    if (!Array.isArray(gfb.NodeList) || gfb.NodeList.length !== validIds.size || !gfb.NodeList.every((n) => validIds.has(Number(n?.NodeId)))) {
+        gfb.NodeList = _make_fb_chapter_nodes(gfb.ChapterId);
     }
     const nodeInfoMap = {};
     let totalPct = 0;
     for (const n of gfb.NodeList) {
-        const hp = Math.max(0, Math.min(100, Number(n.HpPercent ?? 100)));
-        nodeInfoMap[String(n.NodeId)] = { HeroHpDic: {}, percent: hp / 100 };
-        totalPct += (100 - hp);
+        const nid = Number(n.NodeId);
+        const hpPct = Math.max(0, Math.min(100, Number(n.HpPercent ?? 100)));
+        const totalHp = GUILD_FB_NODE_TOTAL_HP[nid] || 1000000;
+        const residueHp = hpPct > 0 ? Math.max(1, Math.round((totalHp * hpPct) / 100)) : 0;
+        nodeInfoMap[String(nid)] = {
+            NodeId: nid,
+            HeroHpDic: residueHp > 0 ? { "1": residueHp } : {},
+            percent: Number(((100 - hpPct) / 100).toFixed(4)),
+        };
+        totalPct += (100 - hpPct);
     }
     gfb.NodeInfo = nodeInfoMap;
     gfb.percent = Number((totalPct / Math.max(1, gfb.NodeList.length * 100)).toFixed(4));
@@ -878,88 +948,117 @@ function _ensure_guild_fb_shared(guild) {
 function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
     const sid = mp.getPlayerServerId(conn, player_id);
     const { reg, guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
-    const activeGuild = myGuild || Object.values(reg.guilds || {})[0] || null;
-    const sharedFb = activeGuild
-        ? _ensure_guild_fb_shared(activeGuild)
-        : {
-            ChapterId: 1,
-            Score: 0,
-            NodeList: [
-                { NodeId: 101, HpPercent: 100, IsPass: 0 },
-                { NodeId: 102, HpPercent: 100, IsPass: 0 },
-                { NodeId: 103, HpPercent: 100, IsPass: 0 },
-            ],
-            NodeInfo: { "101": { HeroHpDic: {}, percent: 1 }, "102": { HeroHpDic: {}, percent: 1 }, "103": { HeroHpDic: {}, percent: 1 } },
-            percent: 0,
-            DamageByPlayer: {},
-        };
+    if (!myGuild) {
+        return err("Bạn cần gia nhập Công Hội để tham gia Phó Bản Bang");
+    }
+    const sharedFb = _ensure_guild_fb_shared(myGuild);
+    const now = nowTs();
+    const today = Math.floor(now / 86400);
 
     const st = load_feature_state(conn, player_id, "v600_guildfb", () => ({
         GuildFbInfo: {
-            FightCount: 5,
-            DailyFightCount: 5,
-            BuyCount: 0,
+            DailyFightCount: 0, // USED fights today (Lua: 2 + DailyBuyCount - DailyFightCount)
             DailyBuyCount: 0,
             Score: 0,
             FirstReward: [],
             ChapterReward: [],
+            day: today,
         },
         UsePointsList: [],
     }));
-    const info = st.GuildFbInfo || (st.GuildFbInfo = { FightCount: 5, DailyFightCount: 5, BuyCount: 0, DailyBuyCount: 0, Score: 0, FirstReward: [], ChapterReward: [] });
-    info.DailyFightCount = Number(info.FightCount ?? info.DailyFightCount ?? 5);
-    info.FightCount = info.DailyFightCount;
-    info.DailyBuyCount = Number(info.BuyCount ?? info.DailyBuyCount ?? 0);
-    info.BuyCount = info.DailyBuyCount;
+    const info = st.GuildFbInfo || (st.GuildFbInfo = { DailyFightCount: 0, DailyBuyCount: 0, Score: 0, FirstReward: [], ChapterReward: [], day: today });
+    if (Number(info.day ?? -1) !== today) {
+        info.day = today;
+        info.DailyFightCount = 0;
+        info.DailyBuyCount = 0;
+    } else if (info.FightCount === 5 && Number(info.DailyFightCount) === 5 && Number(info.Score || 0) === 0) {
+        // Migrate old schema default (FightCount: 5 meaning remaining) cleanly
+        info.DailyFightCount = 0;
+        delete info.FightCount;
+    }
+    info.DailyFightCount = Math.max(0, Number(info.DailyFightCount || 0));
+    info.DailyBuyCount = Math.max(0, Number(info.DailyBuyCount || 0));
 
     if (method === "getinfo") {
         return ok({ GlobalGuildFbInfo: sharedFb, GuildFbInfo: info });
     }
 
     if (method === "buycount") {
-        const times = Math.max(1, Math.min(100, _int_arg(args, 0, 1)));
-        const curBought = Number(info.BuyCount || 0);
+        const times = Math.max(1, Math.min(20, _int_arg(args, 0, 1)));
+        const curBought = Number(info.DailyBuyCount || 0);
         const firstPriceCount = curBought === 0 ? 1 : 0;
-        const totalDiamond = firstPriceCount * 100 + (times - firstPriceCount) * 200;
-        const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", totalDiamond);
-        if (!okSpend) return err(`Không đủ ${totalDiamond} Kim Cương để mua lượt Phó Bản Công Hội`);
-        info.FightCount = Number(info.FightCount || 0) + times;
-        info.DailyFightCount = info.FightCount;
-        info.BuyCount = curBought + times;
-        info.DailyBuyCount = info.BuyCount;
+        const totalDiamond = firstPriceCount * 100 + Math.max(0, times - firstPriceCount) * 200;
+        if (!temp_unlimited_config.is_unlimited()) {
+            const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", totalDiamond);
+            if (!okSpend) return err(`Không đủ ${totalDiamond} Kim Cương để mua lượt Phó Bản Công Hội`);
+            info.DailyBuyCount = curBought + times;
+            save_feature_state(conn, player_id, "v600_guildfb", st);
+            return ok({ GuildFbInfo: info }, spendAv);
+        }
+        info.DailyBuyCount = curBought + times;
         save_feature_state(conn, player_id, "v600_guildfb", st);
-        return ok({ GuildFbInfo: info }, spendAv);
+        return ok({ GuildFbInfo: info });
+    }
+
+    if (method === "getfightinfo") {
+        const chapterId = _int_arg(args, 0, sharedFb.ChapterId);
+        const nodeId = _int_arg(args, 1, sharedFb.NodeList[0]?.NodeId || 11);
+        const specs = GUILD_FB_NODES_BY_CHAPTER[chapterId] || GUILD_FB_NODES_BY_CHAPTER[sharedFb.ChapterId] || [];
+        const nodeSpec = specs.find((s) => s.nodeId === nodeId);
+        if (!nodeSpec) return err("Ải Phó Bản Công Hội không hợp lệ");
+        const remCount = 2 + info.DailyBuyCount - info.DailyFightCount;
+        if (!temp_unlimited_config.is_unlimited() && remCount <= 0) {
+            return err("Hôm nay đã hết lượt khiêu chiến Phó Bản Công Hội");
+        }
+        const totalHp = GUILD_FB_NODE_TOTAL_HP[nodeId] || 1000000;
+        const nRow = sharedFb.NodeList.find((n) => Number(n.NodeId) === nodeId);
+        if (nRow && Number(nRow.HpPercent ?? 100) <= 0) {
+            return err("Ải này đã bị tiêu diệt");
+        }
+        const remHp = Math.max(1, Math.round((totalHp * Number(nRow?.HpPercent ?? 100)) / 100));
+        const fightObj = rpc_economy_shops._round32g_fight_info(conn, player_id, ctx, nodeSpec.npc, remHp, false, true, "guildfb", nodeId);
+        return ok({ FightInfo: fightObj });
     }
 
     if (method === "fight") {
-        const nodeId = _int_arg(args, 1, _int_arg(args, 0, sharedFb.NodeList[0]?.NodeId || 101));
-        if (!temp_unlimited_config.is_unlimited() && Number(info.FightCount || 0) <= 0) {
+        const chapterId = _int_arg(args, 0, sharedFb.ChapterId);
+        const nodeId = _int_arg(args, 1, sharedFb.NodeList[0]?.NodeId || 11);
+        const remCount = 2 + info.DailyBuyCount - info.DailyFightCount;
+        if (!temp_unlimited_config.is_unlimited() && remCount <= 0) {
             return err("Đã hết lượt khiêu chiến Phó Bản Công Hội hôm nay");
         }
-        info.FightCount = Math.max(0, Number(info.FightCount || 5) - 1);
-        info.DailyFightCount = info.FightCount;
-        const dmg = 25000;
-        info.Score = Number(info.Score || 0) + 100;
-        sharedFb.Score = Number(sharedFb.Score || 0) + 100;
+        if (chapterId !== sharedFb.ChapterId) {
+            return err("Chương Phó Bản không đồng bộ, vui lòng tải lại");
+        }
+        const node = sharedFb.NodeList.find((n) => Number(n.NodeId) === nodeId);
+        if (!node) return err("Ải Phó Bản không hợp lệ");
+        if (Number(node.HpPercent ?? 100) <= 0) {
+            return err("Ải này đã bị tiêu diệt");
+        }
+
+        if (!temp_unlimited_config.is_unlimited()) {
+            info.DailyFightCount += 1;
+        }
+        const specs = GUILD_FB_NODES_BY_CHAPTER[sharedFb.ChapterId] || [];
+        const nodeSpec = specs.find((s) => s.nodeId === nodeId);
+        const ptsGain = nodeSpec ? nodeSpec.points : 3;
+        info.Score = Number(info.Score || 0) + ptsGain;
+        sharedFb.Score = Number(sharedFb.Score || 0) + ptsGain;
+        const dmg = 50000;
         if (!sharedFb.DamageByPlayer || typeof sharedFb.DamageByPlayer !== "object") sharedFb.DamageByPlayer = {};
         sharedFb.DamageByPlayer[String(player_id)] = Number(sharedFb.DamageByPlayer[String(player_id)] || 0) + dmg;
 
-        const node = sharedFb.NodeList.find((n) => Number(n.NodeId) === nodeId) || sharedFb.NodeList[0];
-        if (node) {
-            node.HpPercent = Math.max(0, Number(node.HpPercent ?? 100) - 50);
-            if (node.HpPercent === 0) node.IsPass = 1;
+        node.HpPercent = Math.max(0, Number(node.HpPercent ?? 100) - 50);
+        if (node.HpPercent === 0) node.IsPass = 1;
+        if (sharedFb.NodeList.every((n) => Number(n.IsPass || 0) === 1) && sharedFb.ChapterId < 10) {
+            sharedFb.ChapterId += 1;
+            sharedFb.NodeList = _make_fb_chapter_nodes(sharedFb.ChapterId);
         }
-        if (sharedFb.NodeList.every((n) => Number(n.IsPass || 0) === 1)) {
-            sharedFb.ChapterId = Number(sharedFb.ChapterId || 1) + 1;
-            const nextCh = sharedFb.ChapterId;
-            sharedFb.NodeList = [1, 2, 3].map((i) => ({ NodeId: nextCh * 100 + i, HpPercent: 100, IsPass: 0 }));
-        }
-        if (activeGuild) {
-            _ensure_guild_fb_shared(activeGuild);
-            mp.saveGuildRegistry(conn, sid, reg);
-        }
+        _ensure_guild_fb_shared(myGuild);
+        mp.saveGuildRegistry(conn, sid, reg);
+
         const reward = [
-            { PlayerAttr: [{ ResourceTypeSub: 1112, Num: 30000 }] },
+            parse_resource_str_to_reward(nodeSpec?.dekaronReward || "1113,0,250"),
             { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050095, ModelId: 16050095, Num: 20, Count: 20 }] },
         ];
         const av = _safe_grant(conn, player_id, reward, ctx);
@@ -975,85 +1074,113 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
     }
 
     if (method === "reward") {
-        const nodeId = _int_arg(args, 0, 101);
+        const chapterId = _int_arg(args, 0, 1);
         const rewardType = _int_arg(args, 1, 1);
+        const chSpec = GUILD_FB_CHAPTERS[chapterId];
+        if (!chSpec) return err("Chương Phó Bản không hợp lệ");
+        const isCleared = chapterId < sharedFb.ChapterId || (chapterId === sharedFb.ChapterId && sharedFb.percent >= 1);
+        if (!isCleared) return err("Công Hội chưa vượt qua chương này");
         const listKey = rewardType === 1 ? "FirstReward" : "ChapterReward";
         if (!Array.isArray(info[listKey])) info[listKey] = [];
-        if (info[listKey].includes(nodeId)) return err("Phần thưởng này đã được nhận");
-        info[listKey].push(nodeId);
-        const reward = [
-            { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 50 }, { ResourceTypeSub: 1112, Num: 40000 }] },
-            { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050095, ModelId: 16050095, Num: 30, Count: 30 }] },
-        ];
+        if (info[listKey].map(Number).includes(chapterId)) return err("Phần thưởng này đã được nhận");
+        info[listKey].push(chapterId);
+        const rewardStr = rewardType === 1 ? chSpec.firstReward : chSpec.clearanceReward;
+        const reward = [parse_resource_str_to_reward(rewardStr)];
         const av = _safe_grant(conn, player_id, reward, ctx);
         save_feature_state(conn, player_id, "v600_guildfb", st);
         return ok({ GuildFbInfo: info, BaseGetGameResourceList: reward }, av);
     }
 
     if (method === "getpointsrewardinfo") {
-        return ok({ UsePointsList: st.UsePointsList || [], RewardList: [] });
+        const score = _int_arg(args, 0, 25);
+        const used = Array.isArray(st.UsePointsList) ? st.UsePointsList.map(Number) : [];
+        let rewardStatus = 0;
+        if (GUILD_FB_POINTS_MILESTONES.has(score)) {
+            if (used.includes(score)) rewardStatus = 2;
+            else if (Number(sharedFb.Score || 0) >= score) rewardStatus = 1;
+        }
+        return ok({
+            RewardStatus: rewardStatus,
+            GuildFbPointsRewardInfo: [],
+            UsePointsList: used,
+        });
     }
 
     if (method === "lotterypointsreward") {
-        const score = Math.max(10, _int_arg(args, 0, 100));
+        const score = _int_arg(args, 0, 25);
+        if (!GUILD_FB_POINTS_MILESTONES.has(score)) return err("Mốc điểm Phó Bản không hợp lệ");
+        if (Number(sharedFb.Score || 0) < score) return err(`Chưa đạt mốc ${score} điểm Phó Bản Công Hội`);
         if (!Array.isArray(st.UsePointsList)) st.UsePointsList = [];
+        if (st.UsePointsList.map(Number).includes(score)) return err("Mốc điểm này đã rút thưởng rồi");
         st.UsePointsList.push(score);
-        const reward = [
-            { PlayerAttr: [{ ResourceTypeSub: 1112, Num: 25000 }] },
-            { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050001, ModelId: 16050001, Num: 8, Count: 8 }] },
-        ];
+        const qty = Math.min(200, Math.max(20, Math.floor(score * 1.2)));
+        const reward = [parse_resource_str_to_reward(`1605,16050034,${qty}`)];
         const av = _safe_grant(conn, player_id, reward, ctx);
         save_feature_state(conn, player_id, "v600_guildfb", st);
-        return ok({ UsePointsList: st.UsePointsList, RewardIndex: 1, BaseGetGameResourceList: reward }, av);
+        return ok({
+            RewardStatus: 2,
+            GuildFbPointsRewardInfo: [],
+            UsePointsList: st.UsePointsList,
+            RewardIndex: 1,
+            BaseGetGameResourceList: reward,
+        }, av);
     }
 
     return null;
 }
 
 function _handle_guild_fb_shop_shared(conn, player_id, method, args, ctx) {
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
+    const today = Math.floor(nowTs() / 86400);
     const st = load_feature_state(conn, player_id, "v600_guildfb_shop", () => ({
-        GuildFbShopInfo: _GUILDFB_SHOP_ITEMS.map((it) => ({ ...it })),
+        day: today,
+        bought: {},
     }));
-    if (!Array.isArray(st.GuildFbShopInfo) || st.GuildFbShopInfo.length < _GUILDFB_SHOP_ITEMS.length) {
-        const oldById = new Map((st.GuildFbShopInfo || []).map((x) => [Number(x.Id), x]));
-        st.GuildFbShopInfo = _GUILDFB_SHOP_ITEMS.map((it) => ({
-            ...it,
-            Num: Number(oldById.get(it.Id)?.Num || 0),
-        }));
+    if (Number(st.day ?? -1) !== today || !st.bought || typeof st.bought !== "object") {
+        st.day = today;
+        st.bought = {};
     }
+    const buildList = () => _GUILDFB_SHOP_ITEMS.map((spec) => _build_guild_fb_shop_row(spec, st.bought[String(spec.Id)] || 0));
+
     if (method === "getguildfbshopbuylist") {
-        return ok({ GuildFbShopInfo: st.GuildFbShopInfo });
+        return ok({ GuildFbShopInfo: buildList() });
     }
     if (method === "guildfbshopbuy") {
+        if (!myGuild) return err("Bạn cần gia nhập Công Hội");
         const id = _int_arg(args, 0, 1);
         const count = Math.max(1, Math.min(99, _int_arg(args, 1, 1)));
-        const item = st.GuildFbShopInfo.find((i) => Number(i.Id) === id) || st.GuildFbShopInfo[0];
-        if (!item) return err("Vật phẩm không tồn tại");
-        if (item.MaxNum > 0 && Number(item.Num || 0) + count > item.MaxNum) {
-            return err("Đã đạt giới hạn mua hôm nay");
+        const spec = _GUILDFB_SHOP_ITEMS.find((i) => i.Id === id);
+        if (!spec) return err("Vật phẩm không tồn tại");
+        const guildLv = Math.max(1, Number(myGuild.Lv || 1));
+        if (guildLv < spec.NeedGuildLv) return err(`Cần Công Hội đạt cấp ${spec.NeedGuildLv}`);
+        const bought = Number(st.bought[String(id)] || 0);
+        if (spec.DailyNum > 0 && bought + count > spec.DailyNum) {
+            return err("Đã đạt giới hạn đổi hôm nay");
         }
-        const costTotal = Math.max(1, Number(item.Price || 10)) * count;
+        const costEntry = _parse_res_entry(spec.Use);
+        const costTotal = Math.max(1, costEntry.Count) * count;
         const avatarOut = {};
         if (!temp_unlimited_config.is_unlimited()) {
             const gRow = conn.execute(
                 "SELECT num FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
-                [player_id, item.UseModelId || 16050095],
+                [player_id, costEntry.ModelId],
             ).fetchone();
             const ownMedal = Number(gRow?.num ?? gRow?.[0] ?? 0);
             if (ownMedal < costTotal) {
                 return err("Không đủ Huy Chương Phó Bản Công Hội");
             }
             if (typeof ctx?.upsert_player_goods === "function") {
-                const usedModelId = item.UseModelId || 16050095;
-                const gArr = ctx.upsert_player_goods(conn, player_id, "props", usedModelId, -costTotal);
-                if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { [String(usedModelId)]: gArr };
+                const gArr = ctx.upsert_player_goods(conn, player_id, "props", costEntry.ModelId, -costTotal);
+                if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { [String(costEntry.ModelId)]: gArr };
             }
         }
-        item.Num = Number(item.Num || 0) + count;
-        const reward = [{ Goods: [{ ResourceTypeSub: item.ResourceTypeSub || 1605, GoodsModelId: item.GoodsModelId, ModelId: item.GoodsModelId, Num: count, Count: count }] }];
+        st.bought[String(id)] = bought + count;
+        const outEntry = _parse_res_entry(spec.OutResource);
+        const reward = [parse_resource_str_to_reward(`${outEntry.ResourceTypeSub},${outEntry.ModelId},${outEntry.Count * count}`)];
         const grantAv = _safe_grant(conn, player_id, reward, ctx);
         save_feature_state(conn, player_id, "v600_guildfb_shop", st);
-        return ok({ BaseGetGameResourceList: reward, GuildFbShopInfo: st.GuildFbShopInfo }, { ...avatarOut, ...grantAv });
+        return ok({ BaseGetGameResourceList: reward, GuildFbShopInfo: buildList() }, { ...avatarOut, ...grantAv });
     }
     return null;
 }
@@ -1075,15 +1202,6 @@ function _handle_guild_fb_rank_shared(conn, player_id, method) {
             ChapterId: Math.max(1, Number(gfb.ChapterId || 1)),
         };
     });
-    const fallbackGuilds = [
-        { GuildId: "guild-bot-2", GuildName: "Tây Quốc Yêu Tộc", GuildLv: 5, Zone: serverName, ServerName: serverName, Score: 4200, ChapterId: 3 },
-        { GuildId: "guild-bot-3", GuildName: "Bách Quỷ Dạ Hành", GuildLv: 4, Zone: serverName, ServerName: serverName, Score: 3100, ChapterId: 2 },
-        { GuildId: "guild-bot-4", GuildName: "Thất Nhân Bang", GuildLv: 3, Zone: serverName, ServerName: serverName, Score: 1800, ChapterId: 1 },
-    ];
-    for (const fg of fallbackGuilds) {
-        if (rows.length >= 5) break;
-        if (!rows.some((r) => r.GuildId === fg.GuildId)) rows.push(fg);
-    }
     rows.sort((a, b) => b.Score - a.Score || b.ChapterId - a.ChapterId || b.GuildLv - a.GuildLv);
     const ranked = rows.map((r, idx) => ({ Rank: idx + 1, ...r }));
     return ok({ GuildFbFullRank: ranked, Rank: ranked });
@@ -1097,33 +1215,46 @@ function _build_warfare_roster(conn, sid, myGuild) {
         return {
             GuildId: String(g.Id || g.GuildId || ""),
             GuildName: String(g.Name || "Công Hội"),
-            Name: String(g.Name || "Công Hội"),
             GuildLv: Math.max(1, Number(g.Lv || 1)),
             LeaderName: String(g.LeaderName || "Bang Chủ"),
             Zone: serverName,
             ServerName: serverName,
             FAP: Math.max(50000, totalFap || Number(g.FAP || 100000)),
             Score: Math.max(1000, Number(g.GuildFundTotal || g.Fund || 1000)),
+            IsHaveMember: true,
         };
     });
     const bots = [
-        { GuildId: "guild-bot-2", GuildName: "Tây Quốc Yêu Tộc", Name: "Tây Quốc Yêu Tộc", GuildLv: 5, LeaderName: "Sesshomaru", Zone: serverName, ServerName: serverName, FAP: 180000, Score: 2800 },
-        { GuildId: "guild-bot-3", GuildName: "Bách Quỷ Dạ Hành", Name: "Bách Quỷ Dạ Hành", GuildLv: 4, LeaderName: "Naraku", Zone: serverName, ServerName: serverName, FAP: 140000, Score: 2100 },
-        { GuildId: "guild-bot-4", GuildName: "Thất Nhân Bang", Name: "Thất Nhân Bang", GuildLv: 3, LeaderName: "Bankotsu", Zone: serverName, ServerName: serverName, FAP: 110000, Score: 1500 },
+        { GuildId: "guild-bot-2", GuildName: "Tây Quốc Yêu Tộc", GuildLv: 5, LeaderName: "Sesshomaru", Zone: serverName, ServerName: serverName, FAP: 180000, Score: 2800, IsHaveMember: true },
+        { GuildId: "guild-bot-3", GuildName: "Bách Quỷ Dạ Hành", GuildLv: 4, LeaderName: "Naraku", Zone: serverName, ServerName: serverName, FAP: 140000, Score: 2100, IsHaveMember: true },
+        { GuildId: "guild-bot-4", GuildName: "Thất Nhân Bang", GuildLv: 3, LeaderName: "Bankotsu", Zone: serverName, ServerName: serverName, FAP: 110000, Score: 1500, IsHaveMember: true },
     ];
     for (const b of bots) {
         if (guilds.length >= 4) break;
         if (!guilds.some((g) => g.GuildId === b.GuildId)) guilds.push(b);
     }
+    if (guilds.length % 2 === 1) {
+        guilds.push({
+            GuildId: `guild-bot-pad-${guilds.length + 1}`,
+            GuildName: "Ảo Ảnh Đao Bang",
+            GuildLv: 2,
+            LeaderName: "Kikyo",
+            Zone: serverName,
+            ServerName: serverName,
+            FAP: 90000,
+            Score: 1200,
+            IsHaveMember: true,
+        });
+    }
     guilds.sort((a, b) => b.Score - a.Score || b.FAP - a.FAP);
-    const myGuildId = myGuild ? String(myGuild.Id) : guilds[0].GuildId;
-    return { guilds, myGuildId, myGuildName: myGuild ? String(myGuild.Name) : guilds[0].GuildName };
+    const myGuildId = myGuild ? String(myGuild.Id) : "";
+    return { reg, guilds, serverName, myGuildId, myGuildName: myGuild ? String(myGuild.Name) : "" };
 }
 
 function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args) {
     const sid = mp.getPlayerServerId(conn, player_id);
     const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
-    const { guilds, myGuildId, myGuildName } = _build_warfare_roster(conn, sid, myGuild);
+    const { reg, guilds, serverName, myGuildId, myGuildName } = _build_warfare_roster(conn, sid, myGuild);
     const shared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", () => ({
         TeamsByGuild: {},
         InspiresByGuild: {},
@@ -1133,25 +1264,63 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args)
     if (!shared.InspiresByGuild || typeof shared.InspiresByGuild !== "object") shared.InspiresByGuild = {};
     if (!shared.BetCounts || typeof shared.BetCounts !== "object") shared.BetCounts = {};
 
-    const getGuildTeam = (gid) => {
-        if (!Array.isArray(shared.TeamsByGuild[gid])) {
-            shared.TeamsByGuild[gid] = [
-                { ArmyType: 1, Members: [String(player_id)] },
-                { ArmyType: 2, Members: [] },
-                { ArmyType: 3, Members: [] },
-            ];
+    const enrichTeamSlots = (gid) => {
+        const raw = shared.TeamsByGuild[gid];
+        let flatSlots = [];
+        if (Array.isArray(raw)) {
+            if (raw.some((x) => x && Object.prototype.hasOwnProperty.call(x, "Members"))) {
+                // Migrate legacy { ArmyType, Members } shape
+                for (const row of raw) {
+                    const army = Math.max(1, Math.min(3, Number(row.ArmyType || 1)));
+                    (Array.isArray(row.Members) ? row.Members : []).slice(0, 4).forEach((pid, idx) => {
+                        flatSlots.push({ ArmyType: army, LocationId: idx + 1, PlayerId: String(pid) });
+                    });
+                }
+            } else {
+                flatSlots = raw
+                    .filter((x) => x && x.PlayerId)
+                    .map((x) => ({
+                        ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
+                        LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
+                        PlayerId: String(x.PlayerId),
+                    }));
+            }
+        } else if (gid && reg.guilds?.[gid]?.Members?.length) {
+            reg.guilds[gid].Members.slice(0, 4).forEach((m, idx) => {
+                flatSlots.push({ ArmyType: 1, LocationId: idx + 1, PlayerId: String(m.PlayerId || m.Id) });
+            });
         }
-        return shared.TeamsByGuild[gid];
+        const cardsMap = mp.getSocialPlayerCardsBatch(conn, flatSlots.map((s) => s.PlayerId));
+        return flatSlots.map((s) => {
+            const c = cardsMap.get(s.PlayerId);
+            return {
+                ArmyType: s.ArmyType,
+                LocationId: s.LocationId,
+                PlayerId: s.PlayerId,
+                PlayerName: c ? c.Name : `Chiến Binh ${s.PlayerId.slice(0, 4)}`,
+                HeadImageId: c ? c.HeadImageId : 12010004,
+                FashionId: c ? c.FashionModelId : 0,
+                FashionModelId: c ? c.FashionModelId : 0,
+                PVPInterLv: 1,
+                FAP: c ? c.FAP : 100000,
+            };
+        });
     };
+
     const getGuildInspire = (gid) => {
         if (!Array.isArray(shared.InspiresByGuild[gid])) {
             shared.InspiresByGuild[gid] = [
-                { ArmyType: 1, Lv: 0, BuffR: 0 },
-                { ArmyType: 2, Lv: 0, BuffR: 0 },
-                { ArmyType: 3, Lv: 0, BuffR: 0 },
+                { ArmyType: 1, InspireCount: 0, IfInspire: false, BuffR: 0 },
+                { ArmyType: 2, InspireCount: 0, IfInspire: false, BuffR: 0 },
+                { ArmyType: 3, InspireCount: 0, IfInspire: false, BuffR: 0 },
             ];
         }
-        return shared.InspiresByGuild[gid];
+        return shared.InspiresByGuild[gid].map((r) => ({
+            ArmyType: Number(r.ArmyType || 1),
+            InspireCount: Number(r.InspireCount ?? r.Lv ?? 0),
+            IfInspire: Boolean(r.IfInspire),
+            BuffR: Number(r.BuffR || 0),
+        }));
     };
 
     const pState = load_feature_state(conn, player_id, "v600_guildpvp", () => ({
@@ -1160,72 +1329,157 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args)
     }));
     if (!Array.isArray(pState.BattleBetInfo)) pState.BattleBetInfo = [];
 
+    const callerMember = myGuild?.Members?.find((m) => String(m.PlayerId || m.Id) === String(player_id));
+    const callerRank = callerMember ? part1._post_id_to_rank(callerMember.PostId ?? callerMember.Post ?? 4) : 4;
     const oppGuild = guilds.find((g) => g.GuildId !== myGuildId) || guilds[1] || guilds[0];
     const key = `${moduleName}.${method}`;
 
+    const buildRoundMatches = (round) => {
+        const matches = [];
+        for (let i = 0; i + 1 < guilds.length; i += 2) {
+            const g1 = guilds[i];
+            const g2 = guilds[i + 1];
+            const win = g1.FAP >= g2.FAP ? g1 : g2;
+            matches.push({
+                BattleId: `gw-s${sid}-r${round}-m${i / 2 + 1}`,
+                GuildId1: g1.GuildId,
+                GuildName1: g1.GuildName,
+                GuildId2: g2.GuildId,
+                GuildName2: g2.GuildName,
+                WinGuildId: win.GuildId,
+            });
+        }
+        return matches;
+    };
+
     if (key === "globalguildwarfarerank.gettotalinfo") {
-        const round = _int_arg(args, 0, 1);
-        const resultMap = {};
-        guilds.forEach((g, idx) => { resultMap[g.GuildId] = idx % 2 === 0; });
+        const round = _int_arg(args, 0, 32);
+        const matches = buildRoundMatches(round);
         return ok({
             Round: round,
-            IsBet: pState.BattleBetInfo.length > 0,
-            GuildInBattle: true,
+            IsBet: pState.BattleBetInfo.some((b) => Number(b.Round) === round),
+            GuildInBattle: Boolean(myGuild),
             TotalGuildInfo: guilds,
-            Result: resultMap,
-            Matches: [{
-                BattleId: `gw-s${sid}-r${round}`,
-                GuildId1: myGuildId,
-                GuildName1: myGuildName,
-                GuildId2: oppGuild.GuildId,
-                GuildName2: oppGuild.GuildName,
-                WinGuildId: myGuildId,
-            }],
+            Result: matches,
+            Matches: matches,
         });
     }
-    if (key === "globalguildwarfarerank.getbattleinfo") {
+    if (key === "globalguildwarfarerank.getbattleinfo" || key === "globalguildwarfarerank.getbattledetail") {
+        const fightRound = _int_arg(args, 0, 32);
+        const targetGid = _str_arg(args, 1, myGuildId || oppGuild?.GuildId || "") || myGuildId || oppGuild?.GuildId || "";
+        const g1 = guilds.find((g) => g.GuildId === targetGid) || guilds[0];
+        const g2 = guilds.find((g) => g.GuildId !== g1?.GuildId) || guilds[1] || g1;
+        const m1 = enrichTeamSlots(g1.GuildId);
+        const m2 = g2 && g2.GuildId !== g1.GuildId ? enrichTeamSlots(g2.GuildId) : [];
+        const battleInfo = [];
+        const maxLen = Math.min(m1.length, m2.length);
+        for (let idx = 0; idx < maxLen; idx += 1) {
+            battleInfo.push({
+                AttackerId: m1[idx].PlayerId,
+                DefenderId: m2[idx].PlayerId,
+                IsWin: m1[idx].FAP >= m2[idx].FAP,
+            });
+        }
         return ok({
-            BattleId: `gw-s${sid}-1`,
-            GuildId1: myGuildId,
-            GuildName1: myGuildName,
-            GuildId2: oppGuild.GuildId,
-            GuildName2: oppGuild.GuildName,
-            WinGuildId: myGuildId,
+            BattleId: `gw-s${sid}-r${fightRound}`,
+            GuildId1: g1.GuildId,
+            GuildName1: g1.GuildName,
+            GuildId2: g2?.GuildId || g1.GuildId,
+            GuildName2: g2?.GuildName || g1.GuildName,
+            WinGuildId: g1.FAP >= (g2?.FAP || 0) ? g1.GuildId : g2.GuildId,
+            GuildMembersInfo: [
+                { GuildId: g1.GuildId, GuildName: g1.GuildName, Zone: g1.Zone, Member: JSON.stringify(m1) },
+                ...(g2 && g2.GuildId !== g1.GuildId ? [{ GuildId: g2.GuildId, GuildName: g2.GuildName, Zone: g2.Zone, Member: JSON.stringify(m2) }] : []),
+            ],
+            BattleInfo: battleInfo,
         });
     }
     if (key === "globalguildwarfarerank.getteaminfo") {
-        return ok({ TeamList: getGuildTeam(myGuildId) });
+        return ok({ TeamList: myGuildId ? enrichTeamSlots(myGuildId) : [] });
     }
     if (key === "globalguildwarfarerank.getguildbattlerank") {
-        return ok({ Rank: guilds.map((g, idx) => ({ Rank: idx + 1, ...g })) });
+        return ok({
+            Rank: guilds.map((g, idx) => ({
+                Rank: idx + 1,
+                ...g,
+                Name: g.LeaderName,
+            })),
+        });
     }
     if (key === "globalguildwarfareteam.getguildbattleteam") {
         const targetGid = _str_arg(args, 0, myGuildId) || myGuildId;
-        return ok({ GuildId: targetGid, TeamList: getGuildTeam(targetGid) });
+        return ok({
+            GuildBattleTeam: {
+                GuildId: targetGid,
+                PlayerInfo: targetGid ? enrichTeamSlots(targetGid) : [],
+            },
+        });
     }
     if (key === "globalguildwarfareteam.alterguildbattleteam") {
+        if (!myGuild) return err("Bạn chưa gia nhập Công Hội");
         const targetGid = _str_arg(args, 0, myGuildId) || myGuildId;
+        if (targetGid !== myGuildId) return err("Không có quyền chỉnh sửa đội hình của Công Hội khác");
+        if (callerRank > 3) return err("Chỉ Hội Trưởng, Hội Phó hoặc Tinh Anh mới được bố trí đội hình");
         let teamInfo = _arg(args, 1, null);
         if (typeof teamInfo === "string") {
             try { teamInfo = JSON.parse(teamInfo); } catch { teamInfo = null; }
         }
         if (Array.isArray(teamInfo)) {
-            shared.TeamsByGuild[targetGid] = teamInfo;
+            shared.TeamsByGuild[targetGid] = teamInfo
+                .filter((x) => x && x.PlayerId)
+                .map((x) => ({
+                    ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
+                    LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
+                    PlayerId: String(x.PlayerId),
+                }));
             mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
         }
-        return ok({ GuildId: targetGid, TeamList: getGuildTeam(targetGid) });
+        return ok({
+            GuildBattleTeam: {
+                GuildId: targetGid,
+                PlayerInfo: enrichTeamSlots(targetGid),
+            },
+        });
     }
     if (key === "guildwarfarebet.getbetinfo") {
-        return ok({ TotalMoney: Number(pState.TotalMoney || 0), BattleBetInfo: pState.BattleBetInfo });
+        const guildMap = new Map(guilds.map((g) => [g.GuildId, g]));
+        const betInfoList = pState.BattleBetInfo.map((b) => {
+            const g = guildMap.get(String(b.GuildId));
+            const roundVal = Number(b.Round || 32);
+            const betDiamonds = Number(b.Money || 200);
+            const totalPool = Math.max(1, Number(shared.BetCounts[b.GuildId] || 1));
+            return {
+                Round: roundVal,
+                Rank: roundVal,
+                GuildId: String(b.GuildId || ""),
+                TargetName: g ? g.GuildName : "Công Hội",
+                TargetServerName: g ? g.Zone : serverName,
+                IsOpen: false,
+                IsReward: 0,
+                PlayerBetDimonds: `1111,0,${betDiamonds}`,
+                BetCount: Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2))),
+            };
+        });
+        return ok({ TotalMoney: Number(pState.TotalMoney || 0), BattleBetInfo: betInfoList });
     }
     if (key === "guildwarfarebet.bet") {
-        const round = _int_arg(args, 0, 1);
-        const guildId = _str_arg(args, 1, myGuildId) || myGuildId;
-        const betMoney = 10000;
-        const [okSpend, spendAv] = spend_currency(conn, player_id, "gold", betMoney);
-        if (!okSpend) return err("Không đủ Vàng để đặt cược Bang Chiến");
-        pState.TotalMoney = Number(pState.TotalMoney || 0) + betMoney;
-        pState.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: betMoney, Time: nowTs() });
+        const round = _int_arg(args, 0, 32);
+        const guildId = _str_arg(args, 1, "").trim();
+        if (!guilds.some((g) => g.GuildId === guildId)) {
+            return err("Công Hội đặt cược không tồn tại trong vòng đấu");
+        }
+        if (pState.BattleBetInfo.some((b) => Number(b.Round) === round)) {
+            return err("Bạn đã đặt cược vòng đấu này rồi");
+        }
+        const roundBetCost = { 32: 200, 16: 300, 8: 400, 4: 500, 2: 600 }[round] || 200;
+        let spendAv = {};
+        if (!temp_unlimited_config.is_unlimited()) {
+            const [okSpend, av] = spend_currency(conn, player_id, "diamond", roundBetCost);
+            if (!okSpend) return err(`Không đủ ${roundBetCost} Kim Cương để đặt cược Bang Chiến`);
+            spendAv = av;
+        }
+        pState.TotalMoney = Number(pState.TotalMoney || 0) + roundBetCost;
+        pState.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: roundBetCost, Time: nowTs() });
         shared.BetCounts[guildId] = Number(shared.BetCounts[guildId] || 0) + 1;
         save_feature_state(conn, player_id, "v600_guildpvp", pState);
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
@@ -1233,27 +1487,35 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args)
     }
     if (key === "guildwarfarebet.getbetnuminfo") {
         const g1 = _str_arg(args, 0, myGuildId);
-        const g2 = _str_arg(args, 1, oppGuild.GuildId);
+        const g2 = _str_arg(args, 1, oppGuild?.GuildId || "");
         return ok({
-            GuildId1Num: Math.max(1, Number(shared.BetCounts[g1] || 0) + 5),
-            GuildId2Num: Math.max(1, Number(shared.BetCounts[g2] || 0) + 3),
+            GuildId1Num: Number(shared.BetCounts[g1] || 0),
+            GuildId2Num: Number(shared.BetCounts[g2] || 0),
         });
     }
     if (key === "guildwarfareinspireinfo.getguildbattleinspireinfo") {
-        return ok({ InspireList: getGuildInspire(myGuildId) });
+        return ok({ InspireInfo: myGuildId ? getGuildInspire(myGuildId) : [] });
     }
     if (key === "guildwarfareinspireinfo.guildbattleinspire") {
+        if (!myGuild) return err("Bạn chưa gia nhập Công Hội");
+        if (callerRank > 3) return err("Chỉ Hội Trưởng, Hội Phó hoặc Tinh Anh mới có quyền cổ vũ");
         const armyType = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
         const list = getGuildInspire(myGuildId);
         const row = list.find((r) => Number(r.ArmyType) === armyType);
         if (!row) return err("Đội hình cổ vũ không hợp lệ");
-        if (Number(row.Lv || 0) >= 10) return err("Đã đạt cấp cổ vũ tối đa");
-        const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", 50);
-        if (!okSpend) return err("Không đủ 50 Kim Cương để cổ vũ Bang Chiến");
-        row.Lv = Math.min(10, Number(row.Lv || 0) + 1);
-        row.BuffR = row.Lv * 1000;
+        if (Number(row.InspireCount || 0) >= 10) return err("Đã đạt cấp cổ vũ tối đa");
+        let spendAv = {};
+        if (!temp_unlimited_config.is_unlimited()) {
+            const [okSpend, av] = spend_currency(conn, player_id, "diamond", 50);
+            if (!okSpend) return err("Không đủ 50 Kim Cương để cổ vũ Bang Chiến");
+            spendAv = av;
+        }
+        row.InspireCount = Math.min(10, Number(row.InspireCount || 0) + 1);
+        row.IfInspire = true;
+        row.BuffR = row.InspireCount * 1000;
+        shared.InspiresByGuild[myGuildId] = list;
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
-        return ok({ InspireList: list }, spendAv);
+        return ok({ InspireInfo: list }, spendAv);
     }
     return null;
 }
@@ -1630,6 +1892,7 @@ const _HANDLED_KEYS = new Set([
     "guildbossinfo.resetfightcount",
     "guildbossinfo.getranklist",
     "guildfb.getinfo",
+    "guildfb.getfightinfo",
     "guildfb.buycount",
     "guildfb.fight",
     "guildfb.reward",
@@ -1640,6 +1903,7 @@ const _HANDLED_KEYS = new Set([
     "globalguildfbfullrank.getguildfbfullranklist",
     "globalguildwarfarerank.gettotalinfo",
     "globalguildwarfarerank.getbattleinfo",
+    "globalguildwarfarerank.getbattledetail",
     "globalguildwarfarerank.getteaminfo",
     "globalguildwarfarerank.getguildbattlerank",
     "globalguildwarfareteam.getguildbattleteam",
@@ -1649,6 +1913,7 @@ const _HANDLED_KEYS = new Set([
     "guildwarfarebet.getbetnuminfo",
     "guildwarfareinspireinfo.getguildbattleinspireinfo",
     "guildwarfareinspireinfo.guildbattleinspire",
+    "guildreward.rewars",
     "guildreward.drawgiftbags",
     "pvpinter.getpvpinterinfo",
     "pvpinter.buyfightcount",

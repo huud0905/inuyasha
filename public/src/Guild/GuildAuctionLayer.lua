@@ -42,6 +42,9 @@ function GuildAuctionLayer:ctor(params)
 end
 
 function GuildAuctionLayer:onExit()
+    if not tolua.isnull(self.mLeftTimeLable) then
+        self.mLeftTimeLable:stopAllActions()
+    end
     self:requestExitAuction()
 end
 
@@ -130,10 +133,14 @@ function GuildAuctionLayer:createUI()
     bgSprite:setPosition(cc.p(parent:getContentSize().width / 2, parent:getContentSize().height / 2))
     parent:addChild(bgSprite)
     --物品
+    local goodsInfo = model.GoodsInfo and model.GoodsInfo[1]
+    if not goodsInfo then
+        return
+    end
     local goodsCard = createCardNode({
-    resourceTypeSub = model.GoodsInfo[1].resourcetypeSub,
-    modelId = model.GoodsInfo[1].modelId,
-    num = model.GoodsInfo[1].count,
+    resourceTypeSub = goodsInfo.resourcetypeSub,
+    modelId = goodsInfo.modelId,
+    num = goodsInfo.count,
     cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName,CardShowAttr.eNum},
     isTouch = true})
     goodsCard:setPosition(cc.p(80, 100))
@@ -273,20 +280,22 @@ function GuildAuctionLayer:loadData(data)
     self.mEndTime = data.Value.AuctionEndTime
     --竞拍信息
     self.mAuctionInfo = {}
-    for i,v in pairs(data.Value.AuctionInfo) do
-        --竞拍物品
-        v.GoodsInfo = AnalysisStrResList(AuctionShop.items[v.AuctionGoodsID].auctionGoods)
-        v.AuctionUseResouceCount = 0
-        for k, j in ipairs(v.AuctionUseResouce) do
-            if j.ResourcetypeSub == ResourcetypeSub.eDiamond then --如果是钻石乘以比例
-                v.AuctionUseResouceCount = v.AuctionUseResouceCount + j.Count * self.mExchangePro
-            else
-            v.AuctionUseResouceCount = v.AuctionUseResouceCount + j.Count
+    for i,v in pairs(data.Value.AuctionInfo or {}) do
+        local shopRow = AuctionShop.items[v.AuctionGoodsID]
+        if shopRow then
+            --竞拍物品
+            v.GoodsInfo = AnalysisStrResList(shopRow.auctionGoods)
+            v.AuctionUseResouceCount = 0
+            for k, j in ipairs(v.AuctionUseResouce or {}) do
+                if j.ResourcetypeSub == ResourcetypeSub.eDiamond then --如果是钻石乘以比例
+                    v.AuctionUseResouceCount = v.AuctionUseResouceCount + j.Count * self.mExchangePro
+                else
+                    v.AuctionUseResouceCount = v.AuctionUseResouceCount + j.Count
+                end
+            end
+            self.mAuctionInfo[#self.mAuctionInfo + 1] = v
         end
-
     end
-    self.mAuctionInfo[#self.mAuctionInfo + 1] = v
-end
 end
 
 --请求进入

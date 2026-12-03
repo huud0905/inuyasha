@@ -42,9 +42,10 @@ function GuildPvpCalcTime.calcCurrFightRound( ... )
 	end
 
 	local startTime = splitStrBySep(GuildWarfareConfig.items[1].startGameTime, ":")
+	local totalMin = tonumber(startTime[1]) * 60 + tonumber(startTime[2]) + 30
 	if compareTime(time, {
-		hour = tonumber(startTime[1]),
-		min  = tonumber(startTime[2] + 30),
+		hour = math.floor(totalMin / 60),
+		min  = totalMin % 60,
 		sec  = tonumber(startTime[3])
 	}) then
 		return roundSort[week]
@@ -79,7 +80,7 @@ function GuildPvpCalcTime.canBet(  )
 		return false
 	end
 
-	if week == 7 then
+	if week == 0 then
 		return false
 	end
 
@@ -87,7 +88,7 @@ function GuildPvpCalcTime.canBet(  )
 		hour = tonumber(endTime[1]),
 		min  = tonumber(endTime[2]),
 		sec  = tonumber(endTime[3])
-	}) and  compareTime(time, {
+	}) or compareTime(time, {
 		hour = tonumber(startTime[1]),
 		min  = tonumber(startTime[2]),
 		sec  = tonumber(startTime[3])

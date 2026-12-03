@@ -60,8 +60,8 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
     self.mBattleRecord = {}   -- 玩家的信息
 
     -- 处理数据
-    for _, v in ipairs(response.GuildMembersInfo) do
-        local tempMembers = cjson.decode(v.Member)
+    for _, v in ipairs(response.GuildMembersInfo or {}) do
+        local tempMembers = cjson.decode(v.Member or "[]")
         for _, playerInfo in ipairs(tempMembers) do
             -- 根据不同的军团类型
             self.mBattleRecord[playerInfo.ArmyType] = self.mBattleRecord[playerInfo.ArmyType] or {}
@@ -97,7 +97,8 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
         end
     end
 
-    self.mBattleInfo = response.BattleInfo
+    self.mBattleInfo = response.BattleInfo or {}
+
     -- 判断两个玩家之间的战斗是否成功或者胜利
     local function checkFightResult( lPlayer, rPlayer )
         for _, v in ipairs(self.mBattleInfo) do
@@ -107,7 +108,7 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
                 return not v.IsWin, v.IsWin
             end
         end
-        error("can't find fightRecord")
+        return false, false
     end
 
     -- 判断当前军团的战斗是否胜利

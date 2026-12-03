@@ -45,13 +45,20 @@ function GuildSlaveScene:ctor(params)
 
     self.nodes = {}
     self.handler = {}
+    local defaultShareHero = nil
+    for _, v in ipairs(dataset) do
+        if not Ctrl.isPlayerModel(v.HeroModelId) then
+            defaultShareHero = v
+            break
+        end
+    end
     self.model = {
         -- 阵容列表
         slotlist = dataset,
         -- 共享列表
-        slavelist = nil,
+        slavelist = {},
         -- 共享学员
-        shareHero = dataset[2],
+        shareHero = defaultShareHero,
         -- 共享学员的位置
         shareSlot = nil,
         --
@@ -270,10 +277,18 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
     end,
     function()
         if self.model.shareHero and self.model.shareHero.Slot then
-            selectedSprite:setPosition(heroNodes[self.model.shareHero.Slot]:getPosition())
-            --selectedSprite:setVisible(true)
+            local targetNode = nil
+            for _, node in ipairs(heroNodes) do
+                if node.model and node.model.Slot == self.model.shareHero.Slot then
+                    targetNode = node
+                    break
+                end
+            end
+            if targetNode and not tolua.isnull(selectedSprite) then
+                selectedSprite:setPosition(targetNode:getPosition())
+                selectedSprite:setVisible(true)
+            end
         end
-        selectedSprite:setVisible(true)
     end)
 
 
@@ -335,8 +350,10 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
     end
 
 
-    local figureNode = self:newFigureNode(self.model.shareHero)
-    figureNode:setHero(self.model.shareHero)
+    local figureNode = self:newFigureNode(self.model.shareHero and self.model.shareHero.HeroModelId)
+    if self.model.shareHero then
+        figureNode:setHero(self.model.shareHero)
+    end
     figureNode:align(display.CENTER, rightSize.width/2, 270)
     rightSprite:addChild(figureNode)
 
@@ -344,10 +361,15 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
         normalImage= "c_7.png",
         text= TR("确定"),
         clickAction= function()
+            if not self.model.shareHero then
+                ui.showFlashView(TR("请先选择要共享的战将"))
+                return
+            end
             self:requestShare(self.model.shareHero.Slot)
         end,
     })
     confirmBtn:setPosition(rightSize.width/2, 50)
+    confirmBtn:setVisible(self.model.shareHero ~= nil)
     rightSprite:addChild(confirmBtn)
 
     self.handler.shareHero = function(hero)
@@ -370,22 +392,34 @@ function GuildSlaveScene:newOwnedSlave(container, nodeSize)
             self.model.shareInterval = 0
             self.model.shareGold = 0
         end
-        self.handler.shareTime(0)
+        if self.handler.shareTime then
+            self.handler.shareTime(0)
+        end
 
-        figureNode:setHero(hero)
+        if not tolua.isnull(figureNode) then
+            figureNode:setHero(hero)
+        end
     end
 
     self.handler.shareSlot = function(to)
-        if to then
+        if to and self.model.shareHero then
             local modelId = self.model.shareHero.HeroModelId
-            slaveLabel:setString(TR("佣兵收入："))
-            confirmBtn:setVisible(false)
+            if not tolua.isnull(slaveLabel) then
+                slaveLabel:setString(TR("佣兵收入："))
+            end
+            if not tolua.isnull(confirmBtn) then
+                confirmBtn:setVisible(false)
+            end
             for i, v in ipairs(heroNodes) do
-                if v.model.HeroModelId == modelId then
-                    v.selectedSprite:setVisible(true)
-                    selectedSprite:setPosition(v:getPosition())
-                else
-                    v.selectedSprite:setVisible(false)
+                if not tolua.isnull(v) and v.model then
+                    if v.model.HeroModelId == modelId then
+                        v.selectedSprite:setVisible(true)
+                        if not tolua.isnull(selectedSprite) then
+                            selectedSprite:setPosition(v:getPosition())
+                        end
+                    else
+                        v.selectedSprite:setVisible(false)
+                    end
                 end
             end
             self:onTimer(0)
@@ -627,15 +661,15 @@ function GuildSlaveScene:handleSync(ok, content)
     local shareHero = nil
     local shareTime = content["ShareTime"]
     local shareId = content["ShareId"]
-    local shareInfo = content["GuildShareInfo"]
+    local shareInfo = content["GuildShareInfo"] or {}
 
     for i, v in ipairs(shareInfo) do
         v["Name"] = Ctrl.getItemName({type= ResourcetypeSub.eHero, id= v.HeroModelId})
-        if shareId and v["ShareId"] == shareId then
+        if shareId and shareId ~= "" and v["ShareId"] == shareId then
             shareHero = v
-            for i, v in ipairs(model.slotlist) do
-                if v["HeroModelId"] == shareHero["HeroModelId"] and v["Lv"] == shareHero["Lv"] and v["Step"] == shareHero["Step"] then
-                    shareHero["Slot"] = i
+            for idx, slotItem in ipairs(model.slotlist) do
+                if slotItem["HeroModelId"] == shareHero["HeroModelId"] then
+                    shareHero["Slot"] = slotItem.Slot or idx
                     break
                 end
             end
@@ -644,11 +678,14 @@ function GuildSlaveScene:handleSync(ok, content)
 
     -- 战力排序
     table.sort(shareInfo, function(_a, _b)
-        return _a.FAP > _b.FAP
+        return (_a.FAP or 0) > (_b.FAP or 0)
     end)
     model.slavelist = shareInfo
+    if handler.slavelist then
+        handler.slavelist(model.slavelist)
+    end
 
-    if shareId then
+    if shareId and shareId ~= "" and shareHero then
         model.startTime = shareTime
         model.shareSlot = shareId
         model.shareHero = shareHero
@@ -678,15 +715,19 @@ function GuildSlaveScene:handleShare(ok, content)
     local nowTime = NetworkResData:getCurrentTime()
     model.startTime = nowTime
 
-    model.shareSlot = model.shareHero.Slot
-    handler.shareSlot(model.shareSlot)
-
-    table.insert(model.slavelist, model.shareHero)
-
-    -- 战力排序
-    table.sort(model.slavelist, function(_a, _b)
-        return _a.FAP > _b.FAP
-    end)
+    if model.shareHero then
+        model.shareSlot = model.shareHero.Slot
+        handler.shareSlot(model.shareSlot)
+        model.slavelist = model.slavelist or {}
+        table.insert(model.slavelist, model.shareHero)
+        -- 战力排序
+        table.sort(model.slavelist, function(_a, _b)
+            return (_a.FAP or 0) > (_b.FAP or 0)
+        end)
+        if handler.slavelist then
+            handler.slavelist(model.slavelist)
+        end
+    end
 
     ui.showFlashView(TR("共享成功"))
 

@@ -18,6 +18,9 @@ function GuildPvpScene:ctor( ... )
 	self.mData = require("Guild.GuildPVP.GuildPvpCacheData")
 	self.mData:init()
 	self.mSelectedRound = self.mData:getCurrFightRound()
+	if not self.mSelectedRound or self.mSelectedRound < 0 then
+		self.mSelectedRound = self.mData.Round.eRound_32
+	end
 
 	-- 保存下某些需要用到的按钮
 	self.mOpreateNode = {}
@@ -202,8 +205,11 @@ function GuildPvpScene:createChoiceRoundController( ... )
 		roundSprite:setTexture(tempRoundList[round])
 
 		self.mData:getTotalInfo(round, function ( ... )
+			if tolua.isnull(self) then return end
 			self:visibleOpreateBtn()
-			self.mPageView:reloadData()
+			if self.mPageView then
+				self.mPageView:reloadData()
+			end
 		end)
 	end
 
@@ -299,10 +305,13 @@ function GuildPvpScene:pageHandler( parent, parentSize, pageIdx )
 		local dirR = (align == alignType.eRight and -1 or 1)
 		local offsetX = (align == alignType.eRight and groupSize.width or 0)
 
-		local tempTable = {
-			{info = guildL, point = cc.p(offsetX + dirR * 250, groupSize.height * 0.75)},
-			{info = guildR, point = cc.p(offsetX + dirR * 250, groupSize.height * 0.25)},
-		}
+		local tempTable = {}
+		if guildL then
+			table.insert(tempTable, {info = guildL, point = cc.p(offsetX + dirR * 250, groupSize.height * 0.75)})
+		end
+		if guildR then
+			table.insert(tempTable, {info = guildR, point = cc.p(offsetX + dirR * 250, groupSize.height * 0.25)})
+		end
 		for _, v in ipairs(tempTable) do
 			local tempSprite = createGuildInfoView(v.info)
 			tempSprite:setPosition(v.point)
@@ -393,11 +402,11 @@ function GuildPvpScene:pageHandler( parent, parentSize, pageIdx )
 				-- 清除上一帧画线缓存
 				linesNode:clear()
 
-				local tempX = cc.clampf(lineStartPoint.x + xAdd, lineStartPoint.x, lineEndPoint1.x)
+				local tempX = cc.clampf(lineStartPoint.x + xAdd, math.min(lineStartPoint.x, lineEndPoint1.x), math.max(lineStartPoint.x, lineEndPoint1.x))
 				linesNode:drawLine(lineStartPoint, cc.p(tempX, lineEndPoint1.y), tempLineColor)
 
 				if tempX == lineEndPoint1.x then
-					local tempY = cc.clampf(lineEndPoint1.y + yAdd, lineEndPoint1.y, lineEndPoint2.y)
+					local tempY = cc.clampf(lineEndPoint1.y + yAdd, math.min(lineEndPoint1.y, lineEndPoint2.y), math.max(lineEndPoint1.y, lineEndPoint2.y))
 					linesNode:drawLine(lineEndPoint1, cc.p(lineEndPoint1.x, tempY), tempLineColor)
 
 					if tempY == lineEndPoint2.y then
@@ -409,7 +418,9 @@ function GuildPvpScene:pageHandler( parent, parentSize, pageIdx )
 							tempBtn:setPosition(lineEndPoint2)
 						end
 					end
-					yAdd = yAdd + ySpeed * math.abs(lineEndPoint2.y - lineEndPoint1.y) / (lineEndPoint2.y - lineEndPoint1.y)
+					if lineEndPoint2.y ~= lineEndPoint1.y then
+						yAdd = yAdd + ySpeed * (lineEndPoint2.y - lineEndPoint1.y) / math.abs(lineEndPoint2.y - lineEndPoint1.y)
+					end
 				else
 					xAdd = xAdd + xSpeed * dirR
 				end

@@ -100,6 +100,10 @@ function GuildFBChallengeLayer:createOpreateBtn( ... )
             normalImage = "ghfb_4.png",
             position    = cc.p(980, 100),
             clickAction = function ( ... )
+                if not self.mSelectedInfo then
+                    ui.showFlashView{parent = self, text = TR("当前章节已通关或无可挑战关卡")}
+                    return
+                end
                 local chapterInfo = self.mFBCacheData:getChapterInfo()
                 self.mFBCacheData:requestFightInfo(chapterInfo.ChapterId, self.mSelectedInfo.NodeId, function ( response )
                     self:startBattle(chapterInfo.ChapterId, self.mSelectedInfo.NodeId, response.Value.FightInfo)

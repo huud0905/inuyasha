@@ -757,9 +757,11 @@ function GuildApplyLayer:responseGuildRankList(idx, res)
         -- 第一项留空
         if idx == 0 then
             local item = self.mListView:getItem(0)
-            local itemSize = item:getContentSize()
-            itemSize.height = itemSize.height + 10
-            item:setContentSize(itemSize)
+            if item then
+                local itemSize = item:getContentSize()
+                itemSize.height = itemSize.height + 10
+                item:setContentSize(itemSize)
+            end
         end
     end
 end
@@ -772,7 +774,7 @@ function GuildApplyLayer:requestQueryGuild(idx, nameStr)
         HttpRequest("Guild", "GuildQuery", {self.mLastSearchString, idx}, function(res)
             LoadingWait:ends()
             if res and res.Status == 0 then
-                self:responseGuildList(idx, res)
+                self:responseGuildList(idx, res, true)
             end
         end)
     else

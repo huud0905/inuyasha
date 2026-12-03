@@ -667,7 +667,7 @@ function NetworkResData:updateAvatar(avatar)
     end
 
     if avatar.IsEnterGuild then
-        if not self.mGuildInfo then
+        if not self.mGuildInfo or avatar.IsEnterGuild == 2 or avatar.IsEnterGuild == 3 or avatar.IsEnterGuild == 4 then
             self:clearGuildInfo()
         end
         self.mGuildInfo.IsEnterGuild = avatar.IsEnterGuild
@@ -5318,14 +5318,22 @@ function NetworkResData:updateGuildAvatar(avatar)
     -- {
     --     {建筑Id, 建筑等级}
     -- }
+    self.mGuildInfo.GuildBuildInfo = self.mGuildInfo.GuildBuildInfo or {}
     for id, lv in pairs(avatar.BuildLv or {}) do
-        for k, old in ipairs(self.mGuildInfo.GuildBuildInfo) do
-            if old.BuildingId == tonumber(id) then
+        local bid = tonumber(id)
+        local updated = false
+        for _, old in ipairs(self.mGuildInfo.GuildBuildInfo) do
+            if old.BuildingId == bid then
                 old.Lv = lv
+                updated = true
+                break
             end
         end
+        if not updated and bid then
+            table.insert(self.mGuildInfo.GuildBuildInfo, { BuildingId = bid, Lv = lv })
+        end
         -- 公会大厅等级
-        if tonumber(id) == 34004000 then
+        if bid == 34004000 then
             updateInfo.GuildInfo.Lv = lv
         end
     end

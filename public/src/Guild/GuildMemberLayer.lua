@@ -332,7 +332,7 @@ function GuildMemberLayer:showActionView(model)
         Ctrl.showPlayerFormation(model["Id"], model["Lv"])
     end})
 
-    if self.model.post:access(GuildAuth.eMemberOut) and self.model.post["ID"] < model["PostId"] then
+    if self.model.post and self.model.post:access(GuildAuth.eMemberOut) and self.model.post["ID"] < model["PostId"] then
         table.insert(list, {text= TR("踢出公会"), callback= function()
             Ctrl.showMessageBox({
                 text= TR("确认将玩家踢出公会吗？"),

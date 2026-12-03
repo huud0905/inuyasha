@@ -100,6 +100,10 @@ function GuildAngelLayer:ctor(params)
         normalImage = "c_7.png",
         text = TR("培养"),
         clickAction = function( ... )
+            if not angelInfo or not angelInfo.GuildAngelInfo then
+                ui.showFlashView{parent = self, text = TR("正在加载神兽信息，请稍候"),}
+                return
+            end
 
             --如果神兽达到最高阶
             if angelInfo.GuildAngelInfo.Step >= GuildAngelStepModel.items[GuildAngelStepModel.items_count].animalStep then
@@ -471,8 +475,13 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
     --当前经验
     local expCur = angelInfo.GuildAngelInfo.StepExp - lastStepExp
 
-    self.expBar:setMaxValue(expTotal)
-    self.expBar:doProgress(expCur,0.2)
+    if expTotal <= 0 then
+        self.expBar:setMaxValue(1)
+        self.expBar:doProgress(1, 0.2)
+    else
+        self.expBar:setMaxValue(expTotal)
+        self.expBar:doProgress(expCur,0.2)
+    end
 
     --计算当前神兽的总属性加成
     local vec = {

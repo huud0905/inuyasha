@@ -113,7 +113,8 @@ function GuildShopLayer:createShopItem(id)
     end
         
     --显示解锁商店等级
-    local openLvColor = (GuildInfo.GuildBuildInfo[2].Lv < info.NeedBuildingLv and ColorList.red or ColorList.green)
+    local shopLv = (GuildInfo and GuildInfo.GuildBuildInfo and GuildInfo.GuildBuildInfo[2] and GuildInfo.GuildBuildInfo[2].Lv) or 1
+    local openLvColor = (shopLv < info.NeedBuildingLv and ColorList.red or ColorList.green)
     local unlockLabel = ui.newLabel({
         text = string.format(TR("商店%s%d%s级开启"),openLvColor,info.NeedBuildingLv,ColorList.black),
         size = 22,
@@ -212,6 +213,9 @@ function GuildShopLayer:guidedPoint(pageView)
     local focusPoint = cc.Sprite:create("c_69.png")
     self.mPageCursorNode:addChild(focusPoint)
 
+    if #pointVec == 0 then
+        return
+    end
     --选中当前页面
     focusPoint:setPosition(pointVec[pageView:getCurPageIndex() + 1]:getPosition())
 
@@ -254,10 +258,11 @@ function GuildShopLayer:ctor(params)
     self.mBgSprite:addChild(self.mPageCursorNode,5)
 
     self:requestServer("Guild","GetGuildInfo",function(response)                   
-        if response.Status == 0 then
+        if response and response.Status == 0 then
+            local shopLv = (GuildInfo and GuildInfo.GuildBuildInfo and GuildInfo.GuildBuildInfo[2] and GuildInfo.GuildBuildInfo[2].Lv) or 1
              --需要显示商店的等级
             local shopLvLabel = ui.newLabel({
-                text = "{f5c535}" .. TR("商店等级:") .. GuildInfo.GuildBuildInfo[2].Lv,
+                text = "{f5c535}" .. TR("商店等级:") .. shopLv,
                 size = 24,
                 color = ColorList.ccGold,
                 outlineColor = ColorList.ccOutline,
@@ -267,12 +272,14 @@ function GuildShopLayer:ctor(params)
             })
             shopLvLabel:setPosition(self.mBgSize.width * 0.6,self.mBgSize.height * 0.95)
             self.mBgSprite:addChild(shopLvLabel)
-        end
 
-        --获取玩家公会商店信息
-        self:requestServer("Guild","GetGuildShopBuyList",function()
-            self:reloadPageView(TagEnum.eHeroDebris)
-        end)
+            --获取玩家公会商店信息
+            self:requestServer("Guild","GetGuildShopBuyList",function(listRes)
+                if listRes and listRes.Status == 0 then
+                    self:reloadPageView(TagEnum.eHeroDebris)
+                end
+            end)
+        end
     end)
 end
 
@@ -353,7 +360,7 @@ function GuildShopLayer:createSwitchTab( ... )
         cellSize = cc.size(0,0), 
 
         changedHandler = function ( tag,index )
-            if self.mPageView then
+            if self.mPageView and next(GuildShopBuyList) then
                 self:reloadPageView(tag,index)
             end
         end
@@ -368,7 +375,7 @@ function GuildShopLayer:isItemAvailable(itemInfo)
     --玩家的贡献
     local contribution = playerInfo.Contribution
     --玩家的公会等级,商店建筑ID为2
-    local guildLevel = GuildInfo.GuildBuildInfo[2].Lv 
+    local guildLevel = (GuildInfo and GuildInfo.GuildBuildInfo and GuildInfo.GuildBuildInfo[2] and GuildInfo.GuildBuildInfo[2].Lv) or 1 
     
     
     --公会商店等级不足    
@@ -423,15 +430,20 @@ function GuildShopLayer:requestServer(module,method,callBack,arg)
 	       ["GetGuildShopBuyList"] = {
                ["callBack"] = function(response)
                    --获取玩家的公会商店信息
-	           	   if response.Status == 0 then
-                        GuildShopBuyList = response.Value.GuildShopInfo
+	           	   if response and response.Status == 0 then
+                        local raw = response.Value and response.Value.GuildShopInfo or {}
+                        GuildShopBuyList = {}
+                        for k, v in pairs(raw) do
+                            local numKey = tonumber(k)
+                            GuildShopBuyList[numKey or k] = v
+                        end
 	           	   end
 	           end
 	       },
 	       ["GuildShopBuy"] = {
                ["callBack"] = function(response)
                     --玩家请求购买物品
-                    if response.Status == 0 then
+                    if response and response.Status == 0 then
                         ui.showFlashView({parent = self,text = TR("购买成功!")})
                     end
                end
@@ -439,7 +451,7 @@ function GuildShopLayer:requestServer(module,method,callBack,arg)
            ["GetGuildInfo"] = {
                ["callBack"] = function(response)
                     --获取玩家的公会信息
-                    if response.Status == 0 then
+                    if response and response.Status == 0 then
                         GuildInfo = response.Value   
                     end
                end
@@ -450,6 +462,9 @@ function GuildShopLayer:requestServer(module,method,callBack,arg)
     HttpRequest(module, method, arg or {}, 
         function(response)
             LoadingWait:ends()
+            if not response then
+                return
+            end
             localCallBack[module][method].callBack(response)
             local result = callBack and callBack(response)
         end  

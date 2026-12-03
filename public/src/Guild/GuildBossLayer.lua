@@ -203,15 +203,19 @@ function GuildBossLayer:createLeftUI( data )
 
     -- 刷新鼓舞信息
     local function refreshInspireInfo( ... )
+        inspireTimeLabel:stopAllActions()
         schedule(inspireTimeLabel,function ( ... )
-            local endTime = GuildConfig.items[1].seconds - NetworkResData:getCurrentTime() + data.InspireBuffOpenTime
+            local openTime = (self.mBaseInfo and self.mBaseInfo.InspireBuffOpenTime) or data.InspireBuffOpenTime or 0
+            local endTime = GuildConfig.items[1].seconds - NetworkResData:getCurrentTime() + openTime
             if endTime <= 0 then
                 endTime = 0
                 inspireTimeLabel:setString(TR("暂未鼓舞"))
                 damageValueLabel:setString("0%")
                 inspireTimeLabel:stopAllActions()
                 -- 鼓舞时间到
-                self.mBaseInfo.InspireBuffOpenState = 0
+                if self.mBaseInfo then
+                    self.mBaseInfo.InspireBuffOpenState = 0
+                end
             else
                 inspireTimeLabel:setString(formatTime(endTime))
                 damageValueLabel:setString(string.format("%d%%",GuildConfig.items[1].addAttack / 100))
@@ -522,7 +526,7 @@ function GuildBossLayer:createRightUI( ... )
         createTitleLayout(func[tag], tag)
   
         self.mRankListView:removeAllItems()
-        for _, v in ipairs(data) do
+        for _, v in ipairs(data or {}) do
             local tempItem = func[tag](v, false)
             if not tolua.isnull(tempItem) then
                 self.mRankListView:pushBackCustomItem(tempItem)
@@ -558,7 +562,7 @@ function GuildBossLayer:requestBaseInfo( callback )
     LoadingWait:begin(self)
     HttpRequest("GuildBossInfo", "GetGuildBoss", {}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and retVal.Value and retVal.Value.PlayerGuildBossInfo then
             -- 保存下基本数据
             self.mBaseInfo = retVal.Value.PlayerGuildBossInfo
 
@@ -574,15 +578,18 @@ function GuildBossLayer:requestRankList( ... )
     LoadingWait:begin(self)
     HttpRequest("GuildBossInfo", "GetRankList", {}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and retVal.Value then
             -- 保存下排行榜数据
-            self.mRankList[TagEnum.eGuild] = retVal.Value.Rank.GuildBossGuildRank
-            self.mRankList[TagEnum.eBody] = retVal.Value.Rank.GuildBossPlayerRank
-            self.mRankList[TagEnum.eFullServer] = retVal.Value.GuildBossFullRank
+            local rankTbl = retVal.Value.Rank or {}
+            self.mRankList[TagEnum.eGuild] = rankTbl.GuildBossGuildRank or {}
+            self.mRankList[TagEnum.eBody] = rankTbl.GuildBossPlayerRank or {}
+            self.mRankList[TagEnum.eFullServer] = retVal.Value.GuildBossFullRank or {}
 
             self.mMyRankInfo = retVal.Value.MyRank
 
-            self.mRankListView._reload_data(self.mRankList[self.mCurTag], self.mCurTag)
+            if self.mRankListView and self.mRankListView._reload_data then
+                self.mRankListView._reload_data(self.mRankList[self.mCurTag], self.mCurTag)
+            end
         end
     end)
 end
@@ -592,9 +599,9 @@ function GuildBossLayer:requestInspire( ... )
     LoadingWait:begin(self)
     HttpRequest("GuildBossInfo", "Inspire", {}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and self.mBaseInfo then
             self.mBaseInfo.InspireBuffOpenState = 1
-            self.mBaseInfo.InspireBuffOpenTime = NetworkResData:getCurrentTime()
+            self.mBaseInfo.InspireBuffOpenTime = (retVal.Value and retVal.Value.InspireBuffOpenTime) or NetworkResData:getCurrentTime()
 
             -- 刷新鼓舞信息
             self._refresh_inspire_info()

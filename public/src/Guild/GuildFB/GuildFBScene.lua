@@ -27,9 +27,7 @@ function GuildFBScene:ctor( enterChapter )
 
     -- 是否进入当前章节
     if enterChapter then
-        performWithDelay(self, function ( ... )
-            self:enterChapter()
-        end, 0)
+        self.mEnterChapterPending = true
     end
 end
 
@@ -40,6 +38,11 @@ function GuildFBScene:onEnter( ... )
         -- 挑战次数
         self.mChallengeLabel:setString(string.format(TR("挑战次数: %s%d"), ColorList.green, self.mFBCacheData:getChallengeCount()))
         self.mGuildScore:setString(string.format(TR("#f5ba4f公会积分: %s%d"), ColorList.green, self.mFBCacheData:getChapterInfo().Score))
+
+        if self.mEnterChapterPending then
+            self.mEnterChapterPending = false
+            self:enterChapter()
+        end
     end)
 end
 
@@ -499,7 +502,7 @@ function GuildFBScene:enterChapter( ... )
     for i,v in ipairs(GuildFbChapterModel.items) do
         if v.chapterID == chapterInfo.ChapterId then
             -- 找到当前章节
-            if self.mGuildInfo.Lv > v.needGuildLv and chapterInfo.percent < 1 then
+            if (self.mGuildInfo.Lv or 1) >= v.needGuildLv and (chapterInfo.percent or 0) < 1 then
                 local layer = require("Guild.GuildFB.GuildFBChallengeLayer").new(self.mFBCacheData)
                 self:addChild(layer)
             end

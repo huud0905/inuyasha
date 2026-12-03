@@ -690,7 +690,7 @@ export function saveFriendInbox(conn, playerId, state) {
   saveSharedState(conn, inboxScope(playerId), "friend_inbox", state);
 }
 
-export function toSocialPlayerCard(conn, pid) {
+export function toSocialPlayerCard(conn, pid, knownGuildName = null) {
   const row = getPlayerRow(conn, pid);
   if (!row) return null;
   const sid = safeInt(row.server_id, 1);
@@ -711,9 +711,70 @@ export function toSocialPlayerCard(conn, pid) {
     IsReceiveSTA: 0,
     CanSendSTA: true,
     CanGetSTA: true,
-    GuildName: getPlayerGuildName(conn, pid, sid),
+    GuildName: knownGuildName !== null ? knownGuildName : getPlayerGuildName(conn, pid, sid),
     ServerName: getServerName(sid),
   };
+}
+
+/**
+ * Batch-load social player cards in O(1) SQL queries per chunk instead of N+1.
+ */
+export function getSocialPlayerCardsBatch(conn, playerIds, guildNameByPid = null) {
+  const result = new Map();
+  if (!conn || !Array.isArray(playerIds) || playerIds.length === 0) return result;
+  const uniqueIds = [...new Set(playerIds.map((id) => String(id || "")).filter((id) => id && !isBotPlayerId(id)))];
+  if (uniqueIds.length === 0) return result;
+
+  const regCache = new Map();
+  const resolveGuildName = (pid, sid) => {
+    if (guildNameByPid instanceof Map && guildNameByPid.has(pid)) return guildNameByPid.get(pid);
+    if (guildNameByPid && typeof guildNameByPid === "object" && !(guildNameByPid instanceof Map) && Object.prototype.hasOwnProperty.call(guildNameByPid, pid)) {
+      return guildNameByPid[pid];
+    }
+    let reg = regCache.get(sid);
+    if (!reg) {
+      reg = loadGuildRegistry(conn, sid);
+      regCache.set(sid, reg);
+    }
+    const gid = reg?.memberToGuild?.[pid];
+    const g = gid && reg?.guilds?.[gid];
+    return g ? String(g.Name || "") : "";
+  };
+
+  const now = nowTs();
+  for (let i = 0; i < uniqueIds.length; i += 200) {
+    const chunk = uniqueIds.slice(i, i + 200);
+    const placeholders = chunk.map(() => "?").join(",");
+    const rows = conn.execute(
+      `SELECT * FROM players WHERE player_id IN (${placeholders})`,
+      chunk,
+    ).fetchall() || [];
+    for (const row of rows) {
+      const pid = String(row.player_id);
+      const sid = safeInt(row.server_id, 1);
+      result.set(pid, {
+        Id: pid,
+        PlayerId: pid,
+        Name: String(row.player_name || `Player_${pid}`),
+        Lv: Math.max(1, safeInt(row.lv, 1)),
+        FAP: Math.max(1000, safeInt(row.fap, 1000)),
+        HeadImageId: safeInt(row.head_image_id, 12010004),
+        FashionModelId: safeInt(row.fashion_model_id, 0),
+        VIP: safeInt(row.vip, 0),
+        Vip: safeInt(row.vip, 0),
+        IsOnline: now - safeInt(row.last_login_time, 0) < 900 ? 1 : 0,
+        LastLoginTime: safeInt(row.last_login_time, now),
+        IsSendSTA: 0,
+        IsGetSTA: 0,
+        IsReceiveSTA: 0,
+        CanSendSTA: true,
+        CanGetSTA: true,
+        GuildName: resolveGuildName(pid, sid),
+        ServerName: getServerName(sid),
+      });
+    }
+  }
+  return result;
 }
 
 export function deliverFriendApply(conn, fromPlayerId, toPlayerId, text = "") {
@@ -844,39 +905,56 @@ export function saveSharedRedBags(conn, serverId, state) {
   saveSharedState(conn, serverScope(safeInt(serverId, 1)), "shared_redbags", state);
 }
 
-export function loadSharedAuction(conn, serverId) {
+export function loadSharedAuction(conn, serverId, defaultFactory = null) {
   const sid = safeInt(serverId, 1);
   const now = nowTs();
-  return loadSharedState(conn, serverScope(sid), "shared_auction", () => ({
-    items: [
-      {
-        Id: `auction-s${sid}-001`,
-        AuctionId: 1,
-        GoodsModelId: 16050016,
-        ResourceTypeSub: 1605,
-        Num: 5,
-        CurrPrice: 100,
-        BuyoutPrice: 500,
-        StepPrice: 20,
-        BidderId: "",
-        BidderName: "",
-        EndTime: now + 86400,
-      },
-      {
-        Id: `auction-s${sid}-002`,
-        AuctionId: 2,
-        GoodsModelId: 16050002,
-        ResourceTypeSub: 1605,
-        Num: 2,
-        CurrPrice: 200,
-        BuyoutPrice: 800,
-        StepPrice: 50,
-        BidderId: "",
-        BidderName: "",
-        EndTime: now + 86400,
-      },
-    ],
-  }));
+  return loadSharedState(
+    conn,
+    serverScope(sid),
+    "shared_auction",
+    typeof defaultFactory === "function"
+      ? defaultFactory
+      : () => ({
+          AuctionEndTime: now + 3600,
+          RoundId: 1,
+          items: [
+            {
+              Id: `auction-s${sid}-001`,
+              AuctionId: 1,
+              AuctionGoodsID: 1,
+              GoodsModelId: 16050016,
+              ResourceTypeSub: 1605,
+              Num: 5,
+              CurrPrice: 200,
+              BuyoutPrice: 800,
+              StepPrice: 20,
+              BidderId: "",
+              BidderName: "",
+              PlayerId: "",
+              PlayerName: "",
+              EndTime: now + 3600,
+              AuctionUseResouce: [{ ResourcetypeSub: 1605, ModelId: 16050078, Count: 200 }],
+            },
+            {
+              Id: `auction-s${sid}-002`,
+              AuctionId: 2,
+              AuctionGoodsID: 6,
+              GoodsModelId: 16050002,
+              ResourceTypeSub: 1605,
+              Num: 2,
+              CurrPrice: 300,
+              BuyoutPrice: 1200,
+              StepPrice: 30,
+              BidderId: "",
+              BidderName: "",
+              PlayerId: "",
+              PlayerName: "",
+              EndTime: now + 3600,
+              AuctionUseResouce: [{ ResourcetypeSub: 1605, ModelId: 16050078, Count: 300 }],
+            },
+          ],
+        }),
+  );
 }
 
 export function saveSharedAuction(conn, serverId, state) {

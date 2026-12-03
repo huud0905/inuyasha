@@ -93,8 +93,10 @@ function GuildHomeScene:createUI(params)
             textBg  = "shsk_13.png",
             redDotFunc = function()
                 local needLv = GuildConfig.items[1].buildNeedGuildLv
-                local info = NetworkResData:getGuildInfo().PlayerGuildInfo 
-                return ((info and info.IfCanBuildTime) or 0) > 0 and NetworkResData:getGuildInfo().GuildInfo.Lv >= needLv
+                local gInfo = NetworkResData:getGuildInfo()
+                local info = gInfo and gInfo.PlayerGuildInfo
+                local lv = tonumber(gInfo and gInfo.GuildInfo and gInfo.GuildInfo.Lv) or 0
+                return ((info and info.IfCanBuildTime) or 0) > 0 and lv >= needLv
             end,
             effect  = {
                 animation   = "pubu",
@@ -102,7 +104,8 @@ function GuildHomeScene:createUI(params)
             },
             action  = function()
                 local needLv = GuildConfig.items[1].buildNeedGuildLv
-                if NetworkResData:getGuildInfo().GuildInfo.Lv < needLv then
+                local lv = tonumber((NetworkResData:getGuildInfo().GuildInfo or {}).Lv) or 0
+                if lv < needLv then
                     ui.showFlashView({parent = self,text = string.format(TR("公会建设公会%d级开启"),needLv)})
                     return
                 end
@@ -447,7 +450,10 @@ function GuildHomeScene:createTopInfoView()
     -- 设置成员数量
     function bgSprite:setMemberCount(num, guildLv)
         require("Config.GuildLvRelation")
-        labels[5]:setString(string.format("%s/%s", num, GuildLvRelation.items[guildLv].memberNumMax))
+        local lv = tonumber(guildLv) or 1
+        local row = GuildLvRelation.items[lv] or GuildLvRelation.items[#GuildLvRelation.items]
+        local maxNum = (row and row.memberNumMax) or 20
+        labels[5]:setString(string.format("%s/%s", tostring(num or 0), tostring(maxNum)))
     end
 
     return bgSprite
@@ -528,10 +534,11 @@ function GuildHomeScene:createBottomInfoView()
                     position    = cc.p(pageViewSize.width, 30),
                     clickAction = function()
                         if not GuildCommon.isHavePowerByJob(6) then
-                            return ui.showFlashView({text = TR("权限不足")})
+                            return ui.showFlashView({parent = self, text = TR("权限不足")})
                         end
                         self:createNoticeInputLayer(TR("公告修改"), tempNotice, function(text)
                             self:requestUpdateNotice(text, function(retRes)
+                                tempNotice = text
                                 tempLabel:setString(text)
                             end)
                         end)
@@ -782,21 +789,20 @@ end
 -- 刷新界面数据
 function GuildHomeScene:refreshView()
     local guildInfo = NetworkResData:getGuildInfo().GuildInfo
-    if not guildInfo then
-        print("111")
+    if not guildInfo or not guildInfo.Id then
         return
     end
 
     -- 公会名
-    self.mTopInfoView:setGuildName(guildInfo["Name"])
+    self.mTopInfoView:setGuildName(guildInfo["Name"] or "")
     -- 公会等级
-    self.mTopInfoView:setGuildLevel(guildInfo["Lv"])
+    self.mTopInfoView:setGuildLevel(guildInfo["Lv"] or 1)
     -- 公会排名
-    self.mTopInfoView:setGuildRank(guildInfo["RandNum"])
+    self.mTopInfoView:setGuildRank(guildInfo["RandNum"] or 0)
     -- 公会资金
-    self.mTopInfoView:setGuildBund(guildInfo["GuildFund"])
+    self.mTopInfoView:setGuildBund(guildInfo["GuildFund"] or 0)
     -- 公会成员数量
-    self.mTopInfoView:setMemberCount(guildInfo["MemberCount"], guildInfo["Lv"])
+    self.mTopInfoView:setMemberCount(guildInfo["MemberCount"] or 0, guildInfo["Lv"] or 1)
 
     -- 小红点
     self:refreshRedDot()
@@ -825,7 +831,7 @@ function GuildHomeScene:requestGuildInfo()
     LoadingWait:begin(self)
     HttpRequest("Guild", "GetGuildInfo", nil, function(res)
         LoadingWait:ends()
-        if res and res.Status == 0 then
+        if res and res.Status == 0 and res.Value and res.Value["GuildInfo"] and res.Value["GuildInfo"].Id then
             NetworkResData:getPlayerInfo().GuildId = res.Value["GuildInfo"].Id
             NetworkResData:getPlayerInfo().GuildName = res.Value["GuildInfo"].Name
             NetworkResData:updateGuildInfo(res.Value)
@@ -908,13 +914,16 @@ function GuildHomeScene:createDrawGuildReward( ... )
                                 table.insert(idVec,v.Id)
                             end  
 
+                            LoadingWait:begin(self)
                             HttpRequest("GuildReward", "DrawGiftBags", {idVec}, function(retRes)
                                 LoadingWait:ends()
                                 if retRes and retRes.Status == 0 then
                                     --成功领取奖励
                                     ui.showFlashView{parent = self, text = TR("成功领取奖励"),}
                                     --删掉按钮
-                                    drawBt:removeFromParent()
+                                    if not tolua.isnull(drawBt) then
+                                        drawBt:removeFromParent()
+                                    end
                                 end
                             end)
                             
@@ -946,8 +955,10 @@ function GuildHomeScene:createDrawGuildReward( ... )
 
                 --显示奖励
                 local newList = {}
-                for k,v in pairs(self.GuildRewardList) do
-                    concatTable(newList,v.ResourceList)
+                for k,v in pairs(self.GuildRewardList or {}) do
+                    if type(v.ResourceList) == "table" then
+                        concatTable(newList, v.ResourceList)
+                    end
                 end
                 
                 local mCellSize = mMessageBoxLayer.mBgSprite:getContentSize()
@@ -968,7 +979,7 @@ function GuildHomeScene:createDrawGuildReward( ... )
                     tempCard:setCardData({
                         resourceTypeSub = item.ResourceTypeSub, -- 资源类型
                         modelId = item.ModelId,  -- 模型Id
-                        num = item.Count, -- 资源数量
+                        num = item.Count or item.Num or 0, -- 资源数量
                         cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum, CardShowAttr.eDebris}, -- 卡牌上需要显示的属性，枚举 CardShowAttr 值的集合
                     })
                     local cardSize = tempCard:getContentSize()

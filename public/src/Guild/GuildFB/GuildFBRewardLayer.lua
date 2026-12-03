@@ -36,7 +36,12 @@ function GuildFBRewardLayer:ctor( guildScore )
 	local lotteryBtn = ui.newButton({
 		normalImage = "ghfb_5.png",
 		clickAction = function ( ... )
-			local Status = self.mRewardData[self.mSelectedScore].RewardStatus
+			local rewardEntry = self.mRewardData and self.mRewardData[self.mSelectedScore]
+			if not rewardEntry then
+				ui.showFlashView({text = TR("正在加载奖励信息，请稍候")})
+				return
+			end
+			local Status = rewardEntry.RewardStatus
 			if Status == 0 then
 				ui.showFlashView({text = TR("你还不能抽取奖励哦!")})
 			elseif Status == 2 then
@@ -154,14 +159,15 @@ function GuildFBRewardLayer:refreshRedDot( ... )
 		end
 	end
 
-	for i,v in ipairs(self.mLotteryList) do
+	for i,v in ipairs(self.mLotteryList or {}) do
 		local tempBtn = self.mTabBtns[v]
-
-		tempBtn.redDotSprite = ui.createBubble({
-				needFlash = false,
-				position = cc.p(tempBtn:getContentSize().width * 0.9, tempBtn:getContentSize().height * 0.8),
-			})
-		tempBtn:addChild(tempBtn.redDotSprite)
+		if tempBtn and not tolua.isnull(tempBtn) then
+			tempBtn.redDotSprite = ui.createBubble({
+					needFlash = false,
+					position = cc.p(tempBtn:getContentSize().width * 0.9, tempBtn:getContentSize().height * 0.8),
+				})
+			tempBtn:addChild(tempBtn.redDotSprite)
+		end
 	end
 end
 
@@ -208,7 +214,7 @@ function GuildFBRewardLayer:refreshView( score )
 		local rewardData = self.mRewardData[score].GuildFbPointsRewardInfo or {}
 		if next(rewardData) then
 			local i = 0
-			while(i <= #rewardData) do
+			while(i < #rewardData) do
 				local layout = ccui.Layout:create()
 				layout:setContentSize(cellSize)
 

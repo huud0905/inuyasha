@@ -201,8 +201,8 @@ function GuildPvpArmyLayer:createPlayerView( playerInfo )
 	
 			local tempHeroModel = HeroModel.items[playerInfo.HeadImageId]
 			local tempLabel = ui.newLabel({
-				text 		= playerInfo.PlayerName,
-				color 		= GetColorByQuality(tempHeroModel.quality, 1, true),
+				text 		= playerInfo.PlayerName or "",
+				color 		= GetColorByQuality((tempHeroModel and tempHeroModel.quality) or 1, 1, true),
 				needOutLine = true,
 				font 		= _FONT_PANGWA,
 			})
@@ -394,22 +394,26 @@ function GuildPvpArmyLayer:loadTeamView( ... )
 	self.mPlayerNodeList = {}
 
 	-- 创建玩家信息的展示
-	for k, v in pairs(self.mTeamInfo) do
-		-- 某个军团的坐标起始点
-		local tempPoint = self.mArmyPoints[k]
-		for i = 1, self.mData.ArmyCount do
-			local tempData = v[i]
-			if tempData or self.mCanAlterTeam then
-				local tempLayout = self:createPlayerView(tempData)
-				tempLayout:setArmy(k)
-				tempLayout:setLocationId(i)
-				tempLayout:setPosition(cc.p(tempPoint.x + (i - 1) * self.mPlayerViewSize.width, tempPoint.y))
-				self.mBgSprite:addChild(tempLayout, 5)
+	for k = 1, 3 do
+		local v = self.mTeamInfo[k]
+		if v or self.mCanAlterTeam then
+			v = v or {}
+			-- 某个军团的坐标起始点
+			local tempPoint = self.mArmyPoints[k]
+			for i = 1, self.mData.ArmyCount do
+				local tempData = v[i]
+				if tempData or self.mCanAlterTeam then
+					local tempLayout = self:createPlayerView(tempData)
+					tempLayout:setArmy(k)
+					tempLayout:setLocationId(i)
+					tempLayout:setPosition(cc.p(tempPoint.x + (i - 1) * self.mPlayerViewSize.width, tempPoint.y))
+					self.mBgSprite:addChild(tempLayout, 5)
 
-				if not self.mPlayerNodeList[k] then
-					self.mPlayerNodeList[k] = {}
+					if not self.mPlayerNodeList[k] then
+						self.mPlayerNodeList[k] = {}
+					end
+					table.insert(self.mPlayerNodeList[k], tempLayout)
 				end
-				table.insert(self.mPlayerNodeList[k], tempLayout)
 			end
 		end
 	end
@@ -486,6 +490,11 @@ function GuildPvpArmyLayer:registerMovePlayerEvent( ... )
 				})
 				tempIdx = tempIdx + 1
 			end
+		end
+
+		if lIdx == 0 and rIdx == 0 then
+			reSetPoint({l, r})
+			return
 		end
 
 		if tempSortList[lIdx] then

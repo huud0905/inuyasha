@@ -204,7 +204,7 @@ function GuildFBStoreLayer:createPageCellView( parent, pageIdx )
         layout:addChild(exchangeBtn)
 
         if data.DailyNum - data.BuyNum <= 0 or guildLv < data.NeedGuildLv then
-            exchangeBtn:setEnabled(true)
+            exchangeBtn:setEnabled(false)
         end
 
         local lineSprite = ui.newSprite("c_19.png")
