@@ -203,6 +203,12 @@ void AppDelegate::syncDesktopResolutionPolicy(float frameWidth, float frameHeigh
     auto* renderView = director->getRenderView();
     if (!renderView) return;
 
+    const auto curFrame = renderView->getFrameSize();
+    if (std::abs(curFrame.width - frameWidth) > 0.5f ||
+        std::abs(curFrame.height - frameHeight) > 0.5f) {
+        renderView->setFrameSize(frameWidth, frameHeight);
+    }
+
     auto designSize = renderView->getDesignResolutionSize();
     if (designSize.width <= 0.0f || designSize.height <= 0.0f) {
         designSize.width = kDesignWidth;
@@ -210,6 +216,7 @@ void AppDelegate::syncDesktopResolutionPolicy(float frameWidth, float frameHeigh
     }
     const ResolutionPolicy policy = chooseDesktopFitPolicy(frameWidth, frameHeight);
     renderView->setDesignResolutionSize(designSize.width, designSize.height, policy);
+    director->setViewport();
 #else
     (void)frameWidth;
     (void)frameHeight;

@@ -147,6 +147,21 @@ LRESULT CALLBACK GameWindowSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             }
             return res;
         }
+        case WM_EXITSIZEMOVE:
+        case WM_DPICHANGED: {
+            LRESULT res = g_origWndProc
+                ? CallWindowProcW(g_origWndProc, hwnd, msg, wParam, lParam)
+                : DefWindowProcW(hwnd, msg, wParam, lParam);
+            RECT cr{};
+            if (GetClientRect(hwnd, &cr)) {
+                const int cw = cr.right - cr.left;
+                const int ch = cr.bottom - cr.top;
+                if (cw > 0 && ch > 0) {
+                    AppDelegate::syncDesktopResolutionPolicy(static_cast<float>(cw), static_cast<float>(ch));
+                }
+            }
+            return res;
+        }
         case WM_SIZING: {
             if (lParam) {
                 EnforceLandscapeAspectRatio(hwnd, wParam, reinterpret_cast<RECT*>(lParam));
