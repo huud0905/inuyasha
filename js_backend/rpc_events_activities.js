@@ -404,7 +404,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
 
     if (key === "daydayfund.getinfo") {
-      _save(conn, player_id, feature, state);
       return ok(buildFundPayload());
     }
 
@@ -565,7 +564,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "shareinvite.getinviteinfo") {
-      _save(conn, player_id, feature, state);
       return ok({
         InviteInfo: {
           InviteId: state.InviteId,
@@ -2158,6 +2156,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           return err(_UNAVAILABLE);
         }
       } else {
+        if (!temp_unlimited_config.is_unlimited() && _int(state.CooledTime, 0) > now) {
+          return err("Chưa hết thời gian chờ chiêu mộ miễn phí");
+        }
         state.CooledTime = temp_unlimited_config.is_unlimited() ? 0 : now + 72000;
       }
 
@@ -2268,11 +2269,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     if (key === "timedrecruitinfo.drawcreditreward") {
       const credit_val = _int(item.Credit ?? _arg(args, 0, 1), 1);
-      const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(activeEnumId, credit_val) ?? [_reward_entry(1116, 10)];
       if (!state.CreditClaimedList) state.CreditClaimedList = [];
-      if (!state.CreditClaimedList.includes(credit_val)) {
-        state.CreditClaimedList.push(credit_val);
+      if (_int(state.Credit, 0) < credit_val || state.CreditClaimedList.includes(credit_val)) {
+        return err(_UNAVAILABLE);
       }
+      const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(activeEnumId, credit_val) ?? [_reward_entry(1116, 10)];
+      state.CreditClaimedList.push(credit_val);
       if (_is_bless_active()) {
         state.BlessNum = Math.max(_int(state.BlessNum, 0), 320);
         state.BlessR = Number(state.BlessR ?? 0.7);

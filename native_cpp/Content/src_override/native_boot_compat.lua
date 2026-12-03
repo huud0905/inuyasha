@@ -422,8 +422,9 @@ local function installLuaRuntimeShims()
                 local okProg, prog = pcall(_G.InuOta.getProgress)
                 local st = (okProg and type(prog) == "table") and tonumber(prog.state) or 0
                 local okRun, running = pcall(_G.InuOta.isRunning)
-                if not (okRun and running) and st == 0 and type(_G.InuOta.checkAndUpdateAsync) == "function" then
-                    pcall(_G.InuOta.checkAndUpdateAsync)
+                local otaFn = _G.InuOta.checkAndUpdateAsync or _G.InuOta.checkAndUpdate
+                if not (okRun and running) and st == 0 and type(otaFn) == "function" then
+                    pcall(otaFn)
                 end
             end
             return true
@@ -449,8 +450,9 @@ local function installLuaRuntimeShims()
 
             if st == 0 then
                 local okRun, running = pcall(_G.InuOta.isRunning)
-                if not (okRun and running) and type(_G.InuOta.checkAndUpdateAsync) == "function" then
-                    pcall(_G.InuOta.checkAndUpdateAsync)
+                local otaFn = _G.InuOta.checkAndUpdateAsync or _G.InuOta.checkAndUpdate
+                if not (okRun and running) and type(otaFn) == "function" then
+                    pcall(otaFn)
                 end
                 if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 10 then
                     _nativeUpdDone = true
@@ -5651,7 +5653,7 @@ local function installLiveAdminSync()
                     end
                 end)
                 if not okCall then inFlight = false end
-            end, 20.0, false)
+            end, 45.0, false)
         end
     end
 end
@@ -5958,12 +5960,13 @@ function M.installPostInit()
                     end
                 end
 
-                -- Periodically re-check OTA every 180s while running so open Win/APK/iOS apps stay in sync with Web
-                if pollElapsed >= 180 then
+                -- Periodically re-check OTA every 600s while running so open Win/APK/iOS apps stay in sync with Web
+                if pollElapsed >= 600 then
                     pollElapsed = 0
                     local running = (type(_G.InuOta.isRunning) == "function") and _G.InuOta.isRunning() or false
-                    if not running and type(_G.InuOta.checkAndUpdate) == "function" then
-                        _G.InuOta.checkAndUpdate()
+                    local otaFn = _G.InuOta.checkAndUpdateAsync or _G.InuOta.checkAndUpdate
+                    if not running and type(otaFn) == "function" then
+                        pcall(otaFn)
                     end
                 end
             end)

@@ -510,7 +510,11 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
 
     switch (method) {
         case "getmyteaminfo":
-            return ok({ IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo });
+            return ok(
+                state.TeamsInfo.length > 0 && state.FightInfo
+                    ? { IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo, FightInfo: state.FightInfo }
+                    : { IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo }
+            );
 
         case "creatteams": {
             const node_id = _int_arg(args, 0, 1111);
@@ -909,17 +913,14 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
     info.BuyCount = info.DailyBuyCount;
 
     if (method === "getinfo") {
-        save_feature_state(conn, player_id, "v600_guildfb", st);
         return ok({ GlobalGuildFbInfo: sharedFb, GuildFbInfo: info });
     }
 
     if (method === "buycount") {
-        const times = Math.max(1, _int_arg(args, 0, 1));
+        const times = Math.max(1, Math.min(100, _int_arg(args, 0, 1)));
         const curBought = Number(info.BuyCount || 0);
-        let totalDiamond = 0;
-        for (let i = 1; i <= times; i += 1) {
-            totalDiamond += (curBought + i) <= 1 ? 100 : 200;
-        }
+        const firstPriceCount = curBought === 0 ? 1 : 0;
+        const totalDiamond = firstPriceCount * 100 + (times - firstPriceCount) * 200;
         const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", totalDiamond);
         if (!okSpend) return err(`Không đủ ${totalDiamond} Kim Cương để mua lượt Phó Bản Công Hội`);
         info.FightCount = Number(info.FightCount || 0) + times;
@@ -1043,8 +1044,9 @@ function _handle_guild_fb_shop_shared(conn, player_id, method, args, ctx) {
                 return err("Không đủ Huy Chương Phó Bản Công Hội");
             }
             if (typeof ctx?.upsert_player_goods === "function") {
-                const gArr = ctx.upsert_player_goods(conn, player_id, "props", item.UseModelId || 16050095, -costTotal);
-                if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+                const usedModelId = item.UseModelId || 16050095;
+                const gArr = ctx.upsert_player_goods(conn, player_id, "props", usedModelId, -costTotal);
+                if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { [String(usedModelId)]: gArr };
             }
         }
         item.Num = Number(item.Num || 0) + count;
@@ -1330,7 +1332,6 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
     if (method === "getinfo") {
         const myRoom = findMyRoom();
         const team = myRoom ? myRoom.Members : (state.Team || []);
-        save_feature_state(conn, player_id, "v600_teamhunt", state);
         return ok({ Info: state.Base, TeamInfo: { TeamInfo: team } });
     }
 

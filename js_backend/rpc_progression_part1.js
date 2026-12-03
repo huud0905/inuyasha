@@ -189,14 +189,13 @@ export function _goods_change(conn, playerId, ctx, modelId, amount, category = "
     params.push(category);
   }
   const found = conn.execute(
-    `SELECT rowid, ${countCol} FROM player_goods WHERE ${where}`,
+    `SELECT ${countCol} FROM player_goods WHERE ${where}`,
     params
   ).fetchone();
   if (found) {
-    const currentVal = Array.isArray(found) ? found[1] : (found[countCol] ?? Object.values(found)[1]);
-    const rowId = Array.isArray(found) ? found[0] : (found.rowid ?? Object.values(found)[0]);
+    const currentVal = Array.isArray(found) ? found[0] : (found[countCol] ?? Object.values(found)[0]);
     const newCount = Math.max(0, _int(currentVal) + amount);
-    conn.execute(`UPDATE player_goods SET ${countCol} = ? WHERE rowid = ?`, [newCount, rowId]);
+    conn.execute(`UPDATE player_goods SET ${countCol} = ? WHERE ${where}`, [newCount, ...params]);
   } else if (amount > 0) {
     const fields = ["player_id", modelCol, countCol];
     const vals = [playerId, modelId, amount];

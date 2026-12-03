@@ -1044,10 +1044,13 @@ function GetOpenSlotIndexOnLv(lv)
     require("Config.PlayerLvRelation")
 
     local currItem = PlayerLvRelation.items[lv]
+    if not currItem then
+        return
+    end
     local preItem = PlayerLvRelation.items[lv - 1]
-    if not preItem or currItem and currItem.heroSlotMax ~= preItem.heroSlotMax then
+    if not preItem or currItem.heroSlotMax ~= preItem.heroSlotMax then
         return currItem.heroSlotMax, false
-    elseif not preItem or currItem and currItem.mateSlotMax ~= preItem.mateSlotMax then
+    elseif currItem.mateSlotMax ~= preItem.mateSlotMax then
         return currItem.mateSlotMax, true
     end
 end

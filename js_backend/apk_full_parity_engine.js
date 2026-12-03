@@ -986,7 +986,11 @@ export function get_explore_buy_cost(reset_num) {
     return [_int(row.useDiamond), _int(row.buyNum)];
 }
 
+let _cachedTargetRewardRows = null;
+let _cachedTargetRewardByKey = null;
+
 function _target_reward_rows() {
+    if (_cachedTargetRewardRows) return _cachedTargetRewardRows;
     const relation = _dict_rows("SuccessTargetRewardRelation.json");
     const flattened = [];
     function visit(value, parent_key = null) {
@@ -1001,7 +1005,16 @@ function _target_reward_rows() {
         }
     }
     visit(relation);
-    return flattened;
+    _cachedTargetRewardRows = flattened;
+    _cachedTargetRewardByKey = new Map();
+    for (const [key, row] of flattened) {
+        const tid = _int(_field(row, "targetID", "targetId", "ID", key), -1);
+        const seq = _int(_field(row, "sequence", "Sequence", "num", 1), 1);
+        if (tid >= 0 && !_cachedTargetRewardByKey.has(`${tid}:${seq}`)) {
+            _cachedTargetRewardByKey.set(`${tid}:${seq}`, row);
+        }
+    }
+    return _cachedTargetRewardRows;
 }
 
 export function get_success_target_conditions(target_id) {
@@ -1022,20 +1035,18 @@ export function get_success_target_conditions(target_id) {
 export function resolve_success_target_reward(target_id, sequence = 1) {
     target_id = _int(target_id);
     sequence = _int(sequence, 1);
-    for (const [key, row] of _target_reward_rows()) {
-        const row_target = _int(_field(row, "targetID", "targetId", "ID", key), -1);
-        const row_sequence = _int(_field(row, "sequence", "Sequence", "num", 1), 1);
-        if (row_target === target_id && row_sequence === sequence) {
-            const resource = _field(row, "resourceList", "ResourceList", "");
-            return _flat_list_from_parsed(_parse_res_full(resource));
-        }
+    _target_reward_rows();
+    const row = _cachedTargetRewardByKey?.get(`${target_id}:${sequence}`);
+    if (row) {
+        const resource = _field(row, "resourceList", "ResourceList", "");
+        return _flat_list_from_parsed(_parse_res_full(resource));
     }
     return [];
 }
 
 export function get_success_target_tasks() {
     const model_rows = _list_rows("SuccessTargetModel.json");
-    const reward_rows = _target_reward_rows();
+    _target_reward_rows();
     const result = [];
     for (const row of model_rows) {
         const task_id = _int(_field(row, "targetID", "targetId", "ID", "id"));
@@ -1043,15 +1054,10 @@ export function get_success_target_tasks() {
         const sequence = _int(_field(row, "sequence", "Sequence", 1), 1);
         const needed = _int(_field(row, "needNum", "NeedNum", "targetNum", 1), 1);
         const starter = (task_id === 1) || (target_id === 3 && sequence === 1);
-        let reward = [];
-        for (const [key, reward_row] of reward_rows) {
-            const reward_target = _int(_field(reward_row, "targetID", "targetId", "ID", key), -1);
-            const reward_sequence = _int(_field(reward_row, "sequence", "Sequence", "num", 1), 1);
-            if (reward_target === target_id && reward_sequence === sequence) {
-                reward = _flat_list_from_parsed(_parse_res_full(_field(reward_row, "resourceList", "ResourceList", "")));
-                break;
-            }
-        }
+        const reward_row = _cachedTargetRewardByKey?.get(`${target_id}:${sequence}`);
+        const reward = reward_row
+            ? _flat_list_from_parsed(_parse_res_full(_field(reward_row, "resourceList", "ResourceList", "")))
+            : [];
         result.push({
             Id: task_id,
             ModelId: target_id,
@@ -1067,7 +1073,12 @@ export function get_success_target_tasks() {
 
 export function resolve_timed_recruit_credit_reward(activity_id = 81, reward_id = 1) {
     const rows = _list_rows("TimedRecruitCreditrewardRelation.json");
-    const selected = rows.find(row => _int(row.ID, -1) === _int(reward_id) || _int(row.activityEnumID, -1) === _int(activity_id)) ?? {};
+    const actInt = _int(activity_id);
+    const rewInt = _int(reward_id);
+    const selected =
+        rows.find((row) => _int(row.ID, -1) === rewInt && _int(row.activityEnumID, -1) === actInt) ||
+        rows.find((row) => _int(row.ID, -1) === rewInt) ||
+        {};
     return _flat_list_from_parsed(_parse_res_full(selected.creditReward ?? ""));
 }
 

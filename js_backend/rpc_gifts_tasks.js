@@ -230,11 +230,10 @@ function _normalize_daily_state(conn, player_id, now = nowTs()) {
     dirty = true;
   }
 
-  const template = apk_story_fap_engine.build_daily_tasks_for_level(day, pLv);
-  const templateTasks = Array.isArray(template.TasksInfo) ? template.TasksInfo : [];
   const existingTasks = Array.isArray(state.TasksInfo) ? state.TasksInfo : [];
-
-  if (existingTasks.length < templateTasks.length || (state.RewardInfo ?? []).length < 5) {
+  if (existingTasks.length === 0 || (state.RewardInfo ?? []).length < 5) {
+    const template = apk_story_fap_engine.build_daily_tasks_for_level(day, pLv);
+    const templateTasks = Array.isArray(template.TasksInfo) ? template.TasksInfo : [];
     const oldById = new Map();
     for (const row of existingTasks) {
       if (row && row.Id !== undefined) oldById.set(Number(row.Id), row);
@@ -896,7 +895,8 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     for (const [stored_id, task] of Object.entries(state.Tasks ?? {})) {
       const model_id = Number(stored_id);
       if (model_id !== LEVEL_TASK_ID) {
-        const drawn_list = task.DrawNumList ?? [];
+        if (!Array.isArray(task.DrawNumList)) task.DrawNumList = [];
+        const drawn_list = task.DrawNumList;
         const reached_num = task.ReachedNum;
         rows[model_id] = {
           EarlyTaskModelId: model_id,

@@ -646,10 +646,12 @@ function XunYuScene:initUI()
         require("Config.PlayerLvRelation")
         local level = self.model.player.Lv
         local currLvExpTotal, nextLvExpTotal = 0, 0
-        if level <= PlayerLvRelation.items_count and level > 0 then
-            currLvExpTotal = PlayerLvRelation.items[level].EXPTotal
-            if PlayerLvRelation.items[level + 1] then
-                nextLvExpTotal = PlayerLvRelation.items[level + 1].EXPTotal
+        local curItem = level > 0 and PlayerLvRelation.items[level] or nil
+        if curItem then
+            currLvExpTotal = curItem.EXPTotal
+            local nextItem = PlayerLvRelation.items[level + 1]
+            if nextItem then
+                nextLvExpTotal = nextItem.EXPTotal
             end
         end
 

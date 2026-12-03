@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r211";
+const APP_VERSION = "r212";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -318,12 +318,28 @@ function normalizeChatMsgData(raw) {
   };
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 2 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
+    let totalBytes = 0;
+    let aborted = false;
+    req.on("data", (chunk) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        aborted = true;
+        reject(new Error(`Payload too large (>${maxBytes} bytes)`));
+        try { req.destroy(); } catch {}
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!aborted) resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+    req.on("error", (err) => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
@@ -453,14 +469,21 @@ function handleStatic(req, res, urlPath) {
 async function main() {
   const opts = parseCliArgs(process.argv.slice(2));
   setRuntimeEnv(process.env);
+  const localCfgPre = !opts.noTurso ? loadLocalTursoConfig(WEB_ROOT) : {};
+  const hasTursoPre = Boolean(
+    !opts.noTurso &&
+    String(process.env.TURSO_DATABASE_URL || localCfgPre.url || "").trim() &&
+    String(process.env.TURSO_AUTH_TOKEN || localCfgPre.token || "").trim()
+  );
 
-  setRuntimeEnv(process.env);
   fs.mkdirSync(path.dirname(opts.db), { recursive: true });
   const db = new NodeSqliteDB(opts.db);
   const initConn = db.getConnection();
   try {
-    initDbSchema(initConn);
-    migrateDbIdsToCleanNumeric(initConn);
+    initDbSchema(initConn, { skipSeed: hasTursoPre });
+    if (!hasTursoPre) {
+      migrateDbIdsToCleanNumeric(initConn);
+    }
     createReadableViews(initConn);
     initConn.commit();
   } finally {
@@ -555,6 +578,7 @@ async function main() {
         createReadableViews(postConn);
         warmRuntimeCachesFromDb(postConn);
         const rec = new TursoWriteRecorderConn(postConn);
+        initDbSchema(rec);
         admin_engine.cleanupUnnamedAccounts(rec);
         const migRes = migrateDbIdsToCleanNumeric(rec);
         const writes = rec.drainWrites();
@@ -626,11 +650,16 @@ async function main() {
   function broadcastLiveUpdate(conn, reason = "update") {
     admin_engine.bumpLiveSyncVersion();
     const payload = admin_engine.getLiveSyncPayload(conn, reason);
-    const frame = JSON.stringify({ Code: 0, CommandType: 99, Data: payload });
+    const encoded = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 99, Data: payload }));
     let sent = 0;
     for (const [sock] of chatClients.entries()) {
-      wsSend(sock, frame);
-      sent++;
+      try {
+        sock.write(encoded);
+        sent++;
+      } catch {
+        chatClients.delete(sock);
+        try { sock.destroy(); } catch {}
+      }
     }
     return sent;
   }
@@ -737,7 +766,7 @@ async function main() {
 
   async function drainTursoQueue() {
     if (!turso) return;
-    if (tursoFlushInFlight) {
+    while (tursoFlushInFlight) {
       await tursoFlushInFlight;
       if (tursoWriteQueue.length === 0) return;
     }
@@ -756,25 +785,27 @@ async function main() {
               await turso.executeBatch(batch);
             } catch (err2) {
               console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
-              // Re-queue failed batch at the FRONT (unshift, NOT push!) so an older retry NEVER overwrites newer queued state (e.g. DemonLv 20 -> 1).
-              if (tursoWriteQueue.length + batch.length <= 5000) {
-                const retryItems = [];
-                for (const item of batch) {
-                  const tries = (item._retryCount || 0) + 1;
-                  if (tries <= 5) {
-                    retryItems.push({ sql: item.sql, params: item.params, _retryCount: tries });
-                  }
+              // Re-queue failed batch AND remaining compacted tail at the FRONT so nothing is dropped or reordered.
+              const remainingTail = compacted.slice(i + 120);
+              const retryItems = [];
+              for (const item of batch) {
+                const tries = (item._retryCount || 0) + 1;
+                if (tries <= 5) {
+                  retryItems.push({ sql: item.sql, params: item.params, _retryCount: tries });
                 }
-                if (retryItems.length > 0) {
-                  tursoWriteQueue.unshift(...retryItems);
-                }
-                if (!tursoFlushTimer && tursoWriteQueue.length > 0) {
-                  tursoFlushTimer = setTimeout(() => {
-                    tursoFlushTimer = null;
-                    void drainTursoQueue();
-                  }, 2500);
-                  if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
-                }
+              }
+              const toRequeue = [...retryItems, ...remainingTail];
+              if (toRequeue.length > 0 && tursoWriteQueue.length + toRequeue.length <= 8000) {
+                tursoWriteQueue.unshift(...toRequeue);
+              } else if (remainingTail.length > 0) {
+                tursoWriteQueue.unshift(...remainingTail);
+              }
+              if (!tursoFlushTimer && tursoWriteQueue.length > 0) {
+                tursoFlushTimer = setTimeout(() => {
+                  tursoFlushTimer = null;
+                  void drainTursoQueue();
+                }, 2500);
+                if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
               }
               return;
             }
@@ -857,6 +888,12 @@ async function main() {
     let nextIdx = 0;
     const directFlush = (async () => {
       try {
+        if (tursoWriteQueue.length > 0 || tursoFlushInFlight) {
+          await Promise.race([
+            drainTursoQueue(),
+            new Promise((r) => setTimeout(r, Math.min(2500, timeoutMs))),
+          ]);
+        }
         while (nextIdx < writes.length) {
           const batch = writes.slice(nextIdx, nextIdx + 120);
           await turso.executeBatch(batch);
@@ -893,6 +930,7 @@ async function main() {
       return {
         conn: baseConn,
         dbManager: db,
+        hasWrites: () => false,
         flushWrites: async () => {},
         flushWritesFast: async () => {},
         flushWritesAsync: () => {},
@@ -901,6 +939,7 @@ async function main() {
     }
     const recConn = new TursoWriteRecorderConn(baseConn);
     const nonClosingConn = {
+      _sharedConn: baseConn?._sharedConn || baseConn,
       execute: (sql, params) => recConn.execute(sql, params),
       executemany: (sql, seq) => recConn.executemany(sql, seq),
       exec: (sql) => recConn.exec(sql),
@@ -912,6 +951,7 @@ async function main() {
     return {
       conn: nonClosingConn,
       dbManager: { getConnection: () => nonClosingConn },
+      hasWrites: () => Array.isArray(recConn.writes) && recConn.writes.length > 0,
       flushWrites: async () => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return;
@@ -1736,6 +1776,10 @@ async function main() {
           try {
             if (typeof baseConn.begin === "function") baseConn.begin();
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
+            if (statusCode >= 500) {
+              if (typeof baseConn.rollback === "function") baseConn.rollback();
+              return sendJson(res, data, statusCode);
+            }
             if (typeof baseConn.commit === "function") baseConn.commit();
             if (peekPlayerId) mutatedPlayersSinceBoot.add(peekPlayerId);
             if (isLoginRpc) {
@@ -1780,8 +1824,13 @@ async function main() {
         }
 
         if (pathLower === "/api/live-sync") {
-          const payload = admin_engine.getLiveSyncPayload(db.getConnection(), "poll");
-          return sendJson(res, { ok: true, ...payload });
+          const syncConn = db.getConnection();
+          try {
+            const payload = admin_engine.getLiveSyncPayload(syncConn, "poll");
+            return sendJson(res, { ok: true, ...payload });
+          } finally {
+            syncConn.close();
+          }
         }
 
         if (
@@ -1851,135 +1900,159 @@ async function main() {
     chatClients.set(socket, meta);
     let rxBuf = Buffer.alloc(0);
 
+    const MAX_WS_RX_BYTES = 256 * 1024;
     socket.on("data", async (chunk) => {
-      rxBuf = Buffer.concat([rxBuf, chunk]);
-      const { frames, remaining } = wsDecodeFrames(rxBuf);
-      rxBuf = remaining;
-      for (const frame of frames) {
-        if (frame.opcode === 0x08) {
+      try {
+        if (rxBuf.length + chunk.length > MAX_WS_RX_BYTES) {
           chatClients.delete(socket);
-          try { socket.end(); } catch {}
+          try { socket.destroy(); } catch {}
           return;
         }
-        if (frame.opcode === 0x09) {
-          try { socket.write(wsEncodePongFrame(frame.payload)); } catch {}
-          continue;
-        }
-        if (frame.opcode !== 0x01) continue;
-        const raw = frame.payload.toString("utf8").trim();
-        if (!raw) continue;
-        let packet;
-        try { packet = JSON.parse(raw); } catch { continue; }
-        if (!packet || typeof packet !== "object") continue;
+        rxBuf = Buffer.concat([rxBuf, chunk]);
+        const { frames, remaining } = wsDecodeFrames(rxBuf);
+        rxBuf = remaining;
+        for (const frame of frames) {
+          if (frame.opcode === 0x08) {
+            chatClients.delete(socket);
+            try { socket.end(); } catch {}
+            return;
+          }
+          if (frame.opcode === 0x09) {
+            try { socket.write(wsEncodePongFrame(frame.payload)); } catch {}
+            continue;
+          }
+          if (frame.opcode !== 0x01) continue;
+          const raw = frame.payload.toString("utf8").trim();
+          if (!raw) continue;
+          let packet;
+          try { packet = JSON.parse(raw); } catch { continue; }
+          if (!packet || typeof packet !== "object") continue;
 
-        if (packet.ModuleName && packet.MethodName) {
-          const modName = String(packet.ModuleName);
-          const methName = String(packet.MethodName);
-          const modLower = modName.toLowerCase();
-          const methLower = methName.toLowerCase();
-          const params = Array.isArray(packet.Parameters) ? packet.Parameters : (Array.isArray(packet.Data) ? packet.Data : []);
-          const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
-          if (modLower === "player" && methLower === "login") {
-            meta.isGodDomain = true;
-            const loginSess = String(packet.Session || packet.SessionId || params[1] || "").trim();
-            const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
-            if (loginSess) {
-              const sConn = db.getConnection();
-              try {
-                const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [loginSess]).fetchone();
-                if (sRow && sRow.player_id) {
-                  meta.sessionId = loginSess;
-                  meta.playerId = String(sRow.player_id);
+          if (packet.ModuleName && packet.MethodName) {
+            const modName = String(packet.ModuleName);
+            const methName = String(packet.MethodName);
+            const modLower = modName.toLowerCase();
+            const methLower = methName.toLowerCase();
+            const params = Array.isArray(packet.Parameters) ? packet.Parameters : (Array.isArray(packet.Data) ? packet.Data : []);
+            const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
+            if (modLower === "player" && methLower === "login") {
+              meta.isGodDomain = true;
+              const loginSess = String(packet.Session || packet.SessionId || params[1] || "").trim();
+              const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
+              if (loginSess) {
+                const sConn = db.getConnection();
+                try {
+                  const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [loginSess]).fetchone();
+                  if (sRow && sRow.player_id) {
+                    meta.sessionId = loginSess;
+                    meta.playerId = String(sRow.player_id);
+                  }
+                } finally {
+                  sConn.close();
                 }
-              } finally {
-                sConn.close();
+              } else if (loginPid) {
+                meta.playerId = loginPid;
               }
-            } else if (loginPid) {
-              meta.playerId = loginPid;
-            }
-            wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
-            continue;
-          }
-          if (modLower === "player" && methLower === "beat") {
-            const ts = Math.floor(Date.now() / 1000);
-            wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { TimeTick: ts }, Value: { TimeTick: ts } });
-            continue;
-          }
-          const reqDb = makeRequestDb(db.getConnection());
-          try {
-            const rpcOut = handleRpcRequest(reqDb.conn, {
-              ModuleName: modName, MethodName: methName, Data: params,
-              PlayerId: String(packet.PlayerId || meta.playerId || ""),
-              Session: String(packet.Session || packet.SessionId || meta.sessionId || ""),
-            });
-            reqDb.flushWritesAsync();
-            const rpcData = rpcOut?.data || { Status: 0, Value: {} };
-            wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
-          } catch (e) {
-            wsSend(socket, { Code: -1, Status: -1, Msg: String(e?.message || "Socket RPC Error"), Id: msgId, ModuleName: modName, MethodName: methName });
-          } finally {
-            reqDb.cleanup();
-          }
-          continue;
-        }
-
-        const cmd = mp.safeInt(packet.CommandType ?? packet.cmd, 0);
-        const data = packet.Data || packet.data || {};
-        if (cmd === 1) {
-          meta.playerId = String(data.PlayerId || data.Id || meta.playerId || "");
-          meta.name = String(data.Name || data.PlayerName || meta.name || "Chiến Binh");
-          meta.unionId = String(data.UnionId || "");
-          meta.serverId = mp.safeInt(data.ServerId, 1);
-          meta.lv = mp.safeInt(data.Lv, 1);
-          meta.vip = mp.safeInt(data.Vip, 0);
-          meta.extraMsg = String(data.ExtraMsg || "");
-          const histMsgs = [...(chatHistory.world || [])];
-          if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
-          if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
-          wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
-        } else if (cmd === 3) {
-          const msgData = normalizeChatMsgData({
-            ...data,
-            FromId: data.FromId || meta.playerId,
-            FromName: data.FromName || meta.name,
-            UnionId: data.UnionId || meta.unionId,
-            Lv: data.Lv ?? meta.lv,
-            Vip: data.Vip ?? meta.vip,
-            ExtraMsg: data.ExtraMsg || meta.extraMsg,
-          });
-          const reqDb = makeRequestDb(db.getConnection());
-          try {
-            const check = admin_engine.checkChatAllowed(reqDb.conn, msgData.FromId, msgData.Message);
-            if (!check.allowed) {
-              wsSend(socket, { Code: -1, CommandType: 3, Message: check.reason || "Tin nhắn bị chặn!" });
+              wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
               continue;
             }
-            if (check.filtered) msgData.Message = check.filteredMessage;
+            if (modLower === "player" && methLower === "beat") {
+              const ts = Math.floor(Date.now() / 1000);
+              wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { TimeTick: ts }, Value: { TimeTick: ts } });
+              continue;
+            }
+            const wsBaseConn = db.getConnection();
+            const reqDb = makeRequestDb(wsBaseConn);
+            try {
+              if (typeof wsBaseConn.begin === "function") wsBaseConn.begin();
+              const targetPid = String(packet.PlayerId || meta.playerId || "");
+              const rpcOut = handleRpcRequest(reqDb.conn, {
+                ModuleName: modName, MethodName: methName, Data: params,
+                PlayerId: targetPid,
+                Session: String(packet.Session || packet.SessionId || meta.sessionId || ""),
+              });
+              if ((rpcOut?.statusCode || 200) >= 500) {
+                if (typeof wsBaseConn.rollback === "function") wsBaseConn.rollback();
+              } else {
+                if (typeof wsBaseConn.commit === "function") wsBaseConn.commit();
+                if (targetPid) mutatedPlayersSinceBoot.add(targetPid);
+                reqDb.flushWritesAsync();
+              }
+              const rpcData = rpcOut?.data || { Status: 0, Value: {} };
+              wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
+            } catch (e) {
+              try { if (typeof wsBaseConn.rollback === "function") wsBaseConn.rollback(); } catch {}
+              wsSend(socket, { Code: -1, Status: -1, Msg: String(e?.message || "Socket RPC Error"), Id: msgId, ModuleName: modName, MethodName: methName });
+            } finally {
+              reqDb.cleanup();
+            }
+            continue;
+          }
+
+          const cmd = mp.safeInt(packet.CommandType ?? packet.cmd, 0);
+          const data = packet.Data || packet.data || {};
+          if (cmd === 1) {
+            meta.playerId = String(data.PlayerId || data.Id || meta.playerId || "");
+            meta.name = String(data.Name || data.PlayerName || meta.name || "Chiến Binh");
+            meta.unionId = String(data.UnionId || "");
+            meta.serverId = mp.safeInt(data.ServerId, 1);
+            meta.lv = mp.safeInt(data.Lv, 1);
+            meta.vip = mp.safeInt(data.Vip, 0);
+            meta.extraMsg = String(data.ExtraMsg || "");
+            const histMsgs = [...(chatHistory.world || [])];
+            if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
+            if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
+            wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
+          } else if (cmd === 3) {
+            const msgData = normalizeChatMsgData({
+              ...data,
+              FromId: data.FromId || meta.playerId,
+              FromName: data.FromName || meta.name,
+              UnionId: data.UnionId || meta.unionId,
+              Lv: data.Lv ?? meta.lv,
+              Vip: data.Vip ?? meta.vip,
+              ExtraMsg: data.ExtraMsg || meta.extraMsg,
+            });
+            const reqDb = makeRequestDb(db.getConnection());
+            try {
+              const check = admin_engine.checkChatAllowed(reqDb.conn, msgData.FromId, msgData.Message);
+              if (!check.allowed) {
+                wsSend(socket, { Code: -1, CommandType: 3, Message: check.reason || "Tin nhắn bị chặn!" });
+                continue;
+              }
+              if (check.filtered) msgData.Message = check.filteredMessage;
+              const ch = mp.safeInt(msgData.ChannelType, 1);
+              if (ch === 1) chatHistory.world.push(msgData);
+              else if (ch === 2 && msgData.UnionId) {
+                chatHistory.guild[msgData.UnionId] = chatHistory.guild[msgData.UnionId] || [];
+                chatHistory.guild[msgData.UnionId].push(msgData);
+              } else if (ch === 3) {
+                for (const pid of [msgData.FromId, msgData.ToPlayerId].filter(Boolean)) {
+                  chatHistory.private[pid] = chatHistory.private[pid] || [];
+                  chatHistory.private[pid].push(msgData);
+                }
+              }
+              chatHistory = pruneChatHistory(chatHistory);
+              mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+              reqDb.flushWritesAsync();
+            } finally {
+              reqDb.cleanup();
+            }
+            const envelopeBuf = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 3, Data: msgData }));
             const ch = mp.safeInt(msgData.ChannelType, 1);
-            if (ch === 1) chatHistory.world.push(msgData);
-            else if (ch === 2 && msgData.UnionId) {
-              chatHistory.guild[msgData.UnionId] = chatHistory.guild[msgData.UnionId] || [];
-              chatHistory.guild[msgData.UnionId].push(msgData);
-            } else if (ch === 3) {
-              for (const pid of [msgData.FromId, msgData.ToPlayerId].filter(Boolean)) {
-                chatHistory.private[pid] = chatHistory.private[pid] || [];
-                chatHistory.private[pid].push(msgData);
+            for (const [sock, targetMeta] of chatClients.entries()) {
+              const deliver =
+                ch === 1 ||
+                (ch === 2 && targetMeta.unionId && targetMeta.unionId === msgData.UnionId) ||
+                (ch === 3 && (targetMeta.playerId === msgData.FromId || targetMeta.playerId === msgData.ToPlayerId));
+              if (deliver) {
+                try { sock.write(envelopeBuf); } catch { chatClients.delete(sock); try { sock.destroy(); } catch {} }
               }
             }
-            chatHistory = pruneChatHistory(chatHistory);
-            mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
-            reqDb.flushWritesAsync();
-          } finally {
-            reqDb.cleanup();
-          }
-          const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
-          for (const [sock, targetMeta] of chatClients.entries()) {
-            const ch = mp.safeInt(msgData.ChannelType, 1);
-            if (ch === 1) wsSend(sock, envelope);
-            else if (ch === 2 && targetMeta.unionId && targetMeta.unionId === msgData.UnionId) wsSend(sock, envelope);
-            else if (ch === 3 && (targetMeta.playerId === msgData.FromId || targetMeta.playerId === msgData.ToPlayerId)) wsSend(sock, envelope);
           }
         }
+      } catch (wsErr) {
+        console.warn("[WS] Unhandled packet error:", wsErr?.message || wsErr);
       }
     });
 
@@ -1993,6 +2066,11 @@ async function main() {
     shuttingDown = true;
     console.log(`[InuYasha Web JS] Received ${sig}, flushing pending Turso writes...`);
     try {
+      clearInterval(_idemPruneTimer);
+      if (tursoRehydrateTimer) {
+        clearTimeout(tursoRehydrateTimer);
+        tursoRehydrateTimer = null;
+      }
       if (activeAdminFlushes.size > 0) {
         await Promise.allSettled([...activeAdminFlushes]);
       }
@@ -2001,6 +2079,7 @@ async function main() {
         tursoFlushTimer = null;
       }
       await drainTursoQueue();
+      try { db.close?.(); } catch {}
     } catch {}
     process.exit(0);
   }

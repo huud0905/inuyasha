@@ -195,11 +195,20 @@ function BagScene:loadEquipmentData()
         table.insert(equipmentData, v)
     end
 
+    local newEquipCache = {}
+    for _, v in ipairs(equipmentData) do
+        if v.EquipModelId then
+            newEquipCache[v.Id] = NetworkResData:equipInNewEquipIdList(v.Id)
+        elseif v.TreasureModelId then
+            newEquipCache[v.Id] = NetworkResData:treasureInNewEquipIdList(v.Id)
+        end
+    end
+
     -- 排序装备页
     require("Config.EquipModel")
     local function sortEquip(a, b)
-        local isNew1 = NetworkResData:equipInNewEquipIdList(a.Id)
-        local isNew2 = NetworkResData:equipInNewEquipIdList(b.Id)
+        local isNew1 = newEquipCache[a.Id] or false
+        local isNew2 = newEquipCache[b.Id] or false
 
         if isNew1 ~= isNew2 then
             return isNew1
@@ -228,8 +237,8 @@ function BagScene:loadEquipmentData()
     -- 排序宝物
     require("Common.ConfigFunc")
     local function sortTreasure(a, b)
-        local isNew1 = NetworkResData:treasureInNewEquipIdList(a.Id)
-        local isNew2 = NetworkResData:treasureInNewEquipIdList(b.Id)
+        local isNew1 = newEquipCache[a.Id] or false
+        local isNew2 = newEquipCache[b.Id] or false
 
         if isNew1 ~= isNew2 then
             return isNew1
@@ -311,9 +320,14 @@ function BagScene:loadPropsData()
         end
     end
 
+    local newGoodsCache = {}
+    for _, v in ipairs(goodsData) do
+        newGoodsCache[v.Id] = NetworkResData:goodsInNewGoodsIdList(v.Id)
+    end
+
     localTableSort(goodsData, function(a, b)
-        local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
-        local isNew2 = NetworkResData:goodsInNewGoodsIdList(b.Id)
+        local isNew1 = newGoodsCache[a.Id] or false
+        local isNew2 = newGoodsCache[b.Id] or false
 
         if isNew1 ~= isNew2 then
             return isNew1
@@ -386,19 +400,26 @@ function BagScene:loadHeroData()
     end
 
     local heroModelItems = HeroModel.items
+    local heroNewCache = {}
+    local heroPartnerCache = {}
+    for _, h in ipairs(unbattleHeroList) do
+        heroNewCache[h.Id] = NetworkResData:heroInNewHeroIdList(h.Id)
+        local _, inPartner = NetworkResData:heroInFormation(h.Id)
+        heroPartnerCache[h.Id] = inPartner or false
+    end
     -- 按资质和等级排序
     table.sort(unbattleHeroList, function(h1, h2)
         -- 是否新获得
-        local isNew1 = NetworkResData:heroInNewHeroIdList(h1.Id)
-        local isNew2 = NetworkResData:heroInNewHeroIdList(h2.Id)
+        local isNew1 = heroNewCache[h1.Id] or false
+        local isNew2 = heroNewCache[h2.Id] or false
 
         if isNew1 ~= isNew2 then
             return isNew1
         end
 
         -- 是否小伙伴
-        local _, inPartner1 = NetworkResData:heroInFormation(h1.Id)
-        local _, inPartner2 = NetworkResData:heroInFormation(h2.Id)
+        local inPartner1 = heroPartnerCache[h1.Id] or false
+        local inPartner2 = heroPartnerCache[h2.Id] or false
 
         if inPartner1 ~= inPartner2 then
             return inPartner1
@@ -406,6 +427,9 @@ function BagScene:loadHeroData()
 
         local model1 = heroModelItems[h1.HeroModelId]
         local model2 = heroModelItems[h2.HeroModelId]
+        if not model1 or not model2 then
+            return model1 ~= nil
+        end
         if model1.quality == model2.quality then
             return h1.Lv > h2.Lv
         else
@@ -420,25 +444,33 @@ end
 function BagScene:loadHeroDebrisData()
     local goodsData = NetworkResData:getGoodsList()
     local heroDebrisData = clone(goodsData["HeroDebris"])
+    local debrisNewCache = {}
+    local debrisFuseCache = {}
+    for _, v in ipairs(heroDebrisData) do
+        debrisNewCache[v.Id] = NetworkResData:goodsInNewGoodsIdList(v.Id)
+        debrisFuseCache[v.Id] = self:isDebrisCanFuse(v) or false
+    end
     localTableSort(heroDebrisData, function(a, b)
         -- 是否新获得
-        local isNew1 = NetworkResData:goodsInNewGoodsIdList(a.Id)
-        local isNew2 = NetworkResData:goodsInNewGoodsIdList(b.Id)
+        local isNew1 = debrisNewCache[a.Id] or false
+        local isNew2 = debrisNewCache[b.Id] or false
 
         if isNew1 ~= isNew2 then
             return isNew1
         end
 
         -- 是否可合成
-        local isCanFuse1 = self:isDebrisCanFuse(a)
-        local isCanFuse2 = self:isDebrisCanFuse(b)
+        local isCanFuse1 = debrisFuseCache[a.Id] or false
+        local isCanFuse2 = debrisFuseCache[b.Id] or false
         if isCanFuse1 ~= isCanFuse2 then
-            print(isCanFuse1)
             return isCanFuse1
         end
 
         local model1 = GoodsModel.items[a.GoodsModelId]
         local model2 = GoodsModel.items[b.GoodsModelId]
+        if not model1 or not model2 then
+            return model1 ~= nil
+        end
 
         if model1.quality ~= model2.quality then
             return model1.quality > model2.quality
@@ -465,12 +497,12 @@ function BagScene:loadeWarfareSpiritData()
     end
 
     local Warfarespirit_items = WarfarespiritModel.items
-    localTableSort(WarfareSpirit, function(a, b)
-        local model1 =  Warfarespirit_items[a.ModelId]
-        local model2 =  Warfarespirit_items[b.ModelId]
+    localTableSort(unBattleWarfareSprite, function(a, b)
+        local model1 = Warfarespirit_items[a.ModelId]
+        local model2 = Warfarespirit_items[b.ModelId]
 
-        if not model1 or not model1 then
-            return false
+        if not model1 or not model2 then
+            return model1 ~= nil
         end
 
         if model1.typeID ~= model2.typeID then

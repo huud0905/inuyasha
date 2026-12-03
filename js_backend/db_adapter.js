@@ -225,11 +225,12 @@ export class NodeSqliteConnection {
   commit() {
     if (this._inTx) {
       try {
-        this._db.exec("COMMIT");
-      } catch {
-        // ignore if no active tx
+        if (this._db.isTransaction) {
+          this._db.exec("COMMIT");
+        }
+      } finally {
+        this._inTx = false;
       }
-      this._inTx = false;
     }
   }
 
@@ -281,6 +282,7 @@ export class NodeSqliteDB {
   getConnection() {
     const shared = this._sharedConn;
     return {
+      _sharedConn: shared,
       execute: (sql, params) => shared.execute(sql, params),
       executemany: (sql, seq) => shared.executemany(sql, seq),
       exec: (sql) => shared.exec(sql),
@@ -493,6 +495,7 @@ export class TursoHttpClient {
             const txt = await res.text().catch(() => "");
             throw new Error(`Turso HTTP ${res.status}: ${txt.slice(0, 200)}`);
           }
+          try { await res.body?.cancel?.(); } catch {}
           lastErr = new Error(`Turso HTTP ${res.status}`);
         } else {
           json = await res.json();

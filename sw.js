@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v8";
-const CODE_CACHE = "inu-code-v269";
+const CODE_CACHE = "inu-code-v270";
 const VFX_BUILD_TAG = "v=20261201r130";
 
 function isApiPath(pathname) {
@@ -16,11 +16,7 @@ function isApiPath(pathname) {
 function isImmutableAssetPath(pathname) {
   const p = pathname.toLowerCase();
   if (p === "/public/res/res_index.json") return false;
-  if (p === "/public/libs/spine21.js") return false;
-  return (
-    p.startsWith("/public/res/") ||
-    p.startsWith("/public/libs/")
-  );
+  return p.startsWith("/public/res/");
 }
 
 self.addEventListener("install", (event) => {
@@ -137,7 +133,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.origin === self.location.origin || url.origin === "https://inuyasha.pages.dev") {
+  if (
+    url.origin === self.location.origin ||
+    url.origin === "https://inuyasha-game.pages.dev" ||
+    url.origin === "https://inuyasha.pages.dev"
+  ) {
     if (
       url.pathname === "/" ||
       url.pathname === "/index.html" ||

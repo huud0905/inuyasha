@@ -854,15 +854,23 @@ function _petoutinfo_buystep(conn, player_id, data, ctx) {
 
 function _petoutinfo_formation(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
+    let formationDirty = false;
     const arg0 = _arg(data, 0);
     if (Array.isArray(arg0) && arg0.length > 0) {
         state.Formation = arg0;
+        formationDirty = true;
     }
     const arg1 = _arg(data, 1);
     if (arg1 !== null && arg1 !== undefined) {
-        state.PetId = _as_int(arg1, state.PetId ?? 1);
+        const nextPetId = _as_int(arg1, state.PetId ?? 1);
+        if (nextPetId !== state.PetId) {
+            state.PetId = nextPetId;
+            formationDirty = true;
+        }
     }
-    save_feature_state(conn, player_id, "petoutinfo", state);
+    if (formationDirty) {
+        save_feature_state(conn, player_id, "petoutinfo", state);
+    }
 
     // PetChallengeInfoLayer calls PetOutInfo.Formation({targetId}) and reads result.Value.Formation
     const targetId = (!Array.isArray(arg0) && arg0 !== null && arg0 !== undefined && String(arg0).trim() !== "")
@@ -1480,8 +1488,6 @@ const _HANDLERS = {
     "petoutinfo.petoutbuygoods": _petoutinfo_petoutbuygoods,
     "petoutinfo.petshoprefresh": _petoutinfo_petshoprefresh,
     "petoutinfo.resetnodeinfo": _petoutinfo_resetnodeinfo,
-    "petoutinfo.testaddpetcoin": _petoutinfo_testaddpetcoin,
-    "petoutinfo.testaddpetsoul": _petoutinfo_testaddpetsoul,
     // xxbz (4)
     "xxbz.getinfo": _xxbz_getinfo,
     "xxbz.getfightinfo": _xxbz_getfightinfo,

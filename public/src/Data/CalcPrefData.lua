@@ -1759,7 +1759,7 @@ function CalcPrefData:refreshPreferableGodIndiaSmall(slotId, slotInfo)
     local prefList          = {Weapon={}, Helmet={}, Clothes={}, Necklace={}}
 
     for k, partName in ipairs(partNameList) do
-        slotGodIndiaSmall[partName].GodindiaSmall = slotInfo[partName].GodindiaSmall
+        slotGodIndiaSmall[partName].GodindiaSmall = slotInfo[partName] and slotInfo[partName].GodindiaSmall or nil
         unBattleList[partName].GodindiaSmall      = GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPart(partName)
     end
 
@@ -1782,6 +1782,9 @@ function CalcPrefData:refreshPreferableGodIndiaSmall(slotId, slotInfo)
         if not l or not l.Id or (l.Id and not IdIsValid(l.Id)) then
             local modelr     = GodindiaSmallModel.items[r.ModelId]
             local equipModel = EquipModel.items[equip.EquipModelId]
+            if not modelr or not equipModel then
+                return false
+            end
 
             -- 装备的品质 大于 挑选的品质
             if modelr.quality > equipModel.quality then
@@ -1795,6 +1798,9 @@ function CalcPrefData:refreshPreferableGodIndiaSmall(slotId, slotInfo)
         local modell = GodindiaSmallModel.items[l.ModelId]
         local modelr = GodindiaSmallModel.items[r.ModelId]
         local equipModel = EquipModel.items[equip.EquipModelId]
+        if not modell or not modelr or not equipModel then
+            return false
+        end
 
         -- 装备的品质不如 挑选的品质
         if modelr.quality <= equipModel.quality then
@@ -1897,7 +1903,8 @@ function CalcPrefData:partHavePreferableGodIndiaSmall(slotId, part)
     local function dealOneSlot(slotId, part)
         if slotInfos[slotId] and IdIsValid(slotInfos[slotId].HeroId) then
             local ret = false
-            local prefId = self.prefGodIndiaSmall[slotId][part]     -- 更优id
+            local slotPref = self.prefGodIndiaSmall and self.prefGodIndiaSmall[slotId]
+            local prefId = slotPref and slotPref[part]     -- 更优id
             local eqId   = slotInfos[slotId][part] and
                 slotInfos[slotId][part].GodindiaSmall and
                 slotInfos[slotId][part].GodindiaSmall.Id -- 装备id

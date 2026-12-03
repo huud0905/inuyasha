@@ -13,6 +13,7 @@ import {
   grant_reward_list,
   load_feature_state,
   ok,
+  parse_resource_str_to_reward,
   rank_fixtures,
   save_feature_state,
   spend_currency,
@@ -287,10 +288,30 @@ export function _build_arena_view(conn, player_id, state, ctx) {
     return nextRank++;
   };
 
+  const peerPvpRanks = new Map();
+  const peerIds = realPeers.map((p) => String(p.PlayerId || "")).filter(Boolean);
+  if (peerIds.length > 0 && conn) {
+    try {
+      const ph = peerIds.map(() => "?").join(",");
+      const pfsRows = conn
+        .execute(
+          `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'pvp' AND player_id IN (${ph})`,
+          peerIds
+        )
+        .fetchall();
+      for (const pr of pfsRows) {
+        try {
+          const parsed = JSON.parse(pr.data_json || "{}");
+          const rk = _safe_int(parsed?.Rank, 0);
+          if (rk > 0) peerPvpRanks.set(String(pr.player_id), rk);
+        } catch {}
+      }
+    } catch {}
+  }
+
   for (const peer of realPeers) {
     const pid = String(peer.PlayerId);
-    const peerPvp = load_feature_state(conn, pid, "pvp", () => null);
-    const preferredRank = peerPvp && _safe_int(peerPvp.Rank, 0) > 0 ? _safe_int(peerPvp.Rank, 0) : 0;
+    const preferredRank = peerPvpRanks.get(pid) || 0;
     const assigned = allocRank(preferredRank);
     mergedMap.set(pid, {
       ...peer,
@@ -437,7 +458,23 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         : [],
     };
     const av = grant_reward_list(conn, player_id, [reward_group], ctx);
-    const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    let arena_view = arena_before;
+    if (isWin && opp_rank > 0 && opp_rank < my_rank) {
+      arena_view.Rank = state.Rank;
+      arena_view.HistoryMaxRank = state.HistoryMaxRank;
+      for (const row of arena_view.RankList || []) {
+        const rpid = String(row.PlayerId || "");
+        if (rpid === String(player_id)) {
+          row.Rank = opp_rank;
+          row.IfAllowRank = 0;
+        } else if (rpid === target_pid || _safe_int(row.Rank, 0) === opp_rank) {
+          row.Rank = my_rank;
+        }
+        row.IfAllowRank = rpid !== String(player_id) && _safe_int(row.Rank, 999999) < state.Rank ? 1 : 0;
+      }
+      arena_view.RankList.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
+    }
+    if (av.PVPCoin !== undefined) arena_view.PVPCoin = av.PVPCoin;
     const result = {
       ...arena_view,
       FightResult: winInt,
@@ -571,17 +608,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       target_item.ResourceTypeSub || (model_id >= 10000 ? Math.floor(model_id / 10000) : 1605),
       1605
     );
-    const reward_group = {
-      Goods: [
-        {
-          ResourceTypeSub: res_sub,
-          ModelId: model_id,
-          GoodsModelId: model_id,
-          Num: item_num,
-          Count: item_num,
-        },
-      ],
-    };
+    const reward_group = parse_resource_str_to_reward(`${res_sub},${model_id},${item_num}`);
     const av_grant = grant_reward_list(conn, player_id, [reward_group], ctx);
     const av = { ...(av_spend || {}), ...(av_grant || {}) };
     return ok(
@@ -636,24 +663,35 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
   } else if (rank_type === 3) {
     combined.sort((a, b) => _safe_int(a.Rank, 999) - _safe_int(b.Rank, 999));
   } else if (rank_type === 4) {
-    // Hero power ranking (Tướng): sort by highest single hero power / hero count
+    // Hero power ranking (Tướng): batch query across all real players (1 SQL instead of N+1)
     const heroScoreMap = new Map();
+    const realHeroStats = new Map();
+    const realPids = combined
+      .map((r) => String(r.PlayerId || ""))
+      .filter((pid) => pid && !mp.isBotPlayerId(pid));
+    if (realPids.length > 0 && conn) {
+      try {
+        const ph = realPids.map(() => "?").join(",");
+        const hRows = conn
+          .execute(
+            `SELECT player_id, COUNT(*) AS cnt, COALESCE(MAX(hp + ap * 4 + def * 3), 0) AS top_p
+             FROM player_heroes WHERE player_id IN (${ph}) GROUP BY player_id`,
+            realPids
+          )
+          .fetchall();
+        for (const hRow of hRows) {
+          const rpid = String(hRow.player_id ?? hRow[0] ?? "");
+          const cnt = _safe_int(hRow.cnt ?? hRow[1], 0);
+          const topP = _safe_int(hRow.top_p ?? hRow[2], 0);
+          realHeroStats.set(rpid, topP + cnt * 500);
+        }
+      } catch (_e) {}
+    }
     for (const row of combined) {
       const pid = String(row.PlayerId || "");
-      let score = Math.floor(_safe_int(row.FAP, 0) / Math.max(1, (row.SlotHeroModelIdList || []).length));
-      if (pid && !mp.isBotPlayerId(pid)) {
-        try {
-          const hRow = conn.execute(
-            "SELECT COUNT(*) AS cnt, COALESCE(MAX(hp + ap * 4 + def * 3), 0) AS top_p FROM player_heroes WHERE player_id = ?",
-            [pid]
-          ).fetchone();
-          if (hRow) {
-            const cnt = _safe_int(Array.isArray(hRow) ? hRow[0] : hRow.cnt, 0);
-            const topP = _safe_int(Array.isArray(hRow) ? hRow[1] : hRow.top_p, 0);
-            score = topP + cnt * 500;
-          }
-        } catch (_e) {}
-      }
+      const score = realHeroStats.has(pid)
+        ? realHeroStats.get(pid)
+        : Math.floor(_safe_int(row.FAP, 0) / Math.max(1, (row.SlotHeroModelIdList || []).length));
       heroScoreMap.set(pid, score);
     }
     combined.sort((a, b) => (heroScoreMap.get(String(b.PlayerId)) || 0) - (heroScoreMap.get(String(a.PlayerId)) || 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
@@ -1270,6 +1308,17 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
     let upgraded = 0;
     const av_total = {};
 
+    const combined = new Map();
+    for (const entry of add_value_info) {
+      const sId = _safe_int(entry.SlotId, 0);
+      const fAttr = _safe_int(entry.FightAttr, 0);
+      const k = `${sId}:${fAttr}`;
+      const prev = combined.get(k);
+      const val = _safe_int(entry.AddValue, 0);
+      if (prev) prev.AddValue += val;
+      else combined.set(k, { SlotId: sId, FightAttr: fAttr, AddValue: val });
+    }
+
     for (let step = 0; step < max_steps; step++) {
       const next_index = cur_id + 1;
       const next_cfg = next_index >= 0 && next_index < stars.length ? stars[next_index] : null;
@@ -1305,19 +1354,6 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
 
       cur_stars -= need_star;
       cur_id += 1;
-      const combined = new Map();
-      for (const entry of add_value_info) {
-        const sId = _safe_int(entry.SlotId, 0);
-        const fAttr = _safe_int(entry.FightAttr, 0);
-        const k = `${sId}:${fAttr}`;
-        const prev = combined.get(k);
-        const val = _safe_int(entry.AddValue, 0);
-        if (prev) {
-          prev.AddValue += val;
-        } else {
-          combined.set(k, { SlotId: sId, FightAttr: fAttr, AddValue: val });
-        }
-      }
       for (const [attr_id, value] of attrs) {
         const sId = (cur_id % 6) + 1;
         const fAttr = _safe_int(attr_id, 0);
@@ -1330,9 +1366,6 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
           combined.set(k, { SlotId: sId, FightAttr: fAttr, AddValue: val });
         }
       }
-      add_value_info = Array.from(combined.values()).sort(
-        (a, b) => a.SlotId - b.SlotId || a.FightAttr - b.FightAttr
-      );
       upgraded += 1;
       if (is_one_key) {
         const hitStop =
@@ -1344,6 +1377,9 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
         }
       }
     }
+    add_value_info = Array.from(combined.values()).sort(
+      (a, b) => a.SlotId - b.SlotId || a.FightAttr - b.FightAttr
+    );
 
     conn.execute("UPDATE players SET star_id = ?, star_count = ? WHERE player_id = ?", [
       cur_id,
@@ -1709,7 +1745,6 @@ export function _handle_glory(conn, player_id, key, data, ctx) {
   const state = _normalize_glory_state(raw);
 
   if (key === "glory.getglorydata") {
-    save_feature_state(conn, player_id, "glory", state);
     return ok(structuredClone(state));
   }
 

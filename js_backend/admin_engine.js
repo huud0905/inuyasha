@@ -1645,9 +1645,12 @@ export function getPlayerSummaryAdmin(conn, playerId) {
 }
 
 export function cleanupUnnamedAccounts(conn) {
+  const cutoff = nowTs() - 86400;
   const rows = conn
     .execute(
-      `SELECT player_id, account_id FROM players WHERE TRIM(COALESCE(player_name, '')) = ''`
+      `SELECT player_id, account_id FROM players
+       WHERE TRIM(COALESCE(player_name, '')) = '' AND COALESCE(last_login_time, 0) < ?`,
+      [cutoff]
     )
     .fetchall();
 
@@ -1682,6 +1685,7 @@ export function cleanupUnnamedAccounts(conn) {
     for (const tbl of playerTables) {
       conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
     }
+    conn.execute("DELETE FROM player_feature_state WHERE player_id = ?", [`__inbox_${pid}__`]);
   }
 
   let deletedAccounts = 0;
@@ -1771,6 +1775,8 @@ export function listRealPlayers(conn, search = "") {
 // Catalog Search (Heroes, Goods, Equips, Treasures from CONFIG_BUNDLE)
 // ---------------------------------------------------------------------------
 
+const _catalogCacheByKind = new Map();
+
 export function searchCatalog(kind = "all", query = "", limit = 500) {
   const rawQ = String(query || "").trim();
   const qNorm = normText(rawQ);
@@ -1852,6 +1858,47 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
     },
   };
 
+  const getKindEntries = (kindKey, spec) => {
+    let cached = _catalogCacheByKind.get(kindKey);
+    if (cached) return cached;
+    cached = [];
+    const list = loadCatalogRows(spec.lua, spec.file);
+    const bNorm = normText(spec.badge || "");
+    const basePri = Math.max(0, 8 - spec.priority) * 5;
+    for (const row of list) {
+      if (!row || typeof row !== "object") continue;
+      const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
+      if (id <= 0) continue;
+      if (spec.filter && !spec.filter(row, id)) continue;
+      const name = String(row.name || row.Name || `#${id}`).trim();
+      const rowTypeId = mp.safeInt(row.typeID, 0);
+      const rts =
+        spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2000 || spec.rts === 2502 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
+          ? spec.rts
+          : rowTypeId || spec.rts;
+      const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
+      cached.push({
+        idStr: String(id),
+        nNorm: normText(name),
+        bNorm,
+        baseScore: quality + basePri,
+        item: {
+          id,
+          name,
+          rts,
+          quality,
+          kind: kindKey,
+          badge: spec.badge,
+          icon: spec.icon,
+          iconUrl: resolveCatalogIconUrl(kindKey, row, id),
+          desc: resolveCatalogDesc(kindKey, row),
+        },
+      });
+    }
+    _catalogCacheByKind.set(kindKey, cached);
+    return cached;
+  };
+
   const groups = {
     equip: ["equip_weapon", "equip_helmet", "equip_armor", "equip_accessory"],
     treasure: ["treasure_book", "treasure_mount"],
@@ -1896,35 +1943,17 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
   }
 
   for (const [kindKey, spec] of targets) {
-    const list = loadCatalogRows(spec.lua, spec.file);
-    for (const row of list) {
-      if (!row || typeof row !== "object") continue;
-      const id = mp.safeInt(row.ID ?? row.Id ?? row.id, 0);
-      if (id <= 0) continue;
-      if (spec.filter && !spec.filter(row, id)) continue;
-      const name = String(row.name || row.Name || `#${id}`).trim();
-      const n = normText(name);
-      const bNorm = normText(spec.badge || "");
-      if (qNorm && !n.includes(qNorm) && !bNorm.includes(qNorm) && !String(id).includes(rawQ)) continue;
-      const rowTypeId = mp.safeInt(row.typeID, 0);
-      const rts =
-        spec.rts === 2401 || spec.rts === 1801 || spec.rts === 1901 || spec.rts === 2000 || spec.rts === 2502 || spec.rts === 2801 || spec.rts === 2901 || spec.rts === 3000 || spec.rts === 3001
-          ? spec.rts
-          : rowTypeId || spec.rts;
-      const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
-      const iconUrl = resolveCatalogIconUrl(kindKey, row, id);
-      const desc = resolveCatalogDesc(kindKey, row);
-      let score = quality + Math.max(0, 8 - spec.priority) * 5;
+    const entries = getKindEntries(kindKey, spec);
+    for (const e of entries) {
+      if (qNorm && !e.nNorm.includes(qNorm) && !e.bNorm.includes(qNorm) && !e.idStr.includes(rawQ)) continue;
+      let score = e.baseScore;
       if (qNorm) {
-        if (n === qNorm) score += 1000;
-        else if (n.startsWith(qNorm)) score += 500;
-        else if (n.includes(qNorm)) score += 200;
+        if (e.nNorm === qNorm) score += 1000;
+        else if (e.nNorm.startsWith(qNorm)) score += 500;
+        else if (e.nNorm.includes(qNorm)) score += 200;
         else score += 50;
       }
-      scored.push({
-        score,
-        item: { id, name, rts, quality, kind: kindKey, badge: spec.badge, icon: spec.icon, iconUrl, desc },
-      });
+      scored.push({ score, item: e.item });
     }
   }
 
@@ -2495,14 +2524,10 @@ export function getChatModeration(conn) {
     bannedWords: [],
     filterMode: "mask",
   }));
-  const { muted, pruned } = normalizeMutedMap(raw?.muted, now);
+  const { muted } = normalizeMutedMap(raw?.muted, now);
   const bannedWords = normalizeBannedWords(raw?.bannedWords);
   const filterMode = String(raw?.filterMode || "mask").toLowerCase() === "block" ? "block" : "mask";
-  const state = { muted, bannedWords, filterMode };
-  if (pruned) {
-    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_chat_moderation", state);
-  }
-  return state;
+  return { muted, bannedWords, filterMode };
 }
 
 export function saveChatModeration(conn, patch = {}) {

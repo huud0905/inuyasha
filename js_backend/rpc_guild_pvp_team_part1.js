@@ -332,7 +332,7 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
       }
       if (goodsNum > 0 && typeof ctx?.upsert_player_goods === "function") {
         const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050078, -goodsNum);
-        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { "16050078": gArr };
       }
     } else if (diamondNum > 0) {
       const [, spentAv] = spend_currency(conn, player_id, "diamond", diamondNum);
@@ -924,7 +924,11 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   // Fallback to default guild if player hasn't formally joined yet for read-only calls,
   // but require real guild membership for mutating management RPCs
   if (!guild) {
-    if (["exitguild", "dismissguild", "kickoutguild", "postassignment", "postchange", "postalter", "guildimpeach"].includes(method)) {
+    if ([
+      "exitguild", "dismissguild", "kickoutguild", "postassignment", "postchange", "postalter",
+      "guildimpeach", "updatename", "manageapply", "alterautoapply", "alterfaplimit",
+      "updatedeclaration", "updatenotice", "guildbuildinglvup",
+    ].includes(method)) {
       return err("Bạn chưa gia nhập Công Hội");
     }
     guild = Object.values(reg.guilds)[0] || state.guild;
@@ -944,7 +948,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   if (method === "updatename") {
     const newName = _str_arg(args, 0, "").trim().slice(0, 40);
     if (!newName) return err("Tên Công Hội không hợp lệ");
-    if (callerRank > 1 && (!temp_unlimited_config.is_unlimited() || callerMember !== null)) {
+    if (callerRank !== 1 && String(guild.LeaderId) !== pidStr) {
       return err("Chỉ Hội Trưởng mới có quyền đổi tên Công Hội");
     }
     const avatarOut = { GuildName: newName };
@@ -956,7 +960,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       const ownCard = integer(gRow?.num ?? gRow?.[0], 0);
       if (ownCard >= 1 && typeof ctx?.upsert_player_goods === "function") {
         const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050112, -1);
-        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { "16050112": gArr };
       } else {
         const [okSp, spAv] = spend_currency(conn, player_id, "diamond", 500);
         if (!okSp) return err("Cần Thẻ Đổi Tên Bang hoặc 500 Kim Cương");
@@ -1281,7 +1285,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       }
       if (typeof ctx?.upsert_player_goods === "function") {
         const gArr = ctx.upsert_player_goods(conn, player_id, "props", goodsModelId, -useCount);
-        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = gArr;
+        if (Array.isArray(gArr) && gArr.length) avatarOut.GoodsInfo = { [String(goodsModelId)]: gArr };
       }
     }
     const expGain = useCount * 20;

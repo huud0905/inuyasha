@@ -5,6 +5,12 @@
 if not bit then
   bit = {}
   local band, bor, bxor, bnot, lshift, rshift, arshift
+  local function mask32(x) return x % 4294967296.0 end
+  local function to32(x)
+    local n = math.floor(tonumber(x) or 0)
+    if bit32 and bit32.band then return bit32.band(n, 0xFFFFFFFF) end
+    return mask32(n)
+  end
 
   -- Lua 5.3 có operator & | ~ << >> nhưng Fengari expose qua bit32
   -- Ưu tiên dùng bit32 nếu có (Fengari bundle bit32)
@@ -18,8 +24,6 @@ if not bit then
     arshift = bit32.arshift
   else
     -- Fallback pure Lua (chậm nhưng đúng ngữ nghĩa 32-bit unsigned)
-    local function mask32(x) return x % 0x100000000 end
-    local function to32(x) return mask32(math.floor(x)) end
     band = function(a,b) return to32(a & b) end
     bor  = function(a,b) return to32(a | b) end
     bxor = function(a,b) return to32(a ~ b) end
@@ -45,10 +49,14 @@ if not bit then
   bit.arshift = arshift
   bit.tobit   = function(x) return to32(x) end
   bit.tohex   = function(x,n) n=n or 8 return string.format("%0"..n.."x", to32(x)) end
-  bit.bswap   = function(x) x=to32(x) return bit.bor(bit.lshift(bit.band(x,0xFF),24),
-                                                      bit.lshift(bit.band(x,0xFF00),8),
-                                                      bit.rshift(bit.band(x,0xFF0000),8),
-                                                      bit.rshift(bit.band(x,0xFF000000),24)) end
+  bit.bswap   = function(x)
+    x = to32(x)
+    local b0 = lshift(band(x, 0xFF), 24)
+    local b1 = lshift(band(x, 0xFF00), 8)
+    local b2 = rshift(band(x, 0xFF0000), 8)
+    local b3 = rshift(band(x, 0xFF000000), 24)
+    return bor(bor(b0, b1), bor(b2, b3))
+  end
   bit.rol     = function(x,n) x=to32(x) n=n%32 return bit.bor(bit.lshift(x,n), bit.rshift(x,32-n)) end
   bit.ror     = function(x,n) x=to32(x) n=n%32 return bit.bor(bit.rshift(x,n), bit.lshift(x,32-n)) end
 end

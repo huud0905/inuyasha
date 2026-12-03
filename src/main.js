@@ -1106,9 +1106,19 @@ function trackPendingBtListener(bt, eventName, fn, display) {
   display._pendingBtListeners.push([bt, eventName, fn]);
 }
 
+function destroySpriteAlphaMask(display) {
+  if (!display || !display._spriteAlphaMaskData) return;
+  const md = display._spriteAlphaMaskData;
+  if (display.mask === md) display.mask = null;
+  try { md.filter?.destroy?.(); } catch { /* ignore */ }
+  try { md.destroy?.(); } catch { /* ignore */ }
+  display._spriteAlphaMaskData = null;
+}
+
 function destroyOldDisplayTree(node) {
   if (!node) return;
   cleanupRtMask(node);
+  destroySpriteAlphaMask(node);
   if (Array.isArray(node._pendingBtListeners)) {
     for (const [bt, ev, fn] of node._pendingBtListeners) {
       try { bt?.off?.(ev, fn); } catch { /* ignore */ }
@@ -3285,10 +3295,14 @@ function cleanupRtMask(display) {
   if (!display) return;
   activeRtMasks.delete(display);
   const maskSprite = display._rtMaskSprite;
-  if (display._rtMaskData && display.mask === display._rtMaskData) {
-    display.mask = null;
+  if (display._rtMaskData) {
+    if (display.mask === display._rtMaskData) {
+      display.mask = null;
+    }
+    try { display._rtMaskData.filter?.destroy?.(); } catch { /* ignore */ }
+    try { display._rtMaskData.destroy?.(); } catch { /* ignore */ }
+    display._rtMaskData = null;
   }
-  display._rtMaskData = null;
   if (maskSprite) {
     if (display.mask === maskSprite) display.mask = null;
     if (maskSprite.parent) maskSprite.parent.removeChild(maskSprite);
@@ -3411,10 +3425,7 @@ function updateActiveRtMasks(renderer, stage, forceStaticCheck = true) {
 function applyNonInvertedStencilMask(display, stencil, node) {
   if (!stencil) {
     cleanupRtMask(display);
-    if (display._spriteAlphaMaskData && display.mask === display._spriteAlphaMaskData) {
-      display.mask = null;
-    }
-    display._spriteAlphaMaskData = null;
+    destroySpriteAlphaMask(display);
     if (display.mask !== null) display.mask = null;
     display._stencilPending = false;
     return;
@@ -3434,6 +3445,7 @@ function applyNonInvertedStencilMask(display, stencil, node) {
       srcSprite.visible = true;
       srcSprite.renderable = false;
       if (!display._spriteAlphaMaskData || display._spriteAlphaMaskData.maskObject !== srcSprite) {
+        destroySpriteAlphaMask(display);
         display._spriteAlphaMaskData = createAlphaChannelMaskData(srcSprite, threshold);
       } else if (display._spriteAlphaMaskData.filter?.uniforms) {
         display._spriteAlphaMaskData.filter.uniforms.uCutoff = threshold;
@@ -3461,7 +3473,7 @@ function applyNonInvertedStencilMask(display, stencil, node) {
     const stage = window.cc?.Director?.getInstance?.()?._app?.stage;
     if (stage) {
       display._stencilPending = false;
-      display._spriteAlphaMaskData = null;
+      destroySpriteAlphaMask(display);
       if (!display._rtMask || display._rtMask.destroyed) {
         display._rtMask = PIXI.RenderTexture.create({
           width: WIDTH,
@@ -4873,9 +4885,8 @@ async function start() {
       return true;
     };
     globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
-      const apiBase = String(window.__INU_API_BASE__ || 'https://inuyasha-server.onrender.com').replace(/\/+$/, '');
       const curVer = String(window.__INU_APP_VERSION__ || '').trim();
-      fetch(`${apiBase}/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
+      fetch(`https://inuyasha-game.pages.dev/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           const remoteVer = String(data?.version || '').trim();

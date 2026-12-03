@@ -488,3 +488,12 @@ DailytaskExpRelation = {
         }
     }
 }
+
+setmetatable(DailytaskExpRelation.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key <= 120 then
+            return nil
+        end
+        return rawget(tbl, 120)
+    end
+})

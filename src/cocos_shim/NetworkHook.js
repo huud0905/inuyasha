@@ -1953,7 +1953,7 @@ export class NetworkHook {
                   for _, item in ipairs(normalize_list(raw)) do
                     if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then
                       seenIds[item.Id] = true
-                      pcall(entry.fn, NetworkResData, item)
+                      pcall(entry.fn, NetworkResData, item, true)
                     end
                   end
                 end

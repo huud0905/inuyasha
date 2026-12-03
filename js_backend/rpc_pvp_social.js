@@ -261,7 +261,6 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
   const [, lip_integral, lip_weights] = _load_xhzw_configs();
 
   if (key === "xhzw.getxhzwinfo") {
-    save_feature_state(conn, player_id, "xhzw", state);
     return ok(JSON.parse(JSON.stringify(state)));
   }
 
@@ -1469,7 +1468,14 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
       }
     }
     save_feature_state(conn, player_id, "social", state);
-    return ok({ PlayerId: target_id, GetSTA: gained || 2 });
+    const actualGain = gained > 0 ? gained : 2;
+    const staAv = grant_reward_list(
+      conn,
+      player_id,
+      [{ PlayerAttr: [{ ResourceTypeSub: 1103, ModelId: 0, Num: actualGain, Count: actualGain }] }],
+      ctx
+    );
+    return ok({ PlayerId: target_id, GetSTA: actualGain }, staAv);
   }
 
   if (key === "friend.onekeysendsta" || key === "friend.onekeygivesta" ||
@@ -1506,7 +1512,10 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     mp.saveFriendInbox(conn, player_id, inbox);
     for (const m of sta_messages) m.IsGet = 1;
     save_feature_state(conn, player_id, "social", state);
-    return ok({ GetSTA: total_sta, FriendList: mergedFriends });
+    const staAv = total_sta > 0
+      ? grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, ModelId: 0, Num: total_sta, Count: total_sta }] }], ctx)
+      : {};
+    return ok({ GetSTA: total_sta, FriendList: mergedFriends }, staAv);
   }
 
   if (key === "friend.onekeysendandgetsta" || key === "friend.sendandgetsta" ||
@@ -1534,7 +1543,10 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     mp.saveFriendInbox(conn, player_id, inbox);
     for (const m of sta_messages) m.IsGet = 1;
     save_feature_state(conn, player_id, "social", state);
-    return ok({ GetSTA: total_sta, FriendList: mergedFriends });
+    const staAv = total_sta > 0
+      ? grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, ModelId: 0, Num: total_sta, Count: total_sta }] }], ctx)
+      : {};
+    return ok({ GetSTA: total_sta, FriendList: mergedFriends }, staAv);
   }
 
   // --- Friend messages ---
@@ -1583,12 +1595,14 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
       ...inbox.applies,
       ...messages.filter((m) => _safe_int(m.Type) === 1),
     ];
+    const friendIdsSet = new Set(friends.map((f) => String(f.PlayerId)));
     for (const m of allApplies) {
       if (agree) {
         const tid = String(m.SendPlayerId);
         mp.linkFriendsBidirectional(conn, player_id, tid);
-        if (!friends.some(f => String(f.PlayerId) === tid)) {
-          friends.push(mp.toSocialPlayerCard(conn, tid) || _find_social_person(state, tid) || {
+        if (!friendIdsSet.has(tid)) {
+          friendIdsSet.add(tid);
+          friends.push((m.SendPlayerName ? null : mp.toSocialPlayerCard(conn, tid)) || _find_social_person(state, tid) || {
             PlayerId: tid,
             Name: m.SendPlayerName || `Player_${tid}`,
             Lv: _safe_int(m.SendPlayerLv, 30),
@@ -1852,7 +1866,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
 
   if (key === "gddh.rankwrestlerace") {
     if (state.RankCount < 1) return err("No rank attempts");
-    const [targets] = _round32g_gddh_rows(conn, player_id, state, ctx);
+    const [targets, initialRanks] = _round32g_gddh_rows(conn, player_id, state, ctx);
     const target_id = String(_arg(data, 0));
     const target = targets.find(row => String(row.PlayerId) === target_id);
     if (!target) return err("Unknown challenger");
@@ -1871,13 +1885,16 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const addIntegral = isWin ? 10 : 5;
     state.RankCount -= 1;
     state.Integral += addIntegral;
+    const prevRank = state.Rank;
     if (isWin) {
       state.Rank = Math.min(state.Rank, target.Rank);
       state.HistortRank = Math.min(state.HistortRank, state.Rank);
     }
     state.LastRecoveTime = now;
     save_feature_state(conn, player_id, "gddh", state);
-    const [, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx);
+    const ranks = isWin && state.Rank !== prevRank
+      ? _round32g_gddh_rows(conn, player_id, state, ctx)[1]
+      : initialRanks;
     const label = ["One", "Two", "Three", "Four"][state.GroupId - 1];
     mp.recordEnemyAttack(conn, player_id, target_id, "gddh");
     return ok({

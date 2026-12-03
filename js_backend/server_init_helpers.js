@@ -409,9 +409,15 @@ export function createSchemaTables(conn) {
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_equips_pid ON player_equips(player_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_treasures_pid ON player_treasures(player_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_pid ON sessions(player_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_account_id ON sessions(account_id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_account_id ON players(account_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_pfs_feature ON player_feature_state(feature)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_handoff ON accounts(handoff_token)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_key_lower ON accounts(LOWER(account_key))");
 }
 
 export function createReadableViews(conn) {
@@ -599,20 +605,22 @@ export function ensureFullPlayerLvRelation(conn) {
   return plvSeed.length;
 }
 
-export function initDbSchema(conn) {
+export function initDbSchema(conn, opts = {}) {
   mp.invalidateGlobalStateCache();
   createSchemaTables(conn);
   const cursor = conn.cursor();
   ensureFullPlayerLvRelation(conn);
 
-  const accRow = cursor
-    .execute("SELECT account_id FROM accounts WHERE account_key = ?", ["test@inuyasha.vn"])
-    .fetchone();
-  if (!accRow) {
-    seedTestAccount(cursor);
-  }
+  if (!opts.skipSeed) {
+    const accRow = cursor
+      .execute("SELECT account_id FROM accounts WHERE account_key = ?", ["test@inuyasha.vn"])
+      .fetchone();
+    if (!accRow) {
+      seedTestAccount(cursor);
+    }
 
-  bot_players_engine.ensure_bot_players(conn);
+    bot_players_engine.ensure_bot_players(conn);
+  }
   conn.commit();
 }
 
@@ -1311,10 +1319,11 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     try {
       cur.execute("UPDATE players SET fashion_model_id = ? WHERE player_id = ?", [resolvedFashionMid, playerId]);
       cur.execute(
-        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'fashion', ?)",
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, 'fashion', ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [playerId, JSON.stringify(fashionState)]
       );
-      if (typeof conn.commit === "function") conn.commit();
     } catch (_) {}
   }
   const upRedState = readFeatureJson("v600_upred", { Step: 0 }) || { Step: 0 };
@@ -1559,9 +1568,6 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       healedSlotsOrHeroes = true;
     }
   }
-  if (healedSlotsOrHeroes && typeof conn.commit === "function") {
-    try { conn.commit(); } catch (_) {}
-  }
 
   const slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows, slotRows });
 
@@ -1731,7 +1737,9 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         [playerId]
       );
       conn.execute(
-        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, ?, ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [playerId, "gems", JSON.stringify({ GemInfo: gemInfo })]
       );
     }
@@ -1769,7 +1777,9 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         [playerId]
       );
       conn.execute(
-        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, ?, ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [playerId, "warfarespirit", JSON.stringify({ Items: warfarespiritInfo })]
       );
     }
@@ -2365,12 +2375,14 @@ export function checkLevelUp(conn, playerId, addedExp) {
   }
 
   const newSta = newLv >= 12 ? p.sta + staReward : p.sta;
-  cur.execute("UPDATE players SET exp = ?, lv = ?, sta = ? WHERE player_id = ?", [
-    newExp,
-    newLv,
-    newSta,
-    playerId,
-  ]);
+  if (newExp !== p.exp || newLv !== oldLv || newSta !== p.sta) {
+    cur.execute("UPDATE players SET exp = ?, lv = ?, sta = ? WHERE player_id = ?", [
+      newExp,
+      newLv,
+      newSta,
+      playerId,
+    ]);
+  }
   const av = { Lv: newLv, EXP: newExp, Exp: newExp, STA: newSta };
 
   if (newLv > oldLv) {
@@ -2529,7 +2541,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
 
   if (action === "login") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT * FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", params: [account, account] },
+      { sql: "SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", params: [account] },
     ]);
     const row = res?.rows?.[0];
     if (!row) {
@@ -2569,7 +2581,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
 
   if (action === "exists") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", params: [account, account] },
+      { sql: "SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", params: [account] },
     ]);
     if (res?.rows?.length) {
       return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
@@ -2664,7 +2676,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
 
     if (action === "login") {
       const row = cursor
-        .execute("SELECT * FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", [account, account])
+        .execute("SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [account])
         .fetchone();
       if (!row) {
         return {
@@ -2708,7 +2720,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     if (action === "exists") {
       if (
         cursor
-          .execute("SELECT account_id FROM accounts WHERE account_key = ? OR LOWER(account_key) = LOWER(?)", [account, account])
+          .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", [account])
           .fetchone()
       ) {
         return {

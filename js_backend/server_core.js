@@ -3259,12 +3259,6 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       if (!handled) {
-        runExec(
-          conn,
-          "INSERT OR IGNORE INTO player_feature_state VALUES (?, ?, ?)",
-          [player_id || "default", key, "{}"]
-        );
-        if (typeof conn.commit === "function") conn.commit();
         rpcResponseObj = formatRpcResponse({});
       }
     }

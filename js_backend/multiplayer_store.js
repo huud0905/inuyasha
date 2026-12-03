@@ -91,7 +91,9 @@ export function loadSharedState(conn, scope, feature, defaultFactory) {
 export function saveSharedState(conn, scope, feature, state) {
   if (!conn) return;
   conn.execute(
-    "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+    `INSERT INTO player_feature_state (player_id, feature, data_json)
+     VALUES (?, ?, ?)
+     ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
     [scope, feature, JSON.stringify(state)]
   );
   if (scope === GLOBAL_SCOPE) {
@@ -275,6 +277,38 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
     return guildCache.get(sid);
   };
 
+  const pids = rows.map((r) => String(r.player_id || "")).filter((pid) => pid && (!excludePlayerId || pid !== String(excludePlayerId)));
+  const slotsByPid = new Map();
+  if (pids.length > 0) {
+    try {
+      const ph = pids.map(() => "?").join(",");
+      const sRows = conn
+        .execute(
+          `SELECT player_id, slot_id, hero_id, hero_model_id FROM player_slots
+           WHERE player_id IN (${ph}) AND COALESCE(hero_model_id, 0) > 0
+           ORDER BY player_id ASC, slot_id ASC`,
+          pids
+        )
+        .fetchall();
+      for (const sr of sRows) {
+        const spid = String(sr.player_id || "");
+        let arr = slotsByPid.get(spid);
+        if (!arr) {
+          arr = [];
+          slotsByPid.set(spid, arr);
+        }
+        if (arr.length < 6) {
+          arr.push({
+            Id: String(sr.hero_id || `slot_${arr.length + 1}`),
+            HeroModelId: safeInt(sr.hero_model_id, 12010001),
+          });
+        }
+      }
+    } catch {
+      // fallback empty slot map
+    }
+  }
+
   const out = [];
   for (const r of rows) {
     const pid = String(r.player_id || "");
@@ -284,7 +318,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
     const reg = getReg(sid);
     const gid = reg.memberToGuild[pid];
     const gName = gid && reg.guilds[gid] ? String(reg.guilds[gid].Name || "") : "";
-    const slotModels = getSlotHeroModelList(conn, pid);
+    const slotModels = slotsByPid.get(pid) || [];
     const headId = safeInt(r.head_image_id, slotModels[0]?.HeroModelId || 12010004);
     out.push({
       Id: pid,
@@ -558,8 +592,25 @@ export function loadPlayerEnemies(conn, playerId) {
   // Filter out legacy auto-recorded PvP entries (which had Source = "pvp"/"pvpinter"/"gddh")
   // so players who fought in PvP never silently block each other's World/Guild/Private chat.
   const raw = (Array.isArray(state.list) ? state.list : []).filter((e) => e && !e.Source);
+  if (raw.length === 0) return [];
+  const pids = [...new Set(raw.map((e) => String(e.PlayerId || "")).filter(Boolean))];
+  const liveByPid = new Map();
+  if (pids.length > 0 && conn) {
+    try {
+      const ph = pids.map(() => "?").join(",");
+      const rows = conn.execute(`SELECT * FROM players WHERE player_id IN (${ph})`, pids).fetchall();
+      for (const lr of rows) liveByPid.set(String(lr.player_id || ""), lr);
+    } catch {}
+  }
+  const guildCache = new Map();
+  const getGuildNameCached = (pid, sid) => {
+    if (!guildCache.has(sid)) guildCache.set(sid, loadGuildRegistry(conn, sid));
+    const reg = guildCache.get(sid);
+    const gid = reg.memberToGuild[String(pid)];
+    return gid && reg.guilds[gid] ? String(reg.guilds[gid].Name || "") : "";
+  };
   return raw.map((e) => {
-    const live = getPlayerRow(conn, e.PlayerId);
+    const live = liveByPid.get(String(e.PlayerId || ""));
     if (!live) return e;
     const sid = safeInt(live.server_id, 1);
     return {
@@ -571,7 +622,7 @@ export function loadPlayerEnemies(conn, playerId) {
       FashionModelId: safeInt(live.fashion_model_id, e.FashionModelId || 0),
       VIP: safeInt(live.vip, 0),
       Vip: safeInt(live.vip, 0),
-      GuildName: getPlayerGuildName(conn, e.PlayerId, sid),
+      GuildName: getGuildNameCached(e.PlayerId, sid),
       ServerName: getServerName(sid),
       IsOnline: nowTs() - safeInt(live.last_login_time, 0) < 900 ? 1 : 0,
     };

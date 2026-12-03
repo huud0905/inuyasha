@@ -327,7 +327,7 @@ if event == "SUCCESS" then
                     for _, item in ipairs(asInstanceList(raw)) do
                         if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then
                             seenAvatarIds[item.Id] = true
-                            local syncOk, syncErr = pcall(entry.fn, NetworkResData, item)
+                            local syncOk, syncErr = pcall(entry.fn, NetworkResData, item, true)
                             if not syncOk and __host_log then
                                 __host_log("[HttpClient Sync Error]", entry.field, tostring(syncErr))
                             end

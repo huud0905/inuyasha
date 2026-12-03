@@ -38,10 +38,13 @@ export const TURSO_INDEX_DDLS = [
   "CREATE INDEX IF NOT EXISTS idx_player_equips_pid ON player_equips(player_id)",
   "CREATE INDEX IF NOT EXISTS idx_player_treasures_pid ON player_treasures(player_id)",
   "CREATE INDEX IF NOT EXISTS idx_sessions_pid ON sessions(player_id)",
+  "CREATE INDEX IF NOT EXISTS idx_sessions_account_id ON sessions(account_id)",
+  "CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)",
   "CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)",
   "CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)",
   "CREATE INDEX IF NOT EXISTS idx_players_account_id ON players(account_id)",
   "CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)",
+  "CREATE INDEX IF NOT EXISTS idx_pfs_feature ON player_feature_state(feature)",
   "CREATE INDEX IF NOT EXISTS idx_accounts_handoff ON accounts(handoff_token)",
   "CREATE INDEX IF NOT EXISTS idx_accounts_key ON accounts(account_key COLLATE NOCASE)",
 ];
@@ -103,68 +106,66 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
     fs.copyFileSync(backupPath, `${backupPath}.bak`);
   }
 
-  // Fetch all table data from Turso using O(N) keyset pagination (WHERE rowid > ?)
-  // instead of O(N^2) OFFSET pagination. In SQLite/Turso, OFFSET scans & bills every
-  // skipped row on every page; keyset pagination reads each row EXACTLY ONCE!
-  const fetchedTables = [];
-  for (const table of TURSO_TABLES) {
-    const tPageSize = tablePageSizes[table] || pageSize;
-    let lastRowId = 0;
-    let cols = null;
-    const allRows = [];
-
-    while (true) {
-      const resList = await turso.executeBatch(
-        [
-          {
-            sql: `SELECT rowid AS "__sync_rowid", * FROM "${table}" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
-            params: [lastRowId, tPageSize],
-          },
-        ],
-        { timeoutMs: 30000, retries: 4 }
-      );
-      const tableData = resList[0] || { cols: [], rows: [] };
-      const rows = tableData.rows || [];
-      if (rows.length === 0) break;
-      if (!cols && tableData.cols?.length) {
-        cols = tableData.cols.filter((c) => c !== "__sync_rowid");
-      }
-      for (let i = 0; i < rows.length; i++) {
-        allRows.push(rows[i]);
-      }
-      const nextRowId = Number(rows[rows.length - 1]?.__sync_rowid);
-      if (!Number.isFinite(nextRowId) || nextRowId <= lastRowId) {
-        break;
-      }
-      lastRowId = nextRowId;
-      if (rows.length < tPageSize) break;
-    }
-    fetchedTables.push({ table, cols, rows: allRows });
-  }
-
+  // Stream table-by-table from Turso directly into SQLite using O(N) keyset pagination
+  // (WHERE rowid > ?) so we never buffer the entire DB twice in the 384MB V8 heap.
   const counts = {};
   const conn = db.getConnection();
   try {
     createSchemaTables(conn);
-    // createSchemaTables may start an implicit write transaction (via CREATE INDEX);
-    // commit it first and use idempotent conn.begin()/conn.commit() so SQLite never
-    // throws "cannot start a transaction within a transaction".
     if (typeof conn.commit === "function") conn.commit();
     if (typeof conn.begin === "function") conn.begin();
     else conn.exec("BEGIN");
-    for (const { table, cols, rows } of fetchedTables) {
-      conn.execute(`DELETE FROM "${table}"`);
-      if (cols && cols.length && rows.length > 0) {
-        const colList = cols.map((c) => `"${c}"`).join(", ");
-        const placeholders = cols.map(() => "?").join(", ");
-        const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-        conn.executemany(
-          insertSql,
-          rows.map((r) => cols.map((c) => r[c]))
+
+    for (const table of TURSO_TABLES) {
+      const tPageSize = tablePageSizes[table] || pageSize;
+      let lastRowId = 0;
+      let cols = null;
+      let insertSql = null;
+      let cleared = false;
+      let tableCount = 0;
+
+      while (true) {
+        const resList = await turso.executeBatch(
+          [
+            {
+              sql: `SELECT rowid AS "__sync_rowid", * FROM "${table}" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
+              params: [lastRowId, tPageSize],
+            },
+          ],
+          { timeoutMs: 30000, retries: 4 }
         );
+        const tableData = resList[0] || { cols: [], rows: [] };
+        const rows = tableData.rows || [];
+        if (!cleared) {
+          conn.execute(`DELETE FROM "${table}"`);
+          cleared = true;
+        }
+        if (rows.length === 0) break;
+        if (!cols && tableData.cols?.length) {
+          cols = tableData.cols.filter((c) => c !== "__sync_rowid");
+          if (cols.length > 0) {
+            const colList = cols.map((c) => `"${c}"`).join(", ");
+            const placeholders = cols.map(() => "?").join(", ");
+            insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
+          }
+        }
+        if (insertSql && cols && cols.length > 0) {
+          conn.executemany(
+            insertSql,
+            rows.map((r) => cols.map((c) => r[c]))
+          );
+        }
+        tableCount += rows.length;
+        const nextRowId = Number(rows[rows.length - 1]?.__sync_rowid);
+        if (!Number.isFinite(nextRowId) || nextRowId <= lastRowId) {
+          break;
+        }
+        lastRowId = nextRowId;
+        if (rows.length < tPageSize) break;
       }
-      counts[table] = rows.length;
+      counts[table] = tableCount;
     }
+
     if (typeof conn.commit === "function") conn.commit();
     else conn.exec("COMMIT");
   } catch (err) {

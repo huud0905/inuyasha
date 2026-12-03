@@ -336,8 +336,9 @@ export function _insert_ignore(conn, table, values) {
 }
 
 export function _make_password(index) {
-  const [saltHex, pwHash] = hashPw(`bot-account-${index}`);
-  return [saltHex, pwHash];
+  // Bots never log in interactively; avoid 12 * 100,000 synchronous PBKDF2 iterations on cold start.
+  const [saltHex, pwHash] = hashPw(`bot-account-${index}`, null, 1000);
+  return [saltHex, `v2:${pwHash}`];
 }
 
 export function _debris_model_ids() {
@@ -1421,6 +1422,7 @@ export function perform_treasure_loot(
     let missCount = 0;
     let lastAttemptedShard = targetShards[targetShards.length - 1];
 
+    const grantedShardCounts = new Map();
     for (let sIdx = 0; sIdx < targetShards.length; sIdx += 1) {
       const sid = targetShards[sIdx];
       let triesForShard = 0;
@@ -1448,7 +1450,7 @@ export function perform_treasure_loot(
         if (success) {
           obtained = true;
           lootInfo[String(totalAttempts)] = sid;
-          grant_treasure_debris(conn, playerId, sid, 1);
+          grantedShardCounts.set(sid, (grantedShardCounts.get(sid) || 0) + 1);
           grantedShards.push(sid);
         } else {
           missCount += 1;
@@ -1474,6 +1476,10 @@ export function perform_treasure_loot(
       if (totalAttempts >= maxAttemptsBySta) {
         break;
       }
+    }
+
+    for (const [sid, qty] of grantedShardCounts.entries()) {
+      grant_treasure_debris(conn, playerId, sid, qty);
     }
 
     actualRuns = Math.max(1, totalAttempts);

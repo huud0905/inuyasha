@@ -41,7 +41,9 @@ const _dbCounters = new WeakMap();
 let _fallbackJsonCounter = 0;
 
 function _getCounterMap(conn) {
-  const key = conn && typeof conn === "object" ? (conn._conn || conn) : null;
+  const key = conn && typeof conn === "object"
+    ? (conn._sharedConn || conn._conn?._sharedConn || conn._conn || conn)
+    : null;
   if (!key || typeof key !== "object") return null;
   let m = _dbCounters.get(key);
   if (!m) {
@@ -53,7 +55,8 @@ function _getCounterMap(conn) {
 
 export function resetSeqCountersForConn(conn) {
   if (conn && typeof conn === "object") {
-    _dbCounters.delete(conn._conn || conn);
+    if (conn._sharedConn) _dbCounters.delete(conn._sharedConn);
+    if (conn._conn) _dbCounters.delete(conn._conn?._sharedConn || conn._conn);
     _dbCounters.delete(conn);
   }
 }
@@ -89,8 +92,11 @@ export function nextNumericSecret(digits = 16) {
  */
 let _lastSec = 0;
 let _secSeq = 0;
+const _BOOT_SHARD_DIGIT = String(Math.floor(Math.random() * 9) + 1);
 export function nextNumericEntityId(prefixDigit = "8") {
-  const sec = Math.floor(Date.now() / 1000) % 1_000_000;
+  // 8-digit seconds mod 1e8 wraps every ~3.17 years (instead of 11.57 days),
+  // plus random boot shard digit prevents cross-restart collisions inside the same second.
+  const sec = Math.floor(Date.now() / 1000) % 100_000_000;
   if (sec !== _lastSec) {
     _lastSec = sec;
     _secSeq = 0;
@@ -98,7 +104,7 @@ export function nextNumericEntityId(prefixDigit = "8") {
   _secSeq += 1;
   _fallbackJsonCounter = (_fallbackJsonCounter + 1) % 1000;
   const pfx = String(prefixDigit || "8").replace(/\D/g, "").slice(0, 2) || "8";
-  return `${pfx}${String(sec).padStart(6, "0")}${String(_secSeq % 10000).padStart(4, "0")}`;
+  return `${pfx}${_BOOT_SHARD_DIGIT}${String(sec).padStart(8, "0")}${String(_secSeq % 10000).padStart(4, "0")}`;
 }
 
 export function nextSeqId(conn, kind = "misc") {
@@ -209,7 +215,9 @@ export async function nextAccountIdTurso(turso) {
       hwm.account = Math.max(Number(hwm.account || 0), nextVal);
       await turso.executeBatch([
         {
-          sql: "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'seq_high_water_mark', ?)",
+          sql: `INSERT INTO player_feature_state (player_id, feature, data_json)
+                VALUES (?, 'seq_high_water_mark', ?)
+                ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
           params: [mp.GLOBAL_SCOPE, JSON.stringify(hwm)],
         },
       ]);

@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
+const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -133,7 +135,8 @@ async function runDesktopOtaSync(bundledDir) {
     while (idx < changed.length) {
       const [rel, hash] = changed[idx++];
       const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
-      const url = `${REMOTE_API_BASE}/${encodedRel}?v=${encodeURIComponent(remoteVersion)}`;
+      const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : CODE_CDN_BASE;
+      const url = `${fileBase}/${encodedRel}?v=${encodeURIComponent(remoteVersion)}`;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const resp = await fetch(url, { cache: "no-store" });

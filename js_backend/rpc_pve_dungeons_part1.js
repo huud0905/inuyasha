@@ -565,7 +565,6 @@ export function _bdd_response(state) {
 
 export function _bddinfo_info(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    save_feature_state(conn, player_id, "bddinfo", state);
     return ok(_bdd_response(state));
 }
 

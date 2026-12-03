@@ -2167,7 +2167,9 @@ export function recalc_player_slots_apk(
 
     slot_props_map._v = SLOT_PROPS_SCHEMA_VERSION;
     conn.execute(
-        "INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'slot_props', ?)",
+        `INSERT INTO player_feature_state (player_id, feature, data_json)
+         VALUES (?, 'slot_props', ?)
+         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [player_id, JSON.stringify(slot_props_map)]
     );
     // Never overwrite a valid positive player FAP with 0/NaN if slot_rows or hero lookup was transiently empty
@@ -2367,14 +2369,23 @@ export function build_daily_tasks_for_level(day, player_lv) {
     const exp_values = _isPlainObject(exp_rows)
         ? Object.values(exp_rows)
         : (Array.isArray(exp_rows) ? exp_rows : []);
-    const pLvInt = _int(player_lv);
-    let exp_row = {};
+    const pLvInt = _int(player_lv, 1);
+    let exp_row = null;
+    let maxLvRow = null;
+    let maxLvSeen = -1;
     for (const row of exp_values) {
-        if (_isPlainObject(row) && _int(_fieldD(row, ["playerLV", "playerLv", "PlayerLV"], -1)) === pLvInt) {
+        if (!_isPlainObject(row)) continue;
+        const rowLv = _int(_fieldD(row, ["playerLV", "playerLv", "PlayerLV"], -1));
+        if (rowLv === pLvInt) {
             exp_row = row;
             break;
         }
+        if (rowLv > maxLvSeen) {
+            maxLvSeen = rowLv;
+            maxLvRow = row;
+        }
     }
+    exp_row = exp_row || maxLvRow || {};
     const base_exp = _int(exp_row.baseEXP);
     const tasks = [];
     let total_credit = 0;

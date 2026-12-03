@@ -379,7 +379,7 @@ function NetworkResData:updateTimeTick(timeTick)
 
     -- 同步服务器avatar数据检测
     local function syncAvatarInfoCheck()
-        if not self.mPlayerInfo.VITNextRecoverTime then
+        if not self.mPlayerInfo.VITNextRecoverTime or not self.mPlayerInfo.STANextRecoverTime then
             return
         end
         -- 检查倒计时到期的情况
@@ -389,7 +389,7 @@ function NetworkResData:updateTimeTick(timeTick)
 
         if (VITNextTime <= 0 and self.mPlayerInfo.VIT < VITMax) or  -- 体力未回复满并且下一次回复时间已到
                 (STANextTime <= 0 and self.mPlayerInfo.STA < self.mPlayerInfo.STAMaxNum) or -- 耐力未回复满并且下一次回复时间已到
-                (self.mRefreshCount > 60) then   -- 暂时定为60秒刷新一次
+                (self.mRefreshCount > 300) then   -- 每5分钟后台同步一次，避免每分钟无意义请求 DB
 
             if VITNextTime <= 0 and self.mPlayerInfo.VIT < VITMax then
                 local VITRecoverCD = VitConfig.items[1] and VitConfig.items[1].recoverCD  or 360
@@ -764,7 +764,7 @@ function NetworkResData:updateAvatar(avatar)
         table.sort(self.mMarqueeMessage, function(item1, item2)
             local weight1 = item1.Weight or 0
             local weight2 = item2.Weight or 0
-            return weight2 > weight2
+            return weight1 > weight2
         end)
     end
 

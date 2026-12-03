@@ -255,7 +255,12 @@ function pbkdf2Sha256Sync(passwordBytes, saltBytes, iterations = 100000, keyLen 
 }
 
 const _verifiedPwCache = new Map();
+const _failedPwCache = new Map();
 const _MD5_HEX_RE = /^[0-9a-f]{32}$/i;
+
+function _safeCacheDigest(saltHex, stored, pwdStr) {
+  return bytesToHex(sha256Bytes(utf8Bytes(`${saltHex}:${stored}:${pwdStr}`)));
+}
 
 export async function hashPwAsync(password, saltHex = null, iterations = 100000) {
   let saltBytes;
@@ -283,8 +288,13 @@ export async function hashPwAsync(password, saltHex = null, iterations = 100000)
     );
     return [actualSaltHex, bytesToHex(new Uint8Array(bits))];
   }
-  if (_nodeCrypto?.pbkdf2Sync) {
-    const buf = _nodeCrypto.pbkdf2Sync(Buffer.from(passBytes), Buffer.from(saltBytes), iterations, 32, "sha256");
+  if (_nodeCrypto?.pbkdf2) {
+    const buf = await new Promise((resolve, reject) => {
+      _nodeCrypto.pbkdf2(Buffer.from(passBytes), Buffer.from(saltBytes), iterations, 32, "sha256", (err, derived) => {
+        if (err) reject(err);
+        else resolve(derived);
+      });
+    });
     return [actualSaltHex, buf.toString("hex")];
   }
   const dk = pbkdf2Sha256Sync(passBytes, saltBytes, iterations, 32);
@@ -301,8 +311,10 @@ export async function hashPwFastAsync(password, saltHex = null) {
 export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
   const pwdStr = String(inputPwd ?? "");
   const stored = String(storedHash ?? "");
-  const cacheKey = `${saltHex}:${stored}:${pwdStr}`;
+  const cacheKey = _safeCacheDigest(saltHex, stored, pwdStr);
   if (_verifiedPwCache.has(cacheKey)) return true;
+  const failExp = _failedPwCache.get(cacheKey);
+  if (failExp && Date.now() < failExp) return false;
 
   const isV2m = stored.startsWith("v2m:");
   const isV2 = stored.startsWith("v2:");
@@ -318,10 +330,15 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
       if (oldest !== undefined) _verifiedPwCache.delete(oldest);
     }
     _verifiedPwCache.set(cacheKey, true);
+    _failedPwCache.delete(cacheKey);
     return true;
   }
   // For v2m (canonical MD5) or when client already sent a 32-char MD5 hex, no 2nd PBKDF2 needed
-  if (isV2m || isMd5) return false;
+  if (isV2m || isMd5) {
+    if (_failedPwCache.size >= 1024) _failedPwCache.clear();
+    _failedPwCache.set(cacheKey, Date.now() + 10_000);
+    return false;
+  }
 
   const md5Input = md5Hex(pwdStr);
   const [, md5Calc] = await hashPwAsync(md5Input, saltHex, iterations);
@@ -331,8 +348,11 @@ export async function verifyPwAsync(inputPwd, saltHex, storedHash) {
       if (oldest !== undefined) _verifiedPwCache.delete(oldest);
     }
     _verifiedPwCache.set(cacheKey, true);
+    _failedPwCache.delete(cacheKey);
     return true;
   }
+  if (_failedPwCache.size >= 1024) _failedPwCache.clear();
+  _failedPwCache.set(cacheKey, Date.now() + 10_000);
   return false;
 }
 

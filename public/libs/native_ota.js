@@ -13,6 +13,8 @@
   }
 
   const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
+  const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+  const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
   const DB_NAME = "inu_ota_v1";
   const STORE_FILES = "files";
   const STORE_META = "meta";
@@ -238,7 +240,8 @@
             while (idx < changed.length) {
               const [rel, hash] = changed[idx++];
               try {
-                const resp = await fetch(API_BASE + "/" + rel + "?v=" + encodeURIComponent(remoteVersion), {
+                const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : CODE_CDN_BASE;
+                const resp = await fetch(fileBase + "/" + rel + "?v=" + encodeURIComponent(remoteVersion), {
                   cache: "no-store",
                 });
                 if (resp.ok) {
@@ -316,6 +319,20 @@
     }
   }
 
-  window.__INU_RUN_OTA_CHECK__ = (onProgress) => checkAndApplyOta(onProgress, false);
-  window.__INU_OTA_READY__ = checkAndApplyOta(null, true);
+  let lastOtaPromise = null;
+  let lastOtaResult = null;
+  window.__INU_RUN_OTA_CHECK__ = (onProgress) => {
+    if (lastOtaResult) return Promise.resolve(lastOtaResult);
+    if (lastOtaPromise) return lastOtaPromise;
+    lastOtaPromise = checkAndApplyOta(onProgress, false).then((r) => {
+      lastOtaResult = r;
+      return r;
+    });
+    return lastOtaPromise;
+  };
+  lastOtaPromise = checkAndApplyOta(null, true).then((r) => {
+    lastOtaResult = r;
+    return r;
+  });
+  window.__INU_OTA_READY__ = lastOtaPromise;
 })();

@@ -2192,8 +2192,15 @@ export function installHostExtensions(vm) {
     if (globalThis.__inuLiveSyncTimer) {
       try { clearInterval(globalThis.__inuLiveSyncTimer); } catch {}
     }
+    const hasLiveWsOpen = () => {
+      for (const s of chatSockets.values()) {
+        if (s && s.open && s.ws && s.ws.readyState === 1) return true;
+      }
+      return false;
+    };
     const pollLiveSync = async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (hasLiveWsOpen()) return;
       try {
         const res = await fetch(resolveLiveSyncUrl(), { cache: 'no-store' });
         if (!res.ok) return;
@@ -3296,7 +3303,7 @@ local function frame_obj(name)
 end
 
 __next_node_id = 0
-__node_registry = {}
+__node_registry = setmetatable({}, { __mode = "v" })
 local __graph_rev = 1
 
 local function mark_node_dirty(node)
@@ -3339,7 +3346,7 @@ end
 
 local function register_node_tree(node, depth)
   depth = depth or 0
-  if type(node) ~= "table" or depth > 24 then return end
+  if type(node) ~= "table" or depth > 128 then return end
   register_node(node)
   local kids = rawget(node, "_children")
   if type(kids) == "table" then
@@ -3349,7 +3356,7 @@ end
 
 local function unregister_node_tree(node, depth)
   depth = depth or 0
-  if type(node) ~= "table" or depth > 24 then return end
+  if type(node) ~= "table" or depth > 128 then return end
   local nid = rawget(node, "_nodeId")
   if nid and __node_registry[nid] == node then
     __node_registry[nid] = nil
@@ -3979,7 +3986,7 @@ end
 
 local function cleanup_node_tree(node, depth)
   depth = depth or 0
-  if type(node) ~= "table" or depth > 24 then return end
+  if type(node) ~= "table" or depth > 128 then return end
   local kids = rawget(node, "_children")
   if type(kids) == "table" then
     local snap = {}
