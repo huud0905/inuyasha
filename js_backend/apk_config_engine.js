@@ -2008,6 +2008,37 @@ function _getGoodsOutputRowsByOdds(odds_code, fallbackModelId = 0) {
   return [];
 }
 
+/** Deterministic worst-case non-stackable entities possible from 1 use (prevents random-drop 99,999 opens losing chests). */
+export function get_goods_max_nonstackable_per_use(model_id, countFn) {
+  const goods_models = _load_items("GoodsModel.json");
+  const goods = goods_models[String(model_id)] || goods_models[model_id] || {};
+  const output_type = parseInt(goods.outputTypeID || 0, 10);
+  const output_model = parseInt(goods.outputModelID || 0, 10);
+  const output_num = parseInt(goods.outputNum || 0, 10);
+  if (output_type > 0 && output_num > 0) {
+    return countFn(parse_resource_str(`${output_type},${output_model},${output_num}`));
+  }
+  const odds_code = parseInt(goods.goodsOutputOddsCode || 0, 10);
+  if (odds_code > 0) {
+    const matching = _getGoodsOutputRowsByOdds(odds_code);
+    let fixedSum = 0;
+    let maxOddsSingle = 0;
+    for (const row of matching) {
+      const qty = parseInt(row.outputNum || 0, 10);
+      if (qty <= 0) continue;
+      const rObj = parse_resource_str(`${row.outputTypeID || 0},${row.outputModelID || 0},${qty}`);
+      const cnt = countFn(rObj);
+      if (cnt <= 0) continue;
+      const omin = parseInt(row.oddsMin || 0, 10);
+      const omax = parseInt(row.oddsMax || 0, 10);
+      if (omin === 0 && omax === 0) fixedSum += cnt;
+      else if (cnt > maxOddsSingle) maxOddsSingle = cnt;
+    }
+    return fixedSum + maxOddsSingle;
+  }
+  return 0;
+}
+
 export function resolve_goods_use_rewards(model_id, count) {
   const goods_models = _load_items("GoodsModel.json");
   const strModelId = String(model_id);

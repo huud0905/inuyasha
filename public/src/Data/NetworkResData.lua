@@ -863,6 +863,45 @@ end
         end
     end
 
+    -- 增量合并学员（Tướng）列表（O(M) 合并，开宝箱/批量合成/招募后无需重登即时入库）
+    if avatar.HeroInfo then
+        local hasHero = false
+        for _, heroItem in pairs(avatar.HeroInfo) do
+            if type(heroItem) == "table" and IdIsValid(heroItem.Id) then
+                self:insertHero(heroItem, true)
+                hasHero = true
+            end
+        end
+        if hasHero then
+            self:refreshHeroAssistCache()
+            if CalcPrefData and CalcPrefData.setSlotHeroStepNotReady then
+                CalcPrefData:setSlotHeroStepNotReady()
+            end
+        end
+    end
+
+    -- 增量合并装备（Trang Bị）列表（O(M) 合并，开装备箱/奖励后即时入库）
+    if avatar.EquipInfo then
+        local equipBatch = {}
+        for _, eqItem in pairs(avatar.EquipInfo) do
+            if type(eqItem) == "table" and IdIsValid(eqItem.Id) then
+                self:insertEquipItem(eqItem, true)
+                table.insert(equipBatch, eqItem)
+            end
+        end
+        if #equipBatch > 0 then
+            self:refreshEquipAssistCache()
+            if CalcPrefData then
+                if CalcPrefData.checkPreferableEquip then
+                    CalcPrefData:checkPreferableEquip(equipBatch)
+                end
+                if CalcPrefData.checkSlotEquipStepUse then
+                    CalcPrefData:checkSlotEquipStepUse(equipBatch)
+                end
+            end
+        end
+    end
+
     -- 同步背包容量信息
     if avatar.BagInfo then
         self:updateAllBagInfo(avatar.BagInfo)

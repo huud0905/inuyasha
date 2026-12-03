@@ -159,7 +159,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const updatedBox = updateGoods ? updateGoods(conn, player_id, cat, boxModelId, -actualCount) : [];
       const granted = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
       granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), [boxModelId]: updatedBox ?? [] };
-      return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted) }, granted);
+      return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted), UsedCount: actualCount, RequestedCount: count }, granted);
     }
 
     const item = _selected_item(data);

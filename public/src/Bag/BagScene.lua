@@ -2808,6 +2808,12 @@ function BagScene:responseUseGood(result, id, title)
         else
             ui.showFlashView{parent = self, text = TR("使用成功"),}
         end
+        if result.Value.UsedCount and result.Value.RequestedCount and result.Value.UsedCount < result.Value.RequestedCount then
+            ui.showFlashView({
+                parent = self,
+                text = string.format("Tối đa mở %d rương/lần (đã mở %d, số dư giữ nguyên trong túi)", result.Value.UsedCount, result.Value.UsedCount),
+            })
+        end
     end
 end
 

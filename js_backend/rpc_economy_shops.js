@@ -1133,7 +1133,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
         avatar.GoodsPetDebrisInfo = { ...(avatar.GoodsPetDebrisInfo ?? {}), [modelId]: updated };
         avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), [modelId]: updated };
-        return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
+        return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar), UsedCount: usedCount, RequestedCount: count }, avatar);
     }
 
     if (totalHave < count) return err("Số lượng vật phẩm không đủ");
@@ -1152,8 +1152,10 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     }
 
     // Clamp non-stackable entity boxes/debris BEFORE deducting so excess boxes/shards are never silently lost
-    const singleUnitReward = apk_config_engine.resolve_goods_use_rewards(modelId, isDebrisCompound ? maxNum : 1);
-    const unitNonStackable = maxNonStackableEntitiesInReward(singleUnitReward);
+    const unitNonStackable = apk_config_engine.get_goods_max_nonstackable_per_use(
+        modelId,
+        maxNonStackableEntitiesInReward,
+    );
     if (unitNonStackable > 0) {
         const maxUnitsPerRpc = Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / unitNonStackable));
         const maxUsedCount = isDebrisCompound ? safeMulCount(maxUnitsPerRpc, maxNum) : maxUnitsPerRpc;
@@ -1210,7 +1212,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     } else if (modelId >= 15080000 && modelId < 15090000) {
         avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated };
     }
-    return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
+    return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar), UsedCount: usedCount, RequestedCount: count }, avatar);
 }
 
 function getPlayerHeroBagLimit(conn, player_id) {
