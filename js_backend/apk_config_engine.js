@@ -1340,7 +1340,8 @@ export function _rebirth_cost(filename, quality, step, kind) {
       const values = Object.values(item);
       const first = values.length > 0 && typeof values[0] === "object" ? values[0] : {};
       if (parseInt(first.quality !== undefined ? first.quality : -1, 10) === quality) {
-        const step_row = item[String(step)] || {};
+        const clampedStep = item[String(step)] ? step : Math.min(step, 20);
+        const step_row = item[String(clampedStep)] || {};
         if (step_row && typeof step_row === "object") {
           return parseInt(step_row.useDiamond || 0, 10);
         }

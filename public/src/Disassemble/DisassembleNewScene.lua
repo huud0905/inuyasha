@@ -1241,9 +1241,12 @@ function DisassembleNewScene:MoveCard(index)
     if self.mFuncTionType == funcitonTable.eRebirth then
         local xiaohao = 0
         if self.mSelectType == typeTable.eHero then
-            xiaohao = HeroRebirthRelation.items[HeroModel.items[self.mCellList[index[1]].HeroModelId].quality][self.mCellList[index[1]].Step].useDiamond
+            local rbTbl = HeroRebirthRelation.items[HeroModel.items[self.mCellList[index[1]].HeroModelId].quality] or {}
+            local rbRow1 = rbTbl[self.mCellList[index[1]].Step] or rbTbl[table.max(rbTbl) or 20]
+            xiaohao = rbRow1 and rbRow1.useDiamond or 0
             local step = self.mCellList[index[1]].RebornId and RebornLvModel.items[self.mCellList[index[1]].RebornId].rebornNum or 0
-            xiaohao = xiaohao + HeroRebirthRelation.items[HeroModel.items[self.mCellList[index[1]].HeroModelId].quality][step].useDiamond
+            local rbRow2 = rbTbl[step] or rbTbl[table.max(rbTbl) or 20]
+            xiaohao = xiaohao + (rbRow2 and rbRow2.useDiamond or 0)
         elseif self.mSelectType == typeTable.eEquipment then
             xiaohao = EquipRebirthRelation.items[EquipModel.items[self.mCellList[index[1]].EquipModelId].quality][self.mCellList[index[1]].Step].useDiamond
         elseif self.mSelectType == typeTable.eZhenJue then

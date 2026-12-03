@@ -206,6 +206,7 @@ function ConfigFunc:getHeroStepMax(heroModelId)
             return index - 1
         end
     end
+    return 100
 end
 
 --获取学员妖化后的属性加成

@@ -1054,7 +1054,7 @@ export function infer_hero_step_from_slot_fsp(hmid, slot_fsp, hero_models) {
     if (delta <= 0) return 0;
     const stepRel = _rows("HeroStepRelation.json");
     const stepClass = _int(_orFallback(_fieldD(hm, ["stepUpClassID"], 15), 15));
-    for (let s = 1; s <= 25; s++) {
+    for (let s = 1; s <= 100; s++) {
         const sRow = stepRel[String(stepClass * 1000 + s)];
         if (!sRow) continue;
         const stepFsp = _int(_orFallback(_fieldD(sRow, ["FSP"], 0), 0));
