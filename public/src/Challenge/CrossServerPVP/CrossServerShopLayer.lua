@@ -13,9 +13,20 @@ local CrossServerShopLayer = class("CrossServerShopLayer ", function()
     }))
 end)
 
+local function normalizeDanLevel(rawDan)
+    local d = tonumber(rawDan) or 1
+    if d == 100 then d = 8
+    elseif d > 20 then d = d - 20 end
+    if d < 1 then d = 1 end
+    if d > 8 then d = 8 end
+    if not (PvpinterLvRelation and PvpinterLvRelation.items and PvpinterLvRelation.items[d]) then d = 1 end
+    return d
+end
+
 function CrossServerShopLayer:ctor(pargrams)
-    self.mLevel = pargrams and pargrams.level or 1     --由于表结构问题，定死21为青铜等级
+    self.mLevel = normalizeDanLevel(pargrams and pargrams.level or 1)
     self.mMedal = pargrams and pargrams.medal or NetworkResData:getGoodsCountByModelId(16050062)
+    self.mShopInfor = {}
 
     self.mSize = self.mBgSprite:getContentSize()
 
@@ -147,7 +158,9 @@ function CrossServerShopLayer:loadExchangeList()
         end
 
         -- 折扣
-        local saleValue = PvpinterLvRelation.items[self.mLevel].sale
+        local lvCfg = PvpinterLvRelation.items[self.mLevel] or PvpinterLvRelation.items[1]
+        local saleValue = (v.isSale == 1 and lvCfg and tonumber(lvCfg.sale)) or 1
+        local baseCost = math.max(1, tonumber(useData[3]) or 1)
         local priceInfo = {
             {
                 text = string.format(TR("{000000}原价:{db_50062.png} {750721}X%s"), useData[3]),
@@ -157,7 +170,7 @@ function CrossServerShopLayer:loadExchangeList()
                 y    = 60,
             },
             {
-                text = string.format(TR("{000000}现价:{db_50062.png} {750721}X%s"), math.ceil(useData[3] * saleValue)),
+                text = string.format(TR("{000000}现价:{db_50062.png} {750721}X%s"), math.ceil(baseCost * saleValue)),
                 font = _FONT_PANGWA,
                 size = 22,
                 x    = 120,
@@ -179,20 +192,23 @@ function CrossServerShopLayer:loadExchangeList()
                 position    = (cc.p(400, 60)),
                 clickAction = function(button)
                     local function requestBuy( count )
+                        if (tonumber(count) or 0) <= 0 then return end
                         HttpRequest("PVPinterShopinfo","BuyShop", {v.ID,count}, function(event)
-                            if event and event.Status == 0 then
+                            if event and event.Status == 0 and type(event.Value) == "table" then
                                 ShowRewardGoods(event.Value.BaseGetGameResourceList or {})
                                 self.mMedal = NetworkResData:getGoodsCountByModelId(16050062)
                                 self.mCurrentMedal:setString(string.format(TR("{000000}排位勋章:{db_50062.png}{6c0101}%d"), self.mMedal))
-                                if self.mMedal < tonumber(useData[3] * saleValue) then
-                                    button:setTouchEnabled(false)
-                                    button:loadTextures("c_84.png", "c_84.png")
+                                if type(event.Value.BuyShopInfo) == "table" then
+                                    self.mShopInfor = event.Value.BuyShopInfo
                                 end
+                                self.mListView:removeAllItems()
+                                self:loadExchangeList()
                             end
                         end)
                     end
 
-                    local count = 0
+                    local count = 1
+                    local unitPrice = math.max(1, math.ceil(baseCost * saleValue))
                     local tempData = {
                         Title = TR("选择次数"),
                         BtnInfo = {
@@ -200,7 +216,9 @@ function CrossServerShopLayer:loadExchangeList()
                             {
                                 key = "ok",
                                 clickAction = function ( layer,pSender )
-                                    requestBuy(count)
+                                    if count > 0 and self.mMedal >= unitPrice * count then
+                                        requestBuy(count)
+                                    end
                                     layer:removeFromParent()
                                 end
                             },
@@ -208,11 +226,11 @@ function CrossServerShopLayer:loadExchangeList()
                         DIYCallback = function ( p,parent,viewSize )
                             p:showBuyCountView({
                                 desc            = TR("请选择兑换的次数"),
-                                maxCount        = cc.clampf(math.floor(self.mMedal / (useData[3] * saleValue)), 1, 99),
+                                maxCount        = cc.clampf(math.floor(self.mMedal / unitPrice), 1, 99),
                                 getPriceFunc    = function ( diffCount )
-                                    local totalNeed = math.ceil(useData[3] * saleValue * diffCount)
+                                    local totalNeed = math.ceil(baseCost * saleValue * diffCount)
                                     if self.mMedal < totalNeed then
-                                        ui.showFlashView({text = string.format(TR("当前只能兑换%d次"),math.floor(self.mMedal / (useData[3] * saleValue)))})
+                                        ui.showFlashView({text = string.format(TR("当前只能兑换%d次"),math.floor(self.mMedal / unitPrice))})
                                         return false
                                     end
                                     count = diffCount
@@ -233,15 +251,16 @@ function CrossServerShopLayer:loadExchangeList()
 
         --已购买信息
         local isFull = false
-        for j,v2 in pairs(self.mShopInfor) do
+        for j,v2 in pairs(self.mShopInfor or {}) do
             if v2.ShopId == v.ID then
-                if v.maxTotalNum > 0 and  v2.TotalBuyCount >= v.maxTotalNum then
+                local bought = tonumber(v2.TotalBuyCount or v2.Num) or 0
+                if v.maxTotalNum > 0 and bought >= v.maxTotalNum then
                     isFull = true
                 end
                 break
             end
         end
-        if (self.mMedal < tonumber(useData[3] * saleValue)) or (self.mLevel < v.needPVPInteLv) or isFull then
+        if (self.mMedal < math.ceil(baseCost * saleValue)) or (self.mLevel < v.needPVPInteLv) or isFull then
             button:setTouchEnabled(false)
             button:loadTextures("c_84.png", "c_84.png")
 

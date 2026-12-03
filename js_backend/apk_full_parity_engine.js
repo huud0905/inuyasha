@@ -905,25 +905,203 @@ export function get_shop_vip_gifts_catalog() {
 export function get_pvp_shop_catalog() {
     const rows = _list_rows("PvpShopModel.json");
     return rows.map(row => {
+        const id = _int(row.ID);
+        const shop_id = _int(row.shopID, id);
+        const type_id = _int(row.typeID, 1605);
         const model_id = _int(row.modelID);
         const num = _int(row.num);
+        const need_coin = Math.max(0, _int(row.needPVPCoin, 0));
         return {
-            Id: _int(row.ID),
-            ShopId: _int(row.shopID),
-            ResourceTypeSub: _int(row.typeID),
+            Id: id,
+            ShopId: shop_id,
+            TypeId: type_id,
+            ResourceTypeSub: type_id,
             ModelId: model_id,
             GoodsModelId: model_id,
             Num: num,
             Count: num,
-            Price: _int(row.needPVPCoin),
+            Price: need_coin,
+            NeedPVPCoin: need_coin,
             BuyNum: 0,
             BuyTotalNum: 0,
             PerMaxNum: _int(row.perMaxNum),
             TotalMaxNum: _int(row.totalMaxNum),
             NeedRank: _int(row.needRank),
-            NeedStep: _int(row.needStep),
+            NeedStep: _int(row.needStep, 1),
         };
     });
+}
+
+let _PVP_REWARD_MAP = null;
+let _PVP_FIRST_REWARD_MAP = null;
+let _PVP_INTER_CACHE = null;
+
+export function get_pvp_sta_cost() {
+    const rows = _list_rows("StaConfig.json");
+    return Math.max(1, _int(rows[0]?.perUseNum, 2));
+}
+
+export function get_pvp_rank_reward_row(step, rank) {
+    if (!_PVP_REWARD_MAP) {
+        _PVP_REWARD_MAP = new Map();
+        for (let s = 1; s <= 5; s++) {
+            const byRank = new Map();
+            let maxRank = 0;
+            for (const r of _list_rows(`PvpRankRewardRelation_${s}.json`)) {
+                const rk = _int(r.rank, 0);
+                if (rk > 0) {
+                    byRank.set(rk, r);
+                    if (rk > maxRank) maxRank = rk;
+                }
+            }
+            _PVP_REWARD_MAP.set(s, { byRank, maxRank });
+        }
+    }
+    const clampedStep = Math.max(1, Math.min(5, _int(step, 1)));
+    const bucket = _PVP_REWARD_MAP.get(clampedStep);
+    if (!bucket || bucket.maxRank <= 0) return null;
+    const rk = Math.max(1, _int(rank, bucket.maxRank));
+    if (rk > bucket.maxRank) return null;
+    return bucket.byRank.get(rk) || null;
+}
+
+export function get_pvp_first_rank_rewards_delta(oldRank, step, newRank) {
+    const oRank = _int(oldRank, 0);
+    const nRank = _int(newRank, 0);
+    const s = Math.max(1, Math.min(5, _int(step, 1)));
+    if (nRank <= 0 || (oRank > 0 && nRank >= oRank)) return [];
+    if (!_PVP_FIRST_REWARD_MAP) {
+        _PVP_FIRST_REWARD_MAP = new Map();
+        const rawSteps = _items("PvpRankFirstRewardRelation.json");
+        const stepList = Array.isArray(rawSteps) ? rawSteps : Object.values(rawSteps || {});
+        for (let idx = 0; idx < stepList.length; idx++) {
+            const st = idx + 1;
+            const entryList = Array.isArray(stepList[idx]) ? stepList[idx] : Object.values(stepList[idx] || {});
+            const byRank = new Map();
+            let maxRank = 0;
+            for (const row of entryList) {
+                if (!row || typeof row !== "object") continue;
+                const rk = _int(row.rank, 0);
+                if (rk > 0) {
+                    byRank.set(rk, String(row.firstReward || ""));
+                    if (rk > maxRank) maxRank = rk;
+                }
+            }
+            _PVP_FIRST_REWARD_MAP.set(st, { byRank, maxRank });
+        }
+    }
+    const getParsed = (stNum, rkNum) => {
+        if (!rkNum || rkNum <= 0) return [];
+        const bucket = _PVP_FIRST_REWARD_MAP.get(stNum);
+        let str = bucket?.byRank.get(rkNum) || "";
+        if (!str && stNum > 1) {
+            str = _PVP_FIRST_REWARD_MAP.get(stNum - 1)?.byRank.get(1) || "";
+        }
+        return str ? _flat_list_from_parsed(parse_resource_str(str)) : [];
+    };
+    const newList = getParsed(s, nRank);
+    const oldList = oRank > 0 ? getParsed(s, oRank) : [];
+    const oldByKey = new Map();
+    for (const item of oldList) {
+        oldByKey.set(`${_int(item.ResourceTypeSub)}:${_int(item.ModelId)}`, _int(item.Num, 0));
+    }
+    const out = [];
+    for (const item of newList) {
+        const sub = _int(item.ResourceTypeSub, 1111);
+        const mid = _int(item.ModelId, 0);
+        const diff = _int(item.Num, 0) - (oldByKey.get(`${sub}:${mid}`) || 0);
+        if (diff > 0) out.push({ ResourceTypeSub: sub, ModelId: mid, Num: diff, Count: diff });
+    }
+    return out;
+}
+
+function _ensure_pvp_inter_cache() {
+    if (_PVP_INTER_CACHE) return _PVP_INTER_CACHE;
+    const cfgRow = _list_rows("PvpinterConfig.json")[0] || {};
+    const lvMap = new Map();
+    for (const r of _list_rows("PvpinterLvRelation.json")) {
+        const lv = _int(r.Lv, 0);
+        if (lv > 0) lvMap.set(lv, r);
+    }
+    const buyMap = new Map();
+    let maxBuyIdx = 0;
+    for (const r of _list_rows("PvpinterBuynumRelation.json")) {
+        const n = _int(r.num, 0);
+        if (n > 0) {
+            buyMap.set(n, _int(r.price, 10));
+            if (n > maxBuyIdx) maxBuyIdx = n;
+        }
+    }
+    const winBoxMap = new Map();
+    const rawWinBox = _items("PvpinterWinBoxModel.json");
+    const winArr = Array.isArray(rawWinBox) ? rawWinBox : Object.values(rawWinBox || {});
+    for (let i = 0; i < winArr.length; i++) {
+        const lv = i + 1;
+        const lvMapBox = new Map();
+        const groupObj = winArr[i];
+        const rows = Array.isArray(groupObj) ? groupObj : Object.values(groupObj || {});
+        for (const r of rows) {
+            if (!r || typeof r !== "object") continue;
+            const wn = _int(r.winNum, 0);
+            if (wn > 0) lvMapBox.set(_int(r.Lv, lv) + ":" + wn, r);
+            if (wn > 0) lvMapBox.set(wn, r);
+        }
+        winBoxMap.set(lv, lvMapBox);
+    }
+    const shopCatalog = _list_rows("PvpinterShopModel.json").map(r => ({
+        ShopId: _int(r.ID, 1),
+        outResource: String(r.outResource || "1128,0,100"),
+        useResource: String(r.useResource || "1605,16050062,125"),
+        maxTotalNum: _int(r.maxTotalNum, 0),
+        needPVPInteLv: _int(r.needPVPInteLv, 1),
+        isSale: _int(r.isSale, 1),
+    }));
+    const gambleMap = _dict_rows("PvpinterTopGamble.json");
+    const worshipList = _list_rows("PvpinterTopWorship.json");
+    _PVP_INTER_CACHE = { cfgRow, lvMap, buyMap, maxBuyIdx, winBoxMap, shopCatalog, gambleMap, worshipList };
+    return _PVP_INTER_CACHE;
+}
+
+export function get_pvp_inter_config() { return _ensure_pvp_inter_cache().cfgRow; }
+export function get_pvp_inter_lv_row(lv) {
+    const c = _ensure_pvp_inter_cache();
+    const k = Math.max(1, Math.min(8, _int(lv, 1)));
+    return c.lvMap.get(k) || c.lvMap.get(1) || {};
+}
+export function get_pvp_inter_buy_cost(alreadyBought, count) {
+    const c = _ensure_pvp_inter_cache();
+    const n = Math.max(1, Math.min(1000, _int(count, 1)));
+    const start = Math.max(0, _int(alreadyBought, 0));
+    const maxIdx = Math.max(1, c.maxBuyIdx);
+    const maxPrice = c.buyMap.get(maxIdx) ?? 50;
+    if (start >= maxIdx) return n * maxPrice;
+    let total = 0;
+    const direct = Math.min(n, maxIdx - start);
+    for (let i = 1; i <= direct; i++) {
+        total += c.buyMap.get(start + i) ?? maxPrice;
+    }
+    if (n > direct) total += (n - direct) * maxPrice;
+    return total;
+}
+export function get_pvp_inter_winbox_row(lv, winNum) {
+    const c = _ensure_pvp_inter_cache();
+    const k = Math.max(1, Math.min(8, _int(lv, 1)));
+    const wn = _int(winNum, 2);
+    return c.winBoxMap.get(k)?.get(wn) || c.winBoxMap.get(1)?.get(wn) || null;
+}
+export function get_pvp_inter_shop_catalog() { return _ensure_pvp_inter_cache().shopCatalog; }
+export function get_pvp_inter_top_gamble(strong, betsType) {
+    const c = _ensure_pvp_inter_cache();
+    const battleId = String(Math.max(1, Math.ceil(_int(strong, 2) / 2)));
+    const bt = String(Math.max(1, Math.min(3, _int(betsType, 1))));
+    const stageObj = c.gambleMap[battleId] || c.gambleMap["16"] || {};
+    if (Array.isArray(stageObj)) return stageObj[_int(bt, 1) - 1] || stageObj[0] || null;
+    return stageObj[bt] || stageObj[Number(bt)] || null;
+}
+export function get_pvp_inter_top_worship(dayNum) {
+    const c = _ensure_pvp_inter_cache();
+    const d = Math.max(1, Math.min(6, _int(dayNum, 1)));
+    return c.worshipList.find(r => _int(r.days, 0) === d) || c.worshipList[0] || { rewards: "1605,16050072,1||1605,16050065,100||1111,0,100" };
 }
 
 export function roll_reborn_shop_list(count = 8) {

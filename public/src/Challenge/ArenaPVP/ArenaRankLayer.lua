@@ -53,7 +53,7 @@ function ArenaRankLayer:ctor(params)
     local rankPosY = 70
     -- 显示玩家自己的排名
     local tempLabel = ui.newLabel({
-        text = string.format(TR("我的排名：%d"), self.mPlayerRank),
+        text = string.format(TR("我的排名：%d"), tonumber(self.mPlayerRank) or 0),
         font = _FONT_TITLE,
         size = 24,
         color = ColorList.ccWhite,
@@ -66,11 +66,13 @@ function ArenaRankLayer:ctor(params)
     tempLabel:setAnchorPoint(cc.p(0, 0.5))
     self.mBgSprite:addChild(tempLabel)
 
-    local tempStep = math.min(self.mPlayerStep, PvpRankRewardRelation.items_count)
-    local maxCount = #PvpRankRewardRelation.items[tempStep]
-    local tempRank = math.min(self.mPlayerRank or maxCount, maxCount)
-    local tempRewardItem = PvpRankRewardRelation.items[tempStep][tempRank]
-    if not self.mPlayerRank or self.mPlayerRank > maxCount then
+    local tempStep = math.max(1, math.min(self.mPlayerStep, PvpRankRewardRelation.items_count))
+    local stepRows = PvpRankRewardRelation.items[tempStep] or PvpRankRewardRelation.items[1]
+    local maxCount = stepRows and #stepRows or 0
+    local rawSelfRank = tonumber(self.mPlayerRank)
+    local tempRank = (rawSelfRank and rawSelfRank >= 1) and math.min(math.floor(rawSelfRank), math.max(1, maxCount)) or math.max(1, maxCount)
+    local tempRewardItem = stepRows and stepRows[tempRank]
+    if not rawSelfRank or rawSelfRank < 1 or rawSelfRank > maxCount or not tempRewardItem then
         tempLabel = ui.newLabel({
             text = string.format(TR("%d名以内可获得每日奖励"), maxCount),
             size = 24,
@@ -213,11 +215,11 @@ function ArenaRankLayer:refreshListItem(index)
             tempCard:setPosition(cc.p(self.mCellSize.width * 0.18, self.mCellSize.height * 0.6))
         end
 
-        local tempModel = HeroModel.items[heroModelId]
-        local heroColor = GetColorByQuality(tempModel.quality, 1)
+        local tempModel = HeroModel and HeroModel.items and HeroModel.items[heroModelId]
+        local heroColor = GetColorByQuality(tempModel and tempModel.quality or 1, 1)
         -- 等级、
         local tempLabel = ui.newLabel({
-            text = string.format(TR("等级.%d"), tempData.Lv),
+            text = string.format(TR("等级.%d"), tonumber(tempData.Lv) or 1),
             font = _FONT_DEFAULT,                 -- 显示的字体, 默认为 _FONT_DEFAULT
             size = 24,                          -- 显示字体的大小,默认为24号字
             color = heroColor,           -- 显示的颜色，默认为 ColorList.ccWhite
@@ -262,7 +264,7 @@ function ArenaRankLayer:refreshListItem(index)
 
         -- 战力
         local tempLabel = ui.newLabel({
-            text = string.format(TR("战力:%d"), tempData.FAP),
+            text = string.format(TR("战力:%d"), tonumber(tempData.FAP) or 0),
             font = _FONT_DEFAULT,                 -- 显示的字体, 默认为 _FONT_DEFAULT
             size = 24,                          -- 显示字体的大小,默认为24号字
             color = heroColor,           -- 显示的颜色，默认为 ColorList.ccWhite
@@ -275,10 +277,12 @@ function ArenaRankLayer:refreshListItem(index)
         lvItem:addChild(tempLabel)
 
         require("Config.PvpRankRewardRelation")
-        local tempStep = math.min(self.mPlayerStep, PvpRankRewardRelation.items_count)
-        local maxCount = #PvpRankRewardRelation.items[tempStep]
-        local tempRank = math.min(tempData.Rank or maxCount, maxCount)
-        local rankReward = PvpRankRewardRelation.items[tempStep][tempRank]
+        local tempStep = math.max(1, math.min(self.mPlayerStep, PvpRankRewardRelation.items_count))
+        local stepRows = PvpRankRewardRelation.items[tempStep] or PvpRankRewardRelation.items[1]
+        local maxCount = stepRows and #stepRows or 0
+        local rawItemRank = tonumber(tempData.Rank)
+        local tempRank = (rawItemRank and rawItemRank >= 1) and math.min(math.floor(rawItemRank), math.max(1, maxCount)) or math.max(1, maxCount)
+        local rankReward = (rawItemRank and rawItemRank >= 1 and rawItemRank <= maxCount and stepRows) and stepRows[tempRank] or nil
         local rewardPosY = self.mCellSize.height * 0.35
         -- 当前排名获得奖励标题
         tempLabel = ui.newLabel({
@@ -409,11 +413,11 @@ function ArenaRankLayer:otherFormationRequest(playerId, playerLv)
     HttpRequest("Slot", "SlotFormations", {playerId}, -- {PlayerId = playerId}
         function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             local tempLayer = require("Formation.PlayerFormationLayer").new({
                 isMyself = false,        -- 是不是玩家自己
                 formationInfo = retVal.Value, -- 阵容信息
-                battleSkills = retVal.Value.SkillInfos,     -- 上阵的主角技能
+                battleSkills = retVal.Value.SkillInfos or retVal.SkillInfos or {},     -- 上阵的主角技能
                 combatPet = retVal.Value.CombatPet,
                 playerLv = playerLv,           -- 玩家等级
             })

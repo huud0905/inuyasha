@@ -2844,28 +2844,19 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     return ok({ IntervalNum: 150, BaseGetGameResourceList: [reward] }, av);
   }
 
-  if (key === "pvp.pvpfightforonekey") {
-    const reward = buildBasicReward(20000, 16050001, 5, 1605);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({ BaseGetGameResourceList: [reward] }, av);
-  }
-
-  if (key === "pvpinter.rewardwinbox") {
-    const winNum = toStr(arg(data, 0, "1"));
-    const reward = buildBasicReward(30000, 16050001, 10, 1605);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({ PVPinterInfo: { WinBoxState: winNum }, BaseGetGameResourceList: [reward] }, av);
-  }
-
   if (key === "pvpinter.getslotformations" || key === "pvpinter.formation" || key === "slot.getslotformations") {
     const targetId = arg(data, 0, playerId);
-    const formation = _build_remote_formation(conn, playerId, targetId, ctx);
+    const formation = _build_remote_formation(conn, playerId, targetId, ctx) || {};
+    const playerInfo = formation.PlayerInfo && typeof formation.PlayerInfo === "object"
+      ? { ...formation.PlayerInfo, Vip: toInt(formation.PlayerInfo.Vip, 0) }
+      : { PlayerId: String(targetId || playerId), Vip: 0, Lv: 1, FAP: 10000 };
+    const safeFormation = { ...formation, PlayerInfo: playerInfo };
     return ok({
-      ...formation,
-      Formation: formation,
-      Vip: toInt(formation?.PlayerInfo?.Vip, 0),
-      SkillInfos: formation?.SkillInfos || [],
-      CombatPet: formation?.CombatPet || null,
+      ...safeFormation,
+      Formation: safeFormation,
+      Vip: playerInfo.Vip,
+      SkillInfos: safeFormation.SkillInfos || [],
+      CombatPet: safeFormation.CombatPet || null,
     });
   }
 

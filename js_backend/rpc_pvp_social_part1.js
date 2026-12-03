@@ -2,6 +2,7 @@
  * PvP, Leaderboard, Lighten Star, and Glory RPCs (ported from rpc_pvp_social.py lines 1-995).
  */
 
+import crypto from "node:crypto";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -9,6 +10,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import {
   R25_CONFIG,
+  check_bag_capacity_for_rewards,
   err,
   grant_reward_list,
   load_feature_state,
@@ -154,7 +156,10 @@ export function _build_self_rank_row(conn, player_id, rank, ctx) {
   }, sid);
 }
 
+let _NORMALIZED_FIXTURES_CACHE = null;
+
 export function _normalize_fixtures() {
+  if (_NORMALIZED_FIXTURES_CACHE) return _NORMALIZED_FIXTURES_CACHE;
   const raw = rank_fixtures() || [];
   const rows = [];
   for (let i = 0; i < raw.length; i++) {
@@ -183,6 +188,7 @@ export function _normalize_fixtures() {
     }
     rows.push(_round32g_rank_strings(row));
   }
+  _NORMALIZED_FIXTURES_CACHE = rows;
   return rows;
 }
 
@@ -190,40 +196,95 @@ export function _normalize_fixtures() {
 // 1. PvP / Arena / PvPShop / GDDH
 // ---------------------------------------------------------------------------
 
-export function _seed_pvp_shop() {
+function _pvp_utc7_day(ts = nowTs()) {
+  return Math.floor((ts + 7 * 3600) / 86400);
+}
+
+function _normalize_pvp_shop_info(rawShop, now = nowTs()) {
   const catalog = apk_full_parity_engine.get_pvp_shop_catalog();
-  if (Array.isArray(catalog) && catalog.length > 0) {
-    return catalog;
-  }
-  const raw_shop = (R25_CONFIG && R25_CONFIG.arenaShop) || [];
-  let raw_items;
-  if (_isPlainObject(raw_shop)) {
-    raw_items = Object.values(raw_shop);
-  } else if (Array.isArray(raw_shop)) {
-    raw_items = raw_shop;
+  const today = _pvp_utc7_day(now);
+  const existingByShopId = new Map();
+  let changed = false;
+  if (Array.isArray(rawShop) && rawShop.length > 0) {
+    for (const entry of rawShop) {
+      if (!entry || typeof entry !== "object") continue;
+      const sid = _safe_int(entry.ShopId || entry.Id || entry.ID, 0);
+      if (sid > 0) existingByShopId.set(sid, entry);
+      else changed = true;
+    }
   } else {
-    raw_items = [];
+    changed = true;
   }
-  const shop_items = [];
-  for (let i = 0; i < raw_items.length; i++) {
+
+  if (catalog.length > 0) {
+    const out = catalog.map((cat) => {
+      const prev = existingByShopId.get(cat.ShopId);
+      const prevDay = _safe_int(prev?.LastBuyDay, today);
+      const dailyReset = prev && prevDay !== today;
+      if (!prev || prev.ShopId !== cat.ShopId || prev.NeedPVPCoin !== cat.NeedPVPCoin || prev.TypeId !== cat.TypeId || dailyReset) {
+        changed = true;
+      }
+      return {
+        ...cat,
+        BuyNum: dailyReset ? 0 : Math.max(0, _safe_int(prev?.BuyNum, 0)),
+        BuyTotalNum: Math.max(0, _safe_int(prev?.BuyTotalNum, 0)),
+        LastBuyDay: today,
+      };
+    });
+    return { list: out, changed };
+  }
+
+  const raw_shop = (R25_CONFIG && R25_CONFIG.arenaShop) || [];
+  let raw_items = _isPlainObject(raw_shop) ? Object.values(raw_shop) : (Array.isArray(raw_shop) ? raw_shop : []);
+  const fallback = raw_items.map((entry, i) => {
     const idx = i + 1;
-    const entry = raw_items[i];
-    const item = _isPlainObject(entry)
-      ? structuredClone(entry)
-      : { Id: idx, ModelId: _safe_int(entry, 16050001) };
-    const item_id = _safe_int(item.Id || item.ID || item.ShopId || idx);
-    if (item.Id === undefined) item.Id = item_id;
-    if (item.ShopId === undefined) item.ShopId = item_id;
-    if (item.ModelId === undefined) item.ModelId = _safe_int(item.GoodsModelId || 16050001);
-    if (item.Num === undefined) item.Num = _safe_int(item.Count || 1, 1);
-    if (item.Count === undefined) item.Count = _safe_int(item.Num || 1, 1);
-    if (item.Price === undefined) item.Price = _safe_int(item.Cost || item.PVPCoin || 100, 100);
-    if (item.BuyNum === undefined) item.BuyNum = 0;
-    if (item.BuyTotalNum === undefined) item.BuyTotalNum = 0;
-    if (item.NeedRank === undefined) item.NeedRank = _safe_int(item.NeedRank, 999);
-    shop_items.push(item);
+    const item = _isPlainObject(entry) ? { ...entry } : { Id: idx, ModelId: _safe_int(entry, 16050001) };
+    const sid = _safe_int(item.ShopId || item.Id || item.ID, idx);
+    const price = _safe_int(item.NeedPVPCoin ?? item.Price ?? item.Cost ?? item.PVPCoin, 100);
+    const tid = _safe_int(item.TypeId ?? item.ResourceTypeSub, 1605);
+    return {
+      ...item,
+      Id: sid,
+      ShopId: sid,
+      TypeId: tid,
+      ResourceTypeSub: tid,
+      ModelId: _safe_int(item.ModelId || item.GoodsModelId, 16050001),
+      Num: Math.max(1, _safe_int(item.Num ?? item.Count, 1)),
+      Count: Math.max(1, _safe_int(item.Count ?? item.Num, 1)),
+      Price: price,
+      NeedPVPCoin: price,
+      BuyNum: _safe_int(item.BuyNum, 0),
+      BuyTotalNum: _safe_int(item.BuyTotalNum, 0),
+      PerMaxNum: _safe_int(item.PerMaxNum, 0),
+      TotalMaxNum: _safe_int(item.TotalMaxNum, 0),
+      NeedRank: _safe_int(item.NeedRank, 0),
+      NeedStep: _safe_int(item.NeedStep, 1),
+      LastBuyDay: today,
+    };
+  });
+  return { list: fallback, changed: true };
+}
+
+export function _seed_pvp_shop() {
+  return _normalize_pvp_shop_info([], nowTs()).list;
+}
+
+function _build_arena_current_reward(step, rank, playerLv) {
+  const row = apk_full_parity_engine.get_pvp_rank_reward_row(step, rank);
+  if (!row) {
+    return [
+      { ResourceTypeSub: 1115, ModelId: 0, Num: 0, Count: 0 },
+      { ResourceTypeSub: 1112, ModelId: 0, Num: 0, Count: 0 },
+    ];
   }
-  return shop_items;
+  const coin = Math.max(0, _safe_int(row.PVPCoin, 200));
+  const rawGold = Math.max(0, _safe_int(row.rawGold, 100));
+  const lv = Math.max(1, _safe_int(playerLv, 1));
+  const gold = Math.min(Number.MAX_SAFE_INTEGER, rawGold * lv);
+  return [
+    { ResourceTypeSub: 1115, ModelId: 0, Num: coin, Count: coin },
+    { ResourceTypeSub: 1112, ModelId: 0, Num: gold, Count: gold },
+  ];
 }
 
 function _next_arena_reward_window(now) {
@@ -240,7 +301,7 @@ function _next_arena_reward_window(now) {
 export function _default_pvp_state() {
   const now = nowTs();
   const rewardWindow = _next_arena_reward_window(now);
-  const opponents = _normalize_fixtures();
+  const opponents = _normalize_fixtures().map((fx) => ({ ...fx }));
   const used_ranks = new Set();
   for (const opp of opponents) {
     let r = _safe_int(opp.Rank, 1);
@@ -269,7 +330,8 @@ export function _default_pvp_state() {
 export function _build_arena_view(conn, player_id, state, ctx) {
   const player = _fetch_player(conn, player_id);
   const sid = _safe_int(player.server_id, 1);
-  const my_rank = _safe_int(state.Rank, 7);
+  const my_rank = Math.max(1, _safe_int(state.Rank, 7));
+  const my_step = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
   const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
 
   // Merge real players on the same server first, then pad with stored/bot opponents
@@ -324,7 +386,7 @@ export function _build_arena_view(conn, player_id, state, ctx) {
   for (const opp of state.opponents || []) {
     const pid = String(opp.PlayerId || "");
     if (!pid || pid === String(player_id) || mergedMap.has(pid)) continue;
-    const row = _round32g_rank_strings(structuredClone(opp), sid);
+    const row = _round32g_rank_strings({ ...opp }, sid);
     const assigned = allocRank(_safe_int(row.Rank, 0));
     row.Rank = assigned;
     row.IfAllowRank = assigned < my_rank ? 1 : 0;
@@ -338,25 +400,30 @@ export function _build_arena_view(conn, player_id, state, ctx) {
 
   const now = nowTs();
   const rewardWindow = _next_arena_reward_window(now);
+  const shopNorm = _normalize_pvp_shop_info(state.PVPShopInfo, now);
   return {
     Rank: my_rank,
-    HistoryMaxStep: _safe_int(state.HistoryMaxStep, 1),
-    HistoryMaxRank: _safe_int(state.HistoryMaxRank, my_rank),
+    HistoryMaxStep: my_step,
+    HistoryMaxRank: Math.max(1, Math.min(my_rank, _safe_int(state.HistoryMaxRank, my_rank))),
     RefreshDate: _safe_int(state.RefreshDate, now),
     RewardTimeStart: rewardWindow.RewardTimeStart,
     RewardTimeEnd: rewardWindow.RewardTimeEnd,
-    PVPShopInfo: structuredClone(state.PVPShopInfo || []),
+    PVPShopInfo: shopNorm.list,
     PVPCoin: _safe_int(player.pvp_coin, 0),
-    CurrentReward: structuredClone(_PVP_CURRENT_REWARD),
+    CurrentReward: _build_arena_current_reward(my_step, my_rank, _safe_int(player.lv, 1)),
     RankList: rank_list,
   };
 }
 
 export function _handle_pvp(conn, player_id, key, data, ctx) {
+  const now = nowTs();
   const state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
-  if (!Array.isArray(state.PVPShopInfo) || state.PVPShopInfo.length === 0) {
-    state.PVPShopInfo = _seed_pvp_shop();
+  const shopNorm = _normalize_pvp_shop_info(state.PVPShopInfo, now);
+  if (shopNorm.changed) {
+    state.PVPShopInfo = shopNorm.list;
     save_feature_state(conn, player_id, "pvp", state);
+  } else {
+    state.PVPShopInfo = shopNorm.list;
   }
 
   if (key === "pvp.getpvpinfo") {
@@ -364,9 +431,13 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvp.refresh") {
-    state.RefreshDate = nowTs();
+    const refreshCd = temp_unlimited_config.is_unlimited() ? 0 : 10;
+    if (_safe_int(state.RefreshDate, 0) > now + 2) {
+      return err("Đang trong thời gian hồi làm mới");
+    }
+    state.RefreshDate = now + refreshCd;
     if (!Array.isArray(state.opponents) || state.opponents.length === 0) {
-      state.opponents = _normalize_fixtures();
+      state.opponents = _normalize_fixtures().map((fx) => ({ ...fx }));
     }
     save_feature_state(conn, player_id, "pvp", state);
     return ok(_build_arena_view(conn, player_id, state, ctx));
@@ -374,14 +445,13 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
   if (key === "pvp.pvpfight") {
     const opp_id = _arg(data, 0);
-    let opp_rank = _safe_int(_arg(data, 1), 0);
-    const my_rank = _safe_int(state.Rank, 7);
+    const req_rank = _safe_int(_arg(data, 1), 0);
+    const my_rank = Math.max(1, _safe_int(state.Rank, 7));
+    const my_step = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
 
     const arena_before = _build_arena_view(conn, player_id, state, ctx);
     let target_opp = null;
-    // Always match by exact PlayerId first across the entire RankList,
-    // and only fall back to Rank if PlayerId was omitted or not found.
-    if (opp_id !== null && opp_id !== undefined && String(opp_id) !== "") {
+    if (opp_id !== null && opp_id !== undefined && String(opp_id).trim() !== "") {
       for (const opp of arena_before.RankList || []) {
         if (String(opp.PlayerId) === String(player_id)) continue;
         if (String(opp.PlayerId) === String(opp_id)) {
@@ -390,21 +460,28 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         }
       }
     }
-    if (!target_opp && opp_rank > 0) {
+    if (!target_opp && req_rank > 0) {
       for (const opp of arena_before.RankList || []) {
         if (String(opp.PlayerId) === String(player_id)) continue;
-        if (_safe_int(opp.Rank) === opp_rank) {
+        if (_safe_int(opp.Rank) === req_rank) {
           target_opp = opp;
           break;
         }
       }
     }
-
-    if (opp_rank <= 0 && target_opp !== null) {
-      opp_rank = _safe_int(target_opp.Rank, my_rank);
+    if (!target_opp || String(target_opp.PlayerId) === String(player_id)) {
+      return err("Không tìm thấy đối thủ hợp lệ để khiêu chiến");
     }
 
-    const target_pid = target_opp ? String(target_opp.PlayerId) : String(opp_id || "");
+    const staCost = apk_full_parity_engine.get_pvp_sta_cost();
+    const [staOk, staAv] = spend_currency(conn, player_id, "sta", staCost);
+    if (!staOk) {
+      return err("Không đủ Thể lực/Tinh lực để khiêu chiến");
+    }
+
+    // Authoritative opponent rank always comes from server target_opp, never forged req_rank
+    const opp_rank = Math.max(1, _safe_int(target_opp.Rank, my_rank));
+    const target_pid = String(target_opp.PlayerId);
     const fight_payload = mp.buildRealOpponentFightInfo(
       conn,
       player_id,
@@ -418,10 +495,12 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const isWin = fight_payload.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
 
+    const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, my_rank));
+    let firstRankExtras = [];
     if (isWin && opp_rank > 0 && opp_rank < my_rank) {
       state.Rank = opp_rank;
       for (const opp of state.opponents || []) {
-        if (String(opp.PlayerId) === target_pid || _safe_int(opp.Rank) === opp_rank) {
+        if (String(opp.PlayerId) === target_pid) {
           opp.Rank = my_rank;
         }
       }
@@ -430,7 +509,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         peerState.Rank = my_rank;
         save_feature_state(conn, target_pid, "pvp", peerState);
       }
-      state.HistoryMaxRank = Math.min(_safe_int(state.HistoryMaxRank, my_rank), opp_rank);
+      if (opp_rank < oldMaxRank) {
+        state.HistoryMaxRank = opp_rank;
+        firstRankExtras = apk_full_parity_engine.get_pvp_first_rank_rewards_delta(oldMaxRank, my_step, opp_rank);
+      }
     }
 
     if (target_pid && target_pid !== String(player_id)) {
@@ -438,36 +520,43 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     }
 
     state.lastFight = {
+      fightId: uuid4(),
       targetId: target_pid,
       targetRank: opp_rank,
       myRankBefore: my_rank,
       serverWin: winInt,
       synced: false,
-      ts: Math.floor(Date.now() / 1000),
+      ts: now,
     };
 
     save_feature_state(conn, player_id, "pvp", state);
 
+    const playerAttrs = [
+      { ResourceTypeSub: 1112, ModelId: 0, Num: isWin ? 1500 : 500, Count: isWin ? 1500 : 500 },
+      { ResourceTypeSub: 1115, ModelId: 0, Num: isWin ? 250 : 100, Count: isWin ? 250 : 100 },
+      ...firstRankExtras,
+    ];
     const reward_group = {
-      PlayerAttr: [
-        { ResourceTypeSub: 1112, ModelId: 0, Num: isWin ? 1500 : 500, Count: isWin ? 1500 : 500 },
-        { ResourceTypeSub: 1115, ModelId: 0, Num: isWin ? 250 : 100, Count: isWin ? 250 : 100 },
-      ],
+      PlayerAttr: playerAttrs,
       Goods: isWin
         ? [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }]
         : [],
     };
-    const av = grant_reward_list(conn, player_id, [reward_group], ctx);
-    let arena_view = arena_before;
+    const avGrant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
+    const av = { ...(staAv || {}), ...(avGrant || {}) };
+
+    const arena_view = arena_before;
+    const playerAfter = _fetch_player(conn, player_id);
     if (isWin && opp_rank > 0 && opp_rank < my_rank) {
       arena_view.Rank = state.Rank;
       arena_view.HistoryMaxRank = state.HistoryMaxRank;
+      arena_view.CurrentReward = _build_arena_current_reward(my_step, state.Rank, _safe_int(playerAfter.lv, 1));
       for (const row of arena_view.RankList || []) {
         const rpid = String(row.PlayerId || "");
         if (rpid === String(player_id)) {
           row.Rank = opp_rank;
           row.IfAllowRank = 0;
-        } else if (rpid === target_pid || _safe_int(row.Rank, 0) === opp_rank) {
+        } else if (rpid === target_pid) {
           row.Rank = my_rank;
         }
         row.IfAllowRank = rpid !== String(player_id) && _safe_int(row.Rank, 999999) < state.Rank ? 1 : 0;
@@ -475,16 +564,19 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       arena_view.RankList.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
     }
     if (av.PVPCoin !== undefined) arena_view.PVPCoin = av.PVPCoin;
-    const result = {
-      ...arena_view,
-      FightResult: winInt,
-      IsWin: winInt,
-      IsWinFight: winInt,
-      Win: isWin,
-      FightInfo: fight_payload,
-      BaseGetGameResourceList: [reward_group],
-    };
-    return ok(result, av);
+    return ok(
+      {
+        ...arena_view,
+        FightToken: state.lastFight.fightId,
+        FightResult: winInt,
+        IsWin: winInt,
+        IsWinFight: winInt,
+        Win: isWin,
+        FightInfo: fight_payload,
+        BaseGetGameResourceList: [reward_group],
+      },
+      av
+    );
   }
 
   if (key === "pvp.pvpfightsync") {
@@ -493,60 +585,120 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const actualWin = _safe_int(_arg(data, 2, 0), 0) === 1;
     const lf = state.lastFight;
     let av = {};
+    let settledWin = lf ? _safe_int(lf.serverWin, 0) : 0;
+    let grantedRewards = [];
+    const age = lf ? now - _safe_int(lf.ts, 0) : -1;
+
     if (
       lf &&
       !lf.synced &&
-      actualWin &&
-      lf.serverWin === 0 &&
-      Math.floor(Date.now() / 1000) - _safe_int(lf.ts, 0) <= 600 &&
-      (!reqTargetId || String(lf.targetId) === reqTargetId)
+      age >= 0 &&
+      age <= 600 &&
+      reqTargetId &&
+      String(lf.targetId) === reqTargetId
     ) {
-      const myRankBefore = _safe_int(lf.myRankBefore, _safe_int(state.Rank, 200));
-      const oppRank = _safe_int(lf.targetRank, reqTargetRank);
-      const targetPid = String(lf.targetId || reqTargetId);
-      if (oppRank > 0 && oppRank < myRankBefore) {
-        state.Rank = oppRank;
-        for (const opp of state.opponents || []) {
-          if (String(opp.PlayerId) === targetPid || _safe_int(opp.Rank) === oppRank) {
-            opp.Rank = myRankBefore;
+      const myStep = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
+      if (actualWin && lf.serverWin === 0) {
+        const myRankBefore = _safe_int(lf.myRankBefore, _safe_int(state.Rank, 200));
+        const oppRank = _safe_int(lf.targetRank, reqTargetRank);
+        const targetPid = String(lf.targetId || reqTargetId);
+        const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, myRankBefore));
+        let firstRankExtras = [];
+        if (oppRank > 0 && oppRank < myRankBefore && _safe_int(state.Rank, myRankBefore) >= myRankBefore) {
+          state.Rank = oppRank;
+          for (const opp of state.opponents || []) {
+            if (String(opp.PlayerId) === targetPid) {
+              opp.Rank = myRankBefore;
+            }
+          }
+          if (targetPid && !mp.isBotPlayerId(targetPid)) {
+            const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
+            peerState.Rank = myRankBefore;
+            save_feature_state(conn, targetPid, "pvp", peerState);
+          }
+          if (oppRank < oldMaxRank) {
+            state.HistoryMaxRank = oppRank;
+            firstRankExtras = apk_full_parity_engine.get_pvp_first_rank_rewards_delta(oldMaxRank, myStep, oppRank);
           }
         }
-        if (targetPid && !mp.isBotPlayerId(targetPid)) {
-          const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
-          peerState.Rank = myRankBefore;
-          save_feature_state(conn, targetPid, "pvp", peerState);
-        }
-        state.HistoryMaxRank = Math.min(_safe_int(state.HistoryMaxRank, myRankBefore), oppRank);
+        lf.synced = true;
+        lf.serverWin = 1;
+        settledWin = 1;
+        save_feature_state(conn, player_id, "pvp", state);
+        const diffReward = {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
+            { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
+            ...firstRankExtras,
+          ],
+          Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+        };
+        av = grant_reward_list(conn, player_id, [diffReward], ctx) || {};
+        grantedRewards = [
+          {
+            PlayerAttr: [
+              { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
+              { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+              ...firstRankExtras,
+            ],
+            Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+          },
+        ];
+      } else if (!actualWin && lf.serverWin === 1) {
+        // Real fight ended in loss; mark synced without duplicating rewards
+        lf.synced = true;
+        lf.serverWin = 0;
+        settledWin = 0;
+        save_feature_state(conn, player_id, "pvp", state);
+        grantedRewards = [
+          {
+            PlayerAttr: [
+              { ResourceTypeSub: 1112, ModelId: 0, Num: 500, Count: 500 },
+              { ResourceTypeSub: 1115, ModelId: 0, Num: 100, Count: 100 },
+            ],
+            Goods: [],
+          },
+        ];
+      } else {
+        lf.synced = true;
+        save_feature_state(conn, player_id, "pvp", state);
       }
-      lf.synced = true;
-      lf.serverWin = 1;
-      save_feature_state(conn, player_id, "pvp", state);
-      // Grant win reward difference (1500-500 Gold, 250-100 DV, +1 Breakthrough Pill)
-      const diffReward = {
-        PlayerAttr: [
-          { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
-          { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
-        ],
-        Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
-      };
-      av = grant_reward_list(conn, player_id, [diffReward], ctx);
     }
-    const fullWinReward = {
-      PlayerAttr: [
-        { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
-        { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
-      ],
-      Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
-    };
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
     return ok(
       {
         ...arena_view,
-        FightResult: actualWin ? 1 : 0,
-        IsWin: actualWin ? 1 : 0,
-        IsWinFight: actualWin ? 1 : 0,
-        Win: actualWin,
-        BaseGetGameResourceList: actualWin ? [fullWinReward] : undefined,
+        FightResult: settledWin,
+        IsWin: settledWin,
+        IsWinFight: settledWin,
+        Win: settledWin === 1,
+        BaseGetGameResourceList: grantedRewards.length > 0 ? grantedRewards : undefined,
+      },
+      av
+    );
+  }
+
+  if (key === "pvp.pvpfightforonekey") {
+    const staCost = apk_full_parity_engine.get_pvp_sta_cost() * 5;
+    const [staOk, staAv] = spend_currency(conn, player_id, "sta", staCost);
+    if (!staOk) {
+      return err("Không đủ Thể lực/Tinh lực để càn quét 5 lần");
+    }
+    const reward_group = {
+      PlayerAttr: [
+        { ResourceTypeSub: 1112, ModelId: 0, Num: 7500, Count: 7500 },
+        { ResourceTypeSub: 1115, ModelId: 0, Num: 1250, Count: 1250 },
+      ],
+      Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 5, Count: 5 }],
+    };
+    const avGrant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
+    const av = { ...(staAv || {}), ...(avGrant || {}) };
+    const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    return ok(
+      {
+        ...arena_view,
+        FightCount: 5,
+        BaseGetGameResourceList: [reward_group],
       },
       av
     );
@@ -566,11 +718,14 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
   if (key === "pvpshop.pvpshopbuy") {
     const shop_id = _safe_int(_arg(data, 0), 0);
-    const count = Math.max(1, _safe_int(_arg(data, 1), 1));
+    const count = _safe_int(_arg(data, 1), 1);
+    if (shop_id <= 0 || count <= 0 || count > 9999) {
+      return err("Tham số đổi thưởng không hợp lệ");
+    }
     const shop_list = state.PVPShopInfo || [];
     let target_item = null;
     for (const entry of shop_list) {
-      const eid = _safe_int(entry.Id || entry.ID || entry.ShopId);
+      const eid = _safe_int(entry.ShopId || entry.Id || entry.ID, 0);
       if (eid === shop_id) {
         target_item = entry;
         break;
@@ -580,15 +735,45 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       return err("Vật phẩm không tồn tại trong cửa hàng");
     }
 
-    const unit_cost = _safe_int(
-      target_item.Price ||
-        target_item.Cost ||
-        target_item.NeedPVPCoin ||
-        target_item.PVPCoin ||
-        100,
-      100
+    const myStep = Math.max(1, _safe_int(state.HistoryMaxStep, 1));
+    const myMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, _safe_int(state.Rank, 10000)));
+    const needStep = _safe_int(target_item.NeedStep, 1);
+    const needRank = _safe_int(target_item.NeedRank, 0);
+    if (myStep < needStep) {
+      return err(`Cần đạt bậc ${needStep} Đấu Trường để đổi vật phẩm này`);
+    }
+    if (needRank > 0 && myStep === needStep && myMaxRank > needRank) {
+      return err(`Cần đạt hạng cao nhất ${needRank} để đổi vật phẩm này`);
+    }
+
+    const perMax = _safe_int(target_item.PerMaxNum, 0);
+    const totalMax = _safe_int(target_item.TotalMaxNum, 0);
+    const curDaily = _safe_int(target_item.BuyNum, 0);
+    const curTotal = _safe_int(target_item.BuyTotalNum, 0);
+    if (perMax > 0 && curDaily + count > perMax) {
+      return err("Đã đạt giới hạn đổi hôm nay");
+    }
+    if (totalMax > 0 && curTotal + count > totalMax) {
+      return err("Đã đạt giới hạn tổng số lần đổi");
+    }
+
+    const rawPrice = target_item.NeedPVPCoin ?? target_item.Price ?? target_item.Cost ?? target_item.PVPCoin ?? 100;
+    const unit_cost = Math.max(0, _safe_int(rawPrice, 100));
+    const total_cost = unit_cost * count;
+    if (!Number.isSafeInteger(total_cost)) {
+      return err("Số lượng đổi vượt quá giới hạn an toàn");
+    }
+
+    const model_id = _safe_int(target_item.ModelId || target_item.GoodsModelId || 16050001, 16050001);
+    const item_num = Math.max(1, _safe_int(target_item.Num || target_item.Count, 1)) * count;
+    const res_sub = _safe_int(
+      target_item.TypeId ?? target_item.ResourceTypeSub ?? (model_id >= 10000 ? Math.floor(model_id / 10000) : 1605),
+      1605
     );
-    const total_cost = Math.max(0, unit_cost * count);
+    const reward_group = parse_resource_str_to_reward(`${res_sub},${model_id},${item_num}`);
+    const capCheck = check_bag_capacity_for_rewards(conn, player_id, [reward_group]);
+    if (capCheck && !capCheck.ok) return err(capCheck.error || "Túi đồ đã đầy");
+
     let av_spend = {};
     if (total_cost > 0) {
       const [success, spendRes] = spend_currency(conn, player_id, "pvp_coin", total_cost);
@@ -598,22 +783,16 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       }
     }
 
-    target_item.BuyNum = _safe_int(target_item.BuyNum, 0) + count;
-    target_item.BuyTotalNum = _safe_int(target_item.BuyTotalNum, 0) + count;
+    target_item.BuyNum = curDaily + count;
+    target_item.BuyTotalNum = curTotal + count;
+    target_item.LastBuyDay = _pvp_utc7_day(now);
     save_feature_state(conn, player_id, "pvp", state);
 
-    const model_id = _safe_int(target_item.ModelId || target_item.GoodsModelId || 16050001, 16050001);
-    const item_num = Math.max(1, _safe_int(target_item.Num || target_item.Count, 1)) * count;
-    const res_sub = _safe_int(
-      target_item.ResourceTypeSub || (model_id >= 10000 ? Math.floor(model_id / 10000) : 1605),
-      1605
-    );
-    const reward_group = parse_resource_str_to_reward(`${res_sub},${model_id},${item_num}`);
-    const av_grant = grant_reward_list(conn, player_id, [reward_group], ctx);
+    const av_grant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
     const av = { ...(av_spend || {}), ...(av_grant || {}) };
     return ok(
       {
-        PVPShopInfo: structuredClone(shop_list),
+        PVPShopInfo: shop_list,
         BaseGetGameResourceList: [reward_group],
       },
       av
@@ -894,8 +1073,14 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
         .sort((a, b) => a.SlotId - b.SlotId);
     }
 
+    while (slots.length < 6) {
+      const nextIdx = slots.length + 1;
+      slots.push({ SlotId: nextIdx, HeroId: EMPTY_UUID, HeroModelId: 0, ModelId: 0 });
+    }
     const hero_models = _slot_hero_models(slots);
     const effectiveStarId = Math.max(_safe_int(player.star_id, 0), _minStarIdForSlots(occupiedCount));
+    const slotHeadId = hero_models.length > 0 ? _slot_entry_model_id(hero_models[0]) : 12010001;
+    const playerHeadId = _safe_int(player.head_image_id, 0);
     return {
       PlayerInfo: {
         PlayerId: String(player.player_id || target_str),
@@ -906,13 +1091,12 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
         StarId: effectiveStarId,
         FashionModelId: _safe_int(player.fashion_model_id, 0),
         PVPInterLv: pvpInterLv,
-        HeadImageId: _safe_int(
-          player.head_image_id || (hero_models.length > 0 ? hero_models[0] : 12010001)
-        ),
+        HeadImageId: playerHeadId > 0 ? playerHeadId : slotHeadId,
       },
       SlotInfos: slots,
       MateInfos: mateInfos,
       SkillInfos: [],
+      CombatPet: null,
     };
   }
 
@@ -1117,13 +1301,46 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvpinter.getpvpintertoprank") {
-    const rows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true }).map((r) => {
-      const pState = load_feature_state(conn, String(r.PlayerId || ""), "pvp_inter", () => null);
-      const lv = Math.max(1, Math.min(8, _safe_int(pState?.PVPinterInfo?.Lv, 1)));
-      const rate = _safe_int(pState?.PVPinterInfo?.Rate, 120);
-      return { ...r, PVPInterLv: lv, Rate: rate, Score: rate };
+    const page = Math.max(0, _safe_int(_arg(data, 0), 0));
+    const pageSize = 10;
+    const allRows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true });
+    const pids = allRows.map((r) => String(r.PlayerId || "")).filter(Boolean);
+    const pInterMap = new Map();
+    if (pids.length > 0 && conn) {
+      try {
+        const ph = pids.map(() => "?").join(",");
+        const pfsRows = conn
+          .execute(
+            `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'pvp_inter' AND player_id IN (${ph})`,
+            pids
+          )
+          .fetchall();
+        for (const pr of pfsRows) {
+          try {
+            const parsed = JSON.parse(pr.data_json || "{}");
+            if (parsed?.PVPinterInfo) pInterMap.set(String(pr.player_id), parsed.PVPinterInfo);
+          } catch {}
+        }
+      } catch {}
+    }
+    const enriched = allRows.map((r) => {
+      const pi = pInterMap.get(String(r.PlayerId || ""));
+      let lv = _safe_int(pi?.Lv, 1);
+      if (lv === 100) lv = 8;
+      else if (lv > 20) lv -= 20;
+      lv = Math.max(1, Math.min(8, lv));
+      const rate = _safe_int(pi?.Rate, 120);
+      const total = Math.max(0, _safe_int(pi?.TotalCount, 0));
+      const wins = Math.max(0, _safe_int(pi?.WinCount, 0));
+      const winRate = total > 0 ? Math.round((wins * 100) / total) : _safe_int(r.WinRate, 50);
+      return { ...r, PVPInterLv: lv, Rate: rate, Score: rate, WinRate: winRate };
     });
-    return ok({ PVPinterTopRank: rows });
+    enriched.sort((a, b) => (b.Rate - a.Rate) || (_safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)));
+    enriched.forEach((r, idx) => { r.Rank = idx + 1; });
+    const totalPage = Math.max(1, Math.ceil(enriched.length / pageSize));
+    const clampedPage = Math.min(page, totalPage - 1);
+    const paged = enriched.slice(clampedPage * pageSize, (clampedPage + 1) * pageSize);
+    return ok({ PVPinterTopRank: paged, TotalPage: totalPage });
   }
 
   if (key === "slotformation.getformation") {

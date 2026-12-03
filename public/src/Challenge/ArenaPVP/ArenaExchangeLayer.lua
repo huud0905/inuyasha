@@ -16,21 +16,28 @@
 function allowRankShop(shopInfos, historyMaxRank, historyMaxStep)
     if shopInfos and historyMaxRank then
         local pvpCoin = NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin)
+        local myStep = tonumber(historyMaxStep) or 1
+        local myRank = tonumber(historyMaxRank) or 10000
         for _, item in pairs(shopInfos) do
-            local configData = PvpShopModel.items[item.ShopId]
+            local sid = item and (item.ShopId or item.Id)
+            local configData = sid and PvpShopModel.items[sid]
             if configData and configData.needRank and configData.needRank > 0 then
                 local tempAllow = true
-                if historyMaxStep < configData.needStep or historyMaxStep == configData.needStep and historyMaxRank > configData.needRank then
+                local needStep = tonumber(configData.needStep) or 1
+                if myStep < needStep or (myStep == needStep and myRank > configData.needRank) then
                     tempAllow = false
                 end
 
-                if tempAllow and configData.perMaxNum > 0 and item.BuyNum >= configData.perMaxNum then -- 判断每日兑换次数
+                local buyNum = tonumber(item.BuyNum) or 0
+                local buyTotalNum = tonumber(item.BuyTotalNum) or 0
+                local needCoin = tonumber(item.NeedPVPCoin or item.Price or configData.needPVPCoin) or 0
+                if tempAllow and configData.perMaxNum > 0 and buyNum >= configData.perMaxNum then -- 判断每日兑换次数
                     tempAllow = false
                 end
-                if tempAllow and configData.totalMaxNum > 0 and item.BuyTotalNum >= configData.totalMaxNum then -- 判断总兑换次数
+                if tempAllow and configData.totalMaxNum > 0 and buyTotalNum >= configData.totalMaxNum then -- 判断总兑换次数
                     tempAllow = false
                 end
-                if tempAllow and pvpCoin < item.NeedPVPCoin then  -- 判断玩家是否有足够的声望来兑换该物品
+                if tempAllow and pvpCoin < needCoin then  -- 判断玩家是否有足够的声望来兑换该物品
                     tempAllow = false
                 end
                 if tempAllow then
@@ -259,10 +266,17 @@ function ArenaExchangeLayer:refreshListItem(index)
         tempData = self.mRankShopInfo[index]
     end
     if tempData then
+        require("Config.PvpShopModel")
+        local sid = tempData.ShopId or tempData.Id
+        local configData = sid and PvpShopModel.items[sid]
+        local typeId = tempData.TypeId or tempData.ResourceTypeSub or (configData and configData.typeID) or 1605
+        local needCoin = tonumber(tempData.NeedPVPCoin or tempData.Price or (configData and configData.needPVPCoin)) or 0
+        local buyNum = tonumber(tempData.BuyNum) or 0
+        local buyTotalNum = tonumber(tempData.BuyTotalNum) or 0
         -- 可兑换卡牌的名字
-        local cardQuality = GetResourceQuality(tempData.TypeId, tempData.ModelId)
+        local cardQuality = GetResourceQuality(typeId, tempData.ModelId)
         local tempLabel = ui.newLabel({
-            text = GetResourceName(tempData.TypeId, tempData.ModelId),
+            text = GetResourceName(typeId, tempData.ModelId),
             font = _FONT_TITLE,
             size = 24,
             color = GetColorByQuality(cardQuality, 1),
@@ -277,7 +291,7 @@ function ArenaExchangeLayer:refreshListItem(index)
         lvItem:addChild(tempLabel)
         -- 兑换的卡牌
         local tempCard, cardAtts = createCardNode({
-            resourceTypeSub = tempData.TypeId, -- 资源类型
+            resourceTypeSub = typeId, -- 资源类型
             modelId = tempData.ModelId,  -- 模型Id
             num = tempData.Num, -- 资源数量
             cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eDebris},
@@ -295,7 +309,7 @@ function ArenaExchangeLayer:refreshListItem(index)
         -- 需要的声望
         local pvpCoinImg = GetPlayerAttrImage(ResourcetypeSub.ePVPCoin)
         tempLabel = ui.newLabel({
-            text = string.format("{%s}{FFFFFF,%s}%d", pvpCoinImg, _FONT_DEFAULT, tempData.NeedPVPCoin),
+            text = string.format("{%s}{FFFFFF,%s}%d", pvpCoinImg, _FONT_DEFAULT, needCoin),
             size = 22,
             color = ColorList.ccWhite,
             needShadow = true,                  -- 是否需要阴影
@@ -397,7 +411,7 @@ function ArenaExchangeLayer:refreshListItem(index)
                     end
                 end
 
-                if  NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin) < tempData.NeedPVPCoin then
+                if  NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin) < needCoin then
                     return false, TR("声望不足")
                 end
 
@@ -421,12 +435,12 @@ function ArenaExchangeLayer:refreshListItem(index)
                     return
                 end
 
-                local canBuyCnt_1 = math.floor(NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin) / tempData.NeedPVPCoin)
-                local canBuyCnt_2 = configData.perMaxNum - tempData.BuyNum
+                local canBuyCnt_1 = (needCoin > 0) and math.floor(NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin) / needCoin) or 99
+                local canBuyCnt_2 = (configData.perMaxNum > 0) and (configData.perMaxNum - buyNum) or 99
                 if configData.totalMaxNum > 0 then
-                    canBuyCnt_2 = math.min(configData.totalMaxNum - tempData.BuyTotalNum, canBuyCnt_2)
+                    canBuyCnt_2 = math.min(configData.totalMaxNum - buyTotalNum, canBuyCnt_2)
                 end
-                local canBuyCnt = math.min(canBuyCnt_1, canBuyCnt_2)
+                local canBuyCnt = math.max(1, math.min(canBuyCnt_1, canBuyCnt_2))
 
                 if canBuyCnt >= 5 then
                     local layer = require("Bag.GoodsCountInputLayer").new{
@@ -434,18 +448,18 @@ function ArenaExchangeLayer:refreshListItem(index)
                         goodsData   = {GoodsModelId = tempData.ModelId},
                         maxCount    = canBuyCnt,
                         show        = {
-                            price = {type = ResourcetypeSub.ePVPCoin, price = tempData.NeedPVPCoin},
+                            price = {type = ResourcetypeSub.ePVPCoin, price = needCoin},
                             intro = {},
                         },
                         callback    = function(status, num)
                             if status == 0 then
-                                self:PVPShopBuyRequest(tempData.ShopId, num)
+                                self:PVPShopBuyRequest(sid, num)
                             end
                         end
                     }
                     self:addChild(layer)
                 else
-                    self:PVPShopBuyRequest(tempData.ShopId, 1)
+                    self:PVPShopBuyRequest(sid, 1)
                 end
             end,
         })

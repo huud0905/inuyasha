@@ -331,9 +331,10 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             tempLab:setPosition(cc.p(570 * Adapter.MinScale,downY))
             self.mNodeRoot:addChild(tempLab)
 
+            local maxFightCount = math.max(10, tonumber(selfData.mCrossServerInfo.PVPinterInfo.MaxFightCount) or 10)
             local bgSprite,battleTimesLab = ui.createLabelWithBg({
                 bgFilename  = "dz_4.png",
-                labelStr    = string.format("%d/%d",selfData.mCrossServerInfo.PVPinterInfo.FightCount,10),
+                labelStr    = string.format("%d/%d",selfData.mCrossServerInfo.PVPinterInfo.FightCount or 0,maxFightCount),
                 fontSize    = 20, --* Adapter.MinScale,
                 alignType   = ui.TEXT_ALIGN_CENTER,
                 offsetY     = 2,
@@ -346,7 +347,8 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             -- 更新战斗剩余次数
             local function updateBattleTims( num )
                 -- body
-                battleTimesLab:setString(string.format("%d/%d",num,10))
+                local curMax = math.max(10, tonumber(selfData.mCrossServerInfo.PVPinterInfo and selfData.mCrossServerInfo.PVPinterInfo.MaxFightCount) or 10)
+                battleTimesLab:setString(string.format("%d/%d",tonumber(num) or 0,curMax))
             end
             self._update_battle_times = updateBattleTims
 
@@ -394,20 +396,18 @@ end
 
 -- 宝箱奖励
 function CrossServerBattleScene:createBoxRewards( ... )
-    local pvpinterLv = selfData.mCrossServerInfo.PVPinterInfo.Lv or 1
+    local pvpinterLv = normalizeDan(selfData.mCrossServerInfo.PVPinterInfo.Lv or 1)
     local WinCount = tonumber(selfData.mCrossServerInfo.PVPinterInfo.TodayWinCount or selfData.mCrossServerInfo.PVPinterInfo.WinCount) or 0
 
+    local rewardModelIndexByWinCount = PvpinterWinBoxModel.items[pvpinterLv] or PvpinterWinBoxModel.items[1] or {}
     local rewardsItems = {}
-    for k,v in pairs(PvpinterWinBoxModel.items[pvpinterLv]) do
+    for k,v in pairs(rewardModelIndexByWinCount) do
         table.insert(rewardsItems,v)
     end
 
     table.sort(rewardsItems, function(a, b)
         return a.winNum < b.winNum
     end)
-
-    -- 以次数为索引
-    local rewardModelIndexByWinCount = PvpinterWinBoxModel.items[pvpinterLv]
 
     local tempLab = ui.newLabel({
         text        = TR("胜利宝箱:"),
@@ -501,11 +501,11 @@ function CrossServerBattleScene:createBoxRewards( ... )
 
     local boxWidth = 80
     local barWidth = Ctrl.getImageSize("xy_11.png").width
-    local boxCnt = GddhAttackRewardRelation.items_count     -- 宝箱数量
+    local boxCnt = #rewardsItems     -- 宝箱数量
     local boxBtns, boxStatus = {}, {}                       -- 保存宝箱按钮和宝箱状态
 
     if boxCnt > 0 then
-        local xPos, xOffset = 0, barWidth / (boxCnt - 1)
+        local xPos, xOffset = 0, (boxCnt > 1) and (barWidth / (boxCnt - 1)) or 0
         for _, v in ipairs(rewardsItems) do
             -- 创建宝箱
             local boxBtn = ui.newButton{
@@ -1323,7 +1323,9 @@ function CrossServerBattleScene:createPromotionBattleView( ... )
     rewardNode:addChild(rewardBgSprite)
 
     local PVPinterInfo = selfData.mCrossServerInfo.PVPinterInfo
-    local upgradeData = PvpinterLvRelation.items[PVPinterInfo.Lv + 1]
+    local curDan = normalizeDan(PVPinterInfo.Lv)
+    local nextDan = math.min(8, curDan + 1)
+    local upgradeData = PvpinterLvRelation.items[nextDan] or PvpinterLvRelation.items[curDan] or PvpinterLvRelation.items[1]
 
     local upgradeLab = ui.newLabel({
         text        = string.format(TR("胜利%s%d%s场晋级%s"),ColorList.gold,needVictorNum,ColorList.white,upgradeData.name),

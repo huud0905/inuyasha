@@ -19,6 +19,7 @@ export const STARTER_UNLIMITED_GOODS = Object.freeze([
   16050010,
   16050016,
   16050020,
+  16050062, // Huy Chương Xếp Hạng (CrossServerShop)
   16050065,
   16050072, // Thẻ Chuyển Sinh NVC
   16050090,

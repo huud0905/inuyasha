@@ -412,6 +412,8 @@ export function createSchemaTables(conn) {
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_account_id ON sessions(account_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_new_fap_lv ON players(is_new_player, fap DESC, lv DESC)");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_slots_pid_mid ON player_slots(player_id, hero_model_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_players_account_id ON players(account_id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)");

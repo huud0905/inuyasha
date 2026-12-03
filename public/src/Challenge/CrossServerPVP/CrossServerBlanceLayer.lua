@@ -15,10 +15,20 @@ end)
 --BaseGetGameResourceList:掉落
 --level :等级
 -- ]]
+local function normalizeDanLevel(rawDan)
+    local d = tonumber(rawDan) or 1
+    if d == 100 then d = 8
+    elseif d > 20 then d = d - 20 end
+    if d < 1 then d = 1 end
+    if d > 8 then d = 8 end
+    if not (PvpinterLvRelation and PvpinterLvRelation.items and PvpinterLvRelation.items[d]) then d = 1 end
+    return d
+end
+
 function CrossServerBlanceLayer:ctor(pragrams)
     self.mBaseGetGameResourceList = pragrams and pragrams.baseGetGameResourceList or {}
-    self.mLevel                   = pragrams and pragrams.level or 1
-    self.mUp                      = pragrams.isUp
+    self.mLevel                   = normalizeDanLevel(pragrams and pragrams.level or 1)
+    self.mUp                      = pragrams and pragrams.isUp or false
 
     self.mLevelImage = {
         [1] = "kfpw_1.png",
@@ -169,7 +179,7 @@ function CrossServerBlanceLayer:createListView()
         tempListView:pushBackCustomItem(cell)
     end
 
-    local actuallySize = cc.size(120 * table.nums(goodCardInforlist),150)
+    local actuallySize = cc.size(math.min(580, 120 * table.nums(goodCardInforlist)),150)
     tempListView:setAnchorPoint(cc.p(0,0.5))
     tempListView:setPosition(cc.p((self.mBgsize.width - actuallySize.width) / 2,self.mBgsize.height * 0.28))
     self:addChild(tempListView)

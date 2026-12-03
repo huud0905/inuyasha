@@ -13,8 +13,18 @@ title = TR("奖励")
 }))
 end)
 
+local function normalizeDanLevel(rawDan)
+    local d = tonumber(rawDan) or 1
+    if d == 100 then d = 8
+    elseif d > 20 then d = d - 20 end
+    if d < 1 then d = 1 end
+    if d > 8 then d = 8 end
+    if not (PvpinterLvRelation and PvpinterLvRelation.items and PvpinterLvRelation.items[d]) then d = 1 end
+    return d
+end
+
 function CrossServerRewardLayer:ctor(pargrams)
-    self.mLevel = pargrams and pargrams.level or 21     --由于表结构问题，定死21为青铜等级
+    self.mLevel = normalizeDanLevel(pargrams and pargrams.level or 1)
 
     self.mSize = self.mBgSprite:getContentSize()
 
@@ -27,8 +37,9 @@ function CrossServerRewardLayer:ctor(pargrams)
     mountain:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height * 0.95))
     self.mBgSprite:addChild(mountain)
 
+    local lvCfg = PvpinterLvRelation.items[self.mLevel] or PvpinterLvRelation.items[1]
     local currentLevel = ui.newLabel({
-    text = string.format(TR("{000000}当前境界: {6c0101}%s"), PvpinterLvRelation.items[self.mLevel].name),
+    text = string.format(TR("{000000}当前境界: {6c0101}%s"), lvCfg and lvCfg.name or ""),
     size = 24,
     })
     currentLevel:setPosition(cc.p(self.mSize.width *0.5, 530))
@@ -101,7 +112,8 @@ for i, v in ipairs(tempData) do
 
     --人物头像
 
-    local card = createCardNode({modelId = NetworkResData:getPlayerInfo(false).HeadImageId,cardShowAttrs = {CardShowAttr.eBorder}})
+    local pInfo = NetworkResData:getPlayerInfo(false) or {}
+    local card = createCardNode({resourceTypeSub = ResourcetypeSub.eHero, modelId = pInfo.HeadImageId or 12010004, cardShowAttrs = {CardShowAttr.eBorder}})
     bgSprite:addChild(card)
     card:setPosition(cc.p(300, 75))
 
@@ -127,7 +139,9 @@ for i, v in ipairs(tempData) do
     listview:setBounceEnabled(true)
     cell:addChild(listview)
 
-    local rewardStr = v.rankRewards or v.lvUpRewardsFirst or v.victoryRewards or ""
+    local rewardStr = (v.rankRewards ~= nil and v.rankRewards ~= "" and v.rankRewards)
+        or (v.lvUpRewardsFirst ~= nil and v.lvUpRewardsFirst ~= "" and v.lvUpRewardsFirst)
+        or v.victoryRewards or ""
     local tempGood = rewardStr ~= "" and splitStrBySep(rewardStr,"||") or {}
 
     for j,v2 in ipairs(tempGood) do

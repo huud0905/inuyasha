@@ -39,8 +39,8 @@ function CrossServerRankLayer:ctor(params)
     self.mBgSprite:addChild(self.mListView)
 
     self.mListView:addScrollViewEventListener(function(pSender,event)
-            if event == ccui.ScrollviewEventType.scrollToBottom then       
-                if curPage + 1  <= totalPage then
+            if event == ccui.ScrollviewEventType.scrollToBottom and not self.mIsLoading then       
+                if curPage + 1 < totalPage then
                     curPage = curPage + 1
                     self:topRankListRequest(curPage)
                 end
@@ -221,7 +221,7 @@ function CrossServerRankLayer:refreshListItem( lvItem,index )
             position = cc.p(self.mCellSize.width - 140, self.mCellSize.height / 2),
             clickAction = function()
             -- 按下阵容按钮
-                self:otherFormationRequest(tempData.Id, tempData.Lv)
+                self:otherFormationRequest(tempData.PlayerId or tempData.Id, tempData.Lv)
             end,
         })
         lvItem:addChild(tempBtn)
@@ -243,14 +243,17 @@ end
 
 --- 获取排行榜前X位玩家的信息
 function CrossServerRankLayer:topRankListRequest( page )
+    if self.mIsLoading then return end
+    self.mIsLoading = true
     LoadingWait:begin(self)    --
     HttpRequest("PVPinter", "GetPVPInterTopRank", { page }, function(retVal)
+        self.mIsLoading = false
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             totalPage = retVal.Value.TotalPage or 1
             self.mRankList = retVal.Value.PVPinterTopRank or {}
             self:refreshList()
-            for i,v in ipairs(retVal.Value.PVPinterTopRank) do
+            for i,v in ipairs(self.mRankList) do
                 table.insert(rankList,v)
             end
         end
@@ -262,21 +265,23 @@ function CrossServerRankLayer:otherFormationRequest(playerId, playerLv)
     LoadingWait:begin(self)    --
     HttpRequest("PVPinter", "GetSlotFormations", {playerId}, function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             if NetworkResData:getPlayerInfo().PlayerId == playerId then
                 local tempLayer = require("Formation.MyFormationLayer").new({
                     isMyself      =  true,-- 是不是玩家自己
                 })
                 self:addChild(tempLayer)
             else
-                if not retVal.Value.Formation.PlayerInfo.Vip then
-                    retVal.Value.Formation.PlayerInfo.Vip = retVal.Value.Vip or 0
+                local formation = retVal.Value.Formation or retVal.Value
+                formation.PlayerInfo = formation.PlayerInfo or {}
+                if not formation.PlayerInfo.Vip then
+                    formation.PlayerInfo.Vip = retVal.Value.Vip or 0
                 end
 
                 local tempLayer = require("Formation.PlayerFormationLayer").new({
                     isMyself      = false,-- 是不是玩家自己
-                    formationInfo = retVal.Value.Formation,          -- 阵容信息
-                    battleSkills  = retVal.Value.SkillInfos,         -- 上阵的主角技能
+                    formationInfo = formation,          -- 阵容信息
+                    battleSkills  = retVal.Value.SkillInfos or {},         -- 上阵的主角技能
                     combatPet     = retVal.Value.CombatPet,
                     playerLv      = playerLv,                        -- 玩家等级
                 })

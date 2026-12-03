@@ -1,10 +1,12 @@
 import * as part1 from "./rpc_guild_pvp_team_part1.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
+import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import {
+    check_bag_capacity_for_rewards,
     err,
     grant_reward_list,
     load_feature_state,
@@ -33,70 +35,325 @@ const {
     _handle_pvp_inter_shop,
 } = part1;
 
+function _pack_top_is_win(rounds) {
+    let played = 0;
+    let wins = 0;
+    for (let i = 0; i < rounds.length; i++) {
+        played |= 1 << i;
+        if (rounds[i]) wins |= 1 << i;
+    }
+    return ((wins << 16) | played) >>> 0;
+}
+
+function _build_top_bracket(conn) {
+    const realPeers = mp.listRealPlayers(conn, { serverId: null, limit: 32 });
+    const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
+    const pool = [...realPeers];
+    for (const fx of rank_fixtures()) {
+        const pid = String(fx.PlayerId || "");
+        if (!pid || seen.has(pid)) continue;
+        seen.add(pid);
+        pool.push(fx);
+    }
+    while (pool.length < 32) {
+        const idx = pool.length + 1;
+        pool.push({
+            PlayerId: `top_bot_${idx}`,
+            Name: `Cao Thủ ${idx}`,
+            HeadImageId: 12010001 + (idx % 6),
+            ServerId: 1,
+            Zone: "S1",
+            GuildName: "Chiến Thần",
+            FashionModelId: 0,
+            FAP: Math.max(15000, 180000 - idx * 3500),
+        });
+    }
+
+    const toSide = (p) => {
+        const sName = p.Zone || p.ServerName || mp.getServerName(p.ServerId ?? 1);
+        return {
+            Id: String(p.PlayerId || ""),
+            Name: String(p.Name || "Chiến Binh"),
+            HeadImageId: Number(p.HeadImageId || 12010004) || 12010004,
+            ServerId: Number(p.ServerId || 1) || 1,
+            Zone: String(sName),
+            GuildName: String(p.GuildName || p.Guild || ""),
+            FashionModelId: Number(p.FashionModelId || 0) || 0,
+            FAP: Math.max(1000, Number(p.FAP || 30000) || 30000),
+        };
+    };
+
+    const now = nowTs();
+    const groups = new Map();
+    const matchIndex = new Map(); // reportId -> match
+
+    for (let g = 1; g <= 4; g++) {
+        const stages = new Map();
+        // Rotate roster per group so all 4 groups look rich while preserving top players in Group 1
+        let seeded = pool.slice(0, 32).map((_, i) => toSide(pool[(i + (g - 1) * 4) % pool.length]));
+        for (const st of [32, 16, 8, 4, 2]) {
+            const count = st / 2;
+            const rows = [];
+            const nextRound = [];
+            for (let m = 0; m < count; m++) {
+                const a = seeded[m * 2];
+                const b = seeded[m * 2 + 1];
+                const aWinsMatch = a.FAP >= b.FAP;
+                const roundArr = aWinsMatch ? [1, 1] : [0, 0];
+                const rIds = [
+                    `g${g}_s${st}_m${m + 1}_r1`,
+                    `g${g}_s${st}_m${m + 1}_r2`,
+                ];
+                const row = {
+                    GroupId: g,
+                    Strong: st,
+                    AttackerId: a.Id,
+                    AttackerName: a.Name,
+                    AttackerHeadImageId: a.HeadImageId,
+                    AttackerServerId: a.ServerId,
+                    AttackerZone: a.Zone,
+                    AttackerGuildName: a.GuildName,
+                    AttackerFashionModelId: a.FashionModelId,
+                    AttackerFAP: a.FAP,
+                    DefenderId: b.Id,
+                    DefenderName: b.Name,
+                    DefenderHeadImageId: b.HeadImageId,
+                    DefenderServerId: b.ServerId,
+                    DefenderZone: b.Zone,
+                    DefenderGuildName: b.GuildName,
+                    DefenderFashionModelId: b.FashionModelId,
+                    DefenderFAP: b.FAP,
+                    BattleReportId: rIds.join(","),
+                    IsWin: _pack_top_is_win(roundArr),
+                    BattleTime: now + 3600,
+                    WinnerId: aWinsMatch ? a.Id : b.Id,
+                };
+                rows.push(row);
+                nextRound.push(aWinsMatch ? a : b);
+                for (const rid of rIds) matchIndex.set(rid, row);
+            }
+            stages.set(st, rows);
+            seeded = nextRound;
+        }
+        const champ = seeded[0];
+        stages.set(1, [{
+            GroupId: g,
+            Strong: 1,
+            AttackerId: champ.Id,
+            AttackerName: champ.Name,
+            AttackerHeadImageId: champ.HeadImageId,
+            AttackerServerId: champ.ServerId,
+            AttackerZone: champ.Zone,
+            AttackerGuildName: champ.GuildName,
+            AttackerFashionModelId: champ.FashionModelId,
+            AttackerFAP: champ.FAP,
+            DefenderId: champ.Id,
+            DefenderName: champ.Name,
+            DefenderHeadImageId: champ.HeadImageId,
+            DefenderServerId: champ.ServerId,
+            DefenderZone: champ.Zone,
+            DefenderGuildName: champ.GuildName,
+            DefenderFashionModelId: champ.FashionModelId,
+            DefenderFAP: champ.FAP,
+            BattleReportId: "",
+            IsWin: _pack_top_is_win([1, 1]),
+            BattleTime: now + 3600,
+            WinnerId: champ.Id,
+        }]);
+        groups.set(g, stages);
+    }
+    return { groups, matchIndex, battleTime: now + 3600 };
+}
+
+function _normalize_top_bets(state, bracket) {
+    let changed = false;
+    if (!Array.isArray(state.Bets)) {
+        state.Bets = [];
+        changed = true;
+    }
+    for (const bet of state.Bets) {
+        if (bet.IsWin === 0 && bet.Strong && bet.GroupId && bet.TargetId) {
+            const stageRows = bracket.groups.get(Number(bet.GroupId))?.get(Number(bet.Strong)) || [];
+            const match = stageRows.find(
+                (r) => String(r.AttackerId) === String(bet.TargetId) || String(r.DefenderId) === String(bet.TargetId)
+            );
+            if (match && match.WinnerId) {
+                bet.IsWin = String(match.WinnerId) === String(bet.TargetId) ? 1 : -1;
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+
 function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "pvp_inter_top", _default_pvp_top_state);
-    const bet_info = state.PVPinterTopBetInfo;
+    if (method === "open") {
+        return ok({
+            IsOpen: 1,
+            LastPvpinterTop: 1,
+        });
+    }
+
+    const bracket = _build_top_bracket(conn);
+    const betsChanged = _normalize_top_bets(state, bracket);
+    if (betsChanged) save_feature_state(conn, player_id, "pvp_inter_top", state);
 
     switch (method) {
-        case "open":
-            return ok({
-                IsOpen: state.IsOpen,
-                LastPvpinterTop: state.LastPvpinterTop,
-            });
-
         case "getowninfo":
             return ok({
-                FightInfo: state.FightInfo,
-                PVPinterTopBetInfo: bet_info,
+                PVPinterTopBetInfo: state.Bets,
             });
 
         case "bet": {
-            const target_id = _str_arg(args, 0, rank_fixtures()[0].PlayerId);
-            const bet_num = Math.max(1, _int_arg(args, 1, 100));
-            Object.assign(bet_info, {
-                IsBet: 1,
-                BetPlayerId: target_id,
-                BetNum: bet_num,
+            const betsType = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
+            const targetId = _str_arg(args, 1, "");
+            const reqStage = _int_arg(args, 2, 0);
+            const reqGroup = _int_arg(args, 3, 0);
+            if (!targetId) {
+                return err("Không tìm thấy tuyển thủ đặt cược");
+            }
+            let matchedRow = null;
+            const stageOrder = reqStage > 0 ? [reqStage, 2, 4, 8, 16, 32] : [2, 4, 8, 16, 32];
+            const groupList = reqGroup >= 1 && reqGroup <= 4
+                ? [bracket.groups.get(reqGroup)].filter(Boolean)
+                : Array.from(bracket.groups.values());
+            for (const stagesMap of groupList) {
+                for (const st of stageOrder) {
+                    const found = (stagesMap.get(st) || []).find(
+                        (r) => String(r.AttackerId) === targetId || String(r.DefenderId) === targetId
+                    );
+                    if (found) {
+                        matchedRow = found;
+                        break;
+                    }
+                }
+                if (matchedRow) break;
+            }
+            if (!matchedRow) {
+                return err("Tuyển thủ không nằm trong danh sách thi đấu");
+            }
+            const dup = state.Bets.some(
+                (b) =>
+                    Number(b.Strong) === Number(matchedRow.Strong) &&
+                    Number(b.GroupId) === Number(matchedRow.GroupId) &&
+                    (String(b.TargetId) === String(matchedRow.AttackerId) || String(b.TargetId) === String(matchedRow.DefenderId))
+            );
+            if (dup) {
+                return err("Bạn đã đặt cược trận đấu này rồi");
+            }
+
+            const gambleCfg = apk_full_parity_engine.get_pvp_inter_top_gamble(matchedRow.Strong, betsType);
+            const betStr = gambleCfg?.betsAmount || "1112,0,10000";
+            const betRewardParsed = parse_resource_str_to_reward(betStr);
+            const goldCost = Math.max(1, Number(betRewardParsed.PlayerAttr?.[0]?.Num || 10000));
+            const [paid, spendAv] = spend_currency(conn, player_id, "gold", goldCost);
+            if (!paid) {
+                return err("Không đủ Vàng để đặt cược");
+            }
+
+            const isWin = String(matchedRow.WinnerId) === targetId ? 1 : -1;
+            const newRow = {
+                Strong: Number(matchedRow.Strong),
+                GroupId: Number(matchedRow.GroupId),
+                TargetId: targetId,
+                BetsType: betsType,
+                BetNum: goldCost,
+                IsWin: isWin,
                 IsReward: 0,
-                IsWin: 1,
-            });
+            };
+            state.Bets.push(newRow);
             save_feature_state(conn, player_id, "pvp_inter_top", state);
             return ok({
-                BattleReport: state.BattleReport,
-                FightInfo: state.FightInfo,
-                IsReward: bet_info.IsReward,
-                IsWin: bet_info.IsWin,
-                PVPinterTopBetInfo: bet_info,
-            });
+                PVPinterTopBetInfo: newRow,
+            }, spendAv || {});
         }
 
         case "betreward": {
-            bet_info.IsReward = 1;
+            const claimable = state.Bets.filter((b) => Number(b.IsWin) > 0 && Number(b.IsReward) === 0);
+            if (claimable.length === 0) {
+                return err("Không có phần thưởng cược nào để nhận");
+            }
+            let totalGold = 0;
+            for (const b of claimable) {
+                const gambleCfg = apk_full_parity_engine.get_pvp_inter_top_gamble(b.Strong, b.BetsType);
+                const parsed = parse_resource_str_to_reward(gambleCfg?.rewardAmount || "1112,0,20000");
+                totalGold += Math.max(0, Number(parsed.PlayerAttr?.[0]?.Num || 20000));
+                b.IsReward = 1;
+            }
+            const rewardGroup = {
+                PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: totalGold, Count: totalGold }],
+            };
             save_feature_state(conn, player_id, "pvp_inter_top", state);
-            const avatar = _safe_grant(
-                conn, player_id,
-                [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: 10000 }] }],
-                ctx,
-            );
-            return ok({ IsReward: 1, PVPinterTopBetInfo: bet_info }, avatar);
+            const avatar = _safe_grant(conn, player_id, [rewardGroup], ctx) || {};
+            return ok({
+                IsReward: 1,
+                PVPinterTopBetInfo: state.Bets,
+                BaseGetGameResourceList: [rewardGroup],
+            }, avatar);
         }
 
-        case "getbattlecontent":
-            return ok({ FightInfo: state.FightInfo });
-
-        case "getbattlereport":
+        case "getbattlecontent": {
+            const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
+            const stage = _int_arg(args, 1, 16);
+            const reportId = _str_arg(args, 2, "");
+            const match =
+                (reportId && bracket.matchIndex.get(reportId)) ||
+                (bracket.groups.get(groupId)?.get(stage) || [])[0];
+            if (!match) {
+                return err("Không tìm thấy dữ liệu chiến báo");
+            }
+            const fightPayload = mp.buildRealOpponentFightInfo(
+                conn,
+                match.AttackerId,
+                match.DefenderId,
+                ctx,
+                match.DefenderHeadImageId || 12011005,
+                match.DefenderFAP || 30000,
+                "pvp_inter_top",
+                {
+                    PlayerId: match.DefenderId,
+                    Name: match.DefenderName,
+                    HeadImageId: match.DefenderHeadImageId,
+                    FAP: match.DefenderFAP,
+                    Lv: 60,
+                }
+            );
             return ok({
-                BattleReport: state.BattleReport,
-                PVPinterTopBetInfo: bet_info,
-                Strong: state.Strong,
+                FightInfo: {
+                    ClientRes: fightPayload,
+                },
             });
+        }
 
-        case "getownbattlereport":
+        case "getbattlereport": {
+            const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
+            let stage = _int_arg(args, 1, 0);
+            if (![32, 16, 8, 4, 2, 1].includes(stage)) stage = 1;
+            const rows = bracket.groups.get(groupId)?.get(stage) || [];
             return ok({
-                BattleReport: state.BattleReport,
-                FightInfo: state.FightInfo,
-                PVPinterTopBetInfo: bet_info,
+                Strong: stage,
+                BattleTime: bracket.battleTime,
+                BattleReport: rows,
             });
+        }
+
+        case "getownbattlereport": {
+            const pidStr = String(player_id);
+            const myMatches = [];
+            for (const stagesMap of bracket.groups.values()) {
+                for (const st of [32, 16, 8, 4, 2]) {
+                    for (const row of stagesMap.get(st) || []) {
+                        if (String(row.AttackerId) === pidStr || String(row.DefenderId) === pidStr) {
+                            myMatches.push(row);
+                        }
+                    }
+                }
+            }
+            return ok({
+                BattleReport: myMatches,
+            });
+        }
 
         default:
             return null;
@@ -106,23 +363,25 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
 function _handle_pvp_top_worship(conn, player_id, method, args, ctx) {
     if (method !== "worship") return null;
 
+    const today = Math.floor((nowTs() + 7 * 3600) / 86400);
     const state = load_feature_state(
-        conn, player_id, "pvp_top_worship", () => ({ worship_count: 0 }),
+        conn, player_id, "pvp_top_worship", () => ({ worship_count: 0, last_day: 0 }),
     );
-    state.worship_count = Number(state.worship_count ?? 0) + 1;
+    if (Number(state.last_day || 0) === today) {
+        return err("Hôm nay bạn đã tế bái Quán Quân rồi");
+    }
+    const nextDayCount = Math.min(6, Number(state.worship_count ?? 0) + 1);
+    const worshipCfg = apk_full_parity_engine.get_pvp_inter_top_worship(nextDayCount);
+    const rewardGroup = parse_resource_str_to_reward(worshipCfg?.rewards || "1605,16050072,1||1605,16050065,100||1111,0,100");
+    const capCheck = check_bag_capacity_for_rewards(conn, player_id, [rewardGroup]);
+    if (capCheck && !capCheck.ok) return err(capCheck.error || "Túi đồ đã đầy");
+
+    state.worship_count = nextDayCount;
+    state.last_day = today;
     save_feature_state(conn, player_id, "pvp_top_worship", state);
-    const avatar = _safe_grant(
-        conn, player_id,
-        [{ PlayerAttr: [{ ResourceTypeSub: 1115, Num: 30 }] }],
-        ctx,
-    );
-    const now = nowTs();
-    const report_id = _str_arg(args, 0, "top-report-001");
+    const avatar = _safe_grant(conn, player_id, [rewardGroup], ctx) || {};
     return ok({
-        BattleReport: { BattleReportId: report_id, IsWin: 1 },
-        BattleReportId: report_id,
-        BattleTime: now,
-        IsWin: 1,
+        BaseGetGameResourceList: [rewardGroup],
     }, avatar);
 }
 
@@ -1920,6 +2179,7 @@ const _HANDLED_KEYS = new Set([
     "pvpinter.fightformatch",
     "pvpinter.fightforuping",
     "pvpinter.getpvpinterfightlog",
+    "pvpinter.rewardwinbox",
     "pvpintershopinfo.shopinfo",
     "pvpintershopinfo.buyshop",
     "pvpintertop.open",

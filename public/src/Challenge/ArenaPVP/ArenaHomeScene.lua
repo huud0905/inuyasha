@@ -221,13 +221,15 @@ function ArenaHomeScene:refreshPlayerReward()
 
     local player = NetworkResData:getPlayerInfo()
     require("Config.PvpRankRewardRelation")
-    local tempStep = math.min(LastArenaData.mArenaInfo.HistoryMaxStep or 1, PvpRankRewardRelation.items_count)
-    local maxCount = #PvpRankRewardRelation.items[tempStep]
-    local tempRank = math.min(LastArenaData.mArenaInfo.Rank or maxCount, maxCount)
-    local tempRewardItem = PvpRankRewardRelation.items[tempStep][tempRank]
+    local tempStep = math.max(1, math.min(LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.HistoryMaxStep or 1, PvpRankRewardRelation.items_count))
+    local stepRows = PvpRankRewardRelation.items[tempStep] or PvpRankRewardRelation.items[1]
+    local maxCount = stepRows and #stepRows or 0
+    local rawRank = LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.Rank
+    local tempRank = (rawRank and rawRank >= 1) and math.min(math.floor(rawRank), math.max(1, maxCount)) or math.max(1, maxCount)
+    local tempRewardItem = stepRows and stepRows[tempRank]
 
     -- 如果玩家排名没有在1000名以内，则没有排名奖励
-    if not LastArenaData.mArenaInfo or not LastArenaData.mArenaInfo.Rank or LastArenaData.mArenaInfo.Rank > maxCount then
+    if not LastArenaData.mArenaInfo or not rawRank or rawRank < 1 or rawRank > maxCount or not tempRewardItem then
         local tempLabel = ui.newLabel({
             text = string.format(TR("%d名以内可获得每日奖励"), maxCount),
             size = 26 * Adapter.MinScale,
@@ -305,7 +307,8 @@ function ArenaHomeScene:createLayerLeft()
     self.mLeftNode:addChild(tempSprite)
 
     -- 创建玩家领衔主将
-    local tempSlot = NetworkResData:getFormationInfo().SlotInfos[1]
+    local formInfo = NetworkResData:getFormationInfo()
+    local tempSlot = formInfo and formInfo.SlotInfos and formInfo.SlotInfos[1]
 
     --领衔战将取玩家的头像模型ID
     local cardNode = require("Common.CardNode").new({isBigCard = true,})
@@ -338,7 +341,7 @@ function ArenaHomeScene:createLayerLeft()
     --战将的名字
     local nameWarrior = tempModel and tempModel.name or ""
     --如果玩家的头像模型ID  specialType == 255
-    if tempModel.specialType == 255 then
+    if tempModel and tempModel.specialType == 255 then
         nameWarrior = NetworkResData:getPlayerInfo().PlayerName
     end
     tempLabel = ui.newLabel({
@@ -611,8 +614,11 @@ function ArenaHomeScene:createLayerRight()
         fontSize        = 24,
         position        = cc.p(display.width * 0.82, 60 * Adapter.MinScale),
         clickAction     = function()
+            require("Config.StaConfig")
+            local staItem = StaConfig and StaConfig.items and StaConfig.items[1]
+            local needSta = (staItem and staItem.perUseNum or 2) * 5
             local playerInfo = NetworkResData:getPlayerInfo()
-            if StaConfig.items[1].perUseNum * 5 > playerInfo.STA then
+            if needSta > (playerInfo and playerInfo.STA or 0) then
                 showStaOrVitNotEnough(ResourcetypeSub.eSTA,function ( ... )
                     self:refreshLayer()
                 end)
@@ -821,8 +827,10 @@ function ArenaHomeScene:refreshListItem(index, isViewRankChange)
             for slotIndex = 1, 3 do
                 -- 创建主角小卡
                 local tempCard = require("Common.CardNode").new({isBigCard = false, isTouchEnabled = false,})
-                if slotIndex <= #slotList and slotList[slotIndex] and slotList[slotIndex].HeroModelId then
-                    tempCard:setHero({HeroModelId = slotList[slotIndex].HeroModelId},
+                local slotEntry = slotIndex <= #slotList and slotList[slotIndex]
+                local slotMid = type(slotEntry) == "table" and tonumber(slotEntry.HeroModelId)
+                if slotMid and HeroModel and HeroModel.items and HeroModel.items[slotMid] then
+                    tempCard:setHero({HeroModelId = slotMid},
                         {CardShowAttr.eBorder}, false, nil, tempData.FashionModelId)
                 else
                     tempCard:setEmpty()
@@ -1007,6 +1015,7 @@ function ArenaHomeScene:playFight()
     end
 
     if IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) and LastArenaData.mCurrPvpFightData.FightInfo then
+        local preFightRankList = clone(LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.RankList or {})
         local display = getBattleDisplayInfo(BattleType.eArena)
         require("ComBattle.BattleEntry"):startBattle({
             data = LastArenaData.mCurrPvpFightData.FightInfo,
@@ -1018,7 +1027,10 @@ function ArenaHomeScene:playFight()
             mapId = ConfigFunc:getBattleNodeBgList(),
             callback = function(result)
                 local hasRealResult = type(result) == "table" and result.result ~= nil
-                local realWin = hasRealResult and (result.result == true or result.result == 1) or isWinFight
+                local realWin = isWinFight
+                if hasRealResult then
+                    realWin = (result.result == true or result.result == 1)
+                end
                 if hasRealResult and realWin ~= isWinFight then
                     isWinFight = realWin
                     local winInt = realWin and 1 or 0
@@ -1026,21 +1038,34 @@ function ArenaHomeScene:playFight()
                     LastArenaData.mCurrPvpFightData.IsWin = winInt
                     LastArenaData.mCurrPvpFightData.FightResult = winInt
                     LastArenaData.mCurrPvpFightData.Win = realWin
-                    if realWin then
-                        HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, 1}, function(syncRet)
-                            if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
-                                if syncRet.Value.BaseGetGameResourceList then
-                                    LastArenaData.mCurrPvpFightData.BaseGetGameResourceList = syncRet.Value.BaseGetGameResourceList
-                                end
-                                if syncRet.Value.RankList then
-                                    LastArenaData.mCurrPvpFightData.RankList = syncRet.Value.RankList
-                                    self:dealActionRankList(self.mRankList, syncRet.Value.RankList)
+                    HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, winInt}, function(syncRet)
+                        if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
+                            if syncRet.Value.BaseGetGameResourceList then
+                                LastArenaData.mCurrPvpFightData.BaseGetGameResourceList = syncRet.Value.BaseGetGameResourceList
+                            end
+                            if syncRet.Value.Rank then
+                                LastArenaData.mArenaInfo.Rank = syncRet.Value.Rank
+                            end
+                            if syncRet.Value.HistoryMaxRank then
+                                LastArenaData.mArenaInfo.HistoryMaxRank = syncRet.Value.HistoryMaxRank
+                            end
+                            if syncRet.Value.PVPCoin then
+                                LastArenaData.mArenaInfo.PVPCoin = syncRet.Value.PVPCoin
+                            end
+                            if syncRet.Value.CurrentReward then
+                                LastArenaData.mArenaInfo.CurrentReward = syncRet.Value.CurrentReward
+                            end
+                            if type(syncRet.Value.RankList) == "table" then
+                                LastArenaData.mCurrPvpFightData.RankList = syncRet.Value.RankList
+                                LastArenaData.mArenaInfo.RankList = syncRet.Value.RankList
+                                if realWin then
+                                    self:dealActionRankList(preFightRankList, syncRet.Value.RankList)
                                 end
                             end
-                            dealFightEnd(true)
-                        end)
-                        return
-                    end
+                        end
+                        dealFightEnd(true)
+                    end)
+                    return
                 end
                 dealFightEnd(true)
             end})
@@ -1051,6 +1076,9 @@ end
 
 --- 整理排名变化效果的数据列表
 function ArenaHomeScene:dealActionRankList(oldRankList, newRankList)
+    if type(oldRankList) ~= "table" or type(newRankList) ~= "table" then
+        return
+    end
     local player = NetworkResData:getPlayerInfo()
     LastArenaData.mNewRankIndex, LastArenaData.mOldRankIndex = 100, 0  -- 玩家决斗前后的排名在列表中的位置
     LastArenaData.mActionRankList = {}
@@ -1194,8 +1222,9 @@ function ArenaHomeScene:playRankChangeAction()
                         self:refreshList()
                         self:setItemInViewPos(self.mSelfIndexInList, selfFinalPos)
 
-                        local lastRewardRank = #PvpRankFirstRewardRelation.items[LastArenaData.mArenaInfo.HistoryMaxStep or 1]
-                        if LastArenaData.mArenaInfo.HistoryMaxRank <= lastRewardRank and LastArenaData.mArenaInfo.HistoryMaxRank < LastArenaData.mOldMaxRank then
+                        local firstStepItems = PvpRankFirstRewardRelation.items[LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.HistoryMaxStep or 1] or PvpRankFirstRewardRelation.items[1]
+                        local lastRewardRank = firstStepItems and #firstStepItems or 0
+                        if LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.HistoryMaxRank and LastArenaData.mOldMaxRank and LastArenaData.mArenaInfo.HistoryMaxRank <= lastRewardRank and LastArenaData.mArenaInfo.HistoryMaxRank < LastArenaData.mOldMaxRank then
                             self:showUpgradeReward()
                         end
                     end)
@@ -1254,11 +1283,11 @@ function ArenaHomeScene:otherFormationRequest(playerId, playerLv)
     HttpRequest("Slot", "SlotFormations", {playerId},    -- PlayerId = playerId
         function(retVal)
             LoadingWait:ends()
-            if retVal and retVal.Status == 0 then
+            if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
                 local tempLayer = require("Formation.PlayerFormationLayer").new({
                     isMyself = false,        -- 是不是玩家自己
                     formationInfo = retVal.Value, -- 阵容信息
-                    battleSkills = retVal.SkillInfos,     -- 上阵的主角技能
+                    battleSkills = retVal.Value.SkillInfos or retVal.SkillInfos or {},     -- 上阵的主角技能
                     combatPet = retVal.Value.CombatPet,
                     playerLv = playerLv,           -- 玩家等级
                 })
@@ -1475,7 +1504,7 @@ function ArenaHomeScene:refreshRequest()
     HttpRequest("PVP", "Refresh", {},
         function(retVal)
             LoadingWait:ends()
-            if retVal and retVal.Status == 0 then
+            if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
                 -- 下一次挑战列表刷新时间
                 if retVal.Value.RefreshDate then
                     LastArenaData.mArenaInfo.RefreshDate = retVal.Value.RefreshDate
@@ -1537,32 +1566,29 @@ function ArenaHomeScene:PVPFightRequest(rankItem)
     HttpRequest("PVP", "PVPFight", {rankItem.PlayerId, rankItem.Rank}, -- {TargetId = rankItem.PlayerId, TargetRank = rankItem.Rank}
         function(retVal)
             LoadingWait:ends()
-            if retVal then
+            if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
                 LastArenaData.mNewRankIndex, LastArenaData.mOldRankIndex = nil, nil
-                LastArenaData.mOldMaxRank = LastArenaData.mArenaInfo.HistoryMaxRank
-                LastArenaData.mOldMaxStep = LastArenaData.mArenaInfo.HistoryMaxStep
-                if retVal.Value then
-                    LastArenaData.mArenaInfo.HistoryMaxRank = retVal.Value.HistoryMaxRank
-                    if retVal.Value.RankList then
-                        self:dealActionRankList(LastArenaData.mArenaInfo.RankList, retVal.Value.RankList)
-                        LastArenaData.mArenaInfo.RankList = retVal.Value.RankList
-                        self:refreshList(true)  -- 战斗完成后还需要播放排名变化效果
-                        self:setItemInViewPos(self.mSelfIndexInList, cc.p(0, 0))
-                    end
+                LastArenaData.mOldMaxRank = LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.HistoryMaxRank
+                LastArenaData.mOldMaxStep = LastArenaData.mArenaInfo and LastArenaData.mArenaInfo.HistoryMaxStep
+                LastArenaData.mArenaInfo = LastArenaData.mArenaInfo or {}
+                LastArenaData.mArenaInfo.HistoryMaxRank = retVal.Value.HistoryMaxRank or LastArenaData.mArenaInfo.HistoryMaxRank
+                if retVal.Value.RankList then
+                    self:dealActionRankList(LastArenaData.mArenaInfo.RankList, retVal.Value.RankList)
+                    LastArenaData.mArenaInfo.RankList = retVal.Value.RankList
+                    self:refreshList(true)  -- 战斗完成后还需要播放排名变化效果
+                    self:setItemInViewPos(self.mSelfIndexInList, cc.p(0, 0))
                 end
 
-                if retVal.Status == 0 then
-                    LastArenaData.mArenaInfo.Rank = retVal.Value.Rank
-                    LastArenaData.mArenaInfo.PVPCoin = retVal.Value.PVPCoin
-                    LastArenaData.mArenaInfo.CurrentReward = retVal.Value.CurrentReward
+                LastArenaData.mArenaInfo.Rank = retVal.Value.Rank or LastArenaData.mArenaInfo.Rank
+                LastArenaData.mArenaInfo.PVPCoin = retVal.Value.PVPCoin or LastArenaData.mArenaInfo.PVPCoin
+                LastArenaData.mArenaInfo.CurrentReward = retVal.Value.CurrentReward or LastArenaData.mArenaInfo.CurrentReward
 
-                    self:refreshLayer()
-                    LastArenaData.mCurrPvpFightData = retVal.Value
-                    if not IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) then
-                        LastArenaData.mCurrPvpFightData.IsWinFight = 1
-                    end
-                    self:playFight()
+                self:refreshLayer()
+                LastArenaData.mCurrPvpFightData = retVal.Value
+                if not IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) then
+                    LastArenaData.mCurrPvpFightData.IsWinFight = 1
                 end
+                self:playFight()
             end
         end)
 end
@@ -1572,7 +1598,17 @@ function ArenaHomeScene:requestOneKeyChallenge( ... )
     LoadingWait:begin(self)
     HttpRequest("PVP", "PVPFightForOneKey", {},function ( retVal )
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
+            LastArenaData.mArenaInfo = LastArenaData.mArenaInfo or {}
+            if retVal.Value.PVPCoin then
+                LastArenaData.mArenaInfo.PVPCoin = retVal.Value.PVPCoin
+            end
+            if retVal.Value.Rank then
+                LastArenaData.mArenaInfo.Rank = retVal.Value.Rank
+            end
+            if retVal.Value.CurrentReward then
+                LastArenaData.mArenaInfo.CurrentReward = retVal.Value.CurrentReward
+            end
             local messageBoxLayer = require("Common.MessageBoxLayer").new({
                 bgImage         = "c_43.png",
                 closeBtnImage   = "c_15.png",

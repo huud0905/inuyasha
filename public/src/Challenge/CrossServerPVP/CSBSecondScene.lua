@@ -121,7 +121,7 @@ local function isWin( arg )
         end
     end
 
-    if winRonda >= math.ceil(totalRonda / 2) then
+    if totalRonda > 0 and winRonda >= math.ceil(totalRonda / 2) then
         return true
     end
     return false
@@ -717,8 +717,8 @@ function CSBSecondScene:createPlayerListView( ... )
             bgSprite:setRotation((index == 1 and 180 or 0))
             node:addChild(bgSprite)
 
-            local heroModel = HeroModel.items[data.HeadImageId]
-            local figureName = heroModel.largePic
+            local heroModel = HeroModel.items[data.HeadImageId] or HeroModel.items[12010004] or {}
+            local figureName = heroModel.largePic or "r_12010004"
             if heroModel.specialType == 255 and data.FashionModelId then -- 主角
                 local fashionModel = FashionModel.items[data.FashionModelId]
                 if fashionModel then
@@ -806,8 +806,8 @@ function CSBSecondScene:createPlayerListView( ... )
             sHeroNodeBkg:setScale(0.9)
             bgLayout:addChild(sHeroNodeBkg)
 
-            local heroModel = HeroModel.items[data.HeadImageId]
-            local figureName = heroModel.largePic
+            local heroModel = HeroModel.items[data.HeadImageId] or HeroModel.items[12010004] or {}
+            local figureName = heroModel.largePic or "r_12010004"
             if heroModel.specialType == 255 and data.FashionModelId then -- 主角
                 local fashionModel = FashionModel.items[data.FashionModelId]
                 if fashionModel then
@@ -886,8 +886,8 @@ function CSBSecondScene:createPlayerListView( ... )
             sHeroNodeBkg:setPosition(cc.p(0,50))
             bgLayout:addChild(sHeroNodeBkg)
 
-            local heroModel = HeroModel.items[data.HeadImageId]
-            local figureName = heroModel.largePic
+            local heroModel = HeroModel.items[data.HeadImageId] or HeroModel.items[12010004] or {}
+            local figureName = heroModel.largePic or "r_12010004"
             if heroModel.specialType == 255 and data.FashionModelId then -- 主角
                 local fashionModel = FashionModel.items[data.FashionModelId]
                 if fashionModel then
@@ -948,7 +948,7 @@ function CSBSecondScene:createPlayerListView( ... )
                 local cardSize = playerinfoUI:getContentSize()
                 local winSprite = ui.newSprite("kfpw2_9.png")
                 if (isWin(data.IsWin) and k == 1) or (not isWin(data.IsWin) and k == 2) then
-                    winSprite:setPosition(cc.p(i == 1 and 80 or -80,250))
+                    winSprite:setPosition(cc.p(k == 1 and 80 or -80,250))
                     playerinfoUI:addChild(winSprite)
                 end
             end
@@ -979,10 +979,11 @@ function CSBSecondScene:createPlayerListView( ... )
         sHeroNodeBkg:setScale(1.1)
         layout:addChild(sHeroNodeBkg)
 
-   		local heroModel = HeroModel.items[data[1].HeadImageId]
-        local figureName = heroModel.largePic
-        if heroModel.specialType == 255 and data[1].FashionModelId then -- 主角
-            local fashionModel = FashionModel.items[data[1].FashionModelId]
+   		local ch = data and data[1] or { HeadImageId = 12010004, FashionModelId = 0, Name = "" }
+   		local heroModel = HeroModel.items[ch.HeadImageId] or HeroModel.items[12010004] or {}
+        local figureName = heroModel.largePic or "r_12010004"
+        if heroModel.specialType == 255 and ch.FashionModelId then -- 主角
+            local fashionModel = FashionModel.items[ch.FashionModelId]
             if fashionModel then
                 figureName = fashionModel.actionPic
             end
@@ -1185,8 +1186,10 @@ function CSBSecondScene:createGuessLayer( playerData )
     layer.mBgSprite:addChild(moneyBgSprite)
 
     local function getGuessMoney( type )
-        local guessConfig = PvpinterTopGamble.items[math.ceil(self.mCurStageType / 2)][type]
-        return AnalysisStrResList(guessConfig.betsAmount)[1].count
+        local stageTier = math.max(1, math.ceil((self.mCurStageType or 2) / 2))
+        local stageTbl = PvpinterTopGamble.items[stageTier] or PvpinterTopGamble.items[1]
+        local guessConfig = stageTbl and stageTbl[type]
+        return guessConfig and AnalysisStrResList(guessConfig.betsAmount)[1].count or 10000
     end
 
     local moneyLabel = ui.newLabel({
@@ -1503,7 +1506,9 @@ function CSBSecondScene:createMyGuessLayer( data )
         guessLabel:setPosition(cc.p(10,20))
         layout:addChild(guessLabel)
 
-        local guessConfig = PvpinterTopGamble.items[math.ceil(data.Strong / 2)][data.BetsType]
+        local stageTier = math.max(1, math.ceil((data.Strong or 2) / 2))
+        local stageTbl = PvpinterTopGamble.items[stageTier] or PvpinterTopGamble.items[1]
+        local guessConfig = stageTbl and (stageTbl[data.BetsType] or stageTbl[1])
         local timesLabel = ui.newLabel({
             text        = string.format(TR("赔率:%s,"),guessConfig.oddsDes),
             size        = 20,
@@ -1774,16 +1779,21 @@ end
 -- 请求队某场战斗进行竞猜
 function CSBSecondScene:requestGuessBattle( type,guid )
     LoadingWait:begin(self)
-    HttpRequest("PVPinterTop", "Bet", {type,guid}, function( retVal )
+    HttpRequest("PVPinterTop", "Bet", {type,guid,self.mCurStageType,self.mCurGroupType}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             ui.showFlashView({parent = self,text = TR("下注成功")})
 
             selfData.guessInfo = selfData.guessInfo or {}
             -- 下注成功后,更新下我的竞猜信息
-            table.insert(selfData.guessInfo,retVal.Value.PVPinterTopBetInfo or {})
+            if retVal.Value.PVPinterTopBetInfo then
+                table.insert(selfData.guessInfo,retVal.Value.PVPinterTopBetInfo)
+            end
             -- 需要刷新下显示
-            self.mPlayerListView._reload_data(selfData.stageRecord[self.mCurGroupType][self.mCurStageType])
+            local curStageData = selfData.stageRecord and selfData.stageRecord[self.mCurGroupType] and selfData.stageRecord[self.mCurGroupType][self.mCurStageType]
+            if curStageData and self.mPlayerListView and self.mPlayerListView._reload_data then
+                self.mPlayerListView._reload_data(curStageData)
+            end
         end
     end)
 end
@@ -1819,8 +1829,8 @@ function CSBSecondScene:requestCheckBattleRecord( groupId,stage,guid,data )
     LoadingWait:begin(self)
     HttpRequest("PVPinterTop", "GetBattleContent", {groupId,stage,guid}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-            if retVal.Value.FightInfo.ClientRes then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
+            if retVal.Value.FightInfo and retVal.Value.FightInfo.ClientRes then
                 self:startBattle(retVal.Value.FightInfo.ClientRes,data)
             end
         end
@@ -1832,7 +1842,7 @@ function CSBSecondScene:requestWorship( groupId )
     LoadingWait:begin(self)
     HttpRequest("PvpinterTopWorshipInfo", "Worship", {groupId}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
         end
     end)
@@ -1842,13 +1852,16 @@ function CSBSecondScene:requestReciveGuessReward( callback )
     LoadingWait:begin(self)
     HttpRequest("PVPinterTop", "BetReward", {}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
 
-            -- 更新下我的竞猜信息
-            for i,v in ipairs(selfData.guessInfo) do
-                if v.IsWin > 0 and v.IsReward == 0 then
-                    v.IsReward = 1
+            if type(retVal.Value.PVPinterTopBetInfo) == "table" then
+                selfData.guessInfo = retVal.Value.PVPinterTopBetInfo
+            else
+                for i,v in ipairs(selfData.guessInfo or {}) do
+                    if v.IsWin > 0 and v.IsReward == 0 then
+                        v.IsReward = 1
+                    end
                 end
             end
 
