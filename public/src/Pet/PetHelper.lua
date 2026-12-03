@@ -227,6 +227,12 @@ function PetHelper.ifPetCanStep(petInfo)
 	if not petInfo or not petInfo.ModelId then
 		return false, {}
 	end
+	-- 剩余天赋点为0时，直接短路返回，避免遍历整棵天赋树并深拷贝列表
+	local pointLeft = petInfo.CanUseTalNum or 0
+	if pointLeft <= 0 then
+		return false, {}
+	end
+
 	-- 天赋激活信息表
 	local talInfoList = {}
 	for i, v in ipairs(petInfo.TalentInfoList or {}) do
@@ -234,94 +240,85 @@ function PetHelper.ifPetCanStep(petInfo)
 	end 
 
 	-- 战宠模型
-	local petModel    = PetModel.items[petInfo.ModelId]
+	local petModel = PetModel.items[petInfo.ModelId]
 	if not petModel then
 		return false, {}
 	end
-	local curLayer    = petInfo.Layer or 0
+	local curLayer = petInfo.Layer or 0
 	-- 获取天赋节点配置表
 	local talNodeList = PetHelper.getPetTalTreeNode(petModel.valueLv)
 
+	-- 预计算同名战宠或碎片的持有数量（整个天赋树只查一次，而非每个节点查一次）
+	local selfHaveNum = nil
+	local function getSelfMaterialHaveNum()
+		if selfHaveNum ~= nil then
+			return selfHaveNum
+		end
+		if petModel.valueLv <= 3 then
+			selfHaveNum = PetHelper.countPetByModelId(petModel.ID, {
+				excludeIdList = {petInfo.Id},
+				Lv = 1,
+				activePointsNum = 0
+			})
+		else
+			local rebornList = AnalysisStrResList(petModel.rebornOutput or "")
+			local debrismodelId = rebornList[1] and rebornList[1].modelId or 0
+			selfHaveNum = debrismodelId > 0 and Ctrl.getItemCount{type=ResourcetypeSub.ePetDebris, modelId=debrismodelId} or 0
+		end
+		return selfHaveNum
+	end
+
 	local ret = {}
+	local redDotExist = false
 	for i, layerNodes in ipairs(talNodeList) do
 		for j, node in ipairs(layerNodes) do
-			-- 该节点是否需要显示小红点
+			-- 先判断是否处于可激活/升级层，再核算材料，避免无效解析与遍历
 			local needRedDot = false
 			if i <= curLayer then
-				if talInfoList[node.ID] and talInfoList[node.ID].TalentNum < node.totalNum then
+				if talInfoList[node.ID] and (talInfoList[node.ID].TalentNum or 0) < (node.totalNum or 0) then
 					needRedDot = true
 				end
 			elseif i <= curLayer + 1 then
 				needRedDot = true
-			else
-				needRedDot = false
 			end
 
-			-- 该节点所需材料是否足够
-			local isEnough1, isEnough2 = true, true
-			local resList = string.split(node.perExp or "", "|")
-			local index = talInfoList[node.ID] and (talInfoList[node.ID].TalentNum + 1) or 1
-			local needNum = resList[index] and tonumber(resList[index]) or 0
-			local haveNum = 0
-			-- 蓝色消耗战宠自身，蓝色以上消耗自身碎片
-			if petModel.valueLv <= 3 then
-				local list = PetHelper.getPetByModelId(petModel.ID, {
-	                excludeIdList = {petInfo.Id},
-	                Lv = 1,
-	                activePointsNum = 0
-	            })
-	            haveNum = #list
-			else
-				local rebornList = AnalysisStrResList(petModel.rebornOutput or "")
-				local debrismodelId = rebornList[1] and rebornList[1].modelId or 0
-                haveNum = debrismodelId > 0 and Ctrl.getItemCount{type=ResourcetypeSub.ePetDebris, modelId=debrismodelId} or 0
+			local canUpgrade = false
+			if needRedDot then
+				local isEnough1, isEnough2 = true, true
+				local resList = string.split(node.perExp or "", "|")
+				local index = talInfoList[node.ID] and ((talInfoList[node.ID].TalentNum or 0) + 1) or 1
+				local needNum = resList[index] and tonumber(resList[index]) or 0
+				if needNum > 0 and getSelfMaterialHaveNum() < needNum then
+					isEnough1 = false
+				end
+
+				if isEnough1 then
+					local useList = AnalysisStrResList(node.perUseStr or "")
+					for _, v in ipairs(useList) do
+						local haveNum = Ctrl.getItemCount{type=v.resourcetypeSub, modelId=v.modelId}
+						if haveNum < v.count then
+							isEnough2 = false
+							break
+						end
+					end
+				end
+
+				canUpgrade = isEnough1 and isEnough2
 			end
 
-			if haveNum < needNum then
-	            isEnough1 = false
-	        end
-
-	        -- 消耗的其他道具、资源等
-	        local resList = AnalysisStrResList(node.perUseStr or "")
-	        for i, v in ipairs(resList) do
-	        	haveNum = Ctrl.getItemCount{type=v.resourcetypeSub, modelId=v.modelId}
-
-	        	if haveNum < v.count then
-	        		isEnough2 = false
-	        		break
-	        	end
-	        end
-
-			-- 是否有剩余天赋点数
-			local pointLeft = petInfo.CanUseTalNum or 0
-
-            -- dump(isEnough1, string.format("isEnough1 %d, %d", i, j))
-            -- dump(isEnough2, string.format("isEnough2 %d, %d", i, j))
-            -- dump(pointLeft, string.format("pointLeft %d, %d", i, j))
-
-			ret[node.ID] = 0
-			if needRedDot and isEnough1 and isEnough2 and pointLeft > 0 then
-				ret[node.ID] = 1
+			ret[node.ID] = canUpgrade and 1 or 0
+			if canUpgrade then
+				redDotExist = true
 			end
 		end
 	end
-
-	local redDotExist = false
-	for k, v in pairs(ret) do
-		if v == 1 then
-			redDotExist = true
-			break
-		end
-	end
-
-	-- dump(ret, "天赋红点分布")
 
 	return redDotExist, ret
 end
 
 -- 上阵宠物有天赋小红点
 function PetHelper.slotPetCanStep(petInfo)
-    local slotInfos = NetworkResData:getFormationInfo(true).SlotInfos or {}
+    local slotInfos = NetworkResData:getFormationInfo(false).SlotInfos or {}
     for k, v in ipairs(slotInfos) do
         if v.Pet and next(v.Pet)~=nil and PetHelper.ifPetCanStep(v.Pet) then
             return true
@@ -515,7 +512,7 @@ end
 -- 根据实例id判断战宠是否上阵
 -- 返回 bool, 卡槽id
 function PetHelper.isPetInTeam(uuid)
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
+    local slotInfo = NetworkResData:getFormationInfo(false).SlotInfos or {}
 
     for k, v in ipairs(slotInfo) do
         if v.Pet and next(v.Pet) then
@@ -529,7 +526,7 @@ end
 -- 根据模型id判断战宠是否上阵
 -- 返回 bool, 卡槽id
 function PetHelper.isPetModelIdInTeam(modelId)
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
+    local slotInfo = NetworkResData:getFormationInfo(false).SlotInfos or {}
 
     for k, v in ipairs(slotInfo) do
         if v.Pet and next(v.Pet) then
@@ -548,7 +545,7 @@ function PetHelper.getPetskillOrd(uuid)
 
     if not petInTeam then return skillOrd end
 
-    local petFormationInfo  = NetworkResData:getPetFormationInfo(true) or {}
+    local petFormationInfo  = NetworkResData:getPetFormationInfo(false) or {}
     local petFormationStr   = petFormationInfo.FormationStr
     if not petFormationStr or petFormationStr == "" then
         petFormationStr = "1,2,3,4,5,6"
@@ -573,7 +570,7 @@ end
 --     }
 function PetHelper.getSlotPetIdList()
     local list = {}
-    local slotInfos = NetworkResData:getFormationInfo(true).SlotInfos or {}
+    local slotInfos = NetworkResData:getFormationInfo(false).SlotInfos or {}
 
     for k, info in ipairs(slotInfos) do
         if info.Pet and next(info.Pet) then
@@ -665,6 +662,26 @@ function PetHelper.getPetTalTreeNode(valueLv, layer)
     end
 end
 
+--- O(bucket) 统计同模型战宠数量（不深拷贝，不分配结果表）
+function PetHelper.countPetByModelId(modelId, filter)
+    local bucket = NetworkResData.mPetAssistCache
+        and NetworkResData.mPetAssistCache.modelList
+        and NetworkResData.mPetAssistCache.modelList[modelId]
+    if not bucket then
+        return 0
+    end
+    if not filter then
+        return #bucket
+    end
+    local count = 0
+    for _, v in ipairs(bucket) do
+        if PetHelper.checkOneItem(v, filter) then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 --- 根据图腾模型Id获取战宠列表
 --[[
 -- 参数
@@ -674,23 +691,17 @@ end
     返回该战宠模型Id的实例列表，单个战宠的信息参考文件头部的 “战宠数据说明” 
  ]]
 function PetHelper.getPetByModelId(modelId, filter)
-    local tempList = {}
-    local petInfo  = NetworkResData:getPetList(true)
-
-    for k, v in ipairs(petInfo) do
-        if v.ModelId == modelId then
-            table.insert(tempList, clone(v))
-        end
-    end
-
-    if not filter then
-        return tempList
+    local bucket = NetworkResData.mPetAssistCache
+        and NetworkResData.mPetAssistCache.modelList
+        and NetworkResData.mPetAssistCache.modelList[modelId]
+    if not bucket then
+        return {}
     end
 
     local ret = {}
-    for _, item in pairs(tempList) do
-        if PetHelper.checkOneItem(item, filter) then
-            table.insert(ret, item)
+    for _, v in ipairs(bucket) do
+        if not filter or PetHelper.checkOneItem(v, filter) then
+            table.insert(ret, clone(v))
         end
     end
 

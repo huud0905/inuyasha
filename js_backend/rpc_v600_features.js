@@ -460,6 +460,35 @@ function buildPetShopList(revision = 0) {
   });
 }
 
+function getEquippedSlotIdsForPet(petState, petId) {
+  const pidStr = String(petId || "");
+  if (!pidStr || !petState?.SlotPets || typeof petState.SlotPets !== "object") return [];
+  const out = [];
+  for (const [k, v] of Object.entries(petState.SlotPets)) {
+    if (String(v) === pidStr) {
+      const sid = toInt(k, 0);
+      if (sid >= 1 && sid <= 6) out.push(sid);
+    }
+  }
+  return out;
+}
+
+function applySlotRecalcForPet(ctx, conn, playerId, av, petState, petId) {
+  if (typeof ctx?.recalc_player_slots !== "function") return;
+  const equippedSlots = getEquippedSlotIdsForPet(petState, petId);
+  if (equippedSlots.length === 0) return;
+  const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, {
+    onlyChanged: true,
+    targetPetId: String(petId),
+  });
+  if (Array.isArray(slots) && slots.length > 0) {
+    av.SlotInfo = slots;
+  }
+  if (Number.isFinite(totalFap)) {
+    av.FAP = totalFap;
+  }
+}
+
 function handlePet2(conn, playerId, method, data, ctx) {
   const petState = migratePlayerPetsV2(conn, playerId);
   if (!Array.isArray(petState.Pets)) petState.Pets = [];
@@ -489,7 +518,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       createdList.push(lastPet);
     }
     save_feature_state(conn, playerId, "pet", petState);
-    return ok({ PetInfo: lastPet, Pets: createdList }, { PetInfo: [...petState.Pets] });
+    return ok({ PetInfo: lastPet, Pets: createdList }, { AddPet: createdList });
   }
 
   if (method === "petlvup") {
@@ -525,12 +554,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ PetInfo: [...petState.Pets] }, spendAv);
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    }
+    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ ...pet, PetInfo: pet }, av);
   }
 
@@ -600,12 +625,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ PetInfo: [...petState.Pets] }, spendAv);
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    }
+    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({
       ...pet,
       PetInfo: pet,
@@ -655,12 +676,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       }
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ PetInfo: [...petState.Pets] }, spendAv);
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    }
+    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ PetInfo: pet, ConsumePetList: [] }, av);
   }
 
@@ -698,12 +715,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     save_feature_state(conn, playerId, "pet", petState);
-    av.PetInfo = [...petState.Pets];
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    }
+    av.ModPet = [pet];
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ PetInfo: pet, BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -716,25 +729,35 @@ function handlePet2(conn, playerId, method, data, ctx) {
     if (isValidEntityId(petId) && !validPet) {
       return err("Không tìm thấy Sủng Vật");
     }
+    const affectedSlots = new Set();
     if (rawSlotId === 0) {
       petState.CombatPetId = validPet ? String(validPet.Id) : "";
     } else {
       const slotId = Math.max(1, Math.min(6, rawSlotId));
+      affectedSlots.add(slotId);
       if (!validPet) {
         delete petState.SlotPets[String(slotId)];
       } else {
         for (const [k, v] of Object.entries(petState.SlotPets)) {
-          if (String(v) === String(validPet.Id)) delete petState.SlotPets[k];
+          if (String(v) === String(validPet.Id)) {
+            const oldSid = toInt(k, 0);
+            if (oldSid >= 1 && oldSid <= 6) affectedSlots.add(oldSid);
+            delete petState.SlotPets[k];
+          }
         }
         petState.SlotPets[String(slotId)] = String(validPet.Id);
       }
     }
     save_feature_state(conn, playerId, "pet", petState);
+    const slotIds = [...affectedSlots];
+    if (slotIds.length === 0) {
+      return ok({ SlotInfo: [] }, {});
+    }
     if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
+      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds });
       return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
     }
-    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [];
+    const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId, slotIds) : [];
     return ok({ SlotInfo: slots }, { SlotInfo: slots });
   }
 
@@ -761,9 +784,15 @@ function handlePet2(conn, playerId, method, data, ctx) {
   if (method === "petrefine") {
     const ids = new Set(parseIdList(arg(data, 0, [])));
     const removed = petState.Pets.filter((p) => ids.has(String(p.Id)));
+    const delIds = removed.map((p) => String(p.Id));
     petState.Pets = petState.Pets.filter((p) => !ids.has(String(p.Id)));
+    const affectedSlots = [];
     for (const [k, v] of Object.entries(petState.SlotPets)) {
-      if (ids.has(String(v))) delete petState.SlotPets[k];
+      if (ids.has(String(v))) {
+        const sid = toInt(k, 0);
+        if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
+        delete petState.SlotPets[k];
+      }
     }
     save_feature_state(conn, playerId, "pet", petState);
     const petModels = getLuaItems("PetModel.lua");
@@ -788,13 +817,15 @@ function handlePet2(conn, playerId, method, data, ctx) {
       });
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
-    av.PetInfo = [...petState.Pets];
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    } else if (typeof ctx?.build_slot_info === "function") {
-      av.SlotInfo = ctx.build_slot_info(conn, playerId);
+    if (delIds.length > 0) av.DelPet = delIds;
+    if (affectedSlots.length > 0) {
+      if (typeof ctx?.recalc_player_slots === "function") {
+        const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds: affectedSlots });
+        av.SlotInfo = slots;
+        av.FAP = totalFap;
+      } else if (typeof ctx?.build_slot_info === "function") {
+        av.SlotInfo = ctx.build_slot_info(conn, playerId, affectedSlots);
+      }
     }
     return ok({ BaseGetGameResourceList: rewards }, av);
   }
@@ -807,6 +838,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const petLvs = getLuaItems("PetLvRelation.lua");
     const rebirthCfg = getLuaItems("PetRebirthRelation.lua");
     let spendAv = {};
+    let grantedRebornDebris = false;
+    const affectedSlots = [];
     const rewards = [];
     if (pet) {
       const pm = petModels[String(pet.ModelId)] || {};
@@ -829,7 +862,6 @@ function handlePet2(conn, playerId, method, data, ctx) {
           { ResourceTypeSub: 2403, Num: refundExp },
         ],
       });
-      let grantedRebornDebris = false;
       if (pm.rebornOutput && String(pm.rebornOutput) !== "0") {
         const rbOut = parse_resource_str_to_reward(String(pm.rebornOutput));
         if (Object.keys(rbOut).length > 0) {
@@ -837,11 +869,15 @@ function handlePet2(conn, playerId, method, data, ctx) {
           grantedRebornDebris = true;
         }
       }
+      for (const [k, v] of Object.entries(petState.SlotPets)) {
+        if (String(v) === String(pet.Id)) {
+          const sid = toInt(k, 0);
+          if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
+          if (grantedRebornDebris) delete petState.SlotPets[k];
+        }
+      }
       if (grantedRebornDebris) {
         petState.Pets = petState.Pets.filter((p) => String(p.Id) !== String(pet.Id));
-        for (const [k, v] of Object.entries(petState.SlotPets)) {
-          if (String(v) === String(pet.Id)) delete petState.SlotPets[k];
-        }
       } else {
         pet.Lv = 1;
         pet.Layer = 0;
@@ -861,13 +897,21 @@ function handlePet2(conn, playerId, method, data, ctx) {
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    av.PetInfo = [...petState.Pets];
-    if (typeof ctx?.recalc_player_slots === "function") {
-      const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
-      av.SlotInfo = slots;
-      av.FAP = totalFap;
-    } else if (typeof ctx?.build_slot_info === "function") {
-      av.SlotInfo = ctx.build_slot_info(conn, playerId);
+    if (pet) {
+      if (grantedRebornDebris) {
+        av.DelPet = [String(pet.Id)];
+      } else {
+        av.ModPet = [pet];
+      }
+    }
+    if (affectedSlots.length > 0) {
+      if (typeof ctx?.recalc_player_slots === "function") {
+        const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds: affectedSlots });
+        av.SlotInfo = slots;
+        av.FAP = totalFap;
+      } else if (typeof ctx?.build_slot_info === "function") {
+        av.SlotInfo = ctx.build_slot_info(conn, playerId, affectedSlots);
+      }
     }
     return ok({ PetInfo: pet || null, BaseGetGameResourceList: rewards }, av);
   }

@@ -1591,6 +1591,7 @@ export function recalc_player_slots_apk(
     const targetHeroId = opts?.targetHeroId ? String(opts.targetHeroId) : null;
     const targetEquipId = opts?.targetEquipId ? String(opts.targetEquipId) : null;
     const targetTreasureId = opts?.targetTreasureId ? String(opts.targetTreasureId) : null;
+    const targetPetId = opts?.targetPetId ? String(opts.targetPetId) : null;
     const targetSlotId = opts?.targetSlotId ? _int(opts.targetSlotId, 0) : 0;
 
     for (let sIdx = 0; sIdx < updated_slot_rows.length; sIdx++) {
@@ -2143,6 +2144,7 @@ export function recalc_player_slots_apk(
         const isTargetSlot =
             (targetHeroId && String(slot.hero_id) === targetHeroId) ||
             (targetSlotId > 0 && _int(slot.slot_id, 0) === targetSlotId) ||
+            (targetPetId && slot_pet_id === targetPetId) ||
             (targetEquipId && (
                 String(slot.weapon_id) === targetEquipId ||
                 String(slot.helmet_id) === targetEquipId ||

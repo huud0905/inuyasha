@@ -652,6 +652,37 @@ function NetworkResData:updateAvatar(avatar)
     if avatar.PetInfo then
         self:updatePetList(avatar.PetInfo)
     end
+    if avatar.AddPet then
+        local added = type(avatar.AddPet) == "table" and avatar.AddPet or {}
+        if #added > 0 then
+            for i, p in ipairs(added) do
+                self:insertPet(p, true)
+            end
+            self:refreshPetAssistCache()
+        elseif added.Id then
+            self:insertPet(added)
+        end
+    end
+    if avatar.ModPet then
+        local modded = type(avatar.ModPet) == "table" and avatar.ModPet or {}
+        if modded.Id then
+            self:modifyPetItem(modded)
+        else
+            for _, p in ipairs(modded) do
+                if type(p) == "table" and p.Id then
+                    self:modifyPetItem(p)
+                end
+            end
+        end
+    end
+    if avatar.DelPet then
+        local deleted = type(avatar.DelPet) == "table" and avatar.DelPet or {}
+        if #deleted > 0 then
+            self:deletePetItems(deleted)
+        elseif type(avatar.DelPet) == "string" then
+            self:deletePetItems({ avatar.DelPet })
+        end
+    end
 
     --- 服务器模块开启状况信息
     if avatar.ModuleInfo then
@@ -6226,15 +6257,24 @@ end
 --[[
 --  true :上阵宠物   false :非上阵宠物
 -- ]]
-function NetworkResData:getbattlePetList(isBattle)
+function NetworkResData:getbattlePetList(isBattle, noClone)
     local battle = {}
     local unBattle = {}
-    
+    local inTeam = {}
+    local slotInfos = self:getFormationInfo(false).SlotInfos or {}
+    for _, slot in ipairs(slotInfos) do
+        if slot.Pet and type(slot.Pet) == "table" and slot.Pet.Id and slot.Pet.Id ~= "" then
+            inTeam[slot.Pet.Id] = true
+        end
+    end
+
+    self.mPetAssistCache = self.mPetAssistCache or { modelList = {}, IdList = {} }
     for key, tempPet in pairs(self.mPetAssistCache.IdList) do
-        if PetHelper.isPetInTeam(key) then
-            table.insert(battle, clone(tempPet))
+        local entry = noClone and tempPet or clone(tempPet)
+        if inTeam[key] then
+            table.insert(battle, entry)
         else
-            table.insert(unBattle, clone(tempPet))
+            table.insert(unBattle, entry)
         end
     end
 
@@ -6263,9 +6303,13 @@ end
 -- 参数：
     petId:宠物实例id
 --]]
-function NetworkResData:getPet(petId)
+function NetworkResData:getPet(petId, needClone)
+    self.mPetAssistCache = self.mPetAssistCache or { modelList = {}, IdList = {} }
     local tempPet = self.mPetAssistCache.IdList[petId]
     if tempPet then
+        if needClone == false then
+            return tempPet
+        end
         return clone(tempPet)
     end
 end
@@ -6280,7 +6324,28 @@ end
 --]]
 function NetworkResData:modifyPetItem(petItem)
     self.mPetList = self.mPetList or {}
+    self.mPetAssistCache = self.mPetAssistCache or { modelList = {}, IdList = {} }
+    local prevRef = petItem and petItem.Id and self.mPetAssistCache.IdList[petItem.Id]
     local ret = modifyTableItem(self.mPetList, petItem)
+    if ret and prevRef and petItem.ModelId and prevRef.ModelId == petItem.ModelId then
+        local idxMap = _getOrBuildIdIndex(self.mPetList)
+        local stored = self.mPetList[idxMap[petItem.Id]]
+        if stored then
+            self.mPetAssistCache.IdList[petItem.Id] = stored
+            local bucket = self.mPetAssistCache.modelList[petItem.ModelId]
+            if bucket then
+                for i, v in ipairs(bucket) do
+                    if v.Id == petItem.Id then
+                        bucket[i] = stored
+                        break
+                    end
+                end
+            else
+                self:refreshPetAssistCache()
+            end
+            return ret
+        end
+    end
     self:refreshPetAssistCache()
     return ret
 end

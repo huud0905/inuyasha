@@ -598,7 +598,7 @@ end
 
 --宠物初始化列表
 function DisassembleNewScene:getPetInitData(type)
-    local unbattlePetList = NetworkResData:getbattlePetList()
+    local unbattlePetList = NetworkResData:getbattlePetList(false, true)
     table.sort(unbattlePetList,function(n1,n2)
         return n1.ModelId < n2.ModelId
     end)

@@ -64,10 +64,33 @@ function PetSelectLayer:ctor(slotId, returnCallback)
     end
 
     self.mPetList = {}
+    local cleanStacks = {}
     local tempPetList = NetworkResData:getPetList(false)
     for i, v in ipairs(tempPetList) do
         if not exceptList[v.ModelId] or not next(exceptList[v.ModelId]) or self.mComBatPetList[v.Id] then
-            table.insert(self.mPetList, v)
+            local isInTeam = self.mComBatPetList[v.Id] ~= nil
+            local isClean = (not isInTeam)
+                and ((v.Lv or 1) <= 1)
+                and ((v.Layer or 0) <= 0)
+                and ((not v.TalentInfoList) or next(v.TalentInfoList) == nil)
+            if isClean and v.ModelId then
+                local existing = cleanStacks[v.ModelId]
+                if existing then
+                    existing.Num = (existing.Num or 1) + 1
+                else
+                    local copy = {
+                        Id = v.Id,
+                        ModelId = v.ModelId,
+                        Lv = v.Lv or 1,
+                        Layer = v.Layer or 0,
+                        Num = 1,
+                    }
+                    cleanStacks[v.ModelId] = copy
+                    table.insert(self.mPetList, copy)
+                end
+            else
+                table.insert(self.mPetList, v)
+            end
         end
     end
 
@@ -181,10 +204,15 @@ function PetSelectLayer:createSlideCellView(cell, page)
         local petTable = PetModel.items[currentPet.ModelId]
 
         -- 学员头像
+        local showAttrs = {CardShowAttr.eBorder, CardShowAttr.ePetRace}
+        if (tonumber(currentPet.Num) or 1) > 1 then
+            table.insert(showAttrs, CardShowAttr.eNum)
+        end
         local goodsCard = createCardNode({
             resourceTypeSub = ResourcetypeSub.ePet, 
             modelId         = currentPet.ModelId, 
-            cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.ePetRace}, 
+            instanceData    = currentPet,
+            cardShowAttrs   = showAttrs, 
             isTouch         = true
         })
         goodsCard:setPosition(cc.p(80 + 540 * ((i-1) % pageRow), 480 - 135  * (math.ceil(i / pageRow) - 1)))

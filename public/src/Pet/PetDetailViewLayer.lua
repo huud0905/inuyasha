@@ -110,8 +110,14 @@ function PetDetailViewLayer:showPetDetail()
     end
     local petAttr    = (petInfo and PetHelper.getPetAttrs({petInfo=petInfo})) or
                         PetHelper.getPetBaseAttrs(petModelId)                              -- 战宠属性
-    -- 宠物大图框
-    local cardNode  = require("Common.CardNode").new({isBigCard=true, isTouchEnabled=false})
+    -- 宠物大图框（复用节点，从培养界面返回时不再叠加创建新节点）
+    local cardNode = self.mCardNode
+    if tolua.isnull(cardNode) then
+        cardNode = require("Common.CardNode").new({isBigCard=true, isTouchEnabled=false})
+        cardNode:setPosition(cc.p(self.mBgSize.width * 0.23, self.mBgSize.height * 0.5))
+        self.mBgSprite:addChild(cardNode)
+        self.mCardNode = cardNode
+    end
     local showAttrs = petInfo and {CardShowAttr.eLevel, CardShowAttr.eLayer,
                 CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eStar}
                 or {CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eStar, CardShowAttr.eBorder}
@@ -125,8 +131,6 @@ function PetDetailViewLayer:showPetDetail()
             instanceData    = petInfo or {},
         }
     )
-    cardNode:setPosition(cc.p(self.mBgSize.width * 0.23, self.mBgSize.height * 0.5))
-    self.mBgSprite:addChild(cardNode)
 
     self:reloadBottomBtn(petId, petConfig)
 

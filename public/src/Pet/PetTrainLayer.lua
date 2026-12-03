@@ -91,17 +91,30 @@ function PetTrainLayer:setUI(params)
     self:refreshTalenBtn()
 end
 
+function PetTrainLayer:getCurrentPetInfo()
+    local latest = self.mPetId and NetworkResData:getPet(self.mPetId, false)
+    if latest then
+        self.mPetInfo = latest
+    end
+    return self.mPetInfo
+end
+
 -- 宠物大图框
 function PetTrainLayer:refreshPetBigCard(petInfo)
     local petModelId = petInfo and petInfo.ModelId
 
+    if not tolua.isnull(self.mBigCardNode) and self.mBigCardModelId == petModelId then
+        self:updatePetBigCardLabels(petInfo)
+        return
+    end
+
     if tolua.isnull(self.mBigCardNode) then
         self.mBigCardNode = require("Common.CardNode").new({isBigCard=true, isTouchEnabled=false})
-            
         self.mBigCardNode:setPosition(cc.p(self.mBgSize.width * 0.23, self.mBgSize.height * 0.4))
         self.mBgSprite:addChild(self.mBigCardNode)
     end
 
+    self.mBigCardModelId = petModelId
     local showAttrs = petInfo and {CardShowAttr.eLevel, CardShowAttr.eLayer,
         CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eStar}
         or {CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eStar, CardShowAttr.eBorder}
@@ -117,18 +130,78 @@ function PetTrainLayer:refreshPetBigCard(petInfo)
     )
 end
 
+-- 仅原地更新大卡上的等级与天赋层数标签（不重建整张卡牌节点）
+function PetTrainLayer:updatePetBigCardLabels(petInfo)
+    if tolua.isnull(self.mBigCardNode) or not petInfo then
+        return
+    end
+    local petModel = petInfo.ModelId and PetModel.items[petInfo.ModelId]
+    self.mBigCardNode:setCardLevel(petInfo.Lv or 1)
+    self.mBigCardNode:setCardStep(petInfo.Layer or 0, petModel and petModel.quality)
+end
+
 -- 创建tabview
 function PetTrainLayer:createTabView(viewSize)
-    local function tabCellHandler(parent, tag)
+    local function ensureContentRoot()
+        if tolua.isnull(self.mTabContentRoot) and not tolua.isnull(self.mTabLayer) then
+            self.mTabContentRoot = cc.Node:create()
+            self.mTabContentRoot:setContentSize(viewSize)
+            self.mTabLayer:addChild(self.mTabContentRoot)
+        end
+    end
+
+    local function showTab(tag)
+        ensureContentRoot()
+        if tolua.isnull(self.mTabContentRoot) then
+            return
+        end
         if tag == TabType.LvUp then
-            self:reBuildLvUpView(parent)
+            if not tolua.isnull(self.mTalentView) then
+                self.mTalentView:setVisible(false)
+            end
+            if tolua.isnull(self.mLvUpView) then
+                self.mLvUpView = cc.Node:create()
+                self.mLvUpView:setContentSize(viewSize)
+                self.mTabContentRoot:addChild(self.mLvUpView)
+                self:reBuildLvUpView(self.mLvUpView)
+                self.mLvUpDirty = false
+            else
+                self.mLvUpView:setVisible(true)
+                if self.mLvUpDirty then
+                    self.mLvUpDirty = false
+                    self:refreshLvUpTabInfo()
+                end
+            end
         elseif tag == TabType.Talent then
-            self:reBuildTalentView(parent)
+            if not tolua.isnull(self.mLvUpView) then
+                self.mLvUpView:setVisible(false)
+            end
+            if tolua.isnull(self.mTalentView) then
+                self.mTalentView = cc.Node:create()
+                self.mTalentView:setContentSize(viewSize)
+                self.mTabContentRoot:addChild(self.mTalentView)
+                self:reBuildTalentView(self.mTalentView)
+                self.mTalentDirty = false
+            else
+                self.mTalentView:setVisible(true)
+                if self.mTalentDirty then
+                    self.mTalentDirty = false
+                    self:refreshTalentViewInPlace()
+                end
+            end
+        end
+    end
+
+    local function tabCellHandler(parent, tag)
+        -- 首次构建在 setUI 添加 mTabLayer 后触发，这里延后一帧或直接检查 mTabLayer
+        if not tolua.isnull(self.mTabLayer) then
+            showTab(tag)
+        else
+            self._pendingInitTab = tag
         end
     end
 
     local function tabChangedHandler(toIdx, fromIdx)
-
     end
 
     local tabInfo = {
@@ -136,7 +209,7 @@ function PetTrainLayer:createTabView(viewSize)
         {tag=TabType.Talent, text=TR("天赋")},
     }
 
-    self.mTabCtrl = require("Common.TabView").new({
+    local tabView = require("Common.TabView").new({
         selectedImage  = "c_9.png",
         normalImage    = "c_10.png",
         cellSize       = viewSize,
@@ -149,15 +222,22 @@ function PetTrainLayer:createTabView(viewSize)
         changedHandler = tabChangedHandler,
         tabList        = tabInfo,
     })
+    self.mTabCtrl = tabView
+    self.mTabLayer = tabView
+    if self._pendingInitTab then
+        local initTag = self._pendingInitTab
+        self._pendingInitTab = nil
+        showTab(initTag)
+    end
 
-    return self.mTabCtrl
+    return tabView
 end
 
 -- 刷新tabLayer天赋按钮
 function PetTrainLayer:refreshTalenBtn()
-    local petInfo   = NetworkResData:getPet(self.mPetId)     -- 战宠信息
-    local petConfig = PetModel.items[petInfo.ModelId]        -- 战宠配置
-    local calTalent = petConfig.quality >= 6                 -- 蓝色以上品质才有天赋系统
+    local petInfo   = self:getCurrentPetInfo()     -- 战宠信息
+    local petConfig = petInfo and PetModel.items[petInfo.ModelId]        -- 战宠配置
+    local calTalent = petConfig and petConfig.quality >= 6 or false      -- 蓝色以上品质才有天赋系统
 
     self.mTabCtrl:setTabVisibled(TabType.Talent, calTalent)
 end
@@ -241,6 +321,13 @@ function PetTrainLayer:reBuildLvUpView(parent)
         text        = TR("升10次"),
         position    = cc.p(114, 50),
         clickAction = function()
+            local curPetInfo = self:getCurrentPetInfo()
+            local playerLv = (NetworkResData.mPlayerInfo and NetworkResData.mPlayerInfo.Lv) or 1
+            if curPetInfo and (curPetInfo.Lv or 1) >= playerLv then
+                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
+            else
+                self:LvUpBtnClicked(10)
+            end
         end
         })
     lvUpBackSprite:addChild(self.mLvUpTenTimeBtn)
@@ -252,6 +339,16 @@ function PetTrainLayer:reBuildLvUpView(parent)
         fontSize    = 21,
         position    = cc.p(306, 50),
         clickAction = function()
+            local curPetInfo = self:getCurrentPetInfo()
+            local petCfg = curPetInfo and curPetInfo.ModelId and PetModel.items[curPetInfo.ModelId]
+            local playerLv = (NetworkResData.mPlayerInfo and NetworkResData.mPlayerInfo.Lv) or 1
+            if curPetInfo and (curPetInfo.Lv or 1) >= playerLv then
+                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
+            elseif curPetInfo and petCfg and (curPetInfo.Lv or 1) >= (petCfg.lvMax or 100) then
+                ui.showFlashView({text = "Sủng Vật đã đạt cấp tối đa!"})
+            else
+                self:LvUpMaxBtnClicked()
+            end
         end
         })
     lvUpBackSprite:addChild(self.mLvUpMaxBtn)
@@ -272,8 +369,8 @@ function PetTrainLayer:reBuildLvUpView(parent)
         text        = TR("升级"),
         position    = cc.p(499, 50),
         clickAction = function()
-            local curPetInfo = NetworkResData:getPet(self.mPetId)
-            local playerLv = NetworkResData:getPlayerInfo().Lv or 1
+            local curPetInfo = self:getCurrentPetInfo()
+            local playerLv = (NetworkResData.mPlayerInfo and NetworkResData.mPlayerInfo.Lv) or 1
             if curPetInfo and (curPetInfo.Lv or 1) >= playerLv then
                 ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
             else
@@ -301,9 +398,10 @@ end
 -- 刷新升级面板信息
 function PetTrainLayer:refreshLvUpTabInfo()
     local uuid = self.mPetId
-	if (not uuid) or (uuid == EMPTY_ENTITY_ID) then print("战宠id错误") return end
+	if (not uuid) or (uuid == EMPTY_ENTITY_ID) then return end
 
-	local petInfo    = NetworkResData:getPet(uuid)              -- 实例信息
+	local petInfo    = NetworkResData:getPet(uuid, false) or self.mPetInfo -- 实例信息（只读不深拷贝）
+	if not petInfo or not petInfo.ModelId then return end
 	local petModelId = petInfo.ModelId                          -- 战宠模型id
     local petConfig  = PetModel.items[petModelId]               -- 战宠配置
     local petAttr    = PetHelper.getPetAttrs({petInfo=petInfo}) -- 属性信息
@@ -337,17 +435,17 @@ function PetTrainLayer:refreshLvUpTabInfo()
         }
     end
 
-    for i ,v in ipairs(self.mTempInforList) do
+    for i, v in ipairs(self.mTempInforList) do
         if self.mEffectInfor and (lableInforList[i]~="?") and (self.mEffectInfor[i]~=lableInforList[i]) then
             if not tolua.isnull(v) then
                 v:numberChangeEffect(self.mEffectInfor[i], lableInforList[i])
             end
-        else
+        elseif not tolua.isnull(v) then
             v:setString(lableInforList[i])
         end
     end
 
-    self.mEffectInfor = clone(lableInforList)
+    self.mEffectInfor = lableInforList
 
 	-- "还需升x级可以获得1点天赋点" 字符串
 	local needLvStr = ""
@@ -367,52 +465,26 @@ function PetTrainLayer:refreshLvUpTabInfo()
 		self.mNeedLvLabel:setString(needLvStr)
 	end
 
-    -- 升10次按钮
+    local canUpgradeNext = (next(petNextAttr) ~= nil)
     if not tolua.isnull(self.mLvUpTenTimeBtn) then
-        self.mLvUpTenTimeBtn:setClickAction(function() 
-            if petInfo.Lv >= NetworkResData.mPlayerInfo.Lv then
-                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
-            else
-                self:LvUpBtnClicked(10)
-            end
-        end)
-
-        self.mLvUpTenTimeBtn:setEnabled(next(petNextAttr)~=nil)
+        self.mLvUpTenTimeBtn:setEnabled(canUpgradeNext)
     end
-
-    -- Tăng tối đa button
     if not tolua.isnull(self.mLvUpMaxBtn) then
-        self.mLvUpMaxBtn:setClickAction(function()
-            if petInfo.Lv >= (NetworkResData.mPlayerInfo.Lv or 1) then
-                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
-            elseif petConfig and petInfo.Lv >= (petConfig.lvMax or 100) then
-                ui.showFlashView({text = "Sủng Vật đã đạt cấp tối đa!"})
-            else
-                self:LvUpMaxBtnClicked()
-            end
-        end)
-
-        self.mLvUpMaxBtn:setEnabled(next(petNextAttr)~=nil)
+        self.mLvUpMaxBtn:setEnabled(canUpgradeNext)
     end
-
-    -- 升级按钮
     if not tolua.isnull(self.mLvUpBtn) then
-        self.mLvUpBtn:setClickAction(function()
-            if petInfo.Lv >= NetworkResData.mPlayerInfo.Lv then
-                ui.showFlashView({text = TR("战宠等级不能超过玩家等级")})
-            else
-                self:LvUpBtnClicked()
-            end
-        end)
-
-        self.mLvUpBtn:setEnabled(next(petNextAttr)~=nil)
+        self.mLvUpBtn:setEnabled(canUpgradeNext)
     end
 
-    if next(petNextAttr)~=nil and (not tolua.isnull(self.mCostLabel)) then
+    if canUpgradeNext and (not tolua.isnull(self.mCostLabel)) then
         -- 升级一次的消耗 = (下一级的基础经验 - 当前等级的基础经验) * 战宠的经验系数，注：升级只消耗金币和妖灵，且 金币:妖灵 = 1:1
         local currLv = petInfo.Lv
-        local nextLv = petInfo.Lv+1
-        local costNum = (PetLvRelation.items[nextLv].baseExpTotal - PetLvRelation.items[currLv].baseExpTotal) * petConfig.expR
+        local nextLv = petInfo.Lv + 1
+        local nextRel = PetLvRelation.items[nextLv]
+        local currRel = PetLvRelation.items[currLv]
+        local costNum = (nextRel and currRel)
+            and ((nextRel.baseExpTotal - currRel.baseExpTotal) * (petConfig.expR or 1))
+            or 500
         local costList = {
             [1] = {
                 resourcetypeSub = ResourcetypeSub.eGold,
@@ -452,7 +524,7 @@ function PetTrainLayer:reBuildTalentView(parent)
     parent:addChild(lvUpBackSprite)
 
     local uuid      = self.mPetId
-    local petInfo   = NetworkResData:getPet(uuid)              -- 实例信息
+    local petInfo   = NetworkResData:getPet(uuid, false) or self.mPetInfo -- 实例信息
     local petConfig = PetModel.items[petInfo.ModelId]          -- 战宠配置
     self.mCTalList  = {}                                       -- 天赋ID为索引的天赋表，便于查找
 
@@ -488,18 +560,21 @@ function PetTrainLayer:reBuildTalentView(parent)
         normalImage = "xcw_06.png",
         position = cc.p(570, 460),
         clickAction = function()
+            local curPet = self:getCurrentPetInfo()
+            local curCfg = curPet and curPet.ModelId and PetModel.items[curPet.ModelId]
+            if not curPet or not curCfg then return end
             -- 没有激活任何天赋，不可重置
-            if petInfo.CanUseTalNum == petInfo.TotalNum then
+            if curPet.CanUseTalNum == curPet.TotalNum then
                 ui.showFlashView({text = TR("没有激活任何天赋，无需重置")})
                 return
             end
 
             -- 当前已加点数
-            local currNum = petInfo.TotalNum - petInfo.CanUseTalNum
-            local petRebirthList = PetRebirthRelation.items[petConfig.quality]
+            local currNum = curPet.TotalNum - curPet.CanUseTalNum
+            local petRebirthList = PetRebirthRelation.items[curCfg.quality]
 
             -- 消耗表主键递增规则分为2种情况 18资质以下依次+2 18资质以上依次+3
-            local idx     = petConfig.quality>=18 and math.ceil(currNum / 3)*3 or math.ceil(currNum / 2)*2
+            local idx     = curCfg.quality>=18 and math.ceil(currNum / 3)*3 or math.ceil(currNum / 2)*2
             local needNum = petRebirthList[idx] and petRebirthList[idx].useDiamond or 0
 
             -- 弹窗提示
@@ -512,7 +587,7 @@ function PetTrainLayer:reBuildTalentView(parent)
                 leftBtnTitle    = TR("确认重置"),
                 leftBtnCallback = function(target)
                     if NetworkResData:getPlayerAttr(ResourcetypeSub.eDiamond) >= needNum then
-                        self:requestResetTal(petInfo.Id)
+                        self:requestResetTal(curPet.Id)
                     else
                         ui.showFlashView({text=TR("钻石不足")})
                     end
@@ -597,6 +672,38 @@ function PetTrainLayer:reBuildTalentView(parent)
     scrollView:addChild(talentTree)
 end
 
+-- 原地增量刷新天赋面板（不销毁 ScrollView 和天赋树节点）
+function PetTrainLayer:refreshTalentViewInPlace(petInfo)
+    if tolua.isnull(self.mTalentParent) or not self.mTalNodeList then
+        return
+    end
+    local curPet = petInfo or NetworkResData:getPet(self.mPetId, false) or self.mPetInfo
+    if not curPet or not curPet.ModelId then
+        return
+    end
+
+    self.mCTalList = {}
+    for _, v in ipairs(curPet.TalentInfoList or {}) do
+        self.mCTalList[v.TalentID] = v
+    end
+    self.mCurrLayer = curPet.Layer or 0
+
+    local _, retList = PetHelper.ifPetCanStep(curPet)
+    self.mRedDotList = retList or {}
+
+    if not tolua.isnull(self.mTitleLabel) then
+        self.mTitleLabel:setString(string.format(TR("可激活天赋点:#FFF000 %s/%s"), curPet.CanUseTalNum or 0, curPet.TotalNum or 0))
+    end
+
+    for _, layerNodes in pairs(self.mTalNodeList) do
+        for _, cardNode in ipairs(layerNodes) do
+            if not tolua.isnull(cardNode) and cardNode.updateNode then
+                cardNode.updateNode()
+            end
+        end
+    end
+end
+
 -- 创建天赋树
 --[[
 -- 参数
@@ -652,6 +759,12 @@ function PetTrainLayer:createPetTalTree(params)
         return layerNode
     end
 
+    -- 批量复用单个 DrawNode 绘制整棵天赋树连接线，避免创建 30+ 独立 DrawNode
+    local lineDrawNode = cc.DrawNode:create()
+    lineDrawNode:setLineWidth(4)
+    retNode:addChild(lineDrawNode)
+    local lineColor = cc.c4f(0.3, 0.6, 1, 1)
+
     -- 第1层~倒数第二层，分别创建卡牌和相应的线条
     for layerIndex = 1, #layerIdList - 1 do
         local currItems = nodeList[layerIdList[layerIndex]]
@@ -672,11 +785,7 @@ function PetTrainLayer:createPetTalTree(params)
             -- 横直线
             local startX, startY = treeWidth/2-tempSize.width/2, middlePosY
             local endX,   endY   = treeWidth/2+tempSize.width/2, middlePosY
-
-            local drawNode = cc.DrawNode:create()
-            drawNode:setLineWidth(4)
-            drawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), cc.c4f(0.3, 0.6, 1, 1))
-            retNode:addChild(drawNode)
+            lineDrawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), lineColor)
         end
 
         -- 创建当前层节点到中间横线的连线、当前层的卡牌
@@ -685,11 +794,7 @@ function PetTrainLayer:createPetTalTree(params)
             -- 竖直线
             local startX, startY = startPosX+(index-1)*spaceX, (currPosY-spaceY/4)-(spaceY/2)/2
             local endX,   endY   = startPosX+(index-1)*spaceX, (currPosY-spaceY/4)+(spaceY/2)/2
-
-            local drawNode = cc.DrawNode:create()
-            drawNode:setLineWidth(4)
-            drawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), cc.c4f(0.3, 0.6, 1, 1))
-            retNode:addChild(drawNode)
+            lineDrawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), lineColor)
 
             -- 卡牌
             local cardNode = self:createTalentNode(v, #currItems == 1, petInfo)
@@ -711,11 +816,7 @@ function PetTrainLayer:createPetTalTree(params)
             -- 竖直线
             local startX, startY = startPosX+(index-1)*spaceX, (nextPosY+spaceY/4)-(spaceY/2)/2
             local endX,   endY   = startPosX+(index-1)*spaceX, (nextPosY+spaceY/4)+(spaceY/2)/2
-
-            local drawNode = cc.DrawNode:create()
-            drawNode:setLineWidth(4)
-            drawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), cc.c4f(0.3, 0.6, 1, 1))
-            retNode:addChild(drawNode)
+            lineDrawNode:drawLine(cc.p(startX, startY), cc.p(endX, endY), lineColor)
 
             -- 添加最后一层的卡牌
             if layerIndex == #layerIdList - 1 then
@@ -784,54 +885,42 @@ function PetTrainLayer:createTalentNode(talItem, isSpecial, petInfo)
     retNode:addChild(tempSprite, 3)
     retNode.tempLabel = tempLabel
 
-    -- 刷新节点UI方法
+    -- 刷新节点UI方法（状态变化时才更新材质灰度与红点节点，避免无意义销毁/重建）
     retNode.updateNode = function()
         local talInfo = self.mCTalList[retNode.talId]
         local talItem = PetTalTreeModel.items[retNode.talId]
 
         -- 头像是否灰色
-        if not talInfo then
-            retNode.nodeBg:setGray(true)
-            retNode.talSprite:setGray(true)
-
-            -- 移除溜边特效
-            if retNode.liubianNode then
-                retNode.liubianNode:removeFromParent()
-                retNode.liubianNode = nil
-            end
-        else
-            retNode.nodeBg:setGray(false)
-            retNode.talSprite:setGray(false)
-
-            -- -- 添加溜边特效
-            -- if not retNode.liubianNode then
-            --     retNode.liubianNode = ui.newEffect({
-            --         parent = retNode,
-            --         effectName = "animation/effect_ui_liubian",
-            --         animation = "animation",
-            --         position = cc.p(nodeSize.width * 0.5, nodeSize.height * 0.5 - 2.6),
-            --         scale = 1.3,
-            --         loop = true,
-            --         endRelease = true,
-            --     })
-            -- end
+        local wantGray = not talInfo
+        if retNode._isGray ~= wantGray then
+            retNode._isGray = wantGray
+            retNode.nodeBg:setGray(wantGray)
+            retNode.talSprite:setGray(wantGray)
+        end
+        if wantGray and retNode.liubianNode then
+            retNode.liubianNode:removeFromParent()
+            retNode.liubianNode = nil
         end
 
         -- 标签显示
         local currNum = talInfo and talInfo.TalentNum or 0
-        retNode.tempLabel:setString(string.format("%s/%s", currNum, talItem.totalNum))
+        local numStr = string.format("%s/%s", currNum, talItem.totalNum)
+        if retNode._lastNumStr ~= numStr then
+            retNode._lastNumStr = numStr
+            retNode.tempLabel:setString(numStr)
+        end
 
-        -- 先移除，再添加小红点
-        if retNode.redDot then
+        -- 仅当红点状态翻转时才创建/移除红点，避免重复重建闪烁气泡
+        local wantRedDot = (self.mRedDotList[retNode.talId] == 1)
+        if wantRedDot then
+            if tolua.isnull(retNode.redDot) then
+                retNode.redDot = ui.createBubble({needFlash=true})
+                retNode.redDot:setPosition(cc.p(nodeSize.width * 0.8, nodeSize.height * 0.8))
+                retNode:addChild(retNode.redDot, 5)
+            end
+        elseif not tolua.isnull(retNode.redDot) then
             retNode.redDot:removeFromParent()
             retNode.redDot = nil
-            print("移除小红点")
-        end
-        if self.mRedDotList[retNode.talId] == 1 then
-            retNode.redDot = ui.createBubble({needFlash=true})
-            retNode.redDot:setPosition(cc.p(nodeSize.width * 0.8, nodeSize.height * 0.8))
-            retNode:addChild(retNode.redDot, 5)
-            print("添加小红点")
         end
     end
     retNode.updateNode()
@@ -847,55 +936,51 @@ function PetTrainLayer:createTalentNode(talItem, isSpecial, petInfo)
             local endPos = sender:getTouchEndPosition()
             local distance = math.sqrt(math.pow(endPos.x - beginPos.x, 2) + math.pow(endPos.y - beginPos.y, 2))
             if distance < (40 * Adapter.MinScale) then
-                -- 天赋信息
+                -- 天赋信息（动态读取最新宠物实例，适配原地刷新）
+                local curPetInfo = self:getCurrentPetInfo()
                 local talInfo = self.mCTalList[retNode.talId]
                 -- 当前层的下一层 以下
                 if talItem.layer - self.mCurrLayer > 1 then
-                    print("需要激活上一层")
                     self:showCanotActiveLayer({
                         talItem   = talItem, 
                         talInfo   = talInfo, 
                         retNode   = retNode, 
                         isSpecial = isSpecial, 
-                        petInfo   = petInfo,
+                        petInfo   = curPetInfo,
                         pageType  = 1}) 
                 -- 当前层的下一层
                 elseif talItem.layer - self.mCurrLayer == 1 then
-                    print("激活页面")
                     self:showActiveLayer({
                         talItem   = talItem, 
                         talInfo   = talInfo, 
                         retNode   = retNode,
                         isSpecial = isSpecial, 
-                        petInfo   = petInfo})
+                        petInfo   = curPetInfo})
                 -- 当前层
                 else
                     if not talInfo then
-                        print("每一层只能激活一个天赋")
                         self:showCanotActiveLayer({
                             talItem   = talItem,
                             talInfo   = talInfo,
                             retNode   = retNode,
                             isSpecial = isSpecial,
-                            petInfo   = petInfo,
+                            petInfo   = curPetInfo,
                             pageType  = 2}) 
                     else
                         if talInfo.TalentNum < talItem.totalNum then
-                            print("升级页面")
                             self:showLevelUpLayer({
                                 talItem   = talItem, 
                                 talInfo   = talInfo, 
                                 retNode   = retNode,
                                 isSpecial = isSpecial, 
-                                petInfo   = petInfo})
+                                petInfo   = curPetInfo})
                         else
-                            print("天赋已到最高等级")
                             self:showCanotActiveLayer({
                                 talItem   = talItem,
                                 talInfo   = talInfo,
                                 retNode   = retNode,
                                 isSpecial = isSpecial,
-                                petInfo   = petInfo,
+                                petInfo   = curPetInfo,
                                 pageType  = 3}) 
                         end
                     end
@@ -1023,12 +1108,11 @@ function PetTrainLayer:showActiveLayer(params)
 
                 -- 消耗品为战宠自身，需要减1
                 if tempList1[index+1].resourcetypeSub == ResourcetypeSub.ePet then
-                    local list = PetHelper.getPetByModelId(tempList1[index +1].modelId, {
+                    haveNum = PetHelper.countPetByModelId(tempList1[index +1].modelId, {
                         excludeIdList = {petInfo.Id},
                         Lv = 1,
                         activePointsNum = 0
                     })
-                    haveNum = #list
                 else
                     haveNum = NetworkResData:getGoodsCountByModelId(tempList1[index +1].modelId)
                 end
@@ -1311,12 +1395,11 @@ function PetTrainLayer:showLevelUpLayer(params)
 
                 -- 消耗品为战宠自身，需要减1
                 if tempList1[index+1].resourcetypeSub == ResourcetypeSub.ePet then
-                    local list = PetHelper.getPetByModelId(tempList1[index +1].modelId, {
+                    haveNum = PetHelper.countPetByModelId(tempList1[index +1].modelId, {
                         excludeIdList = {petInfo.Id},
                         Lv = 1,
                         activePointsNum = 0
                     })
-                    haveNum = #list
                 else
                     haveNum = NetworkResData:getGoodsCountByModelId(tempList1[index +1].modelId)
                 end
@@ -1452,12 +1535,12 @@ function PetTrainLayer:isResourceEnough(talItem, talInfo, petInfo)
         local haveNum = nil
         -- 注意：消耗品为战宠自身，需要减1
         if (math.floor(v.resourcetypeSub/100) == Resourcetype.ePet) then
-            local list = PetHelper.getPetByModelId(v.modelId, {
-                excludeIdList = {self.mPetInfo.Id},
+            local curPet = self:getCurrentPetInfo()
+            haveNum = PetHelper.countPetByModelId(v.modelId, {
+                excludeIdList = {curPet and curPet.Id or self.mPetId},
                 Lv = 1,
                 activePointsNum = 0
             })
-            haveNum = #list
         else
             if v.resourcetypeSub == 1112 then
                 haveNum = v.count
@@ -1477,60 +1560,87 @@ function PetTrainLayer:isResourceEnough(talItem, talInfo, petInfo)
 end
 
 -------------------------------网络相关----------------------------------------
+function PetTrainLayer:playUpgradeEffect()
+    if tolua.isnull(self.mBgSprite) then
+        return
+    end
+    if not tolua.isnull(self.mUpgradeEffect) then
+        self.mUpgradeEffect:removeFromParent()
+        self.mUpgradeEffect = nil
+    end
+    local okEff, effect = pcall(ui.newEffect, {
+        parent = self.mBgSprite,
+        effectName = "effect_ui_renwuqianghua",
+        position = cc.p(self.mBgSize.width * 0.23, 30),
+        loop = false,
+        startListener = function()
+            playEffect("sound_bw_hecheng.mp3")
+        end,
+        endRelease = true,
+    })
+    if okEff and effect then
+        self.mUpgradeEffect = effect
+    end
+end
+
 function PetTrainLayer:LvUpBtnClicked(num)
+    if self.mIsUpgrading then return end
     local uuid = self.mPetId
     local num  = num or 1
 
+    self.mIsUpgrading = true
     LoadingWait:begin()
     HttpRequest("Pet", "PetLvUp", {uuid, num}, function(response)
         LoadingWait:ends()
-        if response.Status == 0 then
-            local oldData = clone(NetworkResData:getPet(uuid))
+        self.mIsUpgrading = false
+        if tolua and tolua.isnull and tolua.isnull(self) then return end
+        if response and response.Status == 0 and type(response.Value) == "table" then
+            local oldPet = NetworkResData:getPet(uuid, false) or self.mPetInfo or {}
+            local oldTotalNum = tonumber(oldPet.TotalNum) or 0
+            local petModelId = oldPet.ModelId
             local newData = response.Value
 
             NetworkResData:modifyPetItem(newData)
+            self.mPetInfo = NetworkResData:getPet(uuid, false) or newData
+            if not tolua.isnull(self.mTalentView) then
+                self.mTalentDirty = true
+            end
 
-            local effect = ui.newEffect({
-                parent = self.mBgSprite,
-                effectName = "effect_ui_renwuqianghua",
-                position = cc.p(self.mBgSize.width * 0.23, 30),
-                loop = false,
-                startListener = function()
-                    playEffect("sound_bw_hecheng.mp3")
-                end,
-                completeListener = function()
-                    -- 刷新
-                    self:refreshLvUpTabInfo()
-                    self:refreshPetBigCard(newData)
-                    self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
+            -- 立即刷新数值与卡牌等级，不阻塞等待强化特效结束
+            self:refreshLvUpTabInfo()
+            self:updatePetBigCardLabels(self.mPetInfo)
+            self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
 
-                    -- 新获得了天赋点，给飘窗提示
-                    local petModel = PetModel.items[oldData.ModelId]
-                    if petModel.valueLv >= 3 then
-                        local addPoints = newData.TotalNum - oldData.TotalNum
-                        if addPoints > 0 then
-                            ui.showFlashView({text=string.format(TR("获得%s%s%s点天赋点，快去激活天赋吧"), ColorList.red, addPoints, ColorList.white)})
-                        end
-                    end
-                end,
-                endListener = nil,
-                endRelease = true,
-            })
+            local petModel = (self.mPetInfo.ModelId or petModelId) and PetModel.items[self.mPetInfo.ModelId or petModelId]
+            if petModel and (petModel.valueLv or 0) >= 3 then
+                local addPoints = (tonumber(newData.TotalNum) or 0) - oldTotalNum
+                if addPoints > 0 then
+                    ui.showFlashView({text=string.format(TR("获得%s%s%s点天赋点，快去激活天赋吧"), ColorList.red, addPoints, ColorList.white)})
+                end
+            end
+
+            self:playUpgradeEffect()
         end
     end)
 end
 
 function PetTrainLayer:LvUpMaxBtnClicked()
+    if self.mIsUpgrading then return end
     local uuid = self.mPetId
     if not uuid or uuid == EMPTY_ENTITY_ID then return end
 
+    self.mIsUpgrading = true
     LoadingWait:begin()
     HttpRequest("Pet", "PetLvUpMax", {uuid}, function(response)
         LoadingWait:ends()
+        self.mIsUpgrading = false
+        if tolua and tolua.isnull and tolua.isnull(self) then return end
         if not response or response.Status ~= 0 or type(response.Value) ~= "table" then
             return
         end
-        local oldData = clone(NetworkResData:getPet(uuid) or {})
+        local oldPet = NetworkResData:getPet(uuid, false) or self.mPetInfo or {}
+        local oldTotalNum = tonumber(oldPet.TotalNum) or 0
+        local petModelId = oldPet.ModelId
         local newData = response.Value
         local levelsGained = tonumber(newData.LevelsGained) or 0
         if levelsGained <= 0 then
@@ -1545,63 +1655,52 @@ function PetTrainLayer:LvUpMaxBtnClicked()
         end
 
         NetworkResData:modifyPetItem(newData)
+        self.mPetInfo = NetworkResData:getPet(uuid, false) or newData
+        if not tolua.isnull(self.mTalentView) then
+            self.mTalentDirty = true
+        end
 
-        local done = false
-        local function finishRefresh()
-            if done then return end
-            done = true
-            if tolua and tolua.isnull and tolua.isnull(self) then return end
-            self:refreshLvUpTabInfo()
-            self:refreshPetBigCard(newData)
-            self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
+        -- 立即刷新数值与卡牌等级，不阻塞等待强化特效结束
+        self:refreshLvUpTabInfo()
+        self:updatePetBigCardLabels(self.mPetInfo)
+        self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
 
-            ui.showFlashView({text = string.format("Tăng tối đa +%d cấp!", levelsGained)})
-            local petModel = oldData.ModelId and PetModel.items[oldData.ModelId]
-            if petModel and (petModel.valueLv or 0) >= 3 then
-                local addPoints = (tonumber(newData.TotalNum) or 0) - (tonumber(oldData.TotalNum) or 0)
-                if addPoints > 0 then
-                    ui.showFlashView({text = string.format(TR("获得%s%s%s点天赋点，快去激活天赋吧"), ColorList.red, addPoints, ColorList.white)})
-                end
+        ui.showFlashView({text = string.format("Tăng tối đa +%d cấp!", levelsGained)})
+        local petModel = (self.mPetInfo.ModelId or petModelId) and PetModel.items[self.mPetInfo.ModelId or petModelId]
+        if petModel and (petModel.valueLv or 0) >= 3 then
+            local addPoints = (tonumber(newData.TotalNum) or 0) - oldTotalNum
+            if addPoints > 0 then
+                ui.showFlashView({text = string.format(TR("获得%s%s%s点天赋点，快去激活天赋吧"), ColorList.red, addPoints, ColorList.white)})
             end
         end
 
-        local okEff, effect = pcall(ui.newEffect, {
-            parent = self.mBgSprite,
-            effectName = "effect_ui_renwuqianghua",
-            position = cc.p(self.mBgSize.width * 0.23, 30),
-            loop = false,
-            startListener = function()
-                playEffect("sound_bw_hecheng.mp3")
-            end,
-            completeListener = finishRefresh,
-            endListener = finishRefresh,
-            endRelease = true,
-        })
-        if not okEff or not effect then
-            finishRefresh()
-        end
+        self:playUpgradeEffect()
     end)
 end
 
 -- 重置天赋
 function PetTrainLayer:requestResetTal(uuid)
+    if self.mIsUpgrading then return end
+    self.mIsUpgrading = true
     LoadingWait:begin()
     HttpRequest("Pet", "ResetTal", {uuid}, function(response)
         LoadingWait:ends()
-        if response.Status == 0 then
+        self.mIsUpgrading = false
+        if tolua and tolua.isnull and tolua.isnull(self) then return end
+        if response and response.Status == 0 then
             local data = response.Value
-
-            -- 飘窗显示返还的消耗
-            -- local resList = data.BaseGetGameResourceList
-            -- ShowRewardLayer({resourceList = resList})
             ui.showFlashView({text=TR("重置成功！")})
 
             -- 修改升级的战宠
             NetworkResData:modifyPetItem(data.PetInfo)
+            self.mPetInfo = NetworkResData:getPet(uuid, false) or data.PetInfo
+            if not tolua.isnull(self.mLvUpView) then
+                self.mLvUpDirty = true
+            end
 
-            -- 
-            self:reBuildTalentView(self.mTalentParent)
-            self:refreshPetBigCard(data.PetInfo)
+            -- 原地更新天赋节点，不销毁/重建整棵天赋树
+            self:refreshTalentViewInPlace(self.mPetInfo)
+            self:updatePetBigCardLabels(self.mPetInfo)
             self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
         end
     end)
@@ -1681,10 +1780,14 @@ function PetTrainLayer:requestActiveTal(params)
         end
 
         -- 服务端要求：数据列表的最后一个参数 传战宠模型ID 或 对应的碎片模型ID
+        if self.mIsUpgrading then return end
+        self.mIsUpgrading = true
         LoadingWait:begin()
         HttpRequest("Pet", "ActiveTal", {petInfo.Id, talItem.ID, petDebrisModelId or petModel.ID}, function(response)
             LoadingWait:ends()
-            if response.Status == 0 then
+            self.mIsUpgrading = false
+            if tolua and tolua.isnull and tolua.isnull(self) then return end
+            if response and response.Status == 0 then
                 local data = response.Value
 
                 -- 删除消耗的战宠
@@ -1701,26 +1804,23 @@ function PetTrainLayer:requestActiveTal(params)
 
                 -- 修改升级的战宠
                 NetworkResData:modifyPetItem(data.PetInfo)
-                -- 移除弹窗
-                layerObj:removeFromParent()
+                self.mPetInfo = NetworkResData:getPet(petInfo.Id, false) or data.PetInfo
+                if not tolua.isnull(self.mLvUpView) then
+                    self.mLvUpDirty = true
+                end
 
-                local effect = ui.newEffect({
-                    parent = self.mBgSprite,
-                    effectName = "effect_ui_renwuqianghua",
-                    position = cc.p(self.mBgSize.width * 0.23, 30),
-                    loop = false,
-                    startListener = function()
-                        playEffect("sound_bw_hecheng.mp3")
-                    end,
-                    completeListener = function()
-                        -- 刷新天赋页面
-                        self:reBuildTalentView(self.mTalentParent)
-                        -- 刷新宠物大卡
-                        self:refreshPetBigCard(data.PetInfo)
-                        ui.showFlashView({text=TR("激活成功")})
-                    end,
-                    endRelease = true,
-                })
+                -- 移除弹窗
+                if not tolua.isnull(layerObj) then
+                    layerObj:removeFromParent()
+                end
+
+                -- 立即原地增量更新天赋树与大卡，不等待特效结束或重建整棵树
+                self:refreshTalentViewInPlace(self.mPetInfo)
+                self:updatePetBigCardLabels(self.mPetInfo)
+                self:refreshPlayerAttrs({ResourcetypeSub.eDiamond, ResourcetypeSub.eGold, ResourcetypeSub.ePetEXP})
+                ui.showFlashView({text=TR("激活成功")})
+
+                self:playUpgradeEffect()
             end
         end)
     end

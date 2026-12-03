@@ -145,7 +145,7 @@
     {
       "path": "Bag/BagExPet.lua",
       "module": "Bag.BagExPet",
-      "size": 8766
+      "size": 9063
     },
     {
       "path": "Bag/BagExPetDebris.lua",
@@ -4760,7 +4760,7 @@
     {
       "path": "Data/NetworkResData.lua",
       "module": "Data.NetworkResData",
-      "size": 227566
+      "size": 248347
     },
     {
       "path": "Data/Notification.lua",
@@ -4780,7 +4780,7 @@
     {
       "path": "Disassemble/DisassembleNewScene.lua",
       "module": "Disassemble.DisassembleNewScene",
-      "size": 85656
+      "size": 85974
     },
     {
       "path": "Email/EmailHelper.lua",
@@ -6240,7 +6240,7 @@
     {
       "path": "Pet/PetBagLayer.lua",
       "module": "Pet.PetBagLayer",
-      "size": 24163
+      "size": 27493
     },
     {
       "path": "Pet/PetChallengeInfoLayer.lua",
@@ -6260,12 +6260,12 @@
     {
       "path": "Pet/PetDetailViewLayer.lua",
       "module": "Pet.PetDetailViewLayer",
-      "size": 21350
+      "size": 21955
     },
     {
       "path": "Pet/PetHelper.lua",
       "module": "Pet.PetHelper",
-      "size": 20087
+      "size": 21827
     },
     {
       "path": "Pet/PetInforLayer.lua",
@@ -6280,7 +6280,7 @@
     {
       "path": "Pet/PetSelectLayer.lua",
       "module": "Pet.PetSelectLayer",
-      "size": 12962
+      "size": 14173
     },
     {
       "path": "Pet/PetShopLayer.lua",
@@ -6330,7 +6330,7 @@
     {
       "path": "Pet/PetTrainLayer.lua",
       "module": "Pet.PetTrainLayer",
-      "size": 61100
+      "size": 69118
     },
     {
       "path": "Pet/SkillSelectLayer.lua",

@@ -1057,8 +1057,8 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 TalentInfoList: Array.isArray(entry.TalentInfoList) ? entry.TalentInfoList : [],
               };
               petState.Pets.push(petObj);
+              (avatar.AddPet ??= []).push(petObj);
             }
-            avatar.PetInfo = [...petState.Pets];
             markDirty("pet");
             break;
           }

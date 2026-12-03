@@ -189,7 +189,8 @@ end
 
 -- 刷新界面
 function PetBagLayer:refreshView()
-    print("刷新背包界面")
+    self.mSelectedGoodData = nil
+    self:loadData(self.mCurTab)
     -- 刷新PageView
     self:reloadPageViewData()
     -- 刷新钻石金币
@@ -214,21 +215,62 @@ function PetBagLayer:loadData(tag)
     end
 end
 
--- 加载宠物信息
+-- 加载宠物信息（O(1)阵位判定 + 合并未上阵同模型白板Lv1宠物）
 function PetBagLayer:loadPetData()
-    local petList = NetworkResData:getPetList(true) or {}
+    local rawPets = NetworkResData:getPetList(false) or {}
+    local inTeamMap = {}
+    local slotInfos = NetworkResData:getFormationInfo(false).SlotInfos or {}
+    for _, slot in ipairs(slotInfos) do
+        if slot.Pet and type(slot.Pet) == "table" and slot.Pet.Id and slot.Pet.Id ~= "" then
+            inTeamMap[slot.Pet.Id] = true
+        end
+    end
+
+    local petList = {}
+    local cleanStacks = {}
+    for _, pet in ipairs(rawPets) do
+        local isInTeam = inTeamMap[pet.Id] == true
+        local isClean = (not isInTeam)
+            and ((pet.Lv or 1) <= 1)
+            and ((pet.Layer or 0) <= 0)
+            and ((not pet.TalentInfoList) or next(pet.TalentInfoList) == nil)
+        if isClean and pet.ModelId then
+            local existing = cleanStacks[pet.ModelId]
+            if existing then
+                existing.Num = (existing.Num or 1) + 1
+            else
+                local copy = {
+                    Id = pet.Id,
+                    ModelId = pet.ModelId,
+                    Lv = pet.Lv or 1,
+                    Layer = pet.Layer or 0,
+                    CanUseTalNum = pet.CanUseTalNum or 0,
+                    TotalNum = pet.TotalNum or 0,
+                    BuffId = pet.BuffId or 0,
+                    TalentInfoList = pet.TalentInfoList or {},
+                    Num = 1,
+                    _inFormation = false,
+                }
+                cleanStacks[pet.ModelId] = copy
+                table.insert(petList, copy)
+            end
+        else
+            local copy = clone(pet)
+            copy.Num = 1
+            copy._inFormation = isInTeam
+            table.insert(petList, copy)
+        end
+    end
 
     localTableSort(petList, function(a, b)
-        local model1 = PetModel.items[a.ModelId]
-        local model2 = PetModel.items[b.ModelId]
-
-        -- 是否上阵
-        local isInteam1 = PetHelper.isPetInTeam(a.Id)
-        local isInteam2 = PetHelper.isPetInTeam(b.Id)
+        local isInteam1 = a._inFormation == true
+        local isInteam2 = b._inFormation == true
         if isInteam1 ~= isInteam2 then
             return isInteam1
         end
 
+        local model1 = PetModel.items[a.ModelId]
+        local model2 = PetModel.items[b.ModelId]
         local q1 = model1 and model1.quality or 0
         local q2 = model2 and model2.quality or 0
         if q1 ~= q2 then

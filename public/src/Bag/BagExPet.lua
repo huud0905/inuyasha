@@ -15,7 +15,11 @@ myConfig.getOptBtnFunc = function(self, data, OptionBtnTag)
     local enableBtns
 
     -- 以上阵与为上阵
-    if PetHelper.isPetInTeam(data.Id) then
+    local inFormation = data._inFormation
+    if inFormation == nil then
+        inFormation = PetHelper.isPetInTeam(data.Id)
+    end
+    if inFormation then
         enableBtns = {OptionBtnTag.eLvUp, OptionBtnTag.eTal}
     else
         enableBtns = {OptionBtnTag.eLian, OptionBtnTag.eTeam}
@@ -27,8 +31,12 @@ end
 -- 创建cardnode
 myConfig.createItemFunc = function (self, data)
     local showAttr = {CardShowAttr.eBorder, CardShowAttr.eLevel, CardShowAttr.eLayer}
-    local inFormation = PetHelper.isPetInTeam(data.Id)
+    local inFormation = data._inFormation
+    if inFormation == nil then
+        inFormation = PetHelper.isPetInTeam(data.Id)
+    end
     if inFormation then table.insert(showAttr, CardShowAttr.eBattle) end
+    if (tonumber(data.Num) or 1) > 1 then table.insert(showAttr, CardShowAttr.eNum) end
     
     return "setPet", showAttr, isNew, inFormation
 end
