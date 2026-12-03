@@ -12,7 +12,7 @@ let _REBORN_PRTYPE_RELATION_CACHE = null;
 let _REBORN_LV_ACTIVE_MODELS_CACHE = null;
 let _EXTRA_CFG_CACHE = null;
 
-export const SLOT_PROPS_SCHEMA_VERSION = 5;
+export const SLOT_PROPS_SCHEMA_VERSION = 6;
 
 function _safe_load_items(filename, fallback = {}) {
     try {
