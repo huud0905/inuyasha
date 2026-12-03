@@ -13,6 +13,7 @@ local mAttackModelOperator = require("CSCommon.AttackModelOperator") --攻击模
 
 local locMathCeil = math.ceil
 local locMathMax = math.max
+local locMathMin = math.min
 
 --[[
 --- 获取攻方英雄(防方国别)对应的伤害加成%
@@ -110,10 +111,10 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
     暴击治疗值 = Max(正常治疗值 * ( 1.5 + 施放者必杀/100 ), 1)
     --]]
 
-    --下面的计算所用到的英雄属性，都使用上面区域所取出来的
-    local valueOfDod = locMathMax(victimHero:getDOD() - attackHero:getHIT() + 100, 0) --闪避值
-    local valueOfCri = locMathMax(attackHero:getCRI() - victimHero:getTEN(), 0) --暴击值
-    local valueOfBlo = locMathMax(victimHero:getBLO() - attackHero:getBOG(), 0) --格挡值
+    -- Cap tránh bất tử/tuyệt đối ở bậc cao: Né <= 60%, Bạo <= 85%, Đỡ Đòn <= 70%
+    local valueOfDod = locMathMin(locMathMax(victimHero:getDOD() - attackHero:getHIT() + 100, 0), 60) --闪避值
+    local valueOfCri = locMathMin(locMathMax(attackHero:getCRI() - victimHero:getTEN(), 0), 85) --暴击值
+    local valueOfBlo = locMathMin(locMathMax(victimHero:getBLO() - attackHero:getBOG(), 0), 70) --格挡值
 
     --产生[0, 100)区间伪随机数值
     local rand = mCreateRandom:getRandom(0, 100 - 1)
@@ -151,7 +152,7 @@ local countryHurt = attackHero:getHeroCountryRxdamaddr(victimHero:getHeroCountry
 
 --正常伤害值
 --valueOfNormalHurt = locMathMax(valueOfOrgHurt + (attackHero.mCurrentFightAttributes.damadd - victimHero.mCurrentFightAttributes.damcut), 1) * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.01)
-valueOfNormalHurt = valueOfOrgHurt * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.01)
+valueOfNormalHurt = valueOfOrgHurt * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.15)
 end
 
 if attackType == 1 then
@@ -160,7 +161,7 @@ if attackType == 1 then
     --强制修改后，使治疗时，只可能进入 "正常伤害(普通攻击)"和"暴击" 其中之一
     --暴击值直接取攻击者的暴击值
     --修改后，暴击值valueOfCri的含义举例：10：10％的概率暴击 100:100%的概率暴击 0:0%的概率暴击(不会暴击)
-    valueOfCri = attackHero:getCRI()
+    valueOfCri = locMathMin(locMathMax(attackHero:getCRI(), 0), 85)
     valueOfDod = 0
     valueOfBlo = 0
 end
