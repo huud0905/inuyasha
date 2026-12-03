@@ -550,12 +550,15 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           bestModelByType.set(tid, { eidInt, prio });
         }
       }
+      const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
       for (const batch of batches) {
-        if (gold < cost) {
-          insufficientGold = true;
-          break;
+        if (!isUnlimitedCompose) {
+          if (gold < cost) {
+            insufficientGold = true;
+            break;
+          }
+          gold -= cost;
         }
-        gold -= cost;
         const typeIds = new Set(batch.map((b) => b[0]));
         const targetType = typeIds.size === 1 ? Array.from(typeIds)[0] : 1304;
         let outEmid;
@@ -600,6 +603,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       return err("Không đủ 5 trang bị cùng phẩm chất để hợp nhanh!");
     }
 
+    if (temp_unlimited_config.is_unlimited()) {
+      gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+    }
     conn.execute("UPDATE players SET gold = ? WHERE player_id = ?", [gold, playerId]);
     if (typeof conn.commit === "function") {
       conn.commit();

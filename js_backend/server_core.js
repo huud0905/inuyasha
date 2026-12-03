@@ -1773,7 +1773,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const gold_cost_map = { 1: 1000, 2: 5000, 3: 10000, 4: 100000 };
       const gold_cost = gold_cost_map[color_lv] ?? 1000;
       const g_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
-      const new_gold = Math.max(0, (g_row ? Number(g_row.gold) : 0) - gold_cost);
+      const cur_gold_compose = g_row ? Number(g_row.gold) : 0;
+      const new_gold = temp_unlimited_config.is_unlimited()
+        ? Math.max(cur_gold_compose, temp_unlimited_config.UNLIMITED_CURRENCY)
+        : Math.max(0, cur_gold_compose - gold_cost);
 
       runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
 
@@ -1890,14 +1893,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
           let cur_lv = old_lv;
           let spent = 0;
 
+          const unlimitedEquipLv = temp_unlimited_config.is_unlimited();
           while (cur_lv < cap_lv) {
             if (cur_lv > max_tbl_lv) {
               cur_lv = cap_lv;
               break;
             }
             const step_cost = _equip_lv_cost(color_lv, cur_lv);
-            if (gold < step_cost) break;
-            gold -= step_cost;
+            if (!unlimitedEquipLv) {
+              if (gold < step_cost) break;
+              gold -= step_cost;
+            }
             spent += step_cost;
             cur_lv += 1;
           }
@@ -1922,6 +1928,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
           });
         }
 
+        if (temp_unlimited_config.is_unlimited()) {
+          gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+        }
         runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
         const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
           onlyChanged: true,
@@ -1954,20 +1963,26 @@ export function handleRpcRequest(conn, rawBodyStr) {
           let spent = 0;
           const target_lv = Math.min(cap_lv, old_lv + count);
 
+          const unlimitedEquipLvSingle = temp_unlimited_config.is_unlimited();
           while (cur_lv < target_lv) {
             if (cur_lv > max_tbl_lv) {
               cur_lv = target_lv;
               break;
             }
             const step_cost = _equip_lv_cost(color_lv, cur_lv);
-            if (gold < step_cost) break;
-            gold -= step_cost;
+            if (!unlimitedEquipLvSingle) {
+              if (gold < step_cost) break;
+              gold -= step_cost;
+            }
             spent += step_cost;
             cur_lv += 1;
           }
 
           const delta = cur_lv - old_lv;
           if (delta > 0) {
+            if (unlimitedEquipLvSingle) {
+              gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+            }
             runExec(
               conn,
               "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ?",
@@ -2088,7 +2103,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
           if (typeof conn.commit === "function") conn.commit();
           rpcResponseObj = formatRpcResponse({}, {}, -1, "Trang bị đang mặc không thể dùng làm nguyên liệu");
         } else {
-          gold = Math.max(0, gold - cost_gold);
+          if (temp_unlimited_config.is_unlimited()) {
+            gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
+          } else {
+            gold = Math.max(0, gold - cost_gold);
+          }
           runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
           runExec(
             conn,

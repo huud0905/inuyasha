@@ -1195,7 +1195,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
       }
       const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
-      gold = Math.max(0, _int(player?.gold) - cost_gold);
+      const cur_gold_tstep = _int(player?.gold);
+      gold = temp_unlimited_config.is_unlimited()
+        ? Math.max(cur_gold_tstep, temp_unlimited_config.UNLIMITED_CURRENCY)
+        : Math.max(0, cur_gold_tstep - cost_gold);
       conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
 
       step += 1;
