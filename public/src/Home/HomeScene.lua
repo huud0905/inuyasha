@@ -220,11 +220,11 @@ function HomeScene:isShowTheMillionaire()
     
     if not theMillionaireInfo then return false end
 
-    local startDate   = theMillionaireInfo.StartDate
-    local endDate     = theMillionaireInfo.EndDate
     local currentTime = NetworkResData:getCurrentTime()
+    local startDate   = tonumber(theMillionaireInfo.StartDate) or 0
+    local endDate     = tonumber(theMillionaireInfo.EndDate) or (currentTime + 86400)
 
-    return startDate<=currentTime and currentTime<=endDate
+    return startDate <= currentTime and currentTime <= endDate
 end
 
 function HomeScene:isShowActiveFeedback()
@@ -235,11 +235,11 @@ function HomeScene:isShowActiveFeedback()
     
     if not activeFeedbackInfo then return false end
 
-    local startDate   = activeFeedbackInfo.StartDate
-    local endDate     = activeFeedbackInfo.EndDate
     local currentTime = NetworkResData:getCurrentTime()
+    local startDate   = tonumber(activeFeedbackInfo.StartDate) or 0
+    local endDate     = tonumber(activeFeedbackInfo.EndDate) or (currentTime + 86400)
 
-    return startDate<=currentTime and currentTime<=endDate
+    return startDate <= currentTime and currentTime <= endDate
 end
 
 function HomeScene:isShowIntegralRanking()
@@ -250,11 +250,11 @@ function HomeScene:isShowIntegralRanking()
     
     if not integralRankingInfo then return false end
 
-    local startDate   = integralRankingInfo.StartDate
-    local endDate     = integralRankingInfo.EndDate
     local currentTime = NetworkResData:getCurrentTime()
+    local startDate   = tonumber(integralRankingInfo.StartDate) or 0
+    local endDate     = tonumber(integralRankingInfo.EndDate) or (currentTime + 86400)
 
-    return startDate<=currentTime and currentTime<=endDate
+    return startDate <= currentTime and currentTime <= endDate
 end
 
 --保存超级月卡信息

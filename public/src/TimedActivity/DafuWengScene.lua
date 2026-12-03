@@ -412,9 +412,12 @@ function DafuWengScene:setTimeLabels()
     local theMillionaireInfo = self.mTheMillionaireInfo  -- 大富翁限时活动信息
     local info       = self.mInfo                        -- 活动信息
     local cirInfo    = self.mCircleInfo                  -- 圈数奖励信息
-    local remainTime = theMillionaireInfo.EndDate - NetworkResData:getCurrentTime()  -- 剩余时间
-    local startDate  = os.date("*t", theMillionaireInfo.StartDate)                   -- 开始日期
-    local endDate    = os.date("*t", theMillionaireInfo.EndDate)                     -- 结束日期
+    local curNow     = NetworkResData:getCurrentTime()
+    local rawEnd     = tonumber(theMillionaireInfo.EndDate) or (curNow + 7 * 86400)
+    local rawStart   = tonumber(theMillionaireInfo.StartDate) or math.max(0, rawEnd - 7 * 86400)
+    local remainTime = rawEnd - curNow                                               -- 剩余时间
+    local startDate  = os.date("*t", rawStart)                                       -- 开始日期
+    local endDate    = os.date("*t", rawEnd)                                         -- 结束日期
     local timeString = string.format(TR("%d/%d-%d/%d"), startDate.month, startDate.day, endDate.month, endDate.day)
 
     self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(remainTime)))

@@ -15,12 +15,14 @@ end)
 function IntegralRankingScene:ctor(params)
     local activityInfo        = NetworkResData:getTimedActivityOpenInfo(true, true)
     local activityMuduleId    = ModuleSub.eIntegralRanking
-    local integralRankingInfo = activityInfo[activityMuduleId] and activityInfo[activityMuduleId][1]
-    self.mActivityId          = integralRankingInfo.ActivityId -- 活动id
-    self.mEndTime             = integralRankingInfo.EndDate    -- 活动结束时间
+    local integralRankingInfo = (activityInfo and activityInfo[activityMuduleId] and activityInfo[activityMuduleId][1]) or {}
+    local curNow              = NetworkResData:getCurrentTime()
+    self.mActivityId          = integralRankingInfo.ActivityId or 11201 -- 活动id
+    self.mEndTime             = tonumber(integralRankingInfo.EndDate) or (curNow + 7 * 86400)    -- 活动结束时间
 
     -- 计算 当前天数 决定哪些天数标签能点进去看
-    local passTime       = NetworkResData:getCurrentTime() - integralRankingInfo.StartDate
+    local startTs        = tonumber(integralRankingInfo.StartDate) or math.max(0, curNow - 86400)
+    local passTime       = math.max(0, curNow - startTs)
     self.mCurrentDay     = math.floor(passTime / 86400) > maxDayNum and maxDayNum or math.ceil(passTime / 86400)
     self.mShowCurrentDay = 0 -- 天数大于总天数时 取总天数
 

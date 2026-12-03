@@ -424,10 +424,13 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
     if (endTs > 0 && now > endTs) continue;
     const key = String(ev.moduleSub);
     if (!out[key]) out[key] = [];
+    const endDateVal = endTs || (now + 7 * 86400);
+    const startDateVal = startTs > 0 ? startTs : Math.max(0, endDateVal - 7 * 86400);
     out[key].push({
       ActivityId: ev.activityId,
       Name: ev.name,
-      EndDate: endTs || (now + 7 * 86400),
+      StartDate: startDateVal,
+      EndDate: endDateVal,
       Xssx: ev.xssx || 1,
       ExtraInfo: { ActivityEnumId: ev.activityEnumId },
     });
