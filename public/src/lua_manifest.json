@@ -395,7 +395,7 @@
     {
       "path": "Chat/ChatMng.lua",
       "module": "Chat.ChatMng",
-      "size": 20798
+      "size": 21328
     },
     {
       "path": "Chat/SocketMng.lua",
@@ -2705,7 +2705,7 @@
     {
       "path": "Common/Ctrl.lua",
       "module": "Common.Ctrl",
-      "size": 70910
+      "size": 70849
     },
     {
       "path": "Common/Device.lua",
@@ -4760,7 +4760,7 @@
     {
       "path": "Data/NetworkResData.lua",
       "module": "Data.NetworkResData",
-      "size": 248347
+      "size": 248619
     },
     {
       "path": "Data/Notification.lua",

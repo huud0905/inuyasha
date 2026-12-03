@@ -138,25 +138,26 @@ end
 -- 登录聊天服务器
 function ChatMng:login()
     print("ChatMng:login")
-    local player = NetworkResData:getPlayerInfo()
+    local player = NetworkResData:getPlayerInfo() or {}
     local playerId = player.PlayerId or ""
     local playerName = player.PlayerName or ""
     local sign = string.md5Content(playerId.."-"..playerName.."-".."7DE9DAA1-E87C-FF51-BCE3-15946DBE9462")
 
-    local GuildId = (player.GuildId or {}).Id or "00000000-0000-0000-0000-000000000000"
+    local GuildId = (type(player.GuildId) == "table" and player.GuildId.Id) or player.GuildId or "00000000-0000-0000-0000-000000000000"
     local partnerId = IPlatform:getInstance():getConfigItem("PartnerID")
-    local serverId = NetworkResData:getServerInfo(true).ServerID
+    local serverInfo = NetworkResData:getServerInfo(true) or {}
+    local serverId = serverInfo.ServerID or 1
 
     local ctx = {
         Id = playerId,
         Name = playerName,
         UnionId = GuildId,
-        PartnerId = tonumber(partnerId),
-        ServerId = tonumber(serverId),
+        PartnerId = tonumber(partnerId) or 1,
+        ServerId = tonumber(serverId) or 1,
         ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
         Sign = sign, --签名字符串(md5(Id-Name-LoginKey))
-        Lv = player.Lv,
-        Vip = player.Vip,
+        Lv = player.Lv or 1,
+        Vip = player.Vip or 0,
     }
 
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_LOGIN, Command = ctx})
@@ -495,13 +496,13 @@ function ChatMng:updatePlayerInfo()
     if not self.mSocketMng then
         self:new()
     end
-    local player = NetworkResData:getPlayerInfo()
+    local player = NetworkResData:getPlayerInfo() or {}
     local ctx = {
-        Name = player.PlayerName,
-        UnionId = NetworkResData:getPlayerInfo().GuildId,
+        Name = player.PlayerName or "",
+        UnionId = player.GuildId,
         ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
-        Lv = player.Lv,
-        Vip = player.Vip,
+        Lv = player.Lv or 1,
+        Vip = player.Vip or 0,
     }
     local cmd = json.encode({CommandType = ChatMng.CMD_TYPE_UPDATE_PLAYER_INFO, Command = ctx})
 
@@ -511,18 +512,26 @@ end
 
 -- 自动生成需要传递的游戏数据
 function ChatMng:autoEncodeSendExt()
-    local player = NetworkResData:getPlayerInfo()
-    local heroInfo = NetworkResData:getFormationInfo().SlotInfos[1]
+    local player = NetworkResData:getPlayerInfo() or {}
+    local formationInfo = NetworkResData:getFormationInfo()
+    local slotInfos = formationInfo and formationInfo.SlotInfos
+    local heroInfo = slotInfos and slotInfos[1]
+    local heroModelId = (heroInfo and heroInfo.HeroModelId and heroInfo.HeroModelId ~= 0)
+        and heroInfo.HeroModelId
+        or player.HeadImageId
+        or 12010001
+    local heroCfg = HeroModel and HeroModel.items and HeroModel.items[heroModelId]
+    local userLogin = (NetworkResData.getUserLoginInfo and NetworkResData:getUserLoginInfo()) or {}
     local extTable = {
-        name            = player.PlayerName, --Player.playerName,
-        image           = player.HeadImageId, -- Player.headPortrait,
-        quality         = HeroModel.items[heroInfo.HeroModelId].quality,
+        name            = player.PlayerName or "",
+        image           = player.HeadImageId or heroModelId,
+        quality         = (heroCfg and heroCfg.quality) or 10,
         fashionId       = player.FashionModelId or 0,
         PVPInterLv      = player.PVPInterLv or 0,
-        vip             = player.Vip,
-        lv              = player.Lv, -- Player.LV,
-        userId          = NetworkResData:getUserLoginInfo().UserID, -- LocalData.userId,
-        ap              = player.FAP,
+        vip             = player.Vip or 0,
+        lv              = player.Lv or 1,
+        userId          = userLogin.UserID or player.PlayerId or "",
+        ap              = player.FAP or 0,
     }
     return json.encode(extTable)
 end

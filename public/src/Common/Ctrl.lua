@@ -244,7 +244,11 @@ end
 function Ctrl.getItemQuality(params)
     local itemType, itemId = doGetItemInfo(params)
     if itemType == ResourcetypeSub.eHero and Ctrl.isPlayerModel(itemId) then
-        itemId = NetworkResData:getFormationInfo().SlotInfos[1].HeroModelId
+        local formInfo = NetworkResData:getFormationInfo()
+        local mainSlot = formInfo and formInfo.SlotInfos and formInfo.SlotInfos[1]
+        if mainSlot and mainSlot.HeroModelId and mainSlot.HeroModelId ~= 0 then
+            itemId = mainSlot.HeroModelId
+        end
     end
     return GetResourceQuality(itemType, itemId)
 end

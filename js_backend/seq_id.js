@@ -141,6 +141,22 @@ export function nextSeqId(conn, kind = "misc") {
         .fetchone();
       const parsed = Number(row?.mx ?? row?.[0] ?? minVal);
       if (Number.isFinite(parsed) && parsed > dbMax) dbMax = Math.trunc(parsed);
+      // Never let a newly created account_id collide with an orphan row in players
+      if (kind === "account") {
+        const pAccRow = conn
+          .execute(
+            `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+             FROM "players"
+             WHERE account_id GLOB '[0-9]*'
+               AND LENGTH(account_id) BETWEEN 6 AND 12
+               AND CAST(account_id AS INTEGER) >= ?
+               AND CAST(account_id AS INTEGER) <= ?`,
+            [minVal, maxVal]
+          )
+          .fetchone();
+        const pAccMax = Number(pAccRow?.mx ?? pAccRow?.[0] ?? 0);
+        if (Number.isFinite(pAccMax) && pAccMax > dbMax) dbMax = Math.trunc(pAccMax);
+      }
     } catch {
       dbMax = minVal;
     }
@@ -184,10 +200,18 @@ export function nextSeqId(conn, kind = "misc") {
  */
 export async function nextAccountIdTurso(turso) {
   try {
-    const [res, hwmRes] = await turso.executeBatch([
+    const [res, pAccRes, hwmRes] = await turso.executeBatch([
       {
         sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
               FROM accounts
+              WHERE account_id GLOB '[0-9]*'
+                AND LENGTH(account_id) BETWEEN 6 AND 12
+                AND CAST(account_id AS INTEGER) < 90000000`,
+        params: [],
+      },
+      {
+        sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+              FROM players
               WHERE account_id GLOB '[0-9]*'
                 AND LENGTH(account_id) BETWEEN 6 AND 12
                 AND CAST(account_id AS INTEGER) < 90000000`,
@@ -198,7 +222,7 @@ export async function nextAccountIdTurso(turso) {
         params: [mp.GLOBAL_SCOPE],
       },
     ]);
-    let mx = Number(res?.rows?.[0]?.mx ?? 0);
+    let mx = Math.max(Number(res?.rows?.[0]?.mx ?? 0), Number(pAccRes?.rows?.[0]?.mx ?? 0));
     if (!Number.isFinite(mx)) mx = 0;
     try {
       const hwmRaw = hwmRes?.rows?.[0]?.data_json;

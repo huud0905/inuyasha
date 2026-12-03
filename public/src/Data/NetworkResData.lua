@@ -2048,8 +2048,10 @@ end
 
 --- 修改主角的等级
 function NetworkResData:modifyMainHeroLv(newLv)
-    local tempHeroId = self.mFormationInfo.SlotInfos[1].HeroId
-    local mainHero = self.mHeroAssistCache.IdList[tempHeroId]
+    local slot1 = self.mFormationInfo and self.mFormationInfo.SlotInfos and self.mFormationInfo.SlotInfos[1]
+    if not slot1 or not self.mHeroAssistCache then return end
+    local tempHeroId = slot1.HeroId
+    local mainHero = tempHeroId and self.mHeroAssistCache.IdList[tempHeroId]
     if mainHero then
         mainHero.Lv = newLv
     end
@@ -2057,11 +2059,12 @@ end
 
 --- 修改主角的模型Id
 function NetworkResData:modifyMainHeroModelId(newModelId)
-    if not self.mHeroAssistCache then
+    local slot1 = self.mFormationInfo and self.mFormationInfo.SlotInfos and self.mFormationInfo.SlotInfos[1]
+    if not self.mHeroAssistCache or not slot1 then
         return
     end
-    local tempHeroId = self.mFormationInfo.SlotInfos[1].HeroId
-    local mainHero = self.mHeroAssistCache.IdList[tempHeroId]
+    local tempHeroId = slot1.HeroId
+    local mainHero = tempHeroId and self.mHeroAssistCache.IdList[tempHeroId]
     if mainHero then
         mainHero.HeroModelId = newModelId
     end

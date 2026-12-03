@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r229";
+const APP_VERSION = "r230";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1706,7 +1706,7 @@ async function main() {
               const peek = JSON.parse(bodyStr);
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
               peekPlayerId = String(peek?.PlayerId || "").trim();
-              if (["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey)) {
+              if (["player.login", "player.login_fortest", "player.login_for_test", "player.newplayer"].includes(rpcKey)) {
                 isLoginRpc = true;
                 if (turso && tursoHydrated) {
                   const { cands } = extractPlayerLoginCandidates(peek?.Data);

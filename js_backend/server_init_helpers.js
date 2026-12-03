@@ -1464,11 +1464,44 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     EXP: t.exp,
   }));
 
-  // Auto-heal orphan player_slots rows whose hero_id is missing from player_heroes
-  // (prevents NetworkResData.lua:6484 nil-hero crash on login & blank Formation slot cards)
+  // Auto-heal missing or orphan player_slots rows (prevents nil SlotInfos[1] / hero crashes on login)
   const slotRows = cur
     .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
     .fetchall();
+  const bySlotId = new Map(slotRows.map((s) => [Math.trunc(Number(s.slot_id || 0)), s]));
+  let healedSlotsOrHeroes = false;
+  for (let sid = 1; sid <= 6; sid += 1) {
+    if (!bySlotId.has(sid)) {
+      cur.execute(
+        "INSERT OR IGNORE INTO player_slots (player_id, slot_id) VALUES (?, ?)",
+        [playerId, sid]
+      );
+      bySlotId.set(sid, {
+        player_id: playerId,
+        slot_id: sid,
+        hero_id: "",
+        hero_model_id: 0,
+        weapon_id: "",
+        helmet_id: "",
+        clothes_id: "",
+        necklace_id: "",
+        book_id: "",
+        horse_id: "",
+        fsp: 0,
+        hp: 0,
+        ap: 0,
+        def: 0,
+        fap: 0,
+      });
+      healedSlotsOrHeroes = true;
+    }
+  }
+  if (healedSlotsOrHeroes) {
+    slotRows.length = 0;
+    for (let sid = 1; sid <= 6; sid += 1) {
+      slotRows.push(bySlotId.get(sid));
+    }
+  }
   const heroIdSet = new Set(heroes.map((h) => String(h.Id)));
   const usedHeroIds = new Set();
   for (const s of slotRows) {
@@ -1477,7 +1510,6 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       usedHeroIds.add(shid);
     }
   }
-  let healedSlotsOrHeroes = false;
   for (const s of slotRows) {
     const shid = String(s.hero_id || "");
     const smid = Math.trunc(Number(s.hero_model_id || 0)) || 0;
@@ -1571,7 +1603,17 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     }
   }
 
-  const slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows, slotRows });
+  let slots;
+  if (healedSlotsOrHeroes) {
+    const [recalcedSlots, recalcedFap] = recalcPlayerSlots(conn, playerId);
+    slots = recalcedSlots;
+    if (Number.isFinite(recalcedFap) && recalcedFap > 0) {
+      pDict.fap = recalcedFap;
+      playerInfo.FAP = recalcedFap;
+    }
+  } else {
+    slots = buildSlotInfo(conn, playerId, null, { featMap, eqRows, trRows, slotRows });
+  }
 
   const canonicalDebrisCategory = (gidNum) => {
     if (gidNum >= 15010000 && gidNum < 15020000) return "hero_debris";
