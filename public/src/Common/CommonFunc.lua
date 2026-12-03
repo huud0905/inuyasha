@@ -4416,7 +4416,6 @@ end
 
 -- 判断阵决是否可以进阶
 function checkZhenJueIsCanStepUp(zhenJueInfo)
-    local comsumeData = {}
     local curStep = zhenJueInfo.Step
     local modelId = zhenJueInfo.ModelId
     --是否有进阶模型或者进阶已达最大等级
@@ -4424,27 +4423,28 @@ function checkZhenJueIsCanStepUp(zhenJueInfo)
     if not nextStepModel then  
         return false 
     end
-    local zhenJueUseToStepUpData = NetworkResData:getZhenJueUseToStepUpByModelId(modelId)
     local comsumeZhenJueNum = nextStepModel.num
+    if comsumeZhenJueNum >= 1 then
+        if NetworkResData.hasZhenJueUseToStepUpByModelId then
+            if not NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, comsumeZhenJueNum) then
+                return false
+            end
+        else
+            local zhenJueUseToStepUpData = NetworkResData:getZhenJueUseToStepUpByModelId(modelId)
+            if #zhenJueUseToStepUpData < comsumeZhenJueNum then
+                return false
+            end
+        end
+    end
     local goodsConsume = nextStepModel.consume
     local comsumeData = AnalysisStrResList(goodsConsume)
-    if comsumeZhenJueNum >= 1 then
-        table.insert(comsumeData, {resourcetypeSub = math.floor(modelId / 10000), modelId = modelId, count = comsumeZhenJueNum})
-    end
-    local isCanStepUp = true
     for i, comsumeItem in ipairs(comsumeData) do
-        local  num = 0
-        if comsumeItem.resourcetypeSub == ResourcetypeSub.eNewZhenJue then 
-            ownNum = #zhenJueUseToStepUpData
-        else
-            ownNum = GetResourceCount(comsumeItem.resourcetypeSub, comsumeItem.modelId)
-        end
+        local ownNum = GetResourceCount(comsumeItem.resourcetypeSub, comsumeItem.modelId)
         if ownNum < comsumeItem.count then 
-            isCanStepUp = false
-            break
+            return false
         end
     end
-    return isCanStepUp
+    return true
 end
 
 --检测角色卡槽中是否有可以进阶的妖魂

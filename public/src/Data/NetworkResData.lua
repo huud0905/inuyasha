@@ -1958,12 +1958,12 @@ end
     第一个值：返回是否拥有该学员，如果有返回 true，否则返回 false
     第二个值：如果 needRetData 参数为true，那么返回该类型的学员数据，否则返回nil
  ]]
-function NetworkResData:findHeroByModelId(modelId, needRetData)
+function NetworkResData:findHeroByModelId(modelId, needRetData, noClone)
     local tempList = self.mHeroAssistCache.modelList[modelId]
     if not tempList then
         return false, nil
     end
-    return true, needRetData and clone(tempList) or nil
+    return true, needRetData and (noClone and tempList or clone(tempList)) or nil
 end
 
 --- 获取玩家拥有某种装备的数量
@@ -6152,9 +6152,10 @@ function NetworkResData:getGemList(filter)
     end
 
     local ret = {}
+    local noClone = filter.noClone
     for _, item in pairs(self.mGemList or {}) do
         if checkCondition(item) then
-            table.insert(ret, clone(item))
+            table.insert(ret, noClone and item or clone(item))
         end
     end
 
@@ -6754,6 +6755,38 @@ function NetworkResData:getZhenJueUseToStepUpByModelId(modelId)
         end
     end
     return ret
+end
+
+-- Fast O(1)-early-exit check used by red-dot & formation checks (avoids allocating tables / scanning entire bag)
+function NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, needCount)
+    needCount = tonumber(needCount) or 1
+    if needCount <= 0 then return true end
+    local slotZj = self.mInFormationData and self.mInFormationData.slotZhenJue
+    if not slotZj then
+        slotZj = {}
+        local fomationInfo = NetworkResData:getFormationInfo(false)
+        if fomationInfo and fomationInfo.SlotInfos then
+            for _, slotInfo in pairs(fomationInfo.SlotInfos) do
+                if slotInfo.Zhenjue then
+                    for _, zhenJueItem in pairs(slotInfo.Zhenjue) do
+                        if zhenJueItem.Id then
+                            slotZj[zhenJueItem.Id] = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local count = 0
+    for _, v in ipairs(self.mZhenJueList or {}) do
+        if v.ModelId == modelId and (v.UpAttrRecord or 0) < 1 and (v.Step or 0) < 1 and not slotZj[v.Id] then
+            count = count + 1
+            if count >= needCount then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 -- 初始化阵决碎片

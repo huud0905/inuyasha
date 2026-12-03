@@ -108,14 +108,14 @@ function GodIndiaHelper.getEquipmentAndGodIndiaSmallScoreOfSlotItem(slotId)
 end
 
 --获得部位未装备的神纹
-function GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPart(part)
+function GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPart(part, noClone)
     local unEquippedListOfPart = {}
     local resTypeSub = GodIndiaHelper.getEquipmentPartResTypeSub(part)
-    local unEquippedList = GodIndiaHelper.getGodIndiaSmallUnEquippedList()
+    local unEquippedList = GodIndiaHelper.getGodIndiaSmallUnEquippedList(true)
     for i, unEquippedItem in ipairs(unEquippedList) do
-        local equipType = GodindiaSmallModel.items[unEquippedItem.ModelId].equipType
-        if GodindiaSmallModel.items[unEquippedItem.ModelId].equipType == resTypeSub then 
-            table.insert(unEquippedListOfPart, clone(unEquippedItem))
+        local m = GodindiaSmallModel.items[unEquippedItem.ModelId]
+        if m and m.equipType == resTypeSub then
+            table.insert(unEquippedListOfPart, noClone and unEquippedItem or clone(unEquippedItem))
         end
     end
 
@@ -126,11 +126,10 @@ end
 function GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPartCanEquip(part, equipmentQuality)
     local unEquippedListOfPartCanEquip = {}
     local resTypeSub = GodIndiaHelper.getEquipmentPartResTypeSub(part)
-    local unEquippedList = GodIndiaHelper.getGodIndiaSmallUnEquippedList()
+    local unEquippedList = GodIndiaHelper.getGodIndiaSmallUnEquippedList(true)
     for i, unEquippedItem in ipairs(unEquippedList) do
-        local equipType = GodindiaSmallModel.items[unEquippedItem.ModelId].equipType
-        local quality = GodindiaSmallModel.items[unEquippedItem.ModelId].quality
-        if GodindiaSmallModel.items[unEquippedItem.ModelId].equipType == resTypeSub and quality <= equipmentQuality then 
+        local m = GodindiaSmallModel.items[unEquippedItem.ModelId]
+        if m and m.equipType == resTypeSub and m.quality <= equipmentQuality then
             table.insert(unEquippedListOfPartCanEquip, clone(unEquippedItem))
         end
     end
@@ -139,13 +138,13 @@ function GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPartCanEquip(part, equip
 end
 
 --获得未装备的神纹列表
-function GodIndiaHelper.getGodIndiaSmallUnEquippedList()
+function GodIndiaHelper.getGodIndiaSmallUnEquippedList(noClone)
     local unEquippedList = {}
-    local godIndiaSmalllist = NetworkResData:getGodindiaSmallList(true)
+    local godIndiaSmalllist = NetworkResData:getGodindiaSmallList(false)
     local equippedIds = NetworkResData:getGodindiaSmallEquippedIds()
-    for i, godIndiaSmallItem in ipairs(godIndiaSmalllist) do 
-        if not equippedIds[godIndiaSmallItem.Id] then 
-            table.insert(unEquippedList, clone(godIndiaSmallItem))
+    for i, godIndiaSmallItem in ipairs(godIndiaSmalllist or {}) do
+        if not equippedIds[godIndiaSmallItem.Id] then
+            table.insert(unEquippedList, noClone and godIndiaSmallItem or clone(godIndiaSmallItem))
         end
     end
 
@@ -227,13 +226,13 @@ function GodIndiaHelper.getGodIndiaBigListOfUseToTalReset(modelId)
 end
 
 --获得未装备的铭刻
-function GodIndiaHelper.getGodIndiaBigUnEquippedList()
+function GodIndiaHelper.getGodIndiaBigUnEquippedList(noClone)
     local unEquippedList = {}
-    local godIndiaBigList = NetworkResData:getGodindiaBigList()
+    local godIndiaBigList = NetworkResData:getGodindiaBigList(false)
     local equippedIds = NetworkResData:getGodindiaBigEquippedIds()
-    for i, godIndiaBigItem in ipairs(godIndiaBigList) do
-        if not equippedIds[godIndiaBigItem.Id] then 
-            table.insert(unEquippedList, clone(godIndiaBigItem))
+    for i, godIndiaBigItem in ipairs(godIndiaBigList or {}) do
+        if not equippedIds[godIndiaBigItem.Id] then
+            table.insert(unEquippedList, noClone and godIndiaBigItem or clone(godIndiaBigItem))
         end
     end
 

@@ -1724,7 +1724,7 @@ function MyFormationLayer:oneKeyGemCombatRequest( ... )
         return
     end
 
-    if table.nums(NetworkResData:getGemList({unbattle = true})) <= 0 then
+    if table.nums(NetworkResData:getGemList({unbattle = true, noClone = true})) <= 0 then
         ui.showFlashView({parent = self,text = TR("你当前没有灵石可以上阵了!")})
         return
     end

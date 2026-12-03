@@ -210,6 +210,7 @@ function CalcPrefData:saveDataToFile()
         warefareActivat = self.warefareActivat, -- 战灵
         prefZhenJue     = self.prefZhenJue,     -- 阵决
         prefGodIndiaSmall = self.prefGodIndiaSmall, -- 小神印
+        prefGodIndiaBig   = self.prefGodIndiaBig,   -- 大神印
     })
 end
 
@@ -795,31 +796,38 @@ function CalcPrefData:refreshSlotEquipStepUse(slotId)
         return
     end
     local ret = {}
-    -- 获取同部位同品质的空闲装备
-    local function getSameTypeEquip(slotModelId)
-        local slotModel = EquipModel.items[slotModelId]
-        if not slotModel or slotModel.colorLV < 4 then -- 紫色及以上
-            return
+    local needByType = {}
+    local needCount = 0
+    for _, typeName in pairs(self.equipTypeNames) do
+        local slotEquip = slotItem[typeName]
+        if slotEquip and IdIsValid(slotEquip.Id) and (slotEquip.Step or 0) < 10 then
+            local slotModel = EquipModel.items[slotEquip.EquipModelId]
+            if slotModel and slotModel.colorLV >= 4 then
+                needByType[slotModel.typeID] = { typeName = typeName, colorLV = slotModel.colorLV }
+                needCount = needCount + 1
+            end
         end
-        local usedEquipList = NetworkResData:getInFormationEquip() -- 获取已经上阵的装备列表（包括宝物）
-        local ownedEquips = NetworkResData:getEquipList()
+    end
 
+    if needCount > 0 then
+        local usedEquipList = NetworkResData:getInFormationEquip()
+        local ownedEquips = NetworkResData:getEquipList(false)
         for _, item in pairs(ownedEquips or {}) do
             if (item.Step or 0) == 0 and not usedEquipList[item.Id] then
                 local tempModel = EquipModel.items[item.EquipModelId]
-                if tempModel.colorLV == slotModel.colorLV  and tempModel.typeID == slotModel.typeID then
-                    return item
+                local target = tempModel and needByType[tempModel.typeID]
+                if target and tempModel.colorLV == target.colorLV then
+                    ret[target.typeName] = item
+                    needByType[tempModel.typeID] = nil
+                    needCount = needCount - 1
+                    if needCount <= 0 then
+                        break
+                    end
                 end
             end
         end
     end
 
-    for _, typeName in pairs(self.equipTypeNames) do
-        local slotEquip = slotItem[typeName]
-        if slotEquip and IdIsValid(slotEquip.Id) and (slotEquip.Step or 0) < 10 then
-            ret[typeName] = getSameTypeEquip(slotEquip.EquipModelId)
-        end
-    end
     ret.isReady = true
     self.equipStepUse[slotId] = ret
 end
@@ -1170,7 +1178,7 @@ function CalcPrefData:refreshSlotHeroStep(slotId)
                     return false
                 end
             elseif item.resourcetypeSub == ResourcetypeSub.eHero then -- 判断对应的人物是否足够
-                local have, heroList = NetworkResData:findHeroByModelId(item.modelId, true)
+                local have, heroList = NetworkResData:findHeroByModelId(item.modelId, true, true)
                 local tempCount = 0
                 for _, heroItem in pairs(heroList or {}) do
                     -- 过滤掉已上阵的，等级大于0的，进阶大于0的
@@ -1386,7 +1394,7 @@ function CalcPrefData:refreshPreferableGem( slotId,slotInfo )
     end
 
     local unBattlePref = {}
-    for _,v in pairs(NetworkResData:getGemList({unbattle = true})) do
+    for _,v in pairs(NetworkResData:getGemList({unbattle = true, noClone = true})) do
         if not unBattlePref[v.GemType] or isReplaceCur(unBattlePref[v.GemType],v) then
             unBattlePref[v.GemType] = v
         end
@@ -1760,7 +1768,19 @@ function CalcPrefData:refreshPreferableGodIndiaSmall(slotId, slotInfo)
 
     for k, partName in ipairs(partNameList) do
         slotGodIndiaSmall[partName].GodindiaSmall = slotInfo[partName] and slotInfo[partName].GodindiaSmall or nil
-        unBattleList[partName].GodindiaSmall      = GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPart(partName)
+        unBattleList[partName].GodindiaSmall      = {}
+    end
+    local partByResType = {}
+    for _, partName in ipairs(partNameList) do
+        partByResType[GodIndiaHelper.getEquipmentPartResTypeSub(partName)] = partName
+    end
+    local allSmallUnEquipped = GodIndiaHelper.getGodIndiaSmallUnEquippedList(true)
+    for _, smallItem in ipairs(allSmallUnEquipped or {}) do
+        local sm = GodindiaSmallModel.items[smallItem.ModelId]
+        local pn = sm and partByResType[sm.equipType]
+        if pn then
+            table.insert(unBattleList[pn].GodindiaSmall, smallItem)
+        end
     end
 
     -- 比较两个神纹的属性值
@@ -1955,7 +1975,7 @@ function CalcPrefData:refreshPreferableGodIndiaBig(slotId, slotInfo)
     local prefItem          = {}
 
     slotGodIndiaBig = slotInfo.GodindiaBig
-    unBattleList    = GodIndiaHelper.getGodIndiaBigUnEquippedList()
+    unBattleList    = GodIndiaHelper.getGodIndiaBigUnEquippedList(true)
 
     -- 比较两个神纹的属性值
     local function compareGodindiaBigAttr( l, r )

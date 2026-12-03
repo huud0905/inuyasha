@@ -67,14 +67,27 @@ function MateInfoLayer:ctor(params)
         self.mCloseButton:setPosition(cc.p(self.mBgSize.width * 0.92, self.mBgSize.height * 0.9))
     end
 
-    self.mMateInfo = NetworkResData:getFormationInfo(false).MateInfos[self.mMateSlotId]
-    self.mHeroInfo = NetworkResData:getHero(self.mMateInfo.HeroId)
+    local formationInfo = NetworkResData:getFormationInfo(false)
+    self.mMateInfo = (formationInfo and formationInfo.MateInfos and formationInfo.MateInfos[self.mMateSlotId]) or {}
+    self.mHeroInfo = (self.mMateInfo.HeroId and NetworkResData:getHero(self.mMateInfo.HeroId)) or nil
+    if not self.mHeroInfo then
+        self.mHeroInfo = {
+            Id = self.mMateInfo.HeroId or EMPTY_ENTITY_ID,
+            HeroModelId = tonumber(self.mMateInfo.HeroModelId) or 0,
+            Lv = tonumber(self.mMateInfo.Lv) or 1,
+            Step = tonumber(self.mMateInfo.Step) or 0,
+            DemonLv = tonumber(self.mMateInfo.DemonLv) or 0,
+            RebornId = tonumber(self.mMateInfo.RebornId) or 0,
+        }
+    end
 
     -- 创建小伙伴卡牌
     local cardNode = require("Common.CardNode").new({isBigCard = true, isTouchEnabled = false,})
     local cardShowAttr = {CardShowAttr.eLevel, CardShowAttr.eStep,
         CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eHeroRace, CardShowAttr.eStar, CardShowAttr.eRebirth}
-    cardNode:setHero(self.mHeroInfo, cardShowAttr, true)
+    if (tonumber(self.mHeroInfo.HeroModelId) or 0) > 0 then
+        cardNode:setHero(self.mHeroInfo, cardShowAttr, true)
+    end
     cardNode:setPosition(cc.p(self.mBgSize.width * 0.22, self.mBgSize.height * 0.43))
     self.mBgSprite:addChild(cardNode)
 
@@ -88,7 +101,7 @@ function MateInfoLayer:ctor(params)
     local heroModel = HeroModel.items[self.mHeroInfo.HeroModelId]  -- 当前学员模型
     -- ========================== 创建 攻、防、血 属性控件 =========================
     require("Hero.GetHeroAttribute")
-    local currentHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHeroInfo.Id, self.mHeroInfo.HeroModelId, self.mHeroInfo.Lv, self.mHeroInfo.Step, self.mHeroInfo.DemonLv)
+    local currentHeroLvInfor = heroModel and GetHeroAttribute:getHeroTotalInfor(self.mHeroInfo.Id, self.mHeroInfo.HeroModelId, self.mHeroInfo.Lv, self.mHeroInfo.Step, self.mHeroInfo.DemonLv) or nil
     local attrList = {
         {
             name = TR("先"),
@@ -252,13 +265,13 @@ function MateInfoLayer:ctor(params)
     -- 普通攻击
     if talItem and talItem.NAID > 0 then
         createSkillInfo(AttackModel.items[talItem.NAID], "c_97.png")
-    else
+    elseif heroModel and heroModel.NAID then
         createSkillInfo(AttackModel.items[heroModel.NAID], "c_97.png")
     end
     -- 技能攻击
     if talItem and talItem.RAID > 0 then
         createSkillInfo( AttackModel.items[talItem.RAID], "c_98.png")
-    else
+    elseif heroModel and heroModel.RAID then
         createSkillInfo( AttackModel.items[heroModel.RAID], "c_98.png")
     end
     parentPosY = parentPosY - 15
