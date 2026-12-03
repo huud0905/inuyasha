@@ -956,3 +956,34 @@ BattleChapterBoxRelation = {
         }
     }
 }
+
+setmetatable(BattleChapterBoxRelation.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key < 911 or key ~= math.floor(key) then
+            return nil
+        end
+        local chId = math.floor(key / 10)
+        local slot = key % 10
+        if chId < 91 or slot < 1 or slot > 3 then
+            return nil
+        end
+        local lookupId = (81 + ((chId - 91) % 10)) * 10 + slot
+        local tpl = rawget(tbl, lookupId) or rawget(tbl, 900 + slot)
+        local rawOut = (tpl and tpl.outputResource) or "1111,0,240||1112,0,820000"
+        local infMult = 1.0 + math.min(3.0, (chId - 90) * 0.02)
+        local scaled = rawOut:gsub("(%d+),(%d+),(%d+)", function(t, m, n)
+            local tid = tonumber(t) or 0
+            local num = tonumber(n) or 0
+            if tid >= 1100 and tid < 1200 and num > 0 then
+                num = math.max(1, math.floor(num * infMult))
+            end
+            return string.format("%s,%s,%d", t, m, num)
+        end)
+        local row = {
+            boxID = key,
+            outputResource = scaled
+        }
+        rawset(tbl, key, row)
+        return row
+    end
+})

@@ -14224,3 +14224,44 @@ BattleNodeModel = {
         }
     }
 }
+
+setmetatable(BattleNodeModel.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key < 9111 or key ~= math.floor(key) then
+            return nil
+        end
+        local chId = math.floor(key / 100)
+        local ord = key % 100
+        if chId < 91 or ord < 11 or ord > 20 then
+            return nil
+        end
+        local tplChId = 41 + ((chId - 91) % 50)
+        local tpl = rawget(tbl, tplChId * 100 + ord) or rawget(tbl, 9000 + ord)
+        if not tpl then
+            return nil
+        end
+        local rewardTplChId = 81 + ((chId - 91) % 10)
+        local rewardTpl = rawget(tbl, rewardTplChId * 100 + ord) or tpl
+        local infScale = 1 + math.min(5.0, (chId - 90) * 0.03)
+        local row = {
+            chapterModelID = chId,
+            commonNPCAttrR = tpl.commonNPCAttrR or 10891,
+            conFightNumMax = tpl.conFightNumMax or 10,
+            connectPoints = tpl.connectPoints or "",
+            dropGold = math.floor((rewardTpl.dropGold or 230) * infScale),
+            dropHeroExp = math.floor((rewardTpl.dropHeroExp or 115) * infScale),
+            fightNumMax = tpl.fightNumMax or 10,
+            fightRound = tpl.fightRound or 1,
+            guideType = 0,
+            hardNPCAttrR = tpl.hardNPCAttrR or 12200,
+            ID = key,
+            name = string.format("%d-%d", chId - 10, ord - 10),
+            pic = tpl.pic or "0",
+            points = tpl.points or "500,320",
+            rimType = tpl.rimType or 0,
+            starCount = 3
+        }
+        rawset(tbl, key, row)
+        return row
+    end
+})

@@ -121,9 +121,11 @@ function BattleDataCache:udpateCacheData(value)
         local nodeOfChapterId = self:getChapterModelIdByNodeId(modelId)
         if nodeOfChapterId > 0 then
             local curNodeList = self.mBattleNodeList[nodeOfChapterId]
-            for _, v in pairs(curNodeList) do
-                if v.NodeModelId == modelId then
-                    return v
+            if curNodeList then
+                for _, v in pairs(curNodeList) do
+                    if v.NodeModelId == modelId then
+                        return v
+                    end
                 end
             end
         end
@@ -148,7 +150,12 @@ function BattleDataCache:udpateCacheData(value)
         if not nextNode then
             dump("有新节点了")
             local chapterId = self:getChapterModelIdByNodeId(value.NextNode.NodeModelId)
-            table.insert(self.mBattleNodeList[chapterId], value.NextNode)
+            if chapterId > 0 then
+                if not self.mBattleNodeList[chapterId] then
+                    self.mBattleNodeList[chapterId] = {}
+                end
+                table.insert(self.mBattleNodeList[chapterId], value.NextNode)
+            end
             self.mBattleInfo.MaxNodeId = value.NextNode.NodeModelId
             self.mNewBattleNode = clone(value.NextNode)
         end

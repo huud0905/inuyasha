@@ -1846,9 +1846,12 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   };
 }
 
+const STATIC_MAX_STORY_CHAPTER_ID = 90;
+const INFINITE_STORY_START_CHAPTER_ID = STATIC_MAX_STORY_CHAPTER_ID + 1; // 91 = Chapter 81
+
 export function chapterBoxIds(chId, isRoad = false) {
   const chInt = Math.trunc(Number(chId));
-  if (chInt >= 81) {
+  if (chInt >= INFINITE_STORY_START_CHAPTER_ID) {
     return {
       [chInt * 10 + 1]: "a",
       [chInt * 10 + 2]: "b",
@@ -1919,9 +1922,13 @@ export function loadBattleNodeGraph() {
   for (let i = 0; i < orderedIds.length - 1; i++) {
     nextNodeMap[orderedIds[i]] = orderedIds[i + 1];
   }
-  // Link last APK node (8020 = Chapter 70-10) seamlessly into infinite Chapter 71-1 (8111)
+  // Link last static APK node (9020 = Chapter 80-10) seamlessly into infinite Chapter 81-1 (9111)
   if (orderedIds.length > 0) {
-    nextNodeMap[orderedIds[orderedIds.length - 1]] = 8111;
+    const maxStaticCh = Math.max(
+      STATIC_MAX_STORY_CHAPTER_ID,
+      ...Object.keys(chapterLastNode).map((k) => Math.trunc(Number(k) || 0))
+    );
+    nextNodeMap[orderedIds[orderedIds.length - 1]] = (maxStaticCh + 1) * 100 + 11;
   }
 
   _BATTLE_NODE_GRAPH_CACHE = [
@@ -1941,7 +1948,7 @@ export function isValidStoryNodeId(nodeId) {
   if (nid in validNodes) return true;
   const chId = Math.floor(nid / 100);
   const ord = nid % 100;
-  return chId >= 81 && ord >= 11 && ord <= 20;
+  return chId >= INFINITE_STORY_START_CHAPTER_ID && ord >= 11 && ord <= 20;
 }
 
 export function getStoryNodeRow(nodeId) {
@@ -1950,8 +1957,8 @@ export function getStoryNodeRow(nodeId) {
   if (nid in validNodes) return validNodes[nid];
   const chId = Math.floor(nid / 100);
   const ord = nid % 100;
-  if (chId >= 81 && ord >= 11 && ord <= 20) {
-    const tplChId = 31 + ((chId - 81) % 50);
+  if (chId >= INFINITE_STORY_START_CHAPTER_ID && ord >= 11 && ord <= 20) {
+    const tplChId = 41 + ((chId - INFINITE_STORY_START_CHAPTER_ID) % 50);
     const tplNode = validNodes[tplChId * 100 + ord] || {};
     return {
       ...tplNode,
@@ -1971,7 +1978,7 @@ export function getNextStoryNodeId(nodeId) {
   if (nid in nextNodeMap) return nextNodeMap[nid];
   const chId = Math.floor(nid / 100);
   const ord = nid % 100;
-  if (chId >= 81 && ord >= 11 && ord <= 20) {
+  if (chId >= INFINITE_STORY_START_CHAPTER_ID && ord >= 11 && ord <= 20) {
     return ord < 20 ? nid + 1 : (chId + 1) * 100 + 11;
   }
   return null;
@@ -1997,7 +2004,7 @@ export function getChapterNodeIds(chId) {
   if (Array.isArray(chapterNodes[cid]) && chapterNodes[cid].length > 0) {
     return chapterNodes[cid];
   }
-  if (cid >= 81) {
+  if (cid >= INFINITE_STORY_START_CHAPTER_ID) {
     return Array.from({ length: 10 }, (_, idx) => cid * 100 + 11 + idx);
   }
   return [];

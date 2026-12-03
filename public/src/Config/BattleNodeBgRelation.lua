@@ -6359,3 +6359,33 @@ BattleNodeBgRelation = {
         }
     }
 }
+
+setmetatable(BattleNodeBgRelation.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key < 9111 or key ~= math.floor(key) then
+            return nil
+        end
+        local chId = math.floor(key / 100)
+        local ord = key % 100
+        if chId < 91 or ord < 11 or ord > 20 then
+            return nil
+        end
+        local tplNodeId = (41 + ((chId - 91) % 50)) * 100 + ord
+        local tpl = rawget(tbl, tplNodeId) or rawget(tbl, 9020)
+        if not tpl then
+            return nil
+        end
+        local row = {}
+        for idx, entry in pairs(tpl) do
+            if type(entry) == "table" then
+                row[idx] = {
+                    nodeModelID = key,
+                    nodeOrder = entry.nodeOrder or idx,
+                    bgPic = entry.bgPic or "xiaozhen"
+                }
+            end
+        end
+        rawset(tbl, key, row)
+        return row
+    end
+})

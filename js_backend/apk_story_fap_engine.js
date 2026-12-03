@@ -603,14 +603,15 @@ export function compute_story_stage_level(ch_id, node_id = 0) {
     const chapters = _rows("BattleChapterModel.json");
     const chRow = chapters[String(chIdInt)] ?? {};
     const needLv = Math.max(1, _int(_fieldD(chRow, ["needLV", "needLv", "NeedLV"], 1), 1));
-    // Smooth progression: Ch1..20 climb Lv 1..31, Ch21..70 align with BattleChapterModel.needLV (Lv 32..80), Ch71+ climb smoothly to Lv 100
+    // Smooth progression: Ch1..20 climb Lv 1..31, Ch21..80 align with BattleChapterModel.needLV (Lv 32..85),
+    // Ch81+ (infinite chapters) climb unbounded smoothly alongside infinite player levels.
     const baseLv = ch_num <= 20
         ? Math.round(1 + (ch_num - 1) * 1.55)
-        : (ch_num <= 70
-            ? Math.max(needLv, ch_num + 11)
-            : Math.min(100, 81 + Math.floor((ch_num - 70) * 0.5)));
+        : (ch_num <= 80
+            ? Math.max(needLv, Math.min(90, ch_num + 11))
+            : Math.min(9999, 90 + Math.floor((ch_num - 80) * 0.6)));
     const nodeOrd = node_id > 0 ? Math.max(0, Math.min(9, (_int(node_id) % 100) - 11)) : 0;
-    return Math.max(1, Math.min(100, Math.round(baseLv + nodeOrd * 0.15)));
+    return Math.max(1, Math.min(9999, Math.round(baseLv + nodeOrd * 0.15)));
 }
 
 // Fixed PvE chapter power curve (2★ Normal 6-unit team baseline, Ch1..Ch69 + infinite scaling Ch70+).
@@ -762,8 +763,8 @@ export function build_story_enemy_wave(
     const chIdInt = _int(ch_id);
     const nodeIdInt = _int(node_id);
     let node_row = nodes[String(nodeIdInt)];
-    if (!node_row && chIdInt >= 81) {
-        const tplChId = 31 + ((chIdInt - 81) % 50);
+    if (!node_row && chIdInt >= 91) {
+        const tplChId = 41 + ((chIdInt - 91) % 50);
         const ord = Math.max(11, Math.min(20, nodeIdInt % 100));
         node_row = nodes[String(tplChId * 100 + ord)] ?? {};
     }
@@ -790,7 +791,7 @@ export function build_story_enemy_wave(
         }
     }
     if (chapter_nodes.length === 0) {
-        if (chIdInt >= 81) {
+        if (chIdInt >= 91) {
             chapter_nodes.push(chIdInt * 100 + 20);
         } else {
             const chapter = chapters[String(ch_id)] ?? {};
@@ -2205,13 +2206,13 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const nid = _int(node_id, 1111);
     const chId = Math.floor(nid / 100);
     const ord = nid % 100;
-    const isInfinite = chId >= 81 && ord >= 11 && ord <= 20;
-    const rewardNodeId = isInfinite ? (71 + ((chId - 81) % 10)) * 100 + ord : nid;
+    const isInfinite = chId >= 91 && ord >= 11 && ord <= 20;
+    const rewardNodeId = isInfinite ? (81 + ((chId - 91) % 10)) * 100 + ord : nid;
     const node_row = _rows("BattleNodeModel.json")[String(rewardNodeId)] ?? {};
     const sysCfg = admin_engine.getCachedSystemConfig();
     const goldMult = Math.max(0.25, Math.min(10.0, Number(sysCfg?.storyGoldMult) || 1.0));
     const expMult = Math.max(0.25, Math.min(10.0, Number(sysCfg?.storyExpMult) || 1.0));
-    const infScale = isInfinite ? (1 + Math.min(5.0, (chId - 80) * 0.03)) : 1.0;
+    const infScale = isInfinite ? (1 + Math.min(5.0, (chId - 90) * 0.03)) : 1.0;
     const gained_gold = Math.trunc(_int(_fieldD(node_row, ["dropGold"], 80), 80) * infScale * goldMult);
     const gained_hexp = Math.trunc(_int(_fieldD(node_row, ["dropHeroExp"], 50), 50) * infScale * expMult);
     const reward = {};
@@ -2237,8 +2238,8 @@ export function get_unlocked_road_boxes_for_node(ch_id, node_id) {
     const chInt = _int(ch_id, 11);
     const targetNodeId = _int(node_id);
     const road_rows = _rows("BattleRoadBoxRelation.json");
-    if (chInt >= 81) {
-        const tplChId = 31 + ((chInt - 81) % 50);
+    if (chInt >= 91) {
+        const tplChId = 41 + ((chInt - 91) % 50);
         const tplChapter = _rows("BattleChapterModel.json")[String(tplChId)] ?? {};
         const targetOrd = targetNodeId % 100;
         const result = [];
@@ -2272,11 +2273,11 @@ function _box_reward(filename, box_id) {
     const bid = _int(box_id, 0);
     let lookupId = bid;
     let infMult = 1.0;
-    if (bid >= 811) {
+    if (bid >= 911) {
         const chId = Math.floor(bid / 10);
         const slot = Math.max(1, Math.min(3, bid % 10));
-        lookupId = (71 + ((chId - 81) % 10)) * 10 + slot;
-        infMult = 1.0 + Math.min(3.0, (chId - 80) * 0.02);
+        lookupId = (81 + ((chId - 91) % 10)) * 10 + slot;
+        infMult = 1.0 + Math.min(3.0, (chId - 90) * 0.02);
     }
     const row = _rows(filename)[String(lookupId)] ?? {};
     const output = _fieldD(row, ["outputResource", "OutputResource"], "");

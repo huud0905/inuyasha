@@ -1115,15 +1115,15 @@ function BattleLayer:createNodeSequence(parentNode)
     --创建所有的战斗节点
     local curNodeInfo = self.mBattleNodeList[#self.mBattleNodeList]
     local allNodeInfo = orderedMap[self.mChapter.ChapterModelId]
-    if not allNodeInfo and not self.mNightmare and self.mChapter.ChapterModelId >= 81 then
-    allNodeInfo = {}
-    for ord = 11, 20 do
-    local n = BattleNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
-    if n then
-    table.insert(allNodeInfo, n)
-    end
-    end
-    orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
+    if not allNodeInfo and not self.mNightmare and self.mChapter.ChapterModelId >= 91 then
+        allNodeInfo = {}
+        for ord = 11, 20 do
+            local n = BattleNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
+            if n then
+                table.insert(allNodeInfo, n)
+            end
+        end
+        orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
     end
     for k,v in pairs(allNodeInfo or {}) do
         if curNodeInfo.NodeModelId < v.ID then
@@ -1593,7 +1593,7 @@ function BattleLayer:refreshListView()
         local lvItem = self:createChapterItem(chapter)
         self.mListView:pushBackCustomItem(lvItem)
     end
-    if table.maxn(self.mChapterList) < (self.mNightmare and NightmareChapterModel.items_count or BattleChapterModel.items_count) then
+    if (not self.mNightmare) or table.maxn(self.mChapterList) < NightmareChapterModel.items_count then
         -- 添加未开放章节提示按钮
         local lvItem = ccui.Layout:create()
         lvItem:setScale(1.0 * Adapter.MinScale)

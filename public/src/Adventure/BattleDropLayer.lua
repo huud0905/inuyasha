@@ -429,12 +429,12 @@ function BattleDropLayer:getDropProps()
         end
         return false
     end
-local dropLookupNodeId = self.mNodeInfo.NodeModelId
-if not self.mNightmare and dropLookupNodeId and dropLookupNodeId >= 8111 then
-local chId = math.floor(dropLookupNodeId / 100)
-local ord = dropLookupNodeId % 100
-dropLookupNodeId = (71 + ((chId - 81) % 10)) * 100 + ord
-end
+    local dropLookupNodeId = self.mNodeInfo.NodeModelId
+    if not self.mNightmare and dropLookupNodeId and dropLookupNodeId >= 9111 then
+        local chId = math.floor(dropLookupNodeId / 100)
+        local ord = dropLookupNodeId % 100
+        dropLookupNodeId = (81 + ((chId - 91) % 10)) * 100 + ord
+    end
 
     for _, value in pairs( self.mNightmare and NightmareNodeDropModel.items or BattleNodeDropRelation.items) do
         if value.nodeModelID == dropLookupNodeId then

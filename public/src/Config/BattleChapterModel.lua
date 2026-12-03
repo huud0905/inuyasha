@@ -1705,3 +1705,39 @@ BattleChapterModel = {
         }
     }
 }
+
+setmetatable(BattleChapterModel.items, {
+    __index = function(tbl, key)
+        if type(key) ~= "number" or key < 91 or key ~= math.floor(key) then
+            return nil
+        end
+        local tplChId = 41 + ((key - 91) % 50)
+        local tpl = rawget(tbl, tplChId) or rawget(tbl, 90)
+        if not tpl then
+            return nil
+        end
+        local row = {
+            APoints = tpl.APoints or "",
+            bgPic = tpl.bgPic or "map09",
+            boxAID = key * 10 + 1,
+            boxANeedStar = 10,
+            boxBID = key * 10 + 2,
+            boxBNeedStar = 20,
+            boxCID = key * 10 + 3,
+            boxCNeedStar = 30,
+            boxNum = 3,
+            BPoints = tpl.BPoints or "",
+            CPoints = tpl.CPoints or "",
+            ID = key,
+            name = string.format("Vô Hạn · %s", tpl.name or string.format("Chương %d", key - 10)),
+            needLV = 85,
+            pic = tpl.pic or "zj_90",
+            roadBoxAID = key * 10 + 1,
+            roadBoxBID = key * 10 + 2,
+            roadBoxCID = key * 10 + 3,
+            starCount = 30
+        }
+        rawset(tbl, key, row)
+        return row
+    end
+})
