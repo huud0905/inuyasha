@@ -211,8 +211,13 @@ function GameLoginScene:createMqkkUI()
 
     local panel = loginPanel.mBgSprite
     local w, h = loginPanel.mBgSize.width, loginPanel.mBgSize.height
-    -- Dịch khung Đăng Nhập sang bên trái để đặt 2 khung Cài Đặt iOS & Android cùng lớp ở bên phải
-    panel:setPosition(cc.p(display.cx - 175 * Adapter.MinScale, display.cy))
+    local isWebHost = (type(__host_get_platform_name) == "function") and (__host_get_platform_name() == "Web")
+    if isWebHost then
+        -- Dịch khung Đăng Nhập sang bên trái để đặt 3 khung tải iOS / Android APK / Windows ở bên phải
+        panel:setPosition(cc.p(display.cx - 175 * Adapter.MinScale, display.cy))
+    else
+        panel:setPosition(cc.p(display.cx, display.cy))
+    end
 
     local lblAccountTitle = ui.newLabel({
     text = TR("账号:"),
@@ -337,9 +342,10 @@ end,
 self.mBtnRetrievePsw:setScale(0.88)
 panel:addChild(self.mBtnRetrievePsw)
 
--- 2 khung Cài Đặt iOS & Android nằm cùng lớp (loginPanel) bên phải khung Đăng Nhập
+-- 3 khung Cài Đặt / Tải Game (iOS, Android APK, Windows EXE) nằm cùng lớp (loginPanel) bên phải khung Đăng Nhập
+if isWebHost then
 local function createInstallCard(posY, titleText, descText, btnText, platformKey)
-    local cardW, cardH = 310, 200
+    local cardW, cardH = 315, 156
     local card = ccui.Scale9Sprite:create(cc.rect(50, 95, 5, 5), "c_43.png")
     card:setContentSize(cc.size(cardW, cardH))
     card:setPosition(cc.p(display.cx + 260 * Adapter.MinScale, posY))
@@ -348,30 +354,30 @@ local function createInstallCard(posY, titleText, descText, btnText, platformKey
 
     local lblTitle = ui.newLabel({
     text = titleText,
-    size = 24,
+    size = 21,
     color = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
     outlineSize = 2,
     })
-    lblTitle:setPosition(cc.p(cardW * 0.5, cardH - 27))
+    lblTitle:setPosition(cc.p(cardW * 0.5, cardH - 22))
     card:addChild(lblTitle)
 
     local lblDesc = ui.newLabel({
     text = descText,
-    size = 18,
+    size = 16,
     color = ColorList.ccBlack,
     align = ui.TEXT_ALIGN_CENTER,
-    dimensions = cc.size(cardW - 44, 0),
+    dimensions = cc.size(cardW - 38, 0),
     })
-    lblDesc:setPosition(cc.p(cardW * 0.5, cardH * 0.55))
+    lblDesc:setPosition(cc.p(cardW * 0.5, cardH * 0.54))
     card:addChild(lblDesc)
 
     local btnInstall = ui.newButton({
     normalImage = "c_7.png",
     text = btnText,
-    fontSize = 20,
-    size = cc.size(196, 54),
-    position = cc.p(cardW * 0.5, 48),
+    fontSize = 18,
+    size = cc.size(204, 46),
+    position = cc.p(cardW * 0.5, 36),
     color = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
     clickAction = function()
@@ -385,19 +391,27 @@ return card
 end
 
 self.mIosInstallCard = createInstallCard(
-display.cy + 113 * Adapter.MinScale,
+display.cy + 170 * Adapter.MinScale,
 "Cài Đặt iOS",
-"Tạo icon & chơi\nfull màn hình iPhone/iPad",
+"Tạo icon & chơi full\nmàn hình iPhone/iPad",
 "Cài đặt iOS",
 "ios"
 )
 self.mAndroidInstallCard = createInstallCard(
-display.cy - 113 * Adapter.MinScale,
-"Cài Đặt Android",
-"Cài nhanh 1 chạm\nra Màn hình chính",
-"Cài đặt Android",
-"android"
+display.cy,
+"Tải APK Android",
+"Bộ cài đặt Android (.apk)\n~222 MB • Tải trực tiếp",
+"Tải APK Android",
+"android_apk"
 )
+self.mWindowsInstallCard = createInstallCard(
+display.cy - 170 * Adapter.MinScale,
+"Tải Game Windows",
+"Bộ cài đặt PC (.exe)\n~206 MB • Tải trực tiếp",
+"Tải bản Windows",
+"windows"
+)
+end
 end
 
 function GameLoginScene:createThirdPlatformUI()

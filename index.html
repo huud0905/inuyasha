@@ -650,7 +650,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r220</div>
+    <div id="app-version-badge" aria-hidden="true">r222</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -978,8 +978,38 @@
         if (modal) modal.classList.remove("open");
       };
 
+      var DOWNLOAD_URLS = {
+        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android.apk",
+        windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-Setup.exe",
+      };
+
+      var startDirectDownload = function (url, label) {
+        try {
+          var a = document.createElement("a");
+          a.href = url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.download = "";
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { a.remove(); }, 1000);
+        } catch (e) {
+          window.open(url, "_blank", "noopener");
+        }
+        showToast("Đang tải " + label + "...");
+      };
+
       var triggerInstall = async function (platform) {
         var target = typeof platform === "string" ? platform.toLowerCase() : "auto";
+        if (target === "android_apk" || target === "apk") {
+          startDirectDownload(DOWNLOAD_URLS.android_apk, "InuYasha-Android.apk");
+          return;
+        }
+        if (target === "windows" || target === "win" || target === "exe") {
+          startDirectDownload(DOWNLOAD_URLS.windows, "InuYasha-Windows-Setup.exe");
+          return;
+        }
         if (isStandalone()) {
           showToast("InuYasha đã được cài đặt trên máy rồi!");
           return;
@@ -1206,7 +1236,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r220";
+    const defaultVer = "r222";
     let targetVer = defaultVer;
     try {
       const pv = sessionStorage.getItem("inu_target_ver");
@@ -1227,7 +1257,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261203r220");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261203r222");
         } else {
           throw e;
         }
@@ -1238,7 +1268,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261203r220");
+          await import("./src/main.js?v=20261203r222");
         } else {
           throw e;
         }
