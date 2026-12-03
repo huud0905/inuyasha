@@ -303,7 +303,7 @@ local BattleConfigMap = {
             -- 最上方漂浮的云层
             local cloud_Sprite = ScrollSprite:create(12, 0, "map/changjing_shenmu_yun.png")
             cloud_Sprite:setScale(Adapter.HeightScale)
-            cloud_Sprite:setPosition(cc.p(0, display.top))
+            cloud_Sprite:setPosition(HeightPos(0, 640))
             cloud_Sprite:setAnchorPoint(cc.p(0 , 1))
             layer:addChild(cloud_Sprite, 1)
 
@@ -480,7 +480,7 @@ local BattleConfigMap = {
             -- 最上方漂浮的云层
             local cloud_Sprite = ScrollSprite:create(12, 0, "map/changjing_dixiaxiangrikui_yun.png")
             cloud_Sprite:setScale(Adapter.HeightScale)
-            cloud_Sprite:setPosition(cc.p(0, display.top))
+            cloud_Sprite:setPosition(HeightPos(0, 640))
             cloud_Sprite:setAnchorPoint(cc.p(0 , 1))
             layer:addChild(cloud_Sprite, 1)
 
@@ -1062,7 +1062,7 @@ local BattleConfigMap = {
 
             -- 主体
             local yuanJingSprite = cc.Sprite:create("map/changjing_douyawangzhimu_zhongjing_zhuti_01.png")
-            yuanJingSprite:setPosition(0, display.top)
+            yuanJingSprite:setPosition(HeightPos(0, 640))
             yuanJingSprite:setAnchorPoint(cc.p(0, 1))
             yuanJingSprite:setScale(Adapter.HeightScale)
             layer:addChild(yuanJingSprite, 1)
@@ -1100,7 +1100,7 @@ local BattleConfigMap = {
 
             -- 主体
             local yuanJingSprite = cc.Sprite:create("map/changjing_douyawangzhimu_zhongjing_zhuti_02.png")
-            yuanJingSprite:setPosition(0, display.top)
+            yuanJingSprite:setPosition(HeightPos(0, 640))
             yuanJingSprite:setAnchorPoint(cc.p(0, 1))
             yuanJingSprite:setScale(Adapter.HeightScale)
             layer:addChild(yuanJingSprite, 1)
@@ -1474,6 +1474,18 @@ function BattleMap:createMap(time , callback)
 end
 
 
+-- 宽屏(>16:9，如20:9手机或宽屏桌面窗口)横向拉满显示区域，消除战斗地图左右黑边
+local function fitWideLayerToDisplay(layer)
+    if not layer then return end
+    local hScale = tonumber(Adapter and Adapter.HeightScale) or 1
+    local wScale = tonumber(Adapter and Adapter.WidthScale) or 1
+    if hScale > 0 and wScale > hScale then
+        local ratioX = wScale / hScale
+        layer:setScaleX(ratioX)
+        layer:setPositionX(display.cx * (1 - ratioX))
+    end
+end
+
 --远景
 function BattleMap:farground(mapId)
     local farground = cc.Node:create()
@@ -1493,6 +1505,7 @@ function BattleMap:farground(mapId)
             farground:addChild(farBgSprite)
         end
     end
+    fitWideLayerToDisplay(farground)
     return farground
 end
 
@@ -1513,6 +1526,7 @@ function BattleMap:background(mapId)
         map_sprite:setScale(Adapter.HeightScale)
         backgroud:addChild(map_sprite)
     end
+    fitWideLayerToDisplay(backgroud)
     return backgroud
 end
 
@@ -1533,6 +1547,7 @@ function BattleMap:foreground(mapId)
             SkeletonAnimation.action({skeleton = effect , action = aniName or "animation", loop = true})
         end
     end
+    fitWideLayerToDisplay(foreground)
     return foreground
 end
 

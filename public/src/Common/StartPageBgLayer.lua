@@ -72,7 +72,8 @@ function StartPageBgLayer:createDefaultBg( ... )
     -- 底色
     local bgSprite1 = cc.Sprite:create("map/changjing_youxidenglujiemian_dise.jpg")
     bgSprite1:setPosition(cc.p(display.cx, display.cy))
-    bgSprite1:setScale(Adapter.HeightScale)
+    bgSprite1:setScaleX(math.max(Adapter.WidthScale, Adapter.HeightScale))
+    bgSprite1:setScaleY(Adapter.HeightScale)
     self:addChild(bgSprite1)
 
     -- cloud
