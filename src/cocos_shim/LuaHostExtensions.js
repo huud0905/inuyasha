@@ -186,9 +186,8 @@ export function installHostExtensions(vm) {
       return String(value);
     }
     if (type === lua.LUA_TBOOLEAN) return lua.lua_toboolean(L, index) ? 'true' : 'false';
-    // Lua tostring can invoke a metamethod or include an object identity.
-    // Let the original serializer handle these uncommon values exactly.
-    throw new Error('Unsupported scene graph string value');
+    // Avoid throwing and triggering catastrophic slowGetSceneGraph() JSON fallback on rare non-primitive values.
+    return '';
   };
   const graphClassFlags = new Map();
   const graphSubtreeCache = new Map();
@@ -250,7 +249,6 @@ export function installHostExtensions(vm) {
     graphPop();
 
     const isDynamicNode =
-      className === 'SliderTableView' ||
       baseClass === 'cc.ParallaxNode' ||
       parallaxParentPos !== null;
     if (isDynamicNode && dynamicFlagOut) dynamicFlagOut.dynamic = true;
@@ -10730,7 +10728,8 @@ do
         or number(node, "_rendererScaleX", 1) ~= 1
         or number(node, "_rendererScaleY", 1) ~= 1
         or (number(node, "_rendererOpacity", 255) or 0) < 255
-        or (number(node, "_o", 255) or 0) < 255 then return nil end
+        or (((number(node, "_o", 255) or 0) < 255)
+            and (rawget(node, "_className") ~= "cc.LayerColor" or rawget(node, "_cascadeOpacity") == true)) then return nil end
 
     local x, y = number(node, "_x", 0), number(node, "_y", 0)
     local w, h = number(node, "_w", 0), number(node, "_h", 0)

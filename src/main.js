@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261202r204';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261204r236';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261202r172';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';

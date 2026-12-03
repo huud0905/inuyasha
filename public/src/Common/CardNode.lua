@@ -2516,33 +2516,15 @@ function CardNode:setCardNameByColorLv(name, colorLv, offSetPosY, isSpecialHero)
             y           = offSetPosY or self.mIsBigCard and self.mHeight or -5,
         })
         
-        local clipSize = cc.size(self.mWidth * 1.1,self.mHeight * 0.5)
-        if not self.mIsBigCard and nameLen > 5 then
-            local clipLayout = ccui.Layout:create()
-            clipLayout:setContentSize(clipSize)
-            clipLayout:setAnchorPoint(cc.p(0.5, 0))
-            clipLayout:setClippingEnabled(true)
-            clipLayout:setPosition(cc.p(self.mWidth / 2, -28))
-            self:addChild(clipLayout)
-
-            tempLabel:setAnchorPoint(cc.p(0,0))
-            tempLabel:setPosition(cc.p(0,0))
-            clipLayout:addChild(tempLabel)
-
-            local speed = 3
-            local labelSize = tempLabel:getContentSize()
-            tempLabel:runAction(cc.RepeatForever:create(cc.Sequence:create(cc.CallFunc:create(function ( ... )
-                local x,y = tempLabel:getPosition()
-                if x + labelSize.width - speed < 0 then
-                    tempLabel:setPosition(cc.p(clipSize.width, 0)) 
-                    x = clipSize.width
-                end
-                tempLabel:setPosition(cc.p(x - speed, 0))
-            end))))
-        else
-            tempLabel:setAnchorPoint(cc.p(0.5, self.mIsBigCard and 0.5 or 1))
-            self:addChild(tempLabel, CardShowAttr.eName)
+        tempLabel:setAnchorPoint(cc.p(0.5, self.mIsBigCard and 0.5 or 1))
+        if not self.mIsBigCard then
+            local maxW = self.mWidth * 1.15
+            local labelW = tempLabel:getContentSize().width
+            if labelW > maxW and labelW > 0 then
+                tempLabel:setScale(math.max(0.65, maxW / labelW))
+            end
         end
+        self:addChild(tempLabel, CardShowAttr.eName)
 
         self.mShowAttrControl[CardShowAttr.eName] = {}
         self.mShowAttrControl[CardShowAttr.eName].label = tempLabel

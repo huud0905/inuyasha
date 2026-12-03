@@ -4640,7 +4640,9 @@ function PlayerFormationLayer:refreshOnSelItemChanged()
     local isMatePage = false
     if (self.mSelectedIndex == self.mFormationInfo.slotCount) then -- 小伙伴
         isMatePage = true
+        self.mSlotNode:setVisible(false)
         self.mSlotNode:setPosition(cc.p(1000, 1000))  -- 把显示卡槽相关的控件移动到显示区域以外去。
+        self.mMateNode:setVisible(true)
         self.mMateNode:setPosition(cc.p(self.mSmallHeroBgSize.width + 10, 0))
 
         if self.mMateNode:getChildrenCount() == 0 then  -- 如果改Node上没有子控件，表示还没有创建小伙伴相关的内容
@@ -4649,7 +4651,9 @@ function PlayerFormationLayer:refreshOnSelItemChanged()
             self:refreshMateLayer()
         end
     else
+        self.mSlotNode:setVisible(true)
         self.mSlotNode:setPosition(cc.p(self.mSmallHeroBgSize.width + 10, 0))
+        self.mMateNode:setVisible(false)
         self.mMateNode:setPosition(cc.p(1000, 1000))  -- 把显示小伙伴相关的控件移到显示区域以外去。
 
         -- 刷新当前选中卡槽的 战、攻、防、血 属性
