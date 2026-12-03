@@ -1581,6 +1581,100 @@
       color: var(--muted);
     }
 
+    /* Live Post-Send Impact Estimator (Single Player) */
+    .rw-impact-box {
+      margin: 10px 0 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--bg-sub);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .rw-impact-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .rw-impact-title {
+      font-weight: 700;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rw-impact-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .rw-impact-lv {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      margin-bottom: 8px;
+    }
+    .rw-impact-lv-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .rw-impact-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin: 6px 0 4px;
+    }
+    .rw-impact-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      transition: width 0.2s ease;
+    }
+    .rw-impact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rw-impact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--bg-sub-2);
+      border: 1px solid var(--border);
+    }
+    .rw-impact-row-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .rw-impact-row-val {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .rw-impact-delta {
+      color: var(--green-text);
+      font-weight: 700;
+    }
+    .rw-impact-after {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
     /* Method 3: Game-Style Visual Gift Mail Preview Slots */
     .gift-slot-grid {
       display: flex;
@@ -1926,6 +2020,7 @@
                 <label>Danh sách phần thưởng đính kèm (<span id="rw-cart-count">0</span>)</label>
                 <div id="rw-cart" style="min-height:40px;padding:6px;border:1px dashed var(--border);border-radius:8px;"></div>
               </div>
+              <div id="rw-impact-preview" class="rw-impact-box" style="display:none;"></div>
               <button class="btn btn-primary btn-block" id="btn-send-reward"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg> Gửi Thư Phần Thưởng</button>
             </div>
 
@@ -2976,6 +3071,8 @@
             { label: "1K", val: 1000 },
             { label: "10K", val: 10000 },
             { label: "100K", val: 100000 },
+            { label: "1M", val: 1000000 },
+            { label: "10M", val: 10000000 },
           ],
           subs: [],
         },
@@ -3182,6 +3279,7 @@
       function createVisualGiftPicker(containerEl, opts = {}) {
         if (!containerEl) return null;
         const onAdd = typeof opts.onAdd === "function" ? opts.onAdd : () => {};
+        const onPreviewChange = typeof opts.onPreviewChange === "function" ? opts.onPreviewChange : () => {};
         const addBtnLabel = opts.addBtnLabel || "+ Thêm vào giỏ";
         let activeCatId = opts.defaultCategory || "currency";
         let activeSubId = "";
@@ -3308,19 +3406,45 @@
           presetsEl.querySelectorAll(".qty-preset-btn").forEach((b) => {
             b.addEventListener("click", () => {
               qtyInputEl.value = String(Number(b.dataset.val) || 1);
+              notifyPreview();
             });
           });
+        }
+
+        function getDraftItem() {
+          if (!selectedItem) return null;
+          const qty = Math.max(0, Math.trunc(Number(qtyInputEl.value) || 0));
+          if (qty <= 0) return null;
+          return {
+            ResourceTypeSub: Number(selectedItem.rts) || 1605,
+            ModelId: Number(selectedItem.id) || 0,
+            Count: qty,
+            Num: qty,
+            Name: selectedItem.name,
+            label: selectedItem.name,
+            iconUrl: selectedItem.iconUrl || "",
+            quality: Number(selectedItem.quality) || 14,
+            desc: selectedItem.desc || "",
+          };
+        }
+
+        function notifyPreview() {
+          try {
+            onPreviewChange(getDraftItem());
+          } catch {}
         }
 
         function updateSelectedPill() {
           if (!selectedItem) {
             selPillEl.style.display = "none";
+            notifyPreview();
             return;
           }
           selPillEl.style.display = "inline-flex";
           selImgEl.src = resolveAssetUrl(selectedItem.iconUrl || "/public/res/ui/dj_50001.png");
           selNameEl.textContent = selectedItem.name;
           selPillEl.title = `${selectedItem.name} (#${selectedItem.id || selectedItem.rts})`;
+          notifyPreview();
         }
 
         function matchesQuality(it) {
@@ -3494,6 +3618,8 @@
           renderGrid();
         });
         addBtnEl.addEventListener("click", () => emitAdd(selectedItem));
+        qtyInputEl.addEventListener("input", notifyPreview);
+        qtyInputEl.addEventListener("change", notifyPreview);
 
         renderTabs();
         renderSubtabs();
@@ -3505,6 +3631,7 @@
           refresh() {
             fetchAndRender();
           },
+          getDraftItem,
         };
       }
 
@@ -4465,6 +4592,7 @@
           } else if (prev && [...sel.options].some((o) => o.value === prev)) {
             sel.value = prev;
           }
+          sel.dispatchEvent(new Event("change"));
         });
       }
 
@@ -4482,12 +4610,163 @@
             sel.value = prev;
           }
         }
+        scheduleRwImpactPreview();
       }
+
+      function fmtNumWithCompact(n) {
+        const v = Math.trunc(Number(n) || 0);
+        const exact = fmtNum(v);
+        const abs = Math.abs(v);
+        if (abs >= 1e12) return `${exact} (${(v / 1e12).toFixed(2).replace(/\.?0+$/, "")}T)`;
+        if (abs >= 1e9) return `${exact} (${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B)`;
+        if (abs >= 1e6) return `${exact} (${(v / 1e6).toFixed(2).replace(/\.?0+$/, "")}M)`;
+        return exact;
+      }
+
+      let _rwPreviewTimer = null;
+      let _rwPreviewSeq = 0;
+
+      function isSinglePlayerTarget(val) {
+        const t = String(val || "").trim();
+        return Boolean(t && t !== "ALL" && !/^S\d+$/i.test(t));
+      }
+
+      function renderRwImpactPreview(data, isDraftMode) {
+        const box = $("rw-impact-preview");
+        if (!box) return;
+        if (!data || !data.singlePlayer) {
+          box.style.display = "none";
+          return;
+        }
+        const p = data.player || {};
+        const lv = data.levelPreview || {};
+        const currencies = Array.isArray(data.currencies) ? data.currencies : [];
+        const items = Array.isArray(data.items) ? data.items : [];
+
+        const sections = [];
+
+        if ((lv.addedExp || 0) > 0) {
+          const pct = Math.min(100, Math.max(0, Math.round(((lv.expIntoNewLv || 0) / Math.max(1, lv.expNeedForNextLv || 1)) * 100)));
+          const gainBadge =
+            lv.lvGain > 0
+              ? `<span class="badge ok">+${fmtNum(lv.lvGain)} cấp</span>`
+              : `<span class="badge">Chưa lên cấp</span>`;
+          const staBadge =
+            lv.staReward > 0
+              ? `<span class="badge warn" style="margin-left:4px;">+${fmtNum(lv.staReward)} STA lên cấp</span>`
+              : "";
+          sections.push(`<div class="rw-impact-lv">
+            <div class="rw-impact-lv-main">
+              <span>Cấp độ: Lv.${fmtNum(lv.oldLv)} → <span style="color:var(--green-text);">Lv.${fmtNum(lv.newLv)}</span></span>
+              <span>${gainBadge}${staBadge}</span>
+            </div>
+            <div class="rw-impact-meta" style="margin-top:3px;">
+              Tổng EXP: ${fmtNumWithCompact(lv.oldExp)} → <strong style="color:var(--gold);">${fmtNumWithCompact(lv.newExp)}</strong>
+              <span class="rw-impact-delta">(+${fmtNumWithCompact(lv.addedExp)})</span>${lv.capped ? ' <span style="color:var(--danger);">(Chạm trần 9e15)</span>' : ""}
+            </div>
+            <div class="rw-impact-bar"><span style="width:${pct}%"></span></div>
+            <div class="rw-impact-meta">
+              Tiến độ Lv.${fmtNum(lv.newLv)}: ${fmtNumWithCompact(lv.expIntoNewLv)} / ${fmtNumWithCompact(lv.expNeedForNextLv)} (${pct}%) • Còn thiếu <strong>${fmtNumWithCompact(lv.expRemainingToNextLv)}</strong> EXP để lên Lv.${fmtNum((lv.newLv || 1) + 1)}
+            </div>
+          </div>`);
+        }
+
+        const rowsHtml = [];
+        for (const c of currencies) {
+          const bonusNote =
+            c.bonusFromLevelUp > 0
+              ? ` <span style="color:var(--muted);font-size:11px;">(+${fmtNum(c.bonusFromLevelUp)} từ lên cấp)</span>`
+              : "";
+          const addedPart = c.added > 0 ? `+${fmtNumWithCompact(c.added)}` : "";
+          rowsHtml.push(`<div class="rw-impact-row">
+            <span class="rw-impact-row-name">${rewardIcon(c.rts)} ${esc(c.name)}</span>
+            <span class="rw-impact-row-val">
+              ${fmtNumWithCompact(c.before)} → <span class="rw-impact-after">${fmtNumWithCompact(c.after)}</span>
+              ${addedPart ? `<span class="rw-impact-delta">(${addedPart})</span>` : ""}${bonusNote}${c.capped ? ' <span style="color:var(--danger);font-size:11px;">(Chạm trần)</span>' : ""}
+            </span>
+          </div>`);
+        }
+        for (const it of items) {
+          rowsHtml.push(`<div class="rw-impact-row">
+            <span class="rw-impact-row-name">${rewardIcon(it.rts)} ${esc(it.name)}</span>
+            <span class="rw-impact-row-val">
+              ${fmtNum(it.before)} → <span class="rw-impact-after">${fmtNum(it.after)}</span>
+              <span class="rw-impact-delta">(+${fmtNum(it.added)} ${esc(it.unit || "cái")})</span>
+            </span>
+          </div>`);
+        }
+        if (rowsHtml.length > 0) {
+          sections.push(`<div class="rw-impact-list">${rowsHtml.join("")}</div>`);
+        }
+
+        const modeTag = isDraftMode
+          ? `<span class="badge warn">Xem trước món đang chọn (chưa thêm vào giỏ)</span>`
+          : `<span class="badge ok">Ước tính giỏ quà (${rwCart.length} món)</span>`;
+
+        const footNotes = [];
+        if (data.pendingMailCount > 0) {
+          footNotes.push(`Người chơi hiện có ${fmtNum(data.pendingMailCount)} thư quà chưa nhận trong Trung Tâm Lĩnh Thưởng.`);
+        }
+        if (data.unlimitedMode) {
+          footNotes.push(`Server đang bật Chế độ Vô Hạn (tài nguyên hiển thị tối thiểu theo mức Vô Hạn).`);
+        }
+
+        box.style.display = "block";
+        box.innerHTML = `
+          <div class="rw-impact-head">
+            <span class="rw-impact-title">${ico("sparkles", "ico-sm")} Ước Tính Sau Khi Nhận Quà: ${esc(p.player_name)} <span class="rw-impact-meta">(S${p.server_id || 1} • Lv.${fmtNum(p.lv)} • VIP ${p.vip || 0})</span></span>
+            ${modeTag}
+          </div>
+          ${sections.length > 0 ? sections.join("") : `<div class="rw-impact-meta">Chọn tài nguyên/vật phẩm ở trên để xem ước tính sau khi gửi.</div>`}
+          ${footNotes.length > 0 ? `<div class="rw-impact-meta" style="margin-top:6px;">ℹ️ ${esc(footNotes.join(" "))}</div>` : ""}
+        `;
+      }
+
+      function scheduleRwImpactPreview() {
+        clearTimeout(_rwPreviewTimer);
+        const box = $("rw-impact-preview");
+        const target = $("rw-target")?.value || "";
+        if (!box) return;
+        if (!ADMIN_KEY || !isSinglePlayerTarget(target)) {
+          if (rwCart.length > 0 && target && !isSinglePlayerTarget(target)) {
+            box.style.display = "block";
+            box.innerHTML = `<div class="rw-impact-meta">ℹ️ Đang chọn gửi toàn cụm (<strong>${esc(target)}</strong>). Chọn <strong>1 người chơi cụ thể</strong> để xem ước tính chính xác cấp độ & tổng tài nguyên sau khi nhận quà.</div>`;
+          } else {
+            box.style.display = "none";
+          }
+          return;
+        }
+        const draftItem = _rwVisualPicker?.getDraftItem ? _rwVisualPicker.getDraftItem() : null;
+        const isDraftMode = rwCart.length === 0 && Boolean(draftItem);
+        const payloadItems = rwCart.length > 0 ? rwCart : draftItem ? [draftItem] : [];
+        if (payloadItems.length === 0) {
+          box.style.display = "none";
+          return;
+        }
+        const seq = ++_rwPreviewSeq;
+        _rwPreviewTimer = setTimeout(async () => {
+          try {
+            const res = await api("reward/preview", {
+              method: "POST",
+              body: { target, resources: payloadItems },
+            });
+            if (seq !== _rwPreviewSeq) return;
+            renderRwImpactPreview(res?.preview, isDraftMode);
+          } catch (e) {
+            if (seq !== _rwPreviewSeq) return;
+            box.style.display = "block";
+            box.innerHTML = `<div class="rw-impact-meta" style="color:var(--danger);">Không thể ước tính: ${esc(e.message)}</div>`;
+          }
+        }, 150);
+      }
+
+      $("rw-target")?.addEventListener("change", scheduleRwImpactPreview);
 
       function renderRwCart() {
         $("rw-cart-count").textContent = rwCart.length;
         if (rwCart.length === 0) {
           $("rw-cart").innerHTML = `<span style="color:var(--muted);font-size:12px;">Chưa có phần thưởng nào. Hãy chọn tiền tệ hoặc tìm vật phẩm/tướng ở trên để xem trước ô quà.</span>`;
+          scheduleRwImpactPreview();
           return;
         }
         $("rw-cart").innerHTML = `<div class="gift-slot-grid">${rwCart
@@ -4499,6 +4778,7 @@
             renderRwCart();
           });
         });
+        scheduleRwImpactPreview();
       }
       renderRwCart();
 
@@ -4508,6 +4788,9 @@
           _rwVisualPicker = createVisualGiftPicker($("rw-visual-picker"), {
             defaultCategory: "currency",
             addBtnLabel: "+ Thêm vào giỏ",
+            onPreviewChange() {
+              if (rwCart.length === 0) scheduleRwImpactPreview();
+            },
             onAdd(item) {
               const existing = rwCart.find(
                 (x) => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId

@@ -1062,6 +1062,299 @@ export function hasPendingGlobalEmails(conn, playerId) {
   );
 }
 
+const PREVIEW_MAX_SAFE_NUM = 9000000000000000;
+const PREVIEW_INF_BASE_LV = 120;
+const PREVIEW_INF_BASE_EXP = 750104864;
+const PREVIEW_INF_PREV_STEP = 26489904;
+const PREVIEW_INF_STEP_DELTA = 471456;
+
+const PREVIEW_ATTR_META = new Map([
+  [1111, { key: "diamond", col: "diamond", name: "Kim Cương" }],
+  [1112, { key: "gold", col: "gold", name: "Vàng" }],
+  [1102, { key: "vit", col: "vit", name: "Thể Lực (VIT)" }],
+  [1103, { key: "sta", col: "sta", name: "Hoạt Lực (STA)" }],
+  [1114, { key: "credit", col: "credit", name: "Điểm Nạp" }],
+  [1115, { key: "pvp_coin", col: "pvp_coin", name: "Danh Vọng (PVP)" }],
+  [1116, { key: "hero_coin", col: "hero_coin", name: "Mảnh Hồn" }],
+  [1117, { key: "hero_exp", col: "hero_exp", name: "Đá Hồn (EXP Tướng)" }],
+]);
+
+const PREVIEW_WALLET_META = new Map([
+  [1123, { key: "PetCoin", name: "Xu Sủng Vật (PetCoin)" }],
+  [2404, { key: "PetCoin", name: "Xu Sủng Vật (PetCoin)" }],
+  [1124, { key: "PetEXP", name: "EXP Sủng Vật (PetEXP)" }],
+  [2403, { key: "PetEXP", name: "EXP Sủng Vật (PetEXP)" }],
+  [1127, { key: "GodDomainGlory", name: "Vinh Dự Thần Vực" }],
+  [2602, { key: "GodDomainGlory", name: "Vinh Dự Thần Vực" }],
+  [1128, { key: "RebornCoin", name: "Linh Tinh Chuyển Sinh" }],
+  [2702, { key: "RebornCoin", name: "Linh Tinh Chuyển Sinh" }],
+]);
+
+function previewInfExpTotalForLevel(lv) {
+  const n = Math.trunc(Number(lv) || 1);
+  if (n <= PREVIEW_INF_BASE_LV) return null;
+  const k = n - PREVIEW_INF_BASE_LV;
+  return PREVIEW_INF_BASE_EXP + PREVIEW_INF_PREV_STEP * k + (PREVIEW_INF_STEP_DELTA / 2) * k * (k + 1);
+}
+
+function previewCalcInfiniteLevel(totalExp) {
+  const exp = Math.min(PREVIEW_MAX_SAFE_NUM, Math.trunc(Number(totalExp) || 0));
+  if (exp < PREVIEW_INF_BASE_EXP) return PREVIEW_INF_BASE_LV;
+  const a = PREVIEW_INF_STEP_DELTA / 2;
+  const b = PREVIEW_INF_PREV_STEP + a;
+  const diff = exp - PREVIEW_INF_BASE_EXP;
+  const est = Math.max(0, Math.floor((-b + Math.sqrt(b * b + 4 * a * diff)) / (2 * a)));
+  let lo = Math.max(0, est - 4);
+  let hi = est + 4;
+  while (previewInfExpTotalForLevel(PREVIEW_INF_BASE_LV + hi) <= exp) {
+    lo = hi;
+    hi = hi * 2 + 1;
+    if (hi > 1000000000) break;
+  }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (previewInfExpTotalForLevel(PREVIEW_INF_BASE_LV + mid) <= exp) lo = mid;
+    else hi = mid - 1;
+  }
+  return PREVIEW_INF_BASE_LV + lo;
+}
+
+function previewExpTotalForLv(conn, lv) {
+  const n = Math.max(1, Math.trunc(Number(lv) || 1));
+  if (n <= 1) return 0;
+  if (n > PREVIEW_INF_BASE_LV) return previewInfExpTotalForLevel(n);
+  const row = conn
+    .execute("SELECT exp_total FROM player_lv_relation WHERE lv = ?", [n])
+    .fetchone();
+  return row ? Math.max(0, Math.trunc(Number(row.exp_total ?? row[0] ?? 0))) : 0;
+}
+
+export function previewRewardImpact(conn, payload) {
+  const target = String(payload?.target || "").trim();
+  if (!target || target === "ALL" || /^S\d+$/i.test(target)) {
+    return { singlePlayer: false, reason: "Chỉ ước tính chi tiết khi chọn 1 người chơi cụ thể." };
+  }
+  const p = conn
+    .execute(
+      `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+              credit, hero_exp, hero_coin, pvp_coin, vit, sta
+       FROM players WHERE player_id = ?`,
+      [target]
+    )
+    .fetchone();
+  if (!p) {
+    throw new Error(`Không tìm thấy người chơi: ${target}`);
+  }
+
+  const resources = normalizeResourceList(payload?.resources);
+  const oldLv = Math.max(1, mp.safeInt(p.lv, 1));
+  const oldExp = Math.max(0, Math.trunc(Number(p.exp || 0)));
+  const sysCfg = getSystemConfig(conn);
+
+  let addedExp = 0;
+  const attrAdded = new Map();   // key -> { rts, col, name, added }
+  const walletAdded = new Map(); // key -> { rts, key, name, added }
+  const itemAdded = new Map();   // `${rts}:${mid}` -> { rts, modelId, name, added }
+
+  for (const r of resources) {
+    const rts = mp.safeInt(r.ResourceTypeSub, 0);
+    const mid = mp.safeInt(r.ModelId, 0);
+    const cnt = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, Math.trunc(Number(r.Count ?? r.Num ?? 0))));
+    if (cnt <= 0) continue;
+
+    if (rts === 1101) {
+      addedExp = Math.min(PREVIEW_MAX_SAFE_NUM, addedExp + cnt);
+      continue;
+    }
+    const attrMeta = PREVIEW_ATTR_META.get(rts);
+    if (attrMeta) {
+      const prev = attrAdded.get(attrMeta.key) || { rts, key: attrMeta.key, col: attrMeta.col, name: attrMeta.name, added: 0 };
+      prev.added = Math.min(PREVIEW_MAX_SAFE_NUM, prev.added + cnt);
+      attrAdded.set(attrMeta.key, prev);
+      continue;
+    }
+    const walletMeta = PREVIEW_WALLET_META.get(rts);
+    if (walletMeta) {
+      const prev = walletAdded.get(walletMeta.key) || { rts, key: walletMeta.key, name: walletMeta.name, added: 0 };
+      prev.added = Math.min(PREVIEW_MAX_SAFE_NUM, prev.added + cnt);
+      walletAdded.set(walletMeta.key, prev);
+      continue;
+    }
+    const itemKey = `${rts}:${mid}`;
+    const prev = itemAdded.get(itemKey) || { rts, modelId: mid, name: r.Name || resolveResourceName(rts, mid), added: 0 };
+    prev.added = Math.min(PREVIEW_MAX_SAFE_NUM, prev.added + cnt);
+    itemAdded.set(itemKey, prev);
+  }
+
+  // Exact level-up simulation matching server_init_helpers.js:checkLevelUp
+  const newExp = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, oldExp + addedExp));
+  let computedLv = oldLv;
+  if (newExp >= PREVIEW_INF_BASE_EXP) {
+    computedLv = previewCalcInfiniteLevel(newExp);
+  } else {
+    const lvlRow = conn
+      .execute(
+        "SELECT lv FROM player_lv_relation WHERE exp_total <= ? ORDER BY lv DESC LIMIT 1",
+        [newExp]
+      )
+      .fetchone();
+    computedLv = lvlRow ? Math.trunc(Number(lvlRow.lv ?? lvlRow[0] ?? oldLv)) : oldLv;
+  }
+  const newLv = Math.max(oldLv, computedLv);
+  const lvGain = Math.max(0, newLv - oldLv);
+
+  let staReward = 0;
+  if (lvGain > 0) {
+    if (oldLv < PREVIEW_INF_BASE_LV) {
+      const stRow = conn
+        .execute(
+          "SELECT SUM(reward_sta) AS tot_sta FROM player_lv_relation WHERE lv > ? AND lv <= ?",
+          [oldLv, Math.min(newLv, PREVIEW_INF_BASE_LV)]
+        )
+        .fetchone();
+      staReward += stRow && (stRow.tot_sta ?? stRow[0]) ? Math.trunc(Number(stRow.tot_sta ?? stRow[0])) : 0;
+    }
+    if (newLv > PREVIEW_INF_BASE_LV) {
+      staReward += Math.max(0, newLv - Math.max(oldLv, PREVIEW_INF_BASE_LV)) * 15;
+    }
+  }
+  const effectiveStaReward = newLv >= 12 ? staReward : 0;
+
+  const newLvExpFloor = previewExpTotalForLv(conn, newLv);
+  const nextLvExpTotal = previewExpTotalForLv(conn, newLv + 1);
+  const expIntoNewLv = Math.max(0, newExp - newLvExpFloor);
+  const expNeedForNextLv = Math.max(1, nextLvExpTotal - newLvExpFloor);
+  const expRemainingToNextLv = Math.max(0, nextLvExpTotal - newExp);
+
+  // Currencies before -> after
+  const currencies = [];
+  for (const [, info] of attrAdded) {
+    const before = Math.max(0, Math.trunc(Number(p[info.col] || 0)));
+    const bonusFromLevelUp = info.key === "sta" ? effectiveStaReward : 0;
+    const rawAfter = before + info.added + bonusFromLevelUp;
+    const after = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, rawAfter));
+    currencies.push({
+      rts: info.rts,
+      key: info.key,
+      name: info.name,
+      before,
+      added: info.added,
+      bonusFromLevelUp,
+      after,
+      capped: rawAfter > PREVIEW_MAX_SAFE_NUM,
+    });
+  }
+  if (effectiveStaReward > 0 && !attrAdded.has("sta")) {
+    const before = Math.max(0, Math.trunc(Number(p.sta || 0)));
+    const rawAfter = before + effectiveStaReward;
+    currencies.push({
+      rts: 1103,
+      key: "sta",
+      name: "Hoạt Lực (STA)",
+      before,
+      added: 0,
+      bonusFromLevelUp: effectiveStaReward,
+      after: Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, rawAfter)),
+      capped: rawAfter > PREVIEW_MAX_SAFE_NUM,
+    });
+  }
+
+  if (walletAdded.size > 0) {
+    const wallet = mp.loadSharedState(conn, target, "v600_wallet", () => ({})) || {};
+    for (const [, info] of walletAdded) {
+      const before = Math.max(0, Math.trunc(Number(wallet[info.key] || 0)));
+      const rawAfter = before + info.added;
+      const after = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, rawAfter));
+      currencies.push({
+        rts: info.rts,
+        key: info.key,
+        name: info.name,
+        before,
+        added: info.added,
+        bonusFromLevelUp: 0,
+        after,
+        capped: rawAfter > PREVIEW_MAX_SAFE_NUM,
+      });
+    }
+  }
+
+  // Bag / Entity items before -> after
+  const items = [];
+  for (const [, info] of itemAdded) {
+    let before = 0;
+    let unit = "cái";
+    const mid = info.modelId;
+    const rts = info.rts;
+    if (mid > 0) {
+      try {
+        if (rts === 1201) {
+          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ? AND hero_model_id = ?", [target, mid]).fetchone();
+          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
+          unit = "tướng";
+        } else if (rts >= 1300 && rts < 1400) {
+          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_equips WHERE player_id = ? AND equip_model_id = ?", [target, mid]).fetchone();
+          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
+          unit = "món";
+        } else if (rts >= 1400 && rts < 1500) {
+          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?", [target, mid]).fetchone();
+          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
+          unit = "món";
+        } else {
+          const r = conn.execute("SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?", [target, mid]).fetchone();
+          before = r ? Math.trunc(Number(r.total ?? r[0] ?? 0)) : 0;
+        }
+      } catch {
+        before = 0;
+      }
+    }
+    const rawAfter = before + info.added;
+    items.push({
+      rts,
+      modelId: mid,
+      name: info.name,
+      before,
+      added: info.added,
+      after: Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, rawAfter)),
+      capped: rawAfter > PREVIEW_MAX_SAFE_NUM,
+      unit,
+    });
+  }
+
+  const pendingMails = mp.loadSharedState(conn, target, "reward_center", () => []);
+  const pendingMailCount = Array.isArray(pendingMails) ? pendingMails.length : 0;
+
+  return {
+    singlePlayer: true,
+    player: {
+      player_id: String(p.player_id || target),
+      player_name: String(p.player_name || target),
+      server_id: mp.safeInt(p.server_id, 1),
+      lv: oldLv,
+      exp: oldExp,
+      vip: mp.safeInt(p.vip, 0),
+      gold: Math.trunc(Number(p.gold || 0)),
+      diamond: Math.trunc(Number(p.diamond || 0)),
+    },
+    levelPreview: {
+      addedExp,
+      oldLv,
+      newLv,
+      lvGain,
+      oldExp,
+      newExp,
+      expIntoNewLv,
+      expNeedForNextLv,
+      expRemainingToNextLv,
+      staReward: effectiveStaReward,
+      capped: oldExp + addedExp > PREVIEW_MAX_SAFE_NUM,
+    },
+    currencies,
+    items,
+    pendingMailCount,
+    unlimitedMode: Boolean(sysCfg.unlimitedMode),
+  };
+}
+
 export function sendRewardMail(conn, payload) {
   const target = String(payload.target || "ALL").trim(); // "ALL", "S1", "S2", "S3"..., or specific player_id
   const title = String(payload.title || "Quà Từ Admin").trim().slice(0, 100);
@@ -1713,8 +2006,8 @@ export function listRealPlayers(conn, search = "") {
   const mutedMap = chatMod.muted || {};
   const rows = conn
     .execute(
-      `SELECT p.player_id, p.account_id, p.player_name, p.server_id, p.lv, p.vip, p.fap, p.diamond, p.gold,
-              p.hero_exp, p.hero_coin, p.pvp_coin, p.vit, p.sta, p.star_count, p.last_login_time,
+      `SELECT p.player_id, p.account_id, p.player_name, p.server_id, p.lv, p.exp, p.vip, p.fap, p.diamond, p.gold,
+              p.credit, p.hero_exp, p.hero_coin, p.pvp_coin, p.vit, p.sta, p.star_count, p.last_login_time,
               a.account_key, a.created_at AS acc_created_at, a.last_login_at AS acc_last_login_at,
               COALESCE((SELECT MAX(chapter_id) FROM player_chapters c WHERE c.player_id = p.player_id), 11) AS max_ch,
               COALESCE((SELECT COUNT(*) FROM player_heroes h WHERE h.player_id = p.player_id), 0) AS hero_cnt,
@@ -1749,10 +2042,12 @@ export function listRealPlayers(conn, search = "") {
       player_name: name,
       server_id: mp.safeInt(r.server_id, 1),
       lv: mp.safeInt(r.lv, 1),
+      exp: Math.max(0, Math.trunc(Number(r.exp || 0))),
       vip: mp.safeInt(r.vip, 0),
       fap: mp.safeInt(r.fap, 0),
       diamond: mp.safeInt(r.diamond, 0),
       gold: mp.safeInt(r.gold, 0),
+      credit: mp.safeInt(r.credit, 0),
       hero_exp: mp.safeInt(r.hero_exp, 0),
       hero_coin: mp.safeInt(r.hero_coin, 0),
       pvp_coin: mp.safeInt(r.pvp_coin, 0),

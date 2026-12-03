@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r230";
+const APP_VERSION = "r231";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1374,6 +1374,10 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "notices.save", category: "system", summary: `Lưu bảng tin thông báo (${saved.length} thông báo)`, detail: { count: saved.length } });
               await flushWrites();
               return { status: 200, data: { ok: true, notices: saved, pushedOnline: broadcastLiveUpdate(conn, "notices") } };
+            }
+            if (sub === "reward/preview" && req.method === "POST") {
+              const preview = admin_engine.previewRewardImpact(conn, body);
+              return { status: 200, data: { ok: true, preview } };
             }
             if (sub === "reward/send" && req.method === "POST") {
               const result = admin_engine.sendRewardMail(conn, body);

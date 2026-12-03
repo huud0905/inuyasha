@@ -216,7 +216,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r230";
+const APP_VERSION = "r231";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -1113,6 +1113,10 @@ export class InuYashaGameDO {
             await flushWrites();
             const pushed = this._broadcastLiveUpdate(conn, "notices");
             return jsonResponse({ ok: true, notices: saved, pushedOnline: pushed });
+          }
+          if (sub === "reward/preview" && request.method === "POST") {
+            const preview = admin_engine.previewRewardImpact(conn, body);
+            return jsonResponse({ ok: true, preview });
           }
           if (sub === "reward/send" && request.method === "POST") {
             const res = admin_engine.sendRewardMail(conn, body);
