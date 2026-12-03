@@ -140,9 +140,15 @@ function RegisterLayer:ctor(callback)
         return
     end
     --验证手机号
-    if ((phoneNum ~= nil) and (#phoneNum > 0) and (matchPhoneNumber(phoneNum) == false)) then
-        ui.showFlashView({parent = self, image = nil, text = TR("输入的手机号码不正确！")})
-        return
+    if ((phoneNum ~= nil) and (#phoneNum > 0)) then
+        if (matchPhoneNumber(phoneNum) == false) then
+            ui.showFlashView({parent = self, image = nil, text = TR("输入的手机号码不正确！")})
+            return
+        end
+        phoneNum = phoneNum:gsub("[%s%-%.%(%)]+", "")
+        if phoneNum:sub(1, 1) == "+" then
+            phoneNum = phoneNum:sub(2)
+        end
     end
     self.account = accountName;
     self.authen = MD5.sumhexa(accountPass)

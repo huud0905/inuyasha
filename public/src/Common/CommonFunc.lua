@@ -78,7 +78,18 @@ end
 --验证手机号
 function matchPhoneNumber(phone)
     phone = _cleanLoginInput(phone)
-    return #phone > 0 and phone:match("^[1-9]%d%d%d%d%d%d%d%d%d%d$") ~= nil
+    local digits = phone:gsub("[%s%-%.%(%)]+", "")
+    if digits:sub(1, 1) == "+" then
+        digits = digits:sub(2)
+    end
+    if digits:match("^%d+$") == nil then
+        return false
+    end
+    local len = #digits
+    if digits:sub(1, 1) == "0" then
+        return len == 10 or len == 11
+    end
+    return len >= 9 and len <= 15
 end
 
 --验证字符串，不能包含空格、百分号、引号、控制符
