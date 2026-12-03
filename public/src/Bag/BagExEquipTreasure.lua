@@ -251,6 +251,17 @@ local function createEquipmentInfoNodes(self, data)
     qualityLabel:setAnchorPoint(cc.p(0, 1))
     table.insert(labelNodes, 2, qualityLabel)
 
+    local equipStackCount = tonumber(data._stackCount or data.Num) or 1
+    if equipStackCount > 1 then
+        local countLabel = ui.newLabel{
+            text = string.format("Số lượng:%s%d", colorRedWine, equipStackCount),
+            size = 24,
+            color = ColorList.ccBlack,
+        }
+        countLabel:setAnchorPoint(cc.p(0, 1))
+        table.insert(labelNodes, 3, countLabel)
+    end
+
     -- 计算高度
     local itemHeight = 120
     if table.nums(labelNodes) > 4 then
@@ -624,13 +635,16 @@ end
 
 -- 创建cardnode
 local function createItem(self, data)
-    local showAttr = {CardShowAttr.eBorder, CardShowAttr.eLevel, }
+    local stackCount = tonumber(data._stackCount or data.Num) or 1
+    local showAttr = stackCount > 1
+        and {CardShowAttr.eBorder, CardShowAttr.eNum}
+        or {CardShowAttr.eBorder, CardShowAttr.eLevel}
 
     if data.EquipModelId then
-        local isNew = NetworkResData:equipInNewEquipIdList(data.Id)
+        local isNew = data._hasNew or NetworkResData:equipInNewEquipIdList(data.Id)
         return "setEquipment", showAttr, isNew
     else
-        local isNew = NetworkResData:treasureInNewEquipIdList(data.Id)
+        local isNew = data._hasNew or NetworkResData:treasureInNewEquipIdList(data.Id)
         return "setTreasure", showAttr, isNew
     end
 end

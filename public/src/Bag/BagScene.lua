@@ -189,18 +189,90 @@ end
 
 -- 加载装备页数据
 function BagScene:loadEquipmentData()
-    local equipmentData = NetworkResData:getUnequipList(true)
-    local treasureData = NetworkResData:getUnequipTreasureList(true)
-    for _, v in ipairs(treasureData) do
-        table.insert(equipmentData, v)
-    end
+    local rawEquips = NetworkResData:getUnequipList(true)
+    local rawTreasures = NetworkResData:getUnequipTreasureList(true)
+    self.mEquipTotalCount = #rawEquips + #rawTreasures
 
     local newEquipCache = {}
-    for _, v in ipairs(equipmentData) do
-        if v.EquipModelId then
-            newEquipCache[v.Id] = NetworkResData:equipInNewEquipIdList(v.Id)
-        elseif v.TreasureModelId then
-            newEquipCache[v.Id] = NetworkResData:treasureInNewEquipIdList(v.Id)
+    for _, v in ipairs(rawEquips) do
+        newEquipCache[v.Id] = NetworkResData:equipInNewEquipIdList(v.Id)
+    end
+    for _, v in ipairs(rawTreasures) do
+        newEquipCache[v.Id] = NetworkResData:treasureInNewEquipIdList(v.Id)
+    end
+
+    -- Gộp các trang bị giống hệt nhau (cùng ModelId, Lv, Step, Gold, chỉ số phụ) thành 1 ô + hiện số lượng
+    local equipmentData = {}
+    local equipStacks = {}
+    for _, v in ipairs(rawEquips) do
+        local key = string.format("%d_%d_%d_%d_%d_%d_%d",
+            tonumber(v.EquipModelId) or 0,
+            tonumber(v.Lv) or 0,
+            tonumber(v.Step) or 0,
+            tonumber(v.Gold) or 0,
+            tonumber(v.APExtra) or 0,
+            tonumber(v.HPExtra) or 0,
+            tonumber(v.DEFExtra) or 0)
+        local isNew = newEquipCache[v.Id] or false
+        local existing = equipStacks[key]
+        if existing then
+            existing.Num = (existing.Num or 1) + 1
+            existing._stackCount = (existing._stackCount or 1) + 1
+            existing._stackIds[#existing._stackIds + 1] = v.Id
+            if isNew then
+                existing._hasNew = true
+                newEquipCache[existing.Id] = true
+            end
+        else
+            local copy = {}
+            for k, val in pairs(v) do
+                copy[k] = val
+            end
+            copy.Num = 1
+            copy._stackCount = 1
+            copy._stackIds = { v.Id }
+            copy._hasNew = isNew
+            equipStacks[key] = copy
+            equipmentData[#equipmentData + 1] = copy
+        end
+    end
+
+    require("Config.TreasureModel")
+    local treasureStacks = {}
+    for _, v in ipairs(rawTreasures) do
+        local tModel = TreasureModel and TreasureModel.items and TreasureModel.items[v.TreasureModelId]
+        local isExpTreasure = tModel and (tonumber(tModel.maxLV) or 0) <= 0
+        local isNew = newEquipCache[v.Id] or false
+        if not isExpTreasure then
+            local key = string.format("%d_%d_%d_%d",
+                tonumber(v.TreasureModelId) or 0,
+                tonumber(v.Lv) or 0,
+                tonumber(v.Step) or 0,
+                tonumber(v.EXP) or 0)
+            local existing = treasureStacks[key]
+            if existing then
+                existing.Num = (existing.Num or 1) + 1
+                existing._stackCount = (existing._stackCount or 1) + 1
+                existing._stackIds[#existing._stackIds + 1] = v.Id
+                if isNew then
+                    existing._hasNew = true
+                    newEquipCache[existing.Id] = true
+                end
+            else
+                local copy = {}
+                for k, val in pairs(v) do
+                    copy[k] = val
+                end
+                copy.Num = 1
+                copy._stackCount = 1
+                copy._stackIds = { v.Id }
+                copy._hasNew = isNew
+                treasureStacks[key] = copy
+                equipmentData[#equipmentData + 1] = copy
+            end
+        else
+            v._hasNew = isNew
+            equipmentData[#equipmentData + 1] = v
         end
     end
 
@@ -835,7 +907,9 @@ function BagScene:createTabView(viewSize)
         if bagModelID then
             self.mBtnExpandBag:setVisible(true)
             self.mBagCapacityLabel:setVisible(true)
-            local usedCount = (toIdx == BagSceneTab.eHero and self.mHeroTotalCount) or #(self.mGoodsData[toIdx] or {})
+            local usedCount = (toIdx == BagSceneTab.eHero and self.mHeroTotalCount)
+                or (toIdx == BagSceneTab.eEquipment and self.mEquipTotalCount)
+                or #(self.mGoodsData[toIdx] or {})
             self:setBagCapacity(usedCount, self.mBagData[bagModelID].Size)
         else
             self.mBtnExpandBag:setVisible(false)
@@ -1480,7 +1554,9 @@ function BagScene:refreshView()
     -- 刷新背包容量
     local curBagId = self:getBagModelID(self.mCurTab)
     if curBagId and self.mBagData and self.mBagData[curBagId] then
-        local usedCount = (self.mCurTab == BagSceneTab.eHero and self.mHeroTotalCount) or #(self.mGoodsData[self.mCurTab] or {})
+        local usedCount = (self.mCurTab == BagSceneTab.eHero and self.mHeroTotalCount)
+            or (self.mCurTab == BagSceneTab.eEquipment and self.mEquipTotalCount)
+            or #(self.mGoodsData[self.mCurTab] or {})
         self:setBagCapacity(usedCount, self.mBagData[curBagId].Size)
     end
     -- 刷新TabCtrl按钮上的new标识
