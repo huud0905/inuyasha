@@ -4344,6 +4344,67 @@ function checkHeroIsClean( heroInfo )
     return ret
 end
 
+-- Gộp các tướng trùng lặp chưa nâng cấp (Lv.1/+0, không ở vị trí Đồng đội) thành 1 thẻ kèm tổng số lượng
+function groupCleanHeroes(heroList, options)
+    options = options or {}
+    local grouped = {}
+    local cleanStacks = {}
+    local totalCount = 0
+
+    local newHeroSet = options.newHeroSet
+    if not newHeroSet and NetworkResData and NetworkResData.getNewHeroIdList then
+        newHeroSet = {}
+        for _, id in pairs(NetworkResData:getNewHeroIdList() or {}) do
+            newHeroSet[id] = true
+        end
+    end
+
+    for _, h in ipairs(heroList or {}) do
+        if h then
+            totalCount = totalCount + 1
+            local inPartner = false
+            if options.checkPartner ~= false and NetworkResData and NetworkResData.heroInFormation then
+                local _, partnerFlag = NetworkResData:heroInFormation(h.Id)
+                inPartner = partnerFlag or false
+            end
+            local isNew = (newHeroSet and newHeroSet[h.Id]) or false
+            if not inPartner and checkHeroIsClean(h) then
+                local existing = cleanStacks[h.HeroModelId]
+                if existing then
+                    existing.Num = existing.Num + 1
+                    existing._stackCount = existing._stackCount + 1
+                    existing._stackIds[#existing._stackIds + 1] = h.Id
+                    if isNew then
+                        existing._hasNew = true
+                    end
+                else
+                    local copy = {}
+                    for k, val in pairs(h) do
+                        copy[k] = val
+                    end
+                    copy.Num = 1
+                    copy._stackCount = 1
+                    copy._stackIds = { h.Id }
+                    copy._hasNew = isNew
+                    cleanStacks[h.HeroModelId] = copy
+                    grouped[#grouped + 1] = copy
+                end
+            else
+                local copy = {}
+                for k, val in pairs(h) do
+                    copy[k] = val
+                end
+                copy.Num = 1
+                copy._stackCount = 1
+                copy._hasNew = isNew
+                grouped[#grouped + 1] = copy
+            end
+        end
+    end
+
+    return grouped, totalCount
+end
+
 -- 判断宝物是否没有升级没有进阶
 function checkTreasureIsClean( treasureInfo )
     local ret = false

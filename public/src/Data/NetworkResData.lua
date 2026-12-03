@@ -1695,9 +1695,26 @@ function NetworkResData:heroInNewHeroIdList(heroId)
     return false
 end
 
---- 清除新得到学员Id列表中值，如参数 heroId 不为nil，则只把该heroId从列表中清除，否则清除所有
+--- 清除新得到学员Id列表中值，如参数 heroId 不为nil，则只把该heroId(或Id列表)从列表中清除，否则清除所有
 function NetworkResData:clearNewHeroId(heroId)
     if heroId then
+        if type(heroId) == "table" then
+            if self:newHeroIdListIsEmpty() then
+                return
+            end
+            local removeSet = {}
+            for _, id in pairs(heroId) do
+                removeSet[id] = true
+            end
+            local kept = {}
+            for _, item in ipairs(self.mNewHeroIdList) do
+                if not removeSet[item] then
+                    kept[#kept + 1] = item
+                end
+            end
+            self.mNewHeroIdList = kept
+            return
+        end
         for index, item in pairs(self.mNewHeroIdList) do
             if item == heroId then
                 table.remove(self.mNewHeroIdList, index)

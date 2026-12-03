@@ -53,7 +53,7 @@ function HeroListScene:ctor(pragrams)
 
     --拥有武将的个数
     self.haveHeroLable =  ui.newLabel{
-        text = string.format(TR("人物数量:%d/%d"), 0, NetworkResData:getAllBagInfo()[5].Size),
+        text = "",
         size = 26,
         color = ColorList.ccWhite,
         needOutLine = true,
@@ -62,6 +62,7 @@ function HeroListScene:ctor(pragrams)
     self.haveHeroLable:setAnchorPoint(cc.p(0,0.5))
     self.haveHeroLable:setPosition(cc.p(540, 550))
     self.mParentSprite:addChild(self.haveHeroLable)
+    self:updateHeroCountLabel(0)
 
     --未上阵的时候，可以扩充
     --选择按钮
@@ -75,7 +76,7 @@ function HeroListScene:ctor(pragrams)
             position = (cc.p(965, 550)),
             clickAction = function()
                 local callBack = function()
-                    self.haveHeroLable:setString(string.format(TR("人物数量:%d/%d"), #self.mUnBattleHeroList, NetworkResData:getAllBagInfo()[BagType.eHero].Size))
+                    self:updateHeroCountLabel(self.mUnBattleTotalCount or (self.mUnBattleHeroList and #self.mUnBattleHeroList) or 0)
                     -- 当前拥有的金币和将魂
                     if self.mBgLayer then
                         self.mBgLayer:refreshPlayerAttrs({ResourcetypeSub.eGold})
@@ -203,6 +204,8 @@ function HeroListScene:onEnterTransitionFinish()
         end
     end
 
+    self.mUnBattleHeroList, self.mUnBattleTotalCount = groupCleanHeroes(self.mUnBattleHeroList)
+
     --阵容卡槽信息
     local formationInfo = NetworkResData:getFormationInfo().SlotInfos
     for i, v1 in pairs(formationInfo) do
@@ -252,7 +255,7 @@ function HeroListScene:onEnterTransitionFinish()
         end
     end)
 
-    self.haveHeroLable:setString(string.format(TR("人物数量: %d/%d"), #self.mUnBattleHeroList, NetworkResData:getAllBagInfo()[5].Size))
+    self:updateHeroCountLabel(self.mUnBattleTotalCount or #self.mUnBattleHeroList)
 --    self.mListView:removeAllItems()
 --    for i = 1,#self.mbattleHeroList do
 --        self.mListView:pushBackCustomItem(self:createCell(self.mbattleHeroList[i]))
@@ -330,12 +333,26 @@ function HeroListScene:createTableView()
 
 end
 
+function HeroListScene:updateHeroCountLabel(usedCount)
+    if tolua.isnull(self.haveHeroLable) then
+        return
+    end
+    local bagHero = NetworkResData:getAllBagInfo()[BagType.eHero]
+    local totalSize = bagHero and bagHero.Size or 0
+    if totalSize >= 999999 then
+        self.haveHeroLable:setString(string.format("Số lượng Tướng: %d/Vô hạn", usedCount or 0))
+    else
+        self.haveHeroLable:setString(string.format(TR("人物数量:%d/%d"), usedCount or 0, totalSize))
+    end
+end
+
 function HeroListScene:createCell(hero)
     local cellSize = cc.size(350, 480)
     local cell = ccui.Layout:create()
     cell:setContentSize(cellSize)
 
     local currentHero = hero
+    local rawHero = (NetworkResData.getHero and NetworkResData:getHero(currentHero.Id)) or currentHero
     -- 当前武将模型表
     local heroTable = HeroModel.items[currentHero.HeroModelId]
     --武将
@@ -348,14 +365,15 @@ function HeroListScene:createCell(hero)
         position = cc.p(0, 0),
         scale = 0.7,
         buttonAction = function()
-            local tempLayer = require("Hero.HeroInforLayer").new(currentHero)
+            local tempLayer = require("Hero.HeroInforLayer").new(rawHero)
             self:addChild(tempLayer)
         end,
     })
     figureNode:setPosition(cc.p(cellSize.width / 2, cellSize.height * 0.18))
 
     --判断该武将是否为新的武将
-    if NetworkResData:heroInNewHeroIdList(currentHero.Id) == true  and self.mCurTab == TabItem.kTabUnselected then
+    local isNewHero = (currentHero._hasNew ~= nil) and currentHero._hasNew or NetworkResData:heroInNewHeroIdList(currentHero.Id)
+    if isNewHero == true and self.mCurTab == TabItem.kTabUnselected then
         local newSprite = ui.createNewSprite({parent = cell})
         newSprite:setPosition(cc.p(cellSize.width * 0.15, cellSize.height * 0.77))
     end
@@ -374,8 +392,10 @@ function HeroListScene:createCell(hero)
     end
 
     --等级，名字和进阶数
+    local stackCount = tonumber(currentHero._stackCount or currentHero.Num) or 1
+    local stackSuffix = stackCount > 1 and string.format(" (x%d)", stackCount) or ""
     local tempLable =ui.newLabel{
-        text = string.format("{ffffff,%s}%d {%s,%s}%s {%s,%s}+%d",_FONT_DEFAULT,currentHero.Lv,color, isNeedDefault(currentHero.HeroModelId) == false and  _FONT_PANGWA or _FONT_DEFAULT, name,color,_FONT_DEFAULT, currentHero.Step),
+        text = string.format("{ffffff,%s}%d {%s,%s}%s {%s,%s}+%d%s",_FONT_DEFAULT,currentHero.Lv,color, isNeedDefault(currentHero.HeroModelId) == false and  _FONT_PANGWA or _FONT_DEFAULT, name,color,_FONT_DEFAULT, currentHero.Step, stackSuffix),
         size = 24,
         needShadow = true,
 
@@ -419,7 +439,7 @@ function HeroListScene:createCell(hero)
                 ui.showFlashView({parent = self, text = retInfo.openMessage,})
                 return
             end
-            cc.Director:getInstance():pushScene(require("Hero.HeroUpdateScene").new(HeroEnhance.eUpdate, currentHero))
+            cc.Director:getInstance():pushScene(require("Hero.HeroUpdateScene").new(HeroEnhance.eUpdate, rawHero))
         end
     })
     enhanceButton:setPosition(cc.p(cellSize.width * 0.28, cellSize.height * 0.07))
@@ -436,7 +456,7 @@ function HeroListScene:createCell(hero)
                 ui.showFlashView({parent = self, text = retInfo.openMessage,})
                 return
             end
-            cc.Director:getInstance():pushScene(require("Hero.HeroUpdateScene").new(HeroEnhance.eBreakthrough, currentHero))
+            cc.Director:getInstance():pushScene(require("Hero.HeroUpdateScene").new(HeroEnhance.eBreakthrough, rawHero))
         end
     })
     breakthroughButton:setPosition(cc.p(cellSize.width * 0.72, cellSize.height * 0.07))

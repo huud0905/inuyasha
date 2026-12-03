@@ -44,6 +44,16 @@ local function createHeroInfoNodes(self, data)
         {name = Fightattr.eHP, value = heroData.HP},
     }
     local labelNodes = self:createAttrNodes(attrs, false)
+    local stackCount = tonumber(data._stackCount or data.Num) or 1
+    if stackCount > 1 then
+        local cntLabel = ui.newLabel{
+            text = string.format("Số lượng:%s%s", colorRedWine, tostring(stackCount)),
+            size = 24,
+            color = ColorList.ccBlack,
+        }
+        cntLabel:setAnchorPoint(cc.p(0, 1))
+        table.insert(labelNodes, cntLabel)
+    end
 
     -- 计算需要的高度
     local itemHeight = 120
@@ -482,8 +492,11 @@ end
 
 -- 创建cardnode
 local function createItem(self, data)
-    local showAttr = {CardShowAttr.eBorder, CardShowAttr.eLevel}
-    local isNew = NetworkResData:heroInNewHeroIdList(data.Id)
+    local stackCount = tonumber(data._stackCount or data.Num) or 1
+    local showAttr = stackCount > 1
+        and {CardShowAttr.eBorder, CardShowAttr.eNum}
+        or {CardShowAttr.eBorder, CardShowAttr.eLevel}
+    local isNew = (data._hasNew ~= nil) and data._hasNew or NetworkResData:heroInNewHeroIdList(data.Id)
     local inFormation, inPartner = NetworkResData:heroInFormation(data.Id)
     return "setHero", showAttr, isNew, (inFormation and inPartner)
 end

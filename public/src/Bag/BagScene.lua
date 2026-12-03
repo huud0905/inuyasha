@@ -390,28 +390,34 @@ end
 -- 加载人物数据
 function BagScene:loadHeroData()
     local heroData = NetworkResData:getHeroList(false)
-    local unbattleHeroList = {}
+    local rawUnbattle = {}
     for _, v in ipairs(heroData) do
         local inFormation, inPartner = NetworkResData:heroInFormation(v.Id)
         -- 未上阵或者小伙伴需要显示
         if (not inFormation) or (inFormation and inPartner) then
-            table.insert(unbattleHeroList, v)
+            table.insert(rawUnbattle, v)
         end
     end
 
+    local newHeroSet = {}
+    for _, id in pairs(NetworkResData:getNewHeroIdList() or {}) do
+        newHeroSet[id] = true
+    end
+
+    local unbattleHeroList, totalCount = groupCleanHeroes(rawUnbattle, { newHeroSet = newHeroSet })
+    self.mHeroTotalCount = totalCount
+
     local heroModelItems = HeroModel.items
-    local heroNewCache = {}
     local heroPartnerCache = {}
     for _, h in ipairs(unbattleHeroList) do
-        heroNewCache[h.Id] = NetworkResData:heroInNewHeroIdList(h.Id)
         local _, inPartner = NetworkResData:heroInFormation(h.Id)
         heroPartnerCache[h.Id] = inPartner or false
     end
     -- 按资质和等级排序
     table.sort(unbattleHeroList, function(h1, h2)
         -- 是否新获得
-        local isNew1 = heroNewCache[h1.Id] or false
-        local isNew2 = heroNewCache[h2.Id] or false
+        local isNew1 = h1._hasNew or false
+        local isNew2 = h2._hasNew or false
 
         if isNew1 ~= isNew2 then
             return isNew1
@@ -431,7 +437,13 @@ function BagScene:loadHeroData()
             return model1 ~= nil
         end
         if model1.quality == model2.quality then
-            return h1.Lv > h2.Lv
+            if h1.Lv ~= h2.Lv then
+                return h1.Lv > h2.Lv
+            end
+            if (h1.Step or 0) ~= (h2.Step or 0) then
+                return (h1.Step or 0) > (h2.Step or 0)
+            end
+            return (h1.HeroModelId or 0) > (h2.HeroModelId or 0)
         else
             return model1.quality > model2.quality
         end
@@ -793,7 +805,8 @@ function BagScene:createTabView(viewSize)
                             elseif data.TreasureModelId then
                                 NetworkResData:clearTreasureId(data.Id)
                             elseif data.HeroModelId then
-                                NetworkResData:clearNewHeroId(data.Id)
+                                NetworkResData:clearNewHeroId(data._stackIds or data.Id)
+                                data._hasNew = false
                             end
                         end
                     end
@@ -822,7 +835,8 @@ function BagScene:createTabView(viewSize)
         if bagModelID then
             self.mBtnExpandBag:setVisible(true)
             self.mBagCapacityLabel:setVisible(true)
-            self:setBagCapacity(#(self.mGoodsData[toIdx] or {}), self.mBagData[bagModelID].Size)
+            local usedCount = (toIdx == BagSceneTab.eHero and self.mHeroTotalCount) or #(self.mGoodsData[toIdx] or {})
+            self:setBagCapacity(usedCount, self.mBagData[bagModelID].Size)
         else
             self.mBtnExpandBag:setVisible(false)
             self.mBagCapacityLabel:setVisible(false)
@@ -950,6 +964,11 @@ function BagScene:do_createPageContext(pageNode, size, tabTag, pageIdx)
                 -- 移除new标识
                 card.mIsNewSprite:removeFromParent(true)
                 card.mIsNewSprite = nil
+
+                if card.data and card.data.HeroModelId then
+                    NetworkResData:clearNewHeroId(card.data._stackIds or card.data.Id)
+                    card.data._hasNew = false
+                end
 
                 -- 刷新TabCtrl上的new标识
                 self:refreshNewTagOnTabCtrl()
@@ -1461,7 +1480,8 @@ function BagScene:refreshView()
     -- 刷新背包容量
     local curBagId = self:getBagModelID(self.mCurTab)
     if curBagId and self.mBagData and self.mBagData[curBagId] then
-        self:setBagCapacity(#(self.mGoodsData[self.mCurTab] or {}), self.mBagData[curBagId].Size)
+        local usedCount = (self.mCurTab == BagSceneTab.eHero and self.mHeroTotalCount) or #(self.mGoodsData[self.mCurTab] or {})
+        self:setBagCapacity(usedCount, self.mBagData[curBagId].Size)
     end
     -- 刷新TabCtrl按钮上的new标识
     self:refreshNewTagOnTabCtrl()
@@ -1626,9 +1646,10 @@ function BagScene:onBtnLvUpClicked()
         end
 
         local HeroUpdateScene = require("Hero.HeroUpdateScene")
+        local rawHero = (NetworkResData.getHero and NetworkResData:getHero(data.Id)) or clone(data)
         cc.Director:getInstance():pushScene(
             HeroUpdateScene.new(
-                HeroEnhance.eUpdate, clone(data), function()
+                HeroEnhance.eUpdate, rawHero, function()
                     self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(消耗突破石什么的)
                     self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据(消耗宝物什么的)
                     self:loadData(BagSceneTab.eHero)        -- 重新加载人物数据
@@ -1653,9 +1674,10 @@ function BagScene:onBtnExtraClicked()
         end
 
         local HeroUpdateScene = require("Hero.HeroUpdateScene")
+        local rawHero = (NetworkResData.getHero and NetworkResData:getHero(data.Id)) or clone(data)
         cc.Director:getInstance():pushScene(
             HeroUpdateScene.new(
-                HeroEnhance.eBreakthrough, clone(data), function()
+                HeroEnhance.eBreakthrough, rawHero, function()
                     self:loadData(BagSceneTab.eProps)       -- 重新加载道具数据(消耗突破石什么的)
                     self:loadData(BagSceneTab.eEquipment)   -- 重新加载装备和宝物数据(消耗宝物什么的)
                     self:loadData(BagSceneTab.eHero)        -- 重新加载人物数据

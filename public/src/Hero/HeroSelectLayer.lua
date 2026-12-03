@@ -217,9 +217,17 @@ function HeroSelectLayer:getHeroList()
                     and ((item.DemonLv or 0) == 0)
                     and ((item.WarfareLv or 0) == 0)
                 if isCleanFodder then
-                    if not seenCleanModel[item.HeroModelId] then
-                        seenCleanModel[item.HeroModelId] = true
-                        table.insert(heroList, item)
+                    local existing = seenCleanModel[item.HeroModelId]
+                    if not existing then
+                        local copy = {}
+                        for k, val in pairs(item) do
+                            copy[k] = val
+                        end
+                        copy._stackCount = 1
+                        seenCleanModel[item.HeroModelId] = copy
+                        table.insert(heroList, copy)
+                    else
+                        existing._stackCount = (existing._stackCount or 1) + 1
                     end
                 else
                     table.insert(heroList, item)
@@ -375,6 +383,9 @@ function HeroSelectLayer:createSlideCellView(cell, page)
         --名字和进阶等级
         if heroTable then
             local tempStr = string.format("%s+%d", heroTable.name, currentHero.Step)
+            if (currentHero._stackCount or 1) > 1 then
+                tempStr = tempStr .. string.format(" (x%d)", currentHero._stackCount)
+            end
             if currentHero.RebornId then
                 local tempModel = RebornLvModel.items[currentHero.RebornId]
                 tempStr = tempStr .. string.format("+%d", tempModel.rebornNum)
