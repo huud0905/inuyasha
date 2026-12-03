@@ -1842,11 +1842,86 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     return ok({ Hero: heroDict }, av);
   }
 
-  if (module === "warfarespiritslot" && ["spiritslotcombat", "spiritslotuncombat"].includes(method)) {
+  if (module === "warfarespiritslot" && ["spiritslotcombat", "spiritslotuncombat", "onekeycombat"].includes(method)) {
     const heroId = toStr(arg(data, 0, ""));
+    if (!heroId) return err("Thiếu ID tướng");
+
+    if (method === "onekeycombat") {
+      const heroRow = conn.execute("SELECT warfare_color_lv FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+      if (!heroRow) return err("Không tìm thấy Tướng");
+      const wfMeta = wfState.Heroes?.[heroId] || {};
+      const colorLv = Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(wfMeta.WarfareColorLv, 0));
+      const unlockedSlots = Math.max(0, Math.min(6, colorLv - 1));
+      if (unlockedSlots <= 0) {
+        return err("Cần tiến cấp Kết Giới (Phẩm >= 2) mới mở ô Linh Châu!");
+      }
+
+      const wsState = load_feature_state(conn, playerId, "warfarespirit", () => ({ Items: [] }));
+      const wsItems = Array.isArray(wsState.Items) ? wsState.Items : [];
+      const wsModels = getLuaItems("WarfarespiritModel.lua");
+
+      const otherEquippedIds = new Set();
+      for (const [hidKey, arr] of Object.entries(wfState.SlotSpirits || {})) {
+        if (String(hidKey) === heroId || !Array.isArray(arr)) continue;
+        for (const sid of arr) {
+          if (sid && String(sid) !== EMPTY_ENTITY_ID) otherEquippedIds.add(String(sid));
+        }
+      }
+      const curHeroArr = Array.isArray(wfState.SlotSpirits[heroId]) ? wfState.SlotSpirits[heroId] : [];
+      const curHeroSet = new Set(curHeroArr.map((x) => String(x || "")).filter((x) => x && x !== EMPTY_ENTITY_ID));
+
+      const candidates = wsItems
+        .filter((it) => {
+          if (!it || !isValidEntityId(it.Id)) return false;
+          if (otherEquippedIds.has(String(it.Id))) return false;
+          const mid = toInt(it.ModelId ?? it.WarfarespiritModelId, 0);
+          const cfg = wsModels[String(mid)] || wsModels[mid] || null;
+          if (!cfg || toInt(cfg.typeID, 0) === 16) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const ma = wsModels[String(toInt(a.ModelId ?? a.WarfarespiritModelId, 0))] || {};
+          const mb = wsModels[String(toInt(b.ModelId ?? b.WarfarespiritModelId, 0))] || {};
+          const ca = toInt(ma.colorLV, 0);
+          const cb = toInt(mb.colorLV, 0);
+          if (cb !== ca) return cb - ca;
+          const la = toInt(a.Lv, 0);
+          const lb = toInt(b.Lv, 0);
+          if (lb !== la) return lb - la;
+          const ea = toInt(a.Exp ?? a.EXP, 0);
+          const eb = toInt(b.Exp ?? b.EXP, 0);
+          if (eb !== ea) return eb - ea;
+          const onA = curHeroSet.has(String(a.Id)) ? 1 : 0;
+          const onB = curHeroSet.has(String(b.Id)) ? 1 : 0;
+          return onB - onA;
+        });
+
+      const pickedIds = [];
+      const usedTypes = new Set();
+      for (const it of candidates) {
+        if (pickedIds.length >= unlockedSlots) break;
+        const mid = toInt(it.ModelId ?? it.WarfarespiritModelId, 0);
+        const typeId = toInt((wsModels[String(mid)] || wsModels[mid] || {}).typeID, 0);
+        if (typeId > 0 && usedTypes.has(typeId)) continue;
+        if (typeId > 0) usedTypes.add(typeId);
+        pickedIds.push(String(it.Id));
+      }
+
+      if (pickedIds.length === 0) {
+        return err("Không có Linh Châu phù hợp trong kho!");
+      }
+
+      const nextArr = Array.from({ length: 6 }, (_, i) => (i < pickedIds.length ? pickedIds[i] : EMPTY_ENTITY_ID));
+      wfState.SlotSpirits[heroId] = nextArr;
+      save_feature_state(conn, playerId, "v600_warfare", wfState);
+      const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
+        ? ctx.recalc_player_slots(conn, playerId)
+        : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
+      return ok({ SlotInfo: slots, EquippedCount: pickedIds.length }, { SlotInfo: slots, FAP: totalFap });
+    }
+
     const slotIdx = Math.max(1, Math.min(6, toInt(arg(data, 1, 1), 1))) - 1;
     const spiritId = toStr(arg(data, 2, EMPTY_ENTITY_ID));
-    if (!heroId) return err("Thiếu ID tướng");
 
     const arr = Array.isArray(wfState.SlotSpirits[heroId]) ? [...wfState.SlotSpirits[heroId]] : [];
     while (arr.length < 6) arr.push(EMPTY_ENTITY_ID);

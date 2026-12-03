@@ -180,13 +180,24 @@ function WarfareLevelLayer:createUI()
 	self.mBgSprite:addChild(self.mProgerssBar)
 
     --创建升级的按钮
-    self.mUpdateBtn  = ui.newButton{
+    self.mUpdateBtn = ui.newButton{
 		normalImage = "c_7.png",
-        text =  TR("升级"),
-        position = cc.p(cc.p(335,100)),
+        text = TR("升级"),
+        position = cc.p(235, 100),
         clickAction = nil,
 	}
 	self.mBgSprite:addChild(self.mUpdateBtn)
+
+    -- Nút Up Tối Đa Linh Châu Kết Giới
+    self.mUpdateMaxBtn = ui.newButton{
+        normalImage = "c_7.png",
+        text = TR("Up Tối Đa"),
+        position = cc.p(435, 100),
+        clickAction = function()
+            self:WarfarelvUpMax(self.mWarfareId)
+        end,
+    }
+    self.mBgSprite:addChild(self.mUpdateMaxBtn)
 
 	self:refreshInfoUI()
 
@@ -568,42 +579,58 @@ function WarfareLevelLayer:addTest(modelId,num)
         end
     end)
 end
+function WarfareLevelLayer:onSpiritLvUpSuccess(id, retVal, consumedList)
+	local val = retVal.Value or {}
+	val.Id = id
+	local mid = tonumber(val.ModelId or val.WarfarespiritModelId)
+	if not mid and self.mTotalWarfares then
+		for _, oldItem in ipairs(self.mTotalWarfares) do
+			if oldItem.Id == id then
+				mid = tonumber(oldItem.ModelId or oldItem.WarfarespiritModelId)
+				break
+			end
+		end
+	end
+	if mid then
+		val.ModelId = mid
+		val.WarfarespiritModelId = mid
+	end
+	local expVal = tonumber(val.Exp or val.EXP) or 0
+	val.Exp = expVal
+	val.EXP = expVal
+	NetworkResData:modifyWarfarespirits(val)
+	local deletList = {}
+	for _, v in pairs(consumedList or {}) do
+		table.insert(deletList, { Id = v })
+	end
+	self:addLvUpEffect()
+	if #deletList > 0 then
+		NetworkResData:deleteWarfarespirits(deletList)
+	end
+	self:LoadData()
+	self:refreshInfoUI()
+end
+
 --升级战灵
 function WarfareLevelLayer:WarfarelvUp(id,list)
 	LoadingWait:begin(self)
     HttpRequest("Warfarespirit", "SpiritLvUp", {id,list}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-        	local val = retVal.Value or {}
-        	val.Id = id
-        	local mid = tonumber(val.ModelId or val.WarfarespiritModelId)
-        	if not mid and self.mTotalWarfares then
-        		for _, oldItem in ipairs(self.mTotalWarfares) do
-        			if oldItem.Id == id then
-        				mid = tonumber(oldItem.ModelId or oldItem.WarfarespiritModelId)
-        				break
-        			end
-        		end
-        	end
-        	if mid then
-        		val.ModelId = mid
-        		val.WarfarespiritModelId = mid
-        	end
-        	local expVal = tonumber(val.Exp or val.EXP) or 0
-        	val.Exp = expVal
-        	val.EXP = expVal
-        	NetworkResData:modifyWarfarespirits(val)
-        	local deletList = {}
-            for i ,v in pairs(list) do
-                local temp ={}
-                temp.Id = v
-                table.insert(deletList, temp)
-            end
-            self:addLvUpEffect()
-            NetworkResData:deleteWarfarespirits(deletList)
-        	local list = NetworkResData:getWarfarespiritInfo(true)
-  			self:LoadData()
-  			self:refreshInfoUI()
+            self:onSpiritLvUpSuccess(id, retVal, list)
+        end
+    end)
+end
+
+-- Up tối đa Linh Châu Kết Giới
+function WarfareLevelLayer:WarfarelvUpMax(id)
+	LoadingWait:begin(self)
+    HttpRequest("Warfarespirit", "SpiritLvUpMax", {id}, function(retVal)
+        LoadingWait:ends()
+        if retVal and retVal.Status == 0 then
+            local consumed = retVal.Value and retVal.Value.ConsumedIds or {}
+            self:onSpiritLvUpSuccess(id, retVal, consumed)
+            ui.showFlashView({parent = self, text = string.format("Đã nâng Linh Châu lên Lv.%d!", tonumber(retVal.Value and retVal.Value.Lv) or 0)})
         end
     end)
 end

@@ -1301,7 +1301,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     return ok({ EndTime: _int(state.EndTime) });
   }
 
-  if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritsell"].includes(method)) {
+  if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritlvupmax", "spiritsell"].includes(method)) {
     const state = _state(conn, player_id, "warfarespirit", emptyState);
     let spirits = _list(state.Items).map((entry) =>
       hydrateWarfarespiritObject(entry?.ModelId ?? entry?.WarfarespiritModelId, entry, entry?.Id || nextNumericEntityId("8")),
@@ -1423,6 +1423,108 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           Lv: spirit.Lv,
           Exp: spirit.Exp,
           EXP: spirit.EXP,
+          WarfarespiritInfo: spirits,
+        },
+        avatar,
+      );
+    } else if (method === "spiritlvupmax") {
+      if (spirit == null) {
+        return err("Không tìm thấy Linh Châu cần nâng cấp");
+      }
+      const wfState = _state(conn, player_id, "v600_warfare", emptyState);
+      const equippedIds = new Set();
+      if (wfState && isDict(wfState.SlotSpirits)) {
+        for (const arr of Object.values(wfState.SlotSpirits)) {
+          if (!Array.isArray(arr)) continue;
+          for (const sid of arr) {
+            if (sid && String(sid) !== EMPTY_ID) equippedIds.add(String(sid));
+          }
+        }
+      }
+
+      const sMid = _int(spirit.ModelId ?? spirit.WarfarespiritModelId, 25020101);
+      const sCfg = wsModels[String(sMid)] || wsModels[sMid] || {};
+      const colorLv = Math.max(1, _int(sCfg.colorLV, 1));
+      const lvTbl = getColorLvTable(colorLv);
+      const lvRows = lvTbl
+        ? Object.values(lvTbl).filter((r) => isDict(r)).sort((a, b) => _int(a.LV, 0) - _int(b.LV, 0))
+        : [];
+      const maxRow = lvRows[lvRows.length - 1] || null;
+      const maxLv = maxRow ? _int(maxRow.LV, 10) : 10;
+      const maxExp = maxRow ? _int(maxRow.EXPTotal, 999999999) : 999999999;
+
+      let curExp = Math.max(0, _int(spirit.Exp ?? spirit.EXP, 0));
+      let curLv = Math.max(0, _int(spirit.Lv, 0));
+      const curLvRow = lvTbl ? (lvTbl[String(curLv)] || lvTbl[curLv]) : null;
+      if (curLvRow && curExp < _int(curLvRow.EXPTotal, 0)) {
+        curExp = _int(curLvRow.EXPTotal, 0);
+      }
+      if (curLv >= maxLv) {
+        return err("Linh Châu đã đạt cấp tối đa!");
+      }
+
+      const consumeIds = [];
+      if (temp_unlimited_config.is_unlimited()) {
+        curLv = maxLv;
+        curExp = Math.max(curExp, maxExp);
+      } else {
+        const fodderCandidates = spirits
+          .filter((e) => e && asString(e.Id) !== spirit_id && !equippedIds.has(asString(e.Id)))
+          .map((e) => {
+            const fMid = _int(e.ModelId ?? e.WarfarespiritModelId, 0);
+            const fCfg = wsModels[String(fMid)] || wsModels[fMid] || {};
+            const baseExp = Math.max(1, _int(fCfg.EXP, 200));
+            const fExp = Math.max(0, _int(e.Exp ?? e.EXP, 0));
+            return {
+              id: asString(e.Id),
+              isExpType: _int(fCfg.typeID, 0) === 16 ? 1 : 0,
+              colorLV: _int(fCfg.colorLV, 1),
+              gain: Math.max(fExp, baseExp),
+            };
+          })
+          .sort((a, b) => (b.isExpType - a.isExpType) || (a.colorLV - b.colorLV) || (a.gain - b.gain));
+
+        let gainedExp = 0;
+        for (const f of fodderCandidates) {
+          if (curExp + gainedExp >= maxExp) break;
+          consumeIds.push(f.id);
+          gainedExp += f.gain;
+        }
+        if (consumeIds.length === 0) {
+          return err("Không có Linh Châu dư để nâng cấp");
+        }
+        const consumeSet = new Set(consumeIds);
+        spirits = spirits.filter((e) => !consumeSet.has(asString(e.Id)));
+        curExp = Math.min(maxExp, curExp + gainedExp);
+        for (const r of lvRows) {
+          if (curExp >= _int(r.EXPTotal, 0)) {
+            curLv = Math.max(curLv, _int(r.LV, 0));
+          }
+        }
+      }
+
+      spirit.Lv = curLv;
+      spirit.Exp = curExp;
+      spirit.EXP = curExp;
+      spirit.ModelId = sMid;
+      spirit.WarfarespiritModelId = sMid;
+
+      state.Items = spirits;
+      _save(conn, player_id, "warfarespirit", state);
+      if (equippedIds.has(spirit_id) && typeof ctx.recalc_player_slots === "function") {
+        const [slots, fap] = ctx.recalc_player_slots(conn, player_id, { onlyChanged: true });
+        avatar.SlotInfo = slots;
+        avatar.FAP = fap;
+      }
+      return ok(
+        {
+          Id: spirit.Id,
+          ModelId: sMid,
+          WarfarespiritModelId: sMid,
+          Lv: spirit.Lv,
+          Exp: spirit.Exp,
+          EXP: spirit.EXP,
+          ConsumedIds: consumeIds,
           WarfarespiritInfo: spirits,
         },
         avatar,

@@ -1476,7 +1476,7 @@ function HeroUpdateScene:createWarfare( ... )
                 LoadingWait:ends()
                 if retVal and retVal.Status == 0 then
                     if callBack then
-                        callBack()
+                        callBack(retVal)
                     end
                 end
             end)
@@ -1594,6 +1594,32 @@ function HeroUpdateScene:createWarfare( ... )
                 end
             end
         end
+
+        local autoEquipSpiritBtn = ui.newButton({
+            normalImage = "c_8.png",
+            text = "Tự Động T.Bị",
+            fontSize = 18,
+            clickAction = function ()
+                if comBatWfSpiritNum <= 0 then
+                    ui.showFlashView({text = "Cần tiến cấp Kết Giới (Phẩm >= 2) mới mở ô Linh Châu!", parent = self})
+                    return
+                end
+                requestWfSpiritComBatOrUnBat("OneKeyCombat", {self.mHero.Id}, function(retVal)
+                    self:setUnBatWfSpiritList()
+                    leftLayer.createFunc()
+                    if self.bgLayer and self.bgLayer.refreshPlayerAttrs then
+                        self.bgLayer:refreshPlayerAttrs()
+                    end
+                    local eqCnt = tonumber(retVal and retVal.Value and retVal.Value.EquippedCount) or 0
+                    ui.showFlashView({
+                        text = string.format("Đã tự động trang bị %d Linh Châu Kết Giới!", eqCnt),
+                        parent = self,
+                    })
+                end)
+            end
+        })
+        autoEquipSpiritBtn:setPosition(cc.p(110, 60))
+        leftLayer:addChild(autoEquipSpiritBtn)
 
         local warfareSkillBtn = ui.newButton({
             normalImage = "jj_16.png",
