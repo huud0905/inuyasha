@@ -866,9 +866,17 @@ async function loadPlist(relativePath) {
     let baseTexture;
     let isFallback = false;
     try {
-      baseTexture = await loadDecodedBaseTexture(textureUrl);
-      if (!baseTexture || baseTexture.destroyed || !baseTexture.valid) {
-        throw new Error('Invalid decoded baseTexture');
+      try {
+        baseTexture = await loadDecodedBaseTexture(textureUrl);
+        if (!baseTexture || baseTexture.destroyed || !baseTexture.valid) {
+          throw new Error('Invalid decoded baseTexture');
+        }
+      } catch {
+        await new Promise((r) => setTimeout(r, 300));
+        baseTexture = await loadDecodedBaseTexture(textureUrl);
+        if (!baseTexture || baseTexture.destroyed || !baseTexture.valid) {
+          throw new Error('Invalid decoded baseTexture after retry');
+        }
       }
       baseTexture._isPlistBaseTexture = true;
       baseTexture._lastUsedMs = performance.now();
@@ -930,8 +938,35 @@ async function loadPlist(relativePath) {
       cache._frames[name] = texture;
       if (PIXI.utils?.TextureCache) PIXI.utils.TextureCache[name] = texture;
     }
+    retryMissingPlistTextures();
   } catch (err) {
     console.warn(`[LoadPlist] Bỏ qua file plist lỗi ${relativePath}:`, err);
+  }
+}
+
+const pendingMissingTextureDisplays = new Set();
+let plistRebuildPending = false;
+
+function retryMissingPlistTextures() {
+  if (pendingMissingTextureDisplays.size === 0) return;
+  let anyResolved = false;
+  for (const d of [...pendingMissingTextureDisplays]) {
+    if (!d || d.destroyed || !d.parent || !d._missingRawTexture) {
+      pendingMissingTextureDisplays.delete(d);
+      continue;
+    }
+    const tex = resolveCocosTexture(d._missingRawTexture);
+    if (tex && tex !== PIXI.Texture.EMPTY) {
+      d._needsPlistRebuild = true;
+      for (let anc = d.parent; anc; anc = anc.parent) {
+        anc._childNeedsPlistRebuild = true;
+      }
+      pendingMissingTextureDisplays.delete(d);
+      anyResolved = true;
+    }
+  }
+  if (anyResolved) {
+    plistRebuildPending = true;
   }
 }
 
@@ -1117,6 +1152,7 @@ function destroySpriteAlphaMask(display) {
 
 function destroyOldDisplayTree(node) {
   if (!node) return;
+  pendingMissingTextureDisplays.delete(node);
   cleanupRtMask(node);
   destroySpriteAlphaMask(node);
   if (Array.isArray(node._pendingBtListeners)) {
@@ -2880,7 +2916,10 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
         container._nativeTextLabel = textObj;
       }
       display = container;
-      if (liveTexture) display._missingRawTexture = String(rawTex);
+      if (liveTexture) {
+        display._missingRawTexture = String(rawTex);
+        pendingMissingTextureDisplays.add(display);
+      }
     }
   } else if (node.bgImage && /layout|scrollview/i.test(nodeType)) {
     const container = new PIXI.Container();
@@ -3174,7 +3213,7 @@ function liveTextSize(node) {
 }
 
 function sameDisplayStructure(display, node) {
-  if (display._omittedPlaceholder) return false;
+  if (display._omittedPlaceholder || display._needsPlistRebuild) return false;
   if (display._simpleSprite?.texture?.baseTexture?.destroyed) return false;
   if (display._nineSlicePlane?.texture?.baseTexture?.destroyed) return false;
   const previous = display._sceneNode;
@@ -3696,9 +3735,12 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   if (!display || display.destroyed || display.parent !== parent) {
     throw new Error('Pixi display tree is out of sync');
   }
-  if (!parentLayoutDirty && !node.subtreeOmitted && !display._stencilPending && display._sceneNode === node) {
+  if (!parentLayoutDirty && !node.subtreeOmitted && !display._stencilPending &&
+      !display._needsPlistRebuild && !display._childNeedsPlistRebuild &&
+      display._sceneNode === node) {
     return display;
   }
+  display._childNeedsPlistRebuild = false;
   if (node.subtreeOmitted === true) {
     if (!display._isOmittedSubtree) invalidateRetainedSpineMeshes(display);
     display.visible = false;
@@ -5294,7 +5336,9 @@ async function start() {
               lastAppliedSceneGraph = null;
             }
             const root = displayById.get(sceneGraph.nodeId);
-            if (sceneGraph !== lastAppliedSceneGraph || !root || root.destroyed || root.parent !== stage) {
+            const forcePlistResync = plistRebuildPending;
+            if (forcePlistResync) plistRebuildPending = false;
+            if (forcePlistResync || sceneGraph !== lastAppliedSceneGraph || !root || root.destroyed || root.parent !== stage) {
               const tTree0 = performance.now();
               syncState.spinesDirty = false;
               if (!root || root.destroyed || root.parent !== stage ||
