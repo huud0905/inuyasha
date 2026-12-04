@@ -1109,7 +1109,7 @@ function resolveCocosTexture(rawName) {
   if (resolvedPath) {
     const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png')
       ? '?v=20261129d'
-      : (/(?:^|\/)zj_(?:290[1-7]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261204r260' : '');
+      : (/(?:^|\/)zj_(?:290[1-8]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261205r265' : '');
     return getOrCreateTextureFromUrl(`public/res/${resolvedPath}${bust}`);
   }
 
@@ -3940,7 +3940,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261204kc1');
+    const res = await fetch('public/res/res_index.json?v=20261205r265');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -4132,7 +4132,7 @@ async function start() {
   const assetVerTag = `20261202${encodeURIComponent(clientBuildVer)}`;
   const resIndexPromise = loadResIndex();
   const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
-  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261204r264`)
+  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261205r265`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {
       if (meta && meta.skels) {

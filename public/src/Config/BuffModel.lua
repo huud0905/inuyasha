@@ -20,7 +20,7 @@ BuffModel = {
         isDebuff = "是否是可清除的负面BUFF"
     },
     key = {"ID"},
-    items_count = 850,
+    items_count = 851,
     items = {
         [10000000] = {
             ID = 10000000,
@@ -15039,6 +15039,26 @@ BuffModel = {
             maxNum = -1,
             maxTime = -1,
             triggerOdds = 800,
+            overlayNum = -1,
+            isDebuff = false
+        },
+        [20530500] = {
+            ID = 20530500,
+            triggerCondition1 = 3,
+            triggerCondition2 = 5,
+            typeEnum = 5,
+            refAttr = 0,
+            refCondition = 0,
+            refValue = 10000,
+            targetCampEnum = 3,
+            targetEnum = 0,
+            targetNum = 0,
+            addAttrEnum = 0,
+            addType = 0,
+            addValue = 90030000,
+            maxNum = -1,
+            maxTime = -1,
+            triggerOdds = 5000,
             overlayNum = -1,
             isDebuff = false
         },

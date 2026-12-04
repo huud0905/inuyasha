@@ -12,7 +12,7 @@ DemonFashionModel = {
         decompose = "分解产出"
     },
     key = {"ID"},
-    items_count = 7,
+    items_count = 8,
     items = {
         [29010001] = {
             ID = 29010001,
@@ -97,6 +97,18 @@ DemonFashionModel = {
             NAID = 1001230,
             RAID = 1002230,
             decompose = "1508,15080007,200"
+        },
+        [29010008] = {
+            ID = 29010008,
+            name = "Bộc Toái Nha",
+            heroID = 12012005,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_shashengwan_btn",
+            headerPic = "yh_1008",
+            NAID = 1001231,
+            RAID = 1002231,
+            decompose = "1508,15080008,200"
         }
     }
 }

@@ -1,5 +1,5 @@
 {
-  "total_files": 1278,
+  "total_files": 1280,
   "chunks": [
     {
       "url": "public/src/chunks/lua_chunk_00.json",
@@ -12,14 +12,14 @@
       "bytes": 1808715
     },
     {
-      "url": "public/src/chunks/lua_chunk_02.json?v=20261204kc1",
-      "count": 86,
-      "bytes": 1757427
+      "url": "public/src/chunks/lua_chunk_02.json?v=20261205r265",
+      "count": 88,
+      "bytes": 1768115
     },
     {
-      "url": "public/src/chunks/lua_chunk_03.json?v=20261204kc1",
+      "url": "public/src/chunks/lua_chunk_03.json?v=20261205r265",
       "count": 84,
-      "bytes": 1760402
+      "bytes": 1760545
     },
     {
       "url": "public/src/chunks/lua_chunk_04.json?v=20261203r214",
@@ -32,9 +32,9 @@
       "bytes": 1834604
     },
     {
-      "url": "public/src/chunks/lua_chunk_06.json?v=20261204kc1",
+      "url": "public/src/chunks/lua_chunk_06.json?v=20261205r265",
       "count": 85,
-      "bytes": 1791965
+      "bytes": 1792801
     },
     {
       "url": "public/src/chunks/lua_chunk_07.json?v=20261203r232",
@@ -47,14 +47,14 @@
       "bytes": 1809224
     },
     {
-      "url": "public/src/chunks/lua_chunk_09.json?v=20261204kc1",
+      "url": "public/src/chunks/lua_chunk_09.json?v=20261205r265",
       "count": 86,
-      "bytes": 1861910
+      "bytes": 1863116
     },
     {
       "url": "public/src/chunks/lua_chunk_10.json?v=20261204r256",
       "count": 86,
-      "bytes": 1794291
+      "bytes": 1795088
     },
     {
       "url": "public/src/chunks/lua_chunk_11.json?v=20261203r214",
@@ -64,17 +64,17 @@
     {
       "url": "public/src/chunks/lua_chunk_12.json?v=20261203r230",
       "count": 87,
-      "bytes": 2011536
+      "bytes": 2013285
     },
     {
       "url": "public/src/chunks/lua_chunk_13.json?v=20261204r256",
       "count": 87,
-      "bytes": 1796837
+      "bytes": 1799452
     },
     {
-      "url": "public/src/chunks/lua_chunk_14.json?v=20261204kc1",
+      "url": "public/src/chunks/lua_chunk_14.json?v=20261205r265",
       "count": 87,
-      "bytes": 1823032
+      "bytes": 1823493
     },
     {
       "url": "public/src/chunks/lua_chunk_15.json?v=20261203r214",

@@ -481,6 +481,9 @@ Test_SkillRelation = {
 --杀生丸 : hero_shashengwan
 [1001016] = "common_daoguang_03",
 [1002016] = "hero_shashengwan_nuji",
+--杀生丸·爆碎牙 : hero_shashengwan_btn
+[1001231] = "hero_shashengwan_btn_pugong",
+[1002231] = "hero_shashengwan_btn_nuji",
 --妖·杀生丸 : hero_shashengwanyaohua
 [1001201] = "",
 [1002201] = "hero_shashengwanyaohua_nuji",
