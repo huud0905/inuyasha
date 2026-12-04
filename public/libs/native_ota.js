@@ -14,6 +14,11 @@
 
   const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
   const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+  const CODE_CDN_FALLBACKS = [
+    "https://inuyasha-game.pages.dev",
+    "https://inuyasha.pages.dev",
+    "https://inuyasha.onrender.com",
+  ];
   const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
   const DB_NAME = "inu_ota_v1";
   const STORE_FILES = "files";
@@ -165,13 +170,38 @@
     if (typeof HTMLMediaElement !== "undefined") patchSrc(HTMLMediaElement.prototype);
   }
 
-  async function checkAndApplyOta(onProgress, useOverlay = false) {
+  function parseVersionRev(ver) {
+    const m = /^r(\d+)/i.exec(String(ver || "").trim());
+    return m ? Number(m[1]) : 0;
+  }
+
+  async function fetchRemoteManifest(baseUrl, timeoutMs) {
+    const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ac ? setTimeout(() => ac.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(baseUrl + "/public/app_manifest.json?t=" + Date.now(), {
+        cache: "no-store",
+        ...(ac ? { signal: ac.signal } : {}),
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !json.files) return null;
+      return { baseUrl, manifest: json, rev: parseVersionRev(json.version) };
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function checkAndApplyOta(onProgress, useOverlay = false, expectedVersion = "") {
     let db = null;
     let remoteVersion = "";
     let bundledVersion = "r126";
     let srcChanged = false;
     let luaBootChanged = false;
     let updatedCount = 0;
+    let activeCodeBase = CODE_CDN_BASE;
     try {
       db = await openDb();
       const [bundledManifest, cachedHashes] = await Promise.all([
@@ -195,19 +225,24 @@
         });
       }
 
-      const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ac ? setTimeout(() => ac.abort(), 8000) : null;
-      let remoteManifest = null;
-      try {
-        const res = await fetch("https://inuyasha-game.pages.dev/public/app_manifest.json?t=" + Date.now(), {
-          cache: "no-store",
-          ...(ac ? { signal: ac.signal } : {}),
-        });
-        if (res.ok) remoteManifest = await res.json();
-      } catch {
-        // Offline or timeout: boot directly from bundled + previously cached OTA files
-      } finally {
-        if (timer) clearTimeout(timer);
+      const expectedRev = parseVersionRev(expectedVersion);
+      let bestCand = await fetchRemoteManifest(CODE_CDN_BASE, 6000);
+      const needFallback =
+        !bestCand ||
+        (expectedVersion && String(bestCand.manifest.version || "") !== expectedVersion && bestCand.rev < expectedRev);
+      if (needFallback) {
+        for (const fb of CODE_CDN_FALLBACKS) {
+          if (fb === CODE_CDN_BASE) continue;
+          const cand = await fetchRemoteManifest(fb, 6000);
+          if (cand && (!bestCand || cand.rev > bestCand.rev)) {
+            bestCand = cand;
+            if (!expectedVersion || cand.rev >= expectedRev) break;
+          }
+        }
+      }
+      const remoteManifest = bestCand ? bestCand.manifest : null;
+      if (bestCand && bestCand.baseUrl) {
+        activeCodeBase = bestCand.baseUrl;
       }
 
       if (remoteManifest && remoteManifest.files) {
@@ -240,7 +275,7 @@
             while (idx < changed.length) {
               const [rel, hash] = changed[idx++];
               try {
-                const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : CODE_CDN_BASE;
+                const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : activeCodeBase;
                 const resp = await fetch(fileBase + "/" + rel + "?v=" + encodeURIComponent(remoteVersion), {
                   cache: "no-store",
                 });
@@ -307,6 +342,7 @@
         mode: "ota",
         remoteVersion: remoteVersion || bundledVersion,
         localVersion,
+        codeBaseUrl: activeCodeBase,
         srcChanged,
         luaBootChanged,
         updatedCount,
@@ -321,10 +357,14 @@
 
   let lastOtaPromise = null;
   let lastOtaResult = null;
-  window.__INU_RUN_OTA_CHECK__ = (onProgress) => {
-    if (lastOtaResult) return Promise.resolve(lastOtaResult);
-    if (lastOtaPromise) return lastOtaPromise;
-    lastOtaPromise = checkAndApplyOta(onProgress, false).then((r) => {
+  window.__INU_RUN_OTA_CHECK__ = (onProgress, expectedVersion) => {
+    const expRev = parseVersionRev(expectedVersion);
+    const cachedRev = parseVersionRev(lastOtaResult && lastOtaResult.remoteVersion);
+    if (lastOtaResult && (!expRev || cachedRev >= expRev)) {
+      return Promise.resolve(lastOtaResult);
+    }
+    if (lastOtaPromise && !expectedVersion) return lastOtaPromise;
+    lastOtaPromise = checkAndApplyOta(onProgress, false, String(expectedVersion || "")).then((r) => {
       lastOtaResult = r;
       return r;
     });

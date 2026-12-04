@@ -5,6 +5,11 @@ const path = require("node:path");
 
 const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
 const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+const CODE_CDN_FALLBACKS = [
+  "https://inuyasha-game.pages.dev",
+  "https://inuyasha.pages.dev",
+  "https://inuyasha.onrender.com",
+];
 const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -77,7 +82,31 @@ function updateSplash(msg, pct) {
     .catch(() => {});
 }
 
-async function runDesktopOtaSync(bundledDir) {
+function parseVersionRev(ver) {
+  const m = /^r(\d+)/i.exec(String(ver || "").trim());
+  return m ? Number(m[1]) : 0;
+}
+
+async function fetchManifestWithTimeout(baseUrl, timeoutMs = 5000) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${baseUrl}/public/app_manifest.json?t=${Date.now()}`, {
+      cache: "no-store",
+      signal: ac.signal,
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json || !json.files) return null;
+    return { baseUrl, manifest: json, rev: parseVersionRev(json.version) };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   const overlayDir = getOtaOverlayDir();
   fs.mkdirSync(overlayDir, { recursive: true });
 
@@ -90,28 +119,30 @@ async function runDesktopOtaSync(bundledDir) {
 
   updateSplash("Đang kiểm tra bản cập nhật mới từ máy chủ...", 5);
 
-  let remoteManifest = null;
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 5000);
-  try {
-    const res = await fetch(`https://inuyasha-game.pages.dev/public/app_manifest.json?t=${Date.now()}`, {
-      cache: "no-store",
-      signal: ac.signal,
-    });
-    if (res.ok) {
-      remoteManifest = await res.json();
+  const expectedRev = parseVersionRev(expectedVersion);
+  let bestCandidate = await fetchManifestWithTimeout(CODE_CDN_BASE, 5000);
+  const needFallback =
+    !bestCandidate ||
+    (expectedVersion && String(bestCandidate.manifest.version || "") !== expectedVersion && bestCandidate.rev < expectedRev);
+
+  if (needFallback) {
+    for (const fallbackBase of CODE_CDN_FALLBACKS) {
+      if (fallbackBase === CODE_CDN_BASE) continue;
+      const cand = await fetchManifestWithTimeout(fallbackBase, 5000);
+      if (cand && (!bestCandidate || cand.rev > bestCandidate.rev)) {
+        bestCandidate = cand;
+        if (!expectedVersion || cand.rev >= expectedRev) break;
+      }
     }
-  } catch {
-    // Offline or timeout — boot from bundled + existing overlay immediately
-  } finally {
-    clearTimeout(timer);
   }
 
-  if (!remoteManifest || !remoteManifest.files) {
+  if (!bestCandidate || !bestCandidate.manifest || !bestCandidate.manifest.files) {
     updateSplash("Khởi động từ tài nguyên đã đóng gói...", 100);
     return { updated: 0, version: savedOtaManifest.version || bundledManifest.version };
   }
 
+  const activeCodeBase = bestCandidate.baseUrl;
+  const remoteManifest = bestCandidate.manifest;
   const remoteVersion = String(remoteManifest.version || bundledManifest.version);
   const changed = [];
   for (const [rel, hash] of Object.entries(remoteManifest.files)) {
@@ -135,7 +166,7 @@ async function runDesktopOtaSync(bundledDir) {
     while (idx < changed.length) {
       const [rel, hash] = changed[idx++];
       const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
-      const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : CODE_CDN_BASE;
+      const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : activeCodeBase;
       const url = `${fileBase}/${encodedRel}?v=${encodeURIComponent(remoteVersion)}`;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -177,7 +208,13 @@ function startLocalAssetServer(bundledDir, overlayDir) {
         let pathname = decodeURIComponent(urlObj.pathname || "/");
         if (pathname === "/__electron_ota_sync" && req.method === "POST") {
           try {
-            const syncRes = await runDesktopOtaSync(bundledDir);
+            const targetVer = String(urlObj.searchParams.get("target") || "").trim();
+            const syncRes = await runDesktopOtaSync(bundledDir, targetVer);
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              try {
+                await mainWindow.webContents.session.clearCache();
+              } catch { /* ignore */ }
+            }
             res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
             res.end(JSON.stringify({ ok: true, updated: Number(syncRes?.updated || 0), version: String(syncRes?.version || "") }));
           } catch (syncErr) {
@@ -214,7 +251,7 @@ function startLocalAssetServer(bundledDir, overlayDir) {
           return;
         }
 
-        res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-cache" });
+        res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-store" });
         fs.createReadStream(targetFile).pipe(res);
       } catch (err) {
         res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
@@ -319,7 +356,17 @@ app.whenReady().then(async () => {
   const overlayDir = getOtaOverlayDir();
 
   try {
-    await runDesktopOtaSync(bundledDir);
+    let expectedVer = "";
+    try {
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), 3500);
+      const hr = await fetch(`${REMOTE_API_BASE}/api/health?t=${Date.now()}`, { cache: "no-store", signal: ac.signal }).finally(() => clearTimeout(t));
+      if (hr.ok) {
+        const hj = await hr.json().catch(() => null);
+        if (hj?.version) expectedVer = String(hj.version).trim();
+      }
+    } catch { /* ignore */ }
+    await runDesktopOtaSync(bundledDir, expectedVer);
   } catch (err) {
     console.warn("[InuYasha Desktop] OTA sync warning:", err);
   }

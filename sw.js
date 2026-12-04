@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v9";
-const CODE_CACHE = "inu-code-v326";
+const CODE_CACHE = "inu-code-v327";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261204kc2";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:290[1-7]|90(?:09|1[0-6]))\.png(?:\?|$)/i;

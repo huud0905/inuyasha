@@ -650,7 +650,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r260</div>
+    <div id="app-version-badge" aria-hidden="true">r261</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1236,28 +1236,37 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r260";
+    const defaultVer = "r261";
     let targetVer = defaultVer;
+    let codeCdnOverride = "";
     try {
       const pv = sessionStorage.getItem("inu_target_ver");
       if (pv && /^r\d+[a-z0-9_-]*$/i.test(pv)) {
         targetVer = pv;
       }
+      const cdnOv = sessionStorage.getItem("inu_code_cdn_override");
+      if (cdnOv === "https://inuyasha-game.pages.dev" || cdnOv === "https://inuyasha.pages.dev") {
+        codeCdnOverride = cdnOv;
+      }
     } catch {}
     window.__INU_APP_VERSION__ = targetVer;
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
-      const codeCdnBase = "https://inuyasha-game.pages.dev";
+      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha(?:-game)?\.pages\.dev$/i.test(ota.codeBaseUrl))
+        ? ota.codeBaseUrl
+        : "https://inuyasha-game.pages.dev";
       if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
       await import(`${codeCdnBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
-      window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
+      const webCodeBase = codeCdnOverride || "https://inuyasha-game.pages.dev";
+      window.__INU_CODE_CDN_BASE__ = webCodeBase;
       try {
-        await import(`https://inuyasha-game.pages.dev/src/main.js?v=20261204${encodeURIComponent(targetVer)}`);
+        await import(`${webCodeBase}/src/main.js?v=20261204${encodeURIComponent(targetVer)}`);
       } catch (e) {
-        if (targetVer !== defaultVer) {
+        if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261204r260");
+          window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261204r261");
         } else {
           throw e;
         }
@@ -1268,7 +1277,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261204r260");
+          await import("./src/main.js?v=20261204r261");
         } else {
           throw e;
         }

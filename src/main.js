@@ -4191,17 +4191,28 @@ async function start() {
           window.__INU_PLATFORM__ !== 'windows' &&
           typeof window.__INU_RUN_OTA_CHECK__ === 'function';
 
+        const apiBase = String(window.__INU_API_BASE__ || '').replace(/\/+$/, '');
+        const healthUrl = `${apiBase}/api/health?t=${Date.now()}`;
+
         if (isCapacitorOta) {
           if (window.__INU_OTA_READY__) {
             try { await window.__INU_OTA_READY__; } catch { /* ignore */ }
           }
+          let healthVer = '';
+          try {
+            const hr = await fetch(healthUrl, { cache: 'no-store' });
+            if (hr.ok) {
+              const hj = await hr.json().catch(() => null);
+              if (hj?.version) healthVer = String(hj.version).trim();
+            }
+          } catch { /* ignore */ }
           const res = await window.__INU_RUN_OTA_CHECK__((p) => {
             if (!p) return;
             updateCheckState.phase = p.phase || 'checking';
             updateCheckState.percent = Math.max(5, Math.min(99, Number(p.percent) || 15));
             if (p.message) updateCheckState.message = p.message;
             if (p.remoteVersion) updateCheckState.remoteVersion = String(p.remoteVersion);
-          });
+          }, healthVer);
           const rVer = String(res?.remoteVersion || updateCheckState.remoteVersion || clientBuildVer);
           updateCheckState.remoteVersion = rVer;
           if (res && res.updatedCount > 0 && (res.srcChanged || res.luaBootChanged)) {
@@ -4230,8 +4241,6 @@ async function start() {
         }
 
         // Web / iOS PWA / Android Browser / Electron EXE update check
-        const apiBase = String(window.__INU_API_BASE__ || '').replace(/\/+$/, '');
-        const healthUrl = `${apiBase}/api/health?t=${Date.now()}`;
         const ac = typeof AbortController === 'function' ? new AbortController() : null;
         const timer = ac ? setTimeout(() => ac.abort(), 5000) : null;
 
@@ -4298,7 +4307,7 @@ async function start() {
           // Electron Windows EXE: trigger in-process local OTA overlay sync then reload window
           if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ === 'windows' && versionDiffers) {
             try {
-              const syncRes = await fetch('/__electron_ota_sync', { method: 'POST', cache: 'no-store' });
+              const syncRes = await fetch(`/__electron_ota_sync?target=${encodeURIComponent(targetVer)}`, { method: 'POST', cache: 'no-store' });
               if (syncRes.ok) {
                 const syncJson = await syncRes.json().catch(() => null);
                 const guardKey = `inu_upd_reloaded_${targetVer}`;
@@ -4318,7 +4327,18 @@ async function start() {
           }
 
           let canReloadToNewVersion = false;
-          // Check if live index.html OR Pages CDN main.js already serves the new version
+          const checkManifestHasVer = async (manifestUrl) => {
+            try {
+              const r = await fetch(`${manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
+              if (!r.ok) return false;
+              const j = await r.json().catch(() => null);
+              return Boolean(j?.version && String(j.version).trim().toLowerCase() === targetVer.toLowerCase());
+            } catch {
+              return false;
+            }
+          };
+
+          // Check if live index.html OR Pages CDN manifest already serves the new version
           if (versionDiffers && !window.__INU_NATIVE_APP__) {
             try {
               const htmlRes = await fetch(`./?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
@@ -4331,18 +4351,18 @@ async function start() {
                 }
               }
             } catch { /* ignore */ }
+            if (!canReloadToNewVersion) {
+              canReloadToNewVersion = await checkManifestHasVer('./public/app_manifest.json');
+            }
             if (!canReloadToNewVersion && codeCdnBase) {
-              try {
-                const cdnRes = await fetch(`${codeCdnBase}/src/main.js?v=20261202${encodeURIComponent(targetVer)}`, {
-                  cache: 'no-store',
-                });
-                if (cdnRes.ok) {
-                  const cdnTxt = await cdnRes.text();
-                  if (cdnTxt.includes(targetVer)) {
-                    canReloadToNewVersion = true;
-                  }
-                }
-              } catch { /* ignore */ }
+              canReloadToNewVersion = await checkManifestHasVer(`${codeCdnBase}/public/app_manifest.json`);
+            }
+            if (!canReloadToNewVersion && codeCdnBase !== 'https://inuyasha.pages.dev') {
+              const mirrorOk = await checkManifestHasVer('https://inuyasha.pages.dev/public/app_manifest.json');
+              if (mirrorOk) {
+                try { sessionStorage.setItem('inu_code_cdn_override', 'https://inuyasha.pages.dev'); } catch { /* ignore */ }
+                canReloadToNewVersion = true;
+              }
             }
           }
 
@@ -4960,10 +4980,21 @@ async function start() {
     };
     globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
       const curVer = String(window.__INU_APP_VERSION__ || '').trim();
-      fetch(`https://inuyasha-game.pages.dev/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          const remoteVer = String(data?.version || '').trim();
+      const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
+        ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '')
+        : 'https://inuyasha-game.pages.dev';
+      const checkManifest = (u) =>
+        fetch(`${u}/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      checkManifest(base)
+        .then(async (data) => {
+          let remoteVer = String(data?.version || '').trim();
+          if (!remoteVer || (curVer && remoteVer === curVer && base !== 'https://inuyasha.pages.dev')) {
+            const fb = await checkManifest('https://inuyasha.pages.dev');
+            const fbVer = String(fb?.version || '').trim();
+            if (fbVer && curVer && fbVer !== curVer) remoteVer = fbVer;
+          }
           if (remoteVer && curVer && remoteVer !== curVer) {
             globalThis.__INU_CLEAR_CACHE_NOW__();
           }
