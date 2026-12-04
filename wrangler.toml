@@ -1,6 +1,7 @@
 name = "inuyasha-web"
 main = "worker.js"
 compatibility_date = "2025-02-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 INU_UNLIMITED_MODE = "0"
