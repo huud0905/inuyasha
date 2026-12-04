@@ -815,15 +815,22 @@ function BattleProcess:onFinishBattle( ... )
         return
     end
     local finishVal = BattleData.stage.BattleFinishValue and BattleData.stage.BattleFinishValue.value
+    local resolvedWin = (finishVal == true)
     if BattleData.stage.skipCallback then
+        local skipCb = BattleData.stage.skipCallback
         --标记战斗已结束
         BattleData.battle.allFinish = true
-        --转换记录为字符串
-        BattleData:convertRecordsToString(function(data)
-            if BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
-                BattleData.battle.layer:onFinishBattle({value = (finishVal ~= nil) and finishVal or true, data = data, isSkip = true})
+        BattleData:hpRage({callback = function(hpData)
+            if skipCb then
+                skipCb(resolvedWin, hpData)
             end
-        end)
+            --转换记录为字符串
+            BattleData:convertRecordsToString(function(data)
+                if BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
+                    BattleData.battle.layer:onFinishBattle({value = resolvedWin, data = data, isSkip = true})
+                end
+            end)
+        end})
     else
         if BattleData.battle.params and BattleData.battle.params.data and
             type(BattleData.battle.params.data.TargetCsHp) == "table" and
@@ -836,7 +843,7 @@ function BattleProcess:onFinishBattle( ... )
             --标记战斗已结束
             BattleData.battle.allFinish = true
             if BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
-                BattleData.battle.layer:onFinishBattle({value = finishVal, data = data, isSkip = BattleData.stage.skipFlag})
+                BattleData.battle.layer:onFinishBattle({value = resolvedWin, data = data, isSkip = BattleData.stage.skipFlag})
             end
         else
             --获取剩余的生命
@@ -849,7 +856,7 @@ function BattleProcess:onFinishBattle( ... )
                 --转换记录为字符串
                 BattleData:convertRecordsToString(function(strData)
                     if BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
-                        BattleData.battle.layer:onFinishBattle({value = finishVal, data = strData, isSkip = BattleData.stage and BattleData.stage.skipFlag})
+                        BattleData.battle.layer:onFinishBattle({value = resolvedWin, data = strData, isSkip = BattleData.stage and BattleData.stage.skipFlag})
                     end
                 end)
             end})

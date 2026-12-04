@@ -543,60 +543,70 @@ function BattleData:coreSkip(params)
 	end
 	BattleData.stage.recordIdx = BattleData.stage.recordIdx + 1
 	BattleData:recordStepData({skip = true})
-	--在多次存在多次战斗的情况下使用快速跳过，会使后面几场未记录。
-	while(true) do
-		local isFinish = (BattleData.battle.stageIdx >= #BattleData.battle.data)
-		if isFinish then
-			break
+
+	local finishVal = nil
+	if BattleData.stage and BattleData.stage.mBattleCalc and not (bd.ThreadCalc and BattleData.game.LogicCore) then
+		local calc = BattleData.stage.mBattleCalc
+		local iter = 0
+		while iter < 70000 do
+			iter = iter + 1
+			local mFightRetData = calc:fightATimes({autoPlay = true})
+			if mFightRetData then
+				if (mFightRetData.isWin ~= nil) or (mFightRetData.resultType ~= nil) then
+					finishVal = {
+						value = (mFightRetData.isWin == true),
+						type = mFightRetData.resultType,
+						round = mFightRetData.roundCount,
+						step = mFightRetData.fightCount,
+					}
+					break
+				end
+			else
+				break
+			end
 		end
-		BattleData.stage.recordIdx = 1
-		BattleData.battle.stageIdx = BattleData.battle.stageIdx + 1
-		BattleData:recordStepData({skip = true})
+
+		if not finishVal then
+			local friendsAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(1) or 0
+			local enemyAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(-1) or 0
+			finishVal = {
+				value = (friendsAlive > enemyAlive),
+				round = BattleData.stage.mRound or 0,
+				step = BattleData.stage.mStep or 0,
+			}
+		end
+
+		if finishVal.round ~= nil then
+			BattleData:setRound(finishVal.round)
+		end
+		if finishVal.step ~= nil then
+			BattleData:setStep(finishVal.step)
+		end
+
+		-- Only advance uninitialized remaining stages if the current stage was won
+		if finishVal.value == true and BattleData.battle and BattleData.battle.data then
+			while BattleData.battle.stageIdx < #BattleData.battle.data do
+				BattleData.stage.recordIdx = 1
+				BattleData.battle.stageIdx = BattleData.battle.stageIdx + 1
+				BattleData:recordStepData({skip = true})
+			end
+		end
+	else
+		if BattleData.battle and BattleData.battle.data then
+			while BattleData.battle.stageIdx < #BattleData.battle.data do
+				BattleData.stage.recordIdx = 1
+				BattleData.battle.stageIdx = BattleData.battle.stageIdx + 1
+				BattleData:recordStepData({skip = true})
+			end
+		end
+		local serverWin = BattleData.battle and BattleData.battle.params and BattleData.battle.params.data and BattleData.battle.params.data.IsWinFight
+		finishVal = { value = (serverWin == 1) }
 	end
-	BattleData.stage.BattleFinishValue = {value = true}
-	params.callback(BattleData.stage.BattleFinishValue)
 
-	--performWithDelay(BattleData.battle.layer, function ( ... )
-		-- if bd.ThreadCalc and BattleData.game.LogicCore then
-		-- 	BattleData.stage.requestCount = BattleData.stage.requestCount + 1
-		-- 	BattleData.game.LogicCore:skip(BattleData.stage.requestCount)
-		-- 	coreCalc_addList(BattleData.stage.requestCount , function(reString)
-		-- 		local tmpTable = _json._decode(reString)
-		--         if tmpTable and params.callback then
-		--         	--设置当前回合数
-		--         	BattleData:setRound(tmpTable.round)
-	 --            	BattleData:setStep(tmpTable.step)
-
-		--         	BattleData.stage.BattleFinishValue = tmpTable
-		--             params.callback(BattleData.stage.BattleFinishValue)
-		--         end
-		-- 	end)
-		-- else
-		--     while(true) do
-	 --        	local mFightRetData = BattleData.stage.mBattleCalc:fightATimes({autoPlay = true})
-	 --            if (mFightRetData) then
-	 --                if (mFightRetData.isWin ~= nil) or (mFightRetData.resultType ~= nil) then
-	 --                    BattleData.stage.BattleFinishValue = {
-	 --                    	value = mFightRetData.isWin ,
-	 --                    	type = mFightRetData.resultType,
-	 --                    	round = mFightRetData.roundCount ,
-	 --                    	step = mFightRetData.fightCount
-	 --                    }
-	 --                    break
-	 --                end
-	 --            else
-	 --                BattleData.stage.BattleFinishValue = nil
-	 --                break
-	 --            end
-	 --        end
-	 --       	--设置当前回合数
-		--     BattleData:setRound(BattleData.stage.BattleFinishValue.round)
-	 --        BattleData:setStep(BattleData.stage.BattleFinishValue.step)
-	 --        if params.callback then
-	 --            params.callback(BattleData.stage.BattleFinishValue)
-	 --        end
-		-- end
-	--end , 0)
+	BattleData.stage.BattleFinishValue = finishVal
+	if params and params.callback then
+		params.callback(BattleData.stage.BattleFinishValue)
+	end
 end
 
 --逻辑获取下一步数据

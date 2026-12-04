@@ -1427,19 +1427,95 @@ function CrossServerBattleScene:startBattle( ... )
         tuoguan     = display.tuoguan,
         skill       = display.skill,
         callback    = function(result)
-            local layer = require("Grab.FightBalanceLayer").new({
-                type        = BattleType.eCrossServer,
-                enemyName   = selfData.mCurPvpBattleInfo.TargetInfo.Name,
-                enemyFap    = selfData.mCurPvpBattleInfo.TargetInfo.FAP,
-                enemyId     = selfData.mCurPvpBattleInfo.TargetInfo.PlayerId or selfData.mCurPvpBattleInfo.TargetInfo.Id,
-                fightValue  = selfData.mCurPvpBattleInfo,
-                shengdian   = selfData.mCurPvpBattleInfo.VictorNum,
-                zhanji      = selfData.mCurPvpBattleInfo.BattleStatus,
-                buttonFunc  = function(layer)
-                    game.replaceRootScene(require("Challenge.CrossServerPVP.CrossServerBattleScene").new(isLookCSBSecond))
-                end
-            })
-            cc.Director:getInstance():getRunningScene():addChild(layer, 100)
+            local hasRealResult = (type(result) == "table" and result.result ~= nil)
+            local curInfo = selfData.mCurPvpBattleInfo
+            local serverWin = (curInfo and curInfo.IsWinFight == 1)
+            local realWin = hasRealResult and (result.result == true) or serverWin
+            local beforeSnap = selfData.mCurBattleBeforeInfo or {}
+            local isUpBattle = (beforeSnap.IsUp == true)
+
+            local function showBalance()
+                local layer = require("Grab.FightBalanceLayer").new({
+                    type        = BattleType.eCrossServer,
+                    enemyName   = curInfo.TargetInfo.Name,
+                    enemyFap    = curInfo.TargetInfo.FAP,
+                    enemyId     = curInfo.TargetInfo.PlayerId or curInfo.TargetInfo.Id,
+                    fightValue  = curInfo,
+                    shengdian   = curInfo.VictorNum,
+                    zhanji      = curInfo.BattleStatus,
+                    buttonFunc  = function(layer)
+                        game.replaceRootScene(require("Challenge.CrossServerPVP.CrossServerBattleScene").new(isLookCSBSecond))
+                    end
+                })
+                cc.Director:getInstance():getRunningScene():addChild(layer, 100)
+            end
+
+            if hasRealResult and curInfo and (realWin ~= serverWin) then
+                local winInt = realWin and 1 or 0
+                local targetId = curInfo.TargetInfo and (curInfo.TargetInfo.PlayerId or curInfo.TargetInfo.Id) or ""
+                curInfo.IsWinFight = winInt
+                curInfo.IsWin = winInt
+                curInfo.FightResult = winInt
+                curInfo.Win = realWin
+                HttpRequest("PVPinter", "FightSync", { tostring(targetId), winInt }, function(syncRet)
+                    if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
+                        local v = syncRet.Value
+                        if v.IsWinFight ~= nil then
+                            curInfo.IsWinFight = v.IsWinFight
+                            curInfo.IsWin = v.IsWin or v.IsWinFight
+                            curInfo.FightResult = v.FightResult or v.IsWinFight
+                        end
+                        if v.BaseGetGameResourceList ~= nil then
+                            curInfo.BaseGetGameResourceList = v.BaseGetGameResourceList
+                        end
+                        if v.PVPinterInfo then
+                            local bRate = v.BeforeRate or beforeSnap.Rate or v.PVPinterInfo.Rate
+                            local bLv = v.BeforeLv or beforeSnap.Lv or v.PVPinterInfo.Lv
+                            curInfo.PVPinterInfo = v.PVPinterInfo
+                            curInfo.VictorNum = self:calcVictorNum(bRate, bLv, v.PVPinterInfo.Rate, v.PVPinterInfo.Lv, isUpBattle)
+                            selfData.mIsDownDan = ((v.PVPinterInfo.Lv - bLv) < 0)
+                        end
+                        if v.PVPinterFightLog then
+                            curInfo.PVPinterFightLog = v.PVPinterFightLog
+                            if type(selfData.mBattleRecordList) == "table" and #selfData.mBattleRecordList > 0 then
+                                selfData.mBattleRecordList[1] = v.PVPinterFightLog
+                            end
+                        end
+                        if isUpBattle then
+                            selfData.mIsSucess = v.IsSucess
+                            local nextTotalUp = (beforeSnap.TotalUpGradeBefore or 0) + 1
+                            local battleStatus = { win = 0, lose = 0 }
+                            if not v.PVPinterUpingInfo then
+                                if selfData.mIsSucess == 2 then
+                                    battleStatus.win = 2
+                                    battleStatus.lose = math.max(0, nextTotalUp - 2)
+                                elseif selfData.mIsSucess == 1 then
+                                    battleStatus.lose = 2
+                                    battleStatus.win = math.max(0, nextTotalUp - 2)
+                                end
+                                selfData.mTotalUpGrade = 0
+                            else
+                                for _, upItem in ipairs(v.PVPinterUpingInfo) do
+                                    if upItem.Status == 1 then
+                                        battleStatus.lose = battleStatus.lose + 1
+                                    elseif upItem.Status == 2 then
+                                        battleStatus.win = battleStatus.win + 1
+                                    end
+                                end
+                                selfData.mTotalUpGrade = nextTotalUp
+                            end
+                            curInfo.BattleStatus = battleStatus
+                        end
+                        self:updateCrossSeverInfo({
+                            PVPinterInfo = v.PVPinterInfo,
+                            PVPinterUpingInfo = v.PVPinterUpingInfo,
+                        }, isUpBattle)
+                    end
+                    showBalance()
+                end)
+                return
+            end
+            showBalance()
         end})
 end
 
@@ -1549,6 +1625,12 @@ function CrossServerBattleScene:requestBattleForMatch( ... )
 
             local beforeInfo = selfData.mCrossServerInfo.PVPinterInfo
             local afterInfo = retVal.Value.PVPinterInfo
+            selfData.mCurBattleBeforeInfo = {
+                Rate = beforeInfo and beforeInfo.Rate or afterInfo.Rate,
+                Lv = beforeInfo and beforeInfo.Lv or afterInfo.Lv,
+                IsUp = false,
+                TotalUpGradeBefore = selfData.mTotalUpGrade or 0,
+            }
             selfData.mCurPvpBattleInfo.VictorNum = self:calcVictorNum(beforeInfo.Rate,beforeInfo.Lv,afterInfo.Rate,afterInfo.Lv)
 
             -- 匹配赛需要取之前的段位计算
@@ -1590,10 +1672,17 @@ function CrossServerBattleScene:requestBattleForUpGrade( id ,targetInfo )
             selfData.mCurPvpBattleInfo = retVal.Value
             selfData.mCurPvpBattleInfo.TargetInfo = targetInfo
             selfData.mBattleRecordList = nil
-            selfData.mTotalUpGrade = selfData.mTotalUpGrade + 1
+            local prevTotalUp = selfData.mTotalUpGrade or 0
+            selfData.mTotalUpGrade = prevTotalUp + 1
             -- 晋级赛需要取当前段位计算
             local beforeInfo = selfData.mCrossServerInfo.PVPinterInfo
             local afterInfo = retVal.Value.PVPinterInfo
+            selfData.mCurBattleBeforeInfo = {
+                Rate = beforeInfo and beforeInfo.Rate or afterInfo.Rate,
+                Lv = beforeInfo and beforeInfo.Lv or afterInfo.Lv,
+                IsUp = true,
+                TotalUpGradeBefore = prevTotalUp,
+            }
             selfData.mCurPvpBattleInfo.VictorNum = self:calcVictorNum(beforeInfo.Rate,beforeInfo.Lv,afterInfo.Rate,afterInfo.Lv,true)
 
             -- 晋级赛结算计算当前晋级赛战绩 几胜几负

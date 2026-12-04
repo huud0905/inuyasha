@@ -19,6 +19,7 @@ import {
   rank_fixtures,
   save_feature_state,
   spend_currency,
+  spend_resource_str,
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
@@ -497,7 +498,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
     const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, my_rank));
     let firstRankExtras = [];
+    let rankSwapped = false;
+    let peerRankBefore = opp_rank;
     if (isWin && opp_rank > 0 && opp_rank < my_rank) {
+      rankSwapped = true;
       state.Rank = opp_rank;
       for (const opp of state.opponents || []) {
         if (String(opp.PlayerId) === target_pid) {
@@ -506,6 +510,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       }
       if (target_pid && !mp.isBotPlayerId(target_pid)) {
         const peerState = load_feature_state(conn, target_pid, "pvp", _default_pvp_state);
+        peerRankBefore = _safe_int(peerState.Rank, opp_rank);
         peerState.Rank = my_rank;
         save_feature_state(conn, target_pid, "pvp", peerState);
       }
@@ -524,6 +529,11 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       targetId: target_pid,
       targetRank: opp_rank,
       myRankBefore: my_rank,
+      oldMaxRank,
+      peerRankBefore,
+      rankSwapped,
+      firstRankExtrasCount: firstRankExtras.length,
+      firstRankExtras,
       serverWin: winInt,
       synced: false,
       ts: now,
@@ -645,7 +655,44 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
           },
         ];
       } else if (!actualWin && lf.serverWin === 1) {
-        // Real fight ended in loss; mark synced without duplicating rewards
+        // Real fight ended in loss; revert optimistic rank swap & first-rank milestone
+        const revertMyRank = _safe_int(lf.myRankBefore, 0);
+        const revertOppRank = _safe_int(lf.peerRankBefore ?? lf.targetRank, 0);
+        const revertMaxRank = _safe_int(lf.oldMaxRank, 0);
+        const targetPid = String(lf.targetId || reqTargetId);
+        if (lf.rankSwapped && revertMyRank > 0) {
+          state.Rank = revertMyRank;
+          for (const opp of state.opponents || []) {
+            if (String(opp.PlayerId) === targetPid) {
+              opp.Rank = _safe_int(lf.targetRank, revertOppRank || opp.Rank);
+            }
+          }
+          if (targetPid && !mp.isBotPlayerId(targetPid) && revertOppRank > 0) {
+            const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
+            peerState.Rank = revertOppRank;
+            save_feature_state(conn, targetPid, "pvp", peerState);
+          }
+          if (revertMaxRank > 0 && _safe_int(state.HistoryMaxRank, revertMaxRank) < revertMaxRank) {
+            state.HistoryMaxRank = revertMaxRank;
+          }
+        }
+        // Best-effort revert of over-granted win rewards (1000 Gold, 150 DV, 1 Badge + firstRankExtras)
+        const revertResParts = ["1112,0,1000", "1115,0,150", "1605,16050001,1"];
+        for (const extra of lf.firstRankExtras || []) {
+          const sub = _safe_int(extra?.ResourceTypeSub, 0);
+          const mid = _safe_int(extra?.ModelId ?? extra?.GoodsModelId, 0);
+          const num = _safe_int(extra?.Num ?? extra?.Count, 0);
+          if (sub > 0 && num > 0) revertResParts.push(`${sub},${mid},${num}`);
+        }
+        for (const part of revertResParts) {
+          const [spOk, spAv] = spend_resource_str(conn, player_id, part, ctx);
+          if (spOk && spAv) {
+            if (spAv.GoodsInfo) av.GoodsInfo = { ...(av.GoodsInfo || {}), ...spAv.GoodsInfo };
+            for (const [k, val] of Object.entries(spAv)) {
+              if (k !== "GoodsInfo") av[k] = val;
+            }
+          }
+        }
         lf.synced = true;
         lf.serverWin = 0;
         settledWin = 0;
