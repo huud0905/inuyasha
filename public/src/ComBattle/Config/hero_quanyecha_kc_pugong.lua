@@ -62,42 +62,39 @@ return:
 NULL
 ]]
 local function explode_func(params)
-local nodeParent = BattleData.battle.layer.plant
+    local nodeParent = BattleData.battle.layer.plant
+    local rotY = (params.from > 6) and 180 or nil
+    local isSecondSlash = (params.dmgTimes == 2)
+    local actionArray = {}
 
-local actionArray = {}
+    for i, af in ipairs(params.to) do
+        table.insert(actionArray, cc.CallFunc:create(function()
+            local atkPos = bd.getBattlePos(af.toPos)
+            local zorder = -atkPos.y + 1
 
+            atkPos.y = atkPos.y + 50 * bd.MinScale
 
+            local atkEffect = bd.addEffect({
+                parent = nodeParent,
+                effectName = "effect_quanyecha_kc_pugong",
+                scale = bd.MinScale * 0.95,
+                position3D = atkPos,
+                rotationY = rotY,
+                rotationZ = isSecondSlash and 180 or 0,
+                eventListener = function(p)
+                    local value = bd.checkActionType_daji(p.event.stringValue)
+                    if value and params.attackCallback and i == 1 then
+                        params.attackCallback()
+                    end
+                end,
+            })
 
-for i, af in ipairs(params.to) do
-    table.insert(actionArray, cc.CallFunc:create(function()
-    local atkPos = bd.getBattlePos(af.toPos)
-    local zorder = -atkPos.y + 1
-
-    atkPos.y = atkPos.y + 50 * bd.MinScale
-
-    local atkEffect = bd.addEffect({
-    parent = nodeParent,
-    effectName = "effect_quanyecha_kc_pugong",
-    scale = bd.MinScale * 0.9,
-    position3D = atkPos,
-    eventListener = function(p)
-    local value = bd.checkActionType_daji(p.event.stringValue)
-    if value and params.attackCallback and i == 1 then
-        params.attackCallback()
+            atkEffect:setLocalZOrder(zorder)
+            bd.audio_playEffect("effect_c_dongwu.mp3")
+        end))
     end
-end,
-})
 
-
-atkEffect:setLocalZOrder(zorder)
-
-bd.audio_playEffect("effect_c_dongwu.mp3")
-end))
-
-end
-
-
-nodeParent:runAction(cc.Sequence:create(actionArray))
+    nodeParent:runAction(cc.Sequence:create(actionArray))
 end
 
 
