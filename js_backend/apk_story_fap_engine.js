@@ -633,19 +633,22 @@ const _STORY_FAP_ANCHORS = [
     [69, 5300000],
 ];
 
+const MAX_SAFE_CHAPTER_FAP = 900000000000000; // 9e14, safely below Number.MAX_SAFE_INTEGER after stage multipliers
+
 export function compute_chapter_baseline_fap(ch_num, is_nightmare = false) {
     const c = Math.max(1, _int(ch_num, 1));
     if (is_nightmare) {
-        return Math.min(1800000000, Math.trunc(220000 * Math.pow(1.052, Math.min(180, c - 1))));
+        const val = 220000 * Math.pow(1.052, Math.min(700, c - 1));
+        return Math.min(MAX_SAFE_CHAPTER_FAP, Math.trunc(val));
     }
     const last = _STORY_FAP_ANCHORS[_STORY_FAP_ANCHORS.length - 1];
     if (c >= last[0]) {
         const over = c - last[0];
-        // Smooth infinite growth: ~4.0%/ch up to Ch100, then ~2.5%/ch forever (capped safely below 32-bit signed max)
+        // Smooth infinite growth: ~4.0%/ch up to Ch100, then ~2.5%/ch unbounded (clamped safely below 9e15)
         const stage1 = Math.min(31, over);
         const stage2 = Math.max(0, over - 31);
-        const val = last[1] * Math.pow(1.040, stage1) * Math.pow(1.025, Math.min(250, stage2));
-        return Math.min(1800000000, Math.trunc(val));
+        const val = last[1] * Math.pow(1.040, stage1) * Math.pow(1.025, Math.min(1200, stage2));
+        return Math.min(MAX_SAFE_CHAPTER_FAP, Math.trunc(val));
     }
     for (let i = 0; i < _STORY_FAP_ANCHORS.length - 1; i++) {
         const [c0, v0] = _STORY_FAP_ANCHORS[i];
