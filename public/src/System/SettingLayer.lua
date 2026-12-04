@@ -97,7 +97,9 @@ function SettingLayer:ctor()
     updateFunction = {}
     self.mTabNodes = {}
     self.mTabButtons = {}
+    self.mTabScrolls = {}
     self.mActiveTab = 1
+    self.mForceCustomPreset = false
 
     local playerInfo = NetworkResData and NetworkResData.getPlayerInfo and NetworkResData:getPlayerInfo() or {}
     local serverInfo = NetworkResData and NetworkResData.getServerInfo and NetworkResData:getServerInfo(true) or {}
@@ -106,11 +108,40 @@ function SettingLayer:ctor()
     local playerLv = tostring(playerInfo.Lv or 1)
     local serverName = tostring(serverInfo.ServerName or "Máy chủ")
 
+    local PRESET_CONFIGS = {
+        low    = { fps = "low",    vfx = "off",  res = "0.75" },
+        medium = { fps = "medium", vfx = "lite", res = "1.0"  },
+        high   = { fps = "ultra",  vfx = "full", res = "1.5"  },
+    }
+
+    local function getCurrentPreset()
+        if self.mForceCustomPreset then
+            return "custom"
+        end
+        local fps = tostring(getCurrentGfx())
+        local vfx = tostring(getCurrentVfx())
+        local res = tostring(getCurrentDisplayRes())
+        for key, cfg in pairs(PRESET_CONFIGS) do
+            if fps == cfg.fps and vfx == cfg.vfx and res == cfg.res then
+                return key
+            end
+        end
+        return "custom"
+    end
+
+    local function allowScrollPropagation(btn)
+        if btn then
+            if btn.setSwallowTouches then pcall(btn.setSwallowTouches, btn, false) end
+            if btn.setPropagateTouchEvents then pcall(btn.setPropagateTouchEvents, btn, true) end
+        end
+        return btn
+    end
+
     -- Helper: create labeled text row
     local function addRowLabel(parent, text, x, y, size, color)
         local lbl = ui.newLabel({
             text = text,
-            size = size or 21,
+            size = size or 22,
             color = color or ColorList.ccBlack,
             font = _FONT_LiSHU,
         })
@@ -120,9 +151,45 @@ function SettingLayer:ctor()
         return lbl
     end
 
-    -- Helper: create radio option group
-    local function addOptionGroup(parent, options, y, btnScale, fontSize, getter, onSelect)
+    -- Helper: create scrollable container inside a tab (same dimensions on Web & Native)
+    local SCROLL_X, SCROLL_Y, SCROLL_W, SCROLL_H = 55, 78, 722, 412
+    local function createTabScroll(tabNode, totalH, tabId)
+        local innerH = math.max(SCROLL_H, totalH)
+        local sv = ccui.ScrollView:create()
+        sv:setDirection(ccui.ScrollViewDir.vertical)
+        sv:setContentSize(cc.size(SCROLL_W, SCROLL_H))
+        sv:setInnerContainerSize(cc.size(SCROLL_W, innerH))
+        sv:setPosition(cc.p(SCROLL_X, SCROLL_Y))
+        if sv.setBounceEnabled then sv:setBounceEnabled(true) end
+        if sv.setScrollBarEnabled then sv:setScrollBarEnabled(true) end
+        if sv.setTouchEnabled then sv:setTouchEnabled(true) end
+        tabNode:addChild(sv)
+        if tabId then
+            self.mTabScrolls[tabId] = sv
+        end
+        return sv, innerH
+    end
+
+    -- Helper: subtle parchment row card inside ScrollView
+    local function addRowCard(parent, y, rowH, alpha)
+        local hCard = rowH or 60
+        local card = cc.LayerColor:create(cc.c4b(180, 145, 98, alpha or 34), SCROLL_W - 12, hCard)
+        card:setPosition(6, y - hCard * 0.5)
+        parent:addChild(card)
+        return card
+    end
+
+    -- Helper: aligned column center positions across [200 .. 706]
+    local GRID_COLS = {
+        [4] = { size = cc.size(122, 48), fontSize = 20, xs = { 261, 389, 517, 645 } },
+        [3] = { size = cc.size(162, 48), fontSize = 21, xs = { 281, 453, 625 } },
+        [2] = { size = cc.size(246, 50), fontSize = 22, xs = { 323, 583 } },
+    }
+
+    -- Helper: create radio option group with crisp Scale9 alignment
+    local function addOptionGroup(parent, options, y, btnScaleOrSize, fontSize, getter, onSelect)
         local btns = {}
+        local isSize = type(btnScaleOrSize) == "table" and btnScaleOrSize.width and btnScaleOrSize.height
         for _, opt in ipairs(options) do
             local btn = ui.newButton({
                 normalImage = "c_84.png",
@@ -131,6 +198,7 @@ function SettingLayer:ctor()
                 outlineColor = ColorList.ccOutline,
                 outlineSize = 2,
                 fontSize = fontSize or 21,
+                size = isSize and btnScaleOrSize or nil,
                 position = cc.p(opt.x, y),
                 clickAction = function()
                     onSelect(opt)
@@ -140,7 +208,10 @@ function SettingLayer:ctor()
                     end
                 end,
             })
-            btn:setScale(btnScale or 0.58)
+            if not isSize then
+                btn:setScale(btnScaleOrSize or 0.78)
+            end
+            allowScrollPropagation(btn)
             parent:addChild(btn)
             btns[opt.key] = btn
         end
@@ -156,6 +227,21 @@ function SettingLayer:ctor()
         return btns
     end
 
+    -- Helper: build a cleanly aligned row using GRID_COLS[count]
+    local function addGridOptionRow(parent, labelText, y, options, getter, onSelect, cardAlpha)
+        addRowCard(parent, y, 60, cardAlpha)
+        addRowLabel(parent, labelText, 18, y, 22, cc.c3b(68, 32, 10))
+        local layout = GRID_COLS[#options] or GRID_COLS[4]
+        local positioned = {}
+        for i, opt in ipairs(options) do
+            local item = {}
+            for k, v in pairs(opt) do item[k] = v end
+            item.x = item.x or layout.xs[i]
+            table.insert(positioned, item)
+        end
+        return addOptionGroup(parent, positioned, y, layout.size, layout.fontSize, getter, onSelect)
+    end
+
     -- =========================================================================
     -- 1. Thanh 3 Tab ở trên cùng (Hệ Thống | Đồ Họa & Âm | Chiến Đấu)
     -- =========================================================================
@@ -164,7 +250,7 @@ function SettingLayer:ctor()
         { id = 2, label = "Đồ Họa & Âm", x = w * 0.50 },
         { id = 3, label = "Chiến Đấu",   x = w * 0.78 },
     }
-    local tabY = h - 106
+    local tabY = h - 104
     for _, td in ipairs(tabDefs) do
         local tabNode = cc.Node:create()
         tabNode:setVisible(td.id == 1)
@@ -178,19 +264,19 @@ function SettingLayer:ctor()
             outlineColor = ColorList.ccOutline,
             outlineSize = 2,
             fontSize = 23,
+            size = cc.size(188, 52),
             position = cc.p(td.x, tabY),
             clickAction = function()
                 self:switchTab(td.id)
             end,
         })
-        tBtn:setScale(0.86)
         self.mBgSprite:addChild(tBtn)
         self.mTabButtons[td.id] = tBtn
     end
 
     -- Top & Bottom thin divider lines
     local topDiv = cc.LayerColor:create(cc.c4b(120, 82, 52, 95), w - 124, 2)
-    topDiv:setPosition(62, tabY - 30)
+    topDiv:setPosition(62, tabY - 33)
     self.mBgSprite:addChild(topDiv)
 
     local botDiv = cc.LayerColor:create(cc.c4b(120, 82, 52, 95), w - 124, 2)
@@ -203,15 +289,15 @@ function SettingLayer:ctor()
     local t1 = self.mTabNodes[1]
 
     -- Khung thông tin tài khoản
-    local infoCard = cc.LayerColor:create(cc.c4b(180, 145, 98, 52), w - 136, 98)
-    infoCard:setPosition(68, 376)
+    local infoCard = cc.LayerColor:create(cc.c4b(180, 145, 98, 52), w - 136, 102)
+    infoCard:setPosition(68, 374)
     t1:addChild(infoCard)
 
-    addRowLabel(t1, string.format("Nhân vật: %s  (Lv.%s)", playerName, playerLv), 84, 446, 22, cc.c3b(72, 34, 10))
-    addRowLabel(t1, string.format("Máy chủ: %s", serverName), 445, 446, 22, cc.c3b(72, 34, 10))
+    addRowLabel(t1, string.format("Nhân vật: %s  (Lv.%s)", playerName, playerLv), 84, 448, 22, cc.c3b(72, 34, 10))
+    addRowLabel(t1, string.format("Máy chủ: %s", serverName), 445, 448, 22, cc.c3b(72, 34, 10))
 
-    local idShort = #playerId > 30 and (string.sub(playerId, 1, 28) .. "...") or playerId
-    addRowLabel(t1, "ID: " .. idShort, 84, 402, 20, cc.c3b(45, 45, 45))
+    local idShort = #playerId > 28 and (string.sub(playerId, 1, 26) .. "...") or playerId
+    addRowLabel(t1, "ID: " .. idShort, 84, 402, 21, cc.c3b(45, 45, 45))
 
     local copyIdBtn = ui.newButton({
         normalImage = "c_7.png",
@@ -219,8 +305,9 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 22,
-        position = cc.p(w - 148, 402),
+        fontSize = 21,
+        size = cc.size(164, 48),
+        position = cc.p(w - 158, 402),
         clickAction = function()
             local ok = false
             if IPlatform and type(IPlatform.getInstance) == "function" then
@@ -237,19 +324,18 @@ function SettingLayer:ctor()
             end
         end,
     })
-    copyIdBtn:setScale(0.70)
     t1:addChild(copyIdBtn)
 
     -- Nhập Giftcode nhanh
-    local giftCard = cc.LayerColor:create(cc.c4b(180, 145, 98, 42), w - 136, 78)
-    giftCard:setPosition(68, 282)
+    local giftCard = cc.LayerColor:create(cc.c4b(180, 145, 98, 42), w - 136, 82)
+    giftCard:setPosition(68, 280)
     t1:addChild(giftCard)
 
     addRowLabel(t1, "Giftcode:", 84, 321, 22, cc.c3b(72, 34, 10))
 
     local giftBox = ui.newEditBox({
         image = "c_71.png",
-        size = cc.size(375, 44),
+        size = cc.size(370, 48),
         fontSize = 22,
         fontColor = ColorList.ccBlack,
         placeHolder = "Nhập mã Giftcode...",
@@ -266,8 +352,9 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 22,
-        position = cc.p(w - 148, 321),
+        fontSize = 21,
+        size = cc.size(164, 48),
+        position = cc.p(w - 158, 321),
         clickAction = function()
             local code = string.trim(tostring(giftBox:getText() or ""))
             if #code == 0 then
@@ -293,7 +380,6 @@ function SettingLayer:ctor()
             end)
         end,
     })
-    claimGiftBtn:setScale(0.70)
     t1:addChild(claimGiftBtn)
 
     -- Hàng nút Hệ Thống: Kiểm Tra Cập Nhật / Xóa Cache / Khôi Phục Mặc Định
@@ -303,7 +389,8 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 23,
+        fontSize = 22,
+        size = cc.size(188, 54),
         position = cc.p(w * 0.23, 224),
         clickAction = function()
             local curVer = getAppVersionText()
@@ -313,7 +400,6 @@ function SettingLayer:ctor()
             ui.showFlashView({ parent = self, text = "Đang kiểm tra cập nhật (hiện tại: " .. curVer .. ")..." })
         end,
     })
-    checkUpdateBtn:setScale(0.86)
     t1:addChild(checkUpdateBtn)
 
     local clearCacheBtn = ui.newButton({
@@ -322,7 +408,8 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 23,
+        fontSize = 22,
+        size = cc.size(188, 54),
         position = cc.p(w * 0.50, 224),
         clickAction = function()
             if type(__host_clear_cache_now) == "function" then
@@ -336,7 +423,6 @@ function SettingLayer:ctor()
             end
         end,
     })
-    clearCacheBtn:setScale(0.86)
     t1:addChild(clearCacheBtn)
 
     local defaultBtn = ui.newButton({
@@ -345,9 +431,11 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 23,
+        fontSize = 22,
+        size = cc.size(188, 54),
         position = cc.p(w * 0.77, 224),
         clickAction = function()
+            self.mForceCustomPreset = false
             LocalData:restoreSetting()
             if type(__host_set_graphics_quality) == "function" then
                 pcall(__host_set_graphics_quality, "default")
@@ -356,7 +444,6 @@ function SettingLayer:ctor()
             ui.showFlashView({ parent = self, text = "Đã khôi phục toàn bộ cài đặt mặc định!" })
         end,
     })
-    defaultBtn:setScale(0.86)
     t1:addChild(defaultBtn)
 
     -- Nút Đổi Tài Khoản / Đăng Xuất
@@ -366,9 +453,9 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 18,
-        size = cc.size(210, 52),
-        position = cc.p(w * 0.50, 142),
+        fontSize = 21,
+        size = cc.size(250, 54),
+        position = cc.p(w * 0.50, 140),
         clickAction = function()
             local okLayer, AccLayer = pcall(require, "System.AccountSwitchLayer")
             if okLayer and AccLayer then
@@ -380,134 +467,100 @@ function SettingLayer:ctor()
             end
         end,
     })
-    switchAccBtn:setScale(1.0)
     t1:addChild(switchAccBtn)
 
     -- =========================================================================
-    -- 3. TAB 2: ĐỒ HỌA & ÂM THANH (Audio + FPS + VFX + Ngày/Đêm + Icon + DPR + Scale)
+    -- 3. TAB 2: ĐỒ HỌA & ÂM THANH (Scrollable, nút lớn, gióng hàng Thấp -> Cao)
     -- =========================================================================
     local t2 = self.mTabNodes[2]
+    local totalH2 = 768
+    local sv2, innerH2 = createTabScroll(t2, totalH2, 2)
 
-    -- Row 1 (y = 462): 3 Checkboxes gọn 1 hàng
-    local cbDefs = {
-        {
-            label = "Thông báo", lx = 76, cx = 212,
-            onChange = function(_, event) LocalData:setPushEnabled(event ~= 1) end,
-            onSync = function(inst) inst:setSelected(LocalData:getPushEnabled()) end,
-        },
-        {
-            label = "Tắt nhạc", lx = 286, cx = 408,
-            onChange = function(_, event) LocalData:setMusicEnabled(event == 1) end,
-            onSync = function(inst) inst:setSelected(not LocalData:getMusicEnabled()) end,
-        },
-        {
-            label = "Tắt hiệu ứng", lx = 486, cx = 648,
-            onChange = function(_, event) LocalData:setEffectEnabled(event == 1) end,
-            onSync = function(inst) inst:setSelected(not LocalData:getEffectEnabled()) end,
-        },
-    }
-    for _, cb in ipairs(cbDefs) do
-        addRowLabel(t2, cb.label, cb.lx, 462, 20)
-        local checkBox = ccui.CheckBox:create()
-        checkBox:loadTextureBackGround("c_48.png")
-        checkBox:loadTextureBackGroundSelected("c_48.png")
-        checkBox:loadTextureFrontCross("c_47.png")
-        checkBox:setScale(0.84)
-        checkBox:setPosition(cb.cx, 462)
-        checkBox:addEventListener(cb.onChange)
-        t2:addChild(checkBox)
-        table.insert(updateFunction, { checkBox, cb.onSync })
-    end
+    -- Tiêu đề nhóm 1 + gợi ý cuộn
+    addRowLabel(sv2, "CẤU HÌNH ĐỒ HỌA", 14, innerH2 - 22, 20, cc.c3b(122, 54, 14))
+    local scrollHint = ui.newLabel({
+        text = "Vuốt lên / xuống để xem thêm",
+        size = 18,
+        color = cc.c3b(118, 68, 28),
+        font = _FONT_LiSHU,
+    })
+    scrollHint:setAnchorPoint(cc.p(1, 0.5))
+    scrollHint:setPosition(SCROLL_W - 14, innerH2 - 22)
+    sv2:addChild(scrollHint)
 
-    -- Row 2 (y = 414): Âm lượng Nhạc nền & Hiệu ứng (gọn 2 cột, hiện %)
-    addRowLabel(t2, "Nhạc:", 76, 414, 20)
-    local musicPctLbl = addRowLabel(t2, "60%", 212, 414, 20, cc.c3b(72, 34, 10))
-    musicPctLbl:setAnchorPoint(cc.p(0.5, 0.5))
-    table.insert(updateFunction, { musicPctLbl, function(lbl)
-        lbl:setString(string.format("%d%%", tonumber(LocalData:getMusicVolume()) or 0))
-    end })
-    local musMinus = ui.newButton({ normalImage = "c_57.png", position = cc.p(164, 414), clickAction = function()
-        local v = math.max(0, (tonumber(LocalData:getMusicVolume()) or 0) - 10)
-        LocalData:setMusicVolume(v)
-        self:updateUserInteface()
-    end })
-    musMinus:setScale(0.75)
-    t2:addChild(musMinus)
-    local musPlus = ui.newButton({ normalImage = "c_58.png", position = cc.p(260, 414), clickAction = function()
-        local v = math.min(100, (tonumber(LocalData:getMusicVolume()) or 0) + 10)
-        LocalData:setMusicVolume(v)
-        self:updateUserInteface()
-    end })
-    musPlus:setScale(0.75)
-    t2:addChild(musPlus)
+    -- Hàng 1 (Đầu hàng): Cài Đặt Chung (Thấp | Trung | Cao | Tùy Chỉnh)
+    addGridOptionRow(sv2, "Cài Đặt Chung:", innerH2 - 68, {
+        { key = "low",    label = "Thấp",      toast = "Cài đặt chung: Thấp (Siêu mượt)" },
+        { key = "medium", label = "Trung",     toast = "Cài đặt chung: Trung (Cân bằng)" },
+        { key = "high",   label = "Cao",       toast = "Cài đặt chung: Cao (Tối đa)" },
+        { key = "custom", label = "Tùy Chỉnh", toast = "Chế độ Tùy Chỉnh: chọn từng mục bên dưới" },
+    }, getCurrentPreset, function(opt)
+        if opt.key == "custom" then
+            self.mForceCustomPreset = true
+            return
+        end
+        self.mForceCustomPreset = false
+        local cfg = PRESET_CONFIGS[opt.key]
+        if not cfg then return end
+        if type(__host_set_graphics_quality) == "function" then
+            pcall(__host_set_graphics_quality, cfg.fps)
+        end
+        LocalData:setVfxMode(cfg.vfx)
+        if type(__host_set_vfx_level) == "function" then
+            pcall(__host_set_vfx_level, cfg.vfx)
+        end
+        LocalData:setDisplayRes(cfg.res)
+        if type(__host_set_display_resolution) == "function" then
+            pcall(__host_set_display_resolution, cfg.res)
+        end
+    end, 44)
 
-    addRowLabel(t2, "Âm thanh:", 398, 414, 20)
-    local effPctLbl = addRowLabel(t2, "80%", 576, 414, 20, cc.c3b(72, 34, 10))
-    effPctLbl:setAnchorPoint(cc.p(0.5, 0.5))
-    table.insert(updateFunction, { effPctLbl, function(lbl)
-        lbl:setString(string.format("%d%%", tonumber(LocalData:getEffectVolume()) or 0))
-    end })
-    local effMinus = ui.newButton({ normalImage = "c_57.png", position = cc.p(528, 414), clickAction = function()
-        local v = math.max(0, (tonumber(LocalData:getEffectVolume()) or 0) - 10)
-        LocalData:setEffectVolume(v)
-        self:updateUserInteface()
-    end })
-    effMinus:setScale(0.75)
-    t2:addChild(effMinus)
-    local effPlus = ui.newButton({ normalImage = "c_58.png", position = cc.p(624, 414), clickAction = function()
-        local v = math.min(100, (tonumber(LocalData:getEffectVolume()) or 0) + 10)
-        LocalData:setEffectVolume(v)
-        self:updateUserInteface()
-    end })
-    effPlus:setScale(0.75)
-    t2:addChild(effPlus)
-
-    -- Row 3 (y = 362): Khung hình (FPS)
-    addRowLabel(t2, "FPS:", 76, 362, 20)
-    addOptionGroup(t2, {
-        { key = "low",    label = "30 FPS",  toast = "Đồ Họa: Thấp (30 FPS)",      x = 278 },
-        { key = "medium", label = "45 FPS",  toast = "Đồ Họa: Vừa (45 FPS)",       x = 406 },
-        { key = "high",   label = "60 FPS",  toast = "Đồ Họa: Cao (60 FPS)",       x = 534 },
-        { key = "ultra",  label = "120 FPS", toast = "Đồ Họa: Siêu Mượt (120 FPS)", x = 662 },
-    }, 362, 0.50, 20, getCurrentGfx, function(opt)
+    -- Hàng 2: Khung Hình FPS (Thấp 30 -> Cao 120)
+    addGridOptionRow(sv2, "Khung Hình:", innerH2 - 138, {
+        { key = "low",    label = "30 FPS",  toast = "Khung hình: 30 FPS (Tiết kiệm)" },
+        { key = "medium", label = "45 FPS",  toast = "Khung hình: 45 FPS (Vừa)" },
+        { key = "high",   label = "60 FPS",  toast = "Khung hình: 60 FPS (Mượt)" },
+        { key = "ultra",  label = "120 FPS", toast = "Khung hình: 120 FPS (Cao nhất)" },
+    }, getCurrentGfx, function(opt)
+        self.mForceCustomPreset = false
         if type(__host_set_graphics_quality) == "function" then
             pcall(__host_set_graphics_quality, opt.key)
         end
-    end)
+    end, 26)
 
-    -- Row 4 (y = 312): Hiệu ứng chiến đấu (VFX)
-    addRowLabel(t2, "Hiệu ứng VFX:", 76, 312, 20)
-    addOptionGroup(t2, {
-        { key = "full", label = "Đầy Đủ",   toast = "Hiệu ứng VFX: Đầy Đủ",   x = 310 },
-        { key = "lite", label = "Giảm Nhẹ", toast = "Hiệu ứng VFX: Giảm Nhẹ", x = 478 },
-        { key = "off",  label = "Tắt VFX",  toast = "Hiệu ứng VFX: Tắt",      x = 646 },
-    }, 312, 0.62, 21, getCurrentVfx, function(opt)
+    -- Hàng 3: Hiệu Ứng VFX (Tắt -> Giảm Nhẹ -> Đầy Đủ, gióng thẳng từ Thấp đến Cao)
+    addGridOptionRow(sv2, "Hiệu Ứng VFX:", innerH2 - 208, {
+        { key = "off",  label = "Tắt VFX",  toast = "Hiệu ứng VFX: Tắt" },
+        { key = "lite", label = "Giảm Nhẹ", toast = "Hiệu ứng VFX: Giảm Nhẹ" },
+        { key = "full", label = "Đầy Đủ",   toast = "Hiệu ứng VFX: Đầy Đủ" },
+    }, getCurrentVfx, function(opt)
+        self.mForceCustomPreset = false
         LocalData:setVfxMode(opt.key)
         if type(__host_set_vfx_level) == "function" then
             pcall(__host_set_vfx_level, opt.key)
         end
-    end)
+    end, 38)
 
-    -- Row 5 (y = 262): Giao diện Ngày / Đêm
-    addRowLabel(t2, "Ngày / Đêm:", 76, 262, 20)
-    addOptionGroup(t2, {
-        { key = "auto",  label = "Tự Động",  toast = "Ngày/Đêm: Tự động (19h–7h)", x = 310 },
-        { key = "day",   label = "Ban Ngày", toast = "Giao diện: Ban Ngày",        x = 478 },
-        { key = "night", label = "Ban Đêm",  toast = "Giao diện: Ban Đêm",         x = 646 },
-    }, 262, 0.62, 21, function() return LocalData:getDayNightMode() end, function(opt)
-        LocalData:setDayNightMode(opt.key)
-        if _G.currViewHomeObj and type(_G.currViewHomeObj.refreshDayNightNow) == "function" then
-            pcall(_G.currViewHomeObj.refreshDayNightNow, _G.currViewHomeObj)
+    -- Hàng 4: Độ Phân Giải (75% -> 100% -> 150% | Auto)
+    addGridOptionRow(sv2, "Độ Phân Giải:", innerH2 - 278, {
+        { key = "0.75", label = "75%",  toast = "Độ phân giải: 75% (Nhẹ máy)" },
+        { key = "1.0",  label = "100%", toast = "Độ phân giải: 100% (Chuẩn)" },
+        { key = "1.5",  label = "150%", toast = "Độ phân giải: 150% (Sắc nét)" },
+        { key = "auto", label = "Auto", toast = "Độ phân giải: Tự động theo thiết bị" },
+    }, getCurrentDisplayRes, function(opt)
+        self.mForceCustomPreset = false
+        LocalData:setDisplayRes(opt.key)
+        if type(__host_set_display_resolution) == "function" then
+            pcall(__host_set_display_resolution, opt.key)
         end
-    end)
+    end, 26)
 
-    -- Row 6 (y = 212): Cỡ Giao Diện Toàn App (chỉnh icon/popup/màn hình to nhỏ như Windows!)
-    addRowLabel(t2, "Cỡ Giao Diện:", 76, 212, 20)
-    addOptionGroup(t2, {
-        { key = "0.85", label = "Nhỏ 85%",    val = 0.85, toast = "Cỡ Giao Diện Toàn App: Nhỏ (85%)",    x = 310 },
-        { key = "1.0",  label = "Chuẩn 100%", val = 1.0,  toast = "Cỡ Giao Diện Toàn App: Chuẩn (100%)", x = 478 },
-        { key = "1.12", label = "Lớn 112%",   val = 1.12, toast = "Cỡ Giao Diện Toàn App: Lớn (112%)",   x = 646 },
-    }, 212, 0.62, 20, function()
+    -- Hàng 5: Cỡ Giao Diện Toàn App (Nhỏ -> Chuẩn -> Lớn)
+    addGridOptionRow(sv2, "Cỡ Giao Diện:", innerH2 - 348, {
+        { key = "0.85", label = "Nhỏ 85%",    val = 0.85, toast = "Cỡ Giao Diện: Nhỏ (85%)" },
+        { key = "1.0",  label = "Chuẩn 100%", val = 1.0,  toast = "Cỡ Giao Diện: Chuẩn (100%)" },
+        { key = "1.12", label = "Lớn 112%",   val = 1.12, toast = "Cỡ Giao Diện: Lớn (112%)" },
+    }, function()
         local sc = tonumber(LocalData:getUiIconScale()) or 1.0
         if sc < 0.92 then return "0.85" elseif sc > 1.05 then return "1.12" end
         return "1.0"
@@ -518,30 +571,17 @@ function SettingLayer:ctor()
         elseif _G.currViewHomeObj and type(_G.currViewHomeObj.applyUiIconScale) == "function" then
             pcall(_G.currViewHomeObj.applyUiIconScale, _G.currViewHomeObj)
         end
-    end)
+    end, 38)
 
-    -- Row 7 (y = 162): Độ Phân Giải / Độ Nét (DPR)
-    addRowLabel(t2, "Độ Phân Giải:", 76, 162, 20)
-    addOptionGroup(t2, {
-        { key = "auto", label = "Auto", toast = "Độ phân giải: Tự động",      x = 278 },
-        { key = "0.75", label = "75%",  toast = "Độ phân giải: 75% (Mượt)",   x = 382 },
-        { key = "1.0",  label = "100%", toast = "Độ phân giải: 100% (Chuẩn)", x = 486 },
-        { key = "1.25", label = "125%", toast = "Độ phân giải: 125% (Nét)",   x = 590 },
-        { key = "1.5",  label = "150%", toast = "Độ phân giải: 150% (HD)",    x = 694 },
-    }, 162, 0.54, 21, getCurrentDisplayRes, function(opt)
-        LocalData:setDisplayRes(opt.key)
-        if type(__host_set_display_resolution) == "function" then
-            pcall(__host_set_display_resolution, opt.key)
-        end
-    end)
-
-    -- Row 8 (y = 112): Tỷ Lệ Khung (Scale) + Toàn Màn Hình
-    addRowLabel(t2, "Tỷ Lệ Khung:", 76, 112, 20)
-    addOptionGroup(t2, {
-        { key = "90",  label = "90%",  toast = "Tỷ lệ khung hình: 90%",        x = 286 },
-        { key = "95",  label = "95%",  toast = "Tỷ lệ khung hình: 95%",        x = 400 },
-        { key = "100", label = "100%", toast = "Tỷ lệ khung hình: 100% (Đầy)", x = 514 },
-    }, 112, 0.56, 21, getCurrentScreenScale, function(opt)
+    -- Hàng 6: Tỷ Lệ Khung (Scale) + Toàn Màn Hình
+    local frameScaleRowY = innerH2 - 418
+    addRowCard(sv2, frameScaleRowY, 60, 26)
+    addRowLabel(sv2, "Tỷ Lệ Khung:", 18, frameScaleRowY, 22, cc.c3b(68, 32, 10))
+    addOptionGroup(sv2, {
+        { key = "90",  label = "90%",  toast = "Tỷ lệ khung hình: 90%",        x = 261 },
+        { key = "95",  label = "95%",  toast = "Tỷ lệ khung hình: 95%",        x = 389 },
+        { key = "100", label = "100%", toast = "Tỷ lệ khung hình: 100% (Đầy)", x = 517 },
+    }, frameScaleRowY, cc.size(122, 48), 20, getCurrentScreenScale, function(opt)
         LocalData:setScreenScale(opt.key)
         if type(__host_set_screen_scale) == "function" then
             pcall(__host_set_screen_scale, opt.key)
@@ -554,8 +594,9 @@ function SettingLayer:ctor()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        fontSize = 21,
-        position = cc.p(654, 112),
+        fontSize = 20,
+        size = cc.size(122, 48),
+        position = cc.p(645, frameScaleRowY),
         clickAction = function()
             local toggled = false
             if type(__host_toggle_fullscreen) == "function" then
@@ -571,8 +612,8 @@ function SettingLayer:ctor()
             self:updateUserInteface()
         end,
     })
-    fsBtn:setScale(0.62)
-    t2:addChild(fsBtn)
+    allowScrollPropagation(fsBtn)
+    sv2:addChild(fsBtn)
     table.insert(updateFunction, { fsBtn, function(btn)
         local isFs = false
         if type(__host_is_fullscreen) == "function" then
@@ -583,51 +624,155 @@ function SettingLayer:ctor()
         if btn.loadTextures then btn:loadTextures(tex, tex) end
     end })
 
+    -- Hàng 7: Giao diện Ngày / Đêm
+    addGridOptionRow(sv2, "Ngày / Đêm:", innerH2 - 488, {
+        { key = "day",   label = "Ban Ngày", toast = "Giao diện: Ban Ngày" },
+        { key = "auto",  label = "Tự Động",  toast = "Ngày/Đêm: Tự động (19h–7h)" },
+        { key = "night", label = "Ban Đêm",  toast = "Giao diện: Ban Đêm" },
+    }, function() return LocalData:getDayNightMode() end, function(opt)
+        LocalData:setDayNightMode(opt.key)
+        if _G.currViewHomeObj and type(_G.currViewHomeObj.refreshDayNightNow) == "function" then
+            pcall(_G.currViewHomeObj.refreshDayNightNow, _G.currViewHomeObj)
+        end
+    end, 38)
+
+    -- Tiêu đề nhóm 2: ÂM THANH & THÔNG BÁO
+    addRowLabel(sv2, "ÂM THANH & THÔNG BÁO", 14, innerH2 - 542, 20, cc.c3b(122, 54, 14))
+
+    -- Hàng 8: 3 Checkboxes gọn thoáng, dễ bấm trên mobile
+    local cbRowY = innerH2 - 590
+    addRowCard(sv2, cbRowY, 62, 34)
+    local cbDefs = {
+        {
+            label = "Thông báo", lx = 24, cx = 190,
+            onChange = function(_, event) LocalData:setPushEnabled(event ~= 1) end,
+            onSync = function(inst) inst:setSelected(LocalData:getPushEnabled()) end,
+        },
+        {
+            label = "Tắt nhạc", lx = 264, cx = 412,
+            onChange = function(_, event) LocalData:setMusicEnabled(event == 1) end,
+            onSync = function(inst) inst:setSelected(not LocalData:getMusicEnabled()) end,
+        },
+        {
+            label = "Tắt hiệu ứng", lx = 486, cx = 668,
+            onChange = function(_, event) LocalData:setEffectEnabled(event == 1) end,
+            onSync = function(inst) inst:setSelected(not LocalData:getEffectEnabled()) end,
+        },
+    }
+    for _, cb in ipairs(cbDefs) do
+        addRowLabel(sv2, cb.label, cb.lx, cbRowY, 22, cc.c3b(68, 32, 10))
+        local checkBox = ccui.CheckBox:create()
+        checkBox:loadTextureBackGround("c_48.png")
+        checkBox:loadTextureBackGroundSelected("c_48.png")
+        checkBox:loadTextureFrontCross("c_47.png")
+        checkBox:setScale(0.76)
+        checkBox:setPosition(cb.cx, cbRowY)
+        checkBox:addEventListener(cb.onChange)
+        allowScrollPropagation(checkBox)
+        sv2:addChild(checkBox)
+        table.insert(updateFunction, { checkBox, cb.onSync })
+    end
+
+    -- Helper hàng chỉnh âm lượng lớn, gióng thẳng theo col3 [200..706]
+    local function addVolumeRow(labelText, y, getter, setter, alpha)
+        addRowCard(sv2, y, 60, alpha)
+        addRowLabel(sv2, labelText, 18, y, 22, cc.c3b(68, 32, 10))
+        local minusBtn = ui.newButton({
+            normalImage = "c_84.png",
+            text = "-",
+            color = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            outlineSize = 2,
+            fontSize = 28,
+            size = cc.size(162, 48),
+            position = cc.p(281, y),
+            clickAction = function()
+                local v = math.max(0, (tonumber(getter()) or 0) - 10)
+                setter(v)
+                self:updateUserInteface()
+            end,
+        })
+        allowScrollPropagation(minusBtn)
+        sv2:addChild(minusBtn)
+
+        local pctLbl = addRowLabel(sv2, "0%", 453, y, 24, cc.c3b(72, 34, 10))
+        pctLbl:setAnchorPoint(cc.p(0.5, 0.5))
+        table.insert(updateFunction, { pctLbl, function(lbl)
+            lbl:setString(string.format("%d%%", tonumber(getter()) or 0))
+        end })
+
+        local plusBtn = ui.newButton({
+            normalImage = "c_7.png",
+            text = "+",
+            color = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            outlineSize = 2,
+            fontSize = 26,
+            size = cc.size(162, 48),
+            position = cc.p(625, y),
+            clickAction = function()
+                local v = math.min(100, (tonumber(getter()) or 0) + 10)
+                setter(v)
+                self:updateUserInteface()
+            end,
+        })
+        allowScrollPropagation(plusBtn)
+        sv2:addChild(plusBtn)
+    end
+
+    addVolumeRow("Nhạc Nền:", innerH2 - 660, function() return LocalData:getMusicVolume() end, function(v) LocalData:setMusicVolume(v) end, 26)
+    addVolumeRow("Âm Thanh:", innerH2 - 730, function() return LocalData:getEffectVolume() end, function(v) LocalData:setEffectVolume(v) end, 38)
+
+    sv2:jumpToTop()
+
     -- =========================================================================
-    -- 4. TAB 3: CHIẾN ĐẤU (QoL: Tốc độ mặc định, Auto, Số sát thương)
+    -- 4. TAB 3: CHIẾN ĐẤU (Scrollable + gióng thẳng theo chuẩn cột)
     -- =========================================================================
     local t3 = self.mTabNodes[3]
+    local totalH3 = 412
+    local sv3, innerH3 = createTabScroll(t3, totalH3, 3)
 
-    addRowLabel(t3, "Tốc Độ Trận Mặc Định:", 82, 412, 22, cc.c3b(72, 34, 10))
-    addOptionGroup(t3, {
-        { key = "1", val = 1, label = "x1 (Thường)", toast = "Tốc độ trận mặc định: x1", x = 390 },
-        { key = "2", val = 2, label = "x2 (Nhanh)",  toast = "Tốc độ trận mặc định: x2", x = 536 },
-        { key = "3", val = 3, label = "x3 (Siêu)",   toast = "Tốc độ trận mặc định: x3", x = 682 },
-    }, 412, 0.66, 20, function() return tostring(LocalData:getBattleSpeed()) end, function(opt)
+    addRowLabel(sv3, "TÙY CHỌN CHIẾN ĐẤU", 14, innerH3 - 22, 20, cc.c3b(122, 54, 14))
+
+    addGridOptionRow(sv3, "Tốc Độ Trận:", innerH3 - 70, {
+        { key = "1", val = 1, label = "x1 (Thường)", toast = "Tốc độ trận mặc định: x1" },
+        { key = "2", val = 2, label = "x2 (Nhanh)",  toast = "Tốc độ trận mặc định: x2" },
+        { key = "3", val = 3, label = "x3 (Siêu)",   toast = "Tốc độ trận mặc định: x3" },
+    }, function() return tostring(LocalData:getBattleSpeed()) end, function(opt)
         LocalData:setBattleSpeed(opt.val)
-    end)
+    end, 38)
 
-    addRowLabel(t3, "Tự Động Đánh (Auto):", 82, 336, 22, cc.c3b(72, 34, 10))
-    addOptionGroup(t3, {
-        { key = "true",  val = true,  label = "Bật Auto", toast = "Vào trận: Tự động đánh (Auto)", x = 445 },
-        { key = "false", val = false, label = "Thủ Công", toast = "Vào trận: Đánh thủ công",       x = 635 },
-    }, 336, 0.72, 21, function() return LocalData:getBattleAuto() and "true" or "false" end, function(opt)
+    addGridOptionRow(sv3, "Tự Động Đánh:", innerH3 - 144, {
+        { key = "false", val = false, label = "Thủ Công", toast = "Vào trận: Đánh thủ công" },
+        { key = "true",  val = true,  label = "Bật Auto", toast = "Vào trận: Tự động đánh (Auto)" },
+    }, function() return LocalData:getBattleAuto() and "true" or "false" end, function(opt)
         LocalData:setBattleAuto(opt.val)
-    end)
+    end, 26)
 
-    addRowLabel(t3, "Hiển Thị Sát Thương:", 82, 260, 22, cc.c3b(72, 34, 10))
-    addOptionGroup(t3, {
-        { key = "true",  val = true,  label = "Hiện Số", toast = "Hiển thị chỉ số sát thương",        x = 445 },
-        { key = "false", val = false, label = "Ẩn Số",   toast = "Đã ẩn số sát thương (giảm lag)", x = 635 },
-    }, 260, 0.72, 21, function() return LocalData:getShowDamageNum() and "true" or "false" end, function(opt)
+    addGridOptionRow(sv3, "Số Sát Thương:", innerH3 - 218, {
+        { key = "false", val = false, label = "Ẩn Số",   toast = "Đã ẩn số sát thương (giảm lag)" },
+        { key = "true",  val = true,  label = "Hiện Số", toast = "Hiển thị chỉ số sát thương" },
+    }, function() return LocalData:getShowDamageNum() and "true" or "false" end, function(opt)
         LocalData:setShowDamageNum(opt.val)
-    end)
+    end, 38)
 
-    local tipBg = cc.LayerColor:create(cc.c4b(180, 145, 98, 48), w - 148, 86)
-    tipBg:setPosition(74, 122)
-    t3:addChild(tipBg)
+    local tipBg = cc.LayerColor:create(cc.c4b(180, 145, 98, 48), SCROLL_W - 12, 92)
+    tipBg:setPosition(6, innerH3 - 364)
+    sv3:addChild(tipBg)
 
     local tipLbl = ui.newLabel({
-        text = "Mẹo tối ưu máy yếu: Bật VFX Giảm Nhẹ/Tắt + Ẩn Số Sát Thương + 30/45 FPS ở tab Đồ Họa giúp đánh Boss & Bang Chiến mượt hơn rõ rệt.",
+        text = "Mẹo tối ưu máy yếu: Chọn Cài Đặt Chung [Thấp] ở tab Đồ Họa & Âm + Ẩn Số Sát Thương giúp đánh Boss & Bang Chiến mượt hơn rõ rệt.",
         size = 20,
         color = cc.c3b(92, 48, 16),
         font = _FONT_LiSHU,
-        dimensions = cc.size(w - 176, 0),
+        dimensions = cc.size(SCROLL_W - 44, 0),
         align = ui.TEXT_ALIGN_LEFT,
     })
     tipLbl:setAnchorPoint(cc.p(0, 0.5))
-    tipLbl:setPosition(88, 165)
-    t3:addChild(tipLbl)
+    tipLbl:setPosition(22, innerH3 - 318)
+    sv3:addChild(tipLbl)
+
+    sv3:jumpToTop()
 
     -- =========================================================================
     -- 5. Thanh thông tin chân trang (hiện cố định ở cả 3 Tab)
