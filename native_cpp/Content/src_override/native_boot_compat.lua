@@ -5535,26 +5535,63 @@ local function installAsyncWritableIoCompat()
         end
     end
 
-    -- Persist & restore Graphics Quality (30 / 45 / 60 FPS) in UserSetting.txt
+    -- Persist & restore Graphics Quality (30 / 45 / 60 / 120 FPS) in GfxQuality.txt
+    -- Also polyfills "ultra" (120 FPS) when an older native C++ binary clamps it back to "high" (60 FPS).
     if type(_G.__host_set_graphics_quality) == "function" and not _G.__INU_GFX_PERSIST_WRAPPED__ then
         _G.__INU_GFX_PERSIST_WRAPPED__ = true
         local rawSetGfx = _G.__host_set_graphics_quality
+        local rawGetGfx = _G.__host_get_graphics_quality
         local gfxSettingPath = (writableRoot ~= "" and (writableRoot .. "GfxQuality.txt")) or nil
+        local luaOverrideTier = nil
 
-        if gfxSettingPath and type(_G.io) == "table" and type(_G.io.exists) == "function" and _G.io.exists(gfxSettingPath) then
-            local saved = tostring(_G.io.readfile(gfxSettingPath) or ""):match("^%s*(%S+)%s*$")
-            if saved == "low" or saved == "medium" or saved == "high" or saved == "ultra" then
-                pcall(rawSetGfx, saved)
+        local function normalizeRequestedTier(rawMode)
+            local m = string.lower(tostring(rawMode or "high"))
+            if m == "low" or m == "30" or m == "0" then return "low" end
+            if m == "medium" or m == "mid" or m == "45" or m == "1" then return "medium" end
+            if m == "ultra" or m == "120" or m == "3" then return "ultra" end
+            return "high"
+        end
+
+        _G.__host_get_graphics_quality = function()
+            if luaOverrideTier ~= nil then
+                return luaOverrideTier
             end
+            if type(rawGetGfx) == "function" then
+                local okGet, cur = pcall(rawGetGfx)
+                if okGet and type(cur) == "string" and cur ~= "" then
+                    return cur
+                end
+            end
+            return "high"
         end
 
         _G.__host_set_graphics_quality = function(mode)
-            local okSet, applied = pcall(rawSetGfx, mode)
-            local norm = (okSet and type(applied) == "string" and applied ~= "") and applied or tostring(mode or "high")
+            local reqTier = normalizeRequestedTier(mode)
+            local okSet, applied = pcall(rawSetGfx, reqTier)
+            local norm = (okSet and type(applied) == "string" and applied ~= "") and applied or reqTier
+            if reqTier == "ultra" and norm ~= "ultra" then
+                luaOverrideTier = "ultra"
+                norm = "ultra"
+                if _G.cc and _G.cc.Director and type(_G.cc.Director.getInstance) == "function" then
+                    local okD, dir = pcall(_G.cc.Director.getInstance, _G.cc.Director)
+                    if okD and dir and type(dir.setAnimationInterval) == "function" then
+                        pcall(dir.setAnimationInterval, dir, 1.0 / 120.0)
+                    end
+                end
+            else
+                luaOverrideTier = nil
+            end
             if gfxSettingPath and type(_G.io) == "table" and type(_G.io.writefile) == "function" then
                 pcall(_G.io.writefile, gfxSettingPath, norm)
             end
             return norm
+        end
+
+        if gfxSettingPath and type(_G.io) == "table" and type(_G.io.exists) == "function" and _G.io.exists(gfxSettingPath) then
+            local saved = tostring(_G.io.readfile(gfxSettingPath) or ""):match("^%s*(%S+)%s*$")
+            if saved == "low" or saved == "medium" or saved == "high" or saved == "ultra" then
+                pcall(_G.__host_set_graphics_quality, saved)
+            end
         end
     end
 end

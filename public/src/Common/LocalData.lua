@@ -349,6 +349,7 @@ local function getDefaultUserSetting()
         vfxMode = "full",       -- "full" | "lite" | "off"
         uiIconScale = 1.0,      -- 0.85 | 1.0 | 1.12
         displayRes = "auto",    -- "auto" | "0.75" | "1.0" | "1.25" | "1.5"
+        gfxCustom = false,      -- true khi người chơi chọn chế độ Tùy Chỉnh
         screenScale = "100",    -- "90" | "95" | "100"
         battleSpeed = 2,        -- 1 | 2 | 3
         battleAuto = true,      -- true | false
@@ -380,6 +381,7 @@ function LocalData:restoreSetting()
     self.mUserSetting.vfxMode = "full"
     self.mUserSetting.uiIconScale = 1.0
     self.mUserSetting.displayRes = "auto"
+    self.mUserSetting.gfxCustom = false
     self.mUserSetting.screenScale = "100"
     self.mUserSetting.battleSpeed = 2
     self.mUserSetting.battleAuto = true
@@ -620,6 +622,17 @@ function LocalData:setDisplayRes(mode)
     local m = string.lower(tostring(mode or "auto"))
     if m ~= "auto" and m ~= "0.75" and m ~= "1.0" and m ~= "1.25" and m ~= "1.5" then m = "auto" end
     s.displayRes = m
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getGfxCustom()
+    local s = self:_ensureUserSetting()
+    return s.gfxCustom == true
+end
+
+function LocalData:setGfxCustom(enabled)
+    local s = self:_ensureUserSetting()
+    s.gfxCustom = (enabled == true)
     self:saveDataToFile(userSettingFile, s)
 end
 

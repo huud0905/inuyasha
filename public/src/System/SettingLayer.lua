@@ -99,7 +99,7 @@ function SettingLayer:ctor()
     self.mTabButtons = {}
     self.mTabScrolls = {}
     self.mActiveTab = 1
-    self.mForceCustomPreset = false
+    self.mForceCustomPreset = (LocalData and type(LocalData.getGfxCustom) == "function" and LocalData:getGfxCustom()) == true
 
     local playerInfo = NetworkResData and NetworkResData.getPlayerInfo and NetworkResData:getPlayerInfo() or {}
     local serverInfo = NetworkResData and NetworkResData.getServerInfo and NetworkResData:getServerInfo(true) or {}
@@ -114,10 +114,7 @@ function SettingLayer:ctor()
         high   = { fps = "ultra",  vfx = "full", res = "1.5"  },
     }
 
-    local function getCurrentPreset()
-        if self.mForceCustomPreset then
-            return "custom"
-        end
+    local function matchesAnyPreset()
         local fps = tostring(getCurrentGfx())
         local vfx = tostring(getCurrentVfx())
         local res = tostring(getCurrentDisplayRes())
@@ -126,7 +123,23 @@ function SettingLayer:ctor()
                 return key
             end
         end
-        return "custom"
+        return nil
+    end
+
+    local function getCurrentPreset()
+        if self.mForceCustomPreset then
+            return "custom"
+        end
+        return matchesAnyPreset() or "custom"
+    end
+
+    local function syncCustomModeAfterManualEdit()
+        if not self.mForceCustomPreset and not matchesAnyPreset() then
+            self.mForceCustomPreset = true
+            if LocalData and type(LocalData.setGfxCustom) == "function" then
+                LocalData:setGfxCustom(true)
+            end
+        end
     end
 
     local function allowScrollPropagation(btn)
@@ -497,9 +510,15 @@ function SettingLayer:ctor()
     }, getCurrentPreset, function(opt)
         if opt.key == "custom" then
             self.mForceCustomPreset = true
+            if LocalData and type(LocalData.setGfxCustom) == "function" then
+                LocalData:setGfxCustom(true)
+            end
             return
         end
         self.mForceCustomPreset = false
+        if LocalData and type(LocalData.setGfxCustom) == "function" then
+            LocalData:setGfxCustom(false)
+        end
         local cfg = PRESET_CONFIGS[opt.key]
         if not cfg then return end
         if type(__host_set_graphics_quality) == "function" then
@@ -522,10 +541,10 @@ function SettingLayer:ctor()
         { key = "high",   label = "60 FPS",  toast = "Khung hình: 60 FPS (Mượt)" },
         { key = "ultra",  label = "120 FPS", toast = "Khung hình: 120 FPS (Cao nhất)" },
     }, getCurrentGfx, function(opt)
-        self.mForceCustomPreset = false
         if type(__host_set_graphics_quality) == "function" then
             pcall(__host_set_graphics_quality, opt.key)
         end
+        syncCustomModeAfterManualEdit()
     end, 26)
 
     -- Hàng 3: Hiệu Ứng VFX (Tắt -> Giảm Nhẹ -> Đầy Đủ, gióng thẳng từ Thấp đến Cao)
@@ -534,11 +553,11 @@ function SettingLayer:ctor()
         { key = "lite", label = "Giảm Nhẹ", toast = "Hiệu ứng VFX: Giảm Nhẹ" },
         { key = "full", label = "Đầy Đủ",   toast = "Hiệu ứng VFX: Đầy Đủ" },
     }, getCurrentVfx, function(opt)
-        self.mForceCustomPreset = false
         LocalData:setVfxMode(opt.key)
         if type(__host_set_vfx_level) == "function" then
             pcall(__host_set_vfx_level, opt.key)
         end
+        syncCustomModeAfterManualEdit()
     end, 38)
 
     -- Hàng 4: Độ Phân Giải (75% -> 100% -> 150% | Auto)
@@ -548,11 +567,11 @@ function SettingLayer:ctor()
         { key = "1.5",  label = "150%", toast = "Độ phân giải: 150% (Sắc nét)" },
         { key = "auto", label = "Auto", toast = "Độ phân giải: Tự động theo thiết bị" },
     }, getCurrentDisplayRes, function(opt)
-        self.mForceCustomPreset = false
         LocalData:setDisplayRes(opt.key)
         if type(__host_set_display_resolution) == "function" then
             pcall(__host_set_display_resolution, opt.key)
         end
+        syncCustomModeAfterManualEdit()
     end, 26)
 
     -- Hàng 5: Cỡ Giao Diện Toàn App (Nhỏ -> Chuẩn -> Lớn)
