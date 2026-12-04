@@ -993,7 +993,7 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, v
   const scaledDt = dt * (container._timeScale ?? 1);
   const elapsed = (container._meshAccum || 0) + dt;
   const pendingStateDt = (container._stateAccum || 0) + scaledDt;
-  if (!container._needsMeshSync && elapsed < meshInterval) {
+  if (!container._needsMeshSync && elapsed < meshInterval * 0.85) {
     container._meshAccum = elapsed;
     container._stateAccum = pendingStateDt;
     return visibleBattleVfxCount;
@@ -1004,7 +1004,7 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, v
   state.apply(skeleton);
   skeleton.updateWorldTransform();
   updateSpineMeshes(container, data);
-  container._meshAccum = elapsed % meshInterval;
+  container._meshAccum = elapsed >= meshInterval ? (elapsed % meshInterval) : 0;
   container._stateAccum = 0;
   container._needsMeshSync = false;
   return visibleBattleVfxCount;

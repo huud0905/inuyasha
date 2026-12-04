@@ -20,7 +20,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261204r237';
+} from './cocos_shim/SpineRenderer.js?v=20261204r242';
 
 const IS_IOS_WEBKIT =
   typeof navigator !== 'undefined' &&
@@ -4478,10 +4478,10 @@ async function start() {
     // Default to 60 FPS on both web and Capacitor APK while keeping mobile resolution capped at 1.0x
     const defaultGraphicsQuality = 'high';
     const GRAPHICS_PRESETS = {
-      low: { fps: 30, maxRes: 0.9, activeSyncHz: 24, idleSyncHz: 10, spineHz: 30, ecoBg: true },
-      medium: { fps: 45, maxRes: 1.0, activeSyncHz: 30, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
-      high: { fps: 60, maxRes: 1.0, activeSyncHz: 36, idleSyncHz: 14, spineHz: 60, ecoBg: false },
-      ultra: { fps: 120, maxRes: 1.0, activeSyncHz: 60, idleSyncHz: 20, spineHz: 120, ecoBg: false },
+      low: { fps: 30, maxRes: 0.9, activeSyncHz: 30, idleSyncHz: 20, spineHz: 30, ecoBg: true },
+      medium: { fps: 45, maxRes: 1.0, activeSyncHz: 45, idleSyncHz: 30, spineHz: 45, ecoBg: isMobileDevice },
+      high: { fps: 60, maxRes: 1.0, activeSyncHz: 60, idleSyncHz: 60, spineHz: 60, ecoBg: false },
+      ultra: { fps: 120, maxRes: 1.0, activeSyncHz: 120, idleSyncHz: 120, spineHz: 120, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {
@@ -5258,7 +5258,7 @@ async function start() {
           inActiveBattle || (now - lastInteractionMs) < 1500
             ? activeGraphSyncMs
             : idleGraphSyncMs;
-        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.25 : baseSyncMs;
+        const graphSyncIntervalMs = isHeavyFrame ? baseSyncMs * 1.25 : Math.max(0, baseSyncMs - 2.0);
         const dueForSync = (now - lastGraphSync) >= graphSyncIntervalMs;
         const withinBudget = (now - frameStart) < graphSyncTickBudgetMs || deferredGraphSync;
         let didSyncGraph = false;
