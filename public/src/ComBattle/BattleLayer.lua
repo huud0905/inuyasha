@@ -399,6 +399,10 @@ end
         NULL
 ]]
 function BattleLayer:onFinishBattle(params)
+    if self._didFinishBattle then
+        return
+    end
+    self._didFinishBattle = true
     if params.data and DEBUG and DEBUG > 1 then
         --require("ComBattle.BattleVerify"):self_test({data = params.data , result = params.value})
     end
@@ -421,10 +425,10 @@ function BattleLayer:onFinishBattle(params)
     end
 
     local leftHero = 0
-    if params.value then
+    if params and params.value then
         --获取我方存活人数
         for i ,v in pairs((BattleData.stage and BattleData.stage.nodeList) or {}) do
-            if v.config.standType == bd.StandType.eTeammate and v.config.cHP > 0 then
+            if v and v.config and v.config.standType == bd.StandType.eTeammate and (tonumber(v.config.cHP) or 0) > 0 then
                 leftHero = leftHero + 1
             end
         end
@@ -441,18 +445,32 @@ function BattleLayer:onFinishBattle(params)
         local cb = BattleData.battle.params.callback
         BattleData.battle.params.callback = nil
 
-        local damage , reward = require("ComBattle.BattleUILayer"):getCoinReward()
-        cb({
-            isSkip = params.isSkip,
-            layer = self:getParent() ,
-            result = params.value ,
-            data = params.data,
-            optional = require("ComBattle.BattleUILayer"):getChallengeValue(),
-            damage = damage,
-            reward = reward,
-            leftHero = leftHero,
-            skipCallback = BattleData.stage.skipCallback,
-        })
+        local uiMod = require("ComBattle.BattleUILayer")
+        local okReward, damage, reward = pcall(function() return uiMod:getCoinReward() end)
+        if not okReward then damage, reward = 0, nil end
+        local okOpt, optionalVal = pcall(function() return uiMod:getChallengeValue() end)
+        if not okOpt then optionalVal = nil end
+
+        local okCb = xpcall(function()
+            cb({
+                isSkip = params and params.isSkip,
+                layer = self:getParent(),
+                result = params and params.value,
+                data = params and params.data,
+                optional = optionalVal,
+                damage = damage,
+                reward = reward,
+                leftHero = leftHero,
+                skipCallback = BattleData.stage and BattleData.stage.skipCallback,
+            })
+        end, __G__TRACKBACK__ or print)
+        if not okCb then
+            pcall(function()
+                if game and game.replaceScene then
+                    game.replaceScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
+                end
+            end)
+        end
     end
 end
 

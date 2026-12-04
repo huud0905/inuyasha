@@ -246,8 +246,8 @@ function BattleUILayer:getChallengeValue()
         if BattleData.stage.challenge.Type == bd.BattleChallengeType.eType1 then
             --敌方全灭
             local value = 0
-            for i ,v in pairs(BattleData.stage.nodeList) do
-                if v.config.standType == bd.StandType.eEnemy and v.config.cHP > 0 then
+            for i ,v in pairs((BattleData.stage and BattleData.stage.nodeList) or {}) do
+                if v and v.config and v.config.standType == bd.StandType.eEnemy and (tonumber(v.config.cHP) or 0) > 0 then
                     value = value + 1
                 end
             end
@@ -389,9 +389,9 @@ end
 function BattleUILayer:getCoinReward()
     --当前总伤害
     local total = 0
-    for i , v in pairs(BattleData.stage.nodeList) do
-        if v.config.standType == bd.StandType.eEnemy then
-            total = total + v.config.mHP - v.config.cHP
+    for i , v in pairs((BattleData.stage and BattleData.stage.nodeList) or {}) do
+        if v and v.config and v.config.standType == bd.StandType.eEnemy then
+            total = total + (tonumber(v.config.mHP) or 0) - (tonumber(v.config.cHP) or 0)
         end
     end
     if BattleData.stage.treasureId and BattleData.stage.treasureId ~= 0 then

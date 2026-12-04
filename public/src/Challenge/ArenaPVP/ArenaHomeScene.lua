@@ -1046,7 +1046,9 @@ function ArenaHomeScene:playFight()
                     LastArenaData.mCurrPvpFightData.IsWin = winInt
                     LastArenaData.mCurrPvpFightData.FightResult = winInt
                     LastArenaData.mCurrPvpFightData.Win = realWin
+                    LoadingWait:begin()
                     HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, winInt}, function(syncRet)
+                        LoadingWait:ends()
                         if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
                             if syncRet.Value.BaseGetGameResourceList then
                                 LastArenaData.mCurrPvpFightData.BaseGetGameResourceList = syncRet.Value.BaseGetGameResourceList
@@ -1066,7 +1068,7 @@ function ArenaHomeScene:playFight()
                             if type(syncRet.Value.RankList) == "table" then
                                 LastArenaData.mCurrPvpFightData.RankList = syncRet.Value.RankList
                                 LastArenaData.mArenaInfo.RankList = syncRet.Value.RankList
-                                if realWin then
+                                if realWin and self and not tolua.isnull(self) then
                                     self:dealActionRankList(preFightRankList, syncRet.Value.RankList)
                                 end
                             end

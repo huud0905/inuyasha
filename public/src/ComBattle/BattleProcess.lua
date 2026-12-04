@@ -811,42 +811,50 @@ end
 
 --战斗结束
 function BattleProcess:onFinishBattle( ... )
+    if not BattleData.stage or not BattleData.battle then
+        return
+    end
+    local finishVal = BattleData.stage.BattleFinishValue and BattleData.stage.BattleFinishValue.value
     if BattleData.stage.skipCallback then
         --标记战斗已结束
         BattleData.battle.allFinish = true
         --转换记录为字符串
         BattleData:convertRecordsToString(function(data)
-        BattleData.battle.layer:onFinishBattle({value = true
-        , data = data})
-    end)
-else
-if BattleData.battle.params.data and
-    type(BattleData.battle.params.data.TargetCsHp) == "table" and
-    #(BattleData.battle.params.data.TargetCsHp) ~= 0 then
+            if BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
+                BattleData.battle.layer:onFinishBattle({value = (finishVal ~= nil) and finishVal or true, data = data, isSkip = true})
+            end
+        end)
+    else
+        if BattleData.battle.params and BattleData.battle.params.data and
+            type(BattleData.battle.params.data.TargetCsHp) == "table" and
+            #(BattleData.battle.params.data.TargetCsHp) ~= 0 then
 
-    local data = BattleData.battle.params.data.TargetCsHp
-    --刷新血量
-    self:refreshSkipHp(BattleData.stage.BattleFinishValue.value , data)
+            local data = BattleData.battle.params.data.TargetCsHp
+            --刷新血量
+            self:refreshSkipHp(finishVal, data)
 
-    --标记战斗已结束
-    BattleData.battle.allFinish = true
-    BattleData.battle.layer:onFinishBattle({value = BattleData.stage.BattleFinishValue.value , data = data})
-else
---获取剩余的生命
-BattleData:hpRage({callback = function(data)
---刷新血量
-self:refreshSkipHp(BattleData.stage.BattleFinishValue.value , data)
---标记战斗已结束
-BattleData.battle.allFinish = true
+            --标记战斗已结束
+            BattleData.battle.allFinish = true
+            if BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
+                BattleData.battle.layer:onFinishBattle({value = finishVal, data = data, isSkip = BattleData.stage.skipFlag})
+            end
+        else
+            --获取剩余的生命
+            BattleData:hpRage({callback = function(data)
+                --刷新血量
+                self:refreshSkipHp(finishVal, data)
+                --标记战斗已结束
+                BattleData.battle.allFinish = true
 
---转换记录为字符串
-BattleData:convertRecordsToString(function(data)
-BattleData.battle.layer:onFinishBattle({value = BattleData.stage.BattleFinishValue.value
-, data = data})
-end)
-end})
-end
-end
+                --转换记录为字符串
+                BattleData:convertRecordsToString(function(strData)
+                    if BattleData.battle and BattleData.battle.layer and not tolua.isnull(BattleData.battle.layer) then
+                        BattleData.battle.layer:onFinishBattle({value = finishVal, data = strData, isSkip = BattleData.stage and BattleData.stage.skipFlag})
+                    end
+                end)
+            end})
+        end
+    end
 end
 
 return BattleProcess
