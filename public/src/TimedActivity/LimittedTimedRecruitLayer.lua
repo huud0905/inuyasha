@@ -393,28 +393,17 @@ function LimittedTimedRecruitLayer:initUI()
     self.mBgSprite:addChild(scoreDescLabel)
 
     local costLabel = ui.newLabel({
-        text        = string.format("{db_50003.png}#00FF00%d", 1),
+        text        = string.format("{%s}#00FF00%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), tonumber(model.cost) or 280),
         font        = _FONT_PANGWA,
         needOutLine = true,
-        size        = 24,
+        size        = 26,
     })
-    costLabel:setAnchorPoint(cc.p(1, 0.5))
-    costLabel:setPosition(cc.p(parentSize.width * 0.64, 90))
+    costLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    costLabel:setPosition(cc.p(parentSize.width * 0.67, 90))
     self.mBgSprite:addChild(costLabel)
 
-    local coinGetLabel = ui.newLabel({
-        text        = "",
-        font        = _FONT_PANGWA,
-        needOutLine = true,
-        size        = 24,
-    })
-    coinGetLabel:setAnchorPoint(cc.p(0, 0.5))
-    coinGetLabel:setPosition(cc.p(parentSize.width * 0.65, 90))
-    self.mBgSprite:addChild(coinGetLabel)
-
     handler.cost = function(to, from)
-        local extraReward = AnalysisStrResList(self.model.config.extraRewards)[1]
-        coinGetLabel:setString(string.format(TR("得{%s}#00FF00%d"), getDaibiImage(extraReward.resourcetypeSub, extraReward.modelId), extraReward.count))
+        costLabel:setString(string.format("{%s}#00FF00%d", GetPlayerAttrImage(ResourcetypeSub.eDiamond), tonumber(to) or 280))
     end
 
     local batchBtn = ui.newButton({

@@ -68,41 +68,13 @@ function BatchRecruitLayer:ctor(params)
         self.mParentLayer:addChild(tipsLabel)
     end
 
-    if params.typeOnce ~= RecruitEnum.normal and params.from ~= "限时" then
-        -- 可获得金币
-        local coin = HeroRecruitModel.items[params.typeOnce] and HeroRecruitModel.items[params.typeOnce].goldCoin or 0
-        if coin > 0 then
-            local coinLabel = ui.newLabel{
-                text        = string.format(TR("可获得{FBFE00}{%s}%s"), getDaibiImage(ResourcetypeSub.eGold, 0), coin),
-                needOutLine = true,
-            }
-            coinLabel:setPosition(self.width * 0.321, self.height * 0.62)
-            self.mParentLayer:addChild(coinLabel)
-        end
-
-        -- 十次可获得金币
-        local coin = HeroRecruitModel.items[params.typeTen] and HeroRecruitModel.items[params.typeTen].goldCoin or 0
-        if coin > 0 then
-            local coinLabel = ui.newLabel{
-                text        = string.format(TR("可获得{FBFE00}{%s}%s"), getDaibiImage(ResourcetypeSub.eGold, 0), coin),
-                needOutLine = true,
-            }
-            coinLabel:setPosition(self.width * 0.684, self.height * 0.62)
-            self.mParentLayer:addChild(coinLabel)
-        end
-    end
-
     ------------------------- 召唤一次 -------------------------------
     local function getCostStr( tempData, count )
         local ret = ""
         if type(tempData) == "string" then
             ret = tempData
         else
-            if tempData.resourcetypeSub == ResourcetypeSub.eDiamond then
-                ret = string.format("{%s}%d", "db_50003.png", count)
-            else
-                ret = string.format("{%s}%d", getDaibiImage(tempData.resourcetypeSub, tempData.modelId), tempData.count)
-            end
+            ret = string.format("{%s}%d", getDaibiImage(tempData.resourcetypeSub, tempData.modelId), tonumber(tempData.count) or count)
         end
         return ret
     end
@@ -112,11 +84,10 @@ function BatchRecruitLayer:ctor(params)
             local _ = self.mCallback and self.mCallback(recruitType)
             self:removeFromParent()
         elseif tempData.resourcetypeSub == ResourcetypeSub.eDiamond then
-            local tempStr = string.format(TR("是否花费{%s}#00FF00%d#000000购买#00FF00%d#000000个{%s}购买?"), 
+            local tempStr = string.format("Dùng {%s}#00FF00%d#000000 chiêu mộ #00FF00%d#000000 lần?", 
                 getDaibiImage(tempData.resourcetypeSub, tempData.modelId),
                 tempData.count,
-                count,
-                "db_50003.png")
+                count)
     
             local tempLayer
             tempLayer = require("Common.MessageBoxLayer").new({
@@ -169,11 +140,12 @@ function BatchRecruitLayer:ctor(params)
     local lableDiamondNum = ui.newLabel({
         text         = getCostStr(self.mOneceConsume, 1),
         font         = _FONT_TITLE,
-        size         = 28,
+        size         = 26,
         color        = cc.c3b(0x8d, 0xe4, 0xff),
         needOutLine  = true,
     })
-    lableDiamondNum:setPosition(cc.p(170, 140))
+    lableDiamondNum:setAnchorPoint(cc.p(0.5, 0.5))
+    lableDiamondNum:setPosition(cc.p(self.width * 0.321, 138))
     self.mParentLayer:addChild(lableDiamondNum)
 
     ----------------------- 召唤十次 -------------------------
@@ -199,11 +171,12 @@ function BatchRecruitLayer:ctor(params)
     local lableDiamondNum2 = ui.newLabel({
         text         = getCostStr(self.mTenConsume, 10),
         font         = _FONT_TITLE,
-        size         = 28,
+        size         = 26,
         color        = cc.c3b(0x8d, 0xe4, 0xff),
         needOutLine  = true,
     })
-    lableDiamondNum2:setPosition(cc.p(390, 140))
+    lableDiamondNum2:setAnchorPoint(cc.p(0.5, 0.5))
+    lableDiamondNum2:setPosition(cc.p(self.width * 0.684, 138))
     self.mParentLayer:addChild(lableDiamondNum2)
 
     -- 执行该页面当前的新手引导

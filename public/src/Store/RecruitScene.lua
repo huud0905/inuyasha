@@ -942,19 +942,6 @@ function RecruitScene:createConsumeItem(i, lvItem)
         needOutLine = true,
     }
     lvItem:addChild(starLabel)
-
-    if  i == 2 or i == 3 then
-        -- 可获得金币
-        local coin = HeroRecruitModel.items[i] and HeroRecruitModel.items[i].goldCoin or 0
-        if coin > 0 then
-            local coinLabel = ui.newLabel{
-                text = string.format(TR("可获得{FBFE00}{%s}%s"), Ctrl.getItemImage{type = ResourcetypeSub.eGold, size = "icon"}, coin),
-                needShadow = true,
-            }
-            coinLabel:setPosition(150, 460)
-            lvItem:addChild(coinLabel)
-        end
-    end
 end
 
 -- 购买主将

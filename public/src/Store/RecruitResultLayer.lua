@@ -153,10 +153,20 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
     -- 召唤消耗
     if self.mRecruitType then
         local tempModel = HeroRecruitModel.items[self.mRecruitType]
-    	local used = AnalysisStrResList(tempModel.recruitUse)[1]
+        local used = tempModel and tempModel.recruitUse and clone(AnalysisStrResList(tempModel.recruitUse)[1]) or {
+            resourcetypeSub = ResourcetypeSub.eDiamond,
+            modelId = 0,
+            count = 280 * buyCnt,
+        }
 
-        if from ~= "store" and self.mRecruitType == RecruitEnum.excellentEx then
-            -- 限时神将抽十次不打折
+        if self.ActivityEnumId and TimedRecruitModel and TimedRecruitModel.items and TimedRecruitModel.items[self.ActivityEnumId] then
+            local unitPrice = tonumber(TimedRecruitModel.items[self.ActivityEnumId].recruitPrice) or 280
+            used = {
+                resourcetypeSub = ResourcetypeSub.eDiamond,
+                modelId         = 0,
+                count           = unitPrice * buyCnt,
+            }
+        elseif from ~= "store" and self.mRecruitType == RecruitEnum.excellentEx and not (HeroRecruitModel.items[self.mRecruitType]) then
             used = self:getRecruitConsume(RecruitEnum.excellent)
             used.count = used.count * 10
         end
@@ -175,41 +185,23 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
             and self.mRecruitType ~= RecruitEnum.normal     -- 非梦境召唤
             and self.mRecruitType ~= RecruitEnum.normalTen
             and from == "store"  then  -- 在召唤商城里显示(除此还可能在限时神将活动中显示)
-            used.count = used.count * priceSave / 100
+            used.count = math.ceil(used.count * priceSave / 100)
         end
 
-        -- 计算价格
-        local tempStr = ""
-        if used.resourcetypeSub == ResourcetypeSub.eDiamond then
-            tempStr = string.format("{%s}%d", "db_50003.png", buyCnt)
-        else
-            tempStr = string.format("{%s}%d", getDaibiImage(used.resourcetypeSub, used.modelId), used.count)
-        end
+        -- 计算价格：统一显示实际消耗货币 (Kim Cương / Bùa Triệu Hồi)
+        local tempStr = string.format("{%s}#00FF00%d", getDaibiImage(used.resourcetypeSub, used.modelId), tonumber(used.count) or buyCnt)
 
         -- 显示价格
         local tempCostLabel = ui.newLabel({
             text        = tempStr,
             font        = _FONT_PANGWA,
+            size        = 24,
             needOutLine = true,
         })
-        tempCostLabel:setAnchorPoint(cc.p(1, 0.5))
-        tempCostLabel:setPosition(Adapter.AutoPos(665, 90))
-        tempCostLabel:setScale(Adapter.AutoScaleX, Adapter.AutoScaleY)
+        tempCostLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        tempCostLabel:setPosition(Adapter.AutoPos(688, 92))
+        tempCostLabel:setScale(Adapter.MinScale)
         self:addChild(tempCostLabel)
-
-        if tempModel.extraRewardsC and tempModel.extraRewardsC ~= "" then
-            local extra = AnalysisStrResList(tempModel.extraRewardsC)[1]
-            local extraRewardLabel = ui.newLabel({
-                text        = string.format(TR("得{%s}#00FF00%d"), getDaibiImage(extra.resourcetypeSub, extra.modelId), extra.count),
-                font        = _FONT_PANGWA,
-                size        = 22,
-                needOutLine = true,
-            })
-            extraRewardLabel:setAnchorPoint(cc.p(0, 0.5))
-            extraRewardLabel:setPosition(Adapter.AutoPos(675, 90))
-            extraRewardLabel:setScale(Adapter.MinScale)
-            self:addChild(extraRewardLabel)
-        end
 
     	local textStr = buyCnt > 1 and TR("再买十次") or TR("再买一次")
         local btnRecruit = ui.newButton({
@@ -221,11 +213,10 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
             outlineColor = ColorList.ccOutline,
             clickAction  = function()
                 if used.resourcetypeSub == ResourcetypeSub.eDiamond then
-                    local tempStr = string.format(TR("是否花费{%s}#00FF00%d#000000购买#00FF00%d#000000个{%s}购买?"), 
+                    local tempStr = string.format("Dùng {%s}#00FF00%d#000000 chiêu mộ #00FF00%d#000000 lần?", 
                         getDaibiImage(used.resourcetypeSub, used.modelId),
                         used.count,
-                        buyCnt,
-                        "db_50003.png")
+                        buyCnt)
             
                     local tempLayer
                     tempLayer = require("Common.MessageBoxLayer").new({
@@ -291,77 +282,58 @@ function RecruitResultLayer:onExit()
     self:closeScheduler()
 end
 
-function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scale, callback)
-    --local heroModel = HeroModel.items[hero.HeroModelId]
-    --local quality = heroModel.quality
-
-    --if not heroModel then
-    --    ui.showFlashView({
-    --        parent  = self,
-    --        image   = nil,
-    --        text    = string.format(TR("主将[%d]没有在模型表"), hero.HeroModelId)
-    --    })
-    --    return
-    --end
-
-    --local heroCard = require("Common.CardNode").new({
-    --    isBigCard       = true,
-    --    isTouchEnabled  = true,
-    --    onClickCallback = function()
-    --        self:addChild(require("Hero.HeroInforLayer").new(hero),10)
-    --    end
-    --})
-
-    --heroCard:setCardData({
-    --    isBigCard       = true,
-    --    resourceTypeSub = ResourcetypeSub.eHero,
-    --    instanceData    = hero,
-    --    cardShowAttrs   = {CardShowAttr.eHeroRace,CardShowAttr.eStar,CardShowAttr.eQuality,}
-    --})
-    --heroCard:setPosition(point)
-    --heroCard:setScale(0.0 * Adapter.MinScale * scale)
-    --heroCard:setOpacity(100)
-    --self:addChild(heroCard, 5)
+function RecruitResultLayer:createResultCard(goods)
+    local modelId = goods and (goods.HeroModelId or goods.ModelId)
+    local isHero = modelId and HeroModel and HeroModel.items and HeroModel.items[modelId] ~= nil
+    if isHero then
+        local heroData = goods.HeroModelId and goods or { HeroModelId = modelId, ModelId = modelId }
+        local heroCard = require("Common.CardNode").new({
+            isBigCard       = true,
+            isTouchEnabled  = true,
+            onClickCallback = function()
+                local heroInfoArg = { modelId = modelId, lv = heroData.Lv or 1, step = heroData.Step or 0 }
+                if heroData.Id and NetworkResData and NetworkResData.getHeroList then
+                    local list = NetworkResData:getHeroList(true, true)
+                    if list and list[heroData.Id] then
+                        heroInfoArg = heroData
+                    end
+                end
+                self:addChild(require("Hero.HeroInforLayer").new(heroInfoArg), 10)
+            end
+        })
+        heroCard:setHero(heroData, {
+            CardShowAttr.eBorder,
+            CardShowAttr.eName,
+            CardShowAttr.eHeroRace,
+            CardShowAttr.eStar,
+        }, true)
+        return heroCard, true
+    end
 
     local tempCard = createCardNode({
-        resourceTypeSub = goods.ResourceTypeSub,
-        modelId         = goods.ModelId ,
+        resourceTypeSub = goods and goods.ResourceTypeSub,
+        modelId         = modelId,
         cardShowAttrs   = {CardShowAttr.eName, CardShowAttr.eBorder},
         isTouch         = true,
     })
+    return tempCard, false
+end
+
+function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scale, callback)
+    local tempCard, isHeroCard = self:createResultCard(goods)
+    local buyCnt = (self.heroChoiceList and #self.heroChoiceList > 1) and 10 or 1
+    local targetScale = isHeroCard and ((buyCnt == 1 and isShowDebrais) and 0.80 or 0.50) or 1
     tempCard:setPosition(point)
-    tempCard:setScale(0 * Adapter.MinScale * scale)
-    tempCard:setOpacity(100)
+    tempCard:setScale(0)
     self:addChild(tempCard, 5)
 
     local cardSize = tempCard:getContentSize()
-
-    --local bgNameSprite = ui.newSprite("zhh_56.png")
-    --bgNameSprite:setPosition(cc.p(cardSize.width * 0.95,cardSize.height * 0.65))
-    --heroCard:addChild(bgNameSprite)
-
-    --local nameLabel = ui.newLabel({
-    --    text        = heroModel.name,
-    --    color       = GetColorByQuality(quality,1,true),
-    --    font        = _FONT_PANGWA,
-    --    size        = 24,
-    --    needOutLine = true,
-    --    dimensions  = cc.size(25,0),
-    --})
-    --nameLabel:setPosition(cc.p(bgNameSprite:getContentSize().width * 0.45,bgNameSprite:getContentSize().height / 2))
-    --bgNameSprite:addChild(nameLabel)
-
-    --local starRoot = heroCard.mShowAttrControl[CardShowAttr.eStar].node
-    --local starNodeList = starRoot and starRoot.star or {}
-    --for i,v in ipairs(starNodeList) do
-    --    v:setVisible(false)
-    --end
 
     if isShowDebrais then
         if next(self.debrisList) then
              --额外碎片
             local bg1 = ui.newSprite("c_129.png")
-            bg1:setPosition(cc.p(cardSize.width * 0.5, -80))
+            bg1:setPosition(cc.p(cardSize.width * 0.5, isHeroCard and -50 or -80))
             tempCard:addChild(bg1)
 
             local bg1Size = bg1:getContentSize()
@@ -404,8 +376,8 @@ function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scal
     local tmpEffectName = "effcet_ui_renwuzhaomu_a"
     local animationName = "animation"
 
-    local tempModel = goods.TempModel
-    local quality = tempModel.quality
+    local tempModel = goods.TempModel or {}
+    local quality = tonumber(tempModel.quality) or 10
 
     if quality == 13 then
         sound = "sound_chouka2.mp3"
@@ -431,51 +403,15 @@ function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scal
         end,
     })
 
-    local function createStarEffect( ... )
-        local beiGuangEffectName
-        if quality >= 13 and quality < 15 then
-            beiGuangEffectName = "effect_ui_renwutupo_beijingguang"
-        elseif quality >= 15 then
-            beiGuangEffectName = "effect_ui_zhuangbei_beijingguang_hongcheng"
-        end
-
-        if beiGuangEffectName then
-            local bgGuang = ui.newEffect({
-                parent = heroCard.mFigureNode,
-                effectName = beiGuangEffectName,
-                animation = "guang",
-                position = cc.p(heroCard:getContentSize().width / 2,heroCard:getContentSize().height / 3),
-                loop = true,
-                scale = 1 * scale,
-            })
-            bgGuang:setLocalZOrder(-1)
-        end
-
-        for i, v in ipairs(starNodeList) do
-            local x,y = v:getPosition()
-            v:runAction(cc.Sequence:create(cc.DelayTime:create(i * 0.15),cc.CallFunc:create(function ( ... )
-                ui.newEffect({
-                    parent = starRoot,
-                    effectName = "effect_ui_xingxing",
-                    animation = "xingxing",
-                    position = cc.p(x,y),
-                    scale = 0.4,
-                    loop = false,
-                    endRelease = false,
-                })
-            end)))      
-        end
-    end
-
     local action = cc.Sequence:create( 
-        cc.DelayTime:create(0.6),
+        cc.DelayTime:create(0.45),
         cc.CallFunc:create(function ( ... )
             if callback then
                 callback()
             end
         end),
-        cc.DelayTime:create(0.2),
-        cc.ScaleTo:create(0.15, Adapter.MinScale * scale),
+        cc.DelayTime:create(0.15),
+        cc.ScaleTo:create(0.15, Adapter.MinScale * scale * targetScale),
         cc.CallFunc:create(function ( ... )
             if quality >= 13 then
                 ui.newEffect({
@@ -487,10 +423,8 @@ function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scal
                     loop = false,
                 })
             end
-            --createStarEffect()
         end))
     tempCard:runAction(action)
-    tempCard:runAction(cc.Sequence:create(cc.DelayTime:create(0.8),cc.FadeIn:create(0.15)))
 end
 
 function RecruitResultLayer:createRecruitUi()
@@ -553,56 +487,21 @@ function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )
             local j = i % ROW_COUNT
             if j == 0 then j = ROW_COUNT end
 
-            local x = 180 + (j - 1) * 190
-            local y = 480 - math.floor((i - 1) / ROW_COUNT) * 260
+            local x = 188 + (j - 1) * 190
+            local y = 485 - math.floor((i - 1) / ROW_COUNT) * 255
 
-            --local hero = self.mHeroList[1].Hero[i]
-            --local heroModel = HeroModel.items[hero.HeroModelId]
-            --local heroStarLv = QualityModel.items[heroModel.quality].starLV
-
-            --local heroCard = require("Common.CardNode").new({
-            --    isBigCard       = true,
-            --    isTouchEnabled  = true,
-            --    onClickCallback = function()
-            --        self:addChild(require("Hero.HeroInforLayer").new(hero),10)
-            --    end
-            --})
-            --heroCard:setHero(hero, {CardShowAttr.eHeroRace,CardShowAttr.eStar,CardShowAttr.eQuality}, true) --{isBigCard = true, resourceTypeSub = ResourcetypeSub.eHero, instanceData = hero})
-            --heroCard:setPosition(Adapter.AutoPos(x, y))
-            --heroCard:setScale(0.54 * Adapter.MinScale)
-            --self:addChild(heroCard)
-
-            --local cardSize = heroCard:getContentSize()
-            --local bgNameSprite = ui.newSprite("zhh_56.png")
-            --bgNameSprite:setPosition(cc.p(cardSize.width * 0.95,cardSize.height * 0.65))
-            --heroCard:addChild(bgNameSprite)
-        
-            --local nameLabel = ui.newLabel({
-            --    text        = heroModel.name,
-            --    color       = GetColorByQuality(heroModel.quality,1,true),
-            --    font        = _FONT_PANGWA,
-            --    size        = 24,
-            --    needOutLine = true,
-            --    dimensions  = cc.size(25,0),
-            --})
-            --nameLabel:setPosition(cc.p(bgNameSprite:getContentSize().width * 0.45,bgNameSprite:getContentSize().height / 2))
-            --bgNameSprite:addChild(nameLabel)
-            local tempCard = createCardNode({
-                resourceTypeSub = self.heroChoiceList[i].ResourceTypeSub,
-                modelId         = self.heroChoiceList[i].ModelId,
-                cardShowAttrs   = {CardShowAttr.eName, CardShowAttr.eBorder},
-                isTouch         = true,
-            })
+            local tempCard, isHeroCard = self:createResultCard(self.heroChoiceList[i])
             tempCard:setPosition(Adapter.AutoPos(x, y))
-            --tempCard:setScale(0.54 * Adapter.MinScale)
-            self:addChild(tempCard)
+            tempCard:setScale((isHeroCard and 0.50 or 1.0) * Adapter.MinScale)
+            self:addChild(tempCard, 5)
 
-            local tempModel = self.heroChoiceList[i].TempModel
+            local tempModel = self.heroChoiceList[i].TempModel or {}
+            local q = tonumber(tempModel.quality) or 10
 
             local beiGuangEffectName
-            if tempModel.quality >= 13 and tempModel.quality < 15 then
+            if q >= 13 and q < 15 then
                 beiGuangEffectName = "effect_ui_renwutupo_beijingguang"
-            elseif tempModel.quality >= 15 then
+            elseif q >= 15 then
                 beiGuangEffectName = "effect_ui_zhuangbei_beijingguang_hongcheng"
             end
 
@@ -678,11 +577,11 @@ function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )
 
     local j = self.mIndex % ROW_COUNT
     if j == 0 then j = ROW_COUNT end
-    local x = 180 + (j - 1) * 190
-    local y = 480 - math.floor((self.mIndex - 1) / ROW_COUNT) * 260
+    local x = 188 + (j - 1) * 190
+    local y = 485 - math.floor((self.mIndex - 1) / ROW_COUNT) * 255
 
     local tempData = self.heroChoiceList[self.mIndex]
-    if tempData.TempModel.quality >= 15 then
+    if (tonumber(tempData.TempModel and tempData.TempModel.quality) or 0) >= 15 then
         local layer = require("Store.RecruitResultLayer").new(tempData, nil, nil, function()
                 if not tolua.isnull(self) then
                     self.mTouchEnabled = false
