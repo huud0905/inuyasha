@@ -3735,7 +3735,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   if (!display || display.destroyed || display.parent !== parent) {
     throw new Error('Pixi display tree is out of sync');
   }
-  if (!parentLayoutDirty && !node.subtreeOmitted && !display._stencilPending &&
+  if (!parentLayoutDirty && !node.subtreeOmitted && !display._isOmittedSubtree && !display._stencilPending &&
       !display._needsPlistRebuild && !display._childNeedsPlistRebuild &&
       display._sceneNode === node) {
     return display;
