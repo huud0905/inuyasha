@@ -66,26 +66,85 @@ local function VariableMove(baseNode , fadeOutCallback)
         cc.MoveBy:create(1.1 , cc.p(0 , 50))
     }))
 end
+local function formatSpacedDigits(value)
+    local n = math.floor(math.abs(tonumber(value) or 0) + 0.5)
+    if n <= 0 then
+        return "0"
+    end
+    local s = string.format("%.0f", n)
+    if #s <= 3 then
+        return s
+    end
+    local rev = string.reverse(s)
+    local grouped = string.gsub(rev, "(%d%d%d)", "%1 ")
+    grouped = string.gsub(grouped, " $", "")
+    return string.reverse(grouped)
+end
+
+local function fadeOutLabel(lbl)
+    if not lbl then
+        return
+    end
+    if type(lbl._subLabels) == "table" then
+        for _, child in ipairs(lbl._subLabels) do
+            child:runAction(cc.FadeOut:create(0.4))
+        end
+    else
+        lbl:runAction(cc.FadeOut:create(0.4))
+    end
+end
+
 --创建文字
 local function createLabel(type , value)
     --生命文字
     local label
     if (value and value ~= 0) then
+        local mapFile, cw, ch
         --是否是加血
         if type == bd.BattleEffectType.eBaoJi then
             --扣血效果
-            label = cc.Label:createWithCharMap("zdtxt_19.png" , 34 , 33 , 48)
-        elseif type == bd.BattleEffectType.eHealth then
+            mapFile, cw, ch = "zdtxt_19.png", 34, 33
+        elseif type == bd.BattleEffectType.eHealth or type == bd.BattleEffectType.eBaoHealth then
             --加血效果
-            label = cc.Label:createWithCharMap("zdtxt_17.png" , 30 , 30 , 48)
-        elseif type == bd.BattleEffectType.eBaoHealth then
-            --加血效果
-            label = cc.Label:createWithCharMap("zdtxt_17.png" , 30 , 30 , 48)
+            mapFile, cw, ch = "zdtxt_17.png", 30, 30
         else
             --扣血效果
-            label = cc.Label:createWithCharMap("zdtxt_18.png" , 30 , 30 , 48)
+            mapFile, cw, ch = "zdtxt_18.png", 30, 30
         end
-        label:setString(math.abs(value))
+        local formatted = formatSpacedDigits(value)
+        if _G.__INU_NATIVE_CPP__ and string.find(formatted, " ", 1, true) then
+            local container = cc.Node:create()
+            container:setCascadeOpacityEnabled(true)
+            container:setAnchorPoint(cc.p(0.5, 0.5))
+            container:setPosition(0, 0)
+            local spaceW = math.max(4, math.floor(cw * 0.45 + 0.5))
+            local chunks = {}
+            local totalW = 0
+            for part in string.gmatch(formatted, "[^ ]+") do
+                local w = #part * cw
+                table.insert(chunks, { text = part, width = w })
+                if totalW > 0 then
+                    totalW = totalW + spaceW
+                end
+                totalW = totalW + w
+            end
+            local cursorX = -totalW * 0.5
+            local subLabels = {}
+            for _, chunk in ipairs(chunks) do
+                local sub = cc.Label:createWithCharMap(mapFile, cw, ch, 48)
+                sub:setString(chunk.text)
+                sub:setAnchorPoint(cc.p(0.5, 0.5))
+                sub:setPosition(cursorX + chunk.width * 0.5, 0)
+                sub:setCascadeOpacityEnabled(true)
+                container:addChild(sub)
+                table.insert(subLabels, sub)
+                cursorX = cursorX + chunk.width + spaceW
+            end
+            container._subLabels = subLabels
+            return container
+        end
+        label = cc.Label:createWithCharMap(mapFile, cw, ch, 48)
+        label:setString(formatted)
     end
     if label then
         label:setAnchorPoint(cc.p(0.5,0.5))
@@ -122,41 +181,37 @@ function BattleFigureLabel:lableAction(params)
         --生命
         local label = createLabel(params.type , params.delta)
         if label then
-            --label:setScale(0.65)
+            label:setScale(0.7)
             node:addChild(label)
         end
 
         --暴击
         local diplaySprite = cc.Sprite:create("zdtxt_16.png")
-        diplaySprite:setPosition(cc.p(0,35))
+        diplaySprite:setPosition(cc.p(0,28))
         node:addChild(diplaySprite)
         --diplaySprite:setScale(0.7)
 
         --变速移动
         VariableMove(node , function()
             --diplaySprite:runAction(cc.FadeOut:create(0.4))
-            if label then
-                label:runAction(cc.FadeOut:create(0.4))
-            end
+            fadeOutLabel(label)
         end)
     elseif params.type == bd.BattleEffectType.eGeDang then
         --生命
         local label = createLabel(params.type , params.delta)
         if label then
-            --label:setScale(0.7)
+            label:setScale(0.7)
             node:addChild(label)
         end
 
         --格挡文字
         local diplaySprite = cc.Sprite:create("zdtxt_14.png")
-        diplaySprite:setPosition(cc.p(0,30))
+        diplaySprite:setPosition(cc.p(0,24))
         node:addChild(diplaySprite)
 
         --匀速移动
         UniformMove(node , function()
-            if label then
-                label:runAction(cc.FadeOut:create(0.4))
-            end
+            fadeOutLabel(label)
             diplaySprite:runAction(cc.FadeOut:create(0.4))
         end)
     elseif params.type == bd.BattleEffectType.eShanBi then
@@ -175,15 +230,13 @@ function BattleFigureLabel:lableAction(params)
         --生命
         local label = createLabel(params.type , params.delta)
         if label then
-            --label:setScale(0.7)
+            label:setScale(0.7)
             node:addChild(label)
         end
 
         --匀速移动
         UniformMove(node , function()
-            if label then
-                label:runAction(cc.FadeOut:create(0.4))
-            end
+            fadeOutLabel(label)
         end)
     elseif params.type == bd.BattleEffectType.eHealth then
         --治疗
@@ -191,15 +244,13 @@ function BattleFigureLabel:lableAction(params)
         --生命
         local label = createLabel(params.type , params.delta)
         if label then
-            --label:setScale(0.7)
+            label:setScale(0.7)
             node:addChild(label)
         end
 
         --匀速移动
         UniformMove(node , function()
-            if label then
-                label:runAction(cc.FadeOut:create(0.4))
-            end
+            fadeOutLabel(label)
         end)
     elseif params.type == bd.BattleEffectType.eBaoHealth then
         --暴击治疗
@@ -207,15 +258,13 @@ function BattleFigureLabel:lableAction(params)
         --生命
         local label = createLabel(params.type , params.delta)
         if label then
-            label:setScale(1.2)
+            label:setScale(1.2 * 0.7)
             node:addChild(label)
         end
 
         --变速移动
         VariableMove(node , function()
-            if label then
-                label:runAction(cc.FadeOut:create(0.4))
-            end
+            fadeOutLabel(label)
         end)
     end
 end

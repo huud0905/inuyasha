@@ -4577,7 +4577,16 @@ local function update_label_size(self)
     local s = tostring(rawget(self, "_text") or "")
     local cw = tonumber(rawget(self, "_charMapW")) or 30
     local ch = tonumber(rawget(self, "_charMapH")) or 30
-    self._w = math.max(1, #s * cw)
+    local spaceW = math.max(4, math.floor(cw * 0.45 + 0.5))
+    local totalW = 0
+    for i = 1, #s do
+      if string.byte(s, i) == 32 then
+        totalW = totalW + spaceW
+      else
+        totalW = totalW + cw
+      end
+    end
+    self._w = math.max(1, totalW)
     self._h = ch
     return
   end

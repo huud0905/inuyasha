@@ -1821,9 +1821,15 @@ function renderCharMapLabel(display, node) {
   if (display._charMapRenderedKey === renderedKey) return;
 
   const cols = Math.max(1, Math.floor(baseW / cw));
+  const spaceW = Math.max(4, Math.round(cw * 0.45));
   const glyphs = [];
+  let cursorX = 0;
   if (cw > 0 && ch > 0 && Number.isFinite(start)) {
     for (let i = 0; i < text.length; i++) {
+      if (text.charCodeAt(i) === 32) {
+        cursorX += spaceW;
+        continue;
+      }
       const idx = text.charCodeAt(i) - start;
       if (idx < 0) continue;
       const col = idx % cols;
@@ -1843,24 +1849,25 @@ function renderCharMapLabel(display, node) {
         glyph = new PIXI.Texture(bt, new PIXI.Rectangle(col * cw, row * ch, cw, ch));
         charMapGlyphCache.set(key, glyph);
       }
-      glyphs.push(glyph);
+      glyphs.push({ tex: glyph, x: cursorX });
+      cursorX += cw;
     }
   }
 
-  const totalW = glyphs.length * cw;
+  const totalW = cursorX;
   const originX = ignoreAnchor ? 0 : -totalW * ax;
   const originY = ignoreAnchor ? -ch : -ch * (1 - ay);
   for (let i = 0; i < glyphs.length; i++) {
     let sprite = holder.children[i];
     if (!sprite || sprite.destroyed || !(sprite instanceof PIXI.Sprite)) {
-      sprite = new PIXI.Sprite(glyphs[i]);
+      sprite = new PIXI.Sprite(glyphs[i].tex);
       sprite.anchor.set(0, 0);
       holder.addChild(sprite);
     } else {
-      if (sprite.texture !== glyphs[i]) sprite.texture = glyphs[i];
+      if (sprite.texture !== glyphs[i].tex) sprite.texture = glyphs[i].tex;
       sprite.visible = true;
     }
-    sprite.position.set(originX + i * cw, originY);
+    sprite.position.set(originX + glyphs[i].x, originY);
     sprite.tint = tint;
   }
   for (let i = glyphs.length; i < holder.children.length; i++) {
