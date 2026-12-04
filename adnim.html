@@ -4695,6 +4695,7 @@
 
       let _rwPreviewTimer = null;
       let _rwPreviewSeq = 0;
+      let _rwVisualPicker = null;
       let rwSendMode = "add"; // "add" | "topup"
 
       function setRwSendMode(mode) {
@@ -4925,7 +4926,6 @@
       }
       renderRwCart();
 
-      let _rwVisualPicker = null;
       function initRwCurrencyPicker() {
         if (!_rwVisualPicker) {
           _rwVisualPicker = createVisualGiftPicker($("rw-visual-picker"), {
