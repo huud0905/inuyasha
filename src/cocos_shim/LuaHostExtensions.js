@@ -3123,6 +3123,9 @@ if not table.maxn then
     return m
   end
 end
+if not table.max then
+  table.max = table.maxn
+end
 table.foreach = table.foreach or function(t, f) if type(t) ~= "table" or type(f) ~= "function" then return nil end for k, v in pairs(t) do local r = f(k, v) if r ~= nil then return r end end return nil end
 table.foreachi = table.foreachi or function(t, f) if type(t) ~= "table" or type(f) ~= "function" then return nil end for i = 1, #t do local r = f(i, t[i]) if r ~= nil then return r end end return nil end
 if not _G.__r47_safe_table_remove then

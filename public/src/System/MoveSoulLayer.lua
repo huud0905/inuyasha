@@ -8,6 +8,18 @@
 require("Config.HeroChangeTranslateRelation")
 require("Config.HeroChangeRelation")
 require("Config.TreasureChangeRelation")
+require("Config.RebornLvModel")
+
+local function maxNumericKey(t, fallback)
+    if type(t) ~= "table" then return fallback end
+    local maxK = nil
+    for k in pairs(t) do
+        if type(k) == "number" and (maxK == nil or k > maxK) then
+            maxK = k
+        end
+    end
+    return maxK ~= nil and maxK or fallback
+end
 
 local PickIdx = {
     eLeft  = 1,
@@ -245,9 +257,9 @@ function GoodsView:setHeroRace( modelInfo )
         }
     }
 
-    local tempRaceInfo = RaceInfo[modelInfo.raceID]
-    if modelInfo.raceID == 0 then
-        tempRaceInfo = tempRaceInfo[modelInfo.specialType]
+    local tempRaceInfo = RaceInfo[modelInfo.raceID] or RaceInfo[0][0]
+    if modelInfo.raceID == 0 and tempRaceInfo then
+        tempRaceInfo = tempRaceInfo[modelInfo.specialType] or RaceInfo[0][0]
     end
 
     local raceBgStr = tempRaceInfo.image
@@ -498,7 +510,10 @@ function MoveSoulLayer:ctor( ... )
             end
 
             -- 判断移魂的消耗是否足够
-            for i, v in ipairs(self.mMoveSoulCost) do
+            if not self.mMoveSoulCost then
+                self:setMoveSoulCost()
+            end
+            for i, v in ipairs(self.mMoveSoulCost or {}) do
                 if v.count > GetResourceCount(v.resourcetypeSub, v.modelId) then
                     if v.resourcetypeSub == ResourcetypeSub.eDiamond then
                         ShowBuyDiamondHint()
@@ -515,8 +530,10 @@ function MoveSoulLayer:ctor( ... )
             local tempModelId = tempRGoodsInfo.HeroModelId or tempRGoodsInfo.TreasureModelId
 
             self:requestMoveSoul(tempLGoodsInfo.Id, tempModelId, function ( response )
-                local layer = MoveSoulSuccessLayer.new(self.mSelectedIdx, response.Value)
-                self:addChild(layer)
+                if response and response.Value then
+                    local layer = MoveSoulSuccessLayer.new(self.mSelectedIdx, response.Value)
+                    self:addChild(layer)
+                end
 
                 self:reSetSelectedGoods()
                 self:refreshPlayerAttrs()
@@ -622,10 +639,12 @@ function MoveSoulLayer:setGoodsViewEvent( ... )
 
                         -- 如果更换左边,则右边需要重新加载
                         if checkSelectedHero(self.mGoodsView[PickIdx.eRight]:getGoodsInfo()) then
-                            local modelId = self:getRandomGoods(1, {pickInfo.HeroModelId or pickInfo.TreasureModelId})
-
-                            self.mGoodsView[PickIdx.eRight]:setView(self:createEmptyGoodsInfo(modelId))
-                            self.mGoodsView[PickIdx.eRight]:setClickEffect(true)
+                            local randomList = self:getRandomGoods(1, {pickInfo.HeroModelId or pickInfo.TreasureModelId})
+                            local modelId = randomList and randomList[1]
+                            if modelId then
+                                self.mGoodsView[PickIdx.eRight]:setView(self:createEmptyGoodsInfo(modelId))
+                                self.mGoodsView[PickIdx.eRight]:setClickEffect(true)
+                            end
                         end
                     end
                 end
@@ -690,7 +709,7 @@ end
 function MoveSoulLayer:setMoveSoulCost( ... )
     local tempGoodsView = self.mGoodsView[PickIdx.eLeft]
     local goodsInfo = tempGoodsView:getGoodsInfo()
-    local modelInfo = tempGoodsView:getGoodsModelInfo()
+    local modelInfo = tempGoodsView:getGoodsModelInfo() or {}
 
     local tempStr = ""
     if self.mSelectedIdx == PageIdx.eHero then
@@ -699,10 +718,10 @@ function MoveSoulLayer:setMoveSoulCost( ... )
         local qTbl = HeroChangeRelation and HeroChangeRelation.items and (HeroChangeRelation.items[modelInfo.quality] or HeroChangeRelation.items[18] or HeroChangeRelation.items[13])
         if qTbl then
             local stepKey = tonumber(goodsInfo.Step) or 0
-            local maxStepKey = table.max(qTbl) or 20
+            local maxStepKey = maxNumericKey(qTbl, 20)
             local sTbl = qTbl[stepKey] or qTbl[math.min(stepKey, maxStepKey)] or qTbl[maxStepKey] or qTbl[0]
             if sTbl then
-                local maxRebornKey = table.max(sTbl) or 9
+                local maxRebornKey = maxNumericKey(sTbl, 9)
                 local rRow = sTbl[rebornCount] or sTbl[math.min(rebornCount, maxRebornKey)] or sTbl[maxRebornKey] or sTbl[0]
                 tempStr = (rRow and rRow.use) or "1111,0,6000"
             end
@@ -714,7 +733,7 @@ function MoveSoulLayer:setMoveSoulCost( ... )
         local qTbl = TreasureChangeRelation and TreasureChangeRelation.items and (TreasureChangeRelation.items[modelInfo.quality] or TreasureChangeRelation.items[11])
         if qTbl then
             local stepKey = tonumber(goodsInfo.Step) or 0
-            local maxStepKey = table.max(qTbl) or 20
+            local maxStepKey = maxNumericKey(qTbl, 20)
             local tRow = qTbl[stepKey] or qTbl[math.min(stepKey, maxStepKey)] or qTbl[maxStepKey] or qTbl[0]
             tempStr = (tRow and tRow.use) or "1111,0,300"
         end
@@ -725,14 +744,14 @@ function MoveSoulLayer:setMoveSoulCost( ... )
 
     self.mMoveSoulCost = AnalysisStrResList(tempStr)
 
-    if not self.mCostLabel then
+    if not self.mCostLabel or tolua.isnull(self.mCostLabel) then
         self.mCostLabel = ui.newLabel({
             text        = "",
             font        = _FONT_PANGWA,
             needOutLine = true,
         })
-        self.mCostLabel:setPosition(cc.p(self.mBgSize.width / 2, 40))
-        self.mBgSprite:addChild(self.mCostLabel)
+        self.mCostLabel:setPosition(cc.p(self.mBgSize.width / 2, 34))
+        self.mBgSprite:addChild(self.mCostLabel, 10)
     end
 
     tempStr = TR("消耗:") .. ColorList.green

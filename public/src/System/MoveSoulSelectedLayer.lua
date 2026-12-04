@@ -142,11 +142,14 @@ function MoveSoulSelectedLayer:loadMoveSoulList( ... )
         if moveSoulModel then
             local canMoveSoulList = string.split(moveSoulModel.changeHeroID, ",")
             for _, modelId in ipairs(canMoveSoulList) do
-                local tempV = clone(self.mPickGoods)
-                tempV.HeroModelId = tonumber(modelId)
-                tempV.HeroModel = HeroModel.items[tonumber(modelId)]
-    
-                table.insert(tempList, tempV)
+                local numId = tonumber(modelId)
+                local targetHeroModel = numId and HeroModel and HeroModel.items and HeroModel.items[numId]
+                if targetHeroModel then
+                    local tempV = clone(self.mPickGoods)
+                    tempV.HeroModelId = numId
+                    tempV.HeroModel = targetHeroModel
+                    table.insert(tempList, tempV)
+                end
             end
         else
             -- 资质相同可以移魂
@@ -342,10 +345,12 @@ function MoveSoulSelectedLayer:refreshListView( data )
             normalImage = "c_8.png",
             text        = TR("选 择"),
             clickAction = function ( ... )
-                if cellData and cellData.DemonFashionModelId ~= 0 then
+                if cellData and (tonumber(cellData.DemonFashionModelId) or 0) ~= 0 then
                     ui.showFlashView({parent = nil, text = TR("穿戴时装，无法移魂")})
                 else
-                    local _ = self.mCallBack and self.mCallBack(cellData)
+                    if self.mCallBack then
+                        self.mCallBack(cellData)
+                    end
                     self:removeFromParent()
                 end
             end

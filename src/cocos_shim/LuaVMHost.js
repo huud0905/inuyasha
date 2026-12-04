@@ -169,6 +169,7 @@ table.maxn = table.maxn or function(t)
   end
   return n
 end
+table.max = table.max or table.maxn
 
 if not setfenv then
   function setfenv(fn, env)

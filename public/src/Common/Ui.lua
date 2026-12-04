@@ -2914,7 +2914,7 @@ function ui.createVertScrollView( title,callback )
             end
         end)
     end)))
-    cc.Director:getInstance():getRunningScene():addChild(layer)
+    cc.Director:getInstance():getRunningScene():addChild(layer, 50)
 end
 
 function ui.createVertListView( desInfo,parent )

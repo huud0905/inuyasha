@@ -15,7 +15,8 @@
  *  12. SocketMng / Heartbeat compatibility (Player.Beat & GodDomain real-time RPCs)
  */
 
-import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, normalizeHeroRebornId } from "./runtime_env.js";
+import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, normalizeHeroRebornId, resolveHeroRebornClassId } from "./runtime_env.js";
+import { compute_hero_base_stats } from "./apk_story_fap_engine.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as mp from "./multiplayer_store.js";
@@ -2530,6 +2531,14 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     return ok(heroVal, av);
   }
 
+  const pickClampedEntry = (tbl, key, defaultMax = 20) => {
+    if (!tbl || typeof tbl !== "object") return null;
+    const keys = Object.keys(tbl).map(Number).filter(Number.isFinite);
+    const maxKey = keys.length > 0 ? Math.max(...keys) : defaultMax;
+    const clamped = Math.min(Math.max(0, key), maxKey);
+    return tbl[String(key)] || tbl[String(clamped)] || tbl[String(maxKey)] || tbl["0"] || null;
+  };
+
   if (key === "hero.herochangemodelid") {
     const heroId = toStr(arg(data, 0, ""));
     const targetModelId = toInt(arg(data, 1, 0), 0);
@@ -2537,70 +2546,76 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const h = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
     if (!h) return err("Không tìm thấy Tướng để Di Hồn");
 
-    const hm = HERO_MODELS[h.hero_model_id] || HERO_MODELS[String(h.hero_model_id)] || {};
+    const curModelId = toInt(h.hero_model_id, 0);
+    if (curModelId === targetModelId) return err("Không thể Di Hồn sang cùng một Tướng");
+    const hm = HERO_MODELS[curModelId] || HERO_MODELS[String(curModelId)] || {};
+    const targetHm = HERO_MODELS[targetModelId] || HERO_MODELS[String(targetModelId)] || null;
+    if (!targetHm) return err("Không tìm thấy thông tin Tướng mục tiêu");
+    if (toInt(hm.specialType, 0) === 255) return err("Nhân vật chính không thể Di Hồn");
+
+    const translateTbl = getLuaItems("HeroChangeTranslateRelation.lua");
+    const transRow = translateTbl[String(curModelId)] || null;
+    if (transRow && transRow.changeHeroID) {
+      const allowedIds = String(transRow.changeHeroID).split(",").map((x) => toInt(x.trim(), 0));
+      if (!allowedIds.includes(targetModelId)) {
+        return err("Tướng mục tiêu không nằm trong danh sách Di Hồn hợp lệ");
+      }
+    } else if (toInt(targetHm.quality, 0) !== toInt(hm.quality, 0) || toInt(targetHm.specialType, 0) !== 0) {
+      return err("Chỉ có thể Di Hồn sang Tướng cùng tư chất");
+    }
+
+    const demonState = load_feature_state(conn, playerId, "v600_demon", () => ({ Heroes: {} }));
+    const dMeta = (demonState?.Heroes && demonState.Heroes[heroId]) || {};
+    if (toInt(dMeta.DemonFashionModelId, 0) !== 0) {
+      return err("Đang mặc Thời Trang, không thể Di Hồn");
+    }
+
     const quality = toInt(hm.quality, 13);
     const stepNum = Math.max(0, toInt(h.step, 0));
+    const rebornState = load_feature_state(conn, playerId, "reborn", () => ({ heroes: {} }));
+    const rbMeta = (rebornState?.heroes && rebornState.heroes[heroId]) || null;
+    const rawRebornId = toInt(rbMeta?.RebornId, 0);
+    const oldRebornId = normalizeHeroRebornId(hm, rawRebornId);
     let rebornNum = Math.max(0, toInt(h.lianti_lv, 0));
-    const rebornId = toInt(h.reborn_id, 0);
-    if (rebornId > 0) {
+    if (oldRebornId > 0) {
       const rbTbl = getLuaItems("RebornLvModel.lua");
-      const rbRow = rbTbl[String(rebornId)] || null;
+      const rbRow = rbTbl[String(oldRebornId)] || null;
       if (rbRow && rbRow.rebornNum !== undefined) {
         rebornNum = Math.max(0, toInt(rbRow.rebornNum, rebornNum));
       }
     }
+
     const hcTbl = getLuaItems("HeroChangeRelation.lua");
     const qTbl = hcTbl[String(quality)] || hcTbl["18"] || hcTbl["13"] || {};
-    const qStepKeys = Object.keys(qTbl).map(Number).filter(Number.isFinite);
-    const maxStepKey = qStepKeys.length > 0 ? Math.max(...qStepKeys) : 20;
-    const clampedStep = Math.min(stepNum, maxStepKey);
-    const sTbl = qTbl[String(stepNum)] || qTbl[String(clampedStep)] || qTbl[String(maxStepKey)] || qTbl["0"] || {};
-    const rKeys = Object.keys(sTbl).map(Number).filter(Number.isFinite);
-    const maxRebornKey = rKeys.length > 0 ? Math.max(...rKeys) : 9;
-    const clampedReborn = Math.min(rebornNum, maxRebornKey);
-    const hcRow =
-      sTbl[String(rebornNum)] ||
-      sTbl[String(clampedReborn)] ||
-      sTbl[String(maxRebornKey)] ||
-      sTbl["0"] ||
-      hcTbl["13"]?.["0"]?.["0"] ||
-      null;
+    const sTbl = pickClampedEntry(qTbl, stepNum, 20) || {};
+    const hcRow = pickClampedEntry(sTbl, rebornNum, 9) || hcTbl["13"]?.["0"]?.["0"] || null;
     const useStr = String(hcRow?.use || "1111,0,6000");
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Tướng");
 
-    conn.execute("UPDATE player_heroes SET hero_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
-    conn.execute("UPDATE player_slots SET hero_model_id = ? WHERE hero_id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
-    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    let rebornStepInfo = [];
-    try { if (h.reborn_step_info_json) rebornStepInfo = JSON.parse(h.reborn_step_info_json); } catch {}
-    let demonBuff = "";
-    try {
-      if (h.demon_buff_json) {
-        const parsed = JSON.parse(h.demon_buff_json);
-        demonBuff = Array.isArray(parsed) ? parsed.join(",") : String(parsed || "");
+    if (rbMeta && oldRebornId > 0) {
+      const targetCls = resolveHeroRebornClassId(targetHm);
+      const oldCls = Math.floor(oldRebornId / 1000);
+      const offset = oldRebornId % 1000;
+      if (targetCls > 0 && oldCls > 0 && targetCls !== oldCls && offset >= 0 && offset <= 99) {
+        rbMeta.RebornId = targetCls * 1000 + offset;
+        save_feature_state(conn, playerId, "reborn", rebornState);
       }
-    } catch {}
-    let petInfo = [];
-    try { if (h.pet_info_json) petInfo = JSON.parse(h.pet_info_json); } catch {}
-    const updated = {
-      Id: h.id,
-      HeroModelId: targetModelId,
-      Lv: toInt(h.lv, 1),
-      Step: toInt(h.step, 0),
-      LiantiLv: toInt(h.lianti_lv, 0),
-      WarfareLv: toInt(h.warfare_lv, 0),
-      WarfareColorLv: toInt(h.warfare_color_lv, 0),
-      DemonLv: Math.min(20, Math.max(0, toInt(h.demon_lv, 0))),
-      DemonBuff: demonBuff,
-      DemonFashionModelId: toInt(h.demon_fashion_model_id, 0),
-      RebornId: rebornId,
-      RebornStepInfo: rebornStepInfo,
-      PetInfo: petInfo,
-      HP: toInt(h.hp, 5000),
-      AP: toInt(h.ap, 1200),
-      DEF: toInt(h.def, 400),
-    };
+    }
+
+    const [newHp, newAp, newDef] = compute_hero_base_stats(targetModelId, toInt(h.lv, 1), stepNum, HERO_MODELS);
+    const newSkillsJson = JSON.stringify([{ id: targetModelId * 10 + 1, level: 1 }]);
+    conn.execute(
+      "UPDATE player_heroes SET hero_model_id = ?, hp = ?, ap = ?, def = ?, skills_json = ? WHERE id = ? AND player_id = ?",
+      [targetModelId, newHp, newAp, newDef, newSkillsJson, heroId, playerId]
+    );
+    conn.execute("UPDATE player_slots SET hero_model_id = ? WHERE hero_id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
+
+    const updatedHeroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
+    const wfState = loadWarfareState(conn, playerId);
+    const wfMeta = wfState.Heroes[heroId] || {};
+    const updated = buildWarfareHeroDict(conn, playerId, updatedHeroRow || h, wfMeta);
     const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(updated, av);
   }
@@ -2617,7 +2632,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const quality = toInt(tm.quality, 11);
     const stepNum = Math.max(0, toInt(t.step, 0));
     const tcTbl = getLuaItems("TreasureChangeRelation.lua");
-    const tcRow = tcTbl[String(quality)]?.[String(stepNum)] || tcTbl["11"]?.["0"] || null;
+    const qTbl = tcTbl[String(quality)] || tcTbl["11"] || {};
+    const tcRow = pickClampedEntry(qTbl, stepNum, 20) || tcTbl["11"]?.["0"] || null;
     const useStr = String(tcRow?.use || "1111,0,300");
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Bảo Vật");
