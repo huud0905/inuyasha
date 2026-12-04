@@ -1109,7 +1109,7 @@ function resolveCocosTexture(rawName) {
   if (resolvedPath) {
     const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png')
       ? '?v=20261129d'
-      : (/(?:^|\/)zj_(?:290[1-6]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261204r255' : '');
+      : (/(?:^|\/)zj_(?:290[1-7]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261204r260' : '');
     return getOrCreateTextureFromUrl(`public/res/${resolvedPath}${bust}`);
   }
 
