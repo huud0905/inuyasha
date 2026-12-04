@@ -302,9 +302,9 @@ function RecruitResultLayer:createResultCard(goods)
             end
         })
         heroCard:setHero(heroData, {
-            CardShowAttr.eBorder,
             CardShowAttr.eName,
             CardShowAttr.eHeroRace,
+            CardShowAttr.eQuality,
             CardShowAttr.eStar,
         }, true)
         return heroCard, true
@@ -322,7 +322,7 @@ end
 function RecruitResultLayer:showHeroCard(isShowDebrais, goods, hero, point, scale, callback)
     local tempCard, isHeroCard = self:createResultCard(goods)
     local buyCnt = (self.heroChoiceList and #self.heroChoiceList > 1) and 10 or 1
-    local targetScale = isHeroCard and ((buyCnt == 1 and isShowDebrais) and 0.80 or 0.50) or 1
+    local targetScale = isHeroCard and ((buyCnt == 1 and isShowDebrais) and 0.86 or 0.52) or 1
     tempCard:setPosition(point)
     tempCard:setScale(0)
     self:addChild(tempCard, 5)
@@ -492,7 +492,7 @@ function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )
 
             local tempCard, isHeroCard = self:createResultCard(self.heroChoiceList[i])
             tempCard:setPosition(Adapter.AutoPos(x, y))
-            tempCard:setScale((isHeroCard and 0.50 or 1.0) * Adapter.MinScale)
+            tempCard:setScale((isHeroCard and 0.52 or 1.0) * Adapter.MinScale)
             self:addChild(tempCard, 5)
 
             local tempModel = self.heroChoiceList[i].TempModel or {}
