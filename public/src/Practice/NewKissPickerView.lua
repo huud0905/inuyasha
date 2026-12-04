@@ -27,6 +27,19 @@ function NewKissPickerView:ctor( args )
 
     	table.insert(self.mSpriteList, tempSprite)
     end
+
+    self:registerScriptHandler(function(event)
+        if event == "exit" or event == "cleanup" then
+            self:clearEmptyLayer()
+        end
+    end)
+end
+
+function NewKissPickerView:clearEmptyLayer()
+    if self.mEmptyLayer and not tolua.isnull(self.mEmptyLayer) then
+        self.mEmptyLayer:removeFromParent()
+    end
+    self.mEmptyLayer = nil
 end
 
 function NewKissPickerView:setNextKissCount( count )
@@ -39,6 +52,7 @@ function NewKissPickerView:setCallBack(callback)
 end
 
 function NewKissPickerView:start( ... )
+	self:clearEmptyLayer()
 	self.mEmptyLayer = require("Common.EmptyLayer").new()
     display.getRunningScene():addChild(self.mEmptyLayer)
 
@@ -46,7 +60,11 @@ function NewKissPickerView:start( ... )
 end
 
 function NewKissPickerView:startEffect( ... )
-	local totalCount = KissCount - self.mLastKissCount
+	local totalCount = math.max(0, KissCount - self.mLastKissCount)
+	if totalCount == 0 then
+		self:startAction()
+		return
+	end
 	local actionDoCount = 0
 
 	local tempOrder = 1
@@ -54,7 +72,7 @@ function NewKissPickerView:startEffect( ... )
 		local tempSprite = self.mSpriteList[i]
 		tempSprite:runAction(cc.Sequence:create(cc.DelayTime:create(0.15 * tempOrder)
 			, cc.CallFunc:create(function ( ... )
-				local tempEffect = ui.newEffect({
+				pcall(ui.newEffect, {
         		    parent 		= tempSprite,
         		    effectName 	= "effect_ui_xunyuzhiyuan",
         		    animation 	= "gaung",
@@ -66,8 +84,10 @@ function NewKissPickerView:startEffect( ... )
         tempOrder = tempOrder + 1
 	end
 
-	schedule(self, function ( ... )
-		if actionDoCount == totalCount then
+	local elapsed = 0
+	schedule(self, function ( dt )
+		elapsed = elapsed + (dt or 0.016)
+		if actionDoCount >= totalCount or elapsed >= 2.0 then
 			self:stopAllActions()
 			self:startAction()
 		end
@@ -89,21 +109,39 @@ function NewKissPickerView:startAction( ... )
     		, cc.CallFunc:create(callback))
 	end
 
-	local totalCount = self.mNextKissCount - self.mLastKissCount
+	local function finishAction()
+		self:stopAllActions()
+		if self.mActionEndCall then self.mActionEndCall() end
+		if self.mEffectEndCall then self.mEffectEndCall() end
+		self:clearEmptyLayer()
+	end
+
+	local totalCount = math.max(0, self.mNextKissCount - self.mLastKissCount)
+	if totalCount == 0 then
+		finishAction()
+		return
+	end
 	local actionDoCount = 0
 
 	for i = self.mLastKissCount + 1, self.mNextKissCount do
 		local tempSprite = self.mSpriteList[i]
+		local slotDone = false
+		local function markDone()
+			if not slotDone then
+				slotDone = true
+				actionDoCount = actionDoCount + 1
+			end
+		end
 		tempSprite:runAction(cc.FadeIn:create(0.15))
 		tempSprite:runAction(createShakeAction(function ( ... )
-			local tempEffect = ui.newEffect({
+			local ok = pcall(ui.newEffect, {
         	    parent 		= tempSprite,
         	    effectName 	= "effect_ui_xunyuzhiyuan",
         	    animation 	= "gaung",
         	    position 	= cc.p(tempSprite:getContentSize().width / 2 , tempSprite:getContentSize().height / 2),
         	    endRelease 	= true,
         	    completeListener = function ( ... )
-        	  		ui.newEffect({
+        	  		pcall(ui.newEffect, {
         	    		parent 		= tempSprite,
         	    		effectName 	= "effect_ui_xunyuzhiyuan",
         	    		animation 	= "xunhuan",
@@ -111,22 +149,22 @@ function NewKissPickerView:startAction( ... )
         	    		loop 		= true,
         	    		endRelease 	= false,
         			})
-        			actionDoCount = actionDoCount + 1
+        			markDone()
         	    end
         	})
+			if not ok then
+				markDone()
+			else
+				tempSprite:runAction(cc.Sequence:create(cc.DelayTime:create(0.35), cc.CallFunc:create(markDone)))
+			end
 		end))
 	end
 
-	schedule(self, function ( ... )
-		if actionDoCount == totalCount then
-			self:stopAllActions()
-
-			local _ = self.mActionEndCall and self.mActionEndCall()
-			local _ = self.mEffectEndCall and self.mEffectEndCall()
-
-			if not tolua.isnull(self.mEmptyLayer) then
-				self.mEmptyLayer:removeFromParent()
-			end
+	local elapsed = 0
+	schedule(self, function ( dt )
+		elapsed = elapsed + (dt or 0.016)
+		if actionDoCount >= totalCount or elapsed >= 2.5 then
+			finishAction()
 		end
 	end, 0)
 end

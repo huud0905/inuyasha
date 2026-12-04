@@ -67,6 +67,9 @@ function GoddessKissScene:ctor(onCloseCallback)
                 end
                 --- 新手引导逻辑结束
 
+                if not self.mGodKissInfor then
+                    return
+                end
                 local KissRewardPreviewLayer = require("Practice.KissRewardPreviewLayer").new(self.mGodKissInfor.IfOpenRefresh, self.mGodKissInfor.XhzwRewardInfo, self.mGodKissInfor.Integral, self.mGodKissInfor.RewardRefreshCount,handler(self, self.refreshDiamond))
                 cc.Director:getInstance():getRunningScene():addChild(KissRewardPreviewLayer)
             end,
@@ -129,7 +132,7 @@ end
 
 -- 进度条效果
 function GoddessKissScene:progressEffect()
-    local effect = ui.newEffect({
+    pcall(ui.newEffect, {
         parent = self.mEXPProgressBar,
         effectName = "effect_ui_xunyuzhiyuan",
         animation = "guangsu",
@@ -448,6 +451,7 @@ function GoddessKissScene:changeLuckNode()
             HttpRequest("Xhzw","XhzwAlterLuckLock", {}, function(event)
                 LoadingWait:ends()
                 if event and event.Status == 0 then
+                    self:applyLuckLockValue(event.Value)
                     self:createAnimation2()
                     self.mSliderView:reSetKiss()
                 else
@@ -811,8 +815,12 @@ function GoddessKissScene:executeGuide()
     local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
     if otherGuideId then
         local eventId = GuideMng:getGuideEventID(otherGuideId)
-        if eventId == 238  -- 箭头指向抽取礼物按钮
-                or eventId == 239 -- 无箭头提示
+        if eventId == 238 then  -- 箭头指向抽取礼物按钮
+            if self.mTurnButton and not tolua.isnull(self.mTurnButton) then
+                createGuideLayer(eventId)
+                return
+            end
+        elseif eventId == 239 -- 无箭头提示
                 or eventId == 240 then-- 箭头指向“领取奖励”按钮。
             createGuideLayer(eventId)
             return
