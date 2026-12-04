@@ -477,7 +477,7 @@ function getAttachmentOverrideTexture(spec, container) {
     overrideTextureCache.set(resolved, tex);
   }
   if (!tex) {
-    const bust = /(?:^|\/)zj_(?:290[1-6]|90(?:09|1[0-6]))\.png$/i.test(resolved) ? '?v=20261204r246' : '';
+    const bust = /(?:^|\/)zj_(?:290[1-6]|90(?:09|1[0-6]))\.png$/i.test(resolved) ? '?v=20261204r247' : '';
     const url = `public/res/${resolved}${bust}`;
     const absUrl = typeof document !== 'undefined' ? new URL(url, document.baseURI).href : url;
     const cachedBt = PIXI.utils?.BaseTextureCache?.[url] || PIXI.utils?.BaseTextureCache?.[absUrl];
