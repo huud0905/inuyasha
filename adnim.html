@@ -2011,6 +2011,17 @@
                 <textarea id="rw-content">Chúc đại hiệp trải nghiệm vui vẻ tại Khuyển Dạ Xoa!</textarea>
               </div>
 
+              <div class="field">
+                <label>Chế độ phát quà</label>
+                <div class="row-flex" style="gap:8px;flex-wrap:wrap;" id="rw-mode-toggle">
+                  <button type="button" class="btn btn-sm btn-primary rw-mode-btn" data-mode="add">➕ Cộng thêm (Mặc định)</button>
+                  <button type="button" class="btn btn-sm rw-mode-btn" data-mode="topup">🎯 Bù cho đủ mức (Top-up)</button>
+                </div>
+                <div id="rw-mode-hint" style="margin-top:6px;font-size:12px;color:var(--muted);">
+                  Cộng thẳng số lượng đã chọn cho tất cả người nhận.
+                </div>
+              </div>
+
               <div class="card-sub">
                 <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> CHỌN NHANH QUÀ & VẬT PHẨM TOÀN GAME — CHIA THEO LOẠI (ICON THẬT)</div>
                 <div id="rw-visual-picker"></div>
@@ -3280,6 +3291,7 @@
         if (!containerEl) return null;
         const onAdd = typeof opts.onAdd === "function" ? opts.onAdd : () => {};
         const onPreviewChange = typeof opts.onPreviewChange === "function" ? opts.onPreviewChange : () => {};
+        const isTopupMode = typeof opts.isTopupMode === "function" ? opts.isTopupMode : () => false;
         const addBtnLabel = opts.addBtnLabel || "+ Thêm vào giỏ";
         let activeCatId = opts.defaultCategory || "currency";
         let activeSubId = "";
@@ -3317,7 +3329,7 @@
               <img class="vp-sel-img" src="" alt="">
               <span class="vp-sel-name"></span>
             </div>
-            <span style="font-size:12px;color:var(--muted);">Số lượng:</span>
+            <span class="vp-qty-label" style="font-size:12px;color:var(--muted);">Số lượng:</span>
             <input type="number" class="vp-qty-input" value="1000" min="1" style="width:105px;">
             <span class="vp-presets row-flex" style="gap:5px;"></span>
             <button type="button" class="btn btn-sm btn-green vp-add-btn">${esc(addBtnLabel)}</button>
@@ -3335,6 +3347,7 @@
         const selPillEl = containerEl.querySelector(".vp-selected-pill");
         const selImgEl = containerEl.querySelector(".vp-sel-img");
         const selNameEl = containerEl.querySelector(".vp-sel-name");
+        const qtyLabelEl = containerEl.querySelector(".vp-qty-label");
         const qtyInputEl = containerEl.querySelector(".vp-qty-input");
         const presetsEl = containerEl.querySelector(".vp-presets");
         const addBtnEl = containerEl.querySelector(".vp-add-btn");
@@ -3398,9 +3411,23 @@
           });
         }
 
+        function isSelectedExpTopup() {
+          return Boolean(isTopupMode() && selectedItem && Number(selectedItem.rts) === 1101);
+        }
+
         function renderPresets() {
           const cat = getActiveCat();
-          presetsEl.innerHTML = (cat.presets || [])
+          const expLvMode = isSelectedExpTopup();
+          const presets = expLvMode
+            ? [
+                { label: "Lv.50", val: 50 },
+                { label: "Lv.80", val: 80 },
+                { label: "Lv.100", val: 100 },
+                { label: "Lv.120", val: 120 },
+                { label: "Lv.150", val: 150 },
+              ]
+            : (cat.presets || []);
+          presetsEl.innerHTML = presets
             .map((p) => `<button type="button" class="qty-preset-btn" data-val="${p.val}">${esc(p.label)}</button>`)
             .join("");
           presetsEl.querySelectorAll(".qty-preset-btn").forEach((b) => {
@@ -3411,11 +3438,32 @@
           });
         }
 
+        function syncQtyModeUi() {
+          if (!qtyLabelEl) return;
+          if (isSelectedExpTopup()) {
+            qtyLabelEl.textContent = "Mục tiêu Cấp (Lv):";
+            qtyLabelEl.style.color = "var(--teal, #2dd4bf)";
+            qtyLabelEl.style.fontWeight = "700";
+            if (Number(qtyInputEl.value) > 10000 || Number(qtyInputEl.value) <= 1) {
+              qtyInputEl.value = "100";
+            }
+          } else if (isTopupMode()) {
+            qtyLabelEl.textContent = "Mức tối thiểu:";
+            qtyLabelEl.style.color = "var(--gold)";
+            qtyLabelEl.style.fontWeight = "700";
+          } else {
+            qtyLabelEl.textContent = "Số lượng:";
+            qtyLabelEl.style.color = "var(--muted)";
+            qtyLabelEl.style.fontWeight = "";
+          }
+          renderPresets();
+        }
+
         function getDraftItem() {
           if (!selectedItem) return null;
           const qty = Math.max(0, Math.trunc(Number(qtyInputEl.value) || 0));
           if (qty <= 0) return null;
-          return {
+          const item = {
             ResourceTypeSub: Number(selectedItem.rts) || 1605,
             ModelId: Number(selectedItem.id) || 0,
             Count: qty,
@@ -3426,6 +3474,10 @@
             quality: Number(selectedItem.quality) || 14,
             desc: selectedItem.desc || "",
           };
+          if (isSelectedExpTopup()) {
+            item.TargetLevel = qty;
+          }
+          return item;
         }
 
         function notifyPreview() {
@@ -3437,6 +3489,7 @@
         function updateSelectedPill() {
           if (!selectedItem) {
             selPillEl.style.display = "none";
+            syncQtyModeUi();
             notifyPreview();
             return;
           }
@@ -3444,6 +3497,7 @@
           selImgEl.src = resolveAssetUrl(selectedItem.iconUrl || "/public/res/ui/dj_50001.png");
           selNameEl.textContent = selectedItem.name;
           selPillEl.title = `${selectedItem.name} (#${selectedItem.id || selectedItem.rts})`;
+          syncQtyModeUi();
           notifyPreview();
         }
 
@@ -3475,8 +3529,8 @@
 
         function emitAdd(item) {
           if (!item) return toast("Hãy chọn 1 vật phẩm trước!", "err");
-          const qty = Math.max(1, Number(qtyInputEl.value) || 1);
-          onAdd({
+          const qty = Math.max(1, Math.trunc(Number(qtyInputEl.value) || 1));
+          const payload = {
             ResourceTypeSub: Number(item.rts) || 1605,
             ModelId: Number(item.id) || 0,
             Count: qty,
@@ -3486,7 +3540,11 @@
             iconUrl: item.iconUrl || "",
             quality: Number(item.quality) || 14,
             desc: item.desc || "",
-          });
+          };
+          if (isTopupMode() && Number(item.rts) === 1101) {
+            payload.TargetLevel = qty;
+          }
+          onAdd(payload);
         }
 
         function renderGrid() {
@@ -3631,6 +3689,7 @@
           refresh() {
             fetchAndRender();
           },
+          syncModeUi: syncQtyModeUi,
           getDraftItem,
         };
       }
@@ -3753,13 +3812,24 @@
         const fallbackUrl = resolveAssetUrl("/public/res/ui/dj_50001.png");
         const delCls = opts.delClass || "gift-slot-del";
         const extraData = opts.extraData || "";
-        const qtyLabel = qty >= 1000000 ? `${(qty / 1000000).toFixed(1).replace(/\.0$/, "")}M` : fmtNum(qty);
-        return `<div class="gift-slot" title="${esc(name)} ×${fmtNum(qty)}${vis.desc ? " — " + esc(vis.desc) : ""}">
+        const isTargetLv = Number(r.ResourceTypeSub) === 1101 && Number(r.TargetLevel) > 0;
+        const qtyLabel = isTargetLv
+          ? `Lv.${fmtNum(r.TargetLevel)}`
+          : qty >= 1000000
+          ? `${(qty / 1000000).toFixed(1).replace(/\.0$/, "")}M`
+          : fmtNum(qty);
+        const badgeText = isTargetLv ? qtyLabel : opts.topupMode ? `≥${qtyLabel}` : `×${qtyLabel}`;
+        const titleQty = isTargetLv
+          ? `Đủ Lv.${fmtNum(r.TargetLevel)}`
+          : opts.topupMode
+          ? `Đủ tối thiểu ${fmtNum(qty)}`
+          : `×${fmtNum(qty)}`;
+        return `<div class="gift-slot" title="${esc(name)} ${titleQty}${vis.desc ? " — " + esc(vis.desc) : ""}">
           <div class="gift-slot-box">
             <div class="item-frame ${qCls}">
               <img src="${esc(vis.iconUrl)}" alt="${esc(name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(fallbackUrl)}'">
             </div>
-            <span class="gift-slot-qty">×${qtyLabel}</span>
+            <span class="gift-slot-qty">${badgeText}</span>
             <button type="button" class="gift-slot-del ${delCls}" data-i="${idx}" ${extraData} title="Xóa khỏi giỏ quà">×</button>
           </div>
           <div class="gift-slot-name">${esc(name)}</div>
@@ -4625,6 +4695,37 @@
 
       let _rwPreviewTimer = null;
       let _rwPreviewSeq = 0;
+      let rwSendMode = "add"; // "add" | "topup"
+
+      function setRwSendMode(mode) {
+        rwSendMode = mode === "topup" ? "topup" : "add";
+        document.querySelectorAll("#rw-mode-toggle .rw-mode-btn").forEach((btn) => {
+          const active = btn.dataset.mode === rwSendMode;
+          btn.classList.toggle("btn-primary", active);
+        });
+        const hint = $("rw-mode-hint");
+        if (hint) {
+          hint.innerHTML =
+            rwSendMode === "topup"
+              ? `🎯 <strong>Bù cho đủ mức (Áp dụng mọi món quà):</strong> Hệ thống tự tính phần còn thiếu cho từng người chơi (VD: EXP mục tiêu <strong>Lv.100</strong> → người Lv.10 và Lv.50 đều nhận đủ EXP lên tròn Lv.100; ai đã đạt/vượt mức sẽ <strong>tự bỏ qua</strong>, không cộng thêm và không trừ).`
+              : `Cộng thẳng số lượng đã chọn cho tất cả người nhận.`;
+        }
+        // Keep EXP cart entries consistent when switching mode
+        for (const r of rwCart) {
+          if (Number(r.ResourceTypeSub) === 1101) {
+            if (rwSendMode === "topup") {
+              if (!r.TargetLevel && Number(r.Count) <= 10000) r.TargetLevel = Number(r.Count);
+            } else {
+              delete r.TargetLevel;
+            }
+          }
+        }
+        _rwVisualPicker?.syncModeUi?.();
+        renderRwCart();
+      }
+      document.querySelectorAll("#rw-mode-toggle .rw-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setRwSendMode(btn.dataset.mode));
+      });
 
       function isSinglePlayerTarget(val) {
         const t = String(val || "").trim();
@@ -4634,7 +4735,31 @@
       function renderRwImpactPreview(data, isDraftMode) {
         const box = $("rw-impact-preview");
         if (!box) return;
-        if (!data || !data.singlePlayer) {
+        if (!data) {
+          box.style.display = "none";
+          return;
+        }
+        if (!data.singlePlayer && data.clusterSummary) {
+          const cs = data.clusterSummary;
+          const samplesHtml = (cs.samples || [])
+            .map((s) => `<span class="badge" style="margin:2px 4px 2px 0;">${esc(s.player_name)} (S${s.server_id} • Lv.${fmtNum(s.lv)})</span>`)
+            .join("");
+          box.style.display = "block";
+          box.innerHTML = `
+            <div class="rw-impact-head">
+              <span class="rw-impact-title">${ico("sparkles", "ico-sm")} Thống Kê Bù Đủ Mức Toàn Cụm (${esc(cs.target)})</span>
+              <span class="badge ok">🎯 Bù đủ mức</span>
+            </div>
+            <div class="rw-impact-meta" style="margin-top:4px;font-size:12.5px;">
+              Tổng người chơi: <strong>${fmtNum(cs.totalPlayers)}</strong> •
+              <strong style="color:var(--green-text);">${fmtNum(cs.eligibleCount)} người sẽ được bù</strong> •
+              <strong style="color:var(--muted);">${fmtNum(cs.skippedCount)} người đã đạt/vượt mức (bỏ qua)</strong>
+            </div>
+            ${samplesHtml ? `<div class="rw-impact-meta" style="margin-top:6px;">Ví dụ người nhận bù: ${samplesHtml}</div>` : ""}
+          `;
+          return;
+        }
+        if (!data.singlePlayer) {
           box.style.display = "none";
           return;
         }
@@ -4642,6 +4767,7 @@
         const lv = data.levelPreview || {};
         const currencies = Array.isArray(data.currencies) ? data.currencies : [];
         const items = Array.isArray(data.items) ? data.items : [];
+        const skippedItems = Array.isArray(data.skippedItems) ? data.skippedItems : [];
 
         const sections = [];
 
@@ -4695,13 +4821,26 @@
             </span>
           </div>`);
         }
+        for (const sk of skippedItems) {
+          const targetDesc = sk.targetLevel > 0 ? `Lv.${fmtNum(sk.targetLevel)}` : fmtNumWithCompact(sk.target);
+          const curDesc = sk.targetLevel > 0 ? `Lv.${fmtNum(sk.before)}` : fmtNumWithCompact(sk.before);
+          rowsHtml.push(`<div class="rw-impact-row" style="opacity:0.75;">
+            <span class="rw-impact-row-name">${rewardIcon(sk.rts)} ${esc(sk.name)}</span>
+            <span class="rw-impact-row-val">
+              Hiện có ${curDesc} ≥ ${targetDesc} <span class="badge" style="margin-left:4px;">Đã đạt — Bỏ qua</span>
+            </span>
+          </div>`);
+        }
         if (rowsHtml.length > 0) {
           sections.push(`<div class="rw-impact-list">${rowsHtml.join("")}</div>`);
         }
 
-        const modeTag = isDraftMode
-          ? `<span class="badge warn">Xem trước món đang chọn (chưa thêm vào giỏ)</span>`
-          : `<span class="badge ok">Ước tính giỏ quà (${rwCart.length} món)</span>`;
+        const topupTag = data.mode === "topup" ? `<span class="badge ok" style="margin-right:4px;">🎯 Bù đủ mức</span>` : "";
+        const modeTag =
+          topupTag +
+          (isDraftMode
+            ? `<span class="badge warn">Xem trước món đang chọn (chưa thêm vào giỏ)</span>`
+            : `<span class="badge ok">Ước tính giỏ quà (${rwCart.length} món)</span>`);
 
         const footNotes = [];
         if (data.pendingMailCount > 0) {
@@ -4727,8 +4866,15 @@
         const box = $("rw-impact-preview");
         const target = $("rw-target")?.value || "";
         if (!box) return;
-        if (!ADMIN_KEY || !isSinglePlayerTarget(target)) {
-          if (rwCart.length > 0 && target && !isSinglePlayerTarget(target)) {
+        const draftItem = _rwVisualPicker?.getDraftItem ? _rwVisualPicker.getDraftItem() : null;
+        const isDraftMode = rwCart.length === 0 && Boolean(draftItem);
+        const payloadItems = rwCart.length > 0 ? rwCart : draftItem ? [draftItem] : [];
+        if (!ADMIN_KEY) {
+          box.style.display = "none";
+          return;
+        }
+        if (!isSinglePlayerTarget(target) && rwSendMode !== "topup") {
+          if (rwCart.length > 0 && target) {
             box.style.display = "block";
             box.innerHTML = `<div class="rw-impact-meta">ℹ️ Đang chọn gửi toàn cụm (<strong>${esc(target)}</strong>). Chọn <strong>1 người chơi cụ thể</strong> để xem ước tính chính xác cấp độ & tổng tài nguyên sau khi nhận quà.</div>`;
           } else {
@@ -4736,9 +4882,6 @@
           }
           return;
         }
-        const draftItem = _rwVisualPicker?.getDraftItem ? _rwVisualPicker.getDraftItem() : null;
-        const isDraftMode = rwCart.length === 0 && Boolean(draftItem);
-        const payloadItems = rwCart.length > 0 ? rwCart : draftItem ? [draftItem] : [];
         if (payloadItems.length === 0) {
           box.style.display = "none";
           return;
@@ -4748,7 +4891,7 @@
           try {
             const res = await api("reward/preview", {
               method: "POST",
-              body: { target, resources: payloadItems },
+              body: { target, mode: rwSendMode, resources: payloadItems },
             });
             if (seq !== _rwPreviewSeq) return;
             renderRwImpactPreview(res?.preview, isDraftMode);
@@ -4770,7 +4913,7 @@
           return;
         }
         $("rw-cart").innerHTML = `<div class="gift-slot-grid">${rwCart
-          .map((r, i) => renderGiftSlotHtml(r, i, { delClass: "rw-slot-del" }))
+          .map((r, i) => renderGiftSlotHtml(r, i, { delClass: "rw-slot-del", topupMode: rwSendMode === "topup" }))
           .join("")}</div>`;
         $("rw-cart").querySelectorAll(".rw-slot-del").forEach((b) => {
           b.addEventListener("click", () => {
@@ -4788,6 +4931,7 @@
           _rwVisualPicker = createVisualGiftPicker($("rw-visual-picker"), {
             defaultCategory: "currency",
             addBtnLabel: "+ Thêm vào giỏ",
+            isTopupMode: () => rwSendMode === "topup",
             onPreviewChange() {
               if (rwCart.length === 0) scheduleRwImpactPreview();
             },
@@ -4796,12 +4940,26 @@
                 (x) => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId
               );
               if (existing) {
-                existing.Count = (Number(existing.Count) || 0) + item.Count;
+                if (rwSendMode === "topup") {
+                  existing.Count = item.Count;
+                  existing.Num = item.Count;
+                  if (item.TargetLevel) existing.TargetLevel = item.TargetLevel;
+                  else delete existing.TargetLevel;
+                } else {
+                  existing.Count = (Number(existing.Count) || 0) + item.Count;
+                  existing.Num = existing.Count;
+                }
               } else {
                 rwCart.push(item);
               }
               renderRwCart();
-              toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào giỏ quà!`);
+              const addLabel =
+                rwSendMode === "topup"
+                  ? item.TargetLevel
+                    ? `Đủ Lv.${fmtNum(item.TargetLevel)}`
+                    : `Đủ ≥${fmtNum(item.Count)}`
+                  : `×${fmtNum(item.Count)}`;
+              toast(`Đã thêm ${item.Name} (${addLabel}) vào giỏ quà!`);
             },
           });
         } else {
@@ -4821,6 +4979,7 @@
             method: "POST",
             body: {
               target,
+              mode: rwSendMode,
               title,
               content,
               resources: resourcesPayload,
@@ -4831,7 +4990,15 @@
           renderOverviewSummary();
           rwCart = [];
           renderRwCart();
-          toast(`Đã phát quà thành công cho ${res.result.deliveredCount} người chơi!`);
+          if (res.result?.skipped) {
+            toast(`Người chơi ${res.result.target} đã đạt hoặc vượt mức mục tiêu — không cần gửi thêm.`, "ok");
+          } else if (res.result?.mode === "topup" && res.result?.global) {
+            toast(
+              `Đã tạo chiến dịch Bù đủ mức! ${res.result.deliveredCount} người sẽ nhận bù (${res.result.skippedCount || 0} người đã đạt/vượt mức tự bỏ qua).`
+            );
+          } else {
+            toast(`Đã phát quà thành công cho ${res.result.deliveredCount} người chơi!`);
+          }
         }, { errPrefix: "Lỗi gửi quà: " });
       });
 
@@ -4859,14 +5026,28 @@
         }
         $("campaigns-list").innerHTML = list
           .map(
-            (c) => `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--bg-sub);">
+            (c) => {
+              const isTopup = String(c.Mode || "").toLowerCase() === "topup";
+              const resText = (c.ResourceList || [])
+                .map((r) => {
+                  const qtyStr =
+                    isTopup && Number(r.ResourceTypeSub) === 1101 && Number(r.TargetLevel) > 0
+                      ? `Đủ Lv.${fmtNum(r.TargetLevel)}`
+                      : isTopup
+                      ? `Đủ ≥${fmtNum(r.Count ?? r.Num)}`
+                      : `×${fmtNum(r.Count ?? r.Num)}`;
+                  return `${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ${qtyStr}`;
+                })
+                .join(", ");
+              return `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--bg-sub);">
               <div class="row-flex" style="justify-content:space-between;">
-                <strong>${esc(c.Title)} <span class="badge warn">${esc(c.TargetLabel || "ALL")}</span></strong>
+                <strong>${esc(c.Title)} <span class="badge warn">${esc(c.TargetLabel || "ALL")}</span>${isTopup ? ' <span class="badge ok">🎯 Bù đủ mức</span>' : ""}</strong>
                 <button class="btn btn-sm btn-danger camp-del" data-id="${esc(c.Id)}">${ico("trash", "ico-sm")} Xóa</button>
               </div>
               <div style="font-size:12px;color:var(--muted);margin:4px 0;">${esc(c.Content)}</div>
-              <div style="font-size:11px;color:var(--green-text);">Quà: ${(c.ResourceList || []).map((r) => `${rewardIcon(r.ResourceTypeSub)} ${esc(rewardDisplayName(r))} ×${fmtNum(r.Count ?? r.Num)}`).join(", ")}</div>
-            </div>`
+              <div style="font-size:11px;color:var(--green-text);">Quà: ${resText}</div>
+            </div>`;
+            }
           )
           .join("");
         document.querySelectorAll(".camp-del").forEach((b) => {

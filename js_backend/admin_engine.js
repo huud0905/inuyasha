@@ -962,10 +962,17 @@ export function normalizeResourceList(items) {
   for (const r of Array.isArray(items) ? items : []) {
     const rts = mp.safeInt(r.ResourceTypeSub ?? r.type, 0);
     const mid = mp.safeInt(r.ModelId ?? r.modelId, 0);
-    const cnt = Math.min(MAX_SAFE_NUM, Math.max(1, mp.safeInt(r.Count ?? r.Num ?? r.count, 1)));
+    const targetLv =
+      rts === 1101 ? Math.min(1000000000, Math.max(0, mp.safeInt(r.TargetLevel ?? r.targetLevel, 0))) : 0;
+    const cnt = Math.min(
+      MAX_SAFE_NUM,
+      Math.max(1, mp.safeInt(r.Count ?? r.Num ?? r.count, targetLv > 0 ? targetLv : 1))
+    );
     if (rts > 0 && cnt > 0) {
       const name = String(r.Name || r.name || r.label || "").trim() || resolveResourceName(rts, mid);
-      out.push({ ResourceTypeSub: rts, ModelId: mid, Count: cnt, Num: cnt, Name: name });
+      const entry = { ResourceTypeSub: rts, ModelId: mid, Count: cnt, Num: cnt, Name: name };
+      if (targetLv > 0) entry.TargetLevel = targetLv;
+      out.push(entry);
     }
   }
   return out;
@@ -987,14 +994,20 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     if (delivered.has(camp.Id)) continue;
     delivered.add(camp.Id);
     if (!existingIds.has(camp.Id)) {
-      rows.unshift({
-        Id: camp.Id,
-        Title: camp.Title || "Quà Hệ Thống",
-        Content: camp.Content || "",
-        SendTime: camp.SendTime || nowTs(),
-        ResourceList: camp.ResourceList || [],
-      });
-      existingIds.add(camp.Id);
+      let resourceList = camp.ResourceList || [];
+      if (String(camp.Mode || "").toLowerCase() === "topup") {
+        resourceList = computeTopupResourceListForPlayer(conn, String(playerId), resourceList).effectiveList;
+      }
+      if (resourceList.length > 0) {
+        rows.unshift({
+          Id: camp.Id,
+          Title: camp.Title || "Quà Hệ Thống",
+          Content: camp.Content || "",
+          SendTime: camp.SendTime || nowTs(),
+          ResourceList: resourceList,
+        });
+        existingIds.add(camp.Id);
+      }
     }
     changed = true;
   }
@@ -1011,9 +1024,15 @@ export function hasPendingGlobalRewards(conn, playerId) {
   const serverId = mp.getPlayerServerId(conn, playerId);
   const deliveredSt = mp.loadSharedState(conn, String(playerId), "admin_delivered_rewards", () => ({ ids: [] }));
   const delivered = new Set(Array.isArray(deliveredSt.ids) ? deliveredSt.ids : []);
-  return campaigns.some(
-    (c) => c && c.Id && (!c.ServerId || mp.safeInt(c.ServerId, 0) === serverId) && !delivered.has(c.Id)
-  );
+  return campaigns.some((c) => {
+    if (!c || !c.Id) return false;
+    if (c.ServerId && mp.safeInt(c.ServerId, 0) !== serverId) return false;
+    if (delivered.has(c.Id)) return false;
+    if (String(c.Mode || "").toLowerCase() === "topup") {
+      return computeTopupResourceListForPlayer(conn, String(playerId), c.ResourceList || []).effectiveList.length > 0;
+    }
+    return true;
+  });
 }
 
 export function mergeGlobalEmailsForPlayer(conn, playerId, currentRows) {
@@ -1129,10 +1148,227 @@ function previewExpTotalForLv(conn, lv) {
   return row ? Math.max(0, Math.trunc(Number(row.exp_total ?? row[0] ?? 0))) : 0;
 }
 
+function getPlayerOwnedAmountForResource(conn, p, rts, mid, cache) {
+  const pid = String(p.player_id || "");
+  if (rts === 1101) {
+    return { amount: Math.max(0, Math.trunc(Number(p.exp || 0))), unit: "EXP" };
+  }
+  const attrMeta = PREVIEW_ATTR_META.get(rts);
+  if (attrMeta) {
+    return { amount: Math.max(0, Math.trunc(Number(p[attrMeta.col] || 0))), unit: "" };
+  }
+  const walletMeta = PREVIEW_WALLET_META.get(rts);
+  if (walletMeta) {
+    if (!cache.wallet) {
+      cache.wallet = mp.loadSharedState(conn, pid, "v600_wallet", () => ({})) || {};
+    }
+    return { amount: Math.max(0, Math.trunc(Number(cache.wallet[walletMeta.key] || 0))), unit: "" };
+  }
+  if (mid <= 0) return { amount: 0, unit: "cái" };
+
+  const loadFeatureList = (feature, field) => {
+    if (!cache.features) cache.features = {};
+    if (!(feature in cache.features)) {
+      const row = conn
+        .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [pid, feature])
+        .fetchone();
+      try {
+        cache.features[feature] = row ? JSON.parse(String(row.data_json ?? row[0] ?? "{}")) : {};
+      } catch {
+        cache.features[feature] = {};
+      }
+    }
+    const arr = cache.features[feature]?.[field];
+    return Array.isArray(arr) ? arr : [];
+  };
+
+  try {
+    if (rts === 1201) {
+      const r = conn
+        .execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ? AND hero_model_id = ?", [pid, mid])
+        .fetchone();
+      return { amount: r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0, unit: "tướng" };
+    }
+    if (rts >= 1300 && rts < 1400) {
+      const r = conn
+        .execute("SELECT COUNT(*) AS cnt FROM player_equips WHERE player_id = ? AND equip_model_id = ?", [pid, mid])
+        .fetchone();
+      return { amount: r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0, unit: "món" };
+    }
+    if (rts >= 1400 && rts < 1500) {
+      const r = conn
+        .execute("SELECT COUNT(*) AS cnt FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?", [pid, mid])
+        .fetchone();
+      return { amount: r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0, unit: "món" };
+    }
+    if (rts === 1801) {
+      const arr = loadFeatureList("zhenjue", "Items");
+      const cnt = arr.filter((x) => mp.safeInt(x?.ModelId ?? x?.ZhenjueModelId, 0) === mid).length;
+      return { amount: cnt, unit: "yêu hồn" };
+    }
+    if (rts === 2401) {
+      const arr = loadFeatureList("pet", "Pets");
+      const cnt = arr.filter((x) => mp.safeInt(x?.ModelId ?? x?.PetModelId, 0) === mid).length;
+      return { amount: cnt, unit: "sủng vật" };
+    }
+    if (rts === 2502) {
+      const arr = loadFeatureList("warfarespirit", "Items");
+      const cnt = arr.filter((x) => mp.safeInt(x?.ModelId, 0) === mid).length;
+      return { amount: cnt, unit: "linh châu" };
+    }
+    if (rts === 2501 || rts === 2601) {
+      const arr = loadFeatureList("gems", "GemInfo");
+      const cnt = arr.filter((x) => mp.safeInt(x?.ModelId ?? x?.GemModelId, 0) === mid).length;
+      return { amount: cnt, unit: "ngọc" };
+    }
+    const r = conn
+      .execute("SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?", [pid, mid])
+      .fetchone();
+    return { amount: r ? Math.trunc(Number(r.total ?? r[0] ?? 0)) : 0, unit: "cái" };
+  } catch {
+    return { amount: 0, unit: "cái" };
+  }
+}
+
+export function computeTopupResourceListForPlayer(conn, playerRowOrId, resources) {
+  let p = playerRowOrId;
+  if (!p || typeof p !== "object") {
+    p = conn
+      .execute(
+        `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+                credit, hero_exp, hero_coin, pvp_coin, vit, sta
+         FROM players WHERE player_id = ?`,
+        [String(playerRowOrId || "")]
+      )
+      .fetchone();
+  }
+  if (!p) return { effectiveList: [], skippedItems: [], details: [] };
+
+  const normalized = normalizeResourceList(resources);
+  // Deduplicate by (rts, mid) using max target (idempotent minimum-level semantics)
+  const merged = new Map();
+  for (const r of normalized) {
+    const key = `${r.ResourceTypeSub}:${r.ModelId}`;
+    const prev = merged.get(key);
+    if (!prev) {
+      merged.set(key, { ...r });
+    } else {
+      prev.Count = Math.max(prev.Count, r.Count);
+      prev.Num = prev.Count;
+      if (r.TargetLevel || prev.TargetLevel) {
+        prev.TargetLevel = Math.max(prev.TargetLevel || 0, r.TargetLevel || 0);
+      }
+    }
+  }
+
+  const cache = {};
+  const oldLv = Math.max(1, mp.safeInt(p.lv, 1));
+  const oldExp = Math.max(0, Math.trunc(Number(p.exp || 0)));
+  const effectiveList = [];
+  const skippedItems = [];
+  const details = [];
+
+  for (const [, r] of merged) {
+    const rts = mp.safeInt(r.ResourceTypeSub, 0);
+    const mid = mp.safeInt(r.ModelId, 0);
+    const name = r.Name || resolveResourceName(rts, mid);
+
+    if (rts === 1101 && (r.TargetLevel || 0) > 0) {
+      const targetLv = Math.max(1, mp.safeInt(r.TargetLevel, 1));
+      if (oldLv >= targetLv) {
+        const d = { rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta: 0, skipped: true, unit: "cấp" };
+        skippedItems.push(d);
+        details.push(d);
+        continue;
+      }
+      const targetExp = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, previewExpTotalForLv(conn, targetLv)));
+      const delta = Math.max(0, targetExp - oldExp);
+      if (delta <= 0) {
+        const d = { rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta: 0, skipped: true, unit: "cấp" };
+        skippedItems.push(d);
+        details.push(d);
+        continue;
+      }
+      effectiveList.push({ ResourceTypeSub: 1101, ModelId: 0, Count: delta, Num: delta, Name: name });
+      details.push({ rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta, skipped: false, unit: "EXP" });
+      continue;
+    }
+
+    const targetQty = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, Math.trunc(Number(r.Count ?? r.Num ?? 0))));
+    const owned = getPlayerOwnedAmountForResource(conn, p, rts, mid, cache);
+    const before = owned.amount;
+    const delta = Math.max(0, targetQty - before);
+    if (delta <= 0) {
+      const d = { rts, modelId: mid, name, before, target: targetQty, targetLevel: 0, delta: 0, skipped: true, unit: owned.unit };
+      skippedItems.push(d);
+      details.push(d);
+      continue;
+    }
+    effectiveList.push({ ResourceTypeSub: rts, ModelId: mid, Count: delta, Num: delta, Name: name });
+    details.push({ rts, modelId: mid, name, before, target: targetQty, targetLevel: 0, delta, skipped: false, unit: owned.unit });
+  }
+
+  return { effectiveList, skippedItems, details };
+}
+
 export function previewRewardImpact(conn, payload) {
   const target = String(payload?.target || "").trim();
-  if (!target || target === "ALL" || /^S\d+$/i.test(target)) {
-    return { singlePlayer: false, reason: "Chỉ ước tính chi tiết khi chọn 1 người chơi cụ thể." };
+  const mode = String(payload?.mode || "add").trim().toLowerCase() === "topup" ? "topup" : "add";
+  const rawResources = normalizeResourceList(payload?.resources);
+
+  const serverMatch = /^S(\d+)$/i.exec(target);
+  if (!target || target === "ALL" || serverMatch) {
+    if (mode !== "topup" || rawResources.length === 0) {
+      return { singlePlayer: false, mode, reason: "Chỉ ước tính chi tiết khi chọn 1 người chơi cụ thể." };
+    }
+    const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
+    const rows = conn
+      .execute(
+        serverId > 0
+          ? `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+                    credit, hero_exp, hero_coin, pvp_coin, vit, sta
+             FROM players WHERE server_id = ?`
+          : `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+                    credit, hero_exp, hero_coin, pvp_coin, vit, sta
+             FROM players`,
+        serverId > 0 ? [serverId] : []
+      )
+      .fetchall();
+    let totalPlayers = 0;
+    let eligibleCount = 0;
+    let skippedCount = 0;
+    const samples = [];
+    for (const row of rows) {
+      const pid = String(row.player_id || "");
+      if (!pid || mp.isBotPlayerId(pid)) continue;
+      totalPlayers++;
+      const topup = computeTopupResourceListForPlayer(conn, row, rawResources);
+      if (topup.effectiveList.length > 0) {
+        eligibleCount++;
+        if (samples.length < 5) {
+          samples.push({
+            player_name: String(row.player_name || pid),
+            server_id: mp.safeInt(row.server_id, 1),
+            lv: mp.safeInt(row.lv, 1),
+            grantCount: topup.effectiveList.length,
+            skipped: false,
+          });
+        }
+      } else {
+        skippedCount++;
+      }
+    }
+    return {
+      singlePlayer: false,
+      mode: "topup",
+      clusterSummary: {
+        target: serverId > 0 ? `S${serverId}` : "ALL",
+        totalPlayers,
+        eligibleCount,
+        skippedCount,
+        samples,
+      },
+    };
   }
   const p = conn
     .execute(
@@ -1146,7 +1382,13 @@ export function previewRewardImpact(conn, payload) {
     throw new Error(`Không tìm thấy người chơi: ${target}`);
   }
 
-  const resources = normalizeResourceList(payload?.resources);
+  let resources = rawResources;
+  let skippedItems = [];
+  if (mode === "topup") {
+    const topup = computeTopupResourceListForPlayer(conn, p, rawResources);
+    resources = topup.effectiveList;
+    skippedItems = topup.skippedItems;
+  }
   const oldLv = Math.max(1, mp.safeInt(p.lv, 1));
   const oldExp = Math.max(0, Math.trunc(Number(p.exp || 0)));
   const sysCfg = getSystemConfig(conn);
@@ -1280,37 +1522,15 @@ export function previewRewardImpact(conn, payload) {
 
   // Bag / Entity items before -> after
   const items = [];
+  const ownedCache = {};
   for (const [, info] of itemAdded) {
-    let before = 0;
-    let unit = "cái";
-    const mid = info.modelId;
-    const rts = info.rts;
-    if (mid > 0) {
-      try {
-        if (rts === 1201) {
-          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ? AND hero_model_id = ?", [target, mid]).fetchone();
-          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
-          unit = "tướng";
-        } else if (rts >= 1300 && rts < 1400) {
-          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_equips WHERE player_id = ? AND equip_model_id = ?", [target, mid]).fetchone();
-          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
-          unit = "món";
-        } else if (rts >= 1400 && rts < 1500) {
-          const r = conn.execute("SELECT COUNT(*) AS cnt FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?", [target, mid]).fetchone();
-          before = r ? Math.trunc(Number(r.cnt ?? r[0] ?? 0)) : 0;
-          unit = "món";
-        } else {
-          const r = conn.execute("SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?", [target, mid]).fetchone();
-          before = r ? Math.trunc(Number(r.total ?? r[0] ?? 0)) : 0;
-        }
-      } catch {
-        before = 0;
-      }
-    }
+    const owned = getPlayerOwnedAmountForResource(conn, p, info.rts, info.modelId, ownedCache);
+    const before = owned.amount;
+    const unit = owned.unit || "cái";
     const rawAfter = before + info.added;
     items.push({
-      rts,
-      modelId: mid,
+      rts: info.rts,
+      modelId: info.modelId,
       name: info.name,
       before,
       added: info.added,
@@ -1325,6 +1545,8 @@ export function previewRewardImpact(conn, payload) {
 
   return {
     singlePlayer: true,
+    mode,
+    skippedItems,
     player: {
       player_id: String(p.player_id || target),
       player_name: String(p.player_name || target),
@@ -1357,6 +1579,7 @@ export function previewRewardImpact(conn, payload) {
 
 export function sendRewardMail(conn, payload) {
   const target = String(payload.target || "ALL").trim(); // "ALL", "S1", "S2", "S3"..., or specific player_id
+  const mode = String(payload.mode || "add").trim().toLowerCase() === "topup" ? "topup" : "add";
   const title = String(payload.title || "Quà Từ Admin").trim().slice(0, 100);
   const content = String(payload.content || "Chúc bạn chơi game vui vẻ!").trim().slice(0, 1000);
   const resources = normalizeResourceList(payload.resources);
@@ -1378,7 +1601,9 @@ export function sendRewardMail(conn, payload) {
     const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
     const normalizedTarget = serverId > 0 ? `S${serverId}` : "ALL";
     const campaigns = getGlobalRewardCampaigns(conn);
-    campaigns.unshift({ ...entry, ServerId: serverId, TargetLabel: normalizedTarget });
+    const campObj = { ...entry, ServerId: serverId, TargetLabel: normalizedTarget };
+    if (mode === "topup") campObj.Mode = "topup";
+    campaigns.unshift(campObj);
     // Keep up to 50 recent global campaigns
     saveGlobalRewardCampaigns(conn, campaigns.slice(0, 50));
 
@@ -1387,27 +1612,53 @@ export function sendRewardMail(conn, payload) {
     const cntRow = conn
       .execute(
         serverId > 0
-          ? "SELECT player_id FROM players WHERE server_id = ?"
-          : "SELECT player_id FROM players",
+          ? `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+                    credit, hero_exp, hero_coin, pvp_coin, vit, sta
+             FROM players WHERE server_id = ?`
+          : `SELECT player_id, player_name, server_id, lv, exp, vip, fap, diamond, gold,
+                    credit, hero_exp, hero_coin, pvp_coin, vit, sta
+             FROM players`,
         serverId > 0 ? [serverId] : []
       )
       .fetchall();
     let count = 0;
+    let skippedCount = 0;
     for (const p of cntRow) {
       const pid = String(p.player_id || "");
-      if (!mp.isBotPlayerId(pid)) count++;
+      if (!pid || mp.isBotPlayerId(pid)) continue;
+      if (mode === "topup") {
+        if (computeTopupResourceListForPlayer(conn, p, resources).effectiveList.length > 0) count++;
+        else skippedCount++;
+      } else {
+        count++;
+      }
     }
-    return { giftId, deliveredCount: count, global: true, target: normalizedTarget };
+    return { giftId, deliveredCount: count, skippedCount, mode, global: true, target: normalizedTarget };
   }
 
   // Specific player
   const pRow = mp.getPlayerRow(conn, target);
   if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
+  let finalResources = resources;
+  if (mode === "topup") {
+    finalResources = computeTopupResourceListForPlayer(conn, pRow, resources).effectiveList;
+    if (finalResources.length === 0) {
+      return {
+        giftId: null,
+        deliveredCount: 0,
+        skippedCount: 1,
+        skipped: true,
+        mode: "topup",
+        global: false,
+        target: pRow.player_name || target,
+      };
+    }
+  }
   const curRows = mp.loadSharedState(conn, target, "reward_center", () => []);
   const arr = Array.isArray(curRows) ? curRows : [];
-  arr.unshift(entry);
+  arr.unshift({ ...entry, ResourceList: finalResources });
   mp.saveSharedState(conn, target, "reward_center", arr);
-  return { giftId, deliveredCount: 1, global: false, target: pRow.player_name || target };
+  return { giftId, deliveredCount: 1, skippedCount: 0, mode, global: false, target: pRow.player_name || target };
 }
 
 export function deleteGlobalRewardCampaign(conn, giftId) {
