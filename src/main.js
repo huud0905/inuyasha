@@ -20,7 +20,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261204r242';
+} from './cocos_shim/SpineRenderer.js?v=20261204r246';
 
 const IS_IOS_WEBKIT =
   typeof navigator !== 'undefined' &&
@@ -1107,7 +1107,9 @@ function resolveCocosTexture(rawName) {
 
   // Bước 3: Chỉ sau khi đã ghép assetUrl mới kiểm tra texCache/BaseTextureCache và PIXI.Texture.from
   if (resolvedPath) {
-    const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png') ? '?v=20261129d' : '';
+    const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png')
+      ? '?v=20261129d'
+      : (/(?:^|\/)zj_(?:290[1-6]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261204r246' : '');
     return getOrCreateTextureFromUrl(`public/res/${resolvedPath}${bust}`);
   }
 

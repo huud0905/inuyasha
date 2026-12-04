@@ -1,6 +1,8 @@
 const ASSETS_CACHE = "inu-assets-v9";
-const CODE_CACHE = "inu-code-v308";
+const CODE_CACHE = "inu-code-v309";
 const VFX_BUILD_TAG = "v=20261201r130";
+const SKIN_SKILL_TAG = "v=20261204r246";
+const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:290[1-6]|90(?:09|1[0-6]))\.png(?:\?|$)/i;
 
 function isApiPath(pathname) {
   const p = pathname.toLowerCase();
@@ -47,6 +49,9 @@ self.addEventListener("activate", (event) => {
                 lower.includes("/public/res/animation/effcet_")) &&
               !href.includes(VFX_BUILD_TAG)
             ) {
+              return true;
+            }
+            if (SKIN_SKILL_RE.test(lower) && !href.includes(SKIN_SKILL_TAG)) {
               return true;
             }
             return false;
