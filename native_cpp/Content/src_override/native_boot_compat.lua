@@ -5518,6 +5518,9 @@ local function installAsyncWritableIoCompat()
             elseif m == "medium" or m == "mid" or m == "45" or m == "1" then
                 currentTierKey = "medium"
                 fps = 45.0
+            elseif m == "ultra" or m == "120" or m == "3" then
+                currentTierKey = "ultra"
+                fps = 120.0
             else
                 currentTierKey = "high"
                 fps = 60.0
@@ -5540,7 +5543,7 @@ local function installAsyncWritableIoCompat()
 
         if gfxSettingPath and type(_G.io) == "table" and type(_G.io.exists) == "function" and _G.io.exists(gfxSettingPath) then
             local saved = tostring(_G.io.readfile(gfxSettingPath) or ""):match("^%s*(%S+)%s*$")
-            if saved == "low" or saved == "medium" or saved == "high" then
+            if saved == "low" or saved == "medium" or saved == "high" or saved == "ultra" then
                 pcall(rawSetGfx, saved)
             end
         end

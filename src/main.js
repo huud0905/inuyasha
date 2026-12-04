@@ -4481,6 +4481,7 @@ async function start() {
       low: { fps: 30, maxRes: 0.9, activeSyncHz: 24, idleSyncHz: 10, spineHz: 30, ecoBg: true },
       medium: { fps: 45, maxRes: 1.0, activeSyncHz: 30, idleSyncHz: 12, spineHz: 45, ecoBg: isMobileDevice },
       high: { fps: 60, maxRes: 1.0, activeSyncHz: 36, idleSyncHz: 14, spineHz: 60, ecoBg: false },
+      ultra: { fps: 120, maxRes: 1.0, activeSyncHz: 60, idleSyncHz: 20, spineHz: 120, ecoBg: false },
     };
     let currentGraphicsQuality = defaultGraphicsQuality;
     try {

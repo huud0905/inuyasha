@@ -1464,6 +1464,8 @@ int l_host_get_graphics_quality(lua_State* L) {
         lua_pushliteral(L, "low");
     } else if (tier == 1) {
         lua_pushliteral(L, "medium");
+    } else if (tier == 3) {
+        lua_pushliteral(L, "ultra");
     } else {
         lua_pushliteral(L, "high");
     }
@@ -1488,6 +1490,10 @@ int l_host_set_graphics_quality(lua_State* L) {
         tier = 1;
         fps = 45.0;
         norm = "medium";
+    } else if (mode == "ultra" || mode == "120" || mode == "3") {
+        tier = 3;
+        fps = 120.0;
+        norm = "ultra";
     } else {
         tier = 2;
         fps = 60.0;

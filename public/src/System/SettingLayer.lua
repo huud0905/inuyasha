@@ -465,10 +465,11 @@ function SettingLayer:ctor()
     -- Row 3 (y = 362): Khung hình (FPS)
     addRowLabel(t2, "FPS:", 76, 362, 20)
     addOptionGroup(t2, {
-        { key = "low",    label = "Thấp 30", toast = "Đồ Họa: Thấp (30 FPS)", x = 310 },
-        { key = "medium", label = "Vừa 45",  toast = "Đồ Họa: Vừa (45 FPS)",  x = 478 },
-        { key = "high",   label = "Cao 60",  toast = "Đồ Họa: Cao (60 FPS)",  x = 646 },
-    }, 362, 0.62, 21, getCurrentGfx, function(opt)
+        { key = "low",    label = "30 FPS",  toast = "Đồ Họa: Thấp (30 FPS)",      x = 278 },
+        { key = "medium", label = "45 FPS",  toast = "Đồ Họa: Vừa (45 FPS)",       x = 406 },
+        { key = "high",   label = "60 FPS",  toast = "Đồ Họa: Cao (60 FPS)",       x = 534 },
+        { key = "ultra",  label = "120 FPS", toast = "Đồ Họa: Siêu Mượt (120 FPS)", x = 662 },
+    }, 362, 0.50, 20, getCurrentGfx, function(opt)
         if type(__host_set_graphics_quality) == "function" then
             pcall(__host_set_graphics_quality, opt.key)
         end
