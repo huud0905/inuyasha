@@ -16,7 +16,7 @@ AttackModel = {
         useRP = "消耗怒气"
     },
     key = {"ID"},
-    items_count = 469,
+    items_count = 471,
     items = {
         [1001001] = {
             attackPic = "",
@@ -3682,6 +3682,22 @@ AttackModel = {
             type = 1,
             useRP = 0
         },
+        [1001230] = {
+            attackPic = "",
+            buffList = "",
+            effectCode = "hero_quanyecha_kc_pugong",
+            factor = 7500,
+            ID = 1001230,
+            intro = "Gây sát thương bằng {e71312}75%{000000} Công lên một cột địch",
+            moveOffset = 0,
+            moveType = 1,
+            name = "Kim Cương Trảm",
+            targetCampEnum = 2,
+            targetEnum = 5,
+            targetNum = 2,
+            type = 0,
+            useRP = 0
+        },
         [1002001] = {
             attackPic = "zj_0050",
             buffList = "10100000",
@@ -7344,6 +7360,22 @@ AttackModel = {
             targetEnum = 6,
             targetNum = 6,
             type = 1,
+            useRP = 100
+        },
+        [1002230] = {
+            attackPic = "zj_2907",
+            buffList = "20391200",
+            effectCode = "hero_quanyecha_kc_nuji",
+            factor = 20000,
+            ID = 1002230,
+            intro = "Gây sát thương bằng {e71312}200%{000000} Công lên một cột địch, 100% cơ hội tăng 120% tỷ lệ chí mạng cho bản thân trong 2 lượt",
+            moveOffset = 0,
+            moveType = 1,
+            name = "Kim Cương Thương Phá",
+            targetCampEnum = 2,
+            targetEnum = 5,
+            targetNum = 2,
+            type = 0,
             useRP = 100
         },
         [1003001] = {
