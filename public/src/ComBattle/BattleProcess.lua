@@ -499,8 +499,21 @@ function BattleProcess:onSkipBattle()
     local battleLayer = BattleData.battle.layer
     if battleLayer and not tolua.isnull(battleLayer) then
         local targetStage = BattleData.stage
-        performWithDelay(battleLayer, function()
-            if BattleData.stage == targetStage and not targetStage.isCallFinish then
+        local waitTicks = 0
+        local function scheduleWatchdog()
+            performWithDelay(battleLayer, function()
+                if BattleData.stage ~= targetStage or targetStage.isCallFinish then
+                    return
+                end
+                waitTicks = waitTicks + 1
+                if targetStage._skipCalculating and waitTicks < 25 then
+                    scheduleWatchdog()
+                    return
+                end
+                targetStage._skipCalculating = false
+                if not targetStage.BattleFinishValue then
+                    targetStage.BattleFinishValue = { value = false }
+                end
                 targetStage.logicValve = {}
                 targetStage.skillIndex = {}
                 targetStage.maskLayerList = {}
@@ -510,8 +523,9 @@ function BattleProcess:onSkipBattle()
                     battleLayer.maskLayer = nil
                 end
                 BattleProcess:onFinishStage()
-            end
-        end, 0.6)
+            end, 0.5)
+        end
+        scheduleWatchdog()
     end
 
     if BattleData.battle.params and BattleData.battle.params.data and
@@ -758,7 +772,7 @@ table.insert(BattleData.battle.recordHP , hp)
 
 --判断战斗是否结束
 local isFinish = (BattleData.battle.stageIdx >= #BattleData.battle.data)
-if isFinish or not BattleData.stage.BattleFinishValue.value then
+if isFinish or not (BattleData.stage.BattleFinishValue and BattleData.stage.BattleFinishValue.value) then
     BattleProcess:onFinishBattle()
 else
 BattleData.battle.stageIdx = BattleData.battle.stageIdx + 1

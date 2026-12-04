@@ -544,38 +544,14 @@ function BattleData:coreSkip(params)
 	BattleData.stage.recordIdx = BattleData.stage.recordIdx + 1
 	BattleData:recordStepData({skip = true})
 
-	local finishVal = nil
-	if BattleData.stage and BattleData.stage.mBattleCalc and not (bd.ThreadCalc and BattleData.game.LogicCore) then
-		local calc = BattleData.stage.mBattleCalc
-		local iter = 0
-		while iter < 70000 do
-			iter = iter + 1
-			local mFightRetData = calc:fightATimes({autoPlay = true})
-			if mFightRetData then
-				if (mFightRetData.isWin ~= nil) or (mFightRetData.resultType ~= nil) then
-					finishVal = {
-						value = (mFightRetData.isWin == true),
-						type = mFightRetData.resultType,
-						round = mFightRetData.roundCount,
-						step = mFightRetData.fightCount,
-					}
-					break
-				end
-			else
-				break
-			end
+	local targetStage = BattleData.stage
+	local function finalizeSkip(finishVal)
+		if targetStage then
+			targetStage._skipCalculating = false
 		end
-
-		if not finishVal then
-			local friendsAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(1) or 0
-			local enemyAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(-1) or 0
-			finishVal = {
-				value = (friendsAlive > enemyAlive),
-				round = BattleData.stage.mRound or 0,
-				step = BattleData.stage.mStep or 0,
-			}
+		if BattleData.stage ~= targetStage then
+			return
 		end
-
 		if finishVal.round ~= nil then
 			BattleData:setRound(finishVal.round)
 		end
@@ -591,21 +567,106 @@ function BattleData:coreSkip(params)
 				BattleData:recordStepData({skip = true})
 			end
 		end
+
+		BattleData.stage.BattleFinishValue = finishVal
+		if params and params.callback then
+			params.callback(BattleData.stage.BattleFinishValue)
+		end
+	end
+
+	if targetStage and targetStage.mBattleCalc and not (bd.ThreadCalc and BattleData.game.LogicCore) then
+		targetStage._skipCalculating = true
+		local calc = targetStage.mBattleCalc
+		local iter = 0
+		local maxSkipIter = 2500
+		local finishVal = nil
+
+		local function stepChunk()
+			local chunkStart = os.clock()
+			local chunkSteps = 0
+			while iter < maxSkipIter and chunkSteps < 20 do
+				iter = iter + 1
+				chunkSteps = chunkSteps + 1
+				local okStep, mFightRetData = pcall(calc.fightATimes, calc, {autoPlay = true})
+				if not okStep then
+					pcall(collectgarbage, "restart")
+					break
+				end
+				if mFightRetData then
+					if (mFightRetData.isWin ~= nil) or (mFightRetData.resultType ~= nil) then
+						finishVal = {
+							value = (mFightRetData.isWin == true),
+							type = mFightRetData.resultType,
+							round = mFightRetData.roundCount,
+							step = mFightRetData.fightCount,
+						}
+						return true
+					end
+				else
+					break
+				end
+				if (os.clock() - chunkStart) >= 0.012 then
+					break
+				end
+			end
+			if iter >= maxSkipIter or finishVal ~= nil then
+				return true
+			end
+			return false
+		end
+
+		local function buildFallbackResult()
+			if finishVal then
+				return finishVal
+			end
+			local friendsAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(1) or 0
+			local enemyAlive = (calc.mBattleMatrix and calc.mBattleMatrix.getAllAliveHeros) and #calc.mBattleMatrix:getAllAliveHeros(-1) or 0
+			return {
+				value = (friendsAlive > enemyAlive),
+				round = targetStage.mRound or calc.mCurRoundCount or 0,
+				step = targetStage.mStep or calc.mCurFightCount or 0,
+			}
+		end
+
+		-- Fast path: if battle concludes within the first 12ms slice, resolve immediately
+		if stepChunk() then
+			finalizeSkip(buildFallbackResult())
+			return
+		end
+
+		-- Otherwise yield across frames so Fengari/JS never freezes the tab
+		local scheduler = cc.Director:getInstance():getScheduler()
+		local handle = nil
+		handle = scheduler:scheduleScriptFunc(function()
+			if BattleData.stage ~= targetStage or not BattleData.battle or not BattleData.battle.layer or tolua.isnull(BattleData.battle.layer) then
+				if handle then
+					scheduler:unscheduleScriptEntry(handle)
+					handle = nil
+				end
+				if targetStage then
+					targetStage._skipCalculating = false
+				end
+				return
+			end
+			if stepChunk() then
+				if handle then
+					scheduler:unscheduleScriptEntry(handle)
+					handle = nil
+				end
+				finalizeSkip(buildFallbackResult())
+			end
+		end, 0, false)
 	else
-		if BattleData.battle and BattleData.battle.data then
+		local serverWin = BattleData.battle and BattleData.battle.params and BattleData.battle.params.data and BattleData.battle.params.data.IsWinFight
+		local finishVal = { value = (serverWin == 1) }
+		if finishVal.value == true and BattleData.battle and BattleData.battle.data then
 			while BattleData.battle.stageIdx < #BattleData.battle.data do
 				BattleData.stage.recordIdx = 1
 				BattleData.battle.stageIdx = BattleData.battle.stageIdx + 1
 				BattleData:recordStepData({skip = true})
 			end
 		end
-		local serverWin = BattleData.battle and BattleData.battle.params and BattleData.battle.params.data and BattleData.battle.params.data.IsWinFight
-		finishVal = { value = (serverWin == 1) }
-	end
-
-	BattleData.stage.BattleFinishValue = finishVal
-	if params and params.callback then
-		params.callback(BattleData.stage.BattleFinishValue)
+		finalizeSkip(finishVal)
 	end
 end
 

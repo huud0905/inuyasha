@@ -325,11 +325,11 @@ function BattleCalc:fightATimes(param)
     --调整返回结构
     self.mFightRetData.isWin = self.mFightFinished
 
-    --战斗最大回合数检测 (mMaxRoundCount == -1 chỉ dùng cho Quyết đấu & Liên server: không giới hạn 30 hiệp, trần an toàn 5000 hiệp)
+    --战斗最大回合数检测 (mMaxRoundCount == -1 chỉ dùng cho Quyết đấu & Liên server: mở rộng 150 hiệp thay vì 30 hiệp, tránh treo vòng lặp bất tận)
     local isUnlimited = (self.mMaxRoundCount == -1)
     local hitRoundLimit = false
     if isUnlimited then
-        hitRoundLimit = (self.mCurRoundCount > 5000)
+        hitRoundLimit = (self.mCurRoundCount > 150)
     elseif type(self.mMaxRoundCount) == "number" and self.mMaxRoundCount > 0 then
         hitRoundLimit = (self.mCurRoundCount > self.mMaxRoundCount)
     end
@@ -350,7 +350,7 @@ function BattleCalc:fightATimes(param)
         --修改返回结果
         self.mFightRetData.isWin = isWinMaxRoundCount --是否胜利(true:胜利; false:失败; nil:战役未结束)
         self.mFightRetData.resultType = FightRetData_ResultType.eResultTimeout --战役结果类型[FightRetData_ResultType](如：正常、超时、双方同时阵亡等)[只在战役结果时返回此值;其它情况下返回nil]
-        self.mFightRetData.roundCount = isUnlimited and 5000 or self.mMaxRoundCount --当前回合数
+        self.mFightRetData.roundCount = isUnlimited and 150 or self.mMaxRoundCount --当前回合数
         self.mFightRetData.fightCount = self.mCurFightCount - 1 --每个回合内的战斗次数
 
         --[[
