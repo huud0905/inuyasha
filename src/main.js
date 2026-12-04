@@ -4132,7 +4132,7 @@ async function start() {
   const assetVerTag = `20261202${encodeURIComponent(clientBuildVer)}`;
   const resIndexPromise = loadResIndex();
   const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
-  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261204kc1`)
+  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261204r264`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {
       if (meta && meta.skels) {

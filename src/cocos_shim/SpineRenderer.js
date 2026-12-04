@@ -576,7 +576,8 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       }
       ensureSpine21BlendPatch(spine);
 
-      const skelUrl = `public/res/${resolvedSkel}`;
+      const skelCacheBust = /(?:^|\/)hero_quanyecha_kc\.skel$/i.test(resolvedSkel) ? '?v=20261204r264' : '';
+      const skelUrl = `public/res/${resolvedSkel}${skelCacheBust}`;
       const atlasUrl = `public/res/${resolvedAtlas}`;
       // Fetch .skel, .atlas, and WebP manifest in parallel to eliminate sequential network RTTs
       const [skelRes, atlasRes, webpMap] = await Promise.all([
