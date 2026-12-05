@@ -1430,7 +1430,10 @@ function CrossServerBattleScene:startBattle( ... )
             local hasRealResult = (type(result) == "table" and result.result ~= nil)
             local curInfo = selfData.mCurPvpBattleInfo
             local serverWin = (curInfo and curInfo.IsWinFight == 1)
-            local realWin = hasRealResult and (result.result == true) or serverWin
+            local realWin = serverWin
+            if hasRealResult then
+                realWin = (result.result == true or result.result == 1)
+            end
             local beforeSnap = selfData.mCurBattleBeforeInfo or {}
             local isUpBattle = (beforeSnap.IsUp == true)
 

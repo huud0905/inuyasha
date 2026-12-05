@@ -1730,12 +1730,12 @@ function _round32g_gddh_default(now) {
     LastRecoveTime: now,
     LastRefreshTime: now,
     GDDHCoin: 500,
-    RankCount: 5,
+    RankCount: 999,
     Rank: 7,
     GroupId: 1,
     Integral: 100,
     HistortRank: 7,
-    PerRankCount: 5,
+    PerRankCount: 999,
     ReceiveIdList: [],
   };
 }
@@ -1859,6 +1859,8 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   const defaults = _round32g_gddh_default(now);
   let state = load_feature_state(conn, player_id, "gddh", () => ({}));
   state = { ...defaults, ...state };
+  state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
+  state.PerRankCount = Math.max(_safe_int(state.PerRankCount, 0), 999);
   if (temp_unlimited_config.is_unlimited()) {
     state.GDDHCoin = Math.max(_safe_int(state.GDDHCoin, 0), 999999);
   }
@@ -1918,7 +1920,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   }
 
   if (key === "gddh.rankwrestlerace") {
-    if (state.RankCount < 1) return err("No rank attempts");
+    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
     const [targets, initialRanks] = _round32g_gddh_rows(conn, player_id, state, ctx);
     const target_id = String(_arg(data, 0));
     const target = targets.find(row => String(row.PlayerId) === target_id);
@@ -1936,7 +1938,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const isWin = fight.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
     const addIntegral = isWin ? 10 : 5;
-    state.RankCount -= 1;
+    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
     state.Integral += addIntegral;
     const prevRank = state.Rank;
     if (isWin) {

@@ -531,7 +531,7 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
   return myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
 }
 
-  const unlimitedRounds = mode === "pvp" || mode === "pvp_inter" || mode === "pvp_inter_top";
+  const unlimitedRounds = mode === "pvp" || mode === "pvp_inter" || mode === "pvp_inter_top" || mode === "gddh";
   const heroes12 = [...mySlots6, ...enemySlots6];
   const isWin = simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
   const winInt = isWin ? 1 : 0;

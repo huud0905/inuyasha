@@ -1020,7 +1020,10 @@ if IdIsValid(LastArenaData.mCurrPvpRankItem.PlayerId) and LastArenaData.mCurrPvp
     mapId = ConfigFunc:getBattleNodeBgList(),
     callback = function(result)
     local hasRealResult = type(result) == "table" and result.result ~= nil
-    local realWin = hasRealResult and (result.result == true or result.result == 1) or isWinFight
+    local realWin = isWinFight
+    if hasRealResult then
+        realWin = (result.result == true or result.result == 1)
+    end
     if hasRealResult and realWin ~= isWinFight then
         isWinFight = realWin
         local winInt = realWin and 1 or 0
