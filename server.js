@@ -2003,6 +2003,15 @@ async function main() {
         }
       }
 
+      if (req.method === "HEAD" && (pathLower === "/api/health" || pathLower === "/")) {
+        res.writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        });
+        return res.end();
+      }
+
       if (req.method === "GET") {
         if (pathLower === "/api/health") {
           return sendJson(res, {
