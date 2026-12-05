@@ -2314,9 +2314,10 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
     ap = 1200;
     df = 400;
   } else {
-    hp = Math.trunc(Number(hm.HPBase ?? 700) + Number(hm.HPUp ?? 70) * Math.max(0, lv - 1));
-    ap = Math.trunc(Number(hm.APBase ?? 100) + Number(hm.APUp ?? 10) * Math.max(0, lv - 1));
-    df = Math.trunc(Number(hm.DEFBase ?? 33) + Number(hm.DEFUp ?? 3) * Math.max(0, lv - 1));
+    const effLv = apk_story_fap_engine.effective_hero_lv(lv);
+    hp = Math.trunc(Number(hm.HPBase ?? 700) + Number(hm.HPUp ?? 70) * Math.max(0, effLv - 1));
+    ap = Math.trunc(Number(hm.APBase ?? 100) + Number(hm.APUp ?? 10) * Math.max(0, effLv - 1));
+    df = Math.trunc(Number(hm.DEFBase ?? 33) + Number(hm.DEFUp ?? 3) * Math.max(0, effLv - 1));
   }
   const hid = nextSeqId(cur, "hero");
   const skills = [{ id: hmid * 10 + 1, level: 1 }];

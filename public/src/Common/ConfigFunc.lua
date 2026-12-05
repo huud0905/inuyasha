@@ -106,16 +106,24 @@ end
         DEF = 0,  -- 防御
     }
  ]]
+local function getEffectiveHeroLv(lv)
+    local n = math.max(1, tonumber(lv) or 1)
+    if n <= 120 then
+        return n
+    end
+    return 120 + 10 * math.sqrt(n - 120)
+end
+
 function ConfigFunc:getHeroLvAttr(heroModelId, heroLv)
     local ret = {HP = 0, AP = 0, DEF = 0,}
     local heroItem = HeroModel.items[heroModelId]
     if not heroItem then
         return ret
     end
-    heroLv = heroLv or 1
-    ret.HP = math.floor(heroItem.HPBase + heroItem.HPUp * (heroLv - 1))
-    ret.AP = math.floor(heroItem.APBase + heroItem.APUp * (heroLv - 1))
-    ret.DEF = math.floor(heroItem.DEFBase + heroItem.DEFUp * (heroLv - 1))
+    local effLv = getEffectiveHeroLv(heroLv)
+    ret.HP = math.floor(heroItem.HPBase + heroItem.HPUp * (effLv - 1))
+    ret.AP = math.floor(heroItem.APBase + heroItem.APUp * (effLv - 1))
+    ret.DEF = math.floor(heroItem.DEFBase + heroItem.DEFUp * (effLv - 1))
     return ret
 end
 

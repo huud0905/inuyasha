@@ -1056,6 +1056,12 @@ export function build_story_enemy_wave(
     return wave;
 }
 
+export function effective_hero_lv(lv) {
+    const n = Math.max(1, Number(lv) || 1);
+    if (n <= 120) return n;
+    return 120 + 10 * Math.sqrt(n - 120);
+}
+
 function _compute_hero_base_stats_from_row(hmid, lv, step, hmRow) {
     const hm = _isPlainObject(hmRow) ? hmRow : {};
     const hp_base = _int(_orFallback(_fieldD(hm, ["HPBase"], 700), 700));
@@ -1075,9 +1081,10 @@ function _compute_hero_base_stats_from_row(hmid, lv, step, hmRow) {
         fsp += _int(_orFallback(_fieldD(s_row, ["FSP"], 0), 0));
     }
 
-    let hp = Math.trunc(hp_base + hp_up * Math.max(0, lv - 1) + attr_up_r * hp_base);
-    let ap = Math.trunc(ap_base + ap_up * Math.max(0, lv - 1) + attr_up_r * ap_base);
-    let df = Math.trunc(def_base + def_up * Math.max(0, lv - 1) + attr_up_r * def_base);
+    const effLv = effective_hero_lv(lv);
+    let hp = Math.trunc(hp_base + hp_up * Math.max(0, effLv - 1) + attr_up_r * hp_base);
+    let ap = Math.trunc(ap_base + ap_up * Math.max(0, effLv - 1) + attr_up_r * ap_base);
+    let df = Math.trunc(def_base + def_up * Math.max(0, effLv - 1) + attr_up_r * def_base);
 
     if (_int(hmid) === 12011005 && lv <= 1 && step <= 0) {
         hp = Math.max(hp, 5000);
