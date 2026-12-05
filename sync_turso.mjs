@@ -117,6 +117,37 @@ export function loadLocalTursoConfig(webRoot) {
   return { url, token };
 }
 
+export async function ensureTursoSchema(localConn, turso) {
+  if (!localConn || !turso) return;
+  let existing = new Set();
+  try {
+    const [res] = await turso.executeBatch(
+      [{ sql: "SELECT name FROM sqlite_master WHERE type = 'table'", params: [] }],
+      { timeoutMs: 10000, retries: 2 }
+    );
+    existing = new Set((res?.rows || []).map((r) => String(r.name || "")));
+  } catch {
+    return;
+  }
+  const missing = TURSO_TABLES.filter((t) => !existing.has(t));
+  if (missing.length === 0) return;
+
+  const ddls = [];
+  for (const t of missing) {
+    const row = localConn
+      .execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [t])
+      .fetchone();
+    const rawSql = String(row?.sql ?? row?.[0] ?? "").trim();
+    if (!rawSql) continue;
+    const idempotentSql = rawSql.replace(/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS)/i, "CREATE TABLE IF NOT EXISTS ");
+    ddls.push({ sql: idempotentSql, params: [] });
+  }
+  if (ddls.length > 0) {
+    await turso.executeBatch(ddls, { timeoutMs: 30000, retries: 2 });
+    console.log(`[sync_turso] Bootstrapped ${ddls.length} missing tables on fresh Turso DB: ${missing.join(", ")}`);
+  }
+}
+
 export async function pullTursoToSqlite(db, turso, opts = {}) {
   const { backupPath = null, pageSize = 2000 } = opts;
   const tablePageSizes = {
@@ -135,6 +166,7 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   try {
     createSchemaTables(conn);
     if (typeof conn.commit === "function") conn.commit();
+    await ensureTursoSchema(conn, turso);
     if (typeof conn.begin === "function") conn.begin();
     else conn.exec("BEGIN");
 
