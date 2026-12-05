@@ -2482,6 +2482,28 @@
             </div>
             <div id="merge-preview-box" style="display:none;margin-top:12px;padding:12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);font-size:12.5px;"></div>
           </div>
+
+          <div class="card" id="server-migrate-card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> 📦 Di Chuyển Dữ Liệu Server Sang Cụm Vật Lý Mới (DB1 → DB2)</h2>
+            </div>
+            <div class="callout callout-gold" style="margin-bottom:12px;">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Trích xuất toàn bộ <strong>tài khoản, nhân vật, tướng, đồ, túi đồ & công hội</strong> của 1 server (VD: S2) từ <strong>cụm hiện tại (DB1)</strong> rồi nạp thẳng sang <strong>cụm vật lý mới (DB2)</strong> và đồng bộ ngay lên Turso DB2.</div>
+            </div>
+            <div class="row-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="field" style="min-width:190px;margin-bottom:0;">
+                <label>Server cần chuyển</label>
+                <select id="mig-sv-id"></select>
+              </div>
+              <div class="field" style="min-width:280px;flex:1;margin-bottom:0;">
+                <label>URL Cụm Backend Đích (Render S2)</label>
+                <input type="text" id="mig-target-url" placeholder="https://inuyasha-server-2.onrender.com">
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-migrate-server">🚀 Chuyển Dữ Liệu Sang DB Mới</button>
+            </div>
+            <div id="mig-result-box" style="display:none;margin-top:12px;padding:12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);font-size:12.5px;"></div>
+          </div>
         </section>
 
         <!-- TAB: GUILDS & TOP RANKINGS -->
@@ -6427,7 +6449,70 @@
       });
       renderServerMergeSelects();
       renderClusterSwitcher();
+      renderServerMigrateSelects();
     }
+
+    function renderServerMigrateSelects() {
+      const sel = $("mig-sv-id");
+      const urlInp = $("mig-target-url");
+      if (!sel) return;
+      const list = getServerList();
+      const nonS1 = list.filter((s) => Number(s.id) > 1);
+      const choices = nonS1.length > 0 ? nonS1 : list;
+      const prev = Number(sel.value) || (choices[0]?.id || 2);
+      sel.innerHTML = choices
+        .map((s) => `<option value="${s.id}" ${Number(s.id) === prev ? "selected" : ""}>${esc(s.name || `S${s.id}`)}</option>`)
+        .join("");
+      const curSv = choices.find((s) => Number(s.id) === Number(sel.value));
+      if (urlInp && !urlInp.value.trim() && curSv?.apiUrl) {
+        urlInp.value = curSv.apiUrl;
+      }
+    }
+
+    $("mig-sv-id")?.addEventListener("change", () => {
+      const sid = Number($("mig-sv-id")?.value || 2);
+      const sv = getServerList().find((s) => Number(s.id) === sid);
+      if (sv?.apiUrl && $("mig-target-url")) $("mig-target-url").value = sv.apiUrl;
+    });
+
+    $("btn-migrate-server")?.addEventListener("click", () => {
+      const sid = Number($("mig-sv-id")?.value || 2);
+      const targetUrl = String($("mig-target-url")?.value || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\//i.test(targetUrl)) {
+        return toast("Hãy nhập đúng URL Backend đích (VD: https://inuyasha-server-2.onrender.com)!", "err");
+      }
+      if (targetUrl === String(API_BASE || "").replace(/\/+$/, "")) {
+        return toast("URL đích đang trùng với cụm hiện tại — hãy đứng ở Cụm S1 để chuyển sang Cụm S2!", "err");
+      }
+      if (!confirm(`Chuyển toàn bộ tài khoản, nhân vật, tướng, đồ & công hội của S${sid} từ cụm hiện tại sang:\n${targetUrl}\n\nTiếp tục?`)) {
+        return;
+      }
+      withBusyButton($("btn-migrate-server"), "Đang chuyển dữ liệu...", async () => {
+        const exp = await api(`servers/export?serverId=${encodeURIComponent(sid)}`);
+        const bundle = exp?.bundle;
+        if (!bundle) throw new Error("Không trích xuất được dữ liệu S" + sid);
+        const impResp = await fetch(`${targetUrl}/api/admin/servers/import`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-key": ADMIN_KEY,
+          },
+          body: JSON.stringify({ bundle }),
+        });
+        const impJson = await impResp.json().catch(() => ({}));
+        if (!impResp.ok || impJson.ok === false) {
+          throw new Error(impJson.error || `HTTP ${impResp.status} từ ${targetUrl}`);
+        }
+        const r = impJson.result || {};
+        const box = $("mig-result-box");
+        if (box) {
+          box.style.display = "block";
+          box.innerHTML = `<strong style="color:var(--green-text);">✅ Đã chuyển thành công dữ liệu S${sid} sang ${esc(targetUrl)}!</strong>
+            <div style="margin-top:4px;">Tài khoản: <strong>${fmtNum(r.importedAccounts)}</strong> • Nhân vật: <strong>${fmtNum(r.importedPlayers)}</strong> • Tướng: <strong>${fmtNum(r.importedChildren?.player_heroes || 0)}</strong> • Vật phẩm túi: <strong>${fmtNum(r.importedChildren?.player_goods || 0)}</strong> • Công hội/State cụm: <strong>${fmtNum(r.importedServerStates || 0)}</strong></div>`;
+        }
+        toast(`Đã chuyển xong ${r.importedPlayers || 0} nhân vật S${sid} sang ${targetUrl}!`);
+      }, { errPrefix: "Lỗi di chuyển dữ liệu: " });
+    });
 
     function renderClusterSwitcher() {
       const sel = $("hdr-cluster-select");

@@ -1424,7 +1424,9 @@ async function main() {
         let body = {};
         let bodyStr = "";
         if (req.method === "POST") {
-          bodyStr = await readBody(req);
+          const maxAdminBytes =
+            sub === "servers/import" || sub === "backup/restore" ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
+          bodyStr = await readBody(req, maxAdminBytes);
           if (bodyStr) {
             try { body = JSON.parse(bodyStr); } catch {
               return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
@@ -1679,6 +1681,23 @@ async function main() {
                 await flushWrites();
                 return { status: 200, data: { ok: true, result, servers: result.servers, pushedOnline: broadcastLiveUpdate(conn, "servers") } };
               }
+              return { status: 200, data: { ok: true, result } };
+            }
+            if (sub === "servers/export" && req.method === "GET") {
+              const sid = Number(parsedUrl.searchParams.get("serverId") || 2);
+              const bundle = admin_engine.exportServerDataAdmin(conn, sid);
+              return { status: 200, data: { ok: true, bundle } };
+            }
+            if (sub === "servers/import" && req.method === "POST") {
+              const bundle = body?.bundle || body || {};
+              const result = admin_engine.importServerDataAdmin(conn, bundle);
+              admin_engine.appendAuditLog(conn, {
+                action: "servers.import",
+                category: "servers",
+                summary: `Nhập dữ liệu S${result.serverId} (${result.importedAccounts} tài khoản, ${result.importedPlayers} nhân vật)`,
+                detail: result,
+              });
+              await flushWrites();
               return { status: 200, data: { ok: true, result } };
             }
             if (sub === "audit" && req.method === "GET") {

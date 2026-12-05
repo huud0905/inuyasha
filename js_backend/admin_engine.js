@@ -3178,6 +3178,128 @@ export function mergeServerAdmin(conn, payload = {}) {
   };
 }
 
+const MIGRATE_CHILD_TABLES = [
+  "player_heroes",
+  "player_slots",
+  "player_equips",
+  "player_treasures",
+  "player_goods",
+  "player_guides",
+  "player_battle_nodes",
+  "player_chapters",
+  "player_feature_state",
+];
+
+function _rowToPlain(row) {
+  if (!row || typeof row !== "object") return {};
+  const out = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (!/^\d+$/.test(k)) out[k] = v;
+  }
+  return out;
+}
+
+export function exportServerDataAdmin(conn, serverIdRaw = 2) {
+  const serverId = mp.safeInt(serverIdRaw, 2);
+  if (serverId < 1) throw new Error("serverId không hợp lệ!");
+
+  const playerRows = conn
+    .execute("SELECT * FROM players WHERE server_id = ?", [serverId])
+    .fetchall()
+    .map(_rowToPlain)
+    .filter((p) => p.player_id && !mp.isBotPlayerId(String(p.player_id)));
+
+  const playerIds = playerRows.map((p) => String(p.player_id));
+  const accountIds = [...new Set(playerRows.map((p) => String(p.account_id || "")).filter(Boolean))];
+
+  const accounts = [];
+  for (const accId of accountIds) {
+    const r = conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [accId]).fetchone();
+    if (r) accounts.push(_rowToPlain(r));
+  }
+
+  const childTables = {};
+  for (const tbl of MIGRATE_CHILD_TABLES) {
+    const rows = [];
+    for (const pid of playerIds) {
+      const found = conn.execute(`SELECT * FROM "${tbl}" WHERE player_id = ?`, [pid]).fetchall();
+      for (const r of found) rows.push(_rowToPlain(r));
+    }
+    childTables[tbl] = rows;
+  }
+
+  // Server-scoped feature state (e.g., server:2 shared_guilds)
+  const scopeKey = mp.serverScope(serverId);
+  const serverFeatureStates = conn
+    .execute("SELECT * FROM player_feature_state WHERE player_id = ?", [scopeKey])
+    .fetchall()
+    .map(_rowToPlain);
+
+  return {
+    version: 1,
+    serverId,
+    exportedAt: nowTs(),
+    accounts,
+    players: playerRows,
+    childTables,
+    serverFeatureStates,
+    summary: {
+      accounts: accounts.length,
+      players: playerRows.length,
+      heroes: (childTables.player_heroes || []).length,
+      goods: (childTables.player_goods || []).length,
+      featureStates: (childTables.player_feature_state || []).length + serverFeatureStates.length,
+    },
+  };
+}
+
+export function importServerDataAdmin(conn, bundle = {}) {
+  if (!bundle || typeof bundle !== "object") {
+    throw new Error("Dữ liệu import không hợp lệ!");
+  }
+  const serverId = mp.safeInt(bundle.serverId, 2);
+  const accounts = Array.isArray(bundle.accounts) ? bundle.accounts : [];
+  const players = Array.isArray(bundle.players) ? bundle.players : [];
+  const childTables = bundle.childTables && typeof bundle.childTables === "object" ? bundle.childTables : {};
+  const serverFeatureStates = Array.isArray(bundle.serverFeatureStates) ? bundle.serverFeatureStates : [];
+
+  const upsertRows = (tableName, rows) => {
+    let count = 0;
+    for (const r of rows) {
+      if (!r || typeof r !== "object") continue;
+      const cols = Object.keys(r).filter((c) => /^[a-zA-Z0-9_]+$/.test(c));
+      if (cols.length === 0) continue;
+      const colSql = cols.map((c) => `"${c}"`).join(", ");
+      const phSql = cols.map(() => "?").join(", ");
+      conn.execute(
+        `INSERT OR REPLACE INTO "${tableName}" (${colSql}) VALUES (${phSql})`,
+        cols.map((c) => (r[c] === undefined ? null : r[c]))
+      );
+      count++;
+    }
+    return count;
+  };
+
+  const importedAccounts = upsertRows("accounts", accounts);
+  const importedPlayers = upsertRows("players", players);
+  const importedChildren = {};
+  for (const tbl of MIGRATE_CHILD_TABLES) {
+    const rows = Array.isArray(childTables[tbl]) ? childTables[tbl] : [];
+    importedChildren[tbl] = upsertRows(tbl, rows);
+  }
+  const importedServerStates = upsertRows("player_feature_state", serverFeatureStates);
+  mp.invalidateGlobalStateCache();
+
+  return {
+    ok: true,
+    serverId,
+    importedAccounts,
+    importedPlayers,
+    importedChildren,
+    importedServerStates,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 2. Audit Log (admin_audit_log, max 200 entries)
 // ---------------------------------------------------------------------------
