@@ -3154,10 +3154,17 @@
             if (cl) return cl.url;
           }
         }
-        // Server-specific target (e.g. "server:2" or body.serverId)
+        // Charge order target
+        if (body?.orderId && Array.isArray(DASH?.chargeOrders)) {
+          const ord = DASH.chargeOrders.find((o) => String(o.OrderId) === String(body.orderId));
+          if (ord?._clusterUrl) return ord._clusterUrl;
+        }
+        // Server-specific target (e.g. "server:2", body.serverId, or ?serverId=2)
+        const querySrvMatch = pStr.match(/[?&]serverId=(\d+)/i);
+        const querySrv = querySrvMatch ? Number(querySrvMatch[1]) : 0;
         const targetSrv =
           (typeof body?.target === "string" && body.target.startsWith("server:") ? Number(body.target.slice(7)) : 0) ||
-          Number(body?.serverId || body?.server_id || 0);
+          Number(body?.serverId || body?.server_id || querySrv || 0);
         if (targetSrv > 0) {
           const cl = clusters.find((c) => Number(c.serverId) === targetSrv);
           if (cl) return cl.url;
@@ -4302,6 +4309,65 @@
         $("login-screen").style.display = "flex";
       });
 
+      function mergeAndSortPlayers(clusterDataList) {
+        const mergedPlayers = [];
+        const seenPids = new Set();
+        for (const { cl, players } of clusterDataList) {
+          for (const p of players || []) {
+            const pid = String(p.player_id || "");
+            if (!pid) continue;
+            const key = `${cl.url}:${pid}`;
+            if (seenPids.has(key)) continue;
+            seenPids.add(key);
+            mergedPlayers.push({ ...p, _clusterUrl: cl.url, _clusterLabel: cl.label });
+          }
+        }
+        mergedPlayers.sort(
+          (a, b) => Number(b.fap || 0) - Number(a.fap || 0) || Number(b.lv || 0) - Number(a.lv || 0)
+        );
+        return mergedPlayers;
+      }
+
+      async function fetchAllClusters(path) {
+        let clusters = getKnownClusters();
+        if (clusters.length <= 1) {
+          try {
+            const baseRes = await apiAt(API_BASE, "dashboard");
+            if (baseRes?.data && (!DASH || !Array.isArray(DASH.servers))) {
+              DASH = { ...(DASH || {}), servers: baseRes.data.servers || [] };
+              clusters = getKnownClusters();
+            }
+          } catch {
+            // fallback to current clusters
+          }
+        }
+        const settled = await Promise.allSettled(
+          clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, path) }))
+        );
+        const okList = [];
+        const failedList = [];
+        for (let i = 0; i < settled.length; i++) {
+          const s = settled[i];
+          if (s.status === "fulfilled") okList.push(s.value);
+          else failedList.push({ cl: clusters[i], reason: s.reason });
+        }
+        return { clusters, okList, failedList };
+      }
+
+      async function fetchPlayersAllClusters(q = "") {
+        const path = `players?q=${encodeURIComponent(q)}`;
+        if (!ALL_CLUSTERS_MODE) {
+          return await api(path);
+        }
+        const { okList } = await fetchAllClusters(path);
+        if (okList.length === 0) return await api(path);
+        const players = mergeAndSortPlayers(
+          okList.map(({ cl, res }) => ({ cl, players: res.players || [] }))
+        );
+        const serverNow = okList.reduce((mx, x) => Math.max(mx, Number(x.res?.server_now || 0)), 0);
+        return { ok: true, players, server_now: serverNow || undefined };
+      }
+
       async function loadDashboard() {
         if (!ALL_CLUSTERS_MODE) {
           const res = await api("dashboard");
@@ -4312,28 +4378,32 @@
         activeApiRequests++;
         updateApiProgressBar();
         try {
-          const clusters = getKnownClusters();
-          const settled = await Promise.allSettled(
-            clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, "dashboard") }))
-          );
-          const okList = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+          const { okList, failedList } = await fetchAllClusters("dashboard");
           if (okList.length === 0) {
-            const firstErr = settled.find((s) => s.status === "rejected");
-            throw firstErr?.reason || new Error("Không tải được dữ liệu máy chủ!");
+            throw failedList[0]?.reason || new Error("Không tải được dữ liệu máy chủ!");
+          }
+          if (failedList.length > 0) {
+            const names = failedList.map((f) => f.cl?.label || f.cl?.url).join(", ");
+            toast(`⚠️ Chưa kết nối được: ${names}`, "err");
           }
           const primary = okList[0].res.data;
-          const mergedPlayers = [];
-          const seenPids = new Set();
           const mergedGuilds = [];
           const seenGids = new Set();
           const mergedChat = [];
+          const mergedChargeOrders = [];
           let totalOnlineChat = 0;
+          let maxAccounts = 0;
           const gcByKey = new Map();
           const mergedGiftcodes = [];
+
+          const mergedPlayers = mergeAndSortPlayers(
+            okList.map(({ cl, res }) => ({ cl, players: res.data?.players || [] }))
+          );
 
           for (const { cl, res } of okList) {
             const d = res.data || {};
             totalOnlineChat += Number(d.stats?.onlineChat || 0);
+            maxAccounts = Math.max(maxAccounts, Number(d.stats?.totalAccounts || 0));
             for (const g of d.giftcodes || []) {
               const key = String(g.code || g.id || "").toUpperCase();
               if (!key) continue;
@@ -4353,12 +4423,6 @@
                 }
               }
             }
-            for (const p of d.players || []) {
-              const pid = String(p.player_id || "");
-              if (!pid || seenPids.has(pid)) continue;
-              seenPids.add(pid);
-              mergedPlayers.push({ ...p, _clusterUrl: cl.url, _clusterLabel: cl.label });
-            }
             for (const g of d.guilds || []) {
               const gid = String(g.guild_id || g.id || "");
               const key = `${cl.url}:${gid}`;
@@ -4369,8 +4433,12 @@
             for (const m of d.chatHistory || []) {
               mergedChat.push(m);
             }
+            for (const o of d.chargeOrders || []) {
+              mergedChargeOrders.push({ ...o, _clusterUrl: cl.url });
+            }
           }
           mergedChat.sort((a, b) => Number(a.Timestamp || a.ts || 0) - Number(b.Timestamp || b.ts || 0));
+          mergedChargeOrders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
 
           DASH = {
             ...primary,
@@ -4378,8 +4446,10 @@
             players: mergedPlayers,
             guilds: mergedGuilds,
             chatHistory: mergedChat.slice(-100),
+            chargeOrders: mergedChargeOrders.length > 0 ? mergedChargeOrders : (primary.chargeOrders || []),
             stats: {
               ...(primary.stats || {}),
+              totalAccounts: maxAccounts || (primary.stats?.totalAccounts ?? 0),
               onlineChat: totalOnlineChat,
             },
           };
@@ -4455,11 +4525,27 @@
       function renderOverviewSummary() {
         if (!DASH) return;
         const st = DASH.stats || (DASH.stats = {});
+        let perServerBreakdown = `S1: ${st.s1Players || 0} • S2: ${st.s2Players || 0}`;
         if (Array.isArray(DASH.players)) {
           st.totalPlayers = DASH.players.length;
           st.s1Players = DASH.players.filter((p) => Number(p.server_id) === 1).length;
           st.s2Players = DASH.players.filter((p) => Number(p.server_id) === 2).length;
           st.onlinePlayers = DASH.players.filter((p) => Boolean(p.is_online)).length;
+          const bySv = new Map();
+          for (const sv of getServerList()) {
+            const sid = Number(sv?.id || 0);
+            if (sid > 0) bySv.set(sid, 0);
+          }
+          for (const p of DASH.players) {
+            const sid = Number(p.server_id || 0);
+            if (sid > 0) bySv.set(sid, (bySv.get(sid) || 0) + 1);
+          }
+          if (bySv.size > 0) {
+            perServerBreakdown = [...bySv.entries()]
+              .sort((a, b) => a[0] - b[0])
+              .map(([sid, cnt]) => `S${sid}: ${cnt}`)
+              .join(" • ");
+          }
         }
         if (Array.isArray(DASH.events)) st.totalEventsCount = DASH.events.length;
         if (DASH.activeTimedActivityOpenInfo && typeof DASH.activeTimedActivityOpenInfo === "object") {
@@ -4480,7 +4566,7 @@
         // Overview stats
         $("overview-stats").innerHTML = [
           ["Tài khoản", fmtNum(st.totalAccounts), "Đã đăng ký"],
-          ["Nhân vật thật", fmtNum(st.totalPlayers), `S1: ${st.s1Players || 0} • S2: ${st.s2Players || 0}`],
+          ["Nhân vật thật", fmtNum(st.totalPlayers), perServerBreakdown],
           ["Sự kiện đang mở", `${st.activeEventsCount || 0} / ${st.totalEventsCount || 0}`, "Đang chạy trong game"],
           ["Giftcode & Quà SV", `${st.giftcodesCount || 0} Code • ${st.campaignsCount || 0} Quà`, `${st.noticesCount || 0} Thông báo`],
         ]
@@ -4494,8 +4580,11 @@
           )
           .join("");
 
-        // Top 10 players
-        $("overview-top-players").innerHTML = (DASH.players || [])
+        // Top 10 players (always sort descending by FAP across merged servers)
+        const topPlayersSorted = [...(DASH.players || [])].sort(
+          (a, b) => Number(b.fap || 0) - Number(a.fap || 0) || Number(b.lv || 0) - Number(a.lv || 0)
+        );
+        $("overview-top-players").innerHTML = topPlayersSorted
           .slice(0, 10)
           .map(
             (p, i) => `<tr>
@@ -6390,7 +6479,7 @@
         _playersRefreshInFlight = true;
         try {
           const q = ($("player-search")?.value || "").trim();
-          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          const res = await fetchPlayersAllClusters(q);
           if (res.server_now) syncPlayersServerClock(res.server_now);
           if (Array.isArray(res.players)) {
             if (!q) {
@@ -6409,7 +6498,7 @@
       async function searchPlayers() {
         await withBusyButton($("btn-search-players"), "Đang tìm...", async () => {
           const q = $("player-search").value.trim();
-          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          const res = await fetchPlayersAllClusters(q);
           if (res.server_now) syncPlayersServerClock(res.server_now);
           if (!q && Array.isArray(res.players)) {
             DASH.players = res.players;
@@ -6422,7 +6511,7 @@
       $("btn-refresh-players")?.addEventListener("click", () => {
         withBusyButton($("btn-refresh-players"), "Đang tải...", async () => {
           const q = $("player-search").value.trim();
-          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          const res = await fetchPlayersAllClusters(q);
           if (res.server_now) syncPlayersServerClock(res.server_now);
           if (!q && Array.isArray(res.players)) {
             DASH.players = res.players;
@@ -6910,6 +6999,8 @@
         toast("Đang tải dữ liệu tất cả máy chủ...");
         try {
           await loadDashboard();
+          if (typeof rankHasLoaded !== "undefined") rankHasLoaded = false;
+          if ($("tab-guilds-rank")?.classList.contains("active")) loadRankings(true);
           toast("Đang xem: Tất cả máy chủ!");
         } catch (err) {
           ALL_CLUSTERS_MODE = prevAll;
@@ -6939,6 +7030,8 @@
       toast(`Đang chuyển sang ${targetName}...`);
       try {
         await loadDashboard();
+        if (typeof rankHasLoaded !== "undefined") rankHasLoaded = false;
+        if ($("tab-guilds-rank")?.classList.contains("active")) loadRankings(true);
         toast(`Đã kết nối ${targetName}!`);
       } catch (err) {
         API_BASE = prevBase;
@@ -7750,9 +7843,27 @@
         if ($("rank-enum")) $("rank-enum").style.display = kind === "recruit" ? "" : "none";
         if ($("rank-score-col")) $("rank-score-col").textContent = RANK_SCORE_COLS[kind] || "Điểm";
         try {
-          const res = await api(`rankings?kind=${encodeURIComponent(kind)}&enumId=${enumId}&serverId=${serverId}&limit=50`);
+          const path = `rankings?kind=${encodeURIComponent(kind)}&enumId=${enumId}&serverId=${serverId}&limit=50`;
+          let rankings = [];
+          if (ALL_CLUSTERS_MODE && serverId === 0) {
+            const { okList } = await fetchAllClusters(path);
+            const seen = new Set();
+            for (const { cl, res } of okList) {
+              for (const r of res?.rankings || []) {
+                const key = `${cl.url}:${r.playerId}:${r.serverId}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                rankings.push(r);
+              }
+            }
+            rankings.sort((a, b) => Number(b.score ?? b.fap ?? 0) - Number(a.score ?? a.fap ?? 0));
+            rankings = rankings.slice(0, 50).map((r, i) => ({ ...r, rank: i + 1 }));
+          } else {
+            const res = await api(path);
+            rankings = res.rankings || [];
+          }
           rankHasLoaded = true;
-          currentRankings = res.rankings || [];
+          currentRankings = rankings;
           renderRankingsTable(currentRankings);
         } catch (e) {
           if (!silent) toast("Lỗi tải bảng xếp hạng: " + e.message, "err");
@@ -8296,12 +8407,31 @@
         const q = ($("charges-search")?.value || "").trim();
         const status = $("charges-status")?.value || "all";
         try {
-          const res = await api(`charges?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&limit=150`);
-          if (DASH && !q && status === "all") {
-            DASH.chargeOrders = res.orders || [];
-            DASH.chargeSummary = res.summary || {};
+          const path = `charges?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&limit=150`;
+          let orders = [];
+          let summary = {};
+          if (ALL_CLUSTERS_MODE) {
+            const { okList } = await fetchAllClusters(path);
+            for (const { cl, res } of okList) {
+              for (const o of res?.orders || []) {
+                orders.push({ ...o, _clusterUrl: cl.url });
+              }
+              const s = res?.summary || {};
+              for (const [k, v] of Object.entries(s)) {
+                if (typeof v === "number") summary[k] = (summary[k] || 0) + v;
+              }
+            }
+            orders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
+          } else {
+            const res = await api(path);
+            orders = res.orders || [];
+            summary = res.summary || {};
           }
-          renderChargeOrders(res.orders || [], res.summary || {});
+          if (DASH && !q && status === "all") {
+            DASH.chargeOrders = orders;
+            DASH.chargeSummary = summary;
+          }
+          renderChargeOrders(orders, summary);
         } catch (e) {
           if (!silent) toast("Lỗi tải danh sách đơn nạp: " + e.message, "err");
         }
