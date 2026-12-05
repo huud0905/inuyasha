@@ -470,6 +470,7 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
                         AP: ap_b,
                         DEF: df_b,
                         Step: 2,
+                        BuffList: apk_story_fap_engine.resolve_hero_battle_buff_list(hired_id, 2),
                         IsBoss: false,
                         BodyTypeR: 10000,
                     });
@@ -1296,7 +1297,7 @@ function _build_xxbz_boss_fight_info(conn, player_id, box_id, box, ctx) {
             FSP: 100,
             SlotId: 8,
             RP: 50,
-            BuffList: [],
+            BuffList: "",
             Step: 0,
             RebornStep: 0,
             IsBoss: true,

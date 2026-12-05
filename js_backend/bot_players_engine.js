@@ -4,6 +4,7 @@ import { hashPw, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./
 import { nextSeqId, isCleanNumericId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 
 const _HERO_CONFIG = "HeroModel.json";
@@ -790,7 +791,12 @@ export function _build_hero_fight_object(slot, model, slotId, teamSide) {
     SlotId: slotId,
     RP: 50,
     CRI: 500,
-    BuffList: [],
+    BuffList: apk_story_fap_engine.resolve_hero_battle_buff_list(
+      heroModelId,
+      Number(slot.step || 1),
+      Number(slot.reborn_id || slot.RebornId || 0),
+      slot.demon_buff || slot.DemonBuff || ""
+    ),
     Step: Number(slot.step || 1),
     RebornStep: 0,
     IsBoss: false,
@@ -804,7 +810,7 @@ export function _read_target_slots(conn, targetId) {
       `
       SELECT s.player_id, s.slot_id, s.hero_id, s.hero_model_id,
              s.fsp, s.hp, s.ap, s.def, s.fap,
-             h.lv, h.step, h.skills_json
+             h.lv, h.step, h.reborn_id, h.demon_buff, h.skills_json
       FROM player_slots AS s
       LEFT JOIN player_heroes AS h ON h.id = s.hero_id
       WHERE s.player_id = ? AND COALESCE(s.hero_model_id, 0) > 0

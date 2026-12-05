@@ -17,7 +17,21 @@ local mTypeConvert = require("CSCommon.LMType.TypeConvert") --Lua类型转换
 -- @param hero 英雄
 --
 function FightTalModel:initAHeroTal(battleCalc, hero)
-    local buffIdTable = mTypeConvert:stringWithCommaToNumberTable(hero:getTalBuffList(), true, true)
+    local rawBuffList = hero:getTalBuffList()
+    local buffIdTable
+    if type(rawBuffList) == "table" then
+        buffIdTable = {}
+        local seen = {}
+        for _, v in ipairs(rawBuffList) do
+            local id = tonumber(v)
+            if id and id ~= 0 and not seen[id] then
+                seen[id] = true
+                buffIdTable[#buffIdTable + 1] = id
+            end
+        end
+    else
+        buffIdTable = mTypeConvert:stringWithCommaToNumberTable(rawBuffList, true, true)
+    end
     for _, v in ipairs(buffIdTable) do
         --加入BUFF队列(将whoAddBuff设置为空)
         mFightBuffModel:addBuffToBuffList(battleCalc, hero, v, nil, nil, nil, true, 0, battleCalc.mFightRetData, nil, nil, nil)

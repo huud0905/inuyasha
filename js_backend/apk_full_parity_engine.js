@@ -658,7 +658,7 @@ export function build_mode_enemy_wave(
             SlotId: 7 + idx,
             RP: 50,
             CRI: 500,
-            BuffList: [],
+            BuffList: "",
             Step: step,
             RebornStep: 0,
             IsBoss: isUnitBoss,

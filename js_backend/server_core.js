@@ -1068,6 +1068,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         const p = prop && typeof prop === "object" ? prop : {};
+        const resolvedBuffList = p.BuffList != null
+          ? (Array.isArray(p.BuffList) ? p.BuffList.join(",") : String(p.BuffList))
+          : (is_ally
+              ? apk_story_fap_engine.resolve_hero_battle_buff_list(
+                  resolvedHmid,
+                  step,
+                  Number(skin?.rebornId || 0),
+                  skin?.demonBuff || ""
+                )
+              : "");
         return {
           ...common,
           HeroModelId: resolvedHmid,
@@ -1095,7 +1105,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
           DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
           DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
-          BuffList: [],
+          BuffList: resolvedBuffList,
           IsBoss: Boolean(is_boss),
           BodyTypeR: is_boss ? 14000 : 10000,
           Step: Number(step),
@@ -1213,6 +1223,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
               fashionModelId: equippedFashionModelId,
               demonFashionId: heroDemonFashionId,
               demonLv: heroDemonLv,
+              rebornId: Number(h_rec.reborn_id || 0),
+              demonBuff: dMeta.DemonBuff || h_rec.demon_buff || "",
             }
           );
           ally_fsp += Math.max(200, Number(s.fsp || 200));

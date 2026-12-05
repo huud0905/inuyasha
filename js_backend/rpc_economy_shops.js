@@ -121,7 +121,7 @@ const fighterStats = (
 
 export function _build_fighter_object(
     models, modelId, hp, ap, defense, speed, slotId, level,
-    { isEnemy = false, boss = false, step = 0, rebornStep = 0, prop = {}, npcName = null, heroId = null, fashionModelId = 0, demonFashionId = 0, demonLv = 0 } = {},
+    { isEnemy = false, boss = false, step = 0, rebornStep = 0, rebornId = 0, demonBuff = "", prop = {}, npcName = null, heroId = null, fashionModelId = 0, demonFashionId = 0, demonLv = 0 } = {},
 ) {
     const safeHp = Math.max(1, _round32g_int(hp, 3000));
     const safeAp = Math.max(1, _round32g_int(ap, 200));
@@ -187,7 +187,9 @@ export function _build_fighter_object(
         FSP: safeFsp,
         SlotId: slotId,
         RP: _round32g_int(prop.RP, 50),
-        BuffList: [],
+        BuffList: prop?.BuffList != null
+            ? (Array.isArray(prop.BuffList) ? prop.BuffList.join(",") : String(prop.BuffList))
+            : apk_story_fap_engine.resolve_hero_battle_buff_list(mid, step, rebornId, demonBuff),
         Step: step,
         RebornStep: rebornStep,
         IsBoss: isBoss,
@@ -331,6 +333,8 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
                 boss: false,
                 step,
                 rebornStep,
+                rebornId: _round32g_int(hasRow ? row.reborn_id : slot.RebornId, 0),
+                demonBuff: dMeta.DemonBuff || (hasRow ? row.demon_buff : "") || "",
                 prop,
                 npcName: isEnemy ? (isLead && playerName ? playerName : "") : "",
                 heroId: slot.HeroId || `${pid}_s${index}`,

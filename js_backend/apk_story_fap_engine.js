@@ -2730,3 +2730,86 @@ export function sync_protagonist_for_star_id(conn, player_id, star_id, hero_mode
     }
     return [changed, latest_target_hmid];
 }
+
+const _HERO_TAL_BUFF_STEPS_CACHE = new Map();
+
+function _get_hero_tal_buff_steps(heroModelId) {
+    const mid = _int(heroModelId, 0);
+    if (mid <= 0) return [];
+    const cached = _HERO_TAL_BUFF_STEPS_CACHE.get(mid);
+    if (cached) return cached;
+
+    const tal_rows = _rows("HeroTalRelation.json");
+    const tal_models = _rows("TalModel.json");
+    let talEntries = tal_rows[String(mid)] ?? [];
+    if (_isPlainObject(talEntries)) {
+        talEntries = Object.values(talEntries);
+    }
+    const list = [];
+    if (Array.isArray(talEntries)) {
+        for (const trow of talEntries) {
+            if (!_isPlainObject(trow)) continue;
+            const tStep = _int(_fieldD(trow, ["step"], 999), 999);
+            const tmodel = tal_models[String(_int(trow.TALModelID))] ?? {};
+            if (_isPlainObject(tmodel) && tmodel.buffList) {
+                list.push({ step: tStep, buffList: String(tmodel.buffList) });
+            }
+        }
+        list.sort((a, b) => a.step - b.step);
+    }
+    _HERO_TAL_BUFF_STEPS_CACHE.set(mid, list);
+    return list;
+}
+
+export function resolve_hero_battle_buff_list(
+    heroModelId,
+    step = 0,
+    rebornId = 0,
+    demonBuff = "",
+    extraBuffList = ""
+) {
+    const mid = _int(heroModelId, 0);
+    const s = Math.max(0, _int(step, 0));
+    const rbId = Math.max(0, _int(rebornId, 0));
+    const tal_models = _rows("TalModel.json");
+    const reborn_lv_models = _rows("RebornLvModel.json");
+
+    const seen = new Set();
+    const out = [];
+    const pushBuffTokens = (raw) => {
+        if (!raw) return;
+        const parts = Array.isArray(raw) ? raw : String(raw).split(/[,|\s]+/);
+        for (const part of parts) {
+            const id = _int(part, 0);
+            if (id > 0 && !seen.has(id)) {
+                seen.add(id);
+                out.push(String(id));
+            }
+        }
+    };
+
+    if (mid > 0 && s > 0) {
+        for (const entry of _get_hero_tal_buff_steps(mid)) {
+            if (entry.step <= s) {
+                pushBuffTokens(entry.buffList);
+            }
+        }
+    }
+
+    if (rbId > 0) {
+        const rbModel = _getModel(reborn_lv_models, rbId);
+        if (_isPlainObject(rbModel) && rbModel.talIDStr) {
+            for (const tid of _parse_id_list(rbModel.talIDStr)) {
+                const tmodel = tal_models[String(tid)] ?? {};
+                if (_isPlainObject(tmodel) && tmodel.buffList) {
+                    pushBuffTokens(tmodel.buffList);
+                }
+            }
+        }
+    }
+
+    if (demonBuff) pushBuffTokens(demonBuff);
+    if (extraBuffList) pushBuffTokens(extraBuffList);
+
+    return out.join(",");
+}
