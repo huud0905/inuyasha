@@ -3031,9 +3031,114 @@
       let savedApi = sessionStorage.getItem("inu_admin_api");
       if (savedApi && savedApi.includes("workers.dev")) savedApi = null;
       let API_BASE = savedApi ?? defaultApiBase;
+      let ALL_CLUSTERS_MODE = sessionStorage.getItem("inu_admin_all_clusters") === "1";
       let ADMIN_KEY = sessionStorage.getItem("inu_admin_key") || "";
       let DASH = null;
       let rwCart = [];
+
+      function normalizeClusterUrl(u) {
+        return String(u || "").trim().replace(/\/+$/, "");
+      }
+
+      function readStoredClusters() {
+        try {
+          const raw = JSON.parse(localStorage.getItem("inu_admin_clusters_v1") || "[]");
+          return Array.isArray(raw) ? raw : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveStoredClusters(list) {
+        try {
+          localStorage.setItem("inu_admin_clusters_v1", JSON.stringify(list));
+        } catch { /* ignore */ }
+      }
+
+      function inferServerIdFromUrl(url) {
+        const clean = normalizeClusterUrl(url);
+        if (!clean || clean === normalizeClusterUrl(defaultApiBase)) return 1;
+        const m = clean.match(/[-_]s?(\d+)(?:\.onrender\.com|\/|$)/i);
+        if (m) return Number(m[1]) || 0;
+        return 0;
+      }
+
+      function getKnownClusters() {
+        const servers = typeof getServerList === "function" ? getServerList() : [];
+        const byUrl = new Map();
+        const addEntry = (url, label, serverId = 0) => {
+          const clean = normalizeClusterUrl(url);
+          if (!clean) return;
+          const prev = byUrl.get(clean);
+          const nextSid = serverId || prev?.serverId || inferServerIdFromUrl(clean);
+          const svMatch = nextSid ? servers.find((s) => Number(s.id) === Number(nextSid)) : null;
+          const resolvedLabel = (svMatch && svMatch.name) || label || prev?.label || clean.replace(/^https?:\/\//i, "");
+          byUrl.set(clean, { url: clean, label: resolvedLabel, serverId: nextSid });
+        };
+
+        const primaryBase = normalizeClusterUrl(defaultApiBase || location.origin);
+        const s1 = servers.find((s) => Number(s.id) === 1);
+        addEntry(s1?.apiUrl || primaryBase, s1?.name || "S1 - Khuyển Dạ Xoa", 1);
+
+        for (const sv of servers) {
+          if (sv && sv.apiUrl) {
+            addEntry(sv.apiUrl, sv.name || `S${sv.id}`, Number(sv.id) || 0);
+          }
+        }
+        for (const saved of readStoredClusters()) {
+          if (saved && saved.url) {
+            addEntry(saved.url, saved.label, Number(saved.serverId) || 0);
+          }
+        }
+
+        const curBase = normalizeClusterUrl(API_BASE || primaryBase);
+        if (curBase && !byUrl.has(curBase)) {
+          let sid = inferServerIdFromUrl(curBase);
+          if (!sid && Array.isArray(DASH?.players) && DASH.players.length > 0) {
+            const counts = new Map();
+            for (const p of DASH.players) {
+              const ps = Number(p.server_id) || 0;
+              if (ps > 0) counts.set(ps, (counts.get(ps) || 0) + 1);
+            }
+            let bestSid = 0, bestCnt = 0;
+            for (const [k, v] of counts.entries()) {
+              if (v > bestCnt) { bestSid = k; bestCnt = v; }
+            }
+            sid = bestSid;
+          }
+          const svMatch = sid ? servers.find((s) => Number(s.id) === sid) : null;
+          addEntry(curBase, svMatch?.name || curBase.replace(/^https?:\/\//i, ""), sid);
+        }
+
+        const list = [...byUrl.values()].sort((a, b) => (a.serverId || 999) - (b.serverId || 999));
+        saveStoredClusters(list);
+        return list;
+      }
+
+      function resolveTargetClusterUrl(path, body) {
+        const clusters = getKnownClusters();
+        const pStr = String(path || "");
+        // Player-specific route or body.playerId
+        const pidMatch = pStr.match(/^players?\/([^/?]+)/i);
+        const targetPid = (pidMatch && pidMatch[1]) || body?.playerId || body?.player_id || (typeof body?.target === "string" && body.target.startsWith("player:") ? body.target.slice(7) : "");
+        if (targetPid && Array.isArray(DASH?.players)) {
+          const found = DASH.players.find((p) => String(p.player_id) === String(targetPid));
+          if (found?._clusterUrl) return found._clusterUrl;
+          if (found?.server_id) {
+            const cl = clusters.find((c) => Number(c.serverId) === Number(found.server_id));
+            if (cl) return cl.url;
+          }
+        }
+        // Server-specific target (e.g. "server:2" or body.serverId)
+        const targetSrv =
+          (typeof body?.target === "string" && body.target.startsWith("server:") ? Number(body.target.slice(7)) : 0) ||
+          Number(body?.serverId || body?.server_id || 0);
+        if (targetSrv > 0) {
+          const cl = clusters.find((c) => Number(c.serverId) === targetSrv);
+          if (cl) return cl.url;
+        }
+        return null;
+      }
 
       const $ = (id) => document.getElementById(id);
 
@@ -3985,16 +4090,9 @@
         return `adm_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       }
 
-      async function api(path, opts = {}) {
+      async function apiAt(baseUrl, path, opts = {}) {
         const method = String(opts.method || "GET").toUpperCase();
         const isMutation = method !== "GET" && method !== "HEAD";
-        const lockKey = opts.lockKey || (isMutation ? `${method}:${path}` : "");
-
-        if (lockKey && inFlightApiLocks.has(lockKey)) {
-          throw new Error("Thao tác đang được xử lý, vui lòng chờ giây lát và không bấm liên tục!");
-        }
-        if (lockKey) inFlightApiLocks.add(lockKey);
-
         const timeoutMs = Number(opts.timeoutMs) || (isMutation ? 25000 : 20000);
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -4008,11 +4106,9 @@
           headers["X-Idempotency-Key"] = opts.idempotencyKey || makeClientIdempotencyKey();
         }
 
-        activeApiRequests++;
-        updateApiProgressBar();
-
+        const cleanBase = normalizeClusterUrl(baseUrl);
         try {
-          const res = await fetch(API_BASE + "/api/admin/" + path, {
+          const res = await fetch(cleanBase + "/api/admin/" + path, {
             method,
             headers,
             body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -4030,6 +4126,58 @@
           throw err;
         } finally {
           if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function api(path, opts = {}) {
+        const method = String(opts.method || "GET").toUpperCase();
+        const isMutation = method !== "GET" && method !== "HEAD";
+        const lockKey = opts.lockKey || (isMutation ? `${method}:${path}` : "");
+
+        if (lockKey && inFlightApiLocks.has(lockKey)) {
+          throw new Error("Thao tác đang được xử lý, vui lòng chờ giây lát và không bấm liên tục!");
+        }
+        if (lockKey) inFlightApiLocks.add(lockKey);
+
+        activeApiRequests++;
+        updateApiProgressBar();
+
+        try {
+          if (!ALL_CLUSTERS_MODE) {
+            return await apiAt(API_BASE, path, opts);
+          }
+
+          const clusters = getKnownClusters();
+          if (clusters.length <= 1) {
+            return await apiAt(API_BASE, path, opts);
+          }
+
+          // Specific player / server target -> route directly to owning cluster
+          const specificUrl = resolveTargetClusterUrl(path, opts.body);
+          if (specificUrl) {
+            return await apiAt(specificUrl, path, opts);
+          }
+
+          // Fan-out global mutations (events, giftcodes, notices, broadcast, reward/all, servers, modules, chat)
+          const fanoutPrefixes = [
+            "events", "giftcodes", "notices", "campaigns", "broadcast",
+            "reward/", "email/", "servers", "modules", "chat/", "rankings/reward",
+          ];
+          const shouldFanout = isMutation && fanoutPrefixes.some((pf) => String(path || "").startsWith(pf));
+          if (shouldFanout) {
+            const results = await Promise.allSettled(
+              clusters.map((cl) => apiAt(cl.url, path, opts))
+            );
+            const firstOk = results.find((r) => r.status === "fulfilled");
+            if (!firstOk) {
+              const firstErr = results.find((r) => r.status === "rejected");
+              throw firstErr?.reason || new Error("Thao tác thất bại trên tất cả máy chủ!");
+            }
+            return firstOk.value;
+          }
+
+          return await apiAt(clusters[0].url, path, opts);
+        } finally {
           if (lockKey) inFlightApiLocks.delete(lockKey);
           activeApiRequests = Math.max(0, activeApiRequests - 1);
           updateApiProgressBar();
@@ -4083,13 +4231,17 @@
           API_BASE = "";
         }
         ADMIN_KEY = key.trim();
-        const res = await api("dashboard");
-        DASH = res.data;
+        if (ALL_CLUSTERS_MODE) {
+          await loadDashboard();
+        } else {
+          const res = await api("dashboard");
+          DASH = res.data;
+        }
         sessionStorage.setItem("inu_admin_key", ADMIN_KEY);
         sessionStorage.setItem("inu_admin_api", API_BASE);
         $("login-screen").style.display = "none";
         $("app").style.display = "block";
-        renderAll();
+        if (!ALL_CLUSTERS_MODE) renderAll();
       }
 
       $("btn-login").addEventListener("click", () => {
@@ -4124,9 +4276,69 @@
       });
 
       async function loadDashboard() {
-        const res = await api("dashboard");
-        DASH = res.data;
-        renderAll();
+        if (!ALL_CLUSTERS_MODE) {
+          const res = await api("dashboard");
+          DASH = res.data;
+          renderAll();
+          return;
+        }
+        activeApiRequests++;
+        updateApiProgressBar();
+        try {
+          const clusters = getKnownClusters();
+          const settled = await Promise.allSettled(
+            clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, "dashboard") }))
+          );
+          const okList = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+          if (okList.length === 0) {
+            const firstErr = settled.find((s) => s.status === "rejected");
+            throw firstErr?.reason || new Error("Không tải được dữ liệu máy chủ!");
+          }
+          const primary = okList[0].res.data;
+          const mergedPlayers = [];
+          const seenPids = new Set();
+          const mergedGuilds = [];
+          const seenGids = new Set();
+          const mergedChat = [];
+          let totalOnlineChat = 0;
+
+          for (const { cl, res } of okList) {
+            const d = res.data || {};
+            totalOnlineChat += Number(d.stats?.onlineChat || 0);
+            for (const p of d.players || []) {
+              const pid = String(p.player_id || "");
+              if (!pid || seenPids.has(pid)) continue;
+              seenPids.add(pid);
+              mergedPlayers.push({ ...p, _clusterUrl: cl.url, _clusterLabel: cl.label });
+            }
+            for (const g of d.guilds || []) {
+              const gid = String(g.guild_id || g.id || "");
+              const key = `${cl.url}:${gid}`;
+              if (!gid || seenGids.has(key)) continue;
+              seenGids.add(key);
+              mergedGuilds.push({ ...g, _clusterUrl: cl.url, _clusterLabel: cl.label });
+            }
+            for (const m of d.chatHistory || []) {
+              mergedChat.push(m);
+            }
+          }
+          mergedChat.sort((a, b) => Number(a.Timestamp || a.ts || 0) - Number(b.Timestamp || b.ts || 0));
+
+          DASH = {
+            ...primary,
+            players: mergedPlayers,
+            guilds: mergedGuilds,
+            chatHistory: mergedChat.slice(-100),
+            stats: {
+              ...(primary.stats || {}),
+              onlineChat: totalOnlineChat,
+            },
+          };
+          renderAll();
+        } finally {
+          activeApiRequests = Math.max(0, activeApiRequests - 1);
+          updateApiProgressBar();
+        }
       }
 
       $("btn-refresh").addEventListener("click", () => {
@@ -6565,53 +6777,62 @@
     function renderClusterSwitcher() {
       const sel = $("hdr-cluster-select");
       if (!sel) return;
-      const curBase = String(API_BASE || defaultApiBase || "").replace(/\/+$/, "");
-      const opts = [];
-      const seen = new Set();
-      const pushOpt = (url, label) => {
-        const clean = String(url || "").trim().replace(/\/+$/, "");
-        if (!clean || seen.has(clean)) return;
-        seen.add(clean);
-        opts.push({ url: clean, label });
-      };
-      pushOpt(defaultApiBase, "Cụm S1 (Mặc định)");
-      for (const sv of getServerList()) {
-        if (sv && sv.apiUrl) {
-          pushOpt(sv.apiUrl, `Cụm S${sv.id} — ${sv.name || `S${sv.id}`}`);
-        }
-      }
-      if (curBase && !seen.has(curBase)) {
-        pushOpt(curBase, `Cụm hiện tại (${curBase.replace(/^https?:\/\//i, "")})`);
-      }
-      sel.innerHTML =
-        opts
-          .map((o) => `<option value="${esc(o.url)}" ${o.url === curBase ? "selected" : ""}>🖥️ ${esc(o.label)}</option>`)
-          .join("") + `<option value="__custom__">➕ Nhập URL cụm backend khác...</option>`;
+      const curBase = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
+      const clusters = getKnownClusters();
+      const allOpt = `<option value="__all__" ${ALL_CLUSTERS_MODE ? "selected" : ""}>🌐 Tất cả máy chủ</option>`;
+      const clusterOpts = clusters
+        .map((c) => `<option value="${esc(c.url)}" ${!ALL_CLUSTERS_MODE && c.url === curBase ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
+        .join("");
+      sel.innerHTML = allOpt + clusterOpts + `<option value="__custom__">➕ Nhập URL máy chủ khác...</option>`;
     }
 
     $("hdr-cluster-select")?.addEventListener("change", async (e) => {
-      let nextUrl = String(e.target.value || "").trim();
-      if (nextUrl === "__custom__") {
-        const entered = prompt("Nhập URL Backend Render của cụm máy chủ muốn quản trị (VD: https://inuyasha-server-s2.onrender.com):", "https://inuyasha-server-s2.onrender.com");
+      let nextVal = String(e.target.value || "").trim();
+      if (nextVal === "__all__") {
+        if (ALL_CLUSTERS_MODE) return;
+        const prevAll = ALL_CLUSTERS_MODE;
+        ALL_CLUSTERS_MODE = true;
+        sessionStorage.setItem("inu_admin_all_clusters", "1");
+        toast("Đang tải dữ liệu tất cả máy chủ...");
+        try {
+          await loadDashboard();
+          toast("Đang xem: Tất cả máy chủ!");
+        } catch (err) {
+          ALL_CLUSTERS_MODE = prevAll;
+          sessionStorage.setItem("inu_admin_all_clusters", prevAll ? "1" : "0");
+          renderClusterSwitcher();
+          toast(`Không tải được tất cả máy chủ: ${err.message}`, "err");
+        }
+        return;
+      }
+      if (nextVal === "__custom__") {
+        const entered = prompt("Nhập URL Backend Render của máy chủ muốn quản trị (VD: https://inuyasha-server-2.onrender.com):", "https://inuyasha-server-2.onrender.com");
         if (!entered || !/^https?:\/\//i.test(entered.trim())) {
           renderClusterSwitcher();
           return;
         }
-        nextUrl = entered.trim().replace(/\/+$/, "");
+        nextVal = normalizeClusterUrl(entered);
       }
-      if (!nextUrl || nextUrl === API_BASE) return;
+      if (!nextVal || (!ALL_CLUSTERS_MODE && nextVal === normalizeClusterUrl(API_BASE))) return;
       const prevBase = API_BASE;
-      API_BASE = nextUrl;
+      const prevAll = ALL_CLUSTERS_MODE;
+      ALL_CLUSTERS_MODE = false;
+      API_BASE = nextVal;
+      sessionStorage.setItem("inu_admin_all_clusters", "0");
       sessionStorage.setItem("inu_admin_api", API_BASE);
-      toast(`Đang chuyển sang cụm ${API_BASE}...`);
+      const matched = getKnownClusters().find((c) => c.url === nextVal);
+      const targetName = matched?.label || nextVal.replace(/^https?:\/\//i, "");
+      toast(`Đang chuyển sang ${targetName}...`);
       try {
         await loadDashboard();
-        toast(`Đã kết nối cụm ${API_BASE}!`);
+        toast(`Đã kết nối ${targetName}!`);
       } catch (err) {
         API_BASE = prevBase;
+        ALL_CLUSTERS_MODE = prevAll;
+        sessionStorage.setItem("inu_admin_all_clusters", prevAll ? "1" : "0");
         sessionStorage.setItem("inu_admin_api", API_BASE);
         renderClusterSwitcher();
-        toast(`Không kết nối được cụm mới: ${err.message}`, "err");
+        toast(`Không kết nối được máy chủ: ${err.message}`, "err");
       }
     });
 
