@@ -806,6 +806,35 @@
       text-align: left;
     }
     .player-name-link:hover { color: var(--gold); text-decoration: underline; }
+    .presence-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .presence-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+    }
+    .presence-dot.offline {
+      background: #9ca3af;
+      box-shadow: 0 0 0 2px rgba(156, 163, 175, 0.16);
+    }
+    .presence-status {
+      font-size: 11.5px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .presence-status.online {
+      color: #16a34a;
+      font-weight: 700;
+    }
+    .presence-status.offline {
+      color: var(--muted);
+      font-weight: 500;
+    }
     .ps-modal-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2170,6 +2199,7 @@
               <div class="row-flex">
                 <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật hoặc tài khoản..." style="width:270px;">
                 <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
+                <button class="btn btn-sm" id="btn-refresh-players" title="Làm mới danh sách & trạng thái online">🔄 Làm mới</button>
               </div>
             </div>
             <div class="callout callout-gold" style="margin-bottom:12px;">
@@ -2188,9 +2218,9 @@
                 <div class="ps-card-sub" id="ps-vip-max">VIP 20 / SVIP 10: 0</div>
               </div>
               <div class="ps-card">
-                <div class="ps-card-label">Hoạt Động 24h</div>
-                <div class="ps-card-val" style="color:var(--ok, #16a34a);" id="ps-active-24h">0</div>
-                <div class="ps-card-sub" id="ps-top-fap">Top lực chiến: —</div>
+                <div class="ps-card-label">Đang Online / 24h</div>
+                <div class="ps-card-val" style="color:var(--ok, #16a34a);" id="ps-online-now">0</div>
+                <div class="ps-card-sub" id="ps-online-sub">Hoạt động 24h: 0 • Top LC: —</div>
               </div>
               <div class="ps-card">
                 <div class="ps-card-label">Đang Bị Phạt</div>
@@ -2200,11 +2230,16 @@
             </div>
             <div class="player-filter-bar" id="players-filter-bar">
               <button type="button" class="player-filter-pill active" data-pfilter="all">Tất cả</button>
+              <button type="button" class="player-filter-pill" data-pfilter="online" id="pill-filter-online">🟢 Đang online (0)</button>
               <button type="button" class="player-filter-pill" data-pfilter="s1">Server S1</button>
               <button type="button" class="player-filter-pill" data-pfilter="s2">Server S2</button>
               <button type="button" class="player-filter-pill" data-pfilter="vip10">VIP 10+</button>
               <button type="button" class="player-filter-pill" data-pfilter="active24h">Hoạt động 24h</button>
               <button type="button" class="player-filter-pill" data-pfilter="penalized">Đang bị cấm</button>
+              <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;">
+                <input type="checkbox" id="players-sort-online" checked style="width:auto;margin:0;cursor:pointer;">
+                Đưa Online lên đầu
+              </label>
             </div>
             <div class="card-sub" style="margin-bottom:14px;">
               <div class="sec-heading" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:8px;">👑 NÂNG VIP NHANH 1 CLICK</div>
@@ -4094,6 +4129,9 @@
         if (ADMIN_KEY && tabName === "notices") {
           renderChatModeration();
         }
+        if (ADMIN_KEY && tabName === "players" && typeof silentRefreshPlayers === "function") {
+          silentRefreshPlayers();
+        }
       }
 
       document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -4108,6 +4146,7 @@
           st.totalPlayers = DASH.players.length;
           st.s1Players = DASH.players.filter((p) => Number(p.server_id) === 1).length;
           st.s2Players = DASH.players.filter((p) => Number(p.server_id) === 2).length;
+          st.onlinePlayers = DASH.players.filter((p) => Boolean(p.is_online)).length;
         }
         if (Array.isArray(DASH.events)) st.totalEventsCount = DASH.events.length;
         if (DASH.activeTimedActivityOpenInfo && typeof DASH.activeTimedActivityOpenInfo === "object") {
@@ -4120,7 +4159,8 @@
 
         $("hdr-db").textContent = st.dbMode || "turso-do-ram";
         $("hdr-ver").textContent = st.version || "r130";
-        const onlineLabel = `Online Chat: ${st.onlineChat ?? 0}`;
+        const onlinePlayersCnt = st.onlinePlayers ?? (Array.isArray(DASH.players) ? DASH.players.filter((p) => p.is_online).length : 0);
+        const onlineLabel = `Online: ${onlinePlayersCnt} (Chat: ${st.onlineChat ?? 0})`;
         $("hdr-online").textContent = onlineLabel;
         if ($("drawer-online")) $("drawer-online").textContent = onlineLabel;
 
@@ -4171,6 +4211,7 @@
         renderNotices();
         renderChatModeration();
         renderModules();
+        syncPlayersServerClock(DASH.stats?.serverTime);
         renderPlayers(DASH.players || []);
         renderGuilds(DASH.guilds || []);
         renderRankServerSelect();
@@ -5146,7 +5187,11 @@
         if (!box) return;
         if (onlineCount !== null && $("chat-live-online")) {
           $("chat-live-online").textContent = `Online: ${onlineCount}`;
-          $("hdr-online").textContent = `Online Chat: ${onlineCount}`;
+          if (DASH?.stats) DASH.stats.onlineChat = onlineCount;
+          const onlinePlayersCnt = DASH?.stats?.onlinePlayers ?? (Array.isArray(DASH?.players) ? DASH.players.filter((p) => p.is_online).length : 0);
+          const lbl = `Online: ${onlinePlayersCnt} (Chat: ${onlineCount})`;
+          $("hdr-online").textContent = lbl;
+          if ($("drawer-online")) $("drawer-online").textContent = lbl;
         }
         const mutedMap = getActiveMutedMap();
         if ($("chat-live-muted")) {
@@ -5375,6 +5420,58 @@
       let lastPlayersDataset = [];
       const selectedPlayerIds = new Set();
       let deleteModalTargets = [];
+      let playersServerClockSec = Math.floor(Date.now() / 1000);
+      let playersClientClockMs = Date.now();
+
+      function syncPlayersServerClock(serverNow) {
+        const sn = Number(serverNow || 0);
+        if (Number.isFinite(sn) && sn > 0) {
+          playersServerClockSec = sn > 1e12 ? Math.floor(sn / 1000) : Math.floor(sn);
+        } else {
+          playersServerClockSec = Math.floor(Date.now() / 1000);
+        }
+        playersClientClockMs = Date.now();
+      }
+
+      function getApproxServerNowSec() {
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - playersClientClockMs) / 1000));
+        return playersServerClockSec + elapsedSec;
+      }
+
+      function fmtOfflineDuration(lastSeenTs) {
+        const tsRaw = Number(lastSeenTs || 0);
+        if (!Number.isFinite(tsRaw) || tsRaw <= 0) return "Chưa rõ";
+        const tsSec = tsRaw > 1e12 ? Math.floor(tsRaw / 1000) : Math.floor(tsRaw);
+        const diffSec = Math.max(0, getApproxServerNowSec() - tsSec);
+        if (diffSec < 60) return "Vừa xong";
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return `${mins} phút`;
+        const hours = Math.floor(diffSec / 3600);
+        if (hours < 24) return `${hours} giờ`;
+        const days = Math.floor(diffSec / 86400);
+        if (days < 30) return `${days} ngày`;
+        const months = Math.floor(days / 30);
+        if (months < 12) return `${months} tháng`;
+        const years = Math.floor(days / 365);
+        return `${years} năm`;
+      }
+
+      function renderPresenceHtml(p, opts = {}) {
+        const isOnline = Boolean(p?.is_online);
+        const lastTs = Number(p?.last_seen_at || p?.last_login_at || 0);
+        const exactStr = lastTs > 0 ? fmtTsVN(lastTs) : "Chưa có dữ liệu";
+        if (isOnline) {
+          return {
+            dot: `<span class="presence-dot online" title="Đang online"></span>`,
+            text: `<span class="presence-status online" title="Đang hoạt động">${opts.full ? "Đang Online" : "Online"}</span>`,
+          };
+        }
+        const ago = fmtOfflineDuration(lastTs);
+        return {
+          dot: `<span class="presence-dot offline" title="Offline • Lần cuối: ${esc(exactStr)}"></span>`,
+          text: `<span class="presence-status offline" title="Lần cuối: ${esc(exactStr)}">${esc(ago)}</span>`,
+        };
+      }
 
       function updatePlayersBulkBar(visiblePlayers) {
         const list = Array.isArray(visiblePlayers) ? visiblePlayers : applyPlayerFilterList(lastPlayersDataset);
@@ -5413,10 +5510,11 @@
       }
 
       function isPlayerActive24h(p) {
-        const ts = Number(p?.last_login_at || 0);
+        if (p?.is_online) return true;
+        const ts = Number(p?.last_seen_at || p?.last_login_at || 0);
         if (!ts) return false;
-        const ms = ts > 1e12 ? ts : ts * 1000;
-        return Date.now() - ms <= 86400 * 1000;
+        const sec = ts > 1e12 ? Math.floor(ts / 1000) : Math.floor(ts);
+        return getApproxServerNowSec() - sec <= 86400;
       }
 
       function isPlayerMutedNow(p, mutedMap) {
@@ -5429,13 +5527,14 @@
       function renderPlayersSummaryStrip(allPlayers) {
         const list = Array.isArray(allPlayers) ? allPlayers : [];
         const mutedMap = getActiveMutedMap();
-        let s1 = 0, s2 = 0, vip10 = 0, vip20 = 0, active24 = 0, bannedCnt = 0, mutedCnt = 0;
+        let s1 = 0, s2 = 0, vip10 = 0, vip20 = 0, onlineCnt = 0, active24 = 0, bannedCnt = 0, mutedCnt = 0;
         let topPlayer = null;
         for (const p of list) {
           if (Number(p.server_id) === 2) s2++;
           else s1++;
           if (Number(p.vip) >= 10) vip10++;
           if (Number(p.vip) >= 20) vip20++;
+          if (p.is_online) onlineCnt++;
           if (isPlayerActive24h(p)) active24++;
           if (p.banned) bannedCnt++;
           if (isPlayerMutedNow(p, mutedMap)) mutedCnt++;
@@ -5446,8 +5545,9 @@
         setTxt("ps-server-split", `S1: ${fmtNum(s1)} • S2: ${fmtNum(s2)}`);
         setTxt("ps-vip-high", fmtNum(vip10));
         setTxt("ps-vip-max", `VIP 20 / SVIP 10: ${fmtNum(vip20)}`);
-        setTxt("ps-active-24h", fmtNum(active24));
-        setTxt("ps-top-fap", topPlayer ? `Top LC: ${topPlayer.player_name} (${fmtNum(topPlayer.fap)})` : "Top lực chiến: —");
+        setTxt("ps-online-now", fmtNum(onlineCnt));
+        setTxt("ps-online-sub", `24h: ${fmtNum(active24)} • ${topPlayer ? `Top: ${topPlayer.player_name}` : "—"}`);
+        setTxt("pill-filter-online", `🟢 Đang online (${fmtNum(onlineCnt)})`);
         setTxt("ps-penalized-count", fmtNum(bannedCnt + mutedCnt));
         setTxt("ps-penalized-sub", `Cấm chơi: ${fmtNum(bannedCnt)} • Cấm chat: ${fmtNum(mutedCnt)}`);
       }
@@ -5455,12 +5555,28 @@
       function applyPlayerFilterList(players) {
         const list = Array.isArray(players) ? players : [];
         const mutedMap = getActiveMutedMap();
-        if (activePlayerFilter === "s1") return list.filter((p) => Number(p.server_id) === 1);
-        if (activePlayerFilter === "s2") return list.filter((p) => Number(p.server_id) === 2);
-        if (activePlayerFilter === "vip10") return list.filter((p) => Number(p.vip) >= 10);
-        if (activePlayerFilter === "active24h") return list.filter((p) => isPlayerActive24h(p));
-        if (activePlayerFilter === "penalized") return list.filter((p) => p.banned || Boolean(isPlayerMutedNow(p, mutedMap)));
-        return list;
+        let filtered = list;
+        if (activePlayerFilter === "online") filtered = list.filter((p) => Boolean(p.is_online));
+        else if (activePlayerFilter === "s1") filtered = list.filter((p) => Number(p.server_id) === 1);
+        else if (activePlayerFilter === "s2") filtered = list.filter((p) => Number(p.server_id) === 2);
+        else if (activePlayerFilter === "vip10") filtered = list.filter((p) => Number(p.vip) >= 10);
+        else if (activePlayerFilter === "active24h") filtered = list.filter((p) => isPlayerActive24h(p));
+        else if (activePlayerFilter === "penalized") filtered = list.filter((p) => p.banned || Boolean(isPlayerMutedNow(p, mutedMap)));
+
+        if ($("players-sort-online")?.checked) {
+          filtered = [...filtered].sort((a, b) => {
+            const ao = a.is_online ? 1 : 0;
+            const bo = b.is_online ? 1 : 0;
+            if (bo !== ao) return bo - ao;
+            if (!ao && !bo) {
+              const at = Number(a.last_seen_at || a.last_login_at || 0);
+              const bt = Number(b.last_seen_at || b.last_login_at || 0);
+              if (bt !== at) return bt - at;
+            }
+            return Number(b.fap || 0) - Number(a.fap || 0);
+          });
+        }
+        return filtered;
       }
 
       function renderPlayers(players) {
@@ -5471,6 +5587,7 @@
         $("players-tbody").innerHTML = filtered
           .map((p) => {
             const displayName = p.player_name || "Chưa đặt tên";
+            const presence = renderPresenceHtml(p);
             const nameHtml = p.player_name
               ? `<button type="button" class="player-name-link btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt">${esc(p.player_name)}</button>`
               : `<span style="color:var(--muted);font-style:italic;">(Chưa đặt tên)</span>`;
@@ -5491,7 +5608,7 @@
             const isChecked = selectedPlayerIds.has(String(p.player_id));
             return `<tr>
               <td style="text-align:center;"><input type="checkbox" class="player-row-check" data-pid="${esc(p.player_id)}" ${isChecked ? "checked" : ""} style="width:auto;margin:0;cursor:pointer;"></td>
-              <td>${nameHtml}${banBadge}${muteBadge}${accSub}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
+              <td><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${presence.dot}${nameHtml}<span style="color:var(--muted);font-size:11px;">•</span>${presence.text}${banBadge}${muteBadge}</div>${accSub}${banReason}<div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(p.player_id)}</div></td>
               <td><span class="badge">S${p.server_id}</span></td>
               <td>Lv.${p.lv} • VIP ${p.vip}</td>
               <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
@@ -5737,15 +5854,18 @@
         $("player-summary-modal-backdrop").classList.add("open");
         try {
           const res = await api(`player/summary?player_id=${encodeURIComponent(playerId)}`);
+          if (res.server_now) syncPlayersServerClock(res.server_now);
           const s = res.summary;
           if (!s) throw new Error("Không có dữ liệu tóm tắt");
           summaryCurrentPlayer = s;
           $("ps-modal-title").textContent = `📋 Hồ Sơ Tóm Tắt — ${s.player_name} (S${s.server_id})`;
 
+          const sumPresence = renderPresenceHtml(s, { full: true });
           const statusBadges = [];
+          statusBadges.push(`<span class="badge" style="display:inline-flex;align-items:center;gap:6px;">${sumPresence.dot}${sumPresence.text}</span>`);
           if (s.banned) statusBadges.push(`<span class="badge err">Đang bị cấm chơi${s.ban_reason ? `: ${esc(s.ban_reason)}` : ""}</span>`);
           if (s.chat_muted) statusBadges.push(`<span class="badge warn">Đang cấm chat</span>`);
-          if (statusBadges.length === 0) statusBadges.push(`<span class="badge ok">Hoạt động bình thường</span>`);
+          if (statusBadges.length === 1) statusBadges.push(`<span class="badge ok">Hoạt động bình thường</span>`);
 
           const siblingsHtml = (s.sibling_characters || []).length > 1
             ? (s.sibling_characters || []).map((c) => `<span class="ps-chip">S${c.server_id} • ${esc(c.player_name)} (Lv.${c.lv})</span>`).join("")
@@ -5767,7 +5887,7 @@
                 <div class="ps-kv"><span>Tên đăng nhập</span><strong>${esc(s.account_key || "(Chưa rõ)")}</strong></div>
                 <div class="ps-kv"><span>Số điện thoại</span><strong>${esc(s.phone || "Chưa gắn")}</strong></div>
                 <div class="ps-kv"><span>Ngày tạo TK</span><strong>${esc(fmtTsVN(s.created_at))}</strong></div>
-                <div class="ps-kv"><span>Đăng nhập gần nhất</span><strong>${esc(fmtTsVN(s.last_login_at))}</strong></div>
+                <div class="ps-kv"><span>Hoạt động gần nhất</span><strong>${s.is_online ? '<span style="color:#16a34a;">Đang online</span>' : esc(`${fmtOfflineDuration(s.last_seen_at || s.last_login_at)} (${fmtTsVN(s.last_seen_at || s.last_login_at)})`)}</strong></div>
                 <div class="ps-kv"><span>Phiên đang mở</span><strong>${fmtNum(s.active_sessions)} phiên</strong></div>
                 <div style="margin-top:8px;">
                   <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Nhân vật cùng tài khoản:</div>
@@ -5927,17 +6047,64 @@
         }
       });
 
+      let _playersRefreshInFlight = false;
+      async function silentRefreshPlayers() {
+        if (!ADMIN_KEY || _playersRefreshInFlight) return;
+        _playersRefreshInFlight = true;
+        try {
+          const q = ($("player-search")?.value || "").trim();
+          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          if (res.server_now) syncPlayersServerClock(res.server_now);
+          if (Array.isArray(res.players)) {
+            if (!q) {
+              DASH.players = res.players;
+              renderOverviewSummary();
+            }
+            renderPlayers(res.players);
+          }
+        } catch {
+          // ignore background poll errors
+        } finally {
+          _playersRefreshInFlight = false;
+        }
+      }
+
       async function searchPlayers() {
         await withBusyButton($("btn-search-players"), "Đang tìm...", async () => {
           const q = $("player-search").value.trim();
           const res = await api(`players?q=${encodeURIComponent(q)}`);
+          if (res.server_now) syncPlayersServerClock(res.server_now);
+          if (!q && Array.isArray(res.players)) {
+            DASH.players = res.players;
+            renderOverviewSummary();
+          }
           renderPlayers(res.players);
         });
       }
       $("btn-search-players").addEventListener("click", searchPlayers);
+      $("btn-refresh-players")?.addEventListener("click", () => {
+        withBusyButton($("btn-refresh-players"), "Đang tải...", async () => {
+          const q = $("player-search").value.trim();
+          const res = await api(`players?q=${encodeURIComponent(q)}`);
+          if (res.server_now) syncPlayersServerClock(res.server_now);
+          if (!q && Array.isArray(res.players)) {
+            DASH.players = res.players;
+            renderOverviewSummary();
+          }
+          renderPlayers(res.players);
+        });
+      });
+      $("players-sort-online")?.addEventListener("change", () => {
+        renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []));
+      });
       $("player-search").addEventListener("keydown", (e) => {
         if (e.key === "Enter") searchPlayers();
       });
+      setInterval(() => {
+        if (ADMIN_KEY && $("tab-players")?.classList.contains("active")) {
+          silentRefreshPlayers();
+        }
+      }, 15000);
 
       // ---- SYSTEM CONFIG ----
       function renderSystem() {

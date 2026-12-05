@@ -2024,7 +2024,7 @@ export async function resetPlayerPasswordAdmin(conn, payload = {}) {
   };
 }
 
-export function getPlayerSummaryAdmin(conn, playerId) {
+export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const pid = String(playerId || "").trim();
   if (!pid) throw new Error("Thiếu player_id!");
   if (mp.isBotPlayerId(pid)) throw new Error("Không hỗ trợ xem tóm tắt Bot hệ thống!");
@@ -2147,6 +2147,14 @@ export function getPlayerSummaryAdmin(conn, playerId) {
   const zhenjueArr = Array.isArray(featMap.zhenjue?.Items) ? featMap.zhenjue.Items : [];
   const wsArr = Array.isArray(featMap.warfarespirit?.Items) ? featMap.warfarespirit.Items : [];
 
+  const onlineSet = runtimeInfo?.onlinePlayerIds instanceof Set ? runtimeInfo.onlinePlayerIds : null;
+  const lastSeenMap = runtimeInfo?.lastSeenMap instanceof Map ? runtimeInfo.lastSeenMap : null;
+  const dbLastLogin = Math.max(mp.safeInt(pRow.last_login_time, 0), mp.safeInt(pRow.acc_last_login_at, 0));
+  const memLastSeen = lastSeenMap ? mp.safeInt(lastSeenMap.get(pid), 0) : 0;
+  const isOnline = Boolean(onlineSet && onlineSet.has(pid));
+  const serverNow = mp.safeInt(runtimeInfo?.nowSec ?? runtimeInfo?.serverNow, nowTs());
+  const lastSeenAt = isOnline ? serverNow : Math.max(dbLastLogin, memLastSeen);
+
   return {
     player_id: pid,
     player_name: String(pRow.player_name || ""),
@@ -2155,7 +2163,9 @@ export function getPlayerSummaryAdmin(conn, playerId) {
     account_key: String(pRow.account_key || ""),
     phone: String(pRow.phone || ""),
     created_at: mp.safeInt(pRow.acc_created_at, 0),
-    last_login_at: Math.max(mp.safeInt(pRow.last_login_time, 0), mp.safeInt(pRow.acc_last_login_at, 0)),
+    last_login_at: dbLastLogin,
+    is_online: isOnline,
+    last_seen_at: lastSeenAt,
     active_sessions: mp.safeInt(sessCntRow?.cnt ?? sessCntRow?.[0], 0),
     sibling_characters: siblings,
     guild_name: guildName,
@@ -2250,8 +2260,11 @@ export function cleanupUnnamedAccounts(conn) {
   return { deletedPlayers: targets.length, deletedAccounts };
 }
 
-export function listRealPlayers(conn, search = "") {
+export function listRealPlayers(conn, search = "", runtimeInfo = {}) {
   const q = String(search || "").trim().toLowerCase();
+  const onlineSet = runtimeInfo?.onlinePlayerIds instanceof Set ? runtimeInfo.onlinePlayerIds : null;
+  const lastSeenMap = runtimeInfo?.lastSeenMap instanceof Map ? runtimeInfo.lastSeenMap : null;
+  const serverNow = mp.safeInt(runtimeInfo?.nowSec ?? runtimeInfo?.serverNow, nowTs());
   const banMap = getBannedPlayers(conn);
   const chatMod = getChatModeration(conn);
   const mutedMap = chatMod.muted || {};
@@ -2286,6 +2299,10 @@ export function listRealPlayers(conn, search = "") {
     }
     const ban = banMap[pid] || null;
     const mute = mutedMap[pid] || null;
+    const dbLastLogin = Math.max(mp.safeInt(r.last_login_time, 0), mp.safeInt(r.acc_last_login_at, 0));
+    const memLastSeen = lastSeenMap ? mp.safeInt(lastSeenMap.get(pid), 0) : 0;
+    const isOnline = Boolean(onlineSet && onlineSet.has(pid));
+    const lastSeenAt = isOnline ? serverNow : Math.max(dbLastLogin, memLastSeen);
     out.push({
       player_id: pid,
       account_id: String(r.account_id || ""),
@@ -2309,7 +2326,9 @@ export function listRealPlayers(conn, search = "") {
       hero_count: mp.safeInt(r.hero_cnt, 0),
       equip_count: mp.safeInt(r.equip_cnt, 0),
       created_at: mp.safeInt(r.acc_created_at, 0),
-      last_login_at: Math.max(mp.safeInt(r.last_login_time, 0), mp.safeInt(r.acc_last_login_at, 0)),
+      last_login_at: dbLastLogin,
+      is_online: isOnline,
+      last_seen_at: lastSeenAt,
       banned: Boolean(ban),
       ban_reason: ban?.reason || "",
       chat_muted: Boolean(mute),
@@ -2515,7 +2534,7 @@ export function getAdminCatalog(kind = "all", query = "", limit = 500) {
 }
 
 export function getAdminDashboard(conn, runtimeInfo = {}) {
-  const players = listRealPlayers(conn, "");
+  const players = listRealPlayers(conn, "", runtimeInfo);
   const accountCntRow = conn.execute("SELECT COUNT(*) AS c FROM accounts").fetchone();
   const events = getAdminEvents(conn);
   const activeEvents = getActiveTimedActivityOpenInfo(conn);
@@ -2537,6 +2556,8 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       s1Players: players.filter((p) => p.server_id === 1).length,
       s2Players: players.filter((p) => p.server_id === 2).length,
       onlineChat: mp.safeInt(runtimeInfo.chatOnline, 0),
+      onlinePlayers: players.filter((p) => p.is_online).length,
+      serverTime: mp.safeInt(runtimeInfo.serverNow, nowTs()),
       activeEventsCount: Object.values(activeEvents).reduce((s, arr) => s + arr.length, 0),
       totalEventsCount: events.length,
       noticesCount: notices.length,
@@ -2551,7 +2572,6 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
       auditCount: auditLogs.length,
       dbMode: runtimeInfo.dbMode || "turso-do-ram",
       version: runtimeInfo.version || "r130",
-      serverTime: nowTs(),
     },
     currencies: CURRENCY_CATALOG,
     systemConfig,

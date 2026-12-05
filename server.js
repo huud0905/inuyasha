@@ -499,6 +499,47 @@ async function main() {
   let tursoRehydrateAttempts = 0;
   const chatClients = new Map();
   let chatHistory = { world: [], guild: {}, private: {} };
+  const playerLastSeenMap = new Map();
+  const playerWsClosedMap = new Map();
+
+  function markPlayerActivity(pid, ts = Math.floor(Date.now() / 1000)) {
+    const id = String(pid || "").trim();
+    if (!id || mp.isBotPlayerId(id)) return;
+    playerLastSeenMap.set(id, Math.max(playerLastSeenMap.get(id) || 0, ts));
+  }
+
+  function markPlayerWsDisconnect(pid) {
+    const id = String(pid || "").trim();
+    if (!id || mp.isBotPlayerId(id)) return;
+    const ts = Math.floor(Date.now() / 1000);
+    playerLastSeenMap.set(id, ts);
+    playerWsClosedMap.set(id, ts);
+  }
+
+  function buildAdminPresenceSnapshot() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const onlinePlayerIds = new Set();
+    for (const [sock, meta] of chatClients.entries()) {
+      if (!sock || sock.destroyed || !sock.writable) {
+        chatClients.delete(sock);
+        if (meta?.playerId) markPlayerWsDisconnect(meta.playerId);
+        continue;
+      }
+      const pid = String(meta?.playerId || "").trim();
+      if (pid && !mp.isBotPlayerId(pid)) {
+        onlinePlayerIds.add(pid);
+        markPlayerActivity(pid, nowSec);
+      }
+    }
+    for (const [pid, lastRpcTs] of playerLastSeenMap.entries()) {
+      if (onlinePlayerIds.has(pid)) continue;
+      const closedTs = playerWsClosedMap.get(pid) || 0;
+      if (lastRpcTs > closedTs && nowSec - lastRpcTs <= 150) {
+        onlinePlayerIds.add(pid);
+      }
+    }
+    return { onlinePlayerIds, lastSeenMap: playerLastSeenMap, nowSec };
+  }
 
   function isTursoQuotaBlockedError(msg) {
     const s = String(msg || "").toLowerCase();
@@ -1342,8 +1383,12 @@ async function main() {
             const conn = reqDb.conn;
             const flushWrites = reqDb.flushWritesFast;
             if (sub === "dashboard" && req.method === "GET") {
+              const presence = buildAdminPresenceSnapshot();
               const dash = admin_engine.getAdminDashboard(conn, {
                 chatOnline: chatClients.size,
+                onlinePlayerIds: presence.onlinePlayerIds,
+                lastSeenMap: presence.lastSeenMap,
+                serverNow: presence.nowSec,
                 dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
                 version: APP_VERSION,
               });
@@ -1407,16 +1452,25 @@ async function main() {
               return { status: 200, data: { ok: true, giftcodes: saved } };
             }
             if (sub === "players" && req.method === "GET") {
-              return { status: 200, data: { ok: true, players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "") } };
+              const presence = buildAdminPresenceSnapshot();
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  server_now: presence.nowSec,
+                  players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "", presence),
+                },
+              };
             }
             if (sub === "db-inspector" && req.method === "GET") {
               const q = parsedUrl.searchParams.get("q") || parsedUrl.searchParams.get("player_id") || "";
               return { status: 200, data: { ok: true, inspector: admin_engine.getDbOverviewAndPlayerInspector(conn, q) } };
             }
             if (sub === "player/summary" && req.method === "GET") {
+              const presence = buildAdminPresenceSnapshot();
               const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";
-              const summary = admin_engine.getPlayerSummaryAdmin(conn, pid);
-              return { status: 200, data: { ok: true, summary } };
+              const summary = admin_engine.getPlayerSummaryAdmin(conn, pid, presence);
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, summary } };
             }
             if (sub === "player/reset-password" && req.method === "POST") {
               const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
@@ -1447,13 +1501,15 @@ async function main() {
                 detail: result,
               });
               await flushWrites();
-              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+              const presence = buildAdminPresenceSnapshot();
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/ban" && req.method === "POST") {
               const result = admin_engine.setPlayerBan(conn, body);
               admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });
               await flushWrites();
-              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+              const presence = buildAdminPresenceSnapshot();
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/delete" && req.method === "POST") {
               const result = admin_engine.deletePlayerAdmin(conn, body);
@@ -1464,7 +1520,8 @@ async function main() {
                 detail: result,
               });
               await flushWrites();
-              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+              const presence = buildAdminPresenceSnapshot();
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/delete-batch" && req.method === "POST") {
               const result = admin_engine.deletePlayersBatchAdmin(conn, body);
@@ -1481,7 +1538,8 @@ async function main() {
                 },
               });
               await flushWrites();
-              return { status: 200, data: { ok: true, result, players: admin_engine.listRealPlayers(conn, "") } };
+              const presence = buildAdminPresenceSnapshot();
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "catalog" && req.method === "GET") {
               const kind = parsedUrl.searchParams.get("kind") || "all";
@@ -1785,7 +1843,22 @@ async function main() {
               return sendJson(res, data, statusCode);
             }
             if (typeof baseConn.commit === "function") baseConn.commit();
-            if (peekPlayerId) mutatedPlayersSinceBoot.add(peekPlayerId);
+            let activePid = peekPlayerId || String(data?.Value?.PlayerInfo?.PlayerId || data?.Value?.PlayerId || "").trim();
+            if (!activePid && bodyStr) {
+              try {
+                const parsedReq = JSON.parse(bodyStr);
+                if (parsedReq?.Session) {
+                  const sRow = reqDb.conn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(parsedReq.Session)]).fetchone();
+                  if (sRow?.player_id) activePid = String(sRow.player_id);
+                }
+              } catch { /* ignore */ }
+            }
+            if (activePid) {
+              mutatedPlayersSinceBoot.add(activePid);
+              if (statusCode < 400 && Number(data?.Status ?? 0) === 0) {
+                markPlayerActivity(activePid);
+              }
+            }
             if (isLoginRpc) {
               await reqDb.flushWritesFast(3000);
             } else {
@@ -1918,6 +1991,7 @@ async function main() {
         for (const frame of frames) {
           if (frame.opcode === 0x08) {
             chatClients.delete(socket);
+            markPlayerWsDisconnect(meta.playerId);
             try { socket.end(); } catch {}
             return;
           }
@@ -1958,10 +2032,12 @@ async function main() {
                 meta.playerId = loginPid;
               }
               wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
+              markPlayerActivity(meta.playerId);
               continue;
             }
             if (modLower === "player" && methLower === "beat") {
               const ts = Math.floor(Date.now() / 1000);
+              markPlayerActivity(meta.playerId, ts);
               wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { TimeTick: ts }, Value: { TimeTick: ts } });
               continue;
             }
@@ -2006,8 +2082,10 @@ async function main() {
             const histMsgs = [...(chatHistory.world || [])];
             if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
             if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
+            markPlayerActivity(meta.playerId);
             wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
           } else if (cmd === 3) {
+            markPlayerActivity(meta.playerId || data.FromId);
             const msgData = normalizeChatMsgData({
               ...data,
               FromId: data.FromId || meta.playerId,
@@ -2060,8 +2138,14 @@ async function main() {
       }
     });
 
-    socket.on("close", () => chatClients.delete(socket));
-    socket.on("error", () => chatClients.delete(socket));
+    socket.on("close", () => {
+      chatClients.delete(socket);
+      markPlayerWsDisconnect(meta.playerId);
+    });
+    socket.on("error", () => {
+      chatClients.delete(socket);
+      markPlayerWsDisconnect(meta.playerId);
+    });
   });
 
   let shuttingDown = false;
