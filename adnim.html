@@ -4123,11 +4123,15 @@
         $("login-screen").style.display = "flex";
       });
 
+      async function loadDashboard() {
+        const res = await api("dashboard");
+        DASH = res.data;
+        renderAll();
+      }
+
       $("btn-refresh").addEventListener("click", () => {
         withBusyButton($("btn-refresh"), "Đang đồng bộ...", async () => {
-          const res = await api("dashboard");
-          DASH = res.data;
-          renderAll();
+          await loadDashboard();
           toast("Đã đồng bộ dữ liệu mới nhất!");
         }, { errPrefix: "Lỗi tải dữ liệu: " });
       });
