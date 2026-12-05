@@ -3940,7 +3940,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
 
 async function loadResIndex() {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261205r272');
+    const res = await fetch('public/res/res_index.json?v=20261205r274');
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -4132,7 +4132,7 @@ async function start() {
   const assetVerTag = `20261202${encodeURIComponent(clientBuildVer)}`;
   const resIndexPromise = loadResIndex();
   const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
-  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261205r272`)
+  const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261205r274`)
     .then((r) => (r.ok ? r.json() : null))
     .then((meta) => {
       if (meta && meta.skels) {

@@ -576,7 +576,7 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       }
       ensureSpine21BlendPatch(spine);
 
-      const skelCacheBust = /(?:^|\/)(?:hero_quanyecha_kc|hero_shashengwan_btn)\.skel$/i.test(resolvedSkel) ? '?v=20261205r272' : '';
+      const skelCacheBust = /(?:^|\/)(?:hero_quanyecha_kc|hero_shashengwan_btn)\.skel$/i.test(resolvedSkel) ? '?v=20261205r274' : '';
       const skelUrl = `public/res/${resolvedSkel}${skelCacheBust}`;
       const atlasUrl = `public/res/${resolvedAtlas}`;
       // Fetch .skel, .atlas, and WebP manifest in parallel to eliminate sequential network RTTs
