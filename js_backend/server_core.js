@@ -880,7 +880,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const skills = JSON.stringify([{ id: hero_model_id * 10 + 1, level: 1 }]);
         runExec(
           conn,
-          `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
+          `INSERT OR REPLACE INTO player_heroes (id, player_id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, hp, ap, def, skills_json)
            VALUES (?, ?, ?, 1, 0, 0, 0, 1200, 320, 110, ?)`,
           [starter_hero_id, player_id, hero_model_id, skills]
         );
