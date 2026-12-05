@@ -776,6 +776,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
       }
 
+      const existingSessions = conn
+        .execute(
+          "SELECT session_id, expires_at FROM sessions WHERE player_id = ? ORDER BY created_at DESC",
+          [p_row.player_id]
+        )
+        .fetchall();
+      const staleSessionIds = [];
+      let keptActive = 0;
+      for (const sRow of existingSessions) {
+        const expAt = Number(sRow.expires_at ?? sRow[1] ?? 0);
+        const sidVal = String(sRow.session_id ?? sRow[0] ?? "");
+        if (!sidVal) continue;
+        if (expAt < now || keptActive >= 2) {
+          staleSessionIds.push(sidVal);
+        } else {
+          keptActive += 1;
+        }
+      }
+      if (staleSessionIds.length > 0) {
+        const ph = staleSessionIds.map(() => "?").join(",");
+        runExec(conn, `DELETE FROM sessions WHERE session_id IN (${ph})`, staleSessionIds);
+      }
+
       const new_sess = nextNumericSecret(20);
       runExec(
         conn,

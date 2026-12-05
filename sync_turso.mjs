@@ -41,6 +41,8 @@ export const TURSO_INDEX_DDLS = [
   "CREATE INDEX IF NOT EXISTS idx_sessions_account_id ON sessions(account_id)",
   "CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)",
   "CREATE INDEX IF NOT EXISTS idx_players_server_fap ON players(server_id, fap DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_players_new_fap_lv ON players(is_new_player, fap DESC, lv DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_player_slots_pid_mid ON player_slots(player_id, hero_model_id)",
   "CREATE INDEX IF NOT EXISTS idx_players_name ON players(player_name)",
   "CREATE INDEX IF NOT EXISTS idx_players_account_id ON players(account_id)",
   "CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)",
@@ -51,8 +53,28 @@ export const TURSO_INDEX_DDLS = [
 
 export async function ensureTursoIndexes(turso) {
   if (!turso) return;
+  const parsed = TURSO_INDEX_DDLS.map((sql) => {
+    const m = sql.match(/CREATE\s+INDEX\s+IF\s+NOT\s+EXISTS\s+([a-zA-Z0-9_]+)/i);
+    return { name: m ? m[1] : "", sql };
+  });
+  let missingDdls = parsed;
+  try {
+    const names = parsed.map((x) => x.name).filter(Boolean);
+    if (names.length > 0) {
+      const ph = names.map(() => "?").join(", ");
+      const [res] = await turso.executeBatch(
+        [{ sql: `SELECT name FROM sqlite_master WHERE type = 'index' AND name IN (${ph})`, params: names }],
+        { timeoutMs: 10000, retries: 1 }
+      );
+      const existing = new Set((res?.rows || []).map((r) => String(r.name || "")));
+      missingDdls = parsed.filter((x) => !x.name || !existing.has(x.name));
+    }
+  } catch {
+    // Fallback to idempotent DDL batch if sqlite_master check fails
+  }
+  if (missingDdls.length === 0) return;
   await turso.executeBatch(
-    TURSO_INDEX_DDLS.map((sql) => ({ sql, params: [] })),
+    missingDdls.map((x) => ({ sql: x.sql, params: [] })),
     { timeoutMs: 30000, retries: 2 }
   );
 }

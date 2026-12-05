@@ -1102,13 +1102,18 @@ export function recalc_player_slots_apk(
         "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ("
         + "'mate_slots', 'glory', 'pet', 'reborn', 'slot_gems', 'v600_warfare', 'warfarespirit', "
         + "'v600_zhenjue', 'v600_godindia', 'v600_demon', 'v600_demon_fashions', 'v600_godweapon', "
-        + "'v600_upred', 'fashion', 'lianti')",
+        + "'v600_upred', 'fashion', 'lianti', 'slot_props')",
         [player_id]
     ).fetchall();
     const feat_map = {};
+    let prevSlotPropsJson = null;
     for (const fr of feat_rows) {
         const featureName = fr.feature !== undefined ? fr.feature : fr[0];
         const dataJson = fr.data_json !== undefined ? fr.data_json : fr[1];
+        if (featureName === "slot_props") {
+            prevSlotPropsJson = dataJson;
+            continue;
+        }
         try {
             feat_map[featureName] = dataJson ? JSON.parse(dataJson) : {};
         } catch {
@@ -2171,12 +2176,15 @@ export function recalc_player_slots_apk(
     }
 
     slot_props_map._v = SLOT_PROPS_SCHEMA_VERSION;
-    conn.execute(
-        `INSERT INTO player_feature_state (player_id, feature, data_json)
-         VALUES (?, 'slot_props', ?)
-         ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
-        [player_id, JSON.stringify(slot_props_map)]
-    );
+    const nextSlotPropsJson = JSON.stringify(slot_props_map);
+    if (nextSlotPropsJson !== prevSlotPropsJson) {
+        conn.execute(
+            `INSERT INTO player_feature_state (player_id, feature, data_json)
+             VALUES (?, ?, ?)
+             ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+            [player_id, "slot_props", nextSlotPropsJson]
+        );
+    }
     // Never overwrite a valid positive player FAP with 0/NaN if slot_rows or hero lookup was transiently empty
     if (!Number.isFinite(total_fap) || (total_fap <= 0 && prev_player_fap > 0)) {
         total_fap = Math.max(0, Math.trunc(Number(prev_player_fap) || 0));

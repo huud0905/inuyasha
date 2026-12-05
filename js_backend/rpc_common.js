@@ -176,6 +176,13 @@ export function load_feature_state(conn, player_id, feature, default_factory) {
 }
 
 export function save_feature_state(conn, player_id, feature, state) {
+  const jsonStr = JSON.stringify(state);
+  const existing = conn.execute(
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?",
+    [player_id, feature],
+  ).fetchone();
+  const prevJson = existing == null ? null : (existing.data_json ?? existing[0]);
+  if (prevJson === jsonStr) return false;
   conn.execute(
     `
     INSERT INTO player_feature_state (player_id, feature, data_json)
@@ -183,8 +190,9 @@ export function save_feature_state(conn, player_id, feature, state) {
     ON CONFLICT (player_id, feature)
     DO UPDATE SET data_json = excluded.data_json
     `,
-    [player_id, feature, JSON.stringify(state)],
+    [player_id, feature, jsonStr],
   );
+  return true;
 }
 
 export function spend_currency(conn, player_id, field_col, amount) {

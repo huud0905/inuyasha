@@ -200,49 +200,54 @@ export function nextSeqId(conn, kind = "misc") {
  */
 export async function nextAccountIdTurso(turso) {
   try {
-    const [res, pAccRes, hwmRes] = await turso.executeBatch([
+    // O(1) 1-row read from seq_high_water_mark; only fall back to MAX scan if uninitialized
+    const [hwmRes] = await turso.executeBatch([
       {
-        sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
-              FROM accounts
-              WHERE account_id GLOB '[0-9]*'
-                AND LENGTH(account_id) BETWEEN 6 AND 12
-                AND CAST(account_id AS INTEGER) < 90000000`,
-        params: [],
-      },
-      {
-        sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
-              FROM players
-              WHERE account_id GLOB '[0-9]*'
-                AND LENGTH(account_id) BETWEEN 6 AND 12
-                AND CAST(account_id AS INTEGER) < 90000000`,
-        params: [],
-      },
-      {
-        sql: `SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'seq_high_water_mark' LIMIT 1`,
-        params: [mp.GLOBAL_SCOPE],
+        sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+        params: [mp.GLOBAL_SCOPE, "seq_high_water_mark"],
       },
     ]);
-    let mx = Math.max(Number(res?.rows?.[0]?.mx ?? 0), Number(pAccRes?.rows?.[0]?.mx ?? 0));
-    if (!Number.isFinite(mx)) mx = 0;
+    let hwm = {};
+    let mx = 0;
     try {
       const hwmRaw = hwmRes?.rows?.[0]?.data_json;
-      const hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
+      hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
       const saved = Number(hwm?.account || 0);
-      if (Number.isFinite(saved) && saved > mx && saved < 90_000_000) mx = Math.trunc(saved);
+      if (Number.isFinite(saved) && saved > 0 && saved < 90_000_000) mx = Math.trunc(saved);
     } catch {
-      // ignore
+      hwm = {};
+    }
+    if (mx <= 0) {
+      const [res, pAccRes] = await turso.executeBatch([
+        {
+          sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+                FROM accounts
+                WHERE account_id GLOB '[0-9]*'
+                  AND LENGTH(account_id) BETWEEN 6 AND 12
+                  AND CAST(account_id AS INTEGER) < 90000000`,
+          params: [],
+        },
+        {
+          sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+                FROM players
+                WHERE account_id GLOB '[0-9]*'
+                  AND LENGTH(account_id) BETWEEN 6 AND 12
+                  AND CAST(account_id AS INTEGER) < 90000000`,
+          params: [],
+        },
+      ]);
+      mx = Math.max(Number(res?.rows?.[0]?.mx ?? 0), Number(pAccRes?.rows?.[0]?.mx ?? 0));
+      if (!Number.isFinite(mx)) mx = 0;
     }
     const nextVal = Math.trunc(mx) + 1;
     try {
-      const hwmRaw = hwmRes?.rows?.[0]?.data_json;
-      const hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
       hwm.account = Math.max(Number(hwm.account || 0), nextVal);
       await turso.executeBatch([
         {
           sql: `INSERT INTO player_feature_state (player_id, feature, data_json)
-                VALUES (?, 'seq_high_water_mark', ?)
+                VALUES (?, ?, ?)
                 ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
-          params: [mp.GLOBAL_SCOPE, JSON.stringify(hwm)],
+          params: [mp.GLOBAL_SCOPE, "seq_high_water_mark", JSON.stringify(hwm)],
         },
       ]);
     } catch {

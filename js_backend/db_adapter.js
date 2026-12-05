@@ -602,6 +602,10 @@ export class TursoWriteRecorderConn {
     return res;
   }
 
+  pendingCount() {
+    return this._pendingWrites.length;
+  }
+
   drainWrites() {
     const out = this._pendingWrites;
     this._pendingWrites = [];

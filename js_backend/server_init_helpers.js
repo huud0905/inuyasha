@@ -419,7 +419,7 @@ export function createSchemaTables(conn) {
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_player_goods_id ON player_goods(id)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_pfs_feature ON player_feature_state(feature)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_handoff ON accounts(handoff_token)");
-  cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_key_lower ON accounts(LOWER(account_key))");
+  cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_key ON accounts(account_key COLLATE NOCASE)");
 }
 
 export function createReadableViews(conn) {
@@ -609,9 +609,13 @@ export function ensureFullPlayerLvRelation(conn) {
 
 export function initDbSchema(conn, opts = {}) {
   mp.invalidateGlobalStateCache();
-  createSchemaTables(conn);
+  if (!opts.skipDdl) {
+    createSchemaTables(conn);
+  }
   const cursor = conn.cursor();
-  ensureFullPlayerLvRelation(conn);
+  if (!opts.skipLvRelation) {
+    ensureFullPlayerLvRelation(conn);
+  }
 
   if (!opts.skipSeed) {
     const accRow = cursor
@@ -2557,7 +2561,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
       return { statusCode: 200, data: { State: -1110007, Message: "Account or password empty" } };
     }
     const [existing] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE LOWER(account_key) = ?", params: [normAccount] },
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [normAccount] },
     ]);
     if (existing?.rows?.length) {
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
@@ -2585,7 +2589,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
 
   if (action === "login") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", params: [account] },
+      { sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
     ]);
     const row = res?.rows?.[0];
     if (!row) {
@@ -2625,7 +2629,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
 
   if (action === "exists") {
     const [res] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", params: [account] },
+      { sql: "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
     ]);
     if (res?.rows?.length) {
       return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };

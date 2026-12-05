@@ -21,6 +21,7 @@ import {
 import { setRuntimeEnv } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
+  createSchemaTables,
   createReadableViews,
   ensureFullPlayerLvRelation,
   handleSdkRequest,
@@ -600,6 +601,7 @@ async function main() {
       const synced = await pullTursoToSqlite(db, turso);
       const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
       tursoHydrated = true;
+      tursoHydratedAtMs = Date.now();
       tursoReadsBlocked = false;
       tursoRehydrateAttempts = 0;
       tursoLastError = null;
@@ -616,12 +618,19 @@ async function main() {
       }
       const postConn = db.getConnection();
       try {
-        // Static config table & local views stay strictly in local RAM SQLite (0 Turso reads/writes).
+        // Static config table, local DDL, & views stay strictly in local RAM SQLite
+        // (0 redundant Turso DDL writes per boot; Turso indexes are already verified above).
+        createSchemaTables(postConn);
         ensureFullPlayerLvRelation(postConn);
         createReadableViews(postConn);
         warmRuntimeCachesFromDb(postConn);
         const rec = new TursoWriteRecorderConn(postConn);
-        initDbSchema(rec);
+        initDbSchema(rec, { skipDdl: true, skipLvRelation: true });
+        const nowSec = Math.floor(Date.now() / 1000);
+        const hasExpiredSess = postConn.execute("SELECT 1 FROM sessions WHERE expires_at < ? LIMIT 1", [nowSec]).fetchone();
+        if (hasExpiredSess) {
+          rec.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
+        }
         admin_engine.cleanupUnnamedAccounts(rec);
         const migRes = migrateDbIdsToCleanNumeric(rec);
         const writes = rec.drainWrites();
@@ -716,16 +725,36 @@ async function main() {
   let tursoFlushTimer = null;
   let tursoFlushInFlight = null;
 
+  let tursoHydratedAtMs = 0;
+
   function tursoWriteDedupeKey(w) {
     if (!w || typeof w.sql !== "string") return null;
     const norm = w.sql.replace(/\s+/g, " ").trim();
     const p = Array.isArray(w.params) ? w.params : [];
-    // Full-row overwrite of player_feature_state (biggest outbound bandwidth consumer)
+    // Full-row overwrite of player_feature_state (3-param OR 2-param with literal feature)
     if (
-      /^(?:INSERT\s+OR\s+REPLACE\s+INTO|INSERT\s+INTO)\s+player_feature_state\s*\(\s*player_id\s*,\s*feature\s*,\s*data_json\s*\)/i.test(norm) &&
+      /^(?:INSERT\s+OR\s+REPLACE\s+INTO|INSERT\s+INTO)\s+player_feature_state\s*\(\s*player_id\s*,\s*feature\s*,\s*data_json\s*\)\s+VALUES\s*\(\s*\?\s*,\s*\?\s*,\s*\?\s*\)/i.test(norm) &&
       p.length >= 3
     ) {
       return { table: "player_feature_state", key: `pfs:${p[0]}:${p[1]}` };
+    }
+    const pfsLitIns = norm.match(
+      /^(?:INSERT\s+OR\s+REPLACE\s+INTO|INSERT\s+INTO)\s+player_feature_state\s*\(\s*player_id\s*,\s*feature\s*,\s*data_json\s*\)\s+VALUES\s*\(\s*\?\s*,\s*'([^']+)'\s*,\s*\?\s*\)/i
+    );
+    if (pfsLitIns && p.length >= 2) {
+      return { table: "player_feature_state", key: `pfs:${p[0]}:${pfsLitIns[1]}` };
+    }
+    if (
+      /^UPDATE\s+player_feature_state\s+SET\s+data_json\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+feature\s*=\s*\?$/i.test(norm) &&
+      p.length >= 3
+    ) {
+      return { table: "player_feature_state", key: `pfs:${p[1]}:${p[2]}` };
+    }
+    const pfsLitUpd = norm.match(
+      /^UPDATE\s+player_feature_state\s+SET\s+data_json\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+feature\s*=\s*'([^']+)'$/i
+    );
+    if (pfsLitUpd && p.length >= 2) {
+      return { table: "player_feature_state", key: `pfs:${p[1]}:${pfsLitUpd[1]}` };
     }
     // Full-row overwrite of player_slots metrics/equipment by (player_id, slot_id)
     if (
@@ -736,14 +765,20 @@ async function main() {
     ) {
       return { table: "player_slots", key: `ps:${norm}:${p[p.length - 2]}:${p[p.length - 1]}` };
     }
-    // Absolute-value UPDATE of player_goods (never dedupe relative num = num + ?)
+    // Absolute-value UPDATE of player_goods (parameterized or literal category)
     if (
       /^UPDATE\s+player_goods\s+SET\s+num\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+category\s*=\s*\?\s+AND\s+goods_model_id\s*=\s*\?$/i.test(norm) &&
       p.length >= 4
     ) {
       return { table: "player_goods", key: `pg:${p[1]}:${p[2]}:${p[3]}` };
     }
-    // Absolute-value UPDATE of players by exact SQL template & player_id (no +/- arithmetic)
+    const pgLitUpd = norm.match(
+      /^UPDATE\s+player_goods\s+SET\s+num\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+category\s*=\s*'([^']+)'\s+AND\s+goods_model_id\s*=\s*\?$/i
+    );
+    if (pgLitUpd && p.length >= 3) {
+      return { table: "player_goods", key: `pg:${p[1]}:${pgLitUpd[1]}:${p[2]}` };
+    }
+    // Absolute-value UPDATE of players by exact SQL template & player_id (no +/-/COALESCE/MAX)
     if (
       /^UPDATE\s+players\s+SET\b/i.test(norm) &&
       /\bWHERE\s+player_id\s*=\s*\?$/i.test(norm) &&
@@ -752,16 +787,29 @@ async function main() {
     ) {
       return { table: "players", key: `pl:${norm}:${p[p.length - 1]}` };
     }
+    // Absolute-value UPDATE of player_chapters by exact SQL template & (player_id, chapter_id)
+    if (
+      /^UPDATE\s+player_chapters\s+SET\b/i.test(norm) &&
+      /\bWHERE\s+player_id\s*=\s*\?\s+AND\s+chapter_id\s*=\s*\?$/i.test(norm) &&
+      !/[+-]\s*\?/i.test(norm) &&
+      p.length >= 2
+    ) {
+      return { table: "player_chapters", key: `pc:${norm}:${p[p.length - 2]}:${p[p.length - 1]}` };
+    }
     // Absolute-value UPDATE of player_heroes / player_equips / player_treasures by id
     if (
       /^UPDATE\s+(player_heroes|player_equips|player_treasures)\s+SET\b/i.test(norm) &&
-      /\bWHERE\s+id\s*=\s*\?(?:\s+AND\s+player_id\s*=\s*\?)?$/i.test(norm) &&
       !/[+-]\s*\?/i.test(norm) &&
       p.length >= 1
     ) {
       const tbl = RegExp.$1.toLowerCase();
-      const idIdx = /\bAND\s+player_id\s*=\s*\?$/i.test(norm) ? p.length - 2 : p.length - 1;
-      return { table: tbl, key: `${tbl}:${norm}:${p[idIdx]}` };
+      if (/\bWHERE\s+id\s*=\s*\?(?:\s+AND\s+player_id\s*=\s*\?)?$/i.test(norm)) {
+        const idIdx = /\bAND\s+player_id\s*=\s*\?$/i.test(norm) ? p.length - 2 : p.length - 1;
+        return { table: tbl, key: `${tbl}:${norm}:${p[idIdx]}` };
+      }
+      if (/\bWHERE\s+player_id\s*=\s*\?\s+AND\s+id\s*=\s*\?$/i.test(norm) && p.length >= 2) {
+        return { table: tbl, key: `${tbl}:${norm}:${p[p.length - 1]}` };
+      }
     }
     return null;
   }
@@ -815,7 +863,7 @@ async function main() {
     }
     tursoFlushInFlight = (async () => {
       while (tursoWriteQueue.length > 0) {
-        const rawChunk = tursoWriteQueue.splice(0, 400);
+        const rawChunk = tursoWriteQueue.splice(0, 1000);
         const compacted = compactTursoBatch(rawChunk);
         for (let i = 0; i < compacted.length; i += 120) {
           const batch = compacted.slice(i, i + 120);
@@ -866,7 +914,7 @@ async function main() {
   function scheduleTursoFlush(writes, immediate = false) {
     if (!turso || !Array.isArray(writes) || writes.length === 0) return;
     for (const w of writes) tursoWriteQueue.push(w);
-    if (immediate || tursoWriteQueue.length >= 100) {
+    if (immediate || tursoWriteQueue.length >= 400) {
       if (tursoFlushTimer) {
         clearTimeout(tursoFlushTimer);
         tursoFlushTimer = null;
@@ -878,7 +926,8 @@ async function main() {
       tursoFlushTimer = setTimeout(() => {
         tursoFlushTimer = null;
         void drainTursoQueue();
-      }, 1500);
+      }, 5000);
+      if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
     }
   }
 
@@ -994,7 +1043,7 @@ async function main() {
     return {
       conn: nonClosingConn,
       dbManager: { getConnection: () => nonClosingConn },
-      hasWrites: () => Array.isArray(recConn.writes) && recConn.writes.length > 0,
+      hasWrites: () => recConn.pendingCount() > 0,
       flushWrites: async () => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return;
@@ -1068,13 +1117,18 @@ async function main() {
     if (queryCands.length === 0) return false;
 
     try {
-      // Use 3 separate indexed queries (idx_accounts_handoff, PK account_id, idx_accounts_key)
-      // instead of OR LOWER(...) which forces a full-table scan on Turso (~3 row reads total!).
+      // Route candidate lookup by format so non-numeric keys don't waste queries on handoff_token/account_id
       const stmts = [];
       for (const cand of queryCands) {
-        stmts.push({ sql: "SELECT * FROM accounts WHERE handoff_token = ? LIMIT 1", params: [cand] });
-        stmts.push({ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [cand] });
-        stmts.push({ sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [cand] });
+        const isPureDigits = /^\d+$/.test(cand);
+        if (isPureDigits && cand.length >= 14) {
+          stmts.push({ sql: "SELECT * FROM accounts WHERE handoff_token = ? LIMIT 1", params: [cand] });
+        } else if (isPureDigits) {
+          stmts.push({ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [cand] });
+          stmts.push({ sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [cand] });
+        } else {
+          stmts.push({ sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [cand] });
+        }
       }
       const accResList = await turso.executeBatch(stmts, { timeoutMs: 8000, retries: 1 });
       const accFound = accResList.find((r) => r?.rows?.length > 0);
@@ -1210,16 +1264,33 @@ async function main() {
   // reconnecting player ONCE from Turso on their first RPC within 90s of boot prevents
   // losing their last DemonLv / Equipment upgrades made right before the deploy!
   const serverBootMs = Date.now();
-  const POST_DEPLOY_REFRESH_WINDOW_MS = 90_000;
+  const POST_DEPLOY_REFRESH_WINDOW_MS = 60_000;
   const mutatedPlayersSinceBoot = new Set();
   const bootRefreshedPlayers = new Set();
   const bootRefreshInFlight = new Map();
 
+  function isWithinBootRefreshWindow() {
+    const refMs = tursoHydratedAtMs > 0 ? tursoHydratedAtMs : serverBootMs;
+    return Date.now() - refMs < POST_DEPLOY_REFRESH_WINDOW_MS;
+  }
+
   async function refreshPlayerFromTursoOnceOnBoot(playerId) {
     const pid = String(playerId || "").trim();
     if (!turso || !tursoHydrated || !pid) return false;
-    if (Date.now() - serverBootMs >= POST_DEPLOY_REFRESH_WINDOW_MS) return false;
+    if (!isWithinBootRefreshWindow()) return false;
     if (mutatedPlayersSinceBoot.has(pid) || bootRefreshedPlayers.has(pid)) return false;
+    // Skip Turso catch-up query for players who weren't active around deploy time (0 Turso reads)
+    const chkConn = db.getConnection();
+    try {
+      const pr = chkConn.execute("SELECT last_login_time FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+      const lastLogin = Number(pr?.last_login_time ?? pr?.[0] ?? 0);
+      if (lastLogin > 0 && lastLogin < Math.floor(serverBootMs / 1000) - 1800) {
+        bootRefreshedPlayers.add(pid);
+        return false;
+      }
+    } finally {
+      chkConn.close();
+    }
     if (bootRefreshInFlight.has(pid)) return bootRefreshInFlight.get(pid);
 
     const p = (async () => {
@@ -1777,7 +1848,7 @@ async function main() {
                   if (cands.length > 0) {
                     await hydrateAccountFromTursoIfMissing(cands);
                   }
-                  if (Date.now() - serverBootMs < POST_DEPLOY_REFRESH_WINDOW_MS) {
+                  if (isWithinBootRefreshWindow()) {
                     let loginPid = peekPlayerId;
                     if (!loginPid && cands.length > 0) {
                       const lConn = db.getConnection();
@@ -1814,7 +1885,7 @@ async function main() {
                   // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
                   await hydrateSessionFromTursoIfMissing(peek.Session);
                 }
-                if (Date.now() - serverBootMs < POST_DEPLOY_REFRESH_WINDOW_MS) {
+                if (isWithinBootRefreshWindow()) {
                   let refreshPid = peekPlayerId;
                   if (!refreshPid && peek?.Session) {
                     const sConn = db.getConnection();

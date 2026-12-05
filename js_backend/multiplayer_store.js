@@ -89,17 +89,31 @@ export function loadSharedState(conn, scope, feature, defaultFactory) {
 }
 
 export function saveSharedState(conn, scope, feature, state) {
-  if (!conn) return;
+  if (!conn) return false;
+  const jsonStr = JSON.stringify(state);
+  try {
+    const existing = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ?", [
+        scope,
+        feature,
+      ])
+      .fetchone();
+    const prevJson = existing ? (existing.data_json ?? existing[0]) : null;
+    if (prevJson === jsonStr) return false;
+  } catch {
+    // ignore read check failure and proceed with write
+  }
   conn.execute(
     `INSERT INTO player_feature_state (player_id, feature, data_json)
      VALUES (?, ?, ?)
      ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
-    [scope, feature, JSON.stringify(state)]
+    [scope, feature, jsonStr]
   );
   if (scope === GLOBAL_SCOPE) {
     _globalVersion += 1;
     _globalFeatureVersions.set(String(feature || ""), _globalVersion);
   }
+  return true;
 }
 
 export function getPlayerRow(conn, playerId) {
