@@ -120,12 +120,29 @@ function AccountManage:requestResetPassword(handler, oldPwd, newPwd)
     AccountManage:sendRequeset(urlWithSign, handler)
 end
 
--- 玩家密码找回
+-- 玩家密码找回 (gửi OTP qua Brevo)
 function AccountManage:requestGetPassword(handler, account)
     local url = __OnlineSDKAddr.."/sdk/pwdfindback?email=%s&appid=%d"
     local formatUrl = string.format(url, account, __AppID)
     local urlWithSign = AccountManage:addUrlSignString(formatUrl)
     print(urlWithSign)
+    AccountManage:sendRequeset(urlWithSign, handler)
+end
+
+-- Gửi mã OTP đặt lại mật khẩu qua Brevo
+function AccountManage:requestSendResetOtp(handler, account)
+    local url = __OnlineSDKAddr.."/sdk/otp_send?email=%s&appid=%d"
+    local formatUrl = string.format(url, account, __AppID)
+    local urlWithSign = AccountManage:addUrlSignString(formatUrl)
+    AccountManage:sendRequeset(urlWithSign, handler)
+end
+
+-- Xác thực OTP và cập nhật mật khẩu mới
+function AccountManage:requestResetPasswordByOtp(handler, account, otp, newPwd)
+    local url = __OnlineSDKAddr.."/sdk/otp_reset?email=%s&otp=%s&pwd=%s&appid=%d"
+    local md5Password = MD5.sumhexa(newPwd)
+    local formatUrl = string.format(url, account, otp, md5Password, __AppID)
+    local urlWithSign = AccountManage:addUrlSignString(formatUrl)
     AccountManage:sendRequeset(urlWithSign, handler)
 end
 
@@ -187,7 +204,11 @@ retValue.Message = ("Lỗi máy chủ nội bộ")
 end
 end
 if retValue.State and retValue.State < 0 and retValue.State ~= -9999 then
-    ui.showFlashView({image = nil, text = AccountStatus[retValue.State] or
+    local errText = AccountStatus[retValue.State]
+    if (not errText or errText == "") and type(retValue.Message) == "string" and #retValue.Message > 0 then
+        errText = retValue.Message
+    end
+    ui.showFlashView({image = nil, text = errText or
     string.format("Đã xảy ra lỗi không xác định (%d), vui lòng thử lại sau!", retValue.State)})
 end
 return retValue

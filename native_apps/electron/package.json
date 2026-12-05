@@ -1,6 +1,6 @@
 {
   "name": "inuyasha-desktop",
-  "version": "1.0.127",
+  "version": "1.0.296",
   "description": "InuYasha — Khuyển Dạ Xoa (Windows Desktop Client with Bundled Assets & OTA Auto-Update)",
   "main": "main.js",
   "private": true,

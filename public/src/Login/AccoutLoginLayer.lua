@@ -150,8 +150,11 @@ size = cc.size(140, 60),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
---display.getRunningScene():addChild(require("Login.RetrievePasswordLayer").new())
---display.getRunningScene():removeChild(self)
+local parent = self:getParent()
+if parent then
+    parent:addChild(require("Login.RetrievePasswordLayer").new())
+end
+self:removeFromParent()
 end
 })
 self.mParentLayer:addChild(self.mButtonRegister)

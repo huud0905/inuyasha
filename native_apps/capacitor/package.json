@@ -1,6 +1,6 @@
 {
   "name": "inuyasha-mobile",
-  "version": "1.0.127",
+  "version": "1.0.296",
   "description": "InuYasha — Khuyển Dạ Xoa (Android APK & iOS IPA via Capacitor with Bundled Assets & OTA Auto-Update)",
   "private": true,
   "scripts": {
