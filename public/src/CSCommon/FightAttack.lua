@@ -591,7 +591,7 @@ function FightAttack:heroAttackATimes(battleCalc, attackHero, continuousAttack)
         ----------------------------------------
 
         --计算被攻击者效果类型和伤害值/治疗值(*** 战斗伤害计算模块 ***)
-        effectType, affectHP = mFightExpression:calc(attackHero, mVictimHero, battleCalc.mCreateRandom, attackFactor, attackType, attackHeroRP)
+        effectType, affectHP = mFightExpression:calc(attackHero, mVictimHero, battleCalc.mCreateRandom, attackFactor, attackType, attackHeroRP, battleCalc)
         mAffectList.effect = effectType --攻击类型(如：闪避、暴击、格挡、正常伤害、治疗、暴击治疗)
         if effectType ~= FightRetData_EffectType.eEffectDodge then
             --非闪避

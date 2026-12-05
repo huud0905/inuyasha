@@ -79,7 +79,7 @@ end
 -- @param attackType 攻击类型(0：伤害;1：治疗)
 -- @param attackHeroRP 攻击者英雄的怒气值(不直接从英雄属性里读取，而使用传入的值)
 -- 返回被攻击者效果类型、伤害值/治疗值(伤害值为负数、治疗值为正数)
-function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFactor, attackType, attackHeroRP)
+function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFactor, attackType, attackHeroRP, battleCalc)
     --[[
     这个计算是针对每个被攻击目标的计算(最终计算公式参考文档，以下公式更新不一定及时)
 
@@ -116,6 +116,23 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
     local valueOfCri = locMathMin(locMathMax(attackHero:getCRI() - victimHero:getTEN(), 0), 85) --暴击值
     local valueOfBlo = locMathMin(locMathMax(victimHero:getBLO() - attackHero:getBOG(), 0), 70) --格挡值
 
+    -- Đấu 1 server (Quyết đấu) & Liên server (mMaxRoundCount == -1):
+    -- Round 10..14: giảm 3% hồi phục & đỡ đòn; tăng 3% công, bạo, sát thương
+    -- Round >= 15: giảm (5 + (round - 15))% hồi phục & đỡ đòn; tăng (5 + (round - 15))% công, bạo, sát thương
+    local fatiguePct = 0
+    if battleCalc and battleCalc.mMaxRoundCount == -1 then
+        local curRound = battleCalc.mCurRoundCount or 1
+        if curRound >= 15 then
+            fatiguePct = 5 + (curRound - 15)
+        elseif curRound >= 10 then
+            fatiguePct = 3
+        end
+    end
+    if fatiguePct > 0 then
+        valueOfCri = locMathMin(locMathMax(valueOfCri + fatiguePct, 0), 85)
+        valueOfBlo = locMathMin(locMathMax(valueOfBlo - fatiguePct, 0), 70)
+    end
+
     --产生[0, 100)区间伪随机数值
     local rand = mCreateRandom:getRandom(0, 100 - 1)
     local effectType --返回的效果类型
@@ -125,6 +142,9 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
 
     --攻方攻击
     local attackAP = attackHero:getAP() * (attackHero.mCurrentFightAttributes.apr + 1)
+    if fatiguePct > 0 and attackType ~= 1 then
+        attackAP = attackAP * (1 + fatiguePct / 100)
+    end
     --防方防御
     local victimDEF = victimHero:getDEF() * (victimHero.mCurrentFightAttributes.defr + 1)
 
@@ -133,6 +153,9 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
         local valueOfOrgTreatment = attackAP * attackFactor
         --正常治疗值
         valueOfNormalTreatment = locMathMax((valueOfOrgTreatment + attackHero.mCurrentFightAttributes.cp + victimHero.mCurrentFightAttributes.bcp) * (1 + attackHero.mCurrentFightAttributes.cpr + victimHero.mCurrentFightAttributes.bcpr), 0)
+        if fatiguePct > 0 then
+            valueOfNormalTreatment = locMathMax(valueOfNormalTreatment * locMathMax(1 - fatiguePct / 100, 0), 0)
+        end
     else
     --原始伤害值
     local valueOfOrgHurt
@@ -153,6 +176,9 @@ local countryHurt = attackHero:getHeroCountryRxdamaddr(victimHero:getHeroCountry
 --正常伤害值
 --valueOfNormalHurt = locMathMax(valueOfOrgHurt + (attackHero.mCurrentFightAttributes.damadd - victimHero.mCurrentFightAttributes.damcut), 1) * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.01)
 valueOfNormalHurt = valueOfOrgHurt * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.15)
+if fatiguePct > 0 then
+    valueOfNormalHurt = valueOfNormalHurt * (1 + fatiguePct / 100)
+end
 end
 
 if attackType == 1 then
