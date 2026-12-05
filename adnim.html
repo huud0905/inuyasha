@@ -6490,14 +6490,14 @@
       }
       withBusyButton($("btn-migrate-server"), "Đang chuyển dữ liệu...", async () => {
         const box = $("mig-result-box");
-        const batchSize = 5;
+        const batchSize = 2;
         let offset = 0;
         let totalPlayers = 0;
         let sumAcc = 0, sumPlayers = 0, sumHeroes = 0, sumGoods = 0, sumStates = 0;
         while (true) {
           if (box) {
             box.style.display = "block";
-            box.innerHTML = `⏳ Đang chuyển theo lô nhỏ (5 nhân vật/lượt để tránh quá RAM)... Đã xử lý <strong>${fmtNum(sumPlayers)}${totalPlayers ? ` / ${fmtNum(totalPlayers)}` : ""}</strong> nhân vật...`;
+            box.innerHTML = `⏳ Đang chuyển & ghi đồng bộ 100% lên Turso DB2 (2 nhân vật/lượt)... Đã xử lý <strong>${fmtNum(sumPlayers)}${totalPlayers ? ` / ${fmtNum(totalPlayers)}` : ""}</strong> nhân vật (Tướng: ${fmtNum(sumHeroes)}, Đồ: ${fmtNum(sumGoods)})...`;
           }
           const exp = await api(`servers/export?serverId=${encodeURIComponent(sid)}&offset=${offset}&limit=${batchSize}`);
           const bundle = exp?.bundle;

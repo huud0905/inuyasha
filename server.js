@@ -1699,8 +1699,9 @@ async function main() {
                 summary: `Nhập dữ liệu S${result.serverId} (${result.importedAccounts} tài khoản, ${result.importedPlayers} nhân vật)`,
                 detail: result,
               });
-              await flushWrites();
-              return { status: 200, data: { ok: true, result } };
+              // Full synchronous drain to Turso (never cut off at 6s on large hero/goods batches)
+              await reqDb.flushWrites();
+              return { status: 200, data: { ok: true, result, tursoQueueRemaining: tursoWriteQueue.length } };
             }
             if (sub === "servers/purge-local" && req.method === "POST") {
               const sid = Number(body?.serverId || 0);
