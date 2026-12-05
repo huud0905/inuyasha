@@ -16,12 +16,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 function readAppVersion() {
-  try {
-    const workerSrc = fs.readFileSync(path.join(ROOT, "worker.js"), "utf8");
-    const m = /const\s+APP_VERSION\s*=\s*["']([^"']+)["']/.exec(workerSrc);
-    if (m) return m[1];
-  } catch {
-    // fallback
+  for (const fname of ["server.js", "worker.js"]) {
+    try {
+      const src = fs.readFileSync(path.join(ROOT, fname), "utf8");
+      const m = /const\s+APP_VERSION\s*=\s*["']([^"']+)["']/.exec(src);
+      if (m) return m[1];
+    } catch {
+      // fallback
+    }
   }
   return "r127";
 }
