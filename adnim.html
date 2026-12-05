@@ -386,12 +386,31 @@
       background: var(--bg-topbar);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 22px;
+      padding: 10px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .topbar-icon-btn {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 !important;
+      justify-content: center;
+      gap: 0 !important;
+      flex-shrink: 0;
+    }
+    .topbar-icon-btn .btn-label {
+      display: none !important;
     }
     .brand {
       display: flex;
@@ -1819,6 +1838,7 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
     <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
@@ -1887,16 +1907,18 @@
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
         <span class="badge warn adv-only" id="hdr-ver">r130</span>
       </div>
-      <div class="row-flex">
-        <select id="hdr-cluster-select" title="Chọn cụm máy chủ vật lý (Backend) để quản trị" style="max-width:210px;height:32px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
-        <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
-          <input type="checkbox" id="toggle-adv-global" style="margin:0;"> Hiện mã kỹ thuật (Nâng cao)
+      <div class="topbar-actions">
+        <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
+        <button class="btn btn-sm btn-gold topbar-icon-btn" id="btn-sync-all-clusters" type="button" title="Lưu & đồng bộ toàn bộ cấu hình (Máy chủ, Sự kiện, Giftcode, Thông báo, Tính năng, Hệ thống) sang TẤT CẢ máy chủ" aria-label="Lưu & đồng bộ toàn bộ máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg></button>
+        <label class="adv-toggle-pill topbar-icon-btn" title="Bật/Tắt hiện mã kỹ thuật (Nâng cao)" aria-label="Hiện mã kỹ thuật (Nâng cao)">
+          <input type="checkbox" id="toggle-adv-global" style="display:none;">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#i-code"/></svg>
         </label>
-        <span class="badge" id="hdr-online">Online Chat: 0</span>
-        <button class="btn btn-sm" id="btn-theme-toggle" type="button" title="Chuyển giao diện Sáng / Tối"></button>
-        <button class="btn btn-sm" id="btn-refresh" title="Làm mới dữ liệu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> <span class="btn-label">Làm mới</span></button>
-        <a class="btn btn-sm topbar-game-link" href="./" target="_blank"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg> <span class="btn-label">Mở Game</span></a>
-        <button class="btn btn-sm btn-danger" id="btn-logout" title="Đăng xuất"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-logout"/></svg> <span class="btn-label">Đăng xuất</span></button>
+        <span class="badge" id="hdr-online" title="Người chơi trực tuyến">Online: 0</span>
+        <button class="btn btn-sm topbar-icon-btn" id="btn-theme-toggle" type="button" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối"></button>
+        <button class="btn btn-sm topbar-icon-btn" id="btn-refresh" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg><span class="btn-label">Làm mới</span></button>
+        <a class="btn btn-sm topbar-game-link topbar-icon-btn" href="./" target="_blank" title="Mở Game" aria-label="Mở Game"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg><span class="btn-label">Mở Game</span></a>
+        <button class="btn btn-sm btn-danger topbar-icon-btn" id="btn-logout" title="Đăng xuất" aria-label="Đăng xuất"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-logout"/></svg><span class="btn-label">Đăng xuất</span></button>
       </div>
     </header>
 
@@ -4161,7 +4183,7 @@
           // Fan-out global mutations (events, giftcodes, notices, broadcast, reward/all, servers, modules, chat)
           const fanoutPrefixes = [
             "events", "giftcodes", "notices", "campaigns", "broadcast",
-            "reward/", "email/", "servers", "modules", "chat/", "rankings/reward",
+            "reward/", "email/", "servers", "modules", "system", "chat/", "rankings/reward",
           ];
           const shouldFanout = isMutation && fanoutPrefixes.some((pf) => String(path || "").startsWith(pf));
           if (shouldFanout) {
@@ -4201,7 +4223,9 @@
         btn.disabled = true;
         btn.classList.add("is-busy");
         btn.setAttribute("aria-busy", "true");
-        btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${esc(busyText || "Đang xử lý...")}</span>`;
+        btn.innerHTML = busyText
+          ? `<span class="btn-spinner" aria-hidden="true"></span><span>${esc(busyText)}</span>`
+          : `<span class="btn-spinner" aria-hidden="true"></span>`;
         try {
           return await fn();
         } catch (e) {
@@ -6834,6 +6858,54 @@
         renderClusterSwitcher();
         toast(`Không kết nối được máy chủ: ${err.message}`, "err");
       }
+    });
+
+    $("btn-sync-all-clusters")?.addEventListener("click", () => {
+      if (!DASH) return toast("Chưa có dữ liệu để đồng bộ!", "err");
+      const clusters = getKnownClusters();
+      if (clusters.length === 0) return toast("Không tìm thấy máy chủ nào!", "err");
+      const names = clusters.map((c) => `• ${c.label}`).join("\n");
+      if (!confirm(`Lưu & đồng bộ toàn bộ cấu hình hiện tại (Danh sách Máy chủ, Sự kiện, Giftcode, Thông báo, Tính năng, Hệ thống) sang TẤT CẢ ${clusters.length} máy chủ?\n\n${names}`)) {
+        return;
+      }
+      withBusyButton($("btn-sync-all-clusters"), "", async () => {
+        const tasks = [];
+        if (Array.isArray(DASH.servers) && DASH.servers.length > 0) {
+          tasks.push({ path: "servers", body: { servers: DASH.servers } });
+        }
+        if (Array.isArray(DASH.events)) {
+          tasks.push({ path: "events", body: { events: DASH.events } });
+        }
+        if (Array.isArray(DASH.giftcodes)) {
+          tasks.push({ path: "giftcodes", body: { giftcodes: DASH.giftcodes } });
+        }
+        if (Array.isArray(DASH.notices)) {
+          tasks.push({ path: "notices", body: { notices: DASH.notices } });
+        }
+        if (DASH.modules && typeof DASH.modules === "object") {
+          tasks.push({ path: "modules", body: { modules: DASH.modules } });
+        }
+        if (DASH.systemConfig && typeof DASH.systemConfig === "object") {
+          tasks.push({ path: "system", body: DASH.systemConfig });
+        }
+        const results = await Promise.allSettled(
+          clusters.map(async (cl) => {
+            for (const t of tasks) {
+              await apiAt(cl.url, t.path, { method: "POST", body: t.body });
+            }
+            return cl.label;
+          })
+        );
+        const okCount = results.filter((r) => r.status === "fulfilled").length;
+        const failList = results
+          .map((r, i) => (r.status === "rejected" ? `${clusters[i].label}: ${r.reason?.message || "lỗi"}` : null))
+          .filter(Boolean);
+        if (failList.length === 0) {
+          toast(`Đã lưu & đồng bộ toàn bộ cấu hình sang ${okCount}/${clusters.length} máy chủ!`);
+        } else {
+          toast(`Đồng bộ xong ${okCount}/${clusters.length} máy chủ (Lỗi: ${failList.join("; ")})`, "err");
+        }
+      }, { errPrefix: "Lỗi đồng bộ toàn bộ máy chủ: " });
     });
 
     function renderServerMergeSelects() {
