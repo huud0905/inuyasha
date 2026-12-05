@@ -5876,15 +5876,10 @@
         try {
           const primaryBase = "https://inuyasha-server.onrender.com";
           if (API_BASE.replace(/\/+$/, "") === primaryBase) return;
-          const r1 = await fetch(`${primaryBase}/api/admin/players`, { headers: { "x-admin-key": ADMIN_KEY } });
+          const r1 = await fetch(`${primaryBase}/api/admin/accounts/keys`, { headers: { "x-admin-key": ADMIN_KEY } });
           if (!r1.ok) return;
           const j1 = await r1.json();
-          const map = {};
-          for (const p of (j1?.players || [])) {
-            if (p.account_id && p.account_key && !String(p.account_key).startsWith("sso_")) {
-              map[String(p.account_id)] = String(p.account_key);
-            }
-          }
+          const map = (j1?.map && typeof j1.map === "object") ? j1.map : {};
           if (Object.keys(map).length === 0) return;
           const syncRes = await api("accounts/sync-keys", { method: "POST", body: { map } });
           if (syncRes?.updated > 0 && Array.isArray(syncRes.players)) {

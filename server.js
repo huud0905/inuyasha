@@ -1597,6 +1597,14 @@ async function main() {
               const summary = admin_engine.getPlayerSummaryAdmin(conn, pid, presence);
               return { status: 200, data: { ok: true, server_now: presence.nowSec, summary } };
             }
+            if (sub === "accounts/keys" && req.method === "GET") {
+              const rows = conn.execute("SELECT account_id, account_key FROM accounts WHERE account_key != '' AND account_key NOT LIKE 'sso_%'").fetchall();
+              const map = {};
+              for (const r of rows) {
+                if (r.account_id && r.account_key) map[String(r.account_id)] = String(r.account_key);
+              }
+              return { status: 200, data: { ok: true, map } };
+            }
             if (sub === "accounts/sync-keys" && req.method === "POST") {
               const mapObj = body?.map && typeof body.map === "object" ? body.map : {};
               let updated = 0;
