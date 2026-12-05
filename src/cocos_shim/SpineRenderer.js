@@ -700,8 +700,8 @@ const isMobileDevice =
   (Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
 const DEFAULT_SPINE_MESH_INTERVAL = isMobileDevice ? (1 / 30) : (1 / 60);
-const MAX_LITE_BATTLE_VFX = 5;
-const MAX_FULL_BATTLE_VFX = 10;
+const MAX_LITE_BATTLE_VFX = 16;
+const MAX_FULL_BATTLE_VFX = 48;
 const DUP_VFX_RADIUS_PX = 48;
 let nextAttachmentUid = 1;
 
@@ -940,7 +940,7 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, v
       const wt = container.worldTransform;
       const tx = wt ? wt.tx : 0;
       const ty = wt ? wt.ty : 0;
-      if (visibleBattlePositions && (globalThis.__INU_HEAVY_FRAME__ || visibleBattleVfxCount >= 4)) {
+      if (visibleBattlePositions && visibleBattleVfxCount >= 24) {
         const sp = container._spinePath;
         for (let p = 0; p < visibleBattlePositions.length; p++) {
           const other = visibleBattlePositions[p];
