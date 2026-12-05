@@ -104,6 +104,12 @@ function RoleInforLayer:ctor(alterInforCallBack)
     local pInfo = NetworkResData:getPlayerInfo() or {}
     local rawUid = tostring(pInfo.PlayerId or NetworkResData:getUserLoginInfo().UserID or "")
     local shortUid = string.len(rawUid) > 20 and (string.sub(rawUid, 1, 18) .. "...") or rawUid
+    if string.match(shortUid, "^%d+$") and string.len(shortUid) > 3 then
+        local rev = string.reverse(shortUid)
+        rev = string.gsub(rev, "(%d%d%d)", "%1.")
+        rev = string.gsub(rev, "%.$", "")
+        shortUid = string.reverse(rev)
+    end
     local userIdLabel = ui.newLabel({
         text        = string.format("UID: %s", shortUid),
         size        = 19,
