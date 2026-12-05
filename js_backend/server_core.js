@@ -729,25 +729,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
           // Cross-cluster SSO: account authenticated on primary cluster (S1) logging into remote physical cluster (S2+)
           const existingById = queryOne(
             conn,
-            "SELECT account_id, handoff_token FROM accounts WHERE account_id = ? LIMIT 1",
+            "SELECT account_id, account_key, handoff_token FROM accounts WHERE account_id = ? LIMIT 1",
             [ssoParsed.accountId]
           );
           const ssoNow = nowTs();
+          const ssoAccKey = String(ssoParsed.accountKey || "").trim();
           if (existingById) {
+            const curKey = String(existingById.account_key || "").trim();
+            const nextKey = ssoAccKey && (!curKey || curKey.startsWith("sso_")) ? ssoAccKey : curKey;
             runExec(
               conn,
-              "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-              [ssoParsed.handoffToken, ssoNow, ssoParsed.accountId]
+              "UPDATE accounts SET account_key = ?, handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+              [nextKey, ssoParsed.handoffToken, ssoNow, ssoParsed.accountId]
             );
-            acc_row = { account_id: ssoParsed.accountId, handoff_token: ssoParsed.handoffToken };
+            acc_row = { account_id: ssoParsed.accountId, account_key: nextKey, handoff_token: ssoParsed.handoffToken };
           } else {
+            const insertKey = ssoAccKey || `sso_${ssoParsed.accountId}`;
             runExec(
               conn,
               `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
                VALUES (?, ?, '', '', '', ?, 'sso_cluster', ?, ?)`,
-              [ssoParsed.accountId, `sso_${ssoParsed.accountId}`, ssoParsed.handoffToken, ssoNow, ssoNow]
+              [ssoParsed.accountId, insertKey, ssoParsed.handoffToken, ssoNow, ssoNow]
             );
-            acc_row = { account_id: ssoParsed.accountId, handoff_token: ssoParsed.handoffToken };
+            acc_row = { account_id: ssoParsed.accountId, account_key: insertKey, handoff_token: ssoParsed.handoffToken };
           }
           break;
         }

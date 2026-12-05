@@ -3104,10 +3104,21 @@ function _getClusterSsoSecret() {
   return String(process.env.INU_SSO_SECRET || process.env.ADMIN_KEY || "inu-cluster-sso-v1").trim();
 }
 
-export function signClusterSsoToken(accountId, handoffToken) {
+export function signClusterSsoToken(accountId, handoffToken, accountKey = "") {
   const acc = String(accountId || "").trim();
   const tok = String(handoffToken || "").trim();
+  const key = String(accountKey || "").trim();
   if (!acc || !tok) return tok;
+  if (key) {
+    const keyB64 = Buffer.from(key, "utf8").toString("base64url");
+    const payload = `${acc}.${tok}.${keyB64}`;
+    const sig = crypto
+      .createHmac("sha256", _getClusterSsoSecret())
+      .update(payload)
+      .digest("hex")
+      .slice(0, 16);
+    return `sso2.${acc}.${tok}.${keyB64}.${sig}`;
+  }
   const payload = `${acc}.${tok}`;
   const sig = crypto
     .createHmac("sha256", _getClusterSsoSecret())
@@ -3119,6 +3130,28 @@ export function signClusterSsoToken(accountId, handoffToken) {
 
 export function verifyClusterSsoToken(raw) {
   const s = String(raw || "").trim();
+  if (s.startsWith("sso2.")) {
+    const parts = s.split(".");
+    if (parts.length !== 5) return null;
+    const [, acc, tok, keyB64, sig] = parts;
+    if (!acc || !tok || !keyB64 || !sig) return null;
+    const expected = crypto
+      .createHmac("sha256", _getClusterSsoSecret())
+      .update(`${acc}.${tok}.${keyB64}`)
+      .digest("hex")
+      .slice(0, 16);
+    if (sig.length !== expected.length) return null;
+    try {
+      if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+    } catch {
+      if (sig !== expected) return null;
+    }
+    let accountKey = "";
+    try {
+      accountKey = Buffer.from(keyB64, "base64url").toString("utf8").trim();
+    } catch {}
+    return { accountId: acc, handoffToken: tok, accountKey };
+  }
   if (!s.startsWith("sso1.")) return null;
   const parts = s.split(".");
   if (parts.length !== 4) return null;
@@ -3135,10 +3168,10 @@ export function verifyClusterSsoToken(raw) {
   } catch {
     if (sig !== expected) return null;
   }
-  return { accountId: acc, handoffToken: tok };
+  return { accountId: acc, handoffToken: tok, accountKey: "" };
 }
 
-function buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers = null) {
+function buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers = null, accountKey = "") {
   const defaultOrigin = String(serverOrigin || "http://127.0.0.1:8089").replace(/\/+$/, "");
   const serverRows =
     Array.isArray(clientServers) && clientServers.length > 0
@@ -3149,7 +3182,7 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history,
   );
   const loginInfoToken =
     hasRemoteCluster && accountId && handoffToken
-      ? signClusterSsoToken(accountId, handoffToken)
+      ? signClusterSsoToken(accountId, handoffToken, accountKey)
       : handoffToken;
   return {
     statusCode: 200,
@@ -3200,7 +3233,7 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
     },
     // SECURITY: Match strictly by secret handoff_token (never by bare sequential account_id or email)
     ...cands.map((cand) => ({
-      sql: `SELECT a.account_id, a.handoff_token, p.server_id
+      sql: `SELECT a.account_id, a.account_key, a.handoff_token, p.server_id
             FROM accounts a
             LEFT JOIN players p ON p.account_id = a.account_id
             WHERE a.handoff_token = ? AND a.handoff_token != ''
@@ -3219,6 +3252,7 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
   }
   const legacyMap = safeParseJson(resList?.[1]?.rows?.[0]?.data_json, {});
 
+  let accountKey = "";
   if (cands.length > 0) {
     const matchedRows = resList.slice(2).find((r) => r?.rows?.length)?.rows || [];
     if (matchedRows.length > 0) {
@@ -3231,6 +3265,7 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
         (mappedUid && mappedUid === matchedAccId);
       if (uidMatches) {
         accountId = matchedAccId;
+        accountKey = String(matchedRows[0].account_key || "").trim();
         if (isNonTrivialAuthToken(String(matchedRows[0].handoff_token || ""))) {
           resolvedHandoff = String(matchedRows[0].handoff_token).trim();
         }
@@ -3245,12 +3280,13 @@ export async function handleServerlistTursoRequest(turso, bodyStr = "", serverOr
       }
     }
   }
-  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers);
+  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers, accountKey);
 }
 
 export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = "http://127.0.0.1:8089", queryObj = {}) {
   const { handoffToken, userIdParam, cands } = extractServerlistCandidates(queryObj, bodyStr);
   let accountId = "";
+  let accountKey = "";
   let resolvedHandoff = "";
   let history = [];
   let clientServers = null;
@@ -3264,7 +3300,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     for (const cand of cands) {
       accRow = cur
         .execute(
-          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
+          "SELECT account_id, account_key, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
           [cand]
         )
         .fetchone();
@@ -3280,6 +3316,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
         (mappedUid && mappedUid === matchedAccId);
       if (uidMatches) {
         accountId = matchedAccId;
+        accountKey = String(accRow.account_key || "").trim();
         if (isNonTrivialAuthToken(String(accRow.handoff_token || ""))) {
           resolvedHandoff = String(accRow.handoff_token).trim();
         }
@@ -3299,7 +3336,7 @@ export function handleServerlistRequest(dbManager, bodyStr = "", serverOrigin = 
     conn.close();
   }
 
-  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers);
+  return buildServerlistResponse(serverOrigin, accountId, resolvedHandoff, history, clientServers, accountKey);
 }
 
 // Snake_case compatibility aliases
