@@ -447,7 +447,8 @@ function BattleSettleLayer:requestGuildFBFight(  )
         self.mExtraArgs.chapterId,
         self.mExtraArgs.nodeId,
         self.mFightResult.data,
-        BattleDataCache:getIsSkip()
+        BattleDataCache:getIsSkip(),
+        self.mFightResult.damage
     },handler(self, self.responseGuildFBFight))
 end
 

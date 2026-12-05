@@ -3171,6 +3171,8 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
       save_feature_state(conn, playerId, "v600_guildfb", st);
       return ok({
         IsSuccess: "True",
+        HurtValue: 25000,
+        Points: 100,
         Damage: 25000,
         Score: st.GuildFbInfo.Score,
         GuildFbInfo: st.GuildFbInfo,

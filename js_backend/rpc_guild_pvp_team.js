@@ -1303,11 +1303,22 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         const ptsGain = nodeSpec ? nodeSpec.points : 3;
         info.Score = Number(info.Score || 0) + ptsGain;
         sharedFb.Score = Number(sharedFb.Score || 0) + ptsGain;
-        const dmg = 50000;
+
+        const totalHp = GUILD_FB_NODE_TOTAL_HP[nodeId] || 1000000;
+        const curPct = Math.max(0, Math.min(100, Number(node.HpPercent ?? 100)));
+        const remHp = Math.max(1, Math.round((totalHp * curPct) / 100));
+        const rawClientDmg = Number(args?.[4] ?? 0);
+        let dmg = 50000;
+        let nextPct = Math.max(0, curPct - 50);
+        if (Number.isFinite(rawClientDmg) && rawClientDmg > 0) {
+            dmg = Math.min(remHp, Math.max(1, Math.trunc(rawClientDmg)));
+            const lostPct = Math.max(1, Math.round((dmg / totalHp) * 100));
+            nextPct = dmg >= remHp ? 0 : Math.max(0, curPct - lostPct);
+        }
         if (!sharedFb.DamageByPlayer || typeof sharedFb.DamageByPlayer !== "object") sharedFb.DamageByPlayer = {};
         sharedFb.DamageByPlayer[String(player_id)] = Number(sharedFb.DamageByPlayer[String(player_id)] || 0) + dmg;
 
-        node.HpPercent = Math.max(0, Number(node.HpPercent ?? 100) - 50);
+        node.HpPercent = nextPct;
         if (node.HpPercent === 0) node.IsPass = 1;
         if (sharedFb.NodeList.every((n) => Number(n.IsPass || 0) === 1) && sharedFb.ChapterId < 10) {
             sharedFb.ChapterId += 1;
@@ -1317,13 +1328,14 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         mp.saveGuildRegistry(conn, sid, reg);
 
         const reward = [
-            parse_resource_str_to_reward(nodeSpec?.dekaronReward || "1113,0,250"),
-            { Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050095, ModelId: 16050095, Num: 20, Count: 20 }] },
+            parse_resource_str_to_reward(`${nodeSpec?.dekaronReward || "1113,0,250"}||1605,16050095,20`),
         ];
         const av = _safe_grant(conn, player_id, reward, ctx);
         save_feature_state(conn, player_id, "v600_guildfb", st);
         return ok({
             IsSuccess: "True",
+            HurtValue: dmg,
+            Points: ptsGain,
             Damage: dmg,
             Score: info.Score,
             GuildFbInfo: info,

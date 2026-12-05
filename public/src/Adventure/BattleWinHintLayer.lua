@@ -299,7 +299,7 @@ function BattleWinHintLayer:createGuildBossView( ... )
     self.mParentLayer:addChild(lblHint)
 
     local lblDamage = ui.newLabel({
-        text         = self.mResponse.Value.HurtValue,
+        text         = tostring(self.mResponse.Value.HurtValue or self.mResponse.Value.Damage or 0),
         x            = Adapter.AutoPosX(1136 / 2),
         y            = Adapter.AutoPosY(350),
         size         = 28,
@@ -330,7 +330,7 @@ function BattleWinHintLayer:createGuildFBView( ... )
     self.mParentLayer:addChild(lblHint)
 
     local lblDamage = ui.newLabel({
-        text        = self.mResponse.Value.HurtValue,
+        text        = tostring(self.mResponse.Value.HurtValue or self.mResponse.Value.Damage or 0),
         x           = Adapter.AutoPosX(1136 / 2),
         y           = Adapter.AutoPosY(393),
         size        = 28,
@@ -344,7 +344,7 @@ function BattleWinHintLayer:createGuildFBView( ... )
     self.mParentLayer:addChild(lblDamage)
 
     local lblJiFen = ui.newLabel({
-        text        = string.format(TR("获得公会积分:{06FF00}%d"), self.mResponse.Value.Points) ,
+        text        = string.format(TR("获得公会积分:{06FF00}%d"), tonumber(self.mResponse.Value.Points or self.mResponse.Value.Score) or 0) ,
         x           = Adapter.AutoPosX(1136 / 2),
         y           = Adapter.AutoPosY(350),
         size        = 26,

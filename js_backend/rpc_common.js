@@ -75,6 +75,7 @@ const ATTR_COLUMNS = new Map([
   [1103, "sta"],
   [1111, "diamond"],
   [1112, "gold"],
+  [1113, "credit"],
   [1114, "credit"],
   [1115, "pvp_coin"],
   [1116, "hero_coin"],
